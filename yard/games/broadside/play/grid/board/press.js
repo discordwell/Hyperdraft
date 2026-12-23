@@ -10,6 +10,10 @@ export function presses(root, sc) {
   function balks(b) { sc.sound('dead'); if (!b) return; for (const q of root.querySelectorAll('.asked')) q.classList.remove('asked'); b.animate(SHAKE, { duration: 220 }); b.classList.add('asked'); b.animate(null, 1800).onfinish = () => b.classList.remove('asked') }
   addEventListener('click', (e) => { const b = e.target.closest?.('button, [data-do], [data-stop]'); if (b) { sc.voice.pressed(e.timeStamp); gives(b) } })
   addEventListener('pointerdown', (e) => { const b = e.target.closest?.('button:disabled'); if (b) balks(b) }, true)
+  // A button that is written anew between the press and the letting go gets no click from the browser: whatever stands in its place then has it. (23 December: Menu, while she broke up.) A press that only showed the end of a turn (table.js, skip) gives nothing
+  let down = null, given = null; root.addEventListener('pointerdown', (e) => { down = e; given = null }, true)
+  root.addEventListener('pointerup', (e) => { const was = down && !down.defaultPrevented && down.target.closest('button:enabled'); down = null; if (!was || was.isConnected) return; const now = same(was); if (now?.contains(document.elementFromPoint(e.clientX, e.clientY))) { now.click(); given = now } }, true)
+  root.addEventListener('click', (e) => { if (e.isTrusted && given?.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault() } }, true) // a finger's click is looked for again when it is let go, and finds the new one by itself
   let had = null
   return { gives, balks,
     /** The dots of the orders, written anew: the one that was spent goes out, and one that is back comes on. */

@@ -27,14 +27,16 @@ Done, and stays (23 December): all twelve once. 1 her side fires (bay after bay,
 
 Done since, 08:45: what will cost her hull burns, and whoever points sees what can still stop it; Fighters take a torpedo out in a moment of their own; one way of the eye from the first page into the run and between the acts; the page a run ends on; the ram is prepared by silence; the end of a match by its turns is said while it counts; no guess in hull on the map; both fall and she holds is heard.
 
-In hand, in this order (23 December, 08:45):
+Done since, 09:35: a ship that is out and has nothing to do is seen, with what it lets through (a player who forgets them passes act 1 in 1 of 24, the same one who sends them on in 19); the end of a run answers at any moment; a torpedo that is stopped is heard; what must be read stands on quiet ground; acts 2 and 3 are fought beside her too; Hold Fire and coming home are worth an order; fuel, rubble, a held bay and a ship that works twice are seen.
 
-1. **The end of a run** (folder): its words are there within a second, Menu answers at any moment, also while she breaks up.
-2. **A torpedo is stopped** (sound): the small sound that decides the first act. And a captain who turns to come for her is heard, once.
-3. **What must be read stands on quiet ground** (page): no stones behind the hull and the orders; a box that comes by itself lies over nothing that matters.
-4. **Acts 2 and 3 are fought beside her too** (fights): strong ships that stay out, two passes, and four captains who end up at her side, so that a broadside is worth its deck there.
-5. **Hold Fire, and a ship that comes home** (rules): both are in the game and nobody does them.
-6. **What the new rules leave behind is seen** (look): a flight without fuel becomes rubble, a torpedo breaks the block it ends in, a ship works twice and rests, a Pod holds a bay shut.
+In hand, in this order (23 December, 09:35):
+
+1. **Bow to bow** (rules, then look and page): from turn five on most matches end up there, and then guns see nobody and every Torpedo in the hand is dead. A tube in the bow of both great ships: a Torpedo leaves straight ahead, one a turn.
+2. **A press is never caught by a label, and a number stands at the ship it belongs to** (page): four presses in an hour went to a word that lay over the thing, one of them spent an order; the sum for her bow lay over his.
+3. **She holds him** (rules): the ram fails at getting there; a Grapple on a great ship keeps him from swinging away.
+4. **Her fourteen parts are seen on her** (look), at the height one plays at.
+5. **The run is heard whole** (sound): map, offers, foundry, Cover, and a bed of its own for each act.
+6. **What is taken matters** (run, players): a plan comes together by the end of act 1; every one of the five ways wins some Hard runs.
 
 Seen on the way, small, each with the hand that has the moment:
 
