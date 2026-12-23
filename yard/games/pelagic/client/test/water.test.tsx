@@ -105,6 +105,12 @@ const laden = crowds.map((_, i): PgState => {
 const spare = boardOf(modelOf(withKin[0]!))!.kin[0]!;
 
 /** Every fish given an order, by turns among those it may take. */
+/** Auntie Glim with her light about to go out by a strike: hers are five in that turn, with two of her kin's. */
+const inDark = ((): PgState => {
+  const w = new Water({ hunt: "boss-2", floor: ["grouper^9", ...FISH.slice(1)], health: 90, food: 4 });
+  return { inner: w.state, draft: { ...NO_DRAFT, orders: [{ follower: w.follower("grouper").id, kind: "s" }] }, spending: false };
+})();
+
 function spread(s: PgState, by: number): PgState {
   let q = s;
   for (const [i, f] of mechOf(engine.observe(s))!.fall.followers.entries()) {
@@ -152,6 +158,21 @@ describe("a fish let go", () => {
     }
     for (const k of ["s", "w", "e", "g"]) expect(met.get(k) ?? 0, k).toBeGreaterThan(20);
     expect(refused).toBeGreaterThan(20);
+  });
+
+  it("takes each strike's place at the middle of it, however close they lie and whichever it comes from", () => {
+    // Regression (Auntie Glim's five strikes in the dark and two of her kin's, 2026-12-23): put on the fourth it guarded the third.
+    for (const box of [DESK, boxOf(1024, 768, "desk"), boxOf(844, 390, "phone")]) {
+      const { b, u } = at(modelOf(inDark), box);
+      const scene = new Scene(b, u, new Map());
+      scene.may = () => true;
+      scene.settle();
+      const ways = [...scene.lanes.values()].map((l) => l.way);
+      expect(ways.length).toBeGreaterThan(6);
+      const f = b.fish.find((x) => x.order.kind === "w")!;
+      for (const from of ways) for (const to of ways)
+        expect(placeAt(scene, guardSpot(to, 0, 1, u), f, { kind: "g", guards: from.lane.ref })?.order, `from ${from.lane.ref} to ${to.lane.ref}`).toEqual({ kind: "g", guards: to.lane.ref });
+    }
   });
 
   it("is not lost by reaching for it: one that stirs on its own on a first turn stays under the pointer that meets it", () => {
@@ -441,7 +462,7 @@ describe("where everyone stands", () => {
     let read = 0;
     for (const [form, sizes] of [["desk", SIZE_GRID], ["phone", PHONE_GRID]] as const) for (const [w, h] of sizes) {
       const box = boxOf(w, h, form);
-      for (const [n, s] of [...crowds, ...laden].flatMap((q) => [q, spread(q, 1), spread(q, 2)]).entries()) {
+      for (const [n, s] of [...[...crowds, ...laden].flatMap((q) => [q, spread(q, 1), spread(q, 2)]), inDark].entries()) {
         const { b, u } = at(modelOf(s), box);
         const rest = restOf(b, u, new Map());
         const carry = b.fish.some((f) => f.riders.length > 0);
@@ -485,6 +506,7 @@ describe("where everyone stands", () => {
         }
       }
     }
+    expect(at(modelOf(inDark)).b.lanes.filter((l) => typeof l.ref === "string")).toHaveLength(5);
     expect(read).toBeGreaterThan(500);
     expect(faults).toEqual([]);
   });

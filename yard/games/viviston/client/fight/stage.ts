@@ -522,7 +522,7 @@ export class Stage {
   }
   at = () => (id: string): Spot => (this.pos.has(id) || this.home.has(id) ? this.p(id) : { x: this.w / 2, y: this.h / 2 });
   /** Where a thing is now. A ship that strikes is out of its place, and the hands on it go with it. */
-  private p(id: string): Spot { const q = this.place(id), a = this.out(id), b = this.raised.get(id), up = 16 * this.k * (this.widens.get(id) ?? 0) + (id[0] === "a" ? this.sunk : 0); return a === undefined && b === undefined && up === 0 ? q : { x: q.x + (a?.x ?? 0) + (b?.x ?? 0), y: q.y + (a?.y ?? 0) + (b?.y ?? 0) + up }; }
+  private p(id: string): Spot { const q = this.place(id), a = this.out(id), b = this.raised.get(id), up = 14 * this.k * (this.widens.get(id) ?? 0) + (id[0] === "a" ? this.sunk : 0); return a === undefined && b === undefined && up === 0 ? q : { x: q.x + (a?.x ?? 0) + (b?.x ?? 0), y: q.y + (a?.y ?? 0) + (b?.y ?? 0) + up }; }
   private out(id: string): Away | undefined { return this.astray.size === 0 ? undefined : (this.astray.get(id) ?? (id[0] === "a" && this.view !== null ? this.astray.get(handOf(this.view, id)?.on ?? "") : undefined)); }
   /** The hand under the pointer comes up at once, and those beside it make room. That is only seen: what is pressed is where it belongs, or it would slip from under the pointer. */
   private raises(v: Fight, dt: number): void {
@@ -1568,6 +1568,8 @@ export class Stage {
   }
   /** The last ship has broken. */
   private finale: number | null = null;
+  /** The last ship breaks in so many seconds. */
+  shuts(within: number): void { this.finale = this.now + within; }
   /** So many seconds nothing on the board moves. */
   halt(secs: number): void { if (!this.o.calm) this.stop = { left: secs, owes: this.stop.owes }; }
   private stop = { left: 0, owes: 0 }; private readonly pieces = new Map<string, { readonly r: number; readonly from: number }>();
@@ -1838,7 +1840,7 @@ export class Stage {
       const was = this.bound.get(a.id) ?? clear, near = calm ? clear : was + (clear - was) * 0.25, low = aft.y + ((near - aft.x) / (fore.x - aft.x || 1)) * (fore.y - aft.y);
       const side = this.o.her.under(near), sits = rules.arm(v, a), on = a.on === null ? null : { ...this.p(a.on), r: isWound(a.on) ? 34 * z : this.radius(a.on) };
       this.bound.set(a.id, near); this.roots.set(a.id, side?.x ?? near);
-      return { id: a.id, ...look, ...(sits === null ? {} : { arm: sits.kind }), root: side ?? { x: near, y: low }, ...(side === null ? {} : { out: { x: side.nx, y: side.ny }, tone: side.tone }), palm: p, on, size: this.palm(a.id) * (0.35 + 0.65 * this.come(a.id)) * (1 - (0.006 * (this.raised.get(a.id)?.y ?? 0)) / this.k) * (1 + 0.1 * (this.widens.get(a.id) ?? 0)), spread: Math.max(0, this.widens.get(a.id) ?? 0), shut: Math.max(0, -(this.widens.get(a.id) ?? 0)) + next * (a.on === null ? 1 : 1 + Math.min(0, 1.2 * this.clasps.pull(a.on, this.now, true))), tremble: slips.has(a.id) ? 1 : a.on === null ? 0 : Math.max(0, Math.min(1, 0.7 * this.clasps.pull(a.on, this.now, true))), ...this.wilts(a.id, a.waits != null ? 1 : Math.max(0, 1 - a.grip / Math.max(1, Math.min(3, rules.fresh(a)))), benched(a) ? 1 : 0), lit: dragged ? 1 : this.onto !== a.id ? 0 : a.on === null ? HOVERED : 1 };
+      return { id: a.id, ...look, ...(sits === null ? {} : { arm: sits.kind }), root: side ?? { x: near, y: low }, ...(side === null ? {} : { out: { x: side.nx, y: side.ny }, tone: side.tone }), palm: p, on, size: this.palm(a.id) * (0.35 + 0.65 * this.come(a.id)) * (1 - (0.006 * (this.raised.get(a.id)?.y ?? 0)) / this.k) * (1 + 0.1 * Math.max(0, this.widens.get(a.id) ?? 0)), spread: Math.max(0, this.widens.get(a.id) ?? 0), shut: 0.85 * Math.max(0, -(this.widens.get(a.id) ?? 0)) + next * (a.on === null ? 1 : 1 + Math.min(0, 1.2 * this.clasps.pull(a.on, this.now, true))), tremble: slips.has(a.id) ? 1 : a.on === null ? 0 : Math.max(0, Math.min(1, 0.7 * this.clasps.pull(a.on, this.now, true))), ...this.wilts(a.id, a.waits != null ? 1 : Math.max(0, 1 - a.grip / Math.max(1, Math.min(3, rules.fresh(a)))), benched(a) ? 1 : 0), lit: dragged ? 1 : this.onto !== a.id ? 0 : a.on === null ? HOVERED : 1 };
     };
     const list = [...v.arms].sort((a, b) => Number(this.grab?.hand === a.id) - Number(this.grab?.hand === b.id));
     // Between two bodies of hers there is nothing they could grow out of.

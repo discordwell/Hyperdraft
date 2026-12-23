@@ -48,11 +48,11 @@ export const bodyOf = (obs: Observation): Body => ({ deck: obs.deck, people: obs
 
 /** Where what is chosen from begins, unless a page says otherwise. */
 export const restOf = (box: DesignBox): number => (isPhone(box) ? 146 : box.size.h * 0.455);
-/** Nothing is written over her: what the page is stands above her, and under her what is chosen from (at `rest`). */
-export function overhead(box: DesignBox, rest: number, bare: boolean): Stand {
+/** Nothing is written over her: what the page is stands above her, and under her what is chosen from (at `rest`). `room`: all of her fits there, or her body and not her hands (`reaching`). */
+export function overhead(box: DesignBox, rest: number, bare: boolean, room: (box: DesignBox, top: number, bottom: number) => Stand = within): Stand {
   const top = barOf(box) + (bare ? 0 : isPhone(box) ? 24 : 64);
   const bottom = rest - (isPhone(box) ? 4 : 12);
-  return { ...within(box, top, bottom), near: ((bottom - top) / box.size.h) * 1.05 };
+  return room(box, top, bottom);
 }
 
 // ---------------------------------------------------------------------------
@@ -70,7 +70,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
       <Water place={props.place ?? at} act={obs.act} />
       <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} away={without === "her"} {...(props.dead === undefined ? {} : { dead: props.dead })} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
-      <Tendon box={box} band={view.band} />
+      <Tendon box={box} />
       <Bar {...props} obs={obs} />
       <InWreck.Provider value={at === "wrecks" || at === "graveyard" || at === "signal"}><main className="hf-main">{props.children}</main><Peeked box={box} /></InWreck.Provider>
       {model.local.behind > 0 && !model.local.meeting && at !== "end" && at !== "chart" && <p className="hf-says">{SAID.behind(model.local.behind)}</p>}

@@ -25,7 +25,7 @@ export function EndPage(props: Props) {
   // She lies as she has become on the right; how she left is a small picture over her.
   const band = [h * (phone ? 0.34 : 0.33), h * (phone ? 0.76 : 0.77)] as const;
   return (
-    <Page {...props} at="end" dead={!won} place={!won ? "end" : obs.lights > 0 ? "arrived" : "dark"} last stand={{ x: w * 0.735, y: (band[0] + band[1]) / 2, w: w * 0.5, band, near: 0.5 }} foot={<><button type="button" className="hf-plain" data-control="to-title" onClick={() => send({ kind: "title" })}>{END.title}</button><button type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: "newRun", difficulty: obs.difficulty, variant: null, again: true })}>{END.again(obs.difficulty === "hard")}<Mark name="go" size={18} /></button></>}>
+    <Page {...props} at="end" dead={!won} place={!won ? "end" : obs.lights > 0 ? "arrived" : "dark"} last stand={{ x: w * 0.735, y: (band[0] + band[1]) / 2, w: w * 0.5, band }} foot={<><button type="button" className="hf-plain" data-control="to-title" onClick={() => send({ kind: "title" })}>{END.title}</button><button type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: "newRun", difficulty: obs.difficulty, variant: null, again: true })}>{END.again(obs.difficulty === "hard")}<Mark name="go" size={18} /></button></>}>
       <div className="hf-end" data-won={won}>
         <article className="hf-told">
           <h1>{won ? END.won : END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1>
