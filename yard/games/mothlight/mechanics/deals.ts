@@ -20,7 +20,7 @@ export const MORE = 2;
 export const PICKS = 2;
 
 /** Stolen Light: the Flame every foe starts with, which is yours when it falls, with all it has gained since. The number to turn. */
-export const THEIRS = 3;
+export const THEIRS = 2;
 export const lightIsTaken = (game: Game): boolean => playsDeal(game, "stolen-light");
 
 /** Keep It Lit: every win gives a light, and a turn ended on energy that does not count as 1 puts out the lantern and all Flame. */
