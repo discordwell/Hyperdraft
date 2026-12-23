@@ -18,12 +18,14 @@ type Place = { readonly x: number; readonly y: number; readonly r: number };
 export async function makeHer(host: HTMLElement, { still }: { readonly still: boolean }): Promise<Her> {
   const [canvas, g] = layer(host); canvas.dataset['her'] = 'coming';
   const [whale, ...boxes] = await Promise.all([F.picture, 'box-0', 'box-1', 'box-2', 'box-3', 'box-4', 'box-5'].map(picture)) as [HTMLImageElement, ...HTMLImageElement[]], cut = await picture('wound-small');
+  const [glow, r] = layer(host), lit = new Map<string, number>(); let want: Readonly<Record<string, number>> = {};
   const bright = document.createElement('canvas'); bright.width = F.w; bright.height = F.h; light(bright.getContext('2d')!, whale);
   const rims = edges(whale);
   let gape = 0, gapes = 0, lamps: readonly { readonly x: number; readonly on: number }[] = [], glows: { x: number; on: number }[] = [], eases = 0;
   let view: View | null = null, parts: readonly Part[] = [], racks = 16, soon: Promise<void> | null = null, dead: Told['dead'] = null, k = 0, ox = 0, oy = 0, w = 0, h = 0;
   let blow = { t: -9, harm: 0 }, /* since when she drifts off, and since when the page after it shows her where she belongs */ died = -99, lies = -99; const wounds = [0, 0, 0, 0, 0], places = new Map<string, Place>();
   F.lanes.forEach(([x, y], i) => places.set(`rib:${i}`, { x, y, r: 30 }));
+  const ribs = F.lanes.map(([x]) => lights(bright, x));
   // What her skin is where an arm grows out of it, as she is lit.
   const dots = bright.getContext('2d')!.getImageData(0, 0, F.w, F.h).data;
   skin.at = (x, y) => { if (k <= 0) return F.skin; const X = Math.round(clamp((x - ox) / k, 0, F.w - 1)); let Y = Math.round(clamp((y - oy) / k, 0, F.h - 1)); while (Y < F.h * 0.4 && dots[(Y * F.w + X) * 4 + 3]! < 250) Y += 2; const i = ((Y + 6) * F.w + X) * 4; return dots[i + 3]! < 250 ? F.skin : [dots[i]! / 255, dots[i + 1]! / 255, dots[i + 2]! / 255]; };
@@ -71,7 +73,22 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     for (const l of glows) if (l.on > 0.01) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = l.on; g.beginPath(); g.rect(l.x - LAMP.r, 0, LAMP.r * 2, F.h); g.clip(); g.drawImage(rims(l.x), l.x - LAMP.r, 0); g.restore(); }
     wounds.forEach((o, i) => { if (o > 0.01) { /* it lies askew as it is painted, 520 dots from end to end, and gapes the more the worse it is */ const [x, y] = F.lanes[i]!, s = (76 + 96 * o) / 520; g.save(); g.translate(x, y); g.scale(s, s * (1.3 + 1.3 * o)); /* its rim is her own skin, wherever it opens: it only shades it, with a little of its own light */ for (const [how, much] of [['multiply', 1], ['source-over', 0.24]] as const) { g.globalCompositeOperation = how; g.globalAlpha = much; g.drawImage(cut, -cut.width / 2, -cut.height / 2); } g.restore(); } });
     for (const q of parts) { const s = q.lit && q.kind !== 'container' && /* what is only thought of has a lamp */ glows.length === 0 ? places.get(q.id) : undefined; if (s === undefined) continue; g.lineWidth = 3 / k; g.strokeStyle = `rgba(255,214,140,${0.9 * (q.lit ?? 0)})`; g.beginPath(); g.arc(s.x, s.y, s.r * 1.25, 0, 7); g.stroke(); }
-    canvas.dataset['her'] = 'here';
+    canvas.dataset['her'] = 'here'; shine();
+  }
+  /** What is lit of her: her containers behind her ribs, and the ribs. */
+  function shine(): void {
+    if (glow.width !== canvas.width || glow.height !== canvas.height) { glow.width = canvas.width; glow.height = canvas.height; }
+    const d = canvas.width / Math.max(1, w); r.setTransform(1, 0, 0, 1, 0, 0); r.clearRect(0, 0, glow.width, glow.height); r.setTransform(k * d, 0, 0, k * d, ox * d, oy * d);
+    const { w: W, h: H } = F.hold; let held = false;
+    for (const [id, n] of lit) { const p = id.startsWith('box:') ? places.get(id) : undefined; if (p === undefined) continue; held = true; r.globalAlpha = n; r.drawImage(boxes[paintNumber(boxPaint(Number(id.slice(4)), racks))] ?? boxes[0]!, p.x - W / 2 + 1, p.y - H / 2 + 1, W - 2, H - 2); r.fillStyle = 'rgba(255,222,160,.30)'; r.fillRect(p.x - W / 2 + 1, p.y - H / 2 + 1, W - 2, H - 2); r.strokeStyle = '#ffd27a'; r.lineWidth = 4; r.strokeRect(p.x - W / 2 + 3, p.y - H / 2 + 3, W - 6, H - 6); }
+    if (held) { r.globalAlpha = 1; r.globalCompositeOperation = 'destination-out'; r.drawImage(bright, 0, 0, F.w, F.h); r.globalCompositeOperation = 'source-over'; }
+    for (const [id, n] of lit) { const rib = id.startsWith('rib:') ? ribs[Number(id.slice(4))] : undefined; if (rib !== undefined) { r.globalAlpha = n; r.drawImage(rib.picture, rib.left, 0); } }
+  }
+  /** They light up and go out within a sixth of a second. */
+  function kindle(at: number): void {
+    let is = false;
+    for (const id of new Set([...lit.keys(), ...Object.keys(want)])) { const to = want[id] ?? 0, n = lit.get(id) ?? 0, d = to - n; if (d === 0) continue; is = true; const now = Math.abs(d) <= at ? to : n + Math.sign(d) * at; if (now > 0) lit.set(id, now); else lit.delete(id); }
+    if (is && seen()) shine();
   }
   /** Her mouth and her lamps go to where they were told to be, a little each picture. */
   const ease = (): void => {
@@ -91,7 +108,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const moved = (x: number, y: number, { s, turn, ...o }: ReturnType<typeof shift>): Spot => { const [mx, my] = middle(), c = s * Math.cos(turn), z = s * Math.sin(turn); return { x: mx + o.x + (x - mx) * c - (y - my) * z, y: my + o.y + (x - mx) * z + (y - my) * c }; };
   const middle = (): readonly [number, number] => [ox + (F.w / 2) * k, oy + (F.h / 2) * k];
   const seen = (): boolean => view !== null && k > 0 && canvas.dataset['her'] === 'here';
-  if (!still) { let was = ''; const move = (): void => { requestAnimationFrame(move); if (host.style.visibility === 'hidden') return; const { x, y, s, turn } = shift(), now = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${s === 1 ? '' : ` rotate(${turn.toFixed(4)}rad) scale(${s.toFixed(4)})`}`; if (now !== was) { if (s !== 1) canvas.style.transformOrigin = middle().map((q) => `${q.toFixed(1)}px`).join(' '); canvas.style.transform = was = now; } }; move(); }
+  if (!still) { let was = '', then = 0; const move = (): void => { requestAnimationFrame(move); if (host.style.visibility === 'hidden') return; const { x, y, s, turn } = shift(), now = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${s === 1 ? '' : ` rotate(${turn.toFixed(4)}rad) scale(${s.toFixed(4)})`}`; if (now !== was) { if (s !== 1) canvas.style.transformOrigin = glow.style.transformOrigin = middle().map((q) => `${q.toFixed(1)}px`).join(' '); canvas.style.transform = glow.style.transform = was = now; } const t = performance.now(); kindle((t - then) / 160); then = t; }; move(); }
   const place: Answers['place'] = (id, level = false) => { const s = seen() ? places.get(id) : undefined; if (s === undefined) return null; const at = { x: ox + s.x * k, y: oy + s.y * k }; if (level) return { ...at, r: s.r * k }; const o = shift(); return { ...moved(at.x, at.y, o), r: s.r * k * o.s }; };
   return {
     place, coming: () => canvas.dataset['her'] === 'coming', canvas: () => canvas,
@@ -99,6 +116,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     pick(x, y) { if (!seen()) return null; let best: string | null = null, near = 1; for (const id of places.keys()) { if (id.startsWith('rib:')) continue; const c = place(id)!, far = Math.hypot(c.x - x, c.y - y) / Math.max(12, c.r * 1.1); if (far < near) { near = far; best = id; } } return best; },
     paint: (box) => (box.startsWith('box:') ? boxPaint(Number(box.slice(4)), racks) : null),
     async tell(what: Told) {
+      if (what.lights !== undefined) { want = what.lights; if (still) kindle(1); if (Object.keys(what).length === 1) return; }
       if (what.view !== undefined) view = what.view;
       if (what.parts !== undefined) parts = what.parts;
       for (const [rib, open] of Object.entries(what.wounds ?? {})) wounds[Number(rib)] = open;
@@ -108,6 +126,27 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
       await anew();
     },
   };
+}
+
+/** One of her ribs as it lights up from its root to its foot, and warms what lies beside it: where it is, is read from the picture, whose openings it stands between (asked for so, 2026-12-23). */
+function lights(her: HTMLCanvasElement, lane: number): { readonly picture: HTMLCanvasElement; readonly left: number } {
+  const HALF = 110, WIDEST = 70, left = lane - HALF, dots = her.getContext('2d')!.getImageData(left, 0, 2 * HALF, F.h).data, there = (x: number, y: number): boolean => dots[(y * 2 * HALF + x) * 4 + 3]! > 128;
+  const make = (): readonly [HTMLCanvasElement, CanvasRenderingContext2D] => { const c = document.createElement('canvas'); c.width = 2 * HALF; c.height = F.h; return [c, c.getContext('2d')!]; };
+  // Each row of it that has an opening on both sides.
+  const rows: (readonly [y: number, from: number, to: number])[] = [];
+  for (let y = 0; y < F.h; y += 2) { let mid = HALF; for (let d = 0; d < 34 && !there(mid, y); d = d <= 0 ? 1 - d : -d) mid = HALF + d; if (!there(mid, y)) continue; let a = mid, b = mid; while (a > 0 && there(a - 1, y)) a--; while (b < 2 * HALF - 1 && there(b + 1, y)) b++; if (b - a <= WIDEST) rows.push([y, a, b]); }
+  const [out, o] = make(), [rib, g] = make(), first = rows[0], last = rows.at(-1); if (first === undefined || last === undefined) return { picture: out, left };
+  const path = new Path2D(); path.moveTo(first[1], first[0]); for (const [y, a] of rows) path.lineTo(a, y); for (const [y, , b] of rows.toReversed()) path.lineTo(b, y); path.closePath();
+  // It runs on under her skin at both ends, the way it goes there, and is lost in it.
+  const [mask, m] = make(); m.fill(path); const thins = m.createLinearGradient(0, first[0], 0, last[0]), deep = 1 / (last[0] - first[0]); for (const [at, n] of [[0, 0], [22 * deep, 1], [1 - 40 * deep, 1], [1, 0]] as const) thins.addColorStop(at, `rgba(0,0,0,${n})`);
+  m.globalCompositeOperation = 'destination-in'; m.fillStyle = thins; m.fillRect(0, 0, 2 * HALF, F.h); m.globalCompositeOperation = 'source-over';
+  /* only the bar itself throws its light into the openings beside it */ o.shadowColor = 'rgba(255,186,92,.9)'; for (const blur of [34, 12]) { o.shadowBlur = blur; o.drawImage(mask, 0, 0); } o.shadowBlur = 0;
+  for (const [[y, a, b], [y2, a2, b2], far] of [[first, rows[5] ?? last, 40], [last, rows.at(-6) ?? first, 58]] as const) {
+    m.save(); m.translate((a + b) / 2, y - Math.sign(y - y2) * 12); m.transform(1, 0, (a + b - a2 - b2) / 2 / (y - y2 || 1), 1, 0, 0); m.scale(0.5 * (b - a) + 26, far); const end = m.createRadialGradient(0, 0, 0, 0, 0, 1); for (const [at, n] of [[0, 0.85], [0.25, 0.62], [0.5, 0.32], [0.75, 0.1], [1, 0]] as const) end.addColorStop(at, `rgba(0,0,0,${n})`); m.fillStyle = end; m.beginPath(); m.arc(0, 0, 1, 0, 7); m.fill(); m.restore();
+  }
+  g.drawImage(her, -left, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,214,132,.62)'; g.fillRect(0, 0, 2 * HALF, F.h); g.globalCompositeOperation = 'soft-light'; g.fillStyle = 'rgba(255,246,220,.9)'; g.fillRect(0, 0, 2 * HALF, F.h); g.globalCompositeOperation = 'destination-in'; g.drawImage(mask, 0, 0);
+  o.globalCompositeOperation = 'destination-out'; o.fill(path); o.globalCompositeOperation = 'source-over'; o.drawImage(rib, 0, 0);
+  return { picture: out, left };
 }
 
 /** The light comes from the upper left and before her: her brow and her back take it, and her belly is dark (asked for so, 2026-12-23). */
