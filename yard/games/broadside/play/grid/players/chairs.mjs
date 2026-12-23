@@ -32,8 +32,8 @@ function blind(from) {
 export const M = { ...G, turned, swap, blind, mixed, next, armor, WHERE, besideHim, rel, lays, D,
   him: (s) => s.him, ships: (s, mine) => (mine ? s.ships : s.him.ships), torps: (s, mine) => s.torps.filter((p) => !!p.mine === !!mine && p.kind === 'torpedo'),
   sides: () => SIDES,
-  /** The key with which p comes to side q of the other, '' when it is there, null when it cannot: beside an empty bay before a full one, for there it is the hull that is hit. */
-  reaches: (s, p, q) => { const to = G.ways(s, p), l = q.where.map((w) => ({ w, at: besideHim(s, w, to, p) })).filter((e) => e.at); if (!l.length) return null; const e = l.find((e) => e.at.there) ?? l.find((e) => typeof e.w === 'number' && !s.him.bays[e.w]) ?? l[0]; return e.at.there ? '' : `him:${e.w}` },
+  /** The key with which p comes to side q of the other, `to` being what ways() gives for it: '' when it is there, null when it cannot: beside an empty bay before a full one, for there it is the hull that is hit. */
+  reaches: (s, p, q, to) => { const l = q.where.map((w) => ({ w, at: besideHim(s, w, to, p) })).filter((e) => e.at); if (!l.length) return null; const e = l.find((e) => e.at.there) ?? l.find((e) => typeof e.w === 'number' && !s.him.bays[e.w]) ?? l[0]; return e.at.there ? '' : `him:${e.w}` },
   on: (a, x, y) => { const [t, o] = rel(a, x, y); return Math.abs(t) <= 3 && Math.abs(o) <= 1 },
   brings: (a, b) => C.count(a, b),
   maySwing: (s, w) => !w || C.canWheel(s),

@@ -56,10 +56,10 @@ export function worth(M, s, T) {
 // ---------------------------------------------------------------- a quick hand, in the chair it is given
 /** What can reach each side of the other this turn, together with what is there: [{ keys, n: past the armor }], the best first. */
 export function strikes(M, s) {
-  const free = M.ships(s, 1).filter((p) => !p.sent && p.bay === null), out = []
+  const free = M.ships(s, 1).filter((p) => !p.sent && p.bay === null).map((p) => { const K = M.shipOf(p.card), k = K.works || (p.load > 0 ? K.once : 0); return { p, k, to: k && Math.abs(p.x - M.him(s).x) + Math.abs(p.y - M.him(s).y) <= p.go + 7 ? M.ways(s, p) : null } }).filter((q) => q.to), out = []
   for (const q of M.sides(s)) {
     let n = 0; const keys = []
-    for (const p of free) { const K = M.shipOf(p.card), k = K.works || (p.load > 0 ? K.once : 0); if (!k) continue; const to = M.reaches(s, p, q); if (to === null) continue; n += k; if (to) keys.push(`send:s${p.id}:${to}`) }
+    for (const { p, k, to: all } of free) { const to = M.reaches(s, p, q, all); if (to === null) continue; n += k; if (to) keys.push(`send:s${p.id}:${to}`) }
     if (n) out.push({ keys, n: n - q.armor, side: q.side })
   }
   return out.sort((a, b) => b.n - a.n)

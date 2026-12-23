@@ -5,10 +5,16 @@ import { B, D, PARTS, RULES, W, cell, chants, clone, course, draw, drawn, follow
 import { along, bays, fights, hurt, mines, rel, settled, shipIn } from './ships.mjs'
 import { come, settle, spot, theyAim, theyFire, theyGo, tight } from './foes.mjs'
 
-/** What each of the two has for itself. Everything else is there once. */
-const SIDE = ['x', 'y', 'face', 'lights', 'lightsMax', 'parts', 'speed', 'dash', 'rung', 'orders', 'helm', 'fire', 'bays', 'shut', 'shuts', 'ships', 'home', 'gone', 'dead', 'hand', 'deck', 'pile', 'again', 'rerun', 'tugged', 'stuck', 'took']
+/** The two change over: what each has for itself. Everything else is there once. */
 export function swap(s) {
-  const h = s.him; for (const k of SIDE) { const v = s[k]; s[k] = h[k]; h[k] = v }
+  const h = s.him; let v // name by name and not in a loop over the names: whoever looks ahead does this all the time, and the loop was a quarter of a captain's thinking
+  v = s.x; s.x = h.x; h.x = v; v = s.y; s.y = h.y; h.y = v; v = s.face; s.face = h.face; h.face = v; v = s.lights; s.lights = h.lights; h.lights = v;
+  v = s.lightsMax; s.lightsMax = h.lightsMax; h.lightsMax = v; v = s.parts; s.parts = h.parts; h.parts = v; v = s.speed; s.speed = h.speed; h.speed = v;
+  v = s.dash; s.dash = h.dash; h.dash = v; v = s.rung; s.rung = h.rung; h.rung = v; v = s.orders; s.orders = h.orders; h.orders = v; v = s.helm; s.helm = h.helm; h.helm = v;
+  v = s.fire; s.fire = h.fire; h.fire = v; v = s.bays; s.bays = h.bays; h.bays = v; v = s.shut; s.shut = h.shut; h.shut = v; v = s.shuts; s.shuts = h.shuts; h.shuts = v;
+  v = s.ships; s.ships = h.ships; h.ships = v; v = s.home; s.home = h.home; h.home = v; v = s.gone; s.gone = h.gone; h.gone = v; v = s.dead; s.dead = h.dead; h.dead = v;
+  v = s.hand; s.hand = h.hand; h.hand = v; v = s.deck; s.deck = h.deck; h.deck = v; v = s.pile; s.pile = h.pile; h.pile = v; v = s.again; s.again = h.again; h.again = v;
+  v = s.rerun; s.rerun = h.rerun; h.rerun = v; v = s.tugged; s.tugged = h.tugged; h.tugged = v; v = s.stuck; s.stuck = h.stuck; h.stuck = v; v = s.took; s.took = h.took; h.took = v;
   const f = s.foes; s.foes = s.mates; s.mates = f; for (const p of s.torps) p.mine = p.mine ? 0 : 1 // small foes are his friends: in his chair they only lie in the way
   s.chair ^= 1; if (s.over === 'won' || s.over === 'lost') s.over = s.over === 'won' ? 'lost' : 'won'
   return s
