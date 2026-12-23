@@ -5518,6 +5518,14 @@ that is caught.
 - A foe gets its weight from what it does itself. At most two or three keep such a
   burn, large enough that one plays otherwise because of it.
 
+> Yeah no chip damage will require a full rebalancing; I'm thinking to spread the damage a bit more as well.
+
+- A perfect turn is not free when there is more to answer than one has means, and the
+  player chooses what to let through: more blows, smaller, on more places and from more
+  foes. That is a choice; a little that always gets through is a tax.
+- What is spread hurts at once and leaves nothing behind. Damage that goes on by itself
+  comes in one place at a time, or it buries whoever is behind.
+
 ### 5.132 Snowballing, what costs something, and stowing (2026-12-23)
 
 > There is a case for how HOLD FAST tends towards snowballing, because your damage resource and your defense resource are the same (grip) much more than the typical attack/block. Additionally, the bleed mechanic means that instead of just taking a few bad hits that damage is progressive
