@@ -25,6 +25,7 @@ import type { Settling } from "../ui/settle.ts";
 import { readGuide, readTaught, writeTaught } from "../wiki/taught.ts";
 import { onLook } from "./looks.ts";
 import type { NextRun } from "./newest.ts";
+import { standsAt } from "./stands.ts";
 import type { Said } from "../lesson/lead.ts";
 
 /** Why a press behind the run's introduction is refused. */
@@ -371,12 +372,10 @@ export class Store<G extends GameShape> {
     return run === null ? null : { where: this.said(run.obs, null).where, difficulty: run.difficulty, ends: run.counts ? this.pastNow.streaks[run.difficulty].now : 0 };
   }
 
-  /** Where the run CONTINUE goes back to stands, in the game's words (game.ts `goesOn`); null for a game that says nothing, or with no such run. */
-  goesOnAt(): string | null {
-    const env = this.slot.env;
-    if (env === null || this.game.goesOn === undefined) return null;
+  /** Where a run stands, for its save and the title to say (stands.ts); null with none to say. */
+  private standsAt(state: G["state"]): string | null {
     try {
-      return this.game.goesOn(this.game.engine.observe(env.state));
+      return standsAt(this.game, this.game.engine.observe(state));
     } catch {
       return null;
     }
@@ -1070,7 +1069,8 @@ export class Store<G extends GameShape> {
     // title (ask T7-title-pages). Its profile is kept for the next run. A won run is offered still: its ending is
     // pictures and a summary, and CONTINUE opens them where the player was (ask G2-won-reload).
     if (over(env)) return { view: { kind: "none" }, profile: env.profile, env: null };
-    return { view: { kind: "ok", variant: env.variant, ...(env.won === true ? { won: true } : {}) }, profile: env.profile, env };
+    const at = env.won === true ? null : this.standsAt(env.state);
+    return { view: { kind: "ok", variant: env.variant, ...(at === null ? {} : { at }), ...(env.won === true ? { won: true } : {}) }, profile: env.profile, env };
   }
 
   /** Whether a saved run has ended: nothing is legal in it. */
@@ -1155,7 +1155,7 @@ export class Store<G extends GameShape> {
     const session = Session.newRun(
       this.game,
       setup,
-      { mode, store: run ? this.deps.storage : null, profile, runlog: run ? (this.deps.runlog ?? null) : null, client: this.deps.clientInfo?.() ?? null, kept: () => this.keptNow(), by: this.deps.by },
+      { mode, store: run ? this.deps.storage : null, profile, runlog: run ? (this.deps.runlog ?? null) : null, client: this.deps.clientInfo?.() ?? null, kept: () => this.keptNow(), at: (obs) => standsAt(this.game, obs), by: this.deps.by },
     );
     if (run) {
       this.slot = { view: { kind: "none" }, profile: session.profile, env: null };
@@ -1360,7 +1360,7 @@ export class Store<G extends GameShape> {
     const env = this.slot.env;
     if (env === null) return false;
     const kept = env.kept === null ? null : (this.game.slice.kept?.read(env.kept) ?? null);
-    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow(), by: this.deps.by }), kept ?? this.game.slice.init());
+    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow(), at: (obs) => standsAt(this.game, obs), by: this.deps.by }), kept ?? this.game.slice.init());
     return true;
   }
 

@@ -15,9 +15,10 @@ import { INTRO as TEMPLATE } from "../../../../harness/scaffold/client/intro.ts"
 import { periodWordsIn, readVoice } from "../../../../packages/lint/src/voice.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
+import { hardBlowIn } from "../../mechanics/cage/port.ts";
 import { cageTuning } from "../../mechanics/cage/tuning.ts";
 import { cellPay } from "../../mechanics/cage/value.ts";
-import { hardLine } from "../hard.ts";
+import { ON_HARD, hardLine } from "../hard.ts";
 import { CLASS_NAME } from "../cage.tsx";
 import client, { words } from "../index.tsx";
 import { INTRO } from "../intro.ts";
@@ -200,6 +201,18 @@ describe("the hard setting's line", () => {
     expect(words.hard).toBe("Harder fights, less healing after a boss, and a card in your deck that can't be played.");
     expect(hardLine({ healAfterCase: { regular: 0, hard: 0 }, bossHealMissing: { regular: 1, hard: 1 } })).toBe("Harder fights, and a card in your deck that can't be played.");
     expect(hardLine({ healAfterCase: { regular: 3000, hard: 2000 }, bossHealMissing: { regular: 1, hard: 1 } })).toMatch(/less healing after a fight/);
+  });
+});
+
+describe("the line of its own where a run begins", () => {
+  it("says of Hard what the pack does on it", () => {
+    const cases = Object.values(game.content.cases);
+    expect(ON_HARD).toMatch(/more come in/);
+    expect(cases.some((c) => c.hardWaves !== undefined)).toBe(true);
+    expect(ON_HARD).toMatch(/hit harder/);
+    expect(cases.some((c) => hardBlowIn(game, c, c.enemies[0]!.enemy, 1, 2) > 0)).toBe(true);
+    expect(ON_HARD).toMatch(/one card in your deck can't be played/);
+    expect(game.content.hardJunk).toBeDefined();
   });
 });
 
