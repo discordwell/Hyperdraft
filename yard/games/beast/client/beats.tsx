@@ -54,7 +54,7 @@ import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFO
 import { LAST_DOOR, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
 import { CHANGES, KEYS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
-import { ALL_ALONG, PALM, ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
+import { ALL_ALONG, LAYS, PALM, ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
 import { quietOf } from "./quiet.ts";
 import type { Quiet } from "./quiet.ts";
 import { GREY_MAN } from "./all-along.ts";
@@ -1086,6 +1086,26 @@ function turnEndBeats(at: At): readonly Beat[] {
   return (before?.turn?.played ?? []).filter((uid) => pile.has(uid) && !inside.has(uid)).map((uid): Beat => ({ beat: "card", uid, from: ZONE.played, to: ZONE.discard }));
 }
 
+/**
+ * The Grey Man's first blow of the fight, before he has counted any, from where he stands loose (2026-12-23, asked for so): no
+ * walk and no rush. The lamps go out, one contact brings them back with his palm on the Beast's face, and then it lands
+ * (skin/his-lights.tsx). Null for any other blow.
+ */
+function laysBeats(uid: number, hits: number, at: At): readonly Beat[] | null {
+  const him = enemiesIn(at.before).find((x) => (x.uid as number) === uid);
+  if (at.level === "off" || hits !== 1 || him?.enemy !== GREY_MAN || (him.statuses[COUNTED] ?? 0) > 0) return null;
+  if (at.before?.turn?.cage.things.find((x) => x.uid === uid)?.inCage === true) return null;
+  const who = thingFigure(uid);
+  return [
+    { beat: "pose", who, pose: "laysHand", ms: ROOM_ACTS.laysHand.ms, at: [HERO], quick: true, as: "attack" },
+    // From where he stands: the stage gives a blow that is brought to the Beast the time of a walk.
+    { beat: "attack", who, at: [HERO], hits, swing: "sweep", weight: weightOf(who, at) },
+    { beat: "sound", sound: "lamps.out", instead: true },
+    { beat: "sound", sound: "lamps.contact", after: LAYS.on },
+    hold(LAYS.hit, at),
+  ];
+}
+
 /** A thing's act: the light moves to it, and it attacks him as often as its act hits him; one that cuts the bars and lands no hit takes its attack pose. */
 function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], at: At): readonly Beat[] {
   const uid = actorOf(act, within, at);
@@ -1096,6 +1116,8 @@ function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], 
   // Of several, one that breaks his Block lands twice (`BREAKS`), so the last of them is still the thing's own.
   const hits = blows.length + (blows.length > 1 ? blows.filter((e) => e.e === "hit" && heldOf(e) > 0).length : 0);
   const turn: Beat = { beat: "turn", who };
+  const his = laysBeats(uid, hits, at);
+  if (his !== null) return [turn, ...his];
   if (hits > 0) {
     // One that reaches him from its place has no way to come that says so beforehand: it draws back for as long as he does.
     const swing = swingOf(uid, at);
