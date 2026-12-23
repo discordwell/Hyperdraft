@@ -35,6 +35,8 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 | Long Gun | 2 | 2 seldom | Brings 4, and goes on through what it breaks. (+) Reaches eight spaces |
 | Close Gun | 1 | 2 seldom | Goes off by itself, once a turn, at the first foe within three spaces of its bay: 3. It does not wait for Fire and stays loaded: it keeps a side as long as it lies there. (+) What it does not break cannot move next turn |
 
+Torpedoes of one side fly past one another. A torpedo hits everything else it meets first, whosever it is.
+
 ## Orders
 
 | Card | Costs | Kind, how rare | What it does |
