@@ -36,7 +36,10 @@ const set: SpotSet = {
     const guard = .03, hilt = x(guard), end = .328, tip = x(.418), h = 58, w = x(end)-hilt, m = (x(end)+hilt)/2, bright = plain(0xb9d2de), sheen = plain(0x55707f);
     box(deck, P.steel, m, top-6, -20, w, 12, 46); plate(deck, P.steel, [[hilt, top-2], [x(end), top-2], [tip, top-h*.62], [x(end)-30, top-h], [hilt, top-h]], -24, 20, 2);
     box(deck, bright, m, top-2.4, 4, w, 4.8, 3); plate(deck, bright, [[x(end), top], [tip+3, top-h*.62], [tip-10, top-h*.62], [x(end)-3, top-6]], 1, 3, 0);
-    plate(deck, P.iron, [[hilt, top-20], [x(end)-60, top-20], [x(end)+20, top-h*.55], [x(end)-60, top-38], [hilt, top-38]], 0, 2, 0); box(deck, sheen, m-34, top-19, 3, w-70, 2.6, 2); box(deck, sheen, m-10, top-h+3, 1, w-30, 4, 3);
+    // Two bevels, the upper one lit, and the groove between them with the same crack in it that his own has.
+    plate(deck, plain(0x8ba3b0), [[hilt, top-5], [x(end)-4, top-5], [tip-8, top-h*.6], [x(end)-20, top-22], [hilt, top-22]], 0, 2, 0); plate(deck, plain(0x46586a), [[hilt, top-36], [x(end)-30, top-36], [tip-8, top-h*.62], [x(end)-32, top-h+2], [hilt, top-h+2]], 0, 2, 0);
+    plate(deck, plain(0x1d2530), [[hilt, top-22], [x(end)-20, top-22], [x(end)+34, top-h*.52], [x(end)-30, top-36], [hilt, top-36]], 0, 2, 0); box(deck, sheen, m-10, top-h+2, 1, w-30, 4, 3);
+    const crack = Array.from({ length: 12 }, (_, i): Pt => [hilt+36+i*(w-60)/11, top-29+(i%2 ? 5 : -5), 4]); cord(deck, plain(0x5a3c94), crack, 3.2, false); cord(deck, plain(0xb497e6), crack.map(([a, b, c]): Pt => [a, b, c+2]), 1.2, false);
     // Notches in the edge of it, and one place they welded.
     for (let i = 0; i<7; i++) plate(deck, P.deep, [[-9, -1], [9, -1], [2, 12]].map(([a, b]): XY => [hilt+70+i*84+r()*34+a!, top-h+b!]), 2, 3, 0);
     for (let i = 0; i<8; i++) egg(deck, P.scrap, x(.262)+(i%2)*6, top-8-i*6, 3, 6, 5, 4);

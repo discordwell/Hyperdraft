@@ -41,7 +41,7 @@ const set: SpotSet = {
     box(deck, plain(0xc3c6bb), m, top-6, -26, w, 12, 58); rod(deck, P.edge, [x(-.06), top-9, 6], [x(brow)+3, top-9, 6], 9, 9); box(deck, BAND, m, top-37, -6, w, 30, 6);
     for (let i = 0; i<21; i++) { const c = x(-.055)+i*32; box(deck, i%4 === 1 ? P.dusk : i%5 === 2 ? PLASTER : BAND, c, top-37, -2, 28, 26, 4); box(deck, P.shadow, c+16, top-8, 14, 1.6, 15, 2); }
     egg(deck, P.edge, x(brow)+4, top-10, 4, 12, 11, 12); for (let i = 0; i<16; i++) box(deck, P.shadow, x(-.04)+r()*w*.95, top-60-r()*70, -7, 12+r()*46, 1.8+r()*2, 2, 0, (r()-.5)*.5);
-    written(deck, 150, 60, [x(.226), top-92, -4], (c) => { c.globalAlpha = .82; letters(c, '3.5 m', 75, 32, 58, 140, '#28505f'); });
+    written(deck, 150, 60, [x(.222), top-92, -4], (c) => { c.globalAlpha = .8; letters(c, '3.5 m', 75, 32, 58, 140, '#a9c0c4'); });
 
     // ---- the far wall, bent round them like a hand: coping, tiles, and plaster sweeping down to the bottom ----
     const z = -.9, bowl = k.back(z), foot = 500-1000*footAt(floor, z)+2, lip = (s: number): number => 118-46*Math.cos(s*Math.PI*.9), n = 26, m2 = 7, pos: number[] = [], idx: number[] = [];
@@ -70,10 +70,6 @@ const set: SpotSet = {
     const stream = k.pin(.452, .52, 1.7); fall.position.set(0, 60, 0); fall.renderOrder = 3; stream.add(fall);
     const dust = shine(stream, 460, 260, [0, -70, 20], [.86, .7, .42], 's=.42*pow(max(0.,1.-length(q)),1.4)*(.5+1.4*(texture2D(smog,st*vec2(.6,.4)+vec2(time*.03,-time*.05)).g-.2));', clock);
 
-    // ---- where he sits to watch it done: a striped shade, a chair, a table with one glass ----
-    const seat = k.pin(.958, .43, 1.2); box(seat, P.stone, 0, -10, 0, 330, 20, 150); box(seat, P.shadow, 0, -230, -10, 290, 430, 110); box(seat, P.edge, 0, 0, 2, 340, 7, 154); rod(seat, P.bark, [34, 0, -10], [20, 292, -10], 5);
-    for (let i = 0; i<8; i++) { const a = -Math.PI/2+i*Math.PI/8, b = a+Math.PI/8; plate(seat, i%2 ? P.linen : P.lip, [[20+134*Math.sin(a), 214+20*Math.cos(a)], [20+134*Math.sin(b), 214+20*Math.cos(b)], [20, 300]], 40-Math.abs(i-3.5)*9, 3, 0); }
-    plate(seat, P.lip, [[-96, 26], [-70, 34], [-20, 34], [18, 88], [26, 84], [-10, 24], [-90, 18]], -20, 50, 2); for (const a of [-82, -14]) rod(seat, P.bark, [a, 0, 10], [a+10, 28, 10], 4); rod(seat, P.brass, [84, 0, 24], [84, 48, 24], 3); box(seat, P.brass, 84, 50, 24, 54, 4, 40); loft(seat, P.silver, [[52, 6, 6, 84, 24], [66, 2, 2, 84, 24], [82, 9, 9, 84, 24]], 1, 0, 0, 6);
     return { idle(time) { clock.value = time; dust.material.uniforms['push']!.value = time === 0 ? 1 : .9+.1*Math.sin(time*3); } };
   },
 };
