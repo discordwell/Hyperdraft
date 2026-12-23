@@ -37,11 +37,7 @@ export function Board(p: BoardProps & Rest) {
   const { box } = p, bar = barOf(box) * box.scale + box.offset.y, phone = isPhone(box);
   useLayoutEffect(() => {
     const it = mount(p.under(), at.current as HTMLElement, {
-<<<<<<< HEAD
-      rules, calm: calm(), say: heard.say, speak, said: run.said, city: painted("place/viviston") ?? painted("sky/viviston"), act: (key) => now.current.act(key), living: (at, goes) => now.current.living(at, goes),
-=======
-      rules, calm: calm(), say: voice, speak, said: run.said, city: painted("sky/viviston-far"), act: (key) => now.current.act(key), living: (at, goes) => now.current.living(at, goes),
->>>>>>> living/main
+      rules, calm: calm(), say: heard.say, speak, said: run.said, city: painted("sky/viviston-far"), act: (key) => now.current.act(key), living: (at, goes) => now.current.living(at, goes),
       her: {
         place: placeOf, coming: () => document.querySelector<HTMLElement>("canvas[data-her]")?.dataset["her"] === "coming", under: (x) => her()?.under(x) ?? null, wound: (rib, how) => her()?.wound(rib, how), hit: (spot, how) => her()?.hit(spot, how),
         boxes: () => Array.from({ length: now.current.containers }, (_, i) => boxPart(i)), paint: (id) => her()?.paint(id) ?? null, canvas: () => document.querySelector("canvas[data-her]"), lifted: (parts) => now.current.lifted(parts),
