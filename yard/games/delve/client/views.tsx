@@ -1543,7 +1543,7 @@ export const PRICE_TAG: CSSProperties = { background: "var(--paper)", color: "va
  */
 export function WarePrice(props: { readonly price: number; readonly stock: Stock; readonly claims: Readonly<Record<string, string>> }) {
   return (
-    <span className="display" {...props.claims} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", ...PRICE_TAG, visibility: props.stock === "sold" ? "hidden" : undefined }}>
+    <span className="display" data-price-tag="" {...props.claims} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", ...PRICE_TAG, visibility: props.stock === "sold" ? "hidden" : undefined }}>
       <Glyph name="gold" size={18} />
       <span>{props.price}</span>
     </span>
