@@ -243,8 +243,8 @@
 .kin-piles .t-pile { width: calc(70 * var(--u)); height: calc(94 * var(--u)); border-radius: 3px; }
 .kin-piles[data-who=foe] .t-pile { width: calc(44 * var(--u)); height: calc(59 * var(--u)); }
 .kin-piles .kin-used { filter: sepia(.75) brightness(.62); }
-.kin-piles .kin-used .kin-beads, .kin-piles .kin-used .kin-slip > span:not(.kin-photo) { display: none; }
-.kin-piles .kin-used[data-empty] { visibility: hidden; }
+.kin-piles .kin-used .kin-slip-side { display: none; }
+.kin-piles .kin-used:is([data-empty], .kin-none) { visibility: hidden; }
 .kin-stack > * { position: absolute; inset: 0; }
 .kin-stack > :nth-child(2) { rotate: -1.4deg; translate: 1px -3px; }
 .kin-stack > :nth-child(3) { rotate: 1.2deg; translate: 2px -6px; }

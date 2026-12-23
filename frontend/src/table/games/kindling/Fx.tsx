@@ -7,7 +7,7 @@ import type { Beat, Who } from '../../types';
 import { EATS, STANDS_UP, force, givesWay, strikes, strikesAgain, thrown, type Deep } from './acts';
 import { burning, flight, quickness } from './beat';
 import { BLOWS, PLAIN } from './blows';
-import { measure, paper, shadow, smoke, turned } from './figures';
+import { beside, measure, paper, shadow, smoke, turned } from './figures';
 import { COLOURS, StateSign } from './signs';
 import { Comet, Crack, Dust, Light, Scraps, Sparks, Throw, Wound, jitter, landing, px, type Point } from './Throw';
 import { Slip } from './Slip';
@@ -208,17 +208,6 @@ function Ash({ of, at, form, mirror, burns, lies }: { of: HTMLElement; at: Stood
       <i data-turned={mirror ? '' : undefined} style={{ WebkitMaskImage: own, maskImage: own }} />
     </Again>
   );
-}
-
-/** A free spot at a figure for a number `size` wide: on the side it is struck from (`side`), clear of its face. In the figure's own box. */
-export function beside(at: Point, form: string, mirror: boolean, side: number, y: number, size: number): { x: number; y: number } {
-  const [across, down, wide] = measure(form).face ?? [0.5, 0.4, 0.2]; // a small one is mostly face
-  const face = { x: at.x + (mirror ? -1 : 1) * (across - 0.5) * at.w, y: at.y + (down - 0.5) * at.h, r: wide * at.h };
-  const clear = face.r * 0.75 + size * 0.45, dy = y - face.y, way = side || (face.x > at.x ? -1 : 1);
-  const x = at.x + way * at.w * (side ? 0.2 : 0.05);
-  const need = Math.abs(dy) < clear ? Math.sqrt(clear * clear - dy * dy) : 0;
-  const out = way * Math.max(way * (x - at.x), Math.min(at.w * 0.5, way * (face.x - at.x) + need));
-  return { x: out + at.w / 2, y: y - at.y + at.h / 2 };
 }
 
 /** What stands on a figure goes with it wherever it is thrown. */

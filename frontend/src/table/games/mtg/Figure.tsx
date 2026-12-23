@@ -97,7 +97,7 @@ const waits = (card: Card | undefined, mine: boolean) => !!card?.sick && mine &&
 
 /** What a plate needs of the row at least, in units. */
 export function tagOf(card: Card | undefined, phone: boolean, mine: boolean): number {
-  const [pair, sign, snail, more] = phone ? [52, 21, 30, 9] : [84, 30, 45, 20];
+  const [pair, sign, snail, more] = phone ? [52, 21, 30, 9] : [98, 30, 45, 20];
   return pair + sign * Math.min(4, signsOf(card).length) + (waits(card, mine) ? snail : 0) + (card?.counters?.['+1/+1'] ? more : 0);
 }
 

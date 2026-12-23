@@ -156,6 +156,12 @@ describe('the length of the other side\'s turn', () => {
       expect(told.beats[0] * PACE_MS).toBeGreaterThan(300);
     });
 
+    it('what you answer to theirs happens as you have said it, where a game says that it goes on with it', () => {
+      const falls = { beats: [{ kind: 'blow', struck: 'mine', set: {} } as Step['beats'][number]], board: board([], 18) };
+      const waits = (goesOn?: Reader['goesOn']) => inTurn(stepsOf([{ board: board([]) }, foe('fight', []), { by: 'you', kind: 'done', ...falls }]), { goesOn })[2].stands;
+      expect([waits(() => true), waits() > 0]).toEqual([0, true]);
+    });
+
     const ability = (hand: string[], more: Partial<Step> = {}) => foe('ability', hand, { source: 'k', ...more });
     it('the same thing used again in one turn goes by faster each time and is not held up again; in the next turn it is', () => {
       const told = inTurn(stepsOf([
@@ -185,6 +191,14 @@ describe('the length of the other side\'s turn', () => {
       expect(all(apart)).toBeGreaterThan(0.5);
       expect(reads.stands).toBe(readsApart.stands);
       expect(all(told(true, { by: 'you', kind: 'pass', board: board(['h1']) })[3])).toBeGreaterThan(0.3);
+    });
+    it('your own blow waits until what an ability of yours took just before it is seen to go, and nothing else of yours waits', () => {
+      const own = (kind: string, life: number, more: Partial<Step> = {}): Partial<Step> => ({ by: 'you', kind, board: { ...board([]), foe: { ...board([]).foe, life } } as unknown as Board, ...more });
+      const before = (last: Partial<Step>, step: Partial<Step>) => inTurn(stepsOf([own('attack', 20), last, step]), { leaves: ({ kind }) => (kind === 'resolve' ? 0.3 : 0) })[2].before;
+      const blow = own('damage', 18, { beats: [{ kind: 'blow', set: {} } as Step['beats'][number]] });
+      expect(before(own('resolve', 19), blow)).toBe(0.3);
+      expect(before(own('block', 20), blow)).toBe(0);
+      expect(before(own('resolve', 19), own('cast', 19))).toBe(0);
     });
     it('and what a game says needs no card held up is only seen going where it goes', () => {
       const [, told] = inTurn(stepsOf([{ board: board(['v']) }, foe('energy', [], { source: 'v', targets: ['k'] })]), { reads: () => null }, { read: () => false });
