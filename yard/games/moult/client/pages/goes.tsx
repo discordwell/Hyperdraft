@@ -19,21 +19,22 @@ export function usePace(): number {
 
 /** What stands on the page as `data-goes`, and the part of the bar it goes to. */
 type Going = { readonly what: string; readonly to: string };
-const JARS = '[data-region="jars"] .m-thing[data-empty]', RELICS = ".m-strip", DECK = '[data-control="deck"]', PURSE = '[data-region="run-bar"] [data-value-of="gold"]';
+/** The parts of the bar, by what is kept there. */
+export const BAR = { jars: '[data-region="jars"] .m-thing[data-empty]', strip: ".m-strip", deck: '[data-control="deck"]', purse: '[data-region="run-bar"] [data-value-of="gold"]', health: '[data-region="run-bar"] [data-value-of^="hp"]' } as const;
 
 /** What the run has now that the page does not show yet. */
 function going(was: Observation, is: Observation): readonly Going[] {
   if (was.screen.view === "encounter") return [];
   const had = new Set(was.run.deck.map((c) => c.uid)), kept = new Set(was.run.relics.map((r) => r.relic));
   return [
-    ...is.run.deck.filter((c) => !had.has(c.uid)).map((c) => ({ what: `card:${c.card}`, to: DECK })),
-    ...is.run.relics.filter((r) => !kept.has(r.relic)).map((r) => ({ what: `relic:${r.relic}`, to: RELICS })),
-    ...(is.run.favors ?? []).slice((was.run.favors ?? []).length).map((j) => ({ what: `jar:${j.favor}`, to: JARS })),
+    ...is.run.deck.filter((c) => !had.has(c.uid)).map((c) => ({ what: `card:${c.card}`, to: BAR.deck })),
+    ...is.run.relics.filter((r) => !kept.has(r.relic)).map((r) => ({ what: `relic:${r.relic}`, to: BAR.strip })),
+    ...(is.run.favors ?? []).slice((was.run.favors ?? []).length).map((j) => ({ what: `jar:${j.favor}`, to: BAR.jars })),
   ];
 }
 
 /** A copy of `el` on the page's top, where `el` stands; and how far from there to the middle of `to`, all in the page's own px. */
-function lift(page: HTMLElement, el: Element, to: Element): { readonly copy: HTMLElement; readonly by: readonly [x: number, y: number]; readonly small: number } {
+export function lift(page: HTMLElement, el: Element, to: Element): { readonly copy: HTMLElement; readonly by: readonly [x: number, y: number]; readonly small: number } {
   const p = page.getBoundingClientRect(), k = p.width / page.offsetWidth || 1, a = el.getBoundingClientRect(), b = to.getBoundingClientRect(), copy = document.createElement("span");
   copy.className = "m-lifted";
   copy.style.cssText = `left:${(a.left - p.left) / k}px;top:${(a.top - p.top) / k}px;width:${a.width / k}px;height:${a.height / k}px`;
@@ -41,7 +42,7 @@ function lift(page: HTMLElement, el: Element, to: Element): { readonly copy: HTM
   page.append(copy);
   return { copy, by: [((b.right + b.left) / 2 - (a.left + a.right) / 2) / k, ((b.top + b.bottom) / 2 - (a.top + a.bottom) / 2) / k], small: Math.min(1, (30 * k) / a.height) };
 }
-const lands = (to: Element, ms: number): void => void to.animate([{ scale: 1 }, { scale: 1.28 }, { scale: 1 }], { duration: ms, easing: "ease-out" });
+export const lands = (to: Element, ms: number): void => void to.animate([{ scale: 1 }, { scale: 1.28 }, { scale: 1 }], { duration: ms, easing: "ease-out" });
 
 /** Sends what is new to the bar while the page is held. True once it is there, and the bar may say so. */
 export function useGoes(page: RefObject<HTMLElement | null>, m: Model): boolean {
@@ -95,7 +96,7 @@ export function useCounted(n: number, first = n, wait = 0, then = 0, ms: number 
 export function useCoins(page: RefObject<HTMLElement | null>, gold: number): void {
   const pace = usePace();
   useLayoutEffect(() => {
-    const on = page.current, purse = on?.querySelector(PURSE), coin = on?.querySelector('[data-region="paid"] [data-glyph="gold"], [data-region="paid"] svg'), field = on?.querySelector(".m-frieze");
+    const on = page.current, purse = on?.querySelector(BAR.purse), coin = on?.querySelector('[data-region="paid"] [data-glyph="gold"], [data-region="paid"] svg'), field = on?.querySelector(".m-frieze");
     if (on == null || purse == null || coin == null || gold <= 0 || pace === 0) return;
     const n = Math.min(COIN.most, Math.max(1, Math.round(gold / 6))), flights = Array.from({ length: n }, (_, i) => {
       const { copy, by: [x, y] } = lift(on, coin, purse), a = coin.getBoundingClientRect(), f = field?.getBoundingClientRect(), k = on.getBoundingClientRect().width / on.offsetWidth || 1;

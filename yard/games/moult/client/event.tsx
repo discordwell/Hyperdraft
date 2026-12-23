@@ -20,6 +20,7 @@ import { painted, person } from "./pages/figures.tsx";
 import { useTipOn } from "./pages/meaning.tsx";
 import type { Props } from "./pages/page.tsx";
 import { PLATES } from "./pages/pictures.ts";
+import { tradeOf } from "./pages/trade.ts";
 import { Beside, actNow, Heading, Page, Way, onPhone, unitOf } from "./pages/page.tsx";
 
 /** The event the page stands at, or null on any other page. */
@@ -66,7 +67,7 @@ export function Thing(props: { readonly of: Told; readonly scale: number; readon
   return <span className="m-term"><Glyph name={GLYPH[of.glyph]} size={30} /><span data-words="rules"><Words text={of.text} way="mark" /></span></span>;
 }
 
-function Choice(props: { readonly choice: ChoiceAt; readonly scale: number; readonly phone: boolean }) {
+function Choice(props: { readonly choice: ChoiceAt; readonly scale: number; readonly phone: boolean; /** It is the one she took, while the page is held for it. */ readonly picked: boolean }) {
   const { choice, scale } = props;
   const side = (what: "pays" | "gets"): ReactNode => choice[what].length > 0 && <span className="m-terms" data-side={what}>{choice[what].map((x) => <Thing key={x.text} of={x} scale={scale} phone={props.phone} />)}</span>;
   const all = [...choice.pays, ...choice.gets];
@@ -74,7 +75,7 @@ function Choice(props: { readonly choice: ChoiceAt; readonly scale: number; read
   const cards = all.flatMap((x) => (x.card === undefined ? [] : [`${cardFace(x.card.id)?.title ?? ""}: ${saysOf(x)}`]));
   const tip = useTipOn({ title: choice.label, line: cards.join(" ") }, all.map(saysOf).join(" "));
   return (
-    <ActionButton actionKey={choice.key} tip={tip} reason={choice.not ?? undefined} className="m-choice" attrs={choice.key === null ? { "data-shut": "" } : {}}>
+    <ActionButton actionKey={choice.key} tip={tip} reason={choice.not ?? undefined} className="m-choice" attrs={{ ...(choice.key === null ? { "data-shut": "" } : {}), ...(props.picked ? { "data-picked": "" } : {}) }}>
       <b>{choice.label}</b>
       {side("pays")}
       {side("gets")}
@@ -95,13 +96,13 @@ export function whoLine(at: Pick<EventAt, "name" | "who">): ReactNode {
 export function Event(props: Props) {
   const at = eventOf(props.model);
   if (at === null) return null;
-  const phone = onPhone(props.box), u = unitOf(props.box), scale = phone ? 0.5 : 0.8 * u;
+  const phone = onPhone(props.box), u = unitOf(props.box), scale = phone ? 0.5 : 0.8 * u, took = tradeOf(props.model)?.label;
   return (
     <Page {...props} region="event" className="m-event">
       <Beside box={props.box} act={actNow(props.model)} picture={`event/${at.id}`} figures={figureIn(at)} from={1196} fromPhone={592} under={50} />
       <Heading line={<>{whoLine(at)}<span data-words="story">{at.says}</span></>}>{at.name}</Heading>
-      <div data-region="choices">
-        {at.choices.map((c) => <Choice key={c.label} choice={c} scale={scale} phone={phone} />)}
+      <div data-region="choices" data-took={took === undefined ? undefined : ""}>
+        {at.choices.map((c) => <Choice key={c.label} choice={c} scale={scale} phone={phone} picked={c.label === took} />)}
       </div>
       <div className="m-foot"><Way k={at.leave.key as unknown as ActionKey} on="leave">{at.leave.label}</Way></div>
     </Page>

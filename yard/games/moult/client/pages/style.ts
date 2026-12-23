@@ -346,7 +346,7 @@ const EVENT = `
 .m-event .m-head p b { display: block; margin-bottom: calc(8 * var(--u)); color: ${INK.lobster}; font-weight: 700; }
 .m-event [data-region="choices"] { display: flex; align-items: stretch; gap: calc(26 * var(--u)); width: calc(1096 * var(--u)); }
 .m-choice, .m-choice:hover { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; text-align: left; gap: calc(18 * var(--u)); flex: 1 1 0; min-width: 0; max-width: calc(535 * var(--u)); min-height: calc(250 * var(--u)); padding: calc(20 * var(--u)) calc(24 * var(--u)) calc(24 * var(--u)); background: ${INK.flake}; color: ${INK.iron}; border: none; border-radius: 0;  white-space: normal; transition: translate .12s ease-out, box-shadow .12s ease-out; }
-.m-choice.m-choice:not(:hover):not(:active) {  }
+[data-took] .m-choice.m-choice.m-choice:not([data-picked]) { opacity: 0; transition: opacity .12s; } [data-took] ~ .m-foot { visibility: hidden; }
 .m-choice > b { font-family: var(--font-display); font-weight: 600; font-size: max(18px, calc(34 * var(--u))); line-height: 1.05; }
 .m-choice:not([data-shut]):hover { translate: calc(-3 * var(--u)) calc(-6 * var(--u));  }
 .m-choice:not([data-shut]):hover > b { color: ${INK.lobster}; }
@@ -382,9 +382,7 @@ button.m-choice.m-choice:disabled { opacity: 1; cursor: default; }
 .m-did-better { display: flex; align-items: center; gap: calc(12 * var(--u)); color: ${INK.iron}; }
 .m-did-better > :not(:last-child) { opacity: .72; }
 .m-did-better > svg { width: calc(30 * var(--u)); min-width: 18px; flex: none; }
-.m-did[data-goes] .m-face { animation: m-goes .7s .45s cubic-bezier(.5, 0, .8, .5) both; }
-@keyframes m-goes { to { opacity: .28; filter: grayscale(1); transform: translateY(6%) rotate(-3deg); } }
-.m-done[data-still] .m-did[data-goes] .m-face { animation-duration: 0s; animation-delay: 0s; }
+.m-did[data-goes] .m-face { opacity: .28; filter: grayscale(1); transform: translateY(6%) rotate(-3deg); }
 .m-not { margin-top: auto; font-family: var(--font-body); font-weight: 700; font-size: max(13px, calc(22 * var(--u))); }
 `;
 

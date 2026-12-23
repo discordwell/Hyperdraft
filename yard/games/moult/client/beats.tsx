@@ -11,7 +11,7 @@
 import type { GameEvent, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Weight } from "../../../packages/shell/src/game.ts";
 import { atOyster } from "./audio/cues.ts";
-import type { Shape } from "./engine.tsx";
+import type { Shape, Tried } from "./engine.tsx";
 import type { Blow } from "./stage/blows.ts";
 import { lead } from "./stage/blows.ts";
 import { COMES, HARDENS, HERS, LAST, MOULT, cardBlow, cardWord, moveBlow, moveWord } from "./stage/told.ts";
@@ -22,6 +22,7 @@ import { waits } from "./stage/scene.ts";
 import { SUIT } from "./stage/suit.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
 import { SLEEPS, TAKES_MS, WALK_MS } from "./pages/times.ts";
+import { tradeMs } from "./pages/trade.ts";
 
 /** After the cut to its page (300) a fight waits till they have walked on; then her paint climbs, and then the hand is dealt. */
 const OPENS_MS = COMES.from + COMES.ms - 330, CLIMBS_MS = 170;
@@ -291,6 +292,9 @@ export const cues: CueTable<Shape> = {
     if (b.block === "day" && b.label === "travel") return still ? [] : [{ beat: "hold", ms: WALK_MS, press: "ends" }];
     // She sleeps before the day turns (pages/rest.tsx).
     if (b.block === "day" && sleeps(cue.within)) return still ? [] : [{ beat: "hold", ms: SLEEPS.ms, press: "ends" }];
+    // What her answer at an event takes and gives goes where it goes (pages/trade.ts).
+    const trade = b.block === "day" && b.label === "mech" ? ((at.obs as Tried | null)?.came ?? null) : null;
+    if (trade !== null) return still ? [] : [{ beat: "hold", ms: tradeMs(trade), press: "ends" }];
     if (b.block === "play") {
       const card = playedCard(b, at);
       if (card === null) return [];

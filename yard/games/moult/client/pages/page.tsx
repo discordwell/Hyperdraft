@@ -24,6 +24,7 @@ import type { Room } from "./figures.tsx";
 import { Figures } from "./figures.tsx";
 import { useCoins, useGoes } from "./goes.tsx";
 import { moreOf } from "./more.ts";
+import { useTrade } from "./trade.ts";
 import { PAINTED, PLATES, SHAPES } from "./pictures.ts";
 
 export type Props = ViewProps<Shape>;
@@ -117,7 +118,7 @@ export const FRIEZE = 178;
 
 /** A page under the bar. `ground`: the ground of the fight it follows, as a frieze along its head. */
 export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly region: string; readonly ground?: string | undefined; readonly className?: string; /** She sleeps, and it gets dark. */ readonly asleep?: boolean; readonly children: ReactNode }) {
-  const room = roomOf(props.box), page = useRef<HTMLDivElement>(null), there = useGoes(page, props.model);
+  const room = roomOf(props.box), page = useRef<HTMLDivElement>(null), goes = useGoes(page, props.model), there = useTrade(page, props.model) || goes;
   useCoins(page, moreOf(pageObs(props.model)).paid?.gold ?? 0);
   return (
     <div ref={page} className="m-page" data-form={props.box.form} style={sized(props.box)}>

@@ -1,9 +1,9 @@
 // What a choice at an event did: the same place and whoever stands in it, the last word said there, and each thing that
-// went and came as it is now: a number counts from what it was, a better card lies beside the one it was. The run is on
-// its map already (mechanics/road.ts `cameAt`); the button only closes the page.
+// went and came as it is now, a better card beside the one it was. It was seen going before the leaf turned (trade.ts). The
+// run is on its map already (mechanics/road.ts `cameAt`); the button only closes the page.
 
 import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { game } from "../../content/index.ts";
 import type { CameAt, Told } from "../../mechanics/road.ts";
@@ -12,28 +12,10 @@ import { GLYPH, Thing, figureIn, whoLine } from "../event.tsx";
 import { cardFace, upgradesOf } from "../pack.tsx";
 import { Face } from "./face.tsx";
 import type { Props } from "./page.tsx";
-import { Beside, actNow, Heading, Page, onPhone, pageObs, unitOf, useStill } from "./page.tsx";
+import { Beside, actNow, Heading, Page, onPhone, pageObs, unitOf } from "./page.tsx";
 
 /** What the choice just made did, while its page is open. */
 export const cameOf = (m: Model): CameAt | null => (m.came === null ? null : ((pageObs(m) as Tried | null)?.came ?? null));
-
-const COUNT_MS = 700, WAIT_MS = 250;
-/** A number on its way from what it was to what it is. */
-function Count({ from, to }: { readonly from: number; readonly to: number }) {
-  const still = useStill();
-  const [n, setN] = useState(still ? to : from);
-  useEffect(() => {
-    if (still || from === to) return setN(to);
-    const t0 = performance.now() + WAIT_MS;
-    let at = requestAnimationFrame(function go(now) {
-      const k = Math.min(1, Math.max(0, (now - t0) / COUNT_MS));
-      setN(Math.round(from + (to - from) * (1 - (1 - k) ** 3)));
-      if (k < 1) at = requestAnimationFrame(go);
-    });
-    return () => cancelAnimationFrame(at);
-  }, [from, to, still]);
-  return <>{n}</>;
-}
 
 const faceAt = (id: string, tier: number) => { const plain = cardFace(id); return plain !== null && tier > 0 ? (upgradesOf(plain)?.[0] ?? plain) : plain; };
 
@@ -66,13 +48,13 @@ function Did(props: { readonly of: Told; readonly paid: boolean; readonly purse:
     return <span className="m-did" data-of="card" data-goes={goes ? "" : undefined}>{face !== null && <Face face={face} scale={scale} zone="event" />}{words}</span>;
   }
   if (of.relic !== undefined || of.jar !== undefined) return <span className="m-did" data-of="thing"><Thing of={of} scale={scale} phone={phone} /></span>;
-  const from = of.glyph === "gold" ? "gold" : of.glyph === "health" ? "hp" : of.glyph === "most" ? "maxHp" : null;
-  if (from !== null) return <span className="m-did" data-of="count"><b><Glyph name={GLYPH[of.glyph]} size={34} /><Count from={purse.was[from]} to={purse.is[from]} /></b>{words}</span>;
+  const now = of.glyph === "gold" ? "gold" : of.glyph === "health" ? "hp" : of.glyph === "most" ? "maxHp" : null;
+  if (now !== null) return <span className="m-did" data-of="count"><b><Glyph name={GLYPH[of.glyph]} size={34} />{purse.is[now]}</b>{words}</span>;
   return <span className="m-did" data-of="waits"><Glyph name={GLYPH[of.glyph]} size={34} />{words}</span>;
 }
 
 export function After(props: Props) {
-  const at = cameOf(props.model), purse = props.model.came, still = useStill();
+  const at = cameOf(props.model), purse = props.model.came;
   const go = useRef<HTMLButtonElement>(null);
   useEffect(() => go.current?.focus({ preventScroll: true }), []);
   if (at === null || purse === null) return null;
@@ -85,7 +67,7 @@ export function After(props: Props) {
     <Page {...props} region="came" className="m-event m-came">
       <Beside box={props.box} act={actNow(props.model)} picture={`event/${at.id}`} figures={figureIn(at)} from={1196} fromPhone={592} under={50} />
       <Heading line={who === null && at.after === null ? undefined : <>{who}{at.after !== null && <span data-words="story">{at.after}</span>}</>}>{at.name}</Heading>
-      <section className="m-done" data-still={still ? "" : undefined}>
+      <section className="m-done">
         <b>{at.label}</b>
         <div data-side="pays">{did(at.pays, true)}</div>
         <div data-side="gets">{did(at.gets, false)}</div>
