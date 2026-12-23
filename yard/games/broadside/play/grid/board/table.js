@@ -14,7 +14,7 @@ import { pulse } from './pulse.js'
 import { speed } from './speed.js'
 import * as Voyage from './voyage.js'
 import { makeRoad } from './road.js'
-import { brief, cardFace } from './card.js'
+import { brief, cardFace, counted, spread } from './card.js'
 import { dealer, lifter } from './hand.js'
 import { title } from './title.js'
 import { presses } from './press.js'
@@ -169,7 +169,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** One press shows the end of whatever is happening. */
   /** The same for an order within the turn, which holds nobody up. */
   function hurry() { if (busy || !plays) return; film++; last = Promise.resolve(); sc.stands(); finish(false) }
-  function skip() { if (closing) { closing(); return true } if (!busy) return false; film++; last = Promise.resolve(); tags.querySelectorAll('.fly').forEach((e) => e.remove()); sc.stands(); if (mind) { sc.settle(bodies(V)); void mind.then(() => { if (busy) finish(true) }) } else finish(true); return true } // his answer is waited for, however often one presses
+  function skip() { if (sc.flying) { sc.lands(); return true } if (closing) { closing(); return true } if (!busy) return false; film++; last = Promise.resolve(); tags.querySelectorAll('.fly').forEach((e) => e.remove()); sc.stands(); if (mind) { sc.settle(bodies(V)); void mind.then(() => { if (busy) finish(true) }) } else finish(true); return true } // his answer is waited for, however often one presses
   function undo() {
     if (!past.length || road && !road.undoes()) return
     sc.sound('taken'); const p = past.pop(); S = p.S; if (!guide) tape.pop(); row = p.row; if (!busy) film++; last = busy ? last : Promise.resolve(); lifted = null; refresh(); if (!busy) sc.settle(bodies(V), p.ship ? 0.35 : 0); draw()
@@ -474,15 +474,18 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const list = (title, key, items) => `<h3>${title}</h3><div class="row">${items.map(([id, n]) => `<button data-set="${key}:${id}" class="${choice[key] === id ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>${items.some((q) => q[2]) ? `<p class="about">${esc(items.find(([id]) => id === choice[key])?.[2] ?? '')}</p>` : ''}`
     open(`<h2>${esc(words.title ?? 'A fight')}</h2>${road?.line() ?? ''}${pages ? pages.line(trip) : ''}${list('Fight', 'lineup', fights.map((l) => [l.id, l.name, (choice.hard === 'hard' && l.hard || l).about]))}${decks.length ? list('Deck', 'deck', decks.map((d) => [d, words.decks?.[d] ?? d, words.about?.[d]])) : ''}${toy.make ? list('Board', 'grid', [['square', 'Squares'], ['hex', 'Hexes']]) : ''}${list('Foes', 'hard', [['regular', 'Regular', words.hard?.regular], ['hard', 'Hard', words.hard?.hard]])}<div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button>${options.refresher ? '<button data-do="refresher">Refresher</button>' : ''}${words.turn ? '<button data-do="how">How a turn goes</button>' : ''}<button data-do="sound">Sound is ${loud ? 'on' : 'off'}</button><button data-do="close">Back</button></div>`, 'menu')
   }
-  function how(from = !panel.hidden) { open(`${V?.him && words.match ? `<h2>Against a captain</h2><ol>${words.match.map((l) => `<li>${esc(l)}</li>`).join('')}</ol>` : ''}<h2>How a turn goes</h2>${words.first ? `<p class="odd">${esc(words.first)}</p>` : ''}<ol>${words.turn.map((l) => `<li>${esc(l)}</li>`).join('')}</ol><div class="row last"><button data-do="${from ? 'menu' : 'close'}">Back</button></div>`, 'how') }
+  function how(from = !panel.hidden) { const told = (title, lines, first = '') => `<section><h2>${title}</h2>${first ? `<p class="odd">${esc(first)}</p>` : ''}<ol>${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ol></section>`; open(`<div class="both">${told('How a turn goes', words.turn, words.first)}${V?.him && words.match ? told('Against a captain', words.match) : ''}</div><div class="row last"><button data-do="${from ? 'menu' : 'close'}">Back</button></div>`, 'how') }
+  const lies = (id, n) => ({ html: cardFace(id, cards[id] ?? { name: id, text: '' }), n }), partly = (id) => ({ html: cardFace(id, { tone: 'var(--bay)', name: id, text: '', ...words.parts?.[id] }, { cls: ' part', foot: '' }) })
   /** What is left to draw and what is spent, in no order. (A player pressed "11 to draw" and nothing came, 2026-12-22.) */
   function piles() {
-    const list = (ids, lies) => { const n = new Map(); if (!lies) for (const id of ids) n.set(id, (n.get(id) ?? 0) + 1); return `<ul class="deck">${(lies ? ids.toReversed().map((id) => [id, '']) : [...n].sort(([a], [b]) => (cards[a]?.name ?? a).localeCompare(cards[b]?.name ?? b))).map(([id, k]) => `<li style="--tone:${cards[id]?.tone ?? '#7f8ea8'}"><b>${k}</b><span>${esc(cards[id]?.name ?? id)}</span><i>${esc(brief(cards[id]) || cards[id]?.text)}</i></li>`).join('')}</ul>` }, { draw, spent } = V.piles.of
-    open(`<h2>${draw.length} to draw</h2>${draw.length ? `<p>By name, not as they lie.</p>${list(draw)}` : ''}<h3>${spent.length} spent</h3><p>${V.piles.note ? `${esc(V.piles.note)} ` : ''}${spent.length ? 'As they lie, the last one first. ' : ''}They come back when there is nothing left to draw.</p>${list(spent, true)}<div class="row last"><button data-do="close">Back</button></div>`, 'voyage')
+    const { draw, spent } = V.piles.of, named = counted(draw).sort(([a], [b]) => (cards[a]?.name ?? a).localeCompare(cards[b]?.name ?? b)), back = 'data-do="close"'
+    open(`${spread(`${draw.length} to draw`, back, named.map(([id, n]) => lies(id, n)), draw.length ? '<p>By name, not as they lie.</p>' : '')}<h3>${spent.length} spent</h3><p>${V.piles.note ? `${esc(V.piles.note)} ` : ''}${spent.length ? 'As they lie, the last one first. ' : ''}They come back when there is nothing left to draw.</p><div class="spread">${spent.toReversed().map((id) => `<div>${lies(id).html}</div>`).join('')}</div>`, 'spreads')
   }
   /** The captain against her: what is bolted to his ship and what his deck holds. */
-  function captain() { const q = V.him; if (!q) return; const n = new Map(); for (const id of q.deck ?? []) n.set(id, (n.get(id) ?? 0) + 1)
-    open(`<h2>${esc(q.name ?? '')}</h2><p>${q.hull} of ${q.hullMax} ${esc(her)}. ${q.cards ?? 0} cards in hand.${lasts() ? ` ${esc(lasts().when)} With ${lasts().half} or less by then he is beaten.` : ''}</p>${(q.parts ?? []).map((p) => { const w = words.parts?.[p.id ?? p]; return w ? `<h3>${esc(w.name)}</h3><p>${esc(w.text)}</p>` : '' }).join('')}<ul class="deck">${[...n].map(([id, k]) => `<li style="--tone:${cards[id]?.tone ?? '#7f8ea8'}"><b>${k}</b><span>${esc(cards[id]?.name ?? id)}</span><i>${esc(cards[id]?.text)}</i></li>`).join('')}</ul><div class="row last"><button data-do="close">Back</button></div>`, 'voyage') }
+  function captain() {
+    const q = V.him, n = q?.cards ?? 0; if (!q) return
+    open(spread(`${esc(q.name ?? '')}: ${q.hull} of ${q.hullMax} ${esc(her)}`, 'data-do="close"', [...(q.parts ?? []).map((p) => partly(p.id ?? p)), ...counted(q.deck ?? []).map(([id, n]) => lies(id, n))], `<p>${n} ${n === 1 ? 'card' : 'cards'} in hand.${lasts() ? ` ${esc(lasts().when)} With ${lasts().half} or less by then he is beaten.` : ''}</p>`), 'spreads')
+  }
   function ask(keys) { open(`<h2>Choose one</h2><div class="row take">${keys.map((k) => `<button data-key="${esc(k.key)}"><b>${esc(cards[k.id]?.name ?? k.text)}</b><span>${esc(cards[k.id]?.text ?? '')}</span></button>`).join('')}</div>`) }
   const why = () => (V.me.hull <= 0 ? worst(losses, kinds, some) : away.length && words.left ? words.left(away.map((q) => ({ ...q, name: kinds[q.kind].name }))) : '')
   const lasted = () => `${during} turn${during === 1 ? '' : 's'}`
@@ -515,7 +518,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const over = rules.over(S), who = V.him.name || 'The captain', left = (q) => `<b>${Math.max(0, q.hull)}</b> of ${q.hullMax}`, lost = over === 'lost', back = match() ? `<button data-do="review"${lost ? ' class="go"' : ''}>Look back</button>` : ''
     open(`<h2>${over === 'won' ? `${esc(who)} is beaten.` : lost ? 'She is beaten.' : 'He got away.'}</h2><dl><dt>${esc(who)}</dt><dd>${left(V.him)}</dd><dt>She</dt><dd>${left(V.me)}</dd><dt>Turns</dt><dd><b>${during}</b></dd></dl><div class="row last">${road?.on ? `<button data-do="on" class="go">Go on</button>${back}` : `<button data-do="new" class="go">New fight</button>${back}<button data-do="again">The same again</button><button data-do="menu">Menu</button>`}</div>`, 'end')
   }
-  function result() { const won = rules.over(S) === 'won'; if (V.him) return matched(); if (road?.landed()) return; if (trip) return void landed(won); const w = words.ends?.[won ? 'won' : rules.why?.(S)]; if (w) return open(`<h2>${esc(w[0])}</h2><p>${esc(w[1])}</p>${won || !why() ? '' : `<p>${esc(why())}</p>`}<p>${lasted()}, ${V.me.hull} of ${V.me.hullMax} ${esc(words.hull ?? 'hull')} left.</p><div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button>${again()}<button data-do="menu">Menu</button></div>`)
+  function result() { const won = rules.over(S) === 'won'; if (V.him && !road?.ended()) return matched(); if (road?.landed()) return; if (trip) return void landed(won); const w = words.ends?.[won ? 'won' : rules.why?.(S)]; if (w) return open(`<h2>${esc(w[0])}</h2><p>${esc(w[1])}</p>${won || !why() ? '' : `<p>${esc(why())}</p>`}<p>${lasted()}, ${V.me.hull} of ${V.me.hullMax} ${esc(words.hull ?? 'hull')} left.</p><div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button>${again()}<button data-do="menu">Menu</button></div>`)
     open(`<h2>${won ? 'They are beaten' : 'She has stopped'}</h2><p>${won ? `${lasted()}, and ${V.me.hull} of ${V.me.hullMax} ${esc(her)} left.` : `It took them ${lasted()}. ${esc(why())}`}</p><div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button>${again()}<button data-do="menu">Menu</button></div>`) }
 
 
@@ -526,10 +529,12 @@ export function mountTable(root, toy, words = {}, given = {}) {
     voyage: () => { embark(Voyage.sail(rules, 1 + Math.floor(Math.random() * 1e6), choice.hard)); opening(true) }, resail: () => { embark(Voyage.sail(rules, trip.seed, trip.hard)); opening(true) }, took, sound: () => { loud = !loud; sc.hear(loud); options.host?.sound(loud); if (!panel.hidden) menu() }, refresher: () => options.refresher(api), how, piles, him: captain,
   }
   let ended = 0 // when a press ended a turn that played: the click that belongs to it orders nothing
-  root.addEventListener('pointerdown', (e) => { if ((busy || closing) && !e.target.closest('.tb-top, .tb-panel') && skip()) { ended = performance.now(); e.stopPropagation(); e.preventDefault() } }, true)
+  root.addEventListener('pointerdown', (e) => { if ((sc.flying || (busy || closing) && !e.target.closest('.tb-top, .tb-panel')) && skip()) { ended = performance.now(); e.stopPropagation(); e.preventDefault() } }, true)
   root.addEventListener('click', (e) => { if (performance.now() - ended < 500) { ended = 0; e.stopPropagation(); e.preventDefault() } }, true)
+  /** The first press: from now on she may be heard. */
+  const wakes = () => { if (woken) return; woken = true; if (options.sound !== false && options.host?.loud() !== false) { loud = true; sc.hear(true) } }
   root.addEventListener('click', (e) => {
-    if (!woken) { woken = true; if (options.sound !== false && options.host?.loud() !== false) { loud = true; sc.hear(true) } }
+    wakes()
     if (e.target === panel) return does.close() // a press beside a box closes it
     const b = e.target.closest('button, [data-do]'); if (!b) return // his name and his bar open what he has, and are no button
     if (b.dataset.do) does[b.dataset.do]()
@@ -634,27 +639,42 @@ export function mountTable(root, toy, words = {}, given = {}) {
 
   function layout() { const w = innerWidth, h = innerHeight; sc.resize(w, h, wide ? (phone ? [126, 36, w, h - 106] : [476, 62, w, h - 168]) : root.classList.contains('ended') ? (phone ? [300, 34, w - 14, h - 14] : [450, 80, w - 40, h - 40]) : rules.OPEN ? (phone ? [124, 22, w - 10, h - 104] : [236, 40, w - 24, h - 176]) : phone ? [118, 30, w - 118, h - 92] : [236, 58, w - 236, h - 178]); for (const e of tags.children) place(e); if (S) draw() }
   addEventListener('resize', layout)
+  let quick = false; const QUICK = 1.7 // so much quicker a turn plays where one has asked for it: all of it alike, so what is wound up, what strikes and what comes of it stay
   const beat = pulse(); for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, beat.stir, true)
   const tick = async (t) => {
-    requestAnimationFrame(tick); const steps = beat.steps(t, busy || plays > 0 || !sc.still || going || !!meter); if (!steps.length) return
+    const moves = busy || plays > 0 || !sc.still; requestAnimationFrame(tick); const steps = beat.steps(t, moves || going || !!meter).map((dt) => (quick && moves ? dt * QUICK : dt)); if (!steps.length) return
     let moved = false; meter?.before(t); for (const [i, dt] of steps.entries()) { if (i) for (let k = 0; k < 9; k++) await null /* whoever waited for that step begins the next thing now, and not a picture later */; if (S && sc.tick(dt, i === steps.length - 1)) moved = true }
     shown = true
     if (moved) { for (const e of tags.children) place(e); if (V.me.sides && !busy) apart() /* with the picture, and not when it has come to rest */; going = true } else if (going) { going = false; options.rests?.(api); aside(); if (!calls.hidden) aways(V.him, calls) /* its place is known when the picture stands */ } meter?.after()
   }
   /** For the shell this page may stand in: who holds the run, the two pages its drawer opens, its switch for the sound. */
-  const shell = { host: options.host ?? null, how: () => how(false), lesson: options.refresher ? () => options.refresher(api) : null, hear: (is) => { if (woken && is !== loud) { loud = is; sc.hear(is) } } }
-  const api = { esc, get review() { return match() ? review : null }, ...shell, nameOf: (id) => esc((brief(cards[id]) ? null : cards[id]?.short) ?? cards[id]?.name ?? id), draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get flank() { return focus === 'him' && !busy ? flank : null }, get held() { return drag?.uid ?? lifted }, get near() { return busy ? null : over }, get focus() { return busy ? null : focus }, get ends() { return ends && !busy }, costs: cost, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, opening, dawn: () => options.dawn?.(api), get road() { return road }, choice, scene: sc, spots, root, tag, fly, outline }
+  const shell = { host: options.host ?? null, how: () => how(false), lesson: options.refresher ? () => options.refresher(api) : null, hear: (is) => { if (woken && is !== loud) { loud = is; sc.hear(is) } },
+    /** What whoever plays has set: how loud she is and how loud the room, 0 to 1, and whether a turn plays quicker. */
+    tune: (is) => { sc.loud(is.ship, is.room); quick = is.quick }, /** Something beside this page was pressed: it answers as every button here. */ pressed: () => { wakes(); sc.voice.pressed() } }
+  if (options.host?.tuned) shell.tune(options.host.tuned())
+  const api = { esc, get review() { return match() ? review : null }, ...shell, nameOf: (id) => esc((brief(cards[id]) ? null : cards[id]?.short) ?? cards[id]?.name ?? id), draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get flank() { return focus === 'him' && !busy ? flank : null }, get held() { return drag?.uid ?? lifted }, get near() { return busy ? null : over }, get focus() { return busy ? null : focus }, get atEnd() { return ends && !busy }, costs: cost, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, opening, dawn: () => options.dawn?.(api), get road() { return road }, choice, scene: sc, spots, root, tag, fly, outline }
   const meter = /speed/.test(location.hash) ? speed(root, canvas, sc, api) : null
   /** The first page (title.js), for a shell that writes the name and the buttons over it. Nobody orders anything there, and nothing of the table is seen. shows(): it is drawn. */
   api.front = async (state, shows) => {
     fronts = true; root.classList.add('front'); const step = () => new Promise((go) => setTimeout(go)) // it is made in steps, and between two of them the page answers
     for (const great of ['me', rules.see(state).him.great]) { sc.shapes(great); await step() }
-    begin(state); sc.hear(false); sc.lend((stage) => title(stage, () => { shows(); void sc.cards.ready().finally(() => { pictured = true }) }))
+    begin(state); sc.hear(false); sc.lend((stage) => title(stage, { shows: () => { shows(); void sc.cards.ready().finally(() => { pictured = true; setTimeout(sc.ready, 500) }) } }))
   }
-  /** From there into the run its holder has now. lessons: they come before it. */
-  api.goes = (lessons = null) => { fronts = false; root.classList.remove('front'); if (loud) sc.hear(true); const made = road ??= makeRoad(api, rules, words); if (lessons) lessons(api, true); else made.back() }
+  /** From what stands here into what is set next, with the same ship. What she is seen from goes round her to where that has it; what else stood here goes out over the first pictures of it, and the page comes when the eye has come. Any press is the end of it. */
+  api.passes = () => {
+    root.classList.add('flies'); const last = sc.flies(1.7, () => last.classList.add('leaves'), () => { root.classList.remove('flies'); for (const e of root.children) if (e.tagName !== 'CANVAS') e.animate([{ opacity: 0 }, {}], 350) })
+    last.className = 'tb-last'; last.addEventListener('animationend', () => last.remove()); canvas.after(last)
+  }
+  /** From the first page into the run its holder has now. lessons: they come before it. */
+  api.goes = (lessons = null) => { fronts = false; root.classList.remove('front'); if (loud) sc.hear(true); api.passes(); const made = road ??= makeRoad(api, rules, words); if (lessons) lessons(api, true); else made.back() }
+  /** The last page of a run stands where the first one stood. after: 'won' or 'lost'. */
+  let stood = null
+  api.ends = (html, after) => {
+    if (!stood || stood.gone) { if (!sc.flying) api.passes(); root.classList.add('last'); stood = sc.lend((stage) => title(stage, { after, leaves: () => root.classList.remove('last') }), { dead: after === 'lost' }) }
+    open(html, 'ends')
+  }
   if (!options.front) { begin(options.state); if (rules.ROAD && !options.state) { road = makeRoad(api, rules, words); road.open() } if (rules.over(S) && !road?.on && panel.hidden) result() } requestAnimationFrame(tick)
   const pic = ([id, w]) => w.pic ?? id, fine = Math.min(2, Math.max(1.5, devicePixelRatio)); let shown = false, pictured = !options.front // pictured: the shaders of the cards are there
-  api.faces = faces({ draw: sc.cards.draw, size: [196 * fine, 172 * fine].map(Math.round), all: [...Object.entries(cards), ...Object.entries(words.parts ?? {})].map(pic), first: () => road?.pics() ?? deals(), may: () => S && shown && pictured && !busy && !plays && sc.still }); if (S && !road?.on) api.faces.now(faced())
+  api.faces = faces({ draw: sc.cards.draw, size: [196 * fine, 172 * fine].map(Math.round), all: [...Object.entries(cards), ...Object.entries(words.parts ?? {})].map(pic), first: () => [...[...root.querySelectorAll('.spread [data-pic]')].map((e) => e.dataset.pic), ...(road?.pics() ?? deals())], may: () => S && shown && pictured && !busy && !plays && sc.still }); if (S && !road?.on) api.faces.now(faced())
   return api
 }

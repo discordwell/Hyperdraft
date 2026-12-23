@@ -24,7 +24,7 @@ export const WORDS = {
   lasts(v) {
     if (v.left == null) return null
     const of = v.turn + v.left - 1, half = v.him ? Math.floor(v.him.hullMax / 2) : 0, near = v.left > 1 && v.left <= 3
-    return { of, half, near: v.left <= 4, ...(v.him && { rule: 'If he has this much or less when he breaks off, he is beaten.', when: `He breaks off after turn ${of}.` }), soon: (hull) => (!near ? null : !v.him ? `they break off in ${v.left}` : `${hull <= half ? 'beaten' : 'away'} in ${v.left}`) }
+    return { of, half, near: v.left <= 4, ...(v.him && { rule: 'If he has this much or less when he breaks off, he is beaten.', when: `${v.chase == null ? '' : v.turn < v.chase ? `From turn ${v.chase} on he comes for her, one space faster than she goes. ` : 'He goes one space faster than she does. '}He breaks off after turn ${of}.` }), soon: (hull) => (!near ? null : !v.him ? `they break off in ${v.left}` : `${hull <= half ? 'beaten' : 'away'} in ${v.left}`) }
   },
   gone: { won: 'He breaks off, beaten', away: 'He gets away' },
   ran: (q) => (q.length === 1 ? `the ${q[0].name} breaks off: you win` : 'they break off: you win'),

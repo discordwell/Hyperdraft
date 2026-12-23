@@ -3,6 +3,7 @@
 //   node _bench/sound.mjs                            the table; it ends with an error when something is louder than what should be above it, or clips, or is lost on a phone
 //   node _bench/sound.mjs --wav <folder>             and each of them as a file to hear
 //   node _bench/sound.mjs --turn <state.json> <out.wav>   one End turn from that state on the built page (grid/shadow/index.html): what the page asks for, second by second, as one file. Where the clock of the page is stepped by hand, however slow the machine is
+//   node _bench/sound.mjs --says <words.json> <out.wav>    any list of [second, word, ...what], a whole match for one, as one file
 // loud: the loudest 0.4 seconds in LUFS, as ears weigh it. small: the same with nothing under 200 Hz, which is a phone. lasts: until it is 35 dB under that. low, mid, high: what of it lies under 200, up to 1000, and above.
 import { createRequire } from 'node:module'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -62,10 +63,13 @@ try {
     await page.goto(`${pathToFileURL(join(here, '../grid/shadow/index.html')).href}#fight`); await page.waitForFunction(() => window.table?.scene)
     const says = await page.evaluate(async (state) => {
       const t = window.table, sc = t.scene, own = sc.tick, says = []; let clock = 0; sc.tick = () => false; const step = async (s) => { for (let i = 0; i < Math.round(s / 0.05); i++) { clock += 0.05; own(0.05, false); for (let j = 0; j < 12; j++) await null } await new Promise((r) => setTimeout(r, 0)) }
-      for (const [name, f] of Object.entries(sc.voice)) sc.voice[name] = (...what) => { const [a, b, c] = what, q = says.last; if (name === 'is' && q && Math.abs(q[0] - a) < 0.04 && Math.abs(q[1] - b) < 0.04 && q[2] === c) return; if (name === 'is') says.last = what; says.push([clock + sc.voice.later, name, ...what]); f(...what) }
-      t.begin(state); await step(3); for (let i = 0; i < 200 && t.busy; i++) { await new Promise((r) => setTimeout(r, 50)); await step(0.05) } const from = clock; t.press('end'); let quiet = 0; while (quiet < 60 && clock < from + 60) { await step(0.05); quiet = t.busy ? 0 : quiet + 1; if (clock > from + 20) await new Promise((r) => setTimeout(r, 20)) } says.sort((a, b) => a[0] - b[0]); return says.filter((q) => q[0] <= from && ['is', 'loads'].includes(q[1])).map((q) => [0, ...q.slice(1)]).concat(says.filter((q) => q[0] > from || q[1] === 'turn').map((q) => [q[0] - from + 1.5, ...q.slice(1)]))
+      let deep = 0 // what a word says of its own accord is not written down: it says it again when it is played
+      for (const [name, f] of Object.entries(sc.voice)) sc.voice[name] = (...what) => { if (deep) return f(...what); const [a, b, c] = what, q = says.last; if (name === 'is' && q && Math.abs(q[0] - a) < 0.04 && Math.abs(q[1] - b) < 0.04 && q[2] === c) return; if (name === 'is') says.last = what; says.push([clock + sc.voice.later, name, ...what]); deep++; f(...what); deep-- }
+      t.begin(state); await step(3); for (let i = 0; i < 200 && t.busy; i++) { await new Promise((r) => setTimeout(r, 50)); await step(0.05) } const from = clock; t.press('end'); let quiet = 0; while (quiet < 60 && clock < from + 60) { await step(0.05); quiet = t.busy ? 0 : quiet + 1; if (clock > from + 20) await new Promise((r) => setTimeout(r, 20)) } says.sort((a, b) => a[0] - b[0]); return says.filter((q) => q[0] <= from && ['is', 'loads'].includes(q[1])).map((q) => [0, ...q.slice(1)]).concat(says.filter((q) => q[0] > from || q[0] === from && !['is', 'loads'].includes(q[1])).map((q) => [q[0] - from + 1.5, ...q.slice(1)]))
     }, JSON.parse(readFileSync(state, 'utf8'))); await page.close()
     const sec = says.at(-1)[0] + 5, h = await hear(says, sec), x = await h.cut(0, sec); wav(out, x); for (const [t, name, ...what] of says) if (name !== 'is') console.log(t.toFixed(2).padStart(6), name, ...what.map((q) => (typeof q === 'number' ? +q.toFixed(2) : q))); console.log(`${HEAD}\n${row('the whole turn', levels(x))}`, errors.join('\n'))
+  } else if (args.includes('--says')) {
+    const [from, out] = args.slice(args.indexOf('--says') + 1), says = JSON.parse(readFileSync(from, 'utf8')), sec = says.at(-1)[0] + 5, h = await hear(says, sec), x = await h.cut(0, sec); wav(out, x); console.log(`${HEAD}\n${row(`${sec.toFixed(0)} s`, levels(x))}`)
   } else {
     const says = [], at = {}; let t = 0; for (const [name, [sec, ...what]] of Object.entries(SOUNDS)) { at[name] = [t, t + sec]; for (const [s, ...q] of what) says.push([t + s, ...q]); t += sec + 0.05; if (name !== 'a swing is ordered' && name !== 'it comes next' && !name.includes('gone') && !name.startsWith('the bed')) says.push([t - 0.05, 'cut']) }
     const h = await hear(says, t), all = {}, dir = arg('--wav')
