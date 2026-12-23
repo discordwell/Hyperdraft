@@ -14,7 +14,7 @@
 // turned phone, a hidden page, a lost pointer) springs back and drops nothing.
 // The shell's ui/drag.ts does the same for its games.
 
-import type { CardUid, EnemyUid } from "@yard/core";
+import type { CardUid, EnemyUid, StepKey } from "@yard/core";
 import type { Store } from "../shared/app/store.ts";
 import { sound } from "../audio/door.ts";
 import { CHIP_H } from "../shared/layout/encounter.ts";
@@ -23,6 +23,7 @@ import type { EncounterModel, PlayOption } from "./model.ts";
 import { tips } from "../shared/ui/Tip.tsx";
 import { plainWhy } from "./why.ts";
 import { answerKey, answerTakes, answersHim } from "./answer.ts";
+import { openSteps } from "./beats.ts";
 import { optionalTakes, stepTakes } from "./optional.ts";
 import { paced } from "../shared/app/pace.ts";
 
@@ -42,6 +43,8 @@ export type DragState = {
   readonly zone: Zone | null;
   /** The enemy under the pointer that the card can be played on, or whose answer slot it is over. */
   readonly target: number | null;
+  /** The open step under the pointer that takes the card: let go there, it goes to that one of two. */
+  readonly step?: StepKey | null;
 };
 
 export const SLOP = 24;
@@ -101,15 +104,18 @@ const PLACES = "[data-answer-of], [data-control=optional-first], [data-step-key]
  * at whoever the place stands beside, nor spent where it was not carried. Regression (a player, 2026-12-23): a Jab let go
  * on a mourner's lips slot in the Wake hit him for 6.
  */
-export function placeTakes(m: EncounterModel, uid: CardUid, place: { readonly answerOf?: string | undefined; readonly stepKey?: string | undefined }): { readonly zone: Zone | null; readonly target: number | null } {
+export function placeTakes(m: EncounterModel, uid: CardUid, place: { readonly answerOf?: string | undefined; readonly stepKey?: string | undefined }): { readonly zone: Zone | null; readonly target: number | null; readonly step?: StepKey } {
   const none = { zone: null, target: null };
   if (place.answerOf !== undefined) return answerTakes(m, Number(place.answerOf), uid) ? { zone: "answer", target: Number(place.answerOf) } : none;
-  if (place.stepKey !== undefined) return stepTakes(m, place.stepKey, uid) ? { zone: "spend", target: null } : none;
+  if (place.stepKey !== undefined) {
+    const step = openSteps(m.enc.beats).find((s) => s.key === place.stepKey)?.key;
+    return stepTakes(m, place.stepKey, uid) ? { zone: "spend", target: null, ...(step === undefined ? {} : { step }) } : none;
+  }
   return optionalTakes(m, uid) ? { zone: "optional", target: null } : none;
 }
 
 /** What lies under a pointer at `client`, a place first: an answer slot stands in an enemy's row, inside the stretch that plays on him, and a step in the band, which stages. */
-function under(m: EncounterModel, uid: CardUid, client: { readonly x: number; readonly y: number }): { readonly zone: Zone | null; readonly target: number | null } {
+function under(m: EncounterModel, uid: CardUid, client: { readonly x: number; readonly y: number }): ReturnType<typeof placeTakes> {
   for (const el of document.querySelectorAll<HTMLElement>(PLACES)) {
     const { answerOf, stepKey } = el.dataset;
     const r = el.getBoundingClientRect();
@@ -223,7 +229,7 @@ export class DragStore {
       this.swept = 0;
       return;
     }
-    if (s.zone !== null && (s.zone !== was.zone || s.target !== was.target)) sound("aim");
+    if (s.zone !== null && (s.zone !== was.zone || s.target !== was.target || s.step !== was.step)) sound("aim");
     this.swept += Math.hypot(s.x - was.x, s.y - was.y);
     if (this.swept < SWEEP) return;
     this.swept = 0;
@@ -259,14 +265,15 @@ export function dragOf(store: Store): DragStore {
 /**
  * Carries out a drop. Returns what happened, for tests: "played", "staged",
  * "aim" (two or more targets and none under the card), "refused" with the
- * reason shown, or "none" when the card went back.
+ * reason shown, "returned" when a card dragged out of its spend slot is in the
+ * hand again, or "none" when the card went back.
  */
-export function drop(store: Store, m: EncounterModel, s: DragState): "played" | "staged" | "aim" | "refused" | "none" {
-  if (s.zone === null) return "none";
+export function drop(store: Store, m: EncounterModel, s: DragState): "played" | "staged" | "aim" | "refused" | "returned" | "none" {
+  if (s.zone === null) return s.from === "clip" ? takenOut(store, s.uid) : "none";
   if (s.zone === "spend" || s.zone === "optional") {
     if (s.zone === "optional") store.stageOptional(s.uid);
-    else if (s.from === "clip") return "none";
-    else store.stage(s.uid);
+    else if (s.from === "clip" && s.step == null) return "none";
+    else store.stage(s.uid, s.step ?? null);
     return store.getSnapshot().staging.spend.includes(s.uid) ? "staged" : "refused";
   }
   if (s.zone === "answer") {
@@ -276,6 +283,7 @@ export function drop(store: Store, m: EncounterModel, s: DragState): "played" | 
   const options = m.playsOf(s.uid);
   const face = m.faceOf(s.uid);
   if (options.length === 0) {
+    if (s.from === "clip") return takenOut(store, s.uid);
     const why = face !== null && "why" in face && face.why !== null ? plainWhy(face.why) : null;
     store.refuse(why === null ? "You cannot play this now." : `You cannot play this now: ${why}.`);
     return "refused";
@@ -291,6 +299,12 @@ export function drop(store: Store, m: EncounterModel, s: DragState): "played" | 
   }
   if (s.from === "clip") store.unstage(s.uid);
   return store.press(key) === null ? "played" : "refused";
+}
+
+/** Regression (a player, 2026-12-23): a pitched card dragged out of its slot sprang back into it. */
+function takenOut(store: Store, uid: CardUid): "returned" {
+  store.unstage(uid);
+  return "returned";
 }
 
 /** The pointer goes down on a card of the hand. One still sliding or flying to its place takes no press: false. */
@@ -323,7 +337,7 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
     const m = model();
     if (m === null) return;
     const hit = under(m, uid, client);
-    dragStore.set({ uid, from, x: p.x, y: p.y, grab, k, zone: hit.zone, target: hit.target });
+    dragStore.set({ uid, from, x: p.x, y: p.y, grab, k, zone: hit.zone, target: hit.target, step: hit.step ?? null });
   };
   const move = (ev: PointerEvent) => {
     if (ev.pointerId !== e.pointerId) return;
@@ -380,10 +394,11 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
     const m = model();
     if (m === null || store.interceptsInput()) return void dragStore.caught(null);
     const point = designPoint(ev.clientX, ev.clientY);
-    const released = { ...s, ...point, ...under(m, uid, { x: ev.clientX, y: ev.clientY }) };
+    const released: DragState = { ...s, ...point, step: null, ...under(m, uid, { x: ev.clientX, y: ev.clientY }) };
     const went = drop(store, m, released);
     if (went !== "played") dragStore.caught(null);
     if (went === "none" || (went === "refused" && from === "hand")) dragStore.springBack(released);
+    if (went === "returned") dragStore.springBack({ ...released, from: "hand" });
   };
   /** The drag is taken away (a turned phone, a hidden page, a lost pointer): the card springs back, nothing drops. */
   const cancel = (event: Event) => {

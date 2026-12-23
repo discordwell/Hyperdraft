@@ -108,7 +108,7 @@ function StopLabel(props: { readonly m: EncounterModel; readonly uid: number }) 
   if (feet === undefined) return null;
   return (
     <span className="enc-zone-label" data-zone-label="answer" data-hot="true" style={{ position: "absolute", left: feet.x, top: feet.y - (m.layout.enemyDrawn[i] ?? m.layout.figureH) * 0.5, transform: "translate(-50%, -50%)", marginTop: 0, zIndex: "var(--z-preview)", whiteSpace: "nowrap" }}>
-      STOP HIM
+      STOP
     </span>
   );
 }

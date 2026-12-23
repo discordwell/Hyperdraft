@@ -15,7 +15,7 @@
 
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { CardSymbol, CardUid, EndTurnPlan, Sym as SymId, SymbolPool } from "@yard/core";
+import type { CardFaceView, CardSymbol, CardUid, EndTurnPlan, Sym as SymId, SymbolPool } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { spendSlotRects } from "../shared/layout/encounter.ts";
@@ -203,13 +203,20 @@ function PoolSyms(props: { readonly pool: SymbolPool; readonly size: number; rea
   );
 }
 
+/** What a card in a slot gives as the turn ends. One whose symbols a room's rule has struck gives nothing for them, not even a wild. */
+function givesWords(face: CardFaceView): string {
+  const struck = face.struck ?? [];
+  const spent = `Spent for ${face.symbols.length > 0 ? face.symbols.join(", ") : struck.length > 0 ? "nothing" : "1 wild"} when you end your turn`;
+  return struck.length === 0 ? `${spent}.` : `${spent}: its ${struck.join(" and ")} ${struck.length === 1 && struck[0] !== "lips" ? "is" : "are"} dead this turn.`;
+}
+
 /** A staged card in its slot: its picture over its symbols; its name and what pressing does in its tooltip. */
 function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; readonly r: Rect; readonly i: number; readonly hidden: boolean; readonly reduced: boolean }) {
   const store = useStore();
   const drag = dragOf(store);
   const { m, uid, r } = props;
   const face = m.faceOf(uid)!;
-  const tip = useTip({ ...cardWords(face), line: `Spent for ${face.symbols.length === 0 ? "1 wild" : face.symbols.join(", ")} when you end your turn. Press to return it to your hand.` }, { reduced: props.reduced });
+  const tip = useTip({ ...cardWords(face), line: `${givesWords(face)} Press to return it to your hand.` }, { reduced: props.reduced });
   return (
     <button
       type="button"
@@ -229,7 +236,7 @@ function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; re
       }}
       style={at(r, { zIndex: 3, padding: 0, visibility: props.hidden ? "hidden" : "visible", touchAction: "none", ...({ "--cut": "var(--band)" } as object) })}
     >
-      <ClipFace face={face} symbols={face.symbols} act={m.act} w={r.w} h={r.h} />
+      <ClipFace face={face} symbols={face.symbols} struck={face.struck} act={m.act} w={r.w} h={r.h} />
     </button>
   );
 }
