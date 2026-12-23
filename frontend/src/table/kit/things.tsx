@@ -67,10 +67,12 @@ export interface PlaceProps extends Html {
   label?: string;
   /** It must be hit: a card let go elsewhere on the board does not go here, even when it can go nowhere else. */
   exact?: boolean;
+  /** A card touched to it that needs a target as well asks for that at once; without it, the second touch there does. */
+  asks?: boolean;
 }
 
 /** Somewhere a thing can be put, or a place that can itself be picked. */
-export function Place({ name, theirs, children, label, exact, className = '', ...rest }: PlaceProps) {
+export function Place({ name, theirs, children, label, exact, asks, className = '', ...rest }: PlaceProps) {
   const { bind, open: isOpen, aim, table: { coming } } = usePlay();
   const spot = `place:${name}`;
   const open = name !== undefined && isOpen(spot);
@@ -86,6 +88,7 @@ export function Place({ name, theirs, children, label, exact, className = '', ..
       className={`t-place ${className}`}
       data-place={name}
       data-exact={exact ? '' : undefined}
+      data-asks={asks ? '' : undefined}
       data-can={open ? 'spot' : undefined}
       data-aimed={open && aim === spot ? '' : undefined}
       data-struck={used ? '' : undefined}
