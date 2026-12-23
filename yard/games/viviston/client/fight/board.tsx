@@ -51,7 +51,8 @@ export function Board(p: BoardProps & Rest) {
     return () => { void her()?.tell({ hang: true, wounds: { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 } }); sound.blood(null); sound.open(0); sound.creeps(null); };
   }, []);
   useLayoutEffect(() => {
-    const size = (): void => up.current?.size(innerWidth, innerHeight, bar, phone);
+    // The lesson's box hangs lower than the bar it lies on: the ships stand under it, and no word goes behind it (asked for so by the lead, 2026-12-23).
+    const size = (): void => up.current?.size(innerWidth, innerHeight, Math.max(bar, document.querySelector(".hf-ask")?.getBoundingClientRect().bottom ?? 0), phone);
     size();
     addEventListener("resize", size);
     return () => removeEventListener("resize", size);
