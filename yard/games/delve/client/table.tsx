@@ -658,7 +658,7 @@ export type Waiting = {
   /** A wave that waits for the cleared room, but not for good: the turns until it is here in any case (2026-12-22). */
   readonly within?: number;
   /**
-   * The second foe of a hard room on Hard (content/second.ts): the turn on the sign over him, and the move he opens with.
+   * The one more foe a fight brings in on Hard (content/second.ts): the turn on the sign over him, and the move he opens with.
    * As asked, 2026-12-23: "his head and name with "turn 2" on the room's edge ... the hover says what he is, his health and
    * his first move. No sentence more."
    */
@@ -667,17 +667,23 @@ export type Waiting = {
   readonly waited: WaitRoom | null;
 };
 
+/** A foe of a wave still to come, when it comes, and whether it is the one more foe only Hard has here (content/second.ts). */
+export type Coming = { readonly enemy: string; readonly name: string; readonly when: "wave" | "cleared"; readonly more: boolean };
+
 /**
- * The foes of a wave still to come that a page can name, and when they come: those the fight's tell says come in at this
- * turn's end, else those that come in once the room is cleared (core `IfClearedView`: rule 180, the first wave still to
+ * The foes of the waves still to come that a page can name, and when they come: those the fight's tell says come in at this
+ * turn's end, and those that come in once the room is cleared (core `IfClearedView`: rule 180, the first wave still to
  * come). A wave with no turn of its own waits for a cleared room, and no tell ever names it (T7 r5 fixer, 2026-12-09,
  * looker-rules 3, looker-first-timer F2: Salt-Eels' third eel walked in when the last eel fell, and nothing had shown it).
+ * The two are one wave wherever the told one is the next in order. The one more foe Hard brings is told while the room's
+ * own second wave still waits, and then both are named: a row that clears the room now meets that wave first.
  */
-export function wavesComing(enc: EncounterView): { readonly arrivals: readonly { readonly enemy: string; readonly name: string; readonly count: number }[]; readonly when: "wave" | "cleared" } {
-  const tell = enc.scene.tell?.arrivals ?? [];
-  if (tell.length > 0) return { arrivals: tell, when: "wave" };
-  const c = enc.ifCleared;
-  return { arrivals: c !== null && (c.then === "next" || c.then === "again") ? c.comes : [], when: "cleared" };
+export function wavesComing(o: Observation, enc: EncounterView): readonly Coming[] {
+  const tell = enc.scene.tell?.arrivals ?? [], kase = playedGame(o).content.cases[enc.case.id];
+  const more = tell.length > 0 && o.run.difficulty === "hard" && kase?.hardWaves?.some((w) => w.turn === enc.turn + 1) === true;
+  const c = enc.ifCleared, clear = c !== null && (c.then === "next" || c.then === "again") && (tell.length === 0 || (more && kase.waves.length > 0)) ? c.comes : [];
+  const each = (as: typeof tell, when: Coming["when"], own: boolean): Coming[] => as.flatMap((a) => Array.from({ length: a.count }, () => ({ enemy: a.enemy, name: a.name, when, more: own })));
+  return [...each(tell, "wave", more), ...each(clear, "cleared", false)];
 }
 
 /** The health a kind of foe comes in with at the run's difficulty, as the engine deals it (core `enemyMaxHp`). */
@@ -708,12 +714,12 @@ export type Came = Outcome["came"][number];
  * waiting figure of its kind (`waitingOf`). A4 carry (2026-12-19; ADDENDUM 10 item 4): the fires after the felling blow
  * strike it, and the page showed nothing of it. Empty where the Work brings none in.
  */
-export function wavesCameIn(enc: EncounterView, after: Pick<Outcome, "came"> | null): ReadonlyMap<FigureId, Came> {
+export function wavesCameIn(o: Observation, enc: EncounterView, after: Pick<Outcome, "came"> | null): ReadonlyMap<FigureId, Came> {
   const out = new Map<FigureId, Came>();
-  const coming = wavesComing(enc);
-  if (after === null || after.came.length === 0 || coming.when !== "cleared") return out;
+  if (after === null || after.came.length === 0) return out;
   const seen = new Map<string, number>();
-  coming.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a.enemy)).forEach((enemy, k) => {
+  wavesComing(o, enc).forEach(({ enemy, when }, k) => {
+    if (when !== "cleared") return;
     const n = seen.get(enemy) ?? 0;
     seen.set(enemy, n + 1);
     const came = after.came.filter((c) => c.enemy === enemy)[n];
@@ -732,13 +738,15 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
   const o = pageObs(m);
   const enc = encounterOf(o?.inner ?? null);
   if (o === null || enc === null) return [];
-  const coming = wavesComing(enc);
-  const by = coming.when === "cleared" && enc.ifCleared?.then === "next" ? playedGame(o.inner).content.cases[enc.case.id]?.waves.find((w) => typeof w.turn === "number" && w.turn > enc.turn)?.turn : undefined;
-  const within = typeof by === "number" ? { within: by - enc.turn } : {};
   const kase = playedGame(o.inner).content.cases[enc.case.id];
-  const signed = coming.when === "wave" && o.inner.run.difficulty === "hard" && kase?.hardWaves?.some((w) => w.turn === enc.turn + 1) === true;
-  const second = (enemy: string) => (signed ? { second: { turn: enc.turn + 1, opens: opensWith(movesOfKind(o.inner, enemy)) } } : {});
-  const waves: Waiting[] = coming.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a)).map((a, k) => ({ id: waveFigure(k), enemy: a.enemy, name: a.name, hp: dealtHealth(o.inner, a.enemy), rise: 0, turns: 0, from: coming.when, ...within, ...second(a.enemy), waited: null }));
+  const waves: Waiting[] = wavesComing(o.inner, enc).map((a, k) => {
+    const by = a.when === "cleared" && enc.ifCleared?.then === "next" ? kase?.waves.find((w) => typeof w.turn === "number" && w.turn > enc.turn)?.turn : undefined;
+    return {
+      id: waveFigure(k), enemy: a.enemy, name: a.name, hp: dealtHealth(o.inner, a.enemy), rise: 0, turns: 0, from: a.when, waited: null,
+      ...(typeof by === "number" ? { within: by - enc.turn } : {}),
+      ...(a.more ? { second: { turn: enc.turn + 1, opens: opensWith(movesOfKind(o.inner, a.enemy)) } } : {}),
+    };
+  });
   const told: Waiting[] = (noiseOf(o)?.told ?? []).map((t, k) => ({ id: toldFigure(k), enemy: t.kind, name: t.name, hp: t.hp, rise: t.rise, turns: t.turns, from: "noise", waited: t.waited ?? null }));
   const all = [...waves, ...told];
   // Each foe the replay brought in that the page did not hold takes the first waiting figure of its kind with it.
@@ -771,7 +779,7 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
   // the place it stood in at rest. Regression (G2 r2, looker-screen 2): read off the newest page, which during a replay is
   // the Work's end, an arrival the Work's own noise told made the foes jump to a smaller line-up at the press of Work,
   // their plates, statuses and intents blinking out, before the replay came to the tell.
-  const told = (noiseOf(o)?.told.length ?? 0) + (enc === null ? 0 : wavesComing(enc).arrivals.reduce((n, a) => n + a.count, 0));
+  const told = (noiseOf(o)?.told.length ?? 0) + (o === null || enc === null ? 0 : wavesComing(o.inner, enc).length);
   const ahead = Math.max(0, told - (rosterOf(m).length - (enc?.enemies.length ?? 0) - late.size));
   const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium"), tall: foes.map((e) => tallOf(e.enemy)) };
   const group = foes.length + ahead;

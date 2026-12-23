@@ -707,7 +707,7 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
   const won = props.after?.won === true;
   const clears = clearsRoom(props.after);
   const enc = encounterOf(page?.inner ?? null);
-  const cameIn = enc === null ? new Map<FigureId, Came>() : wavesCameIn(enc, props.after);
+  const cameIn = page === null || enc === null ? new Map<FigureId, Came>() : wavesCameIn(page.inner, enc, props.after);
   // With Names on, the chip's name stands on a plate of its own: at the rim's top it lay half on the Fell's pale sky band
   // and half on the heather, white, and could be read on neither (T7 r5 fixer, 2026-12-09, looker-first-timer F6).
   const names = useSnap().shell.settings.labels;

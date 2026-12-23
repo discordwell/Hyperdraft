@@ -1,5 +1,5 @@
-// The second foe of a hard room of Acts 2 and 3 on Hard (content/second.ts; 2026-12-23, as asked). Alone, its one foe was
-// felled on turn one or two by the strongest decks before he had struck.
+// The one more foe of the fights of Acts 2 and 3 on Hard (content/second.ts; 2026-12-23, as asked). A hard room's one foe was
+// felled on turn one or two by the strongest decks before he had struck, and half the ordinary rooms cost them nothing.
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, Game, GameState } from "../../../packages/core/src/index.ts";
@@ -15,6 +15,15 @@ const ROOMS = [
   ["The Lamp-thief", "Stone Hound"],
   ["The Shield-bearer", "Stone Hound"],
 ] as const;
+
+/** The ordinary rooms, each with the foe at its front: one more of it comes. */
+const ORDINARY = [
+  ["Out of the Lake", "Lake Eel"], ["Crawlers", "Crawler"], ["Watch on the Shelf", "Stair Watch"], ["The Shell-Beast", "Coiled Shell-Beast"],
+  ["The Still Lake", "Lake Eel"], ["Glow Moss", "Crawler"], ["The Horn-blower", "Stair Watch"], ["The Ravine", "Ravine Climber"], ["Lake-iron", "Lake Eel"], ["The Scaffold", "Stair Watch"],
+  ["The Miners", "King's Miner"], ["A Mender at the Wall", "King's Miner"], ["Lamp-eaters", "Lamp-eater"], ["The Menders' Yard", "King's Miner"], ["The Horn Hall", "King's Miner"],
+  ["A Dry Fountain", "King's Miner"], ["The King's Gate", "King's Miner"],
+] as const;
+const ALL = [...ROOMS, ...ORDINARY];
 
 const caseOf = (name: string) => Object.values(game.content.cases).find((c) => c.name === name)!;
 const deck = (["pick", "pick", "pick", "mattock", "mattock"] as const).map((k) => ({ card: kindId(k), upgraded: true, tier: 4 }));
@@ -45,14 +54,15 @@ function felled(s: GameState): GameState {
   return r.state;
 }
 
-describe("the second foe of a hard room", () => {
-  it("is in every hard room of Acts 2 and 3, and in no other fight", () => {
+describe("the one more foe on Hard", () => {
+  it("is in every fight of Acts 2 and 3 but the middle ones, the bosses' and the two whose own second wave comes by a turn, and in none of Act 1", () => {
     const with_ = Object.values(game.content.cases).filter((c) => c.hardWaves !== undefined);
-    expect(with_.map((c) => c.name).sort()).toEqual(ROOMS.map(([name]) => name).sort());
-    expect(with_.map((c) => c.id).sort()).toEqual(Object.values(game.content.cases).filter((c) => c.tier === "elite" && c.act > 1).map((c) => c.id).sort());
+    expect(with_.map((c) => c.name).sort()).toEqual(ALL.map(([name]) => name).sort());
+    const none = Object.values(game.content.cases).filter((c) => c.act > 1 && c.hardWaves === undefined);
+    expect(none.map((c) => c.name).sort()).toEqual(["A Lamp on the Stair", "Miner, Hound and Mender", "Shell and Eel", "Stone Hounds", "The King", "The Mason"].sort());
   });
 
-  it.each(ROOMS)("%s on Hard: %s is named on turn one, and stands all of turn two with his move in sight", (name, who) => {
+  it.each(ALL)("%s on Hard: one more %s is named on turn one, and stands all of turn two with his move in sight", (name, who) => {
     const s = open(name, "hard");
     const first = fightOf(s)!.enemies.length;
     expect([coming(s), first]).toEqual([[who], caseOf(name).enemies.length]);
@@ -67,6 +77,19 @@ describe("the second foe of a hard room", () => {
     // What her noise woke in the same Work stands there too: it came from no wave of the room's.
     const own = screen.screen === "encounter" ? screen.enc.enemies.filter((e) => /^[sw]\d/.test(e.origin)) : [];
     expect(own.map((e) => [game.content.enemies[e.enemy]!.name, e.hp === e.maxHp, e.justIn])).toEqual([[who, true, false]]);
+  });
+
+  it("an ordinary room cleared on turn one still brings in its own second wave, and then the one more", () => {
+    const s = open("Out of the Lake", "hard");
+    expect([coming(s), fightOf(s)!.ifCleared?.comes.map((c) => c.name)]).toEqual([["Lake Eel"], ["Lake Eel"]]);
+    const { screen } = felled(s);
+    const own = screen.screen === "encounter" ? screen.enc.enemies.filter((e) => /^[w]\d/.test(e.origin)) : [];
+    expect(own.map((e) => e.enemy)).toHaveLength(2);
+  });
+
+  it.each(ORDINARY)("%s on Regular is as it was: nobody is told on turn one but who came there before", (name) => {
+    const { hardWaves: _, ...was } = caseOf(name), before: Game = { ...game, content: { ...game.content, cases: { ...game.content.cases, [was.id]: was } } };
+    expect(coming(open(name, "regular"))).toEqual(coming(open(name, "regular", before)));
   });
 
   it.each(ROOMS)("%s on Regular is as it was: nobody comes, and the Work that fells it wins the fight", (name) => {

@@ -124,9 +124,9 @@ export const facts: FactsTable<Shape> = {
     Object.assign(t, { [VALUE.afterHp(HERO)]: turn.after.hero.next, [VALUE.afterBlock(HERO)]: turn.after.hero.block, [VALUE.afterHit(HERO)]: turn.after.hero.struck });
     for (const f of turn.after.foes) Object.assign(t, { [VALUE.afterHp(foeFigure(f.uid))]: f.hp, [VALUE.afterBlock(foeFigure(f.uid))]: f.block, ...(f.hit === null || f.hit[0] === undefined ? {} : { [VALUE.afterHit(foeFigure(f.uid))]: f.hit[0].n }) });
     // Each foe of a wave waiting past the light, by the health it comes in with.
-    if (e.view === "encounter") wavesComing(e).arrivals.flatMap((x) => Array.from({ length: x.count }, () => x.enemy)).forEach((enemy, k) => Object.assign(t, { [valueField.hp(waveFigure(k))]: dealtHealth(o.inner, enemy) }));
+    if (e.view === "encounter") wavesComing(o.inner, e).forEach(({ enemy }, k) => Object.assign(t, { [valueField.hp(waveFigure(k))]: dealtHealth(o.inner, enemy) }));
     // Each wave foe the Work as laid brings in and strikes, on its waiting figure (A4 carry, ADDENDUM 10 item 4).
-    if (e.view === "encounter") for (const [fig, c] of wavesCameIn(e, turn.after)) if (c.struck > 0) Object.assign(t, { [VALUE.afterHp(fig)]: c.hp, [VALUE.afterBlock(fig)]: c.block });
+    if (e.view === "encounter") for (const [fig, c] of wavesCameIn(o.inner, e, turn.after)) if (c.struck > 0) Object.assign(t, { [VALUE.afterHp(fig)]: c.hp, [VALUE.afterBlock(fig)]: c.block });
     for (const w of turn.after.walls) t[VALUE.wallAfter(w.at)] = w.health;
     // An arrival told and waiting past the light, by its place in the noise's list (from 0).
     turn.noise?.told.forEach((a, k) => Object.assign(t, { [valueField.hp(toldFigure(k))]: a.hp, [valueField.maxHp(toldFigure(k))]: a.hp }));
@@ -1059,8 +1059,10 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   });
 
   const cases = Object.values(game.content.cases).sort((a, b) => a.act - b.act);
-  // A hard room on Hard: its second foe waits past the light, with his name and his turn over him.
-  moment("a hard room's second foe", () => push("fight-second", enter(cases.find((c) => c.hardWaves !== undefined)!, { variant, difficulty: "hard" })));
+  // On Hard: the one more foe waits past the light, with his name and his turn over him, alone in a hard room and beside an
+  // ordinary room's own second wave.
+  moment("a hard room's one more foe", () => push("fight-second", enter(cases.find((c) => c.hardWaves !== undefined && c.tier === "elite")!, { variant, difficulty: "hard" })));
+  moment("an ordinary room's one more foe", () => push("fight-one-more", enter(cases.find((c) => c.hardWaves !== undefined && c.waves.length > 0)!, { variant, difficulty: "hard" })));
 
   // Every fight of the pack, by act: its first turn. The wiring check holds each to a frame tagged with its id; the
   // staging question reads these.
