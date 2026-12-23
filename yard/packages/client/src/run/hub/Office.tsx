@@ -42,10 +42,11 @@ import { MAP_GOES } from "./Carry.tsx";
 import { DAWN, Dawn, FirstLight, useDawn } from "./Dawn.tsx";
 import { LampBreath, ShakingPhone, Shifting, WindowView } from "./Alive.tsx";
 import { useDayOff } from "./dayoff.tsx";
-import { AtTheDoor, DoorTag, doorKey } from "./AtTheDoor.tsx";
+import { AtTheDoor, DoorFace, DoorTag, doorKey } from "./AtTheDoor.tsx";
 import { Backdrop, Face, Picture, StoryLines, useEscape, useRow } from "./parts.tsx";
 import type { OfficeLayout } from "./city.ts";
 import { boxOf, harrow, officeNow } from "./city.ts";
+import { LEAD_CARD, LeadPop } from "./CityMap.tsx";
 import { fingerRects, pinsOf, placeRect } from "./places.ts";
 import { WayPress, wayLabel } from "./WayPress.tsx";
 import { dayWayOn, mustToday } from "./way-on.ts";
@@ -179,6 +180,34 @@ function Hot(props: { readonly thing: CityThing; readonly pic: Rect; readonly la
       {props.children}
       <span className="hot-label">{props.label}</span>
     </button>
+  );
+}
+
+/** How far the light on a thing reaches past it, and how soft its edge is, in shares of the picture's width. */
+const LIT = { reach: 0.006, soft: 0.011 } as const;
+
+/**
+ * The room in shade but for what takes a press today: what can be pressed stands in the light, before the pointer finds
+ * it. Regression (a cold reader, 2026-12-23): "newspaper, letter, open book, folder, phone, deck: unsure which are buttons".
+ */
+function Shade(props: { readonly pic: Rect; readonly lit: readonly Rect[] }) {
+  const { w, h } = props.pic;
+  const reach = LIT.reach * w;
+  return (
+    <svg className="office-shade" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+      <filter id="office-soft" filterUnits="userSpaceOnUse" x={0} y={0} width={w} height={h}>
+        <feGaussianBlur stdDeviation={LIT.soft * w} />
+      </filter>
+      <mask id="office-lit" maskUnits="userSpaceOnUse" x={0} y={0} width={w} height={h}>
+        <rect width={w} height={h} fill="white" />
+        <g filter="url(#office-soft)">
+          {props.lit.map((r, i) => (
+            <rect key={i} x={r.x - reach} y={r.y - reach} width={r.w + 2 * reach} height={r.h + 2 * reach} rx={reach * 2} fill="black" />
+          ))}
+        </g>
+      </mask>
+      <rect width={w} height={h} mask="url(#office-lit)" />
+    </svg>
   );
 }
 
@@ -467,15 +496,15 @@ export function officeToday(act: ActNo, day: number, office: readonly Passage[],
 }
 
 /**
- * What brought a lead today, pressable: its title under the pointer, and a press opens its card on the map. The words
+ * What brought a lead today, pressable: its title under the pointer, and a press turns up its card beside it. The words
  * build's screen look (2026-12-09): the telephone, the face at the glass, the chalk and the note had no hover and no
- * press, and nothing tied an arrival to its lead. The office still raises no page and waits for nothing (W4).
+ * press, and nothing tied an arrival to its lead. The office still raises no page and waits for nothing (W4). Regression
+ * (a cold reader, 2026-12-23): a press on the paper on the mat opened the map.
  */
-function ArrivalHot(props: { readonly rect: Rect; readonly lead: string; readonly title: string; readonly act: number }) {
-  const store = useStore();
+function ArrivalHot(props: { readonly rect: Rect; readonly lead: string; readonly title: string; readonly onOpen: () => void }) {
   const words = useCardWords(props.lead as LeadId);
   const tip = useTip({ title: props.title, line: words.says.join(" "), story: true, page: "t:lead" });
-  return <button type="button" {...tip} className="hot" data-arrival={props.lead} aria-label={props.title} style={pos(props.rect)} onClick={() => store.goHub({ at: "map", lead: props.lead })} />;
+  return <button type="button" {...tip} className="hot" data-arrival={props.lead} aria-label={props.title} style={pos(props.rect)} onClick={props.onOpen} />;
 }
 
 /** A paper in the office that opens large under the pointer with words set on it: where it lies, what opens, its words. */
@@ -499,15 +528,14 @@ export function papersToday(act: ActNo, day: number, today: Pick<OfficeToday, "o
   ];
 }
 
+/** Where whoever stands behind the door's glass is pressed: its upper half, so the door's own middle stays GO OUT's at every size (move-on.spec). */
+const faceAt = (glass: Rect): Rect => ({ ...glass, h: glass.h / 2 });
+
 /** Where an arrival's picture stands in the office: the telephone, the window, the door's glass, or its prop. */
 function arrivalRect(layout: OfficeLayout, pic: Rect, show: ArrivalShow): Rect | null {
   if (show.ring === "telephone") return thingRect(pic, "telephone");
   if (show.ring === "window") return inPic(pic, layout.window);
-  // The face at the glass: the glass's upper half, so the door's own middle stays GO OUT's at every size (move-on.spec).
-  if (show.glass !== undefined) {
-    const g = inPic(pic, layout.doorGlass);
-    return { ...g, h: g.h / 2 };
-  }
+  if (show.glass !== undefined) return faceAt(inPic(pic, layout.doorGlass));
   return show.prop === undefined ? null : propRect(layout, pic, show.prop);
 }
 
@@ -517,17 +545,25 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   const snap = useSnap();
   const pace = usePace();
   const run = snap.shown?.run;
+  const obsDay = run?.day ?? 0;
   const [fromNight] = useState(props.dawn === true);
   const dawn = useDawn(fromNight);
   const newDay = useMorning(snap.session, run?.act ?? 0, run?.day ?? 0, fromNight ? DAWN.leaf : props.under === true ? MAP_GOES : 0, behindPictures(snap));
   const [calendar, setCalendar] = useState(false);
+  // The card turned up at what brought its lead.
+  const [card, setCard] = useState<{ readonly lead: string; readonly x: number; readonly y: number } | null>(null);
+  useEscape(card !== null, () => setCard(null));
+  useEffect(() => {
+    store.readLead(card?.lead ?? null);
+  }, [card, store]);
   // How often the telephone has rung.
   const [rings, setRings] = useState(0);
   // The enlarged calendar is a dialog: Esc puts it away before anything else (hub look, defect 6).
   useEscape(calendar, () => setCalendar(false));
   useEffect(() => {
     if (props.file) setCalendar(false);
-  }, [props.file]);
+    setCard(null);
+  }, [props.file, obsDay]);
   const obs = snap.shown;
   const board = obs === null || obs.screen.view !== "board" ? null : obs.screen;
   if (obs === null || board === null) return null;
@@ -546,6 +582,17 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   const telephone = today.rings.has("telephone");
   const visited = today.glass !== null || board.door !== undefined;
   const papers = papersToday(act, obs.run.day, today);
+  const arrivals = today.arrivals.flatMap((a) => {
+    const r = arrivalRect(layout, pic, a.show);
+    const lead = board.leads.find((l) => l.lead === a.lead);
+    // A prop that opens large on its own (Sal's card, the handbill, a paper with its own words) keeps its own press.
+    if (r === null || lead === undefined || a.show.prop === "sal_card" || a.show.prop === "handbill" || papers.some((p) => p.id === a.show.prop)) return [];
+    return [{ r, lead: a.lead, title: lead.title }];
+  });
+  const arrivalsAt = isPhone(props.frame) ? fingerRects(arrivals.map((h) => h.r), pic) : arrivals.map((h) => h.r);
+  const presses = (off: "rest" | "study") => obs.legal.some((l) => l.action.t === "offDuty" && l.action.what === off);
+  const things: readonly CityThing[] = ["wall_map", "door", "calendar", "deck", "notebook", ...(board.leads.length > 0 ? (["case_file"] as const) : []), ...(city.rest === "cot" && presses("rest") ? (["cot"] as const) : []), ...(city.study === "desk" && presses("study") ? (["lamp_books"] as const) : [])];
+  const turned = card === null ? null : (board.leads.find((l) => l.lead === card.lead) ?? null);
   return (
     <div data-region="office" data-hub="office" data-act={act} data-way-on-day={way?.to} className="hub">
       {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.office.picture} act={act} />}
@@ -557,7 +604,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         region="office-picture"
         grade={OFFICE_GRADE[act]}
         // Under the case file or the calendar opened large (Her Mark 4b) the room is behind a screen: no press, no Tab.
-        inert={props.file || calendar || atDoor}
+        inert={props.file || calendar || atDoor || turned !== null}
         behind={
           <>
             <WindowView view={today.window} act={act} rect={inPic(pic, layout.window)} />
@@ -577,6 +624,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         </span>
         {/* By night the lamp's pool alone: the room falls off into the dark away from it. */}
         {act > 1 && <span className="office-night" aria-hidden="true" />}
+        {!props.file && <Shade pic={pic} lit={[...things.map((t) => thingRect(pic, t)), ...arrivalsAt]} />}
         <LampBreath act={act} />
         {today.rings.has("window") && <WindowCall pic={pic} act={act} />}
         <Hot thing="wall_map" pic={pic} label="THE MAP" aria="The map" onClick={() => store.goHub({ at: "map" })}>
@@ -601,6 +649,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         ) : (
           <Hot thing="door" pic={pic} label="GO OUT" aria="Go out" onClick={() => store.goHub({ at: "map" })} />
         )}
+        {door !== undefined && today.glass === null && <DoorFace door={door} at={faceAt(inPic(pic, layout.doorGlass))} gold={obs.run.gold} onOpen={() => store.pickUp(doorKey(door))} />}
         {door !== undefined && <DoorTag door={door} at={thingRect(pic, "door")} gold={obs.run.gold} act={act} onOpen={() => store.pickUp(doorKey(door))} />}
         <Hot thing="calendar" pic={pic} label="CALENDAR" aria={`Day ${obs.run.day} of ${DAYS_PER_ACT}`} onClick={() => setCalendar((c) => !c)}>
           {props.file && <CalendarPad day={obs.run.day} />}
@@ -613,7 +662,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         <Hot thing="deck" pic={pic} label="DECK" aria="Deck" control={props.file ? undefined : "deck"} onClick={() => store.openDrawer("deck")} />
         {!props.file && <DeckSlip className="desk-slip" />}
         <Hot thing="notebook" pic={pic} label="CASEBOOK" aria="Casebook" control={props.file ? undefined : "casebook"} onClick={() => store.openDrawer("casebook")} />
-        <Hot thing="case_file" pic={pic} label="TODAY'S LEADS" aria="Today's leads" onClick={() => store.goHub({ at: "file" })} />
+        {board.leads.length > 0 && <Hot thing="case_file" pic={pic} label="TODAY'S LEADS" aria="Today's leads" onClick={() => store.goHub({ at: "file" })} />}
         {(act === 1 || act === 2) && <IdasPaper pic={pic} act={act} />}
         {obs.run.kit !== undefined && <BlotterKit kit={obs.run.kit} pic={pic} act={act} />}
         {act !== 3 && today.props.includes("glove") && <Glove pic={pic} />}
@@ -625,18 +674,10 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         {telephone && (
           <Ringing at={thingRect(pic, "telephone")} rings={rings} on={() => setRings((n) => n + 1)} after={newDay === null ? 0 : (newDay.from + (visited ? NEW_DAY.rings : NEW_DAY.knocks)) * pace} />
         )}
-        {((hots) => {
-          const at = isPhone(props.frame) ? fingerRects(hots.map((h) => h.r), pic) : hots.map((h) => h.r);
-          return hots.map((h, i) => <ArrivalHot key={h.lead} rect={at[i]!} lead={h.lead} title={h.title} act={act} />);
-        })(
-          today.arrivals.flatMap((a) => {
-            const r = arrivalRect(layout, pic, a.show);
-            const lead = board.leads.find((l) => l.lead === a.lead);
-            // A prop that opens large on its own (Sal's card, the handbill, a paper with its own words) keeps its own press.
-            if (r === null || lead === undefined || a.show.prop === "sal_card" || a.show.prop === "handbill" || papers.some((p) => p.id === a.show.prop)) return [];
-            return [{ r, lead: a.lead, title: lead.title }];
-          }),
-        )}
+        {arrivals.map((h, i) => {
+          const r = arrivalsAt[i]!;
+          return <ArrivalHot key={h.lead} rect={r} lead={h.lead} title={h.title} onOpen={() => setCard({ lead: h.lead, x: pic.x + r.x + r.w / 2, y: pic.y + r.y + r.h / 2 })} />;
+        })}
         {dawn && <Dawn pic={pic} window={inPic(pic, layout.window)} />}
       </Picture>
       {today.says !== null && !props.file && <AtTheGlass says={today.says} pic={pic} act={act} />}
@@ -648,6 +689,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
           </div>
         </>
       )}
+      {card !== null && turned !== null && <LeadPop lead={turned} obs={obs} x={card.x} y={card.y} w={LEAD_CARD.w} h={LEAD_CARD.h} frame={props.frame} must={board.mustFollow?.lead === turned.lead} onClose={() => setCard(null)} />}
       {atDoor && <AtTheDoor door={door} gold={obs.run.gold} act={act} frame={props.frame} onClose={() => store.pickUp(null)} />}
       {props.file && <CaseFile obs={obs} board={board} frame={props.frame} arrived={today.fresh} onClose={() => store.goHub({ at: "office" })} />}
     </div>

@@ -360,10 +360,6 @@ export function CityMap(props: { readonly frame: Frame }) {
   const askedAt = asked === null ? -1 : pins.findIndex((p) => p.lead.lead === asked);
   const shownLead = openLead ?? (askedAt < 0 ? null : { lead: asked!, x: at[askedAt]!.x, y: at[askedAt]!.y });
   const open = shownLead === null ? null : (board.leads.find((l) => l.lead === shownLead.lead) ?? null);
-  // The lead's card over the map: room for its picture with its bringer's face, the title and their speech, which a
-  // lead-in lengthens (BUILD-WORDS W5); at 250 x 410 the picture shrank to a strip under a four-line speech.
-  const cardW = 264;
-  const cardH = 456;
   return (
     <div ref={map} data-region="map" data-hub="map" data-act={act} className="hub">
       {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.map} act={act} />}
@@ -439,8 +435,8 @@ export function CityMap(props: { readonly frame: Frame }) {
           obs={obs}
           x={shownLead.x}
           y={shownLead.y}
-          w={cardW}
-          h={cardH}
+          w={LEAD_CARD.w}
+          h={LEAD_CARD.h}
           frame={props.frame}
           must={must === open.lead}
           onClose={() => {
@@ -478,7 +474,13 @@ function labelSpot(town: City, d: CityDistrict): readonly [number, number] {
   return inside(s, town.districts[d].poly) ? s : centroid(town.districts[d].poly);
 }
 
-/** A lead's card turned up beside its pin (§3.3), kept on screen. */
+/**
+ * A lead's card turned up by itself: room for its picture with its bringer's face, the title and their speech, which a
+ * lead-in lengthens (BUILD-WORDS W5); at 250 x 410 the picture shrank to a strip under a four-line speech.
+ */
+export const LEAD_CARD = { w: 264, h: 456 } as const;
+
+/** A lead's card turned up beside its pin (§3.3) or what brought it, kept on screen. */
 export function LeadPop(props: { readonly lead: LeadView; readonly obs: Observation; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly frame: Frame; readonly must: boolean; readonly onClose: () => void }) {
   const store = useStore();
   const W = props.frame.size.w;

@@ -295,7 +295,7 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
           <SetWords picture={found!} fit="fill" />
         </div>
       )}
-      {written && total === 0 && <GoOn />}
+      {!mute && done && <GoOn />}
       <HisThings {...(before === null ? {} : { obs: before })} />
       {slip !== null && (
         <div className="close-slip" data-region="close-slip" style={slipAt}>
