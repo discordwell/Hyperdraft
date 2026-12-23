@@ -42,7 +42,7 @@ import { faceInHand, faceOf } from "./cards.tsx";
 import { CHIP, Count } from "./count.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
 import { packOf } from "./gestures.tsx";
-import { Backs, PhoneLook, PressThrough, cardsOf, heldOver, isSmall, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
+import { Backs, PhoneLook, WhileHeld, cardsOf, heldOver, isSmall, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
 import { Ink, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { LessonLook, useFirst } from "./lesson/look.tsx";
@@ -63,7 +63,7 @@ import { purseOf } from "./told.ts";
 import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
 import { Ways } from "./ways.tsx";
-import { lesson } from "./ends.ts";
+import { DARK_WATER, lesson } from "./ends.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -258,8 +258,9 @@ function Said(props: { readonly l: FightLayout; readonly k: number; readonly pho
   );
 }
 
-/** As Maren falls every number, mark and card goes out: what is left is the water, and those in it. */
-const LOST = `[data-lost] > :not([data-region="band"], [data-region="run-bar"]), [data-lost] [data-region="water"] { opacity: 0 !important; transition: opacity .38s ease-in .3s; }`;
+/** As Maren falls every number, mark and card goes out, and the floor they lie on goes into the dark of the water: what is left is those in it. */
+const LOST = `[data-lost] > [data-region="band"] { background: ${DARK_WATER} !important; border-color: transparent !important; transition: background .7s ease-in-out .2s, border-color .5s ease-in .2s; }
+[data-lost] > :not([data-region="band"], [data-region="run-bar"]), [data-lost] [data-region="water"] { opacity: 0 !important; transition: opacity .38s ease-in .3s; }`;
 
 /** In the lesson, a water that has had its turn lies as that turn left it, until the next one is there. */
 export function Fight(props: Props) {
@@ -401,7 +402,7 @@ function Hunt(props: Props) {
       <style>{LOST}</style>
       <RunBar m={m} box={box} send={send} {...(phone ? { middle: piles } : {})} />
       <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)" }} />
-      <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} />
+      <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} />
       {/* While a look waits, what is in the water takes no press (inert) until she picks. */}
       <div inert={looking} style={{ display: "contents" }}>
         <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} />
@@ -444,7 +445,7 @@ function Hunt(props: Props) {
 
       {/* ---- the piles, the limit and the hand */}
       {!phone && piles}
-      {card !== null && <PressThrough card={card} />}
+      {card !== null && <WhileHeld card={card} />}
       <Hand
         cards={cards}
         up={m.local.hand}
@@ -466,8 +467,9 @@ function Hunt(props: Props) {
         askAt={ask}
         {...(choice !== null ? { ask: `${choice.choice === "topdeck" ? "ON TOP" : "SET ASIDE"} ${choice.remaining}` } : spending && t.spend !== null ? { ask: `SPEND ${t.spend.extra} ${t.spend.extra === 1 ? "CARD" : "CARDS"}` } : {})}
         // 2026-12-23, from a film of a hand (232 of 335 faces stood at 11 px in a hand of seven): the picture gives its height
-        // before the words go under 14. A size or two less still saves half a picture (the shell's `fitText`).
+        // before the words go under 14, and all of it where they need it.
         least={HAND_WORDS}
+        wordsFirst
         {...(phone ? { ghost: { w: 80, h: 104 }, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : isSmall(card) ? { draw: () => undefined } : {})}
       />
       {/* What the play she holds would draw or look at. */}

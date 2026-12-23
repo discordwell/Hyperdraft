@@ -18,7 +18,7 @@ import type { SignKind } from "../mechanics/types.ts";
 import { BEDS } from "./beds.ts";
 import { AUDIO_CREDITS, EFFECTS_LINE, audioCredits } from "./credits.ts";
 import type { BeastSound } from "./cues.ts";
-import { CAGE_SOUND, COMES_SOUND, CUES, DARE_SOUND, LAST_ACT, PACK_BOSSES, SCRIPT_SOUND, SIGN_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, slam, soundOf, touchSound } from "./cues.ts";
+import { BOSS_SLAM, CAGE_SOUND, COMES_SOUND, CUES, DARE_SOUND, LAST_ACT, PACK_BOSSES, SCRIPT_SOUND, SIGN_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, slam, soundOf, touchSound } from "./cues.ts";
 import { KIND_LANDS, LANDS_SOUND } from "./kinds.ts";
 import { PATCHES } from "./patches.ts";
 import { audio } from "./table.ts";
@@ -176,7 +176,7 @@ describe("the cue table", () => {
       const s = soundOf(e);
       if (s !== null) played.add(s);
     }
-    for (const { sound } of slam(1)) played.add(sound);
+    for (const { sound } of [...slam(1), ...BOSS_SLAM]) played.add(sound);
     for (const sound of Object.values(SIGN_SOUND)) played.add(sound);
     for (const { sound } of Object.values(TURN_SOUND)) played.add(sound);
     for (const b of [attack(HERO), attack("e1")]) {
@@ -185,7 +185,7 @@ describe("the cue table", () => {
     }
     for (const what of TOUCHES) for (const kind of ["card", "control"] as const) played.add(touchSound(what, kind)!);
     // These are the page's own (client/audio.ts `modelSound`).
-    for (const s of ["card.over", "cage.rattle", "price.counts", "bars.taken", "cell.sits"] as const) played.add(s);
+    for (const s of ["card.over", "cage.rattle", "price.counts", "bars.taken", "cell.sits", "lens.lands"] as const) played.add(s);
     // In SCP-3125's room what goes is heard as it goes, and the Doorman's line with it (client/beats.tsx).
     for (const s of ["star.shuts", "spider.gone", "line.door"] as const) played.add(s);
     // His horn is on the contact of his scare, and what a fight pays is heard behind the win (client/beats.tsx).
@@ -271,7 +271,7 @@ describe("the mechanic's own sounds", () => {
   const NEIGHBOURS: Readonly<Record<string, readonly BeastSound[]>> = {
     "the hand": ["card.draw", "card.play", "card.spent", "card.lift", "card.over", "card.back", "ui.full", "ui.dud", "ui.press", "ui.shut"],
     "a scare": ["card.play", "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.found", "thing.prized", "megaphone.blast", "status.star"],
-    "the cage and its door": ["cage.rattle", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut", "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "thing.calms", "status.cornered"],
+    "the cage and its door": ["cage.rattle", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut", "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "thing.calms", "status.cornered"],
     "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "keys.jingle", "keys.clink"],
     "a dare": ["dare.drumroll", "dare.won", "dare.lost", "dare.forfeit", "dare.mat", "cash.register", "cash.double", "coins.in", "fight.won", "cell.head"],
     "a thing's turn": ["thing.winds", "thing.lunge", "hit.beast", "hit.blocked", "block.breaks", "blow.deep", "block.up", "status.cornered", "status.counted", "fright.land"],

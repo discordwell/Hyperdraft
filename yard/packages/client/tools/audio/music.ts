@@ -298,8 +298,8 @@ function eburPcm(raw: Buffer, ch: number): string {
 
 /** The loudness of each 400 ms, one every 100 ms and each by its end (LUFS), and of the whole. */
 function momentary(x: Float32Array, ch: number): { readonly each: readonly number[]; readonly whole: number } {
-  const text = runFfmpeg(["-v", "verbose", "-f", "f32le", "-ar", String(RATE), "-ac", String(ch), "-i", "-", "-af", "ebur128=peak=true:framelog=verbose", "-f", "null", "-"], Buffer.from(x.buffer, x.byteOffset, x.byteLength));
-  return { each: [...text.matchAll(/\bM:\s*(-?[\d.]+|-?inf|nan)\s+S:/g)].map((m) => (Number.isFinite(Number(m[1])) ? Number(m[1]) : -120)), whole: parseSummary(text).integrated };
+  const text = runFfmpeg(["-v", "verbose", "-f", "f32le", "-ar", String(RATE), "-ac", String(ch), "-i", "-", "-af", "ebur128=framelog=verbose", "-f", "null", "-"], Buffer.from(x.buffer, x.byteOffset, x.byteLength));
+  return { each: [...text.matchAll(/\bM:\s*(-?[\d.]+|-?inf|nan)\s+S:/g)].map((m) => (Number.isFinite(Number(m[1])) ? Number(m[1]) : -120)), whole: integratedIn(text) };
 }
 const loudestOver = (x: Float32Array, ch: number): number => {
   const { each, whole } = momentary(x, ch);
@@ -472,10 +472,15 @@ const round1 = (n: number): number => Math.round(n * 10) / 10;
 
 function parseSummary(text: string): { readonly integrated: number; readonly truePeak: number } {
   const s = text.slice(text.lastIndexOf("Summary:"));
-  const i = /I:\s+(-?[\d.]+) LUFS/.exec(s);
   const p = /Peak:\s+(-?[\d.]+) dBFS/.exec(s);
-  if (i === null || p === null) throw new Error(`ebur128: ${s.slice(0, 300)}`);
-  return { integrated: Number(i[1]), truePeak: Number(p[1]) };
+  if (p === null) throw new Error(`ebur128: ${s.slice(0, 300)}`);
+  return { integrated: integratedIn(text), truePeak: Number(p[1]) };
+}
+function integratedIn(text: string): number {
+  const s = text.slice(text.lastIndexOf("Summary:"));
+  const i = /I:\s+(-?[\d.]+) LUFS/.exec(s);
+  if (i === null) throw new Error(`ebur128: ${s.slice(0, 300)}`);
+  return Number(i[1]);
 }
 
 /** What decides a bed's output; a change rebuilds it. */

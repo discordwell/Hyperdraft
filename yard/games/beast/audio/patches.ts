@@ -463,6 +463,17 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     for (let i = 0; i < 6; i++) steel(s, 0.04 + i * s.vary(0.06, 0.1), 230 + i * 45, 0.5 - i * 0.04, 0.42 - i * 0.05);
     s.grains({ at: 0.15, span: 0.8, count: 26, dur: [0.004, 0.012], freq: [500, 2200], q: 4, db: [-26, -12] });
   }, 2),
+  // The door on a boss: the heaviest there is. The whole frame goes down into the floor, and two bolts go home after it.
+  "door.boss": fx(1500, 2, (s) => {
+    thump(s, 0, 38, 0.95);
+    thump(s, 0.005, 62, 0.5);
+    steel(s, 0, s.vary(84, 0.02), 0.85, 1);
+    steel(s, 0.01, 131, 0.6, 0.5);
+    s.burst({ at: 0, dur: 0.3, type: "lowpass", freq: 420, q: 0.8, attack: 0.0008, peak: 0.9 });
+    rumble(s, 0.03, 0.85, 46, 30, 0.8);
+    latch(s, 0.36, 0.8);
+    latch(s, 0.56, 1);
+  }, 2),
   // He holds the door: the frame groans as he leans on it, and gives.
   "door.held": fx(760, -2, (s) => {
     const o = s.osc("sawtooth", s.vary(95, 0.05), 0, 0.6, 70);
@@ -557,6 +568,13 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     steel(s, 0.012, s.vary(236, 0.03), 0.22, 0.6);
     s.grains({ at: 0.05, span: 0.1, count: 6, dur: [0.003, 0.006], freq: [500, 1500], q: 3, db: [-22, -12] });
   }),
+  // A drop on the glass of his lens, near and small, and it runs out over it (client/on-lens.tsx).
+  "lens.lands": fx(560, -13, (s) => {
+    s.tone({ type: "sine", freq: s.vary(520, 0.03), to: 210, at: 0, dur: 0.05, attack: 0.001, peak: 0.8 });
+    s.burst({ at: 0, dur: 0.02, type: "bandpass", freq: 900, q: 1.2, attack: 0.0006, peak: 0.7 });
+    swish(s, 0.06, 0.42, 420, 1500, 0.4);
+    s.grains({ at: 0.1, span: 0.36, count: 9, dur: [0.006, 0.014], freq: [380, 900], q: 5, db: [-24, -14] });
+  }, 1),
   // One more of the prices a cell pays, on its tag: a key of the till, and its small bell.
   "price.counts": fx(260, -5, (s) => {
     s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: 2100, q: 1.6, attack: 0.0004, peak: 0.7 });

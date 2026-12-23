@@ -84,8 +84,12 @@ export type Dropped = { readonly fish: number; readonly order: OrderChoice; read
 
 /** A source on its way from where its card was let go to its place over the cup (pool.tsx): the page's units. */
 export type Laying = { readonly id: number; readonly card: number; readonly colours: readonly Colour[]; readonly from: Point; readonly ms: number };
+/** A card that goes from her arm into her ink (../ink.tsx): which arm it is in, of how many, and where it was let go if that was only now. */
+export type Wrung = { readonly id: number; readonly card: number; readonly i: number; readonly of: number; readonly from: Point | null; readonly ms: number };
 /** How long what is under way is still kept once it is there, for the page that has not drawn it in its place yet. */
 const LAID_MS = 400;
+/** From a card gone into her ink until what is left of it is with the spent ones, at the most. */
+const GONE_MS = 700;
 
 class Live {
   scene: Scene | null = null;
@@ -187,6 +191,20 @@ class Live {
     }, it.ms + LAID_MS);
   }
 
+  private inked: readonly Wrung[] = [];
+  wrung = (): readonly Wrung[] => this.inked;
+  /** Her ink draws in the cards it is made of (beats.tsx `ink`): the last of them was let go just now, the others stood in her arms. */
+  wrings(cards: string, secs: number): void {
+    const all = cards.split("+");
+    const its = all.map((c, i): Wrung => ({ id: ++this.words, card: Number(c.split(":")[0]), i, of: all.length, from: i === all.length - 1 ? this.letGo : null, ms: secs * 1000 }));
+    this.inked = [...this.inked, ...its];
+    this.told();
+    setTimeout(() => {
+      this.inked = this.inked.filter((x) => !its.includes(x));
+      this.told();
+    }, secs * 1000 + GONE_MS);
+  }
+
   hush(): void {
     if (this.word === null) return;
     this.word = null;
@@ -209,6 +227,7 @@ class Live {
       this.spots.clear();
       s = this.scene = new Scene(board, m, this.spots);
       s.lays = (to, secs) => this.lays(to, secs);
+      s.wrings = (cards, secs) => this.wrings(cards, secs);
       s.settle();
       if (!atOnce && diving()) s.dive();
     } else {
