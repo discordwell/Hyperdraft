@@ -259,6 +259,8 @@ const PER_TURN = 1;
 const PATIENCE = 0.4;
 /** How much of a position's worth is the plain sum of what lies there (`counted`), beside the fight played out from it: a small gain then always shows. */
 const COUNTED = 0.3;
+/** What a point of toughness gone for the fight is worth in health to her, for each round the one that bites still lives. */
+const BITTEN = 0.5;
 /** How many of her turns are looked at. */
 const TURNS = 10;
 /** What a point of damage to the hunter is worth in health to her who plays: one who guards all she can, one who races, one between. */
@@ -471,10 +473,19 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       meals.push(...[...kin, ...mine].sort((x, y) => size(x) - size(y)).slice(0, turned !== null && turn >= turned ? own.risen + pack : 1));
     }
     const meal = meals.reduce((sum, x) => sum + x.power, 0);
-    const strikes: { n: number; through: boolean; sword: boolean }[] = made.map((x) => ({ n: x.n + growth + meal + (smells ? Math.max(0, food) : 0), through: x.through, sword: x.sword }));
+    const strikes: { n: number; through: boolean; sword: boolean; bites: Kin | null }[] = made.map((x) => ({ n: x.n + growth + meal + (smells ? Math.max(0, food) : 0), through: x.through, sword: x.sword, bites: null }));
+    // Kin that race her for the food have eaten before any of hers does, and those that found none strike.
+    if (own?.word === "races")
+      for (const x of kin) {
+        if (food < 1 && actAt(x.pattern, x.taken).eats > 0) x.taken += 1;
+        const n = Math.min(actAt(x.pattern, x.taken).eats, Math.floor(food));
+        food -= n;
+        x.power += n;
+        x.health += n;
+      }
     for (const x of kin) {
       const does = actAt(x.pattern, x.taken);
-      for (let i = 0; i < does.strikes.length; i++) strikes.push({ n: x.power, through: false, sword: false });
+      for (let i = 0; i < does.strikes.length; i++) strikes.push({ n: x.power, through: false, sword: false, bites: own?.word === "bites" ? x : null });
     }
     if (k > 1) for (const x of strikes) x.n *= lot.strikes;
     strikes.sort((x, y) => y.n - x.n);
@@ -516,7 +527,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     let through = 0;
     for (const x of strikes) {
       let best: Body | null = null;
-      let least = x.n * dear;
+      let least = x.bites === null ? x.n * dear : x.n * BITTEN * Math.min(3, rounds);
       let past = 0;
       for (const b of mine) {
         if (b.busy || b === prey || meals.includes(b)) continue;
@@ -531,10 +542,14 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
         }
       }
       if (best === null) {
-        through += x.n;
+        const bitten = x.bites === null ? null : biggest();
+        if (bitten === null) through += x.n;
+        else if ((bitten.toughness -= x.n) <= 0) sinks(bitten);
         continue;
       }
       best.busy = true;
+      // The guard is the end of it, and wears what it took.
+      if (x.bites !== null && best.power >= x.bites.health) x.bites.health = 0;
       if (buried) hits += best.power;
       through += past;
       gives(best.deeds.guards, 1, best);
@@ -542,7 +557,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       else if (x.sword && turned === null) {
         turned = turn + 1;
         best.power += x.n;
-      }
+      } else if (x.bites !== null) best.toughness -= x.n;
     }
 
     // The strikes, and the kin that block them.
@@ -653,7 +668,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       const does = actAt(x.pattern, x.taken);
       x.taken += 1;
       x.tapped = does.strikes.length > 0 || does.eats > 0;
-      const took = Math.min(does.eats, Math.floor(food));
+      const took = own?.word === "races" ? 0 : Math.min(does.eats, Math.floor(food));
       food -= took;
       x.power += took + does.grows;
       x.health += took + does.grows;

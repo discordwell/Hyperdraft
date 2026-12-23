@@ -205,6 +205,7 @@ export function sink(es: EncSim, s: FallState, f: Follower, cause: Cause): void 
     const back = ownStatic(es, s, ward, "ward") >= 2;
     const grows = ownStatic(es, s, ward, "ward_grows");
     f.damage = 0;
+    delete f.holes;
     dies(es, s, ward, cause, back ? "hand" : "spent");
     grow(es, s, f, grows, causeOf(ward));
     return;
@@ -488,11 +489,13 @@ function aboard(s: FallState, host: Follower, f: Follower): void {
   without(s.followers, f);
   host.guests.push(f, ...f.guests);
   host.damage += f.damage;
+  if (f.holes !== undefined) host.holes = (host.holes ?? 0) + f.holes;
   host.stung += f.stung;
   host.more += f.more;
   host.clear ||= f.clear;
   host.wake ||= f.wake;
   Object.assign(f, { guests: [], damage: 0, stung: 0, more: 0 });
+  delete f.holes;
 }
 /** Several become one: one place, all their bodies, all they do. */
 export function fuse(es: EncSim, s: FallState, all: readonly Follower[], cause: Cause): void {
