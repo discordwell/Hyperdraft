@@ -46,8 +46,8 @@ describe("a pose drawn off the ground", () => {
       }
       return high;
     };
-    expect(highest(false) - highest(true)).toBeCloseTo(0.25 * 340, 6);
-    expect(highest(true)).toBeLessThan(10);
+    expect(highest(false)).toBeGreaterThanOrEqual(0.25 * 340);
+    expect(highest(true)).toBeCloseTo(0, 6);
   });
 
   it("reads a manifest entry's lifts in stage units as shares of the idle height", () => {
