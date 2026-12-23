@@ -10,7 +10,7 @@ import { INK } from "../inks.ts";
 import { chips, mendGold } from "./chips.ts";
 import { Field } from "./Field.tsx";
 import type { FieldOf } from "./Field.tsx";
-import { GROUNDS, atKings, placed } from "./pictures.ts";
+import { GROUNDS } from "./pictures.ts";
 import { Behind } from "./places.tsx";
 import { BORDER } from "./sheet.ts";
 
@@ -39,7 +39,7 @@ export function Miniature(props: { readonly ground: string | null; readonly fiel
 }
 
 function Leaf(props: { readonly scene: StageProps["scene"] }) {
-  const { rect, figures } = props.scene, backdrop = placed(props.scene.backdrop, atKings(figures.map((f) => f.art))), feet = figures.find((f) => f.id === "player")?.feet.y ?? rect.h * 0.62;
+  const { rect, figures, backdrop } = props.scene, feet = figures.find((f) => f.id === "player")?.feet.y ?? rect.h * 0.62;
   const phone = rect.w < 1000, on = phone ? LEAF_PHONE : LEAF, foot = feet + on.under + BORDER * on.k, off = useSyncExternalStore(chips.subscribe, chips.now);
   useEffect(() => mendGold, []);
   return (

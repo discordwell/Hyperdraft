@@ -12,7 +12,6 @@ import { howFar } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { Blow, Tally } from "../../mechanics/tally.ts";
 import { fieldOf } from "../book/Leaf.tsx";
-import { atKings, placed } from "../book/pictures.ts";
 import { groundOf } from "../stage/scene.ts";
 import { Cards } from "./deck.tsx";
 import { featsOf } from "./feats.ts";
@@ -51,7 +50,7 @@ export function Ending(props: Props) {
   // A few stand beside the count of her cards; more have rows of their own under it, and the cards the rest.
   const beside = relics.length <= (phone ? 4 : 6), shelf = beside ? 0 : Math.ceil(relics.length / (phone ? 7 : 13)) * RELIC;
   const kept = <div className="m-kept">{relics.map((r) => <Kept key={r.relic} id={r.relic} name={r.name} says={r.text} />)}</div>;
-  const foes = last?.foes ?? [], ground = placed(groundOf({ enemies: foes.map((enemy) => ({ enemy })) } as never), atKings(foes.map((f) => `enemy/${f}`)));
+  const foes = last?.foes ?? [], ground = groundOf({ enemies: foes.map((enemy) => ({ enemy })) } as never);
   return (
     <div className="m-page m-end" data-region="ending" data-form={props.box.form} style={sized(props.box)}>
       <Picture figures={standing(won, last?.by?.foe ?? null, tally?.cast ?? null)} field={fieldOf(ground)} ground={ground} at={phone ? { x: 8, y: 6, w: 410, h: 180 } : { x: 26 * u, y: 22 * u, w: 1016 * u, h: 500 * u }} k={phone ? 0.4 : 0.8} clear={(phone ? 8 : 40) * (phone ? 1 : u)} />
