@@ -99,7 +99,7 @@ ${CARD} .card-bar { order: 1; position: relative; padding: 0.8cqw 3cqw !importan
 ${CARD} .card-text { order: 2; padding: 1.5cqw 4.5cqw 2cqw !important; margin: 0 !important; }
 ${CARD} .card-text > div { text-wrap: balance; }
 /* A term is as large as the words round it. */
-${CARD} .card-text .kw { font-variant-caps: normal; letter-spacing: normal; font-weight: 600; border-bottom: 1.5px dotted var(--card-frame); }
+${CARD} .card-text .kw { font-variant-caps: normal; letter-spacing: normal; border-bottom: 1.5px dotted var(--card-frame); }
 /* The cost is a wheel. */
 ${CARD} .card-cost { border: none; color: var(--game-ink); background: ${STICKER.wheel}; }
 ${CARD} .card-cost[data-playable="false"] { filter: none; color: var(--game-ink); background: ${STICKER.wheelOff}; }

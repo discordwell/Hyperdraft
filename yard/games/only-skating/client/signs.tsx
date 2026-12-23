@@ -28,7 +28,7 @@ const beforeWords = (): string =>
   `\n${KINDS.map((k) => `.card-text [data-term="${TERM.kind[k]}"]`).join(", ")} { white-space: nowrap; }` +
   `\n${KINDS.map((k) => `.card-text [data-term="${TERM.kind[k]}"]::before`).join(", ")} { content: ""; display: inline-block; width: 1.25em; height: 1.25em; margin-right: 0.16em; vertical-align: -0.28em; background-size: contain; background-repeat: no-repeat; }`;
 
-const PLATE: CSSProperties = { position: "absolute", display: "inline-flex", alignItems: "center", gap: 2, padding: "2px 3px", background: "var(--ink)", borderRadius: 4, lineHeight: 1, pointerEvents: "none" };
+const PLATE: CSSProperties = { position: "absolute", display: "inline-flex", alignItems: "center", gap: 2, padding: "2px 3px", background: "var(--game-ink)", color: "var(--game-bone)", borderRadius: 4, lineHeight: 1, pointerEvents: "none" };
 
 /** How far inside its picture's corner the plate stands, in px. */
 const INSIDE = 3;

@@ -15,12 +15,12 @@ function capsule(long: number, wide: number, inset = 0): XY[] {
   const r = Math.max(.01, wide / 2 - inset);
   const side = Math.max(0, l - r);
   const pts: XY[] = [];
-  for (let i = 0; i <= 8; i++) {
-    const a = Math.PI / 2 + Math.PI * i / 8;
+  for (let i = 0; i <= 28; i++) {
+    const a = Math.PI / 2 + Math.PI * i / 28;
     pts.push([-side + r * Math.cos(a), r * Math.sin(a)]);
   }
-  for (let i = 0; i <= 8; i++) {
-    const a = -Math.PI / 2 + Math.PI * i / 8;
+  for (let i = 0; i <= 28; i++) {
+    const a = -Math.PI / 2 + Math.PI * i / 28;
     pts.push([side + r * Math.cos(a), r * Math.sin(a)]);
   }
   return pts;
@@ -37,18 +37,18 @@ const BOARD_WIDE = BOARD_LONG / 5.1;
 
 function boardTruck(k: Kit, x: number): void {
   const s = BOARD_WIDE / .92;
-  const out = BOARD_WIDE * .54;
+  const out = BOARD_WIDE * .47;
   // Baseplate, its four old bolts, the hanger and the axle.
   k.box(C.dark, .4 * s, .46 * s, .14, { at: [x, 0, .14] });
   for (const dx of [-.13 * s, .13 * s]) for (const y of [-.16 * s, .16 * s]) {
     k.ball(C.steel, .035 * s, { at: [x + dx, y, .235] });
   }
   k.box(C.steel, .2 * s, .5 * s, .2, { at: [x, 0, .32] });
-  k.rod(C.steel, [x, -out - .12 * s, .38], [x, out + .12 * s, .38], .06 * s);
+  k.rod(C.steel, [x, -out - .09 * s, .38], [x, out + .09 * s, .38], .06 * s);
   for (const y of [-out, out]) {
     // The axle points across the board, so these wheels show over both long edges.
-    k.rod(C.cream, [x, y - .13 * s, .38], [x, y + .13 * s, .38], .24 * s);
-    k.rod(C.dark, [x, y - .15 * s, .38], [x, y + .15 * s, .38], .09 * s);
+    k.rod(C.cream, [x, y - .1 * s, .38], [x, y + .1 * s, .38], .2 * s);
+    k.rod(C.dark, [x, y - .115 * s, .38], [x, y + .115 * s, .38], .08 * s);
   }
 }
 
@@ -56,7 +56,7 @@ const BOARD: PartShot = {
   from: [0, 0],
   build(k) {
     // The visible face is maple.  The very slightly wider rings expose the ply edge.
-    k.deck(C.wood, BOARD_LONG, BOARD_WIDE, {}, C.ply);
+    k.cut(C.wood, capsule(BOARD_LONG, BOARD_WIDE), .05, { at: [0, 0, 0] }, [], .03);
     deckRim(k, C.ply, BOARD_LONG, BOARD_WIDE, 0, .022, .044);
     deckRim(k, C.green, BOARD_LONG, BOARD_WIDE, .022, .042, .050);
     deckRim(k, C.mud, BOARD_LONG, BOARD_WIDE, .042, .062, .056);
@@ -116,8 +116,8 @@ const PLATE_H = PLATE_W * 206 / 700;
 const PLATE: PartShot = {
   from: [0, 0],
   build(k) {
-    k.box(C.brass, PLATE_W, PLATE_H, .075, { at: [0, 0, .01] });
-    k.cut(C.gold, plateOutline(PLATE_W, PLATE_H, .10), .022, { at: [0, 0, .065] }, [reverse(plateOutline(PLATE_W - .16, PLATE_H - .16, .055))], .006);
+    k.cut(C.brass, plateOutline(PLATE_W, PLATE_H, .07), .06, { at: [0, 0, .01] }, [], .012);
+    k.cut(C.gold, plateOutline(PLATE_W, PLATE_H, .07), .022, { at: [0, 0, .065] }, [reverse(plateOutline(PLATE_W - .16, PLATE_H - .16, .055))], .006);
     // A level inner field leaves room for live type to be laid over it.
     k.box(C.brass, PLATE_W - .19, PLATE_H - .19, .018, { at: [0, 0, .055] });
     for (const x of [-PLATE_W / 2 + .16, PLATE_W / 2 - .16]) for (const y of [-PLATE_H / 2 + .14, PLATE_H / 2 - .14]) {
