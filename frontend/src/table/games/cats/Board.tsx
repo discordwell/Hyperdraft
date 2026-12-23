@@ -13,7 +13,7 @@ import { useStirring } from './idle';
 import rules from './rules.json';
 import { layoutOf, poseAt, type Area, type HouseAt, type Layout } from './layout';
 import { PlainRoom } from './Plain';
-import { BOWL_BOX } from './paint/signs';
+import { BOWL_BOX, type Sign } from './paint/signs';
 import { betOf, covered } from './bets';
 import { Paper, Patch, PlaceSign, Rivals, Score, Token } from './Signs';
 import { fightScene, turnScene } from './scene';
@@ -29,6 +29,9 @@ export function makeAhead() {
   const { w, h } = windowBox(), at = layoutOf(w, h), px = dense();
   for (const what of ['room', 'lap', 'hedge'] as const) void bake({ what, at, px }, LATER);
   at.curtains.forEach((c, i) => void bake({ what: 'curtain', w: c.w, h: c.h, px, flip: i === 1 }, LATER));
+  const signs: [Sign, number, number?][] = [['basket', at.basket.w / 176], ...(at.phone ? [] : [['yarn', 0.98 * at.s], ['yarn-off', 0.98 * at.s], ['clock', 0.88 * at.s, 1], ['clock-off', 0.88 * at.s, 1]] as [Sign, number, number?][])];
+  for (const [name, u, n] of signs) void bake({ what: 'sign', name, px: pxFor(u), ...(n === undefined ? {} : { n }) }, LATER);
+  for (const who of ['you', 'foe'] as const) void bake({ what: 'bowl', fill: 0, sick: false, px: pxFor(at[who].bowl.w / 150) }, LATER);
 }
 
 /** Paints the cats of two decks as they first come into sight: yours on your blanket, theirs on the sill. */
