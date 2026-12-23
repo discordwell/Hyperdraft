@@ -68,7 +68,7 @@ describe("the hand's room", () => {
           const there = walk(xs);
           expect([...new Set(there)], at).toEqual(upTo(n));
           expect(there, at).toEqual([...there].sort((a, b) => a - b));
-          expect(walk([...xs].reverse()).reverse(), at).toEqual(there);
+          expect([...walk([...xs].reverse())].reverse(), at).toEqual(there);
         }
       }
     expect([...new Set(problems)]).toEqual([]);

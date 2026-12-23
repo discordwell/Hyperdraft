@@ -106,7 +106,7 @@ export function Hand(props: { readonly m: EncounterModel }) {
       // two cards it is on the stage's canvas.
       const on = e.target instanceof Element ? e.target : null;
       const free = e.pointerType === "mouse" && on !== null && (on.closest("[data-hand-uid], [data-pair-tie], [data-cuff-link]") !== null || on.tagName === "CANVAS" || on.matches("[data-region=encounter]"));
-      const controls = on?.closest<HTMLElement>("[data-card-controls]")?.dataset.cardControls;
+      const controls = on?.closest<HTMLElement>("[data-card-controls]")?.dataset["cardControls"];
       places.move(p.x >= area.x && p.x <= area.x + area.w && p.y >= area.y - 60 && p.y <= area.y + area.h, free ? p : null, controls === undefined ? null : (Number(controls) as CardUid));
     };
     window.addEventListener("pointermove", on);

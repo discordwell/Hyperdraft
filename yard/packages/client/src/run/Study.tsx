@@ -113,10 +113,11 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
   const upgrades = new Map(s.upgrades.map((c) => [c.uid as number, c] as const));
   const ticked = new Set(done.map((c) => c.uid as number));
   const open = once(obs.run.deck.filter((c) => upgrades.has(c.uid)), (c) => c).map((all) => ({ all, n: all.length, now: all[0], up: upgrades.get(all[0].uid), key: keyOf(obs, "upgrade", (a) => a.card === all.at(-1)!.uid) }));
-  const cards: readonly (Listed<CardView> & { readonly key: string | null; readonly uid: number })[] = obs.run.deck.flatMap((c) => {
-    if (ticked.has(c.uid)) return [{ id: String(c.uid), uid: c.uid as number, now: c, n: 1, key: null }];
+  type Shown = Listed<CardView> & { readonly key: string | null; readonly uid: number };
+  const cards = obs.run.deck.flatMap((c): readonly Shown[] => {
+    if (ticked.has(c.uid)) return [{ id: String(c.uid), uid: c.uid, now: c, n: 1, key: null }];
     const of = open.find((o) => o.now === c);
-    return of === undefined ? [] : [{ id: String(c.uid), uid: c.uid as number, now: c, up: of.up, n: of.n, key: of.key }];
+    return of === undefined ? [] : [{ id: String(c.uid), uid: c.uid, now: c, up: of.up, n: of.n, key: of.key }];
   });
   const picked = snap.pickedUp === null ? undefined : cards.find((x): x is typeof x & { key: string } => x.key === snap.pickedUp);
   const label = picked === undefined ? undefined : `Upgrade ${picked.now.name}`;
