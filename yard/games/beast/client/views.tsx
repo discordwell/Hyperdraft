@@ -1672,7 +1672,7 @@ function Ending(props: Dressed) {
           {foot}
         </SceneWindow>
       )}
-      {tape !== null && !phone && <Shade ground={floorOf(tape.scene.backdrop).far} w={whole.w} words={HEAD} />}
+      {tape !== null && <Shade ground={floorOf(tape.scene.backdrop).far} w={whole.w} words={phone ? PHONE.bar : HEAD} gap={!phone} />}
       {!beside && !won && fresh === null && <EndLine style={{ position: "absolute", left: rect.x + 16, bottom: props.box.size.h - rect.y - rect.h + (phone ? footed + 12 : endingFoot(rows) + 14), ...SAID_OVER }} />}
       {under && (
         <div data-region="ending-ways" className="row" style={{ position: "absolute", left: 16, right: 16, bottom: ENDS_FOOT, height: TAP, gap: 8, alignItems: "center", flexWrap: "nowrap" }}>

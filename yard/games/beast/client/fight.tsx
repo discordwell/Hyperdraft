@@ -2132,7 +2132,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* The picture darkened toward its foot, as a player's is (LN26): dress, under every line and intent. */}
       {dress?.foot !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x, top: l.stage.y + l.stage.h, width: l.stage.w, height: 0, pointerEvents: "none" }}>{dress.foot(l.stage.w)}</div>}
       <FloorOn backdrop={backdrop} stage={l.stage} window={l.window} radius={dress?.frame.radius ?? 0} />
-      <Shade ground={floorOf(backdrop).far} w={l.size.w} words={HEAD} />
+      <Shade ground={floorOf(backdrop).far} w={l.size.w} words={HEAD} gap />
       <div data-room="" data-at-once="" {...(aim === null ? {} : { [TAKES_CLICKS]: "" })} style={{ display: "contents", ...inCut(cut) }} onClick={(e) => {
         if (freeAim === null || !roomClick(e.target)) return;
         e.preventDefault();

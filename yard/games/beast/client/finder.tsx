@@ -34,13 +34,13 @@ const ON_PICTURE: CSSProperties = { color: PALETTE.paper, textShadow: `0 0 3px $
 
 /**
  * What makes the words at the top read on the brightest stage: the place's own dark (`ground`) over the picture from the
- * top edge down, whole behind the words and gone softly under them; thinner over the middle, where no word stands. Never
+ * top edge down, whole behind the words and gone softly under them; thinner over the middle of a desk's, where no word stands (`gap`). Never
  * a strip with an edge (asked for so, 2026-12-23: "Every letter and number there needs 4.5 to 1 over the BRIGHTEST stage").
  */
-export function Shade(props: { readonly ground: string; readonly w: number; readonly words: number }) {
+export function Shade(props: { readonly ground: string; readonly w: number; readonly words: number; readonly gap: boolean }) {
   const h = props.words * SHADE.melts;
   const down = SHADE.down.map(([at, share]) => `color-mix(in srgb, ${props.ground} ${(100 * SHADE.most * share).toFixed(1)}%, transparent) ${(100 * at) / SHADE.melts}%`).join(", ");
-  const across = `linear-gradient(90deg, #000 27%, rgb(0 0 0 / ${SHADE.middle}) 42% 58%, #000 73%)`;
+  const across = !props.gap ? undefined : `linear-gradient(90deg, #000 27%, rgb(0 0 0 / ${SHADE.middle}) 42% 58%, #000 73%)`;
   return <div data-head-shade="" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: props.w, height: h, pointerEvents: "none", background: `linear-gradient(${down})`, maskImage: across, WebkitMaskImage: across }} />;
 }
 
