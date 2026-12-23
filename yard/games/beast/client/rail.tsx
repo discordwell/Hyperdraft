@@ -1,4 +1,4 @@
-// The rail his hand hangs on and the pegs that hold it there, until a fight is over (hang.ts says how it hangs, and why).
+// The rail his hand hangs on and the pegs that hold it there, until the fight is over (hang.ts says how it hangs, and why).
 
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
@@ -7,7 +7,7 @@ import type { Clock, Send } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { run, useMoves } from "./door.tsx";
-import { DESK, SWING, onKnock, swingAt, tiltOf } from "./hang.ts";
+import { DESK, LETS_GO, SWING, onKnock, swingAt, tiltOf } from "./hang.ts";
 import type { Shape } from "./shape.tsx";
 import { FLOOR_AFTER } from "./skin/acts.ts";
 import { PALETTE } from "./skin.tsx";
@@ -82,17 +82,14 @@ export function useSwings(on: RefObject<HTMLElement | null>): void {
 /** One piece of the page on its way out of the picture: how far that is, from when, and how long it falls. */
 type Drop = { readonly el: HTMLElement; readonly far: number; readonly from: number; readonly ms: number };
 
-/**
- * Lets each fall by the page's clock, a ms at Normal in `pace`. Added to where a piece is put by its own style and by the
- * stage, which takes a plate along with its figure. Answers how to put them all back.
- */
-function drops(falls: readonly Drop[], clock: Clock, pace: number): () => void {
-  const over = Math.max(0, ...falls.map((d) => d.from + d.ms));
-  const moves = falls.map(({ el, far, from, ms }) => {
-    const move = el.animate([{ transform: "translateY(0)" }, { transform: `translateY(${far}px)` }], { delay: from, duration: ms, easing: "cubic-bezier(.33, 0, .67, .33)", fill: "forwards", composite: "add" });
-    move.pause();
-    return move;
-  });
+/** A piece's fall, added to where it is put by its own style and by the stage, which takes a plate along with its figure. */
+const drops = ({ el, far, from, ms }: Drop): Animation =>
+  el.animate([{ transform: "translateY(0)" }, { transform: `translateY(${far}px)` }], { delay: from, duration: ms, easing: "cubic-bezier(.33, 0, .67, .33)", fill: "forwards", composite: "add" });
+
+/** Plays them by the page's clock, a ms at Normal in `pace`. Answers how to put everything back. */
+function plays(moves: readonly Animation[], clock: Clock, pace: number): () => void {
+  const over = Math.max(0, ...moves.map((m) => Number(m.effect?.getComputedTiming().endTime ?? 0)));
+  for (const move of moves) move.pause();
   const stop = run(clock, (since) => {
     const ms = Math.min(over, since / pace);
     for (const move of moves) move.currentTime = ms;
@@ -128,32 +125,56 @@ function comesDown(page: HTMLElement, clock: Clock, pace: number): () => void {
   // The rail falls with what hangs on it, so they go one way in one time.
   const far = Math.max(0, ...desk.map((d) => d.far));
   const plates = piecesOf(page, PLATES).filter((d) => d.el.closest(`${DESK_PIECES}, ${STAYS}`) === null);
-  return drops([...desk.map((d) => ({ ...d, far, from, ms: DESK.falls })), ...plates.map((d, i) => ({ ...d, from: from + DESK.each * i, ms: DESK.plates }))], clock, pace);
+  return plays([...desk.map((d) => drops({ ...d, far, from, ms: DESK.falls })), ...plates.map((d, i) => drops({ ...d, from: from + DESK.each * i, ms: DESK.plates }))], clock, pace);
 }
 
+/** The pegs open, and what hung there falls out of the picture one after the other, and the ends of the turn after it. */
+function letsGo(page: HTMLElement, clock: Clock, pace: number): () => void {
+  const pegs = [...page.querySelectorAll<SVGElement>('[data-zone="hand"] [data-peg]')];
+  return plays([...pegs.map((peg) => peg.animate([{ scale: "1 1" }, { scale: "1.5 1" }, { scale: "1 1" }], { duration: LETS_GO.opens })), ...piecesOf(page, `[${HANGS}], [data-next-card], [data-region="ends"]`).map((d, i) => drops({ ...d, from: LETS_GO.each * i, ms: LETS_GO.falls }))], clock, pace);
+}
+
+/** How a fight is over while its page still stands: he has `fell`, or the door that wins it has slammed. */
+type Over = "fell" | "won";
+
 /**
- * A fight's page. Under the blow that ends the run (`fell`) his desk comes down as he hits the floor, so that the picture
- * stands there bare when it stops (rewind.tsx). A press from that blow on ends the film: its tape does not run back.
- * Regression (filmed on a Mac, 2026-12-23): the hand and the desk were gone in one cut, under the sound of something
- * falling with nothing falling.
+ * A fight's page. Under the blow that ends the run his desk comes down as he hits the floor, so that the picture stands
+ * there bare when it stops (rewind.tsx). A press from that blow on ends the film: its tape does not run back. Regression
+ * (filmed on a Mac, 2026-12-23): the hand and the desk were gone in one cut, under the sound of something falling with
+ * nothing falling.
+ *
+ * From the slam of the door that wins it the pegs let his hand go, the ends of the turn fall with it, and a press anywhere
+ * off the bar hurries his win on (as asked, 2026-12-23). Regression (filmed, 2026-12-23): they hung there dead for the two
+ * seconds of his win, and a second press on END TURN did nothing.
  */
-export function FightPage(props: { readonly fell: boolean; readonly send: Send<Shape>; readonly children: ReactNode }) {
-  const { fell, send } = props;
+export function FightPage(props: { readonly over: Over | null; readonly send: Send<Shape>; readonly children: ReactNode }) {
+  const { over, send } = props;
   const store = useStore();
   const moves = useMoves(), { speed } = useSnap().shell.settings;
   const page = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (!fell || page.current === null) return;
+    if (over !== "fell") return;
     const ends = (): void => void send({ kind: "local", msg: { t: "tape", at: "first" } });
     for (const e of ["pointerdown", "keydown"] as const) window.addEventListener(e, ends, true);
-    const back = moves ? comesDown(page.current, store.clock, speedFactor[speed]) : () => {};
     return () => {
-      back();
       for (const e of ["pointerdown", "keydown"] as const) window.removeEventListener(e, ends, true);
     };
-  }, [fell]);
+  }, [over]);
+  useLayoutEffect(() => {
+    if (over === null || page.current === null) return;
+    const dead = over === "won" ? [...page.current.querySelectorAll<HTMLElement>('[data-zone="hand"], [data-region="ends"]')] : [];
+    for (const el of dead) el.inert = true;
+    const back = moves ? (over === "won" ? letsGo : comesDown)(page.current, store.clock, speedFactor[speed]) : () => {};
+    return () => {
+      back();
+      for (const el of dead) el.inert = false;
+    };
+  }, [over]);
+  const hurries = (e: { readonly target: EventTarget }): void => {
+    if ((e.target as Element).closest('[data-region="run-bar"]') === null) send({ kind: "skip" });
+  };
   return (
-    <div ref={page} style={{ display: "contents" }}>
+    <div ref={page} style={{ display: "contents" }} onClick={over === "won" ? hurries : undefined}>
       {props.children}
     </div>
   );

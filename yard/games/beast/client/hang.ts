@@ -35,3 +35,6 @@ export function onKnock(on: (by: number) => void): () => void {
  * with all that hangs on it, and how long each plate and sign over the stage does, `each` after the one at its left.
  */
 export const DESK = { after: 60, falls: 280, plates: 360, each: 20 } as const;
+
+/** As the door that wins the fight slams, in ms at Normal: how long a peg stands open, how long a snapshot falls, and how long after the one at its left it goes. */
+export const LETS_GO = { opens: 150, falls: 440, each: 30 } as const;

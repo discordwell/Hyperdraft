@@ -673,6 +673,14 @@ describe("a door shut on the things in the cage", () => {
     const page = (mm: Model) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: mm, send: () => {}, box, dress: DRESS })));
     expect(onPage(page(model), `[data-cage-shut=""]`), "open before the door").toBe(false);
     expect(onPage(page(m), `[data-cage-shut=""]`), "shut on the door that wins").toBe(true);
+    // Regression (filmed, 2026-12-23): in the two seconds of his win the key of END TURN did nothing.
+    const e = (mm: Model): unknown => {
+      const sent: unknown[] = [];
+      fightKeys({ key: "e", ctrlKey: false, metaKey: false, altKey: false } as KeyboardEvent, mm, (x) => void sent.push(x));
+      return sent;
+    };
+    expect(e(m)).toEqual([{ kind: "skip" }]);
+    expect(e(model)).toEqual([{ kind: "act", key: press.key }]);
   });
 
   // Regression (T7 r10 p1, the three lookers, 2026-12-15): the 3D stage draws a shut thing set down at its home with no
