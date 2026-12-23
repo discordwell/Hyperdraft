@@ -5,7 +5,7 @@
 //   node games/moult/players/careful.ts read rooms.jsonl [before.jsonl]
 //
 // `--runs file.json [--decks 17,31]`: runs as they stood when an act began, `{ runs: [{ seed, act, run }] }`, in place of the three; `--jars 1` lets them keep their jars.
-// `--tiers normal,elite`: hard fights as well. `--cases a3_loy`: these fights and no others. `--decks cord,bed`: these decks. `--deck "name=cards|relics|hard fights won"`: one more.
+// `--from 1 --deals 2`: the second deal alone. `--tiers normal,elite`: hard fights as well. `--cases a3_loy`: these fights and no others. `--decks cord,bed`: these decks. `--deck "name=cards|relics|hard fights won"`: one more.
 
 import { spawn } from "node:child_process";
 import { closeSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
@@ -83,7 +83,7 @@ if (mode === "play") {
     const decks = flag("decks", Object.keys(DECKS).join()).split(","), only = flag("cases", "");
     const cases = (Object.values(game.content.cases) as unknown as { readonly id: string; readonly act: number; readonly tier: string }[]).filter((c) => (only === "" ? c.act >= 2 && flag("tiers", "normal").split(",").includes(c.tier) : only.split(",").includes(c.id)));
     let i = 0;
-    for (let deal = 0; deal < Number(flag("deals", "4")); deal++) for (const c of cases) for (const deck of decks) for (const wear of flag("wear", "own").split(",")) for (const who of flag("who", "knows,first,later").split(",")) {
+    for (let deal = Number(flag("from", "0")); deal < Number(flag("deals", "4")); deal++) for (const c of cases) for (const deck of decks) for (const wear of flag("wear", "own").split(",")) for (const who of flag("who", "knows,first,later").split(",")) {
       if (!mine(i++)) continue;
       process.stdout.write(`${JSON.stringify({ deck, who, id: c.id, act: c.act, tier: c.tier, wear, deal, ...fight(DECKS[deck]!, who, c.id, c.act, deal, wear) } satisfies Row)}\n`);
     }

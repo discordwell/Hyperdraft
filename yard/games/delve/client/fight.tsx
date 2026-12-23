@@ -41,6 +41,8 @@ import { FROM_HAND } from "../mechanics/types.ts";
 import { cutFace, cutFaceBlock, figureAspect, holeAt, look } from "./art.tsx";
 import { INK } from "./skin.tsx";
 import { BOARD, stoneOn } from "./blocks.ts";
+import { pointAt } from "./skin/pointed.ts";
+import { foeTouched } from "./answers.ts";
 import { TopBar } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
 import { Chip, Course, rowFace, useDragged, workPressed } from "./course.tsx";
@@ -54,9 +56,9 @@ import { usePace } from "./lively.ts";
 import { moving } from "./plate-moves.tsx";
 import { wholeSentence } from "./turn.tsx";
 import { MORE_COMES, MORE_CSS } from "./found.tsx";
-import { COMES, FIGHT_WON, HEAVES_UP } from "./foe-looks.ts";
-import { isLow } from "./skin/hurt.ts";
-import { heartBeats } from "./skin/quiet.ts";
+import { COMES, HEAVES_UP, handSinksAfter } from "./foe-looks.ts";
+import { STEP, heardAt, isLow } from "./skin/hurt.ts";
+import { nearDeath, stageTime } from "./skin/quiet.ts";
 import { ShakesBack, useMoves } from "./refused.tsx";
 import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure, guardKeptLine } from "./shape.tsx";
@@ -64,7 +66,7 @@ import { bedrockOf, groundOf, type Ground } from "./plan.ts";
 import type { Came, Faced, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
 import { AtNotch, NotchCalls } from "./waits.tsx";
-import { aheadWords, hourAt, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, PEEK_LINE, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, bothSides, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
+import { aheadWords, hourAt, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, PEEK_LINE, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, bothSides, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { peekToldBy } from "./hints.tsx";
 import type { Listed } from "./phone/hand.tsx";
@@ -600,13 +602,23 @@ function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly
  * A figure's hover: over the picture on the stage, who it is, its health and what it will do (T7 r1 p1 fixer, 2026-12-09,
  * looker-rules 10: Wren, the wolves and the Thaw had no tooltip, though their plates did). It takes no press and no drop.
  */
-function FigureTip(props: { readonly figure: FigureId; readonly r: Rect; readonly words: TipWords; readonly quiet?: boolean; readonly page?: string | null }) {
+function FigureTip(props: { readonly figure: FigureId; readonly r: Rect; readonly words: TipWords; readonly quiet?: boolean; readonly page?: string | null; /** A foe's, whose edge catches the light, with a tick: its name (answers.ts `foeTouched`). Absent while a card is held, which has its own look. */ readonly answers?: string | undefined }) {
   // A foe's figure opens its page in the wiki (things.tsx `foePage`).
   const tip = useTip(props.words, { focusable: false, page: props.page ?? null });
-  const arrived = useArrived(props.figure);
+  const arrived = useArrived(props.figure), { figure, answers } = props;
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!on || answers === undefined) return;
+    pointAt(figure);
+    return () => pointAt(null);
+  }, [on, answers === undefined, figure]);
   if (!arrived) return null;
+  const pointer = {
+    onPointerEnter: (e: PointerEvent<HTMLElement>) => (tip.onPointerEnter(e), setOn(e.pointerType === "mouse")),
+    onPointerLeave: (e: PointerEvent<HTMLElement>) => (tip.onPointerLeave(e), setOn(false)),
+  };
   // `quiet`: its words are read in a column that holds it (a phone's rim), so it takes no press of its own.
-  return <span {...tip} data-figure-tip={props.figure} role="img" aria-label={props.words.title} aria-hidden={props.quiet === true || undefined} style={{ ...at(props.r), zIndex: 1, ...(props.quiet === true ? { pointerEvents: "none" } : {}) }} />;
+  return <span {...tip} {...pointer} data-touched={answers} data-figure-tip={props.figure} role="img" aria-label={props.words.title} aria-hidden={props.quiet === true || undefined} style={{ ...at(props.r), zIndex: 1, ...(props.quiet === true ? { pointerEvents: "none" } : {}) }} />;
 }
 
 /**
@@ -1311,39 +1323,54 @@ const COMES_CSS = `
 const WON_CSS = `
 [data-won] > [data-zone="${ZONE.hand}"] { transform: translateY(110%); opacity: 0; transition: transform var(--won-ms) cubic-bezier(.5, 0, .8, .5) var(--won-after), opacity var(--won-ms) ease-in var(--won-after); }`;
 
-/** Her heart is heard while she has little health left and nothing else of the fight is (2026-12-23, as asked: "a low heart every 2 s"): so long (ms) after the last of it, and so often. */
-const HEART = { after: 1200, every: 2000 } as const;
-function useHeart(on: boolean) {
+/** Her breath and her lamp are heard while she has little health left and nothing else of the fight is (2026-12-23, as asked: "Near death it is breath and lamp, no heart"): so long (ms) after the last of it, from a breath in on. */
+const BREATH_AFTER = 1200;
+function useNearDeath(on: boolean, moves: boolean) {
   useEffect(() => {
     if (!on) return;
-    let t = setTimeout(function beats() {
-      heartBeats();
-      t = setTimeout(beats, HEART.every);
-    }, HEART.after);
+    let t: ReturnType<typeof setTimeout>, breathes = false;
+    // By the stage's own time, read again at each step: what is heard never drifts from what is seen.
+    function wait(n: number) {
+      t = setTimeout(() => {
+        const heard = heardAt(n, moves);
+        breathes ||= heard.includes("hero.breath.in");
+        if (breathes) heard.forEach(nearDeath);
+        wait(Math.round(stageTime()/STEP)+1);
+      }, n*STEP-stageTime());
+    }
+    wait(Math.ceil((stageTime()+BREATH_AFTER)/STEP));
     return () => clearTimeout(t);
-  }, [on]);
+  }, [on, moves]);
 }
 
+/** That the hand goes down `after` ms, in the play numbered `session` (shell store `sessions`). */
+export type HandDown = { readonly after: number; readonly session: number };
+/**
+ * How long after now the hand goes down, or null where it is held: in the play it was won in, and in no other.
+ * Regression (the joined game played by mouse, 2026-12-23): the lesson opens its next fight on the same page, and its
+ * cards lay out of sight below it.
+ */
+export const downIn = (won: HandDown | null, session: number): number | null => (won?.session === session ? won.after : null);
 /** How long (ms) the hand takes to go down as the last foe lies there. */
 const HAND_SINKS = 460;
 /** The hand sinks away as a fight is won (2026-12-23, as asked: "The lamps flare, the hand sinks away"): how long after now it begins, ms; null in a fight that goes on. */
-function useWon(bare: boolean): number | null {
-  const store = useStore(), pace = usePace(), [won, setWon] = useState<number | null>(null);
+function useWon(goesOn: boolean): number | null {
+  const store = useStore(), pace = usePace(), { session } = useSnap().shell, [won, setWon] = useState<HandDown | null>(null);
   useEffect(
     () =>
       pace > 0
         ? store.replayer.subscribe((d) => {
-            const b = d.snap ? undefined : d.beats.find((x) => x.beat === "own" && x.move === FIGHT_WON);
-            if (b?.beat === "own") setWon((b.n ?? 0) * pace);
+            const after = d.snap ? null : handSinksAfter(d.beats);
+            if (after !== null) setWon({ after: after * pace, session: store.getSnapshot().shell.session });
           })
         : undefined,
     [store, pace],
   );
-  // Its end is told: what comes next on this page is another fight.
+  // A fight begins on this page, or one is on with nothing left to play: the hand is held up.
   useEffect(() => {
-    if (bare) setWon(null);
-  }, [bare]);
-  return won;
+    if (goesOn) setWon(null);
+  }, [goesOn]);
+  return downIn(won, session);
 }
 
 export function Fight(props: Props) {
@@ -1359,7 +1386,7 @@ export function Fight(props: Props) {
   const goes = dropKey ?? (pointed !== null && real.aim !== null && pointed.aim === real.aim && pointed.obs === real.obs ? pointed.key : null);
   const m = useMemo(() => modelIf(real, goes), [real, goes]);
   const store = useStore();
-  const { settings: { labels: names }, busy } = useSnap().shell, pace = usePace();
+  const { settings: { labels: names, motion }, busy } = useSnap().shell, pace = usePace();
   const dragged = useDragged();
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   // The opening gone by (its number): on a phone the stage's line waits for it, as the short stage holds one of them.
@@ -1387,8 +1414,8 @@ export function Fight(props: Props) {
   const course = courseOf(o);
   const place = course?.place ?? "fell";
   // Until the replay has folded the fight's start in, nothing of it is drawn but the ground: no foe, no card, no number.
-  const bare = useRef(false), won = useWon(v === null), health = m.view?.inner.hp ?? 0;
-  useHeart(!busy && v !== null && health > 0 && isLow(health, o?.inner.run.maxHp ?? 0));
+  const bare = useRef(false), won = useWon(v === null || (!busy && real.obs?.inner.screen.view === "encounter")), health = m.view?.inner.hp ?? 0;
+  useNearDeath(!busy && v !== null && health > 0 && isLow(health, o?.inner.run.maxHp ?? 0), levelOf(motion) !== "off");
   if (o === null || enc === null) return <div data-region="fight" style={FIGHT}>{bar}</div>;
   const ground = groundOf(place, hourAt(place, o.inner.run.map, enc.case.id));
   if (v === null) {
@@ -1523,20 +1550,25 @@ export function Fight(props: Props) {
   const plates = foes.map(plateNow);
   // How each foe's marks stand over its head, so none lies over its neighbour's nor over the rim's.
   const rimHeld = waitingOf(m).length > 0;
-  const headRow = headRows(foes.map((e, i) => ({ x: placed(foeFigure(e.uid as unknown as number)).intent.x, marks: headMarks(plates[i]!.plate.intent, names) })), rimHeld ? l.rim.x : box.size.w - SIDE, phone === null ? "desk" : "phone");
+  const rowsOver = (es: typeof foes, ps: typeof plates) => headRows(es.map((e, i) => ({ x: placed(foeFigure(e.uid as unknown as number)).intent.x, marks: headMarks(ps[i]!.plate.intent, names) })), rimHeld ? l.rim.x : box.size.w - SIDE, phone === null ? "desk" : "phone");
+  const headRow = rowsOver(foes, plates);
   // Where Wren and the foes stand, and how far the marks over the foes' heads reach (phone/ground.ts).
-  const bodies = [figureBox(hero, figureAspect("hero")), ...foes.map((e) => figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))))];
+  const bodyOf = (e: (typeof foes)[number]): Rect => figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy)));
+  const bodies = [figureBox(hero, figureAspect("hero")), ...foes.map(bodyOf)];
   // Whether the fight's opening stands over its line, each in its place, rather than before it.
   const sky = phone === null && m.opening !== null ? openingSky(l, m.opening, bodies) : null;
   // The King comes out of his gate: his name waits till the replay has him come, and his words till his name has gone.
   const king = m.opening === null || o.inner.screen.view !== "encounter" ? undefined : o.inner.screen.enemies.find((e) => e.enemy === VILLAIN);
   const kingComes = king !== undefined && v.enemies.some((x) => x.uid === king.uid);
   const shares = king === undefined && phone === null && m.opening !== null && stageLineOf(o) !== null && (sky !== null || openingShares(l, m.opening));
-  const heads = foes.map((e, i) => {
-    const w = headWidth(headMarks(plates[i]!.plate.intent, names), headRow[i]!, "phone");
+  // A phone's free places are off every foe of the fight as its opening is let down, those who have still to come in too:
+  // the opening stays where it was let down (2026-12-23, seen at 844 by 390: the Great Tor rose under "THE GREAT TOR").
+  const awaited = phone === null || m.opening === null ? foes : rosterOf(m), theirs = awaited.map(plateNow), over = rowsOver(awaited, theirs);
+  const heads = awaited.map((e, i) => {
+    const w = headWidth(headMarks(theirs[i]!.plate.intent, names), over[i]!, "phone");
     return { x: placed(foeFigure(e.uid as unknown as number)).intent.x - w / 2, w };
   });
-  const free = phone === null ? null : freePlaces({ room: openingRoom(l), top: l.stage.y, wren: bodies[0]!, foes: [...bodies.slice(1), ...heads], row: phone.phone.courseView, last: l.den.w > 0 ? l.den : cellAt(l.course, (course?.blocks.length ?? 1) - 1) });
+  const free = phone === null ? null : freePlaces({ room: openingRoom(l), top: l.stage.y, wren: bodies[0]!, foes: [...awaited.map(bodyOf), ...heads], row: phone.phone.courseView, last: l.den.w > 0 ? l.den : cellAt(l.course, (course?.blocks.length ?? 1) - 1) });
   // Wren's health as her next turn starts, when it differs from what she has (her tag; her column lists it too).
   const heroNext = after !== null && (after.hero.next !== hp || after.hero.block !== v.block || after.hero.kept > 0 || dark > 0) ? after : null;
   return (
@@ -1588,7 +1620,7 @@ export function Fight(props: Props) {
             {phone !== null ? (
               <PhoneColumn figure={fig} r={columnOf(phone, fig, figureBox(f, figureAspect(look.figureArt(e.enemy))))} words={said} rows={rows} page={foePage(e.enemy)} />
             ) : (
-              <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={listedWords(said, rows)} page={foePage(e.enemy)} />
+              <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={listedWords(said, rows)} page={foePage(e.enemy)} answers={m.aim == null ? foeTouched(e.enemy, fig) : undefined} />
             )}
             {phone === null && <FoeHead figure={fig} intent={plate.intent} p={f.intent} place={place} row={headRow[i]} sign={sign} />}
             {cut.part === undefined || own?.ask !== "serpent" ? drawn : <Coiled hp={plate.hp} max={plate.maxHp} coil={cut.part}>{drawn}</Coiled>}

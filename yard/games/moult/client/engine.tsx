@@ -218,7 +218,7 @@ function tookIn(events: readonly LogEntry[]): Took {
 }
 
 type Heeds = { readonly foe: number; readonly says: string };
-const HEEDS: Readonly<Record<string, string>> = { squirts: "Your Shell will not count double", shuts: "It shuts, and no blow comes" };
+const HEEDS: Readonly<Record<string, string>> = { squirts: "Your Shell will not count double", shuts: "It shuts, and no blow comes", blowStops: "The blow stops here" };
 
 /** What struck her as she fell in the middle of her turn, by the foe whose rule it was: the fight that keeps count is gone with her. */
 function lastHits(events: readonly LogEntry[]): Readonly<Record<number, number>> {
@@ -253,7 +253,13 @@ function triesOf(state: GameState, before: Observation): Required<Pick<Tried, "t
     if (climbs) continue;
     const left = r.state.screen.screen === "encounter" ? r.state.screen.enc.enemies : dies ? state.screen.enc.enemies : [];
     blows[l.key as string] = blowsIn(r.events);
-    walk(r.events, (e) => { if (e.e === "mech" && HEEDS[e.ev] !== undefined) heeds[l.key as string] = { foe: (e.about as { readonly foe: number }).foe, says: HEEDS[e.ev]! }; return false; });
+    walk(r.events, (e) => {
+      if (e.e !== "mech" || HEEDS[e.ev] === undefined) return false;
+      const { foe } = e.about as { readonly foe: number }, kind = (of: readonly { readonly uid: number; readonly enemy: string }[]): string | undefined => of.find((x) => x.uid === foe)?.enemy;
+      // At a floor of its health the number says so itself ("no lower").
+      if (e.ev !== "blowStops" || kind(left) !== kind(foes)) heeds[l.key as string] = { foe, says: HEEDS[e.ev]! };
+      return false;
+    });
     if (r.state.screen.screen === "encounter") wears[l.key as string] = r.state.screen.enc.player.block;
     hers[l.key as string] = took;
     shells[l.key as string] = Object.fromEntries(left.map((e) => [e.uid, e.block]));
