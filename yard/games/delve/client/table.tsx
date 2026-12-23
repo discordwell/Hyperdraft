@@ -20,6 +20,7 @@ import { ORE_OFF_BREAK } from "../mechanics/course/foes/maren.ts";
 import { KING } from "../content/act3/index.ts";
 import { RISE } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
+import { BEHIND, behindWall, fromBehind } from "../mechanics/course/behind.ts";
 import { canDig } from "../mechanics/course/ops/dig.ts";
 import { tierPerTiers } from "../mechanics/course/ops/counts.ts";
 import { isPoolOp } from "../mechanics/course/ops/index.ts";
@@ -960,6 +961,7 @@ const OWN_MARK: Readonly<Record<string, GlyphName>> = { eats: "claim", fells: "j
 function partsOf(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number; readonly line: string }[] | null {
   switch (p.part) {
     case "hit":
+      if (p.flags?.includes(BEHIND) === true) return [{ glyph: "behind", n: p.perHit, times: p.hits, line: `${p.hits > 1 ? `Each time it hits you for ${p.perHit} more` : `It hits you for ${p.perHit} more`} from behind. Your walls do not stop that, your Guard does.` }];
       return [{ glyph: "hit", n: p.perHit, times: p.hits, line: p.hits > 1 ? `It hits you ${p.hits} times for ${p.perHit}.` : `It hits you for ${p.perHit}.` }, ...flagParts(p.flags ?? [], p.hits).map((x) => ({ ...x, times: 1 }))];
     case "block":
       return [{ glyph: "guard", n: p.amount, times: 1, line: p.to === "self" ? `It gains ${p.amount} Guard.` : `It gives ${p.amount} Guard to the foe beside it.` }];
@@ -987,6 +989,23 @@ function partsOf(p: PartView): { readonly glyph: string; readonly n: number | nu
     default:
       return null;
   }
+}
+
+/**
+ * A foe's move with each hit that comes from both sides as two: what comes from the front, then what comes from behind
+ * (course/behind.ts), so its plan shows two numbers whose sum is the blow.
+ */
+export function bothSides(i: IntentView | null, course: Pick<CourseView, "behind"> | null | undefined): IntentView | null {
+  const part = course?.behind?.part;
+  if (i === null || part === undefined) return i;
+  return {
+    ...i,
+    parts: i.parts.flatMap((p) => {
+      if (p.part !== "hit" || p.flags?.includes(BEHIND) !== true) return [p];
+      const rear = fromBehind(p.perHit, part), front = { ...p, perHit: p.perHit - rear, flags: p.flags.filter((f) => f !== BEHIND) };
+      return rear === 0 ? [front] : [front, { ...p, perHit: rear, flags: [BEHIND] }];
+    }),
+  };
 }
 
 /** A sentence as the text game's move words end it: a full stop where it has none. */
@@ -1260,7 +1279,7 @@ function reachLine(reach: Reach, unseen: boolean): string {
 
 /**
  * What a standing wall says of the foes standing whose moves pass it, or null with none, or while a card on the course
- * holds those moves to the walls: "But the Lamp-thief's Snatch reaches past it."
+ * holds those moves to the walls: "But the Lamp-thief's Snatch reaches past it." Then what of every blow comes from behind her.
  */
 export function pastWalls(o: DelveObs): string | null {
   const e = encounterOf(o.inner);
@@ -1268,7 +1287,9 @@ export function pastWalls(o: DelveObs): string | null {
   const g = playedGame(o.inner);
   const kinds = [...new Set(e.enemies.map((x) => x.enemy as string))];
   const names = kinds.flatMap((k) => reachNames(reachingMoves(o.inner, k), `the ${(g.content.enemies[k as keyof typeof g.content.enemies]?.name ?? k).replace(/^The /, "")}'s`));
-  return names.length === 0 ? null : `But ${listed(names)} ${names.length === 1 ? "reaches" : "reach"} past it.`;
+  const hole = courseOf(o)?.behind;
+  const said = [...(names.length === 0 ? [] : [`But ${listed(names)} ${names.length === 1 ? "reaches" : "reach"} past it.`]), ...(hole === undefined ? [] : [behindWall(hole)])];
+  return said.length === 0 ? null : said.join(" ");
 }
 
 /**
@@ -1291,11 +1312,11 @@ export type FigureHeld = { readonly figure: FigureId; readonly statuses: Readonl
 export function figuresOf(o: Observation): readonly FigureHeld[] {
   if (o.screen.view !== "encounter") return [];
   const held = (s: Statuses): Readonly<Record<string, number>> => Object.fromEntries(Object.entries(s as unknown as Readonly<Record<string, number>>).filter(([, n]) => n !== 0));
-  const e = o.screen;
+  const e = o.screen, course = e.mech?.[COURSE] as CourseView | undefined;
   return [
     { figure: HERO, statuses: held(e.statuses), intent: null },
     ...e.enemies.map((x) => {
-      const i = intentOf(x.intent, x.intentHidden === true, x.justIn, x.intentHidden === true ? nextOf(x.moves) : undefined);
+      const i = intentOf(bothSides(x.intent, course), x.intentHidden === true, x.justIn, x.intentHidden === true ? nextOf(x.moves) : undefined);
       return { figure: foeFigure(x.uid as unknown as number), statuses: held(x.statuses), intent: i === null ? null : { unread: i.unread, chips: i.chips.map((c) => ({ glyph: c.glyph, n: c.n, times: c.times })) } };
     }),
   ];
