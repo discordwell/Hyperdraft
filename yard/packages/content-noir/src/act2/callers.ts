@@ -82,7 +82,7 @@ export const act2Callers: readonly CallerDef[] = [
     id: "the_company_tonic", name: "The Company Doctor's Tonic", by: "bust/company_doctor", at: "bg/case/the_women_at_the_gate", says: "All the men on the deep shift take it.",
     ways: [
       way("drink", "Drink it, and sign", [{ holds: STATEMENT }], [{ heal: "all" }, { maxHp: 8 }]),
-      way("doc", "Show the bottle to another doctor", [], [{ exhibit: TONIC_BOTTLE }], "In Act 3 it is one symbol already served on Ashworth."),
+      way("doc", "Show the bottle to another doctor", [], [{ exhibit: TONIC_BOTTLE }], "In Act 3 it fills 1 symbol of \"Serve the papers\"."),
       way("pour", "Pour it out in front of him", [], [{ work: "remove" }, lends(doctor, -30)]),
     ],
   }),

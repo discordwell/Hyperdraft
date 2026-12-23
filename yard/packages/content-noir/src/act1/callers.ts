@@ -82,7 +82,7 @@ export const act1Callers: readonly CallerDef[] = [
     id: "felds_shelf", name: "Feld's Shelf", by: "bust/cobbler", says: "Forty pairs of shoes, and nobody came back for them.",
     ways: [
       way("pair", "Take a pair. They pinch", [{ maxHp: 6 }], [{ relics: 2 }]),
-      way("names", "Pay for three pairs, and hear the names", [gold(40)], [{ heal: 6 }, { exhibit: FELDS_NAMES }], "In Act 3 it is one symbol already served on Ashworth."),
+      way("names", "Pay for three pairs, and hear the names", [gold(40)], [{ heal: 6 }, { exhibit: FELDS_NAMES }], "In Act 3 it fills 1 symbol of \"Serve the papers\"."),
       way("tea", "Stay for tea", [], [{ heal: 8 }]),
     ],
   }),
