@@ -237,7 +237,7 @@ function Life({ who, l, name, after, unsure, children }: { who: Who; l: Layout; 
     <Thing id={id} label={`${name}: ${life} life`} className="ty-life" data-who={who} data-low={(changes ? after : life) <= 5 ? '' : undefined} data-place={who === 'foe' ? 'front' : undefined}
       style={{ left: u(x), top: u(y), width: u(220 * s), height: u((l.phone ? 152 : 330) * s) }}>
       <Standard mine={who === 'you'} short={l.phone} />
-      <span className="ty-num" ref={bind(`stat:${who}.life`)} data-late={beat?.kind === 'blow' ? Math.round(clockOf(beatMs).felt) : undefined}>
+      <span className="ty-num" ref={bind(`stat:${who}.life`)} data-late={beat?.kind === 'blow' ? Math.round(clockOf(beatMs, beat).felt) : undefined}>
         {changes && <s>{life}</s>}
         <b data-way={changes ? (after > life ? 'up' : 'down') : undefined}>{changes && after <= 0 ? <Skull /> : changes || life > 0 ? (changes ? after : life) : <Skull />}</b>
       </span>

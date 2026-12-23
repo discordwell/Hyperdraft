@@ -22,9 +22,6 @@ export interface Bout {
 
 const HITS: Record<Breed, number[]> = { sleek: [410], fluffy: [560], scrappy: [370, 520, 690], sneaky: [640] };
 
-/** When the fight of a beat of `beatMs` is decided. */
-export const decidedAt = (breed: Breed, beatMs: number) => (HITS[breed][HITS[breed].length - 1] / PLAN) * beatMs;
-
 /** How hard it is hit, 0 to 1: by how much it was beaten, and hardest in the last round. */
 export function hardOf(trick: Trick, board: Pick<CatsBoard, 'turn' | 'rounds'>): number {
   const by = trick.number == null || trick.answer_number == null ? 4 : Math.abs(trick.number - trick.answer_number);
