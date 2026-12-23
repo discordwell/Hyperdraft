@@ -63,7 +63,7 @@ import { slotsOf } from "../mechanics/cage/row.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { lensGrown, lensSmudgeSvg, look } from "./art.tsx";
-import { CageCounts, CagePairs, CagePlate, Count, DareChips, DoorWay, Ends, NextUp, ThingLine, aimSays, asksOf, breakPreview, cardSays, endKeyStale, endKeyTaken, freeNow, picksOn, playNow, shutInSays, signMarks, WARN } from "./cage.tsx";
+import { CageCounts, CagePairs, CagePlate, Count, DareChips, DoorWay, Ends, NextUp, ThingLine, aimSays, asksOf, breakPreview, cardSays, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, playNow, shutInSays, signMarks, WARN } from "./cage.tsx";
 import { OfferFan } from "./offer.tsx";
 import type { Door, HisCell, Inside } from "./door.tsx";
 import { CageBars, CellGoes, CellLeft, Slammed, useCounted } from "./door.tsx";
@@ -72,7 +72,7 @@ import { CagePay, CellPay, CountPay } from "./pay.tsx";
 import { Mores, RungTag, idleSign, sleeps } from "./one-hand.tsx";
 import { Twice } from "./twice.tsx";
 import type { Dress, Said } from "./dress.tsx";
-import { DRESS, MARK, TIMELINE_H, givenBack } from "./dress.tsx";
+import { DRESS, INKS, MARK, TIMELINE_H, givenBack } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
 import { DeckItem, deckCount } from "./bag.tsx";
@@ -2652,9 +2652,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         dealt && shownTurn !== null && aim === null && <DoorWay ends={endsNow(shownTurn, m.legal)} box={openDoorBox(things, l, played)} />
       )}
       {choice === null && (
-        dealt && shownTurn !== null && <Ends ends={endsNow(shownTurn, m.legal)} free={one ? 0 : freeNow(held.hand, toPlay)} box={l.ends} send={send} disabled={false} />
+        dealt && shownTurn !== null && <Ends ends={endsNow(shownTurn, m.legal)} free={one ? 0 : freeNow(held.hand, toPlay)} lit={nothingLeft(held.hand, m.shell.replayKind === "other")} box={l.ends} send={send} disabled={false} />
       )}
-      <UndoButton style={{ ...at({ x: l.undo.x + (l.undo.w - 48) / 2, y: l.undo.y, w: 48, h: 40 }), padding: 0, minHeight: 0 }} />
+      {/* At END TURN's right hand, a disc of its make (asked 2026-12-23: "UNDO beside it"; it stood far off in the corner, small and grey). */}
+      <UndoButton style={{ ...at(l.undo), padding: 0, minHeight: 0, borderRadius: "50%", background: INKS.steel, color: "var(--chip)", border: "3px solid var(--chip)" }} />
       <DragLayer
         faceOf={(uid) => {
           const h = held.hand.find((x) => x.uid === uid);

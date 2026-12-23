@@ -354,6 +354,19 @@ export const END_TURN_W = 118;
 /** Room under an end of the turn for two rows of its forecast's chips, which no press acts on (cage.tsx `EndUnder`): DONE stands there. */
 export const ENDS_UNDER = 44;
 
+/** An end's label under its disc, and the gap between an end's parts. */
+export const ENDS = { labelH: 28, gap: 6 } as const;
+/** How wide END TURN's column is, at the right of the ends' box; the held door's is what is left of it. */
+export const endTurnColumn = (b: Rect): number => Math.round((b.w - ENDS.gap) * 0.54);
+/** END TURN's disc in the ends' box: UNDO stands at its right hand, on its middle line. */
+export function endDisc(b: Rect): Rect {
+  const w = endTurnColumn(b);
+  const d = Math.max(32, Math.min(88, w - 8, b.h - ENDS.labelH - ENDS_UNDER - 2 * ENDS.gap));
+  return { x: Math.round(b.x + b.w - (w + d) / 2), y: Math.round(b.y + b.h - ENDS_UNDER - ENDS.labelH - 2 * ENDS.gap - d), w: d, h: d };
+}
+/** UNDO, across, design px. */
+const UNDO = 56;
+
 /** The slots the table always shows, and a slot's size: a card's. */
 export const SLOTS = 5;
 export const SLOT = { w: 120, h: 170, gap: 10 } as const;
@@ -724,6 +737,8 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const endsX = win.x + w - END_COLUMN;
   const countsX = Math.max(heroPlate.x, camera.w > 24 ? camera.x + camera.w + 6 : heroPlate.x);
   const counts: Rect = { x: countsX, y: heroPlate.y - 34, w: Math.max(PLATE_LEAST, heroPlate.x + heroPlate.w - countsX), h: 30 };
+  const ends: Rect = { x: endsX, y: bandTop + 34, w: END_COLUMN - 8 - UNDO_W, h: bandH - 42 };
+  const disc = endDisc(ends);
   const layout: FightLayout = {
     size: { w: W, h: H },
     bar,
@@ -746,8 +761,8 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     dares: { ...counts, y: counts.y - 34 },
     notes: { ...counts, y: counts.y - 68 },
     hand: { x: win.x + HAND_X, y: bandTop + 18, w: handW, h: slot.h + 8 },
-    ends: { x: endsX, y: bandTop + 34, w: END_COLUMN - 8 - UNDO_W, h: bandH - 42 },
-    undo: { x: win.x + w - UNDO_W - 4, y: bandTop + 120, w: UNDO_W, h: 44 },
+    ends,
+    undo: { x: ends.x + ends.w + 1, y: disc.y + (disc.h - UNDO) / 2, w: UNDO, h: UNDO },
     choice: { x: endsX + 8, y: bandTop + 30, w: END_COLUMN - 16 - UNDO_W, h: 40 },
     // Under where END TURN and HOLD DOOR stand, never over either. Regression (a fresh player, 2026-12-22): DONE stood on
     // END TURN's own place, the last pick closed the choice by itself, and the click he meant for DONE ended his turn.
