@@ -240,20 +240,38 @@ describe("a card offered", () => {
 });
 
 describe("an Unknown's ways (LN2045)", () => {
-  it("each say on their button what they cost and what they give", () => {
+  it("each show on their button what they cost and what they give, and that is what she then pays and has", () => {
+    const seen = new Set<string>();
+    for (let n = 7; n < 19; n++) {
+      const s = atStop(STOP.unknown, n);
+      const store = storeAt(s);
+      const { hp, maxHp, gold } = store.obs()!.run;
+      const markup = draw(store, [750, 340], "phone");
+      for (const w of unknownNow(store.obs()! as PgObs)!.ways) {
+        if (w.sign === null) continue;
+        const { pays, gives } = w.sign;
+        const button = buttonOf(markup, w.key as string);
+        for (const [cell, side, x] of [["price", "−", pays], ["gives", "+", gives]] as const) {
+          const shown = button.match(new RegExp(`data-way="${cell}".*?(?=data-way=|</button>|$)`, "s"))?.[0] ?? "";
+          seen.add(`${cell} ${x.what}`);
+          if (x.what === "nothing") expect(shown, w.name).toBe("");
+          else if ("n" in x) expect(shown, w.name).toContain(`>${side}${x.n}<`);
+          else expect(shown, w.name).not.toBe("");
+        }
+        const r = step(game, s, legalActions(game, s).find((l) => (l.key as string) === (w.key as string))!.action);
+        if (!r.ok) throw new Error(`${w.name} is refused`);
+        const by = (what: string): number => (gives.what === what && "n" in gives ? gives.n : 0) - (pays.what === what && "n" in pays ? pays.n : 0);
+        expect([r.state.run.hp, r.state.run.gold], w.name).toEqual([Math.min(maxHp, hp + by("health")), gold + by("catch")]);
+      }
+    }
+    expect([...seen]).toEqual(expect.arrayContaining(["price health", "gives health", "gives catch"]));
+  });
+
+  it("name the page and its picture by the scene they are of", () => {
     const store = storeAt(atStop(STOP.unknown));
-    const o = store.obs()! as PgObs;
-    const now = unknownNow(o);
-    expect(now).not.toBeNull();
+    const now = unknownNow(store.obs()! as PgObs);
     expect(now!.ways.length).toBeGreaterThanOrEqual(2);
     const markup = draw(store, [750, 340], "phone");
-    for (const w of now!.ways) {
-      const button = buttonOf(markup, w.key as string);
-      expect(button).toContain(w.name);
-      expect(button).toContain(w.price);
-      if (w.gives !== undefined && w.gives !== "") expect(button).toContain(w.gives);
-    }
-    // The scene the ways are of names the page and is its picture.
     expect(now!.title).not.toBe("");
     expect(markup).toContain(`data-art="met/${now!.piece}"`);
   });
@@ -278,7 +296,7 @@ describe("an Unknown's ways (LN2045)", () => {
           const markup = draw(store, size, form);
           const on = keysOn(markup);
           expect(store.getSnapshot().legal.map((l) => l.key as string).filter((k) => !on.has(k))).toEqual([]);
-          expect(markup).toContain(STOP_WORDS.step[next.step!]!);
+          expect(markup).toContain(STOP_WORDS.step[next.step!]!.title);
         }
       }
     }
