@@ -465,6 +465,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     ...(open ? wornNow(es, s) : { worn: {}, wornBefore: [] }),
     management: managementNow(es, s),
     ...nextIn(es, s),
+    flipsThisTurn: s.flipsThisTurn ?? 0,
     tricksThisTurn: s.tricksThisTurn,
     crowd: crowdView(es, s),
     board: boardView(es, s),
