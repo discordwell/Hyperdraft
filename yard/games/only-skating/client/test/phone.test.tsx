@@ -12,8 +12,9 @@ import type { ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { gameForRun, observe } from "../../../../packages/core/src/index.ts";
+import { gameForRun, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, GameShape, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
+import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -27,7 +28,7 @@ import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { CLOSER } from "../closer.tsx";
 import client from "../index.tsx";
 import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
-import { PHONE_PAGES, zineSize } from "../phone/pages.tsx";
+import { PHONE_PAGES, zineScroll, zineSize } from "../phone/pages.tsx";
 import { layerOf, zineGeometry } from "../grid.tsx";
 import { END_W, INTENT_ROOM, LINE_CELL, STICKER_H, besideHer, perchOf, phoneCard, phoneHandRow, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
 import type { FightLayout, FightMech, FightPlace, Shape } from "../shape.tsx";
@@ -395,6 +396,26 @@ describe("the act's page on a phone", () => {
         }
     }
     expect(seen.size).toBeGreaterThan(1);
+  });
+
+  // Regression (2026-12-23, a test player's F9): the map opened on day 3 with one of day 4's ways cut off above its box, which
+  // says that it goes on below and to the right and never above. The box is a phone's, 844 by 390.
+  it("opens with none of the ways on cut off above it, from every stop of an act", () => {
+    let places = 0, short = 0;
+    for (let n = 1; n <= 12; n++) {
+      const map = newRun(game, { seed: seed(n), difficulty: "hard" }).run.map!;
+      const facts = { stops: map.stops, kinds: {}, paths: map.stops.flatMap((s) => s.to.map((to) => [s.id, to])) } as unknown as MapFacts;
+      const room = { w: 820, h: 270 }, size = zineSize(facts, room), g = zineGeometry(facts, size.w, size.h, game, true);
+      for (const s of map.stops.filter((x) => x.to.length > 0)) {
+        const y = zineScroll({ ...facts, at: s.id }, s.to, size, room).y;
+        const ways = facts.stops.filter((x) => (s.to as readonly string[]).includes(x.id)).map((x) => ({ y: g.at(x.id).y, half: g.sizeOf(x, true) / 2 }));
+        for (const x of ways) expect(x.y - x.half - y, `seed ${n}, from ${s.id}`).toBeGreaterThanOrEqual(0);
+        places++;
+        if (ways.some((x) => x.y + x.half - y > room.h)) short++;
+      }
+    }
+    expect(places).toBeGreaterThan(100);
+    expect(short, "and there are places whose ways a box can't hold").toBeGreaterThan(0);
   });
 
   // T7 r5 integrator: the phone run stopped on the map read the key's four party faces as anchors of words at 20 by 20,

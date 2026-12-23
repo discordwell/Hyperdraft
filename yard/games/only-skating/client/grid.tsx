@@ -15,8 +15,8 @@
 // pays in its tooltip, the stops open now the page's controls, any stop ahead pressed to mark it on the way she plans
 // (BRIEF 5.27, "plot your way out"), so `screen.map-shows-ahead` and `screen.harder-way` read it as they read RunMap.
 
-import type { CSSProperties, ReactNode } from "react";
-import { useSyncExternalStore } from "react";
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, RunLayer } from "../../../packages/shell/src/game.ts";
@@ -383,6 +383,13 @@ export function ZineMap(props: ZineMapProps) {
   useSetsAhead(map.stops, props.open, props.act);
   const geo = zineGeometry(map, w, h, game, props.keyApart === true);
   const [course, toggle] = useCourse(map);
+  // By a finger, which points at nothing before it presses: a tap on a stop lifts it, its words out, and the next one on it
+  // is the press. A mouse's and the keyboard's first press is the press.
+  const phone = useForm() === "phone";
+  const [up, setUp] = useState<string | null>(null);
+  const tapped = (e: PointerEvent): void => {
+    if (e.pointerType !== "mouse") setUp((e.target as Element).closest(`[${ATTR.stop}]`)?.getAttribute(ATTR.stop) ?? null);
+  };
   const held = heldAt(map);
   const glyphs = mapGlyphs();
   const hard = hardKinds();
@@ -404,7 +411,7 @@ export function ZineMap(props: ZineMapProps) {
   const unit = geo.stop / 56;
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
   return (
-    <div data-region="map" {...(way === null ? {} : { "data-riding": byId.get(bound ?? "")?.kind === LAST_STOP ? "gate" : "" })} style={{ position: "relative", width: w, height: h, color: INK.onPaper, ...props.style }}>
+    <div data-region="map" {...(way === null ? {} : { "data-riding": byId.get(bound ?? "")?.kind === LAST_STOP ? "gate" : "" })} {...(phone ? { onPointerUp: tapped } : {})} style={{ position: "relative", width: w, height: h, color: INK.onPaper, ...props.style }}>
       {/* The act's painted place, clear along the top where no stop stands and dark under the stops. A picture, never a control. */}
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: mapH, overflow: "hidden", background: INK.page }}>
         <Art artKey={ART.plate(props.act)} w={w} h={mapH} fit="cover" />
@@ -449,7 +456,7 @@ export function ZineMap(props: ZineMapProps) {
         const open = props.open[s.id];
         const size = geo.sizeOf(s, isOpen(s.id));
         if (s.lifted !== undefined) return <LiftedStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} x={p.x} y={p.y} size={size} />;
-        return <ZineStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "unknown"} hard={hard.has(s.kind)} x={p.x} y={p.y} size={size} actionKey={open} lit={isOpen(s.id)} bound={way !== null && s.id === bound} here={map.at === s.id && way === null} planned={course.includes(s.id)} plot={toggle} kinds={kindsAt(stop, map.at, hard, reads)} act={props.act} reads={reads} />;
+        return <ZineStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "unknown"} hard={hard.has(s.kind)} x={p.x} y={p.y} size={size} actionKey={open} lit={isOpen(s.id)} bound={way !== null && s.id === bound} here={map.at === s.id && way === null} planned={course.includes(s.id)} plot={toggle} kinds={kindsAt(stop, map.at, hard, reads)} act={props.act} reads={reads} finger={!phone ? null : up === s.id ? "up" : "down"} />;
       })}
       <AtTheEnd map={map} geo={geo} act={props.act} w={w} />
       {/* A stop left behind is scribbled out, over its ring: a picture, never pressed. */}
@@ -820,6 +827,8 @@ function ZineStop(props: {
   readonly kinds: "head" | "foot" | null;
   readonly act: number;
   readonly reads: Reads;
+  /** On a phone, whether a tap has lifted it: `down`, the next one lifts it and says its words, and `up`, it's the press. */
+  readonly finger: "up" | "down" | null;
 }) {
   const s = props.stop;
   const open = props.actionKey !== undefined;
@@ -829,7 +838,8 @@ function ZineStop(props: {
   // Its kind's page (LN496; looker-rules 1: the map's stops opened none): a click on a stop behind her opens it, and a
   // held stop's explanation carries the way there (a stop open now or ahead takes its own click).
   const term = stopTerm(s.kind);
-  const tip = useTip({ title: words.title, line }, term === null ? {} : { page: `t:${term}` });
+  const lifts = props.finger === "down" && (open || ahead);
+  const tip = useTip({ title: words.title, line }, { ...(term === null ? {} : { page: `t:${term}` }), ...(lifts ? { acts: false } : {}) });
   const size = props.size;
   const hole = isHole(s) && s.been === undefined;
   const ring = props.here || props.lit ? INK.pen : hole ? SIGN_RED : INK.key;
@@ -852,9 +862,10 @@ function ZineStop(props: {
     // A hard fight's second ring; a stop marked on the way she plans, her pen round it.
     boxShadow: [props.hard ? `inset 0 0 0 3px ${INK.paper}, inset 0 0 0 5px ${INK.key}` : "", props.planned ? `0 0 0 4px ${INK.pen}` : "", hole ? `0 0 ${Math.round(size * 0.5)}px ${Math.round(size * 0.12)}px ${SIGN_RED}` : ""].filter((x) => x !== "").join(", ") || undefined,
     overflow: "visible",
+    ...(props.finger === "up" && (open || ahead) ? { transform: "scale(1.14)", filter: "drop-shadow(0 6px 8px rgba(0, 0, 0, .7))" } : {}),
   };
   // A stop's words stand on none of the stops she chooses between, and on as little of the rest as they can.
-  const attrs: Record<string, string> = { ...(props.lit || props.here ? { "data-tip-clear": "" } : { [TIP_SPARE]: "stops" }), [ATTR.stop]: s.id, [ATTR.stopKind]: s.kind, "data-stop-been": s.been ?? (props.lit ? "next" : "ahead"), ...(props.bound ? { "data-bound": "" } : {}), ...(props.here ? { "aria-current": "location" } : {}) };
+  const attrs: Record<string, string> = { ...(props.lit || props.here ? { "data-tip-clear": "" } : { [TIP_SPARE]: "stops" }), [ATTR.stop]: s.id, [ATTR.stopKind]: s.kind, "data-stop-been": s.been ?? (props.lit ? "next" : "ahead"), ...(props.bound ? { "data-bound": "" } : {}), ...(props.here ? { "aria-current": "location" } : {}), ...(props.finger === null ? {} : { "data-tip-through": "" }) };
   const face = props.here ? <HerOnTheStop size={size} /> : <StopFace stop={s} word={props.word} glyph={props.glyph} size={size} open={props.lit} kinds={props.kinds} drawn={bossStands(props.act)} />;
   if (open)
     return (
