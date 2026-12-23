@@ -465,6 +465,10 @@ class Sea:
             if self.lit[boat.side][boat.depth]:
                 boat.known = True
 
+    def sinks_in(self) -> Optional[int]:
+        """In how many rounds the light goes one depth down as things stand; None once it is at the bottom."""
+        return (self.light + 1 - self.shift) * LIGHT_EVERY + 1 - self.round if self.light < CRUSH else None
+
     def _gather_auras(self) -> None:
         self.auras = tuple([(b.side, b.id, b.card.aura) for b in self.boats.values() if b.card.aura is not None])
 
