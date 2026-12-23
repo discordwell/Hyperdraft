@@ -47,3 +47,59 @@ Set against the player who knows: a captain of act 1 costs the strongest test pl
 - `captain(state, temper) -> [keys]` in `players/` is the searching player in his chair: his orders for this turn, sealed swing included. It gets a state without your hand. It has to answer in about a second on a phone, while the last turn is still being shown.
 - `see(state).him` has the shape of `see(state).me`, and with it `cone: [{ by: -1|0|1, cells }]`, `armor: { port, starboard, bow, stern }` with what reaches each of them this turn, `cards` (how many he holds), `deck` (the list). Ships in `ships` carry `mine`.
 - Small foes of `foes.md` may stand on his side in a match and keep their own minds.
+
+## What somebody gets to do: the economy of acts
+
+The owner, 23 December 2026: "The key principle here is action economy." A turn is three orders, five cards and one swing. A thing can **give** an act (an order, a card), **save** one (it works on without an order), **return** one (what was spent is fresh again) or **deny** him one (a ship held, a bay shut, a card broken in its bay, he lies still).
+
+Counted in 238 matches of the strong player, decks by lot, every captain (23 December, 06:30). *Laid*: times a match when it is in the deck. *Hits*: what one laying brings to his ships and his hull before armor, in brackets what comes past it. *Bays*: how many of his one laying shuts for a turn.
+
+| Card | Orders | Does | Laid | One laying brings |
+|---|---|---|---|---|
+| Frigate | 2 | saves, denies (holds small ships, shuts bays) | 1.2 | 6.1 hits (3.5) in two turns of work, 0.8 bays |
+| Destroyer | 2 | saves, gives a torpedo every other turn | 1.1 | 3.9 (1.9), its torpedoes not counted, 0.9 bays |
+| Corvette | 1 | saves | 1.1 | 4.6 (2.3) in 2.2 turns of work, 0.9 bays |
+| Drones | 1 | saves twice: two flights for one order, no fuel | 0.8 | 5.0 (3.1), 2 bays |
+| Bombers | 1 | returns, when they come aboard or lie by a Repair Ship | 1.1 | 4.2 (3.0), 0.4 bays |
+| Fighters | 1 | saves; denies (a torpedo or a flight taken out) | 1.1 | 1.5 (1.2), 0.4 bays |
+| Lead Flight | 1 | saves, and more for every ship beside it | 0.7 | 1.7 (1.2) |
+| Guard Flight | 1 | denies: one torpedo or flight a turn | 0.9 | no hits |
+| Pusher | 1 | denies: a small ship is out of its place, he is a space from where he aimed | 1.2 | no hits |
+| Boarding Pod | 1 | denies for good: a bay or a small ship is taken | 0.8 | 0.5 |
+| Repair Ship | 1 | returns: bombs, fuel and hull without the way home | 1.0 | no hits |
+| Decoy | 0 | denies: a turn of his fire goes into it | 0.9 | no hits |
+| Minelayer | 1 | saves: a mine every turn it is sent on | 0.9 | hardly any, he goes round them: 0.8 for a Mine |
+| Torpedo, Slow Torpedo | 1 | denies when it meets a loaded bay | 1.2 | 3.3 (2.2), 4.1 (2.6), 0.3 bays |
+| Spread | 1 | gives: up to three shots for one order | 0.9 | 1.1 (0.6) |
+| Gun | 1, and Fire | saves nothing: it waits | 1.5 | 0.8 (0.7): two of three never fire |
+| Long Gun | 2, and Fire | denies: the bay and what lies in it | 1.5 | 2.7 (2.2) |
+| Close Gun | 1 | saves: it stays loaded and needs no Fire | 1.1 | 1.1 (0.9) |
+| Hold Fire | 1 | returns: every gun that fires stays loaded | 0.3 | two or three orders, when a side is full |
+| Again | 2 | gives: 4.6 ships work once more | 1.2 | the most acts for an order in the game, and nothing without ships |
+| Run Again | 1 | gives: every torpedo runs twice | 0.2 | nothing without torpedoes |
+| Recall | 0 | returns: flights are fresh in the hand | 0.7 | an order each, when they are laid again |
+| Scramble | 0 | gives two cards | 0.5 | |
+| Full Burn, Swing Now | 1, 2 | give a move, or the turn a swing waits | 1.2, 0.5 | no hits; or a ram: he is hit for 5 |
+| Grapple | 1 | denies one ship two turns | 0.5 | |
+| Seal the Bays | 1 | denies: a turn of his small hits does nothing | 0.8 | 0.5 hull |
+
+| Part | Does | Worth a match, in hull |
+|---|---|---|
+| Second Hangar | saves: two more ships work | 0.8 |
+| Gun Deck | gives two guns every turn | +2.0 (24 pairs, 1.0 either way) |
+| Ram | denies nothing, hits harder | +1.3 (36 pairs, 0.6 either way) |
+| Standing Patrol, Standing Escort | give one laying before the first turn | 0.4, -0.1 |
+| Magazine | gives two layings before the first turn | 0.3 |
+| Launch Rail | gives a turn: a ship is there a turn sooner | 0.3 |
+| Repair Crew | returns a bay | 0.3 |
+| Mine Rack | gives a mine every third turn | 0.3 |
+| Side Plates, Deck Guard | deny: small hits, a boarded bay | 0.3, -0.1 |
+| Long Tanks | saves the way home | 0.2 |
+| Bow Thrusters, Throttle | give a move for orders | not counted |
+
+What it says:
+
+- **The best things do two at once**, and each has its price: Frigate and Destroyer cost two orders, Again is nothing without ships, Drones never come back.
+- **Orders are short in the first two turns only.** 2.9 of 3 are given there, 2.1 in turn five, 1.3 in turn seven. From turn four on it is the places that are short: five ships are out.
+- **A ship first is always right.** On turn one 85 to 100 of 100 Corvettes, Frigates, Destroyers and Drones in the hand are laid, a Gun 36, a Torpedo 2. Nobody shoots at anybody yet and a ship works for the rest of the match. What stays open is which ones.
+- **As her deck grows her guns fall silent.** With the first deck she fires 1.2 times a match, 2.6 guns each, and a full side comes in every third match. With the deck of act 3 it is 0.6 times and every twelfth. Longer reach (six and eight for four) and a Fire that costs nothing change neither. Three ships out and not five does: 0.8 times, 2.7 guns, a full side in every third match again, matches of 7.9 turns and not 6.6, and she still wins 56 of 60. It is one number (`mayOut` in `play/grid/shadow/ships.mjs`), but it takes from the swarm, which is a way to win he wants. Not done.
