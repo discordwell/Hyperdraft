@@ -25,7 +25,11 @@ export const CARD_CSS = `
 .card-text { text-transform: none; }
 .card-text[data-worded] { text-align: left; }
 .card-text[data-worded] > div { white-space: pre-line; font-family: var(--font-body); font-weight: 500; }
-.card-first { font-family: var(--font-display); font-weight: 700; font-size: calc(1.2em * var(--first, 1)); line-height: 0.9; letter-spacing: -0.01em; }
+.card-text[data-broken] [data-card-break] { display: block; height: 0; }
+.card-text[data-worded] .kw { font-weight: inherit; border-bottom: 0; text-decoration: none; }
+.card-text[data-worded] .kw[data-learned] { font-weight: 700; }
+.card-first { font-family: var(--font-display); font-weight: 700; font-size: var(--first, 1.2em); line-height: 0.9; letter-spacing: -0.01em; }
+.card-first .kw.kw { font-weight: inherit; }
 .card-first > [data-n] { font-size: 1.62em; letter-spacing: -0.03em; }
 .card-first[data-stopped] > [data-n] { text-decoration: line-through; text-decoration-thickness: 0.12em; text-decoration-color: var(--stopped, currentColor); }
 .card-band {

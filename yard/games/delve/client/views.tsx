@@ -30,6 +30,7 @@ import { NewRun } from "../../../packages/shell/src/app/NewRun.tsx";
 import { Descent, Garden, firstStyle, minePhoneStyle, mineStyle, nameStyle, newRunStyle } from "./skin/theatre.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { CardsLevel } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { DealOffer, OneDeal, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
@@ -104,6 +105,13 @@ type Props = ViewProps<Shape>;
 export const BAR = 36;
 export const PAD = 16;
 export const CARD = { w: 152, h: 212 } as const;
+/** A card offered after a fight, or on the first morning, on a desk: where one meets it for the first time, so it stands larger than any other and its words with it (as asked, 2026-12-23). `most`: across, with `least`'s shape. */
+export const OFFERED = { least: { w: 176, h: 220 }, most: 244, high: 232, larger: 1.25 } as const;
+/** What a card offered `r` large is laid out at before it is drawn at its size: with the room for it, its words stand a quarter larger than a hand card's. */
+export function offeredAt(r: { readonly w: number; readonly h: number }): { readonly w: number; readonly h: number } {
+  const k = Math.max(1, Math.min(OFFERED.larger, r.h / OFFERED.high));
+  return { w: Math.round(r.w / k), h: Math.round(r.h / k) };
+}
 
 /** The page's observation: the one presented (a step's first, until a cut). */
 export const pageObs = (m: Model): DelveObs | null => m.shown ?? m.obs;
@@ -994,8 +1002,6 @@ function Reward(props: Props) {
 
 /** How tall a keepsake offered `w` wide needs to be: its picture, its name at 13 px a letter and its words at 9. */
 const offerTall = ({ name, text }: { readonly name: string; readonly text: string }, w: number): number => 186 + 24 * Math.ceil((name.length * 13) / (w - 32)) + 20 * Math.ceil((text.length * 9) / (w - 32));
-/** The most a card stands in the rock across. */
-const SLAB_MOST = 200;
 
 /**
  * The end of a won fight on a desk: a place, with no page over it (slabs.tsx; 2026-12-23, asked for). Every control and
@@ -1006,9 +1012,9 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
   const { cards, relics, skip, leave, forge, dig, tiles, rest } = rewardParts(m);
   const skips = skipWords(o, relics.length), skipTip = useTip(skips.card), leaveTip = useTip(skips.relics);
   const n = cards.length || relics.length, pairBox = deskPair(w), pairs = cards.some((c) => c.partner !== null), fell = fellOn(m);
-  const wide = relics.length > 0 ? offerWidth(relics.length) : pairs ? pairBox.size.w : SLAB_MOST;
+  const wide = relics.length > 0 ? offerWidth(relics.length) : pairs ? pairBox.size.w : OFFERED.most;
   // Every keepsake's slab is as tall as the wordiest needs.
-  const places = useMemo(() => wonPlaces({ w, h }, fell, { n, least: relics.length > 0 ? { w: 240, h: RELIC_H * (240 / wide) } : pairs ? pairBox.size : CARD, most: wide, dig: o.face !== undefined, tall: (cw) => Math.max(0, ...relics.map((r) => offerTall(r, cw))) }), [w, h, fell?.enemy, fell?.i, fell?.of, n, relics.map((r) => r.relic).join(), wide, pairs, o.face === undefined]);
+  const places = useMemo(() => wonPlaces({ w, h }, fell, { n, least: relics.length > 0 ? { w: 240, h: RELIC_H * (240 / wide) } : pairs ? pairBox.size : OFFERED.least, most: wide, dig: o.face !== undefined, tall: (cw) => Math.max(0, ...relics.map((r) => offerTall(r, cw))) }), [w, h, fell?.enemy, fell?.i, fell?.of, n, relics.map((r) => r.relic).join(), wide, pairs, o.face === undefined]);
   const raising = raisingIn(m), pace = usePace(), strikes = useMemo(() => (raising === null || pace === 0 ? null : { of: raising, lead: BLOW * pace }), [raising, pace]);
   useStone(true);
   useWayOut(wonWay(places, size, BAR));
@@ -1062,14 +1068,16 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
       )}
       {cards.length > 0 && (
         <div data-zone={ZONE.reward} data-glide="" {...OFFERS} style={{ position: "absolute", left: 0, top: 0 }}>
+          <CardsLevel>
           {cards.map(({ partner, ...c }, i) => {
             const r = places.offers[i]!;
             return (
               <Slab key={c.uid} r={r}>
-                {partner === null ? <SmallCard layout={CARD} size={r}><OfferedCard face={c.face} uid={c.uid} k={c.key} o={o.inner} attrs={OTHERS_CLEAR} /></SmallCard> : <OfferedPair pair={{ ...c, partner }} o={o.inner} box={pairBox} />}
+                {partner === null ? <SmallCard layout={offeredAt(r)} size={r}><OfferedCard face={c.face} uid={c.uid} k={c.key} o={o.inner} size={offeredAt(r)} attrs={OTHERS_CLEAR} /></SmallCard> : <OfferedPair pair={{ ...c, partner }} o={o.inner} box={pairBox} />}
               </Slab>
             );
           })}
+          </CardsLevel>
         </div>
       )}
       {relics.length > 0 && (
@@ -1104,8 +1112,8 @@ function OpeningReward(props: Props) {
   useWayOut(null);
   if (o === null) return <Page {...props} region="reward">{null}</Page>;
   const { w, h } = props.box.size;
-  const pairBox = deskPair(w);
-  const cardsH = cards.length === 0 ? 0 : cards.some((c) => c.partner !== null) ? pairBox.size.h : CARD.h;
+  const pairBox = deskPair(w), first = h < 860 ? OFFERED.least : { w: OFFERED.most, h: Math.round((OFFERED.most * OFFERED.least.h) / OFFERED.least.w) };
+  const cardsH = cards.length === 0 ? 0 : cards.some((c) => c.partner !== null) ? pairBox.size.h : first.h;
   const next = o.next ?? null;
   // Before the first fight, with nothing to raise, the forge says nothing.
   const forged = forge.length > 0;
@@ -1136,9 +1144,11 @@ function OpeningReward(props: Props) {
       </div>
       {cards.length > 0 && (
         <div className="row" data-zone={ZONE.reward} data-glide="" {...OFFERS} style={{ position: "relative", justifyContent: "center", gap: 18 }}>
+          <CardsLevel>
           {cards.map(({ partner, ...c }) =>
-            partner === null ? <OfferedCard key={c.uid} face={c.face} uid={c.uid} k={c.key} o={o.inner} attrs={OTHERS_CLEAR} /> : <OfferedPair key={c.uid} pair={{ ...c, partner }} o={o.inner} box={pairBox} />,
+            partner === null ? <SmallCard key={c.uid} layout={offeredAt(first)} size={first}><OfferedCard face={c.face} uid={c.uid} k={c.key} o={o.inner} size={offeredAt(first)} attrs={OTHERS_CLEAR} /></SmallCard> : <OfferedPair key={c.uid} pair={{ ...c, partner }} o={o.inner} box={pairBox} />,
           )}
+          </CardsLevel>
         </div>
       )}
       {/* A relic offered (a boss's, or a harder fight's once one pays it): its picture, name and what it does, the button that takes it, as the client template draws it. */}

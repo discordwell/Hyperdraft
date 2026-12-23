@@ -409,7 +409,9 @@ const hidden = (r: Ref): boolean => r.kind === "foe" && Math.min(...(game.conten
 const madeLines = (name: string, id: TermId): string[] => makerLines(name, roles.made(id).filter((m) => !hidden(m.ref)), say);
 
 type Row = Omit<GameTerm, "makes" | "reads">;
-const row = (r: Row): GameTerm => ({ ...r, ...of(r.id as TermId) });
+/** The words whose meaning a player has to learn, which a card's face sets bold (as asked, 2026-12-23): "dig", "the next card", "to its right" and "every foe" mean what they say. */
+const LEARNED: ReadonlySet<string> = new Set<TermId>([T.guard, T.wall, T.light, T.tier, T.cairn, T.edge, T.noise, T.rise, T.cracks, T.blinded, T.undermined]);
+const row = (r: Row): GameTerm => ({ ...r, ...(LEARNED.has(r.id) ? { learned: true } : {}), ...of(r.id as TermId) });
 
 /** A list as a person says it: "a, b and c". */
 const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);

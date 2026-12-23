@@ -50,7 +50,7 @@ export function mainSign(line: string): { readonly glyph: string; readonly n: st
 /** How large the first thing a card does stands on a tab with `room` px across and `high` left under its name: its number is 1.3 times its letters. */
 function firstPx(first: string, room: number, high: number): number {
   const wide = [...first].reduce((n, c) => n + (/[+×\d]/.test(c) ? 0.72 : /[ filrtI]/.test(c) ? 0.33 : 0.6), 0);
-  return Math.min(high * 0.98, room / wide);
+  return Math.min(high * 0.9, room / wide);
 }
 
 /** A hand card's tab: a tap picks it up, a drag lays it; its ghost is a small card over the finger. */
