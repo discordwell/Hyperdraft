@@ -5,8 +5,10 @@
   python3 games/put-it-down/art/take_in.py SHEET.png mover.0:low,hip,shoulder,high --scale 200 --hands 0.9,0.42/0.9,0.55/0.8,0.8/0.7,0.99
   python3 games/put-it-down/art/take_in.py SHEET.png bg.fight --whole [--wide 1920]
 
+  python3 games/put-it-down/art/take_in.py SHEET.png          one of SHEETS below, painted again (after lid-a: bowl.py)
+
 A sheet stands on one flat ground (tools/art/codex_image.py matte takes it away); what stands apart on it is cut apart, from left to right,
-and named in that order. `--tall`: how high each stands on a board of 934 px; it is kept at twice that, or at
+and named in that order. `--tall`: how high each stands on a board of 934 px (else as sizes.json has it, or 150); it is kept at twice that, or at
 `--fine` times that, for what is also shown larger than it stands there (a thing on offer). `--scale`: how high the tallest
 stands, the others as they were painted beside him. `--hands`: where each holds on, as a share of his width and of his height over his feet (- for one who does not).
 `--without`: what was painted there and nobody asked for (a lost shoe, a wire), as boxes x,y,x,y
@@ -21,6 +23,14 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 TOOL = HERE.parents[2] / "tools/art/codex_image.py"
+# How each sheet was cut, so that one that is painted again needs no more than its path. How high each stands and what it holds on with stay as sizes.json has them.
+SHEETS = {
+    "sailor": "foe.sailor:stands,ties,slides", "night": "foe.night:stands,sits,slides", "girl": "foe.girl:stands,sits,slides",
+    "sitter-does": "foe.sitter:climbs,hangs,sits.waits", "aunt-does": "foe.aunt:puts,walks,stands.waits", "boy-does": "foe.boy:climbs,sits.waits,stands.waits", "keeper-does": "foe.keeper:climbs,hangs,stands.waits",
+    # Without a wire between her hands, a shoe that is off, and the blur of her fan.
+    "widow-does": "foe.widow:climbs,hangs,stands.waits --without 0.4500,0.0343,0.4561,0.0470/0.4776,0.0343,0.5149,0.0470/0.5364,0.0343,0.5429,0.0470/0.5157,0.8693,0.5679,0.9454/0.6861,0.3235,0.6861,0.2091,0.7525,0.2091,0.7675,0.2204,0.7630,0.2279,0.7540,0.2338,0.7449,0.2346,0.7374,0.2367,0.7298,0.2421,0.7223,0.2501,0.7148,0.2619,0.7087,0.2764,0.7045,0.2868,0.7215,0.3088,0.7193,0.3235",
+    "lid-a": "relic:skate,bowl,cake --fine 6", "lid-b": "relic:sewing,ladder,thermos --fine 6",
+}
 
 
 def figures(alpha, n):
@@ -56,7 +66,7 @@ def figures(alpha, n):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("sheet")
-    p.add_argument("names")
+    p.add_argument("names", nargs="?")
     p.add_argument("--tall")
     p.add_argument("--scale", type=int)
     p.add_argument("--fine", type=int, default=2)
@@ -66,6 +76,8 @@ def main():
     p.add_argument("--whole", action="store_true")
     p.add_argument("--wide", type=int, default=1920)
     a = p.parse_args()
+    if a.names is None:
+        a = p.parse_args([a.sheet, *SHEETS[Path(a.sheet).stem.rsplit("-", 1)[0]].split()])
     if a.whole:
         im = Image.open(a.sheet).convert("RGB")
         im = im.resize((a.wide, round(im.height * a.wide / im.width)), Image.LANCZOS)
@@ -91,7 +103,8 @@ def main():
     alpha = np.asarray(im)[..., 3]
     kept = HERE / "sizes.json"
     sizes = json.loads(kept.read_text()) if kept.exists() else {}
-    talls = [int(t) for t in a.tall.split(",")] if a.tall else [150] * len(poses)
+    names = [base + (f".{pose}" if pose else "") for pose in poses]
+    talls = [int(t) for t in a.tall.split(",")] if a.tall else [sizes.get(name, {}).get("h", 150) for name in names]
     whose = figures(alpha, len(poses))
     ones = []
     for i in range(1, len(poses) + 1):
@@ -102,9 +115,8 @@ def main():
     if a.scale:
         talls = [round(a.scale * one.height / max(o.height for o in ones)) for one in ones]
     hands = [None if h == "-" else [float(n) for n in h.split(",")] for h in a.hands.split("/")] if a.hands else [None] * len(poses)
-    for one, pose, tall, hand in zip(ones, poses, talls, hands):
+    for one, name, tall, hand in zip(ones, names, talls, hands):
         w = round(one.width * tall / one.height)
-        name = base + (f".{pose}" if pose else "")
         one.resize((a.fine * w, a.fine * tall), Image.LANCZOS).save(HERE / f"{name}.webp", quality=88, method=6)
         sizes[name] = {**sizes.get(name, {}), "w": w, "h": tall, **({} if hand is None else {"hand": [round(hand[0] * w), round(hand[1] * tall)]})}
         print(name, w, tall)
