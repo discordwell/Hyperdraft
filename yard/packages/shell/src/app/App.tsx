@@ -543,19 +543,21 @@ export function App() {
     <BoxContext.Provider value={f}>
       {waits ? (
         <Waiting title={store.game.words.title} inks={SKIN_INKS} at="absolute" says={WAIT_WORDS} />
-      ) : covered ? null : (
+      ) : (
         <>
           {frame !== null && <FramePage at={frame} />}
-          {scene !== null && <StageLayer box={f} scene={scene} inert={inert.page} under={before} clears={store.clears()} frame={frame} />}
+          {scene !== null && !covered && <StageLayer box={f} scene={scene} inert={inert.page} under={before} clears={store.clears()} frame={frame} />}
           {frame !== null && <FrameLine at={frame} />}
-          <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
-            <PresenceContext.Provider value={present}>
-              <AlongContext.Provider value={store.stageAlong()}>
-                <Page box={f} />
-              </AlongContext.Provider>
-            </PresenceContext.Provider>
-            {((s.screen === "game" && kind === "ending") || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
-          </div>
+          {!covered && (
+            <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
+              <PresenceContext.Provider value={present}>
+                <AlongContext.Provider value={store.stageAlong()}>
+                  <Page box={f} />
+                </AlongContext.Provider>
+              </PresenceContext.Provider>
+              {((s.screen === "game" && kind === "ending") || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
+            </div>
+          )}
         </>
       )}
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer; none stands in its place while the stage is cut to a part of it. */}

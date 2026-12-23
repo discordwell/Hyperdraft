@@ -58,7 +58,7 @@ export function horizon(front: boolean, inside: boolean, home: boolean, intro = 
     for (let i = 0; i<(beyond?4:20); i++) mist(r()*2140-1070, (beyond?317:224)+r()*94, 160+r()*290, 70+r()*91, front?'#c5d6e536':'#fa82b948');
     const field = canvas(2048, 512, true);
     for (let n = 8; n <= 2048; n *= 2) {
-      const a = canvas(n, n/2), b = a.createImageData(n, n/2);
+      const a = canvas(n, n/2, true), b = a.createImageData(n, n/2);
       for (let i = 0; i<b.data.length; i += 4) {
         const f = r()*255; b.data.set([f, f, f, 255], i);
       }

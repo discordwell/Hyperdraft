@@ -1847,6 +1847,11 @@ export type GameClient<G extends GameShape> = {
    */
   readonly needs?: (page: string, obs: ObsOf<G> | null) => Promise<unknown> | null;
   /**
+   * A run that begins in a fight comes to it as the way over the map comes to any other (`Engine.begins`): its foes come in
+   * and its cards are dealt once the page is seen. Absent: they stand there, but after the lesson of a game that has `coached`.
+   */
+  readonly comesIn?: boolean;
+  /**
    * How the cards of the hand move where the page only says where they stand (ui/hand/moves.ts; ui/hand/way.ts `HAND_MOVES`): those that
    * stay glide to their new places (`glide`), the one shown large grows out of its place and goes back into it (`grows`,
    * `back`), all in ms at Normal, and the cards beside it make way, at most by `way` of their own width. A card played

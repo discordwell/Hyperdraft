@@ -1,8 +1,7 @@
 // What a fight waits for before the page gives way to it, and what is fetched ahead so that it need not: behind the title,
 // once the city is here (skin/site.tsx), come the sets of the fights a run opens with, what is still before her of the
 // story, and her first cards, in the order she sees them. Until these are here nothing of a later minute is fetched: not
-// the wiki, not the track, no other picture. On a line of 60 to 90 KB a second the first fight stood on a bare page for 28
-// seconds while they were (2026-12-23).
+// the wiki, not the track, no other picture.
 
 import { sparing } from "../../../packages/shell/src/art/ahead.ts";
 import { hasCome } from "../../../packages/shell/src/art/coming.ts";

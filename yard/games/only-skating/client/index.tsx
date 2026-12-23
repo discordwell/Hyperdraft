@@ -169,6 +169,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   turn,
   // A fight's page comes when it can stand there whole; until then the one before it stays (first.ts).
   needs,
+  // The first one too: they step up and the cards are dealt.
+  comesIn: true,
   // A card's upgrades in its held explanation, the shell's one way for every game (LN528): a right click on an offered
   // or chosen card, or a finger's hold, shows each tier above it as the card it becomes (turn.tsx `upgradeFaces`).
   upgradesOf: (face) => upgradeFaces(face),

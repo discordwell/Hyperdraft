@@ -77,17 +77,22 @@ const LOOK: Readonly<Record<Scuffs, { readonly bites: string; readonly fades: st
   3: { bites: bitten(17, 27, 6), fades: "saturate(0.08) brightness(0.72)", tape: "width: 62cqw; height: 25cqw;" },
 };
 
+// The bites are laid twice, in one place: into the edge, and over the face that lies in it (stickers.ts: so far in, and
+// further on a card that is fixed or held). A fixed card's second edge has the card's own `::after`.
+const FACE = ".card > div:has(> .card-bar)";
 export const SCUFFED = `
 [data-scuffed] .card-window::after { content: ""; position: absolute; inset: 0; transform: scaleX(var(--scraped, 1)); pointer-events: none; }
-[data-scuffed] .card::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-[data-scuffed] .card > div:has(> .card-bar)::after { content: ""; position: absolute; left: 88cqw; top: 13cqw; translate: -50% -50%; rotate: 42deg; background: ${TAPE} 0 0 / 100% 100% no-repeat; pointer-events: none; }
+[data-scuffed] ${FACE}::before { content: ""; position: absolute; inset: -2cqw; z-index: 1; pointer-events: none; }
+[data-scuffed] .card[data-selected="true"] > div:has(> .card-bar)::before { inset: -3.4cqw; }
+[data-scuffed] .card[data-upgraded] > div:has(> .card-bar)::before { inset: -2.7cqw; }
+[data-scuffed] ${FACE}::after { content: ""; position: absolute; z-index: 1; left: 88cqw; top: 13cqw; translate: -50% -50%; rotate: 42deg; background: ${TAPE} 0 0 / 100% 100% no-repeat; pointer-events: none; }
 ${([1, 2, 3] as const)
   .map((k) => {
     const scraped = url("0 0 200 120", `<path fill='${PALETTE.bone}' d='${SCRAPES[k]}'/>`);
-    return `[data-scuffed="${k}"] .card::after { background: ${LOOK[k].bites} 0 0 / 100% 100% no-repeat; }
+    return `[data-scuffed="${k}"] :is(.card:has(.card-bar), ${FACE})::before { background-image: ${LOOK[k].bites}; background-size: 100% 100%; }
 [data-scuffed="${k}"] .card-window img { filter: ${LOOK[k].fades}; }
 [data-scuffed="${k}"] .card-window::after { background: ${scraped} 50% 50% / cover no-repeat; }
-[data-scuffed="${k}"] .card > div:has(> .card-bar)::after { ${LOOK[k].tape} }`;
+[data-scuffed="${k}"] ${FACE}::after { ${LOOK[k].tape} }`;
   })
   .join("\n")}
 `;
