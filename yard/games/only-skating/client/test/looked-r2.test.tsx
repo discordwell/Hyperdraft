@@ -46,16 +46,18 @@ import { LAND_TO_END, Sticker, afterLine, chipsIn, countsW, offWords } from "../
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
+import { boardAt } from "../spot-board.tsx";
 import { turnOf } from "../turn.tsx";
 import { cardGlyph, encounterOf, foePlate, intentOf, laidFoes, layoutFor, traitWords } from "../table.tsx";
 
 const engine = client.engine;
 const SEED = seedsOf("dev", 1)[0]!;
-const box1024 = (() => {
-  const b = boxFor({ w: 1024, h: 768 });
-  if (!b.ok) throw new Error("1024x768 has no box");
+const boxOf = (w: number, h: number) => {
+  const b = boxFor({ w, h });
+  if (!b.ok) throw new Error(`${w}x${h} has no box`);
   return b.box;
-})();
+};
+const box1024 = boxOf(1024, 768);
 
 function storeOf(state: GameState): Store<Shape> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
@@ -309,6 +311,33 @@ describe("the replay of their turn", () => {
     const uids = enc.enemies.map((e) => e.uid as number);
     expect(laidFoes({ obs: newest, shown, view: v([...uids, 99]) })!.enemies.map((e) => e.uid)).toEqual([...uids, 99]);
     expect(laidFoes({ obs: newest, shown, view: v(uids) })!.enemies.map((e) => e.uid)).toEqual(uids);
+  });
+
+  // The Bell Tower's bells hang over the places the three came in at: with the first man down the Sergeant was drawn in
+  // the middle, under the first bell, and the second one fell on him (2026-12-23).
+  it("leaves whoever is left under his own bell when another goes", () => {
+    const enc = encounterOf(engine.observe(fightOf(game, fight("a1-bells"), STARTER, { seed: SEED })))!;
+    const all = layoutFor(box1024, enc);
+    const [, ...left] = enc.enemies;
+    const now = layoutFor(box1024, { ...enc, enemies: left });
+    expect(now.foes).toEqual(all.foes.slice(1));
+    const came = layoutFor(box1024, { ...enc, enemies: [...left, { ...left[0]!, uid: 99 as never }] });
+    expect(came.foes.map((f) => f.uid)).toEqual([2, 3, 99]);
+  });
+
+  // A knight reaches the top of the stage, and the place's sentence hung over the move he shows (2026-12-23).
+  it("hangs the place's sentence clear of a move that stands at the top of the stage", () => {
+    for (const box of [boxOf(1728, 934), box1024]) {
+      const foesOf = (key: string) => layoutFor(box, encounterOf(engine.observe(fightOf(game, fight(key), STARTER, { seed: SEED })))!).foes;
+      const middle = boardAt(box.size.w, false);
+      expect(boardAt(box.size.w, false, foesOf("a1-bells"))).toEqual(middle);
+      for (const key of ["a1-statue", "a1-bridge"]) {
+        const foes = foesOf(key);
+        const at = boardAt(box.size.w, false, foes);
+        for (const f of foes.filter((x) => x.intent.y < 118)) expect(at.x + at.w, key).toBeLessThan(f.intent.x - 60);
+        expect(at.x, key).toBeGreaterThan(0);
+      }
+    }
   });
 
   // Screen 7: the next turn's landing marks stood at a foe's place while he lunged at her in their turn.
