@@ -189,11 +189,13 @@ export const breaksBy = (a: At): void => { if (yourTurn(a.es)) a.s.beasts.broken
  * taken off as the blow ended was never taken off after a jar, and the next Cut said 25 and did nothing (2026-12-23, by hand).
  */
 export const isRest = (a: At): boolean => { const { brokenBy: b } = a.s.beasts; return b !== undefined && b.foe === a.e.uid && b.by === a.es.enc.piles.resolving; };
+/** What comes next turn, all of it, as the number on its sign; then what it is made of. */
+export const comesNext = (what: string, n: number, times: number): FoeTrait => ({ id: "next", name: "Next turn", n: n * times, says: `${what}: ${n * times} damage${times > 1 ? `, ${times} times ${n}` : ""}.` });
 /**
  * A blow that comes next turn whatever she does, told a turn before it. The Doorhead's and the Master Gunner's came on one turn, 99 of
  * them, and on the turn before the one kept the door and the other had 40 in the claw (2026-12-23).
  */
-export const nextBlow = (a: At, move: string, kept?: Partial<Own>): readonly FoeTrait[] => { const { name, n, times } = a.opens(a.e.enemy as string, move, kept); return [{ id: "next", name: "Next turn", n: n * times, says: `${name}, ${n}${times > 1 ? `, ${times} times` : ""}.` }]; };
+export const nextBlow = (a: At, move: string, kept?: Partial<Own>): readonly FoeTrait[] => { const { name, n, times } = a.opens(a.e.enemy as string, move, kept); return [comesNext(name, n, times)]; };
 /** The quarter of its health that some keep whatever she deals them. */
 export const quarterOf = (e: Pick<EnemyState, "maxHp">): number => Math.ceil(e.maxHp / 4);
 /** She has a limb to spare. */

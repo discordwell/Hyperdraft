@@ -352,7 +352,7 @@ export function traitChips(e: EnemyView): StatusChip[] {
   const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]) && !COMES.has(t.id) && t.id !== "order" && t.id !== "orderNext" && t.id !== "next");
   return own.map((t) => {
     const live = all.find((x) => COUNTS_OF[x.id] === t.id);
-    const n = live?.n ?? t.n;
+    const n = (live?.id === "next" ? undefined : live?.n) ?? t.n;
     return { glyph: t.id in glyphs ? t.id : "act", n: n ?? 1, title: t.name, tip: live === undefined || t.says.includes(live.says) ? t.says : `${t.says} ${live.says}`, ...(n === undefined ? { shown: "none" as const } : {}) };
   });
 }
@@ -366,7 +366,9 @@ const LATER: ReadonlySet<string> = new Set(["winds", "steps", "coming", "out", "
 const AT_NONE: ReadonlySet<string> = new Set(["undoes", "pours"]), IDLE: ReadonlySet<string> = new Set(["lays"]);
 /** What takes a limb and heals by its number: beside the sign it would be read as so many limbs. */
 const NUMBERLESS: ReadonlySet<string> = new Set(["trims"]);
-export const deedGlyph = (ev: string, by: string): string => (LATER.has(ev) ? "winds" : wordGlyph(ev, by));
+/** Loy pulls on a shell: her cast, by the sign it has at his feet, or if none is left the next of his own. */
+const intoOf = (ev: string, n: number): string | null => (ev === "runs" || (ev === "takes_cast" && n === 0) ? "toNext" : ev === "takes_cast" ? "toCast" : null);
+export const deedGlyph = (ev: string, by: string, n = 1): string => (LATER.has(ev) ? "winds" : intoOf(ev, n) ?? wordGlyph(ev, by));
 /** A blow in words, its number first, as it stands on its sign. */
 const blowOf = (n: number, times: number): string => `${n} damage${times > 1 ? `, ${times} times` : ""}`;
 /** One part of an intent as a chip, with its own words: the action's name and what this part does, never the others'. */
@@ -394,16 +396,16 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
       return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your hand`) };
     case "mech":
       // A word of the game's own rule: its number stands on the chip, since a player weighs it as they weigh a hit.
-      return { glyph: deedGlyph(p.ev, p.by), n: (p.n === 0 && !AT_NONE.has(p.ev)) || NUMBERLESS.has(p.ev) ? null : p.n, times: 1, tip: said(p.text) };
+      return { glyph: deedGlyph(p.ev, p.by, p.n), n: (p.n === 0 && !AT_NONE.has(p.ev)) || NUMBERLESS.has(p.ev) ? null : p.n, times: 1, tip: said(p.text) };
     default:
       // A part of the chassis's first game (a rival's meter, a story flag): the engine's sentence for the whole intent.
       return { glyph: "act", n: null, times: 1, tip: i.text };
   }
 }
 
-/** What comes a turn later, where a rule of its own tells it and its move does not: the blow it only puts off, the door's behind which it stands; or that none comes, for he runs. One that has to stop to see says it at its feet (`COUNTS_OF`). */
+/** What comes a turn later, where a rule of its own tells it and its move does not: the blow it only puts off, the door's behind which it stands; or that none comes, for he runs. One that only looks says so at its feet (`COUNTS_OF`). */
 export const laterOf = (traits: EnemyView["traits"]): Intent["chips"] => (traits ?? []).flatMap((t, _i, all): IntentChip[] => {
-  const glyph = COMES.has(t.id) ? t.id : t.id !== "next" || all.some((r) => r.id === COUNTS_OF["next"]) ? null : t.n === undefined ? "runs" : "winds";
+  const glyph = COMES.has(t.id) ? t.id : t.id !== "next" ? null : t.n !== undefined ? "winds" : all.some((r) => r.id === COUNTS_OF["next"]) ? null : "runs";
   return glyph === null ? [] : [{ glyph, n: glyph === "winds" ? t.n! : null, times: 1, tip: `${t.name}: ${t.says}` }];
 });
 /** A blow that her Shell does not stop, or that no cast standing before her takes, says so beside its number. */
