@@ -117,9 +117,9 @@ export function lapsOf(turn: Turn, round: number): readonly Gains[] {
   });
 }
 
-/** What a turn still adds past its fourth lap, by its sixth: each count that goes past the most it ever was, by how much. One that comes and goes (a multiplier that counts her hand) is none. */
+/** What a turn still adds past its fourth lap, by its sixth: each count that goes past the most it ever was, by how much. One that comes and goes (a multiplier that counts her hand) is none, and neither is one she pays for in health at each lap: her health ends it. */
 export function addsPast(turn: Turn, round: number): Partial<Gains> {
-  if (turn.gains.length <= 6 * round) return {};
+  if (turn.gains.length <= 6 * round || turn.gains[6 * round]!.health < turn.gains[5 * round]!.health) return {};
   const most = (g: keyof Gains, laps: number): number => Math.max(...turn.gains.slice(0, laps * round + 1).map((x) => x[g]));
   return Object.fromEntries(GAINS.map((g) => [g, most(g, 6) - most(g, 5)] as const).filter(([, n]) => n > 1e-9)) as Partial<Gains>;
 }
@@ -139,11 +139,10 @@ export function ask({ cards, parts }: Asked): { readonly on: boolean; readonly a
 
 const fives = <T,>(all: readonly T[]): readonly (readonly T[])[] => Array.from({ length: Math.ceil(all.length / 5) }, (_, i) => all.slice(i * 5, i * 5 + 5));
 
-/** Every card, as it is and fixed, five in a deck; then (`pairs`) every five fixed with every five Styles and every five parts. Primo stands aside: its price ends it. */
+/** Every card, as it is and fixed, five in a deck; then (`pairs`) every five fixed with every five Styles and every five parts. */
 export function everyLoop(pairs: boolean): readonly Asked[] {
-  const cards = CARDS.filter((c) => c !== "primo");
-  const fixed = fives(cards.map((c) => `${c}+`));
-  if (!pairs) return [...fives(cards), ...fixed].map((five) => ({ cards: five, parts: [] }));
+  const fixed = fives(CARDS.map((c) => `${c}+`));
+  if (!pairs) return [...fives(CARDS), ...fixed].map((five) => ({ cards: five, parts: [] }));
   return [...fives(STYLES.map((c) => `${c}+`)).flatMap((styles) => fixed.map((five) => ({ cards: [...five, ...styles], parts: [] }))), ...fives(PART_KEYS).flatMap((parts) => fixed.map((five) => ({ cards: five, parts })))];
 }
 
