@@ -19,6 +19,7 @@ import { useMoves } from "./door.tsx";
 import type { Dress } from "./dress.tsx";
 import { FROZEN } from "./end-screen.tsx";
 import { CellOver, DrawnBox, cellDrawn } from "./fight.tsx";
+import { lastDoor, wonAct } from "./last-door.ts";
 import type { Model } from "./shape.tsx";
 import { HERO, barsDrawn, thingFigure } from "./shape.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
@@ -60,9 +61,9 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
   const scene = won === null ? null : sceneOf(won, box);
   if (won === null || scene === null) return null;
   const things = [...standing(won).map((e) => e.uid as unknown as number), ...cagedOf(won).map((c) => c.uid)];
-  // The fight's last picture, his thumb up in it (2026-12-23, as asked), stands quite still behind what it pays
+  // The fight's last picture, with what he does in it for having won (2026-12-23, as asked), stands quite still behind what it pays
   // (end-screen.tsx); behind a card made better for it, those caught breathe.
-  const figures = ownStage() ? scene.figures.map((f) => (f.id === HERO ? { ...f, art: stanced(f.art, "won") } : f)) : scene.figures;
+  const figures = ownStage() ? scene.figures.map((f) => (f.id === HERO ? { ...f, art: stanced(f.art, wonAct(lastDoor(pageObs(won)), pageObs(m))) } : f)) : scene.figures;
   return { ...scene, figures, quiet: { alive: page === "reward" ? [] : things.filter((uid) => standOf(won, uid) !== "loose").map(thingFigure) } };
 }
 

@@ -1,5 +1,5 @@
 // What a won fight pays is the end screen of his video (end-screen.tsx; as asked, 2026-12-23): the picture he won in stands
-// still behind it with his thumb up, the cards are stills over it, SKIP stands at the lower right, and there is no headline.
+// still behind it as he won it, the cards are stills over it, SKIP stands at the lower right, and there is no headline.
 //
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/end-screen.test.tsx
 
@@ -19,6 +19,7 @@ import { edit, putIn } from "../../test/helpers/cage-fixture.ts";
 import client from "../index.tsx";
 import { besideHim } from "../end-screen.tsx";
 import type { Shape } from "../engine.tsx";
+import { wonAct } from "../last-door.ts";
 import { stageScene, wonModel } from "../room-behind.tsx";
 import { HERO } from "../shape.tsx";
 import { sceneOf } from "../table.tsx";
@@ -74,6 +75,13 @@ describe("the end screen of a won fight", () => {
     expect(behind.quiet?.alive).toEqual([]);
     const him = last.figures.find((f) => f.id === HERO)!;
     expect(besideHim(won, BOXES.desk, { x: 0, y: 0, w: 1728, h: 934 })).toBeGreaterThan(last.rect.x + him.feet.x);
+  });
+
+  it("has his thumb up for a boss alone, and for any other fight does what the fight gives him to do", () => {
+    const o = (hp: number, ...cells: number[]) => ({ run: { hp, maxHp: 70 }, paid: { pay: 1, mixed: false, cells: cells.map((heads) => ({ heads, pays: heads * heads })) } }) as unknown as Parameters<typeof wonAct>[1];
+    expect(wonAct("boss", o(5, 1))).toBe("won_thumb");
+    const plain = [o(20, 4), o(60, 1), o(60, 2, 1), o(60, 2, 2), o(60, 3, 3), o(60, 3), o(60, 2), o(60, 1, 1), o(60), null].map((x) => wonAct("plain", x));
+    expect(plain).toEqual(["won_wipes", "won_tall", "won_3", "won_4", "won_5", "won_there", "won_leans", "won_leans", "won_leans", "won_leans"]);
   });
 
   it("comes up over the fight without a swing, and so do its cards after its trophies", () => {

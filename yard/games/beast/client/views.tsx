@@ -892,6 +892,8 @@ export function paidLine(p: Paid): string {
   return `${cageLine(p.mixed ? "paidMixed" : "paid", p.pay)} Here ${each}.${tier}`;
 }
 
+/** How large what a fight paid in all is drawn, with its glyph: the first number the page is read for (end-screen.tsx). */
+const PAID_ALL = 36;
 /** How each part of a won fight's pay comes into its sum: dropped in, and down as its sound is heard, `lead` ms after it first shows. */
 const PAYS_IN = { lead: 90, ms: 220, frames: "@keyframes beast-pays { 0% { opacity: 0; transform: translateY(-14px); } 40% { opacity: 1; transform: translateY(3px); } }" } as const;
 
@@ -932,9 +934,10 @@ export function CellsPaid(props: { readonly paid: Paid; /** The fight is just wo
       ))}
       {(p.cells.length > 0 || parts.length > 0) && <span style={comes(PAYS.coins)}>=</span>}
       <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: CHALK, ...comes(PAYS.coins) }}>
-        <Glyph name="prize" size={22} />
-        <span>+</span>
-        <span data-value-of={parts.length === 0 ? VALUE.paid : VALUE.paidAll}>{paidAll(p)}</span>
+        <Glyph name="prize" size={PAID_ALL} />
+        <span style={{ fontSize: PAID_ALL, lineHeight: 1 }}>
+          +<span data-value-of={parts.length === 0 ? VALUE.paid : VALUE.paidAll}>{paidAll(p)}</span>
+        </span>
       </span>
     </div>
   );
@@ -961,7 +964,7 @@ export function WonHeal(props: { readonly heal: number; readonly hp: number; rea
 const REWARD_W = 272;
 const REWARD_REST = 2 * (52 + GAP) + STILL.edge * 2 + STILL.bar;
 /** What the lockers leave under them on a trophy's page: the pay's row and the bonus's. */
-const PAID_H = 34;
+const PAID_H = 40;
 const BONUS_H = 56;
 /** The way on, at the lower right. */
 const NEXT_H = 52;

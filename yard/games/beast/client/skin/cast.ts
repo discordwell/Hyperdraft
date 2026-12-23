@@ -14,7 +14,7 @@ import { ACT_TWO_ELITES } from './elites2.ts';
 import { ACT_THREE_ELITES } from './elites3.ts';
 import { OLD_THINGS } from './old_things.ts';
 import { SIDE_DOOR_FIGURE } from './side_door.ts';
-import { THUMB } from './acts.ts';
+import { WON, type Won } from './acts.ts';
 import { actGoes, buildHero, type Hero } from './hero.ts';
 import type { Room } from './places.ts';
 import type { Act, Told } from '../../../../packages/shell/src/stage/director.ts';
@@ -185,7 +185,7 @@ export function makeCast(key: string, close = false): Figure {
     }
     lids(pair, shut);
     motions.push((time, attack, hit) => {
-      pupils.position.x = -facing * size * (.29 * (hero === null ? lens : sight.lens) + .7 * sight.away);
+      pupils.position.x = -facing * size * (.29 * (hero === null ? lens : Math.max(sight.lens, hero.lens())) + .7 * sight.away);
       brows.visible = pair.visible;
       // Snapped open (`lids`), they neither blink nor squint.
       if (pair.scale.y <= 1) pair.scale.y = ((1 - .95 * Math.max(0, sin(time * 1.64)) ** 130) * (1 - .9 * hit) + attack * .15) * mood.eyes;
@@ -617,7 +617,10 @@ export function makeCast(key: string, close = false): Figure {
     if (hero !== null) {
       // The act a won fight ends in goes on for as long as its picture stands.
       if (act !== null) ended = act;
-      else if (ways.get('won')?.on === true) act = { ...(ended?.name === THUMB ? ended : { name: THUMB, began: -1, to: null, blows: { landed: 0, of: 0, next: 0 } }), at: 1 };
+      else {
+        const won = (Object.keys(WON) as Won[]).find(so => ways.get(so)?.on === true);
+        if (won !== undefined) act = { ...(ended?.name === WON[won] ? ended : { name: WON[won], began: -1, to: null, blows: { landed: 0, of: 0, next: 0 } }), at: 1 };
+      }
       return hero.act(time, act, room);
     }
     for (const [so, way] of ways) root.position.z -= farBack(so) * into(way, time);
