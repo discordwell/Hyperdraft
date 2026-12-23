@@ -1216,7 +1216,7 @@ export function upIn(l: Pick<FightLayout, "size" | "window" | "bandTop" | "hand"
 }
 
 /** The narrowest a hand card is drawn with its words. */
-const CARD_WHOLE_LEAST = 96;
+export const CARD_WHOLE_LEAST = 96;
 /** So many cards at the most give of their width to stand side by side; more give a few px, and else lie one over the other at their size (asked for so, 2026-12-23). */
 const SIDE_BY_SIDE = 7, GIVES = 4;
 
