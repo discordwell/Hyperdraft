@@ -1,0 +1,48 @@
+// lift.js: the hand is the edge of her deck. (The lead, 2026-12-23, letter 32.) Along the whole lower edge of the picture lies her deck, seen a little from above; a card is a lift that has come up through its hatch, and what it is one sees by its outline:
+// a ship is a wide platform with the ship on it, what is launched stands nose up in a tube, a gun stands on a square mount, an order is a plate of her bridge with its sign painted on it. The words stand on the wall of the lift. All that can be laid stand at one height, and what cannot stands lower, and in the shadow. (The lead, 2026-12-23, letter 35: "every lift that can be played stands at ONE height, every one that cannot stands low"; a stranger looked for a meaning in the heights and found none.)
+import { brief } from './card.js'
+import { dots } from './dots.js'
+import { tokens } from '../pieces/palette.js'
+import CSS from './lift.css?inline'
+
+export const LIFTS = tokens().replace(':root', ':is(.tb-hand,.tb-deck,.tb-lip,.tb-lift,.tb-ghost,.tb-below)') + CSS
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+
+/** The four outlines, and how large the picture of the thing on it is, in points: across, down, and what of it one sees (../pieces/cards.js `stand`). An order has nothing standing on it, only its sign. */
+export const FORMS = {
+  ship: { size: [240, 92], how: { up: 32, foot: 0.62, wide: 0.86 } },
+  tube: { size: [110, 92], how: { up: 32, tube: true, wide: 0.6 } },
+  mount: { size: [186, 88], how: { up: 32, foot: 0.7, wide: 0.92, turns: true } },
+  plate: null,
+}
+/** The sign of an order, painted flat on its plate, 64 by 64: she and hers look to the right, as on the board. (The lead, 2026-12-23: "Full Burn the flame at the stern, Grapple the line and hook.") */
+const DART = (x, y, k = 1) => `<path d="M${x} ${y - 9 * k}L${x + 22 * k} ${y}L${x} ${y + 9 * k}L${x + 5 * k} ${y}Z"/>`, ROCKET = (x, y) => `<path d="M${x} ${y - 5}H${x + 17}L${x + 26} ${y}L${x + 17} ${y + 5}H${x}L${x - 5} ${y + 10}V${y - 10}Z"/>`
+const SIGNS = {
+  ahead: '<path d="M62 32L50 18H36V46H50Z"/><path d="M32 18V27L6 22.5ZM32 29V35L0 32ZM32 37V46L6 41.5Z"/>',
+  grapple: '<path d="M0 29H26V35H0Z"/><path d="M26 25H34V28C44 27 50 21 50 12L62 18C61 32 50 40 40 40C50 41 58 47 60 58L48 58C46 47 42 40 34 37V39H26Z"/>',
+  scramble: `<path d="M4 4H12V60H4ZM12 4H24V11H12ZM12 53H24V60H12Z"/>${DART(22, 32, 1.1)}${DART(40, 16)}${DART(40, 48)}`,
+  aboard: '<path d="M60 4H52V60H60ZM52 4H40V11H52ZM52 53H40V60H52Z"/><path d="M4 21L38 32L4 43L12 32Z"/>',
+  again: `${DART(4, 32, 1.35)}${DART(31, 32, 1.35)}`,
+  rerun: `${ROCKET(10, 18)}${ROCKET(32, 44)}`,
+  over: '<path d="M6 60C6 34 18 20 38 19V6L62 26L38 46V33C26 33 19 42 18 60Z"/>',
+  seal: '<path d="M4 6H60V15H4ZM8 19H56V27H8ZM8 31H56V39H8ZM8 43H56V51H8ZM4 55H60V61H4Z"/>',
+  hold: '<path d="M2 20H18L24 26H42V38H24L18 44H2Z"/><path d="M48 6H56V58H48Z"/>',
+  jammed: '<path d="M12 4L32 24L52 4L60 12L40 32L60 52L52 60L32 40L12 60L4 52L24 32L4 12Z"/>',
+}
+const sign = (id) => (SIGNS[id] ? `<svg class="sign" viewBox="0 0 64 64" preserveAspectRatio="none" aria-hidden="true">${SIGNS[id]}</svg>` : '')
+/** One place in the hand with its hatch: `card` is the html of its lift, or nothing: then the hatch is shut. */
+export const slot = (form, card = '') => `<div class="slot ${form}${card ? '' : ' shut'}"><i class="hatch"><b></b><b></b></i>${card}</div>`
+/** w: its words, as card.js has them. uid: which card. key: its number. why: what a grey one says of itself, once it is looked at. */
+export const lift = (id, w, form, { cls = '', uid, key, why = '' }) => slot(form, `<div class="card lift ${form}${cls}" data-uid="${esc(uid)}" data-thing="${esc(w.pic ?? id)}"><i class="pad"></i><i class="thing">${form === 'plate' ? sign(w.pic ?? id) : ''}</i><i class="rim"></i><div class="wall"><header><span>${esc(w.name)}</span>${dots(w.cost)}</header><p class="brief">${esc(brief(w) || w.text)}</p><p class="all">${esc(w.text)}</p>${why ? `<strong>${esc(why)}</strong>` : ''}<footer>${esc(w.goes)}<kbd>${key}</kbd></footer></div></div>`)
+
+/** Her deck, w points wide: what lies behind the lifts, and the edge before them. Large plates, a seam here and there, one hard light. */
+export function deck(w, phone) {
+  const k = phone ? 0.6 : 1, back = phone ? 5 : 10, lip = 20 * k, seams = []; let x = -40 * k, n = 0
+  const long = [212, 148, 268, 96, 184, 236, 124, 300, 168]; while (x < w) { const l = long[n % long.length] * k; seams.push([x, l, n]); x += l; n++ }
+  const poly = (pts, fill) => `<path d="M${pts.map((q) => q.map((v) => v.toFixed(1)).join(' ')).join('L')}Z" fill="${fill}"/>`
+  const top = seams.map(([x, l, n]) => poly([[x + 1, back], [x + 1, 1.4], [x + l - 1, 1.4], [x + l - 1, back]], n % 3 === 1 ? 'var(--her-too)' : 'var(--her)') + poly([[x + 1, 0], [x + l - 1, 0], [x + l - 1, 1.4], [x + 1, 1.4]], 'var(--her-edge)')).join('')
+  const face = seams.map(([x, l, n]) => { const c = 5 * k, cut = n % 3 === 1; return poly([[x + 1, 5 * k], [x + l - 1, 5 * k], [x + l - 1, lip], [x + 1, lip]], cut ? 'var(--face-too)' : 'var(--face)') + poly([[x + 1, 0], [x + l - 1, 0], [x + l - 1, 5 * k - 1], [x + 1, 5 * k - 1]], cut ? 'var(--hers-too)' : 'var(--her)') + poly([[x + 1, 5 * k - 1], [x + l - 1, 5 * k - 1], [x + l - 1, 5 * k], [x + 1, 5 * k]], 'var(--her-edge)')
+    + (n % 4 === 2 ? poly([[x + 24 * k, 10 * k], [x + l * 0.55, 10 * k], [x + l * 0.55 + c, 10 * k + c], [x + l * 0.55 + c, lip], [x + 24 * k, lip]], 'var(--her-dark)') : '') }).join('')
+  const svg = (h, in1) => `<svg width="${w}" height="${h.toFixed(1)}" viewBox="0 0 ${w} ${h.toFixed(1)}" aria-hidden="true"><path d="M0 0H${w}V${h}H0Z" fill="var(--her-dark)"/>${in1}</svg>`
+  return { back: svg(back, top), edge: svg(lip, face) }
+}

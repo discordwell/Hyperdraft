@@ -11,7 +11,7 @@ import { changes, WELD, welded } from './weld.js'
 import { chart as space } from './chart.js'
 import { mark } from './marks.js'
 import { take } from './take.js'
-import { notches, ship as opened } from './frame.js'
+import { notches, ship as cutOpen } from './frame.js'
 import CSS from './road.css?inline'
 
 /** What a finger hits is larger than what one sees, where there is no room for more: 44 high. (The lead, 2026-12-23.) */
@@ -134,7 +134,7 @@ export function makeRoad(table, toy, words) {
 
   // ------------------------------------------------ what she is, along the top
   /** Her hull cut open, as it lies over the fights: a room for each mark. */
-  const hull = (is, wide = innerWidth < 1300 ? 'narrow' : '') => opened(table.scene.solid('me'), s.of, { size: phone ? 'phone' : wide, is })
+  const hull = (is, wide = innerWidth < 1300 ? 'narrow' : '') => cutOpen(table.scene.solid('me'), s.of, { size: phone ? 'phone' : wide, is })
   function head(v) {
     const t = v.then, more = (a, b) => (a === b ? '' : `<em class="${b > a ? 'up' : 'down'}">${b}</em>`), jammed = times(t.deck, 'jammed')
     return `<header class="rd-top"><button data-do="menu">Menu${hit}</button><div class="homes" title="Her hull">${hull((i) => (i < Math.min(s.hull, t.hull) ? 'on' : i < s.hull ? 'on dims' : i < t.hull ? 'heals' : ''))}<p><b>${s.hull}${more(s.hull, t.hull)}</b> <small>of ${s.of}${phone ? '' : ' hull'}</small></p></div><div class="coin"><u></u><b>${s.steel}${more(s.steel, t.steel)}</b><small>steel</small></div><button data-road="view:deck" class="${view === 'deck' ? 'on' : ''}"><b>${s.deck.length}${more(s.deck.length, t.deck.length)}</b> cards${jammed ? `<small>${jammed} Jammed</small>` : ''}${hit}</button><div class="act">${notches(s.at, rows())}<p>${phone ? `Act ${s.act + 1}` : esc(actOf(s.act))}${s.at ? `, <em>stop ${s.at}${phone ? '' : ` of ${rows()}`}</em>` : ''}</p></div>${phone ? `<nav>${[['stop', 'This stop'], ['chart', 'The map']].map(([k, t]) => `<button data-road="side:${k}" class="${side === k ? 'on' : ''}">${t}${hit}</button>`).join('')}</nav>` : ''}</header>`

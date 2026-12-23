@@ -137,7 +137,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   /** a place of the board on the screen, in pixels; h above it */
   const px = ([x, z], h = 0) => { v.set(x, h, z).project(cam); return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H] }
   /** Where the middle of the free part of the page looks at, on an open board. */
-  const lens = () => { cam.near = eye.far * 0.12; cam.far = eye.far * 6 + 3000; cam.setViewOffset(W, H, (W - box[0] - box[2]) / 2, (H - box[1] - box[3]) / 2, W, H); cam.updateProjectionMatrix() }
+  const lens = () => { cam.near = eye.far * 0.12; cam.far = eye.far * 6 + 3000; cam.setViewOffset(W, H, W / 2 - (eye.mx ?? (box[0] + box[2]) / 2), H / 2 - (eye.my ?? (box[1] + box[3]) / 2), W, H); cam.updateProjectionMatrix() } // mx, my: where on the page the middle of the picture is
   /** The nearest the camera can come, looking down as steeply as it does, so that everything wanted lies in the free part of the page: { far, u, v }. */
   const frustum = () => ({ k: H / 2 / Math.tan((cam.fov * Math.PI) / 360), n: Math.sin(pitch), c: Math.cos(pitch), wide: box[2] - box[0], deep: box[3] - box[1] })
   /** Does the picture as it stands hold everything that is wanted? */
@@ -155,7 +155,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
       return { far, u, v, fits }
     }
     let lo = 200, hi = 9000; for (let i = 0; i < 26; i++) { const d = (lo + hi) / 2; if (at(d).fits) hi = d; else lo = d }
-    const { far, u, v } = at(hi); return { far, u, v }
+    const { far, u, v } = at(hi); return { far, u, v, mx: (box[0] + box[2]) / 2, my: (box[1] + box[3]) / 2 }
   }
   /** On an open board, what the picture has to hold: the whole of her with her pipes, as she lies at `her`, and cells round her. The camera comes as near as they let it, in s seconds, and never moves while nothing
    *  has changed. calm: 'plays', only as far as something would lie outside it, or it is much too far away. places: [{ at, pad }], pad: the room round it for what is written there, in pixels: left, over, right, under. */
@@ -176,9 +176,9 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const shot = () => { if (guest?.shot) guest.shot(); else if (guest) guest.frame(0, clock); else space.render(cam); const q = document.createElement('canvas'); q.width = R.domElement.width; q.height = R.domElement.height; q.getContext('2d').drawImage(R.domElement, 0, 0); return q }
   let airy = 1 // how much farther than the nearest the camera stands
   function nears(s) {
-    const to = nearest(); to.far *= airy; const now = goes?.to ?? eye; if (s && Math.abs(to.far / now.far - 1) < 0.004 && Math.hypot(to.u - now.u, to.v - now.v) < 1) return
+    const to = nearest(); to.far *= airy; const now = goes?.to ?? eye; if (s && Math.abs(to.far / now.far - 1) < 0.004 && Math.hypot(to.u - now.u, to.v - now.v, to.mx - now.mx, to.my - now.my) < 1) return
     if (!s) { goes = null; dip = 0; Object.assign(eye, to); lens(); return sky() }
-    goes = { from: { far: eye.far, u: eye.u, v: eye.v, dip }, to, t0: clock, t1: clock + s }
+    goes = { from: { ...eye, dip }, to, t0: clock, t1: clock + s }
   }
   function fit() {
     if (!B || guest) return // a guest has the eye and the sun
@@ -199,6 +199,8 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     const k = slowly((clock - leans.t0) / (leans.t1 - leans.t0)); aside = [0, 1].map((i) => leans.from[i] + (leans.to[i] - leans.from[i]) * k)
     cam.setViewOffset(W, H, base[0] - aside[0], base[1] - aside[1], W, H); cam.updateProjectionMatrix(); if (clock >= leans.t1) { leans = null; sky() } return true
   }
+  /** The page leaves the picture other room, and in s seconds it is there. (The orders of a phone lie over its top: table.js, fit.) */
+  function frees(free, s) { box = free; if (B?.open && wants && !guest) nears(s); else fit() }
   function resize(w, h, free) { W = w; H = h; box = free; R.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, phone ? 2 : 1.5)); R.setSize(w, h, false); fit() }
 
   // ------------------------------------------------ who stands where
@@ -408,7 +410,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
 
   const cards = makeCards({ R, space, ship, her: () => on.get('me'), board: () => [B.group, marks] })
   return {
-    cards: { ...cards, ...Object.fromEntries(['draw', 'above'].map((k) => [k, (...a) => (guest?.apart ? guest.apart(() => cards[k](...a)) : cards[k](...a))])) }, shapes: (great) => ship.shapes(great === 'me' ? 'her' : ship.shipOf(great)), /** the hull of one of them, for its outline (frame.js) */ solid: (great) => ship.solid(great === 'me' ? 'her' : ship.shipOf(great)), lend: (make, { dead = false } = {}) => { home(); const h = on.get('me'); ship.swings(h, 0); if (h?.at0.hurt > 0.999 && !dead) { h.wreck = false; ship.pose(h, { hurt: 0, sunk: false }) } /* another run: she lives */; return guest = make({ R, cam, ...seenBy, her: on.get('me'), him: on.get('him') }) }, home,
+    cards: { ...cards, ...Object.fromEntries(['draw', 'above', 'stand'].map((k) => [k, (...a) => (guest?.apart ? guest.apart(() => cards[k](...a)) : cards[k](...a))])) }, shapes: (great) => ship.shapes(great === 'me' ? 'her' : ship.shipOf(great)), /** the hull of one of them, for its outline (frame.js) */ solid: (great) => ship.solid(great === 'me' ? 'her' : ship.shipOf(great)), lend: (make, { dead = false } = {}) => { home(); const h = on.get('me'); ship.swings(h, 0); if (h?.at0.hurt > 0.999 && !dead) { h.wreck = false; ship.pose(h, { hurt: 0, sunk: false }) } /* another run: she lives */; return guest = make({ R, cam, ...seenBy, her: on.get('me'), him: on.get('him') }) }, home,
     /** What stands here now goes over into what will be set next, by one way of the eye round her: called before that is set. The picture as it is now is given back. */
     flies(seconds, begins, ends) { const last = shot(); flies = { ...flight(eyed(), on.get('me').at0, calm ? 0 : seconds), begins, ends }; return last }, lands, get flying() { return !!flies },
     /** He who waits comes before her, and then the eye rises to where the board has it (entrance.js). last: he holds the end of an act. Gives how long that takes (PACE), or null where there is nobody or nothing should move. */
@@ -425,7 +427,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     jolt, falls, heaps, mass,
     sound: (name, later) => sound(name, on.get('me'), later),
     field, open, hold, lean, dies,
-    get aside() { return aside }, deck, resize, settle, rests, wrecks: () => boats.lies().map((w) => px([w.x, w.z], w.y)), arm, parts, seat: ship.seat, world: ship.heavens, seen, lies, arrive, shot, run, tick, px, flat, poly, face, low, high,
+    get aside() { return aside }, deck, resize, frees, settle, rests, wrecks: () => boats.lies().map((w) => px([w.x, w.z], w.y)), arm, parts, seat: ship.seat, world: ship.heavens, seen, lies, arrive, shot, run, tick, px, flat, poly, face, low, high,
     hear, loud, ready, voice, UP, S,
     rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
     edge: (c, f) => { const p = poly(c); return [p[f], p[(f + 1) % g.turns]] },

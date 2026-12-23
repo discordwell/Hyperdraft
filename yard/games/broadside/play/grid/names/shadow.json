@@ -6,7 +6,7 @@
   "turn": [
     "She goes two spaces ahead every turn. What cannot get out of her way is crushed, whatever its size.",
     "You hold five cards and give three orders. A card costs what stands on it. A swing costs one, and she swings a turn later. Fire costs one.",
-    "The cards you do not play are spent at End turn, and you draw five new ones.",
+    "The cards you do not play go to the used pile at End turn, and you draw five new ones.",
     "A ship is laid on an open bay and goes out when the turn ends. Fighters go at once. Five can be out: one more waits in its bay until there is room.",
     "Every ship that is out can be sent each turn, for nothing, and sent anew as often as you like before End turn.",
     "Sent to a foe, it stays with that foe and works each turn. When that one gets away, your ship is on its way there again as your turn begins, if it can reach it. Sent to a place, it keeps that place beside her and stands in the way. When she swings it stays where it is and steps out of her way.",
@@ -49,7 +49,7 @@
   "rubble": {"name": "Rubble", "text": ["No shot goes through it. A torpedo stops at it and breaks one block. A small ship of yours in it is safe, and needs two spaces to go in and two to come out.", "She breaks it. To swing into it costs 2 hull."]},
   "ground": ["Rubble lies here and there.", "The rubble moves, a space every turn.", "A dark mass pulls at whatever comes near."],
   "notes": {
-    "thrown": "What you do not play is spent at End turn.",
+    "thrown": "Unplayed cards go to the used pile at End turn.",
     "flown": "Fighters sent at a torpedo take it out.",
     "idle": "Ships that are out go where you send them, and it costs no order.",
     "rubble": "Rubble lies here. No shot goes through it, and a torpedo breaks one block of it. She breaks it, but do not swing into it: that costs 2.",
@@ -90,7 +90,7 @@
     "aboard": {"name": "Recall", "text": "Every flight that is out is back in your hand now, from anywhere. Only Drones stay out.", "drilled": "Every flight that is out is back in your hand now, from anywhere. They cost nothing this turn. Only Drones stay out.", "brief": "Every flight but Drones is back in your hand now.", "drilledBrief": "Every flight but Drones is back in your hand now, free.", "goes": "On her", "piece": null},
     "again": {"name": "Again", "text": "Every ship that is out works twice this turn, and none rests after it.", "drilled": "For one order: every ship that is out works twice this turn, and none rests after it.", "brief": "Every ship that is out works twice, and none rests.", "drilledBrief": "For one order: every ship that is out works twice.", "goes": "On her", "piece": null},
     "rerun": {"name": "Run Again", "text": "Every torpedo of yours that is out runs twice this turn.", "drilled": "For no order: every torpedo of yours that is out runs twice this turn.", "brief": "Every torpedo of yours runs twice this turn.", "drilledBrief": "For no order: every torpedo of yours runs twice.", "goes": "On her", "piece": null},
-    "ahead": {"name": "Full Burn", "text": "She goes four spaces this turn. You cannot order a swing in the same turn.", "drilled": "She goes four spaces this turn. You can still order a swing.", "brief": "Four spaces this turn, and you order no swing.", "drilledBrief": "Four spaces this turn, and you can order a swing.", "goes": "On her", "piece": null},
+    "ahead": {"name": "Full Burn", "text": "She goes four spaces this turn. You cannot order a swing in the same turn.", "drilled": "She goes four spaces this turn, and you can still order a swing. A ram does not stop her: she pushes him on, and each space takes 2 past any armor.", "brief": "Four spaces this turn, and you order no swing.", "drilledBrief": "Four spaces. A ram does not stop her: 2 for each space.", "goes": "On her", "piece": null},
     "seal": {"name": "Seal the Bays", "text": "Every side of her has 3 more armor this turn: the first 3 that hit it do nothing. Nothing leaves her bays.", "drilled": "Every side of her has 3 more armor this turn: the first 3 that hit it do nothing. Her bays open as always.", "brief": "3 more armor on every side. Nothing leaves her bays.", "drilledBrief": "3 more armor on every side. Her bays stay open.", "goes": "On her", "piece": null},
     "hold": {"name": "Hold Fire", "text": "No Fire this turn. Each loaded gun hits and stops one torpedo or small ship that strikes at its side. Next turn guns reach eight spaces and bring 1 more.", "drilled": "No Fire this turn. Each loaded gun hits and stops one torpedo or small ship that strikes at its side. Next turn guns reach eight spaces, bring 1 more, and stay loaded when they fire.", "brief": "Each gun stops a torpedo or ship. Next turn: reach eight.", "drilledBrief": "Each gun stops a torpedo or ship. Next Fire stays loaded.", "goes": "On her", "piece": null},
     "over": {"name": "Swing Now", "text": "She swings this turn. Once a fight.", "drilled": "For one order: she swings this turn. Once a fight.", "brief": "She swings this turn. Once a fight.", "drilledBrief": "For one order, she swings this turn. Once a fight.", "goes": "On the side she swings to", "piece": null}
