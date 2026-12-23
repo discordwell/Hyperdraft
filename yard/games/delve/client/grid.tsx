@@ -30,7 +30,7 @@ import { mapWho } from "./heads.tsx";
 import type { HillPlaces } from "./hillmap.tsx";
 import { HereSpot, reachOf, roomStates, signLook } from "./hillmap.tsx";
 import { WaitMark } from "./waits.tsx";
-import { Arrives } from "./walk.tsx";
+import { Arrives, StandsIn } from "./walk.tsx";
 
 /** The act's place: the Long Meadow, the King's Stair, the Old Country (content/fights.ts `PLACE_NAMES`). */
 export const placeOfAct = (act: number): Place => PLACES[Math.min(PLACES.length, Math.max(1, act)) - 1]!;
@@ -265,6 +265,7 @@ export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<
     <div data-region="act-map" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, color: "var(--paper)" }}>
       <RunMap map={map} open={props.open} w={w} h={h} glyphs={mapGlyphs()} who={mapWho(props.heads)} here="" legend={false} direction="down" drawn={drawn} />
       {here !== undefined && <HereSpot hero={props.hero ?? "Wren"} room={here} />}
+      {here !== undefined && <StandsIn at={here} />}
       {goes !== undefined && <Arrives at={goes} size={size * 1.12} />}
       {/* Who waits with the boss stands at his right hand, on the floor of his hall. */}
       {props.atBoss !== undefined && <WaitMark comes at={props.atBoss} h={Math.round(Math.min(beside.h, size * 1.2))} style={{ position: "absolute", left: beside.x, bottom: h - beside.y - beside.h, zIndex: 1 }} />}

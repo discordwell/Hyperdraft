@@ -30,8 +30,20 @@ export function walkBeats(level: MotionLevel): readonly Beat[] {
   return [{ beat: "hold", ms: WALK.holds, press: "ends" }, ...footfalls.map((after, i): Beat => ({ beat: "sound", sound: "walk.step", after, ...(i % 2 === 0 ? {} : { rate: 0.92, gain: -1.5 }) }))];
 }
 
-/** The stop she has come to, as the page's turn reads it (turns.ts): its middle in the window. */
-const STOP_AT = ["--stop-x", "--stop-y"] as const;
+/** Writes the middle of `el` in the window on the page's root as `--<name>-x` and `-y`, for the page's turn to read (turns.ts). */
+function tellsTurn(name: "stop" | "here", el: Element | null | undefined): void {
+  const r = el?.getBoundingClientRect();
+  if (r === undefined || r.width === 0) return;
+  document.documentElement.style.setProperty(`--${name}-x`, `${Math.round(r.left + r.width / 2)}px`);
+  document.documentElement.style.setProperty(`--${name}-y`, `${Math.round(r.top + r.height / 2)}px`);
+}
+
+/** The room she stands in, `at`: what she comes back from goes into it as the map comes (turns.ts). */
+export function StandsIn(props: { readonly at: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } }) {
+  const { x, y, w, h } = props.at, room = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => tellsTurn("here", room.current), [x, y, w, h]);
+  return <span ref={room} aria-hidden="true" style={{ position: "absolute", left: x, top: y, width: w, height: h, pointerEvents: "none" }} />;
+}
 
 /** Her walk as the hill's picture takes it (hillmap.tsx), at the player's speed; null while she goes nowhere and with motion off. */
 export function useWalk(walk: WalkEvent | null | undefined): Walk | null {
@@ -42,11 +54,7 @@ export function useWalk(walk: WalkEvent | null | undefined): Walk | null {
 /** The stop answers as she gets there: a ring opens round its middle, `at`, from its size on. */
 export function Arrives(props: { readonly at: Point; readonly size: number }) {
   const { at, size } = props, pace = speedFactor[useSnap().shell.settings.speed], ring = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => {
-    const r = ring.current?.parentElement?.getBoundingClientRect();
-    if (r === undefined || r.width === 0) return;
-    [r.left + r.width / 2, r.top + r.height / 2].forEach((n, i) => document.documentElement.style.setProperty(STOP_AT[i]!, `${Math.round(n)}px`));
-  }, [at.x, at.y]);
+  useLayoutEffect(() => tellsTurn("stop", ring.current?.parentElement), [at.x, at.y]);
   return (
     <span aria-hidden="true" data-arrives="" style={{ position: "absolute", left: at.x - size / 2, top: at.y - size / 2, width: size, height: size, pointerEvents: "none", zIndex: 3 }}>
       <style>{"@keyframes delve-walk-there { 0% { transform: scale(0.9); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.7); opacity: 0; } }"}</style>
