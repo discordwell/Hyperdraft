@@ -880,12 +880,8 @@ function presentIn(key: string): { readonly people: readonly string[]; readonly 
   return { people: IN_SCENES.map((c) => c.who).filter((p) => by.has(p) && !heard(p, id, whens(p))), voice: [...by].some((p) => heard(p, id, whens(p))) };
 }
 
-/** The Offices' control room (a2-late), where SCP-3125 first sits on his lens (packet, "It keeps its place"): its act and day. */
-const LENS_FROM: { readonly act: number; readonly day: number } = (() => {
-  const s = story.scenes.find((x) => x.key === "a2-late");
-  if (s === undefined) throw new Error("art.tsx: the bible has no scene a2-late");
-  return { act: s.act, day: s.day };
-})();
+/** The day SCP-3125 first sits on his lens: the Offices' control room (packet, "It keeps its place"). */
+const LENS_FROM = { act: 2, day: 10 } as const;
 /** An act's days and the page that closes it, and the days it sits there: until the gate, the last act's boss. */
 const DAYS = 13;
 const LENS_DAYS = DAYS - LENS_FROM.day + 12;
