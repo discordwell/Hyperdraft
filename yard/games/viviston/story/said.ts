@@ -73,10 +73,10 @@ export const SHE_SAYS_IN: Readonly<Record<2 | 3, Partial<Readonly<Record<Moment,
   2: {
     fightBegins: ["We do this now, apparently.", "They've gone dark. They must have seen us."],
     fightWon: ["We're getting quicker at that. Don't write it down.", "The last one was still warm. We held it until it wasn't."],
-    partTaken: ["There's a knot in it we can't undo.", "Put it where the spare lung was."],
+    partTaken: ["It's got notches cut in it. We haven't asked.", "Put it where the spare lung was."],
     partGrown: ["That's new. Does it do anything?", "It's warm. Somebody's asleep on it already."],
     partFurther: ["It's been practising. We heard it at night."],
-    wreckEaten: ["There was a lot of glass in that. We'll hear about it later.", "Leave the slag. Somebody always bites the slag."],
+    wreckEaten: ["There was a lot of glass in that. We'll hear about it later.", "Something was growing in that. It was quite good."],
     wreckStripped: ["It's got a number on it. We've painted ours over the top."],
     overboard: ["That was a bicycle. Nobody's owned up to it."],
     partOverboard: ["We'd only just got used to that."],
@@ -94,7 +94,7 @@ export const SHE_SAYS_IN: Readonly<Record<2 | 3, Partial<Readonly<Record<Moment,
     graveyard: ["We knew that one. She used to flash her lights at us."],
     goesHome: ["Write when you get there. We'll all read it."],
 
-    foeCaught: ["Don't struggle. We did a whole gate last week."],
+    foeCaught: ["Don't struggle. We did the whole Harrow last week."],
     foeBroken: ["It used to take us longer than that."],
     bigThrow: ["One of us must have played cricket."],
     wound: ["Not that side. That's the side we sleep on."],
@@ -134,7 +134,7 @@ export const SHE_SAYS_IN: Readonly<Record<2 | 3, Partial<Readonly<Record<Moment,
   },
 }
 
-/** The Orders', and the Hollow's. All of it is translated, and none of them is joking. A foe's line comes before its shot. */
+/** The Melk, the Bitaxi and the Court. All of it is translated, and none of them is joking. A foe's line comes before its shot. */
 export const THEY_SAY = {
   aboutToFire: [
     "You were asked to stop.",
@@ -170,7 +170,7 @@ export const THEY_SAY = {
   ],
   bumboat: ["Let it come. We have room.", "Nobody was using it."],
   privateer: ["It is not our war. Hold still.", "You are not empty yet. We can wait."],
-  /** The last ship, before it breaks open: one line for each cell that fires. All one voice. */
+  /** The last ship, before it breaks open: one line for each shutter that fires. All one voice. */
   departments: [
     "This is the first rank. Turn round.",
     "The second rank is here too. We are all here.",

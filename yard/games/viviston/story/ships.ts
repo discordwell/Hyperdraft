@@ -233,7 +233,7 @@ export const HARD = {
   },
   leastSaid: {
     name: "Eider", act: 2, prisoner: "lunt",
-    looks: "Layer on layer of thin loose blades, down to nobody knows where.",
+    looks: "Layer on layer of thin loose blades.",
     does: "A great blow is lost among the blades. Only a small one goes in, and it has to be smaller every turn.",
     asks: "What have you got that's small?",
     parts: ["fishSlice", "politeCough", "umbrella"],
