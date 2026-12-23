@@ -193,6 +193,15 @@ describe("whom a card reaches, and with how much", () => {
       expect(laid.lost(laid.play(s, "play:1", "play:2:e1"))).toEqual([energy === 3 ? 2 * blow : 2 * Math.ceil(blow / 2)]);
     }
   });
+
+  it("Grey Whiskers takes half of what a relic does as your turn ends, and END TURN has said so", () => {
+    const foe = laid.lost(laid.play(laid.fight(["fold", "fold", ...FILL], { relics: ["chime"], foes: [900] }), "play:1", "play:2", "endTurn:"))[0]!;
+    for (const [energy, falls] of [[4, true], [3, false]] as const) {
+      const s = laid.play(laid.withEnergy(laid.fight(["fold", "fold", ...FILL, ...FILL], { room: "1_fog", relics: ["chime"], foes: [foe] }), energy), "play:1", "play:2");
+      const told = laid.page(s).incoming.lost, over = laid.play(s, "endTurn:");
+      expect([told === 0, over.screen.screen !== "encounter", 500 - over.run.hp]).toEqual([falls, falls, told]);
+    }
+  });
 });
 
 describe("the number a card shows", () => {
