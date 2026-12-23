@@ -27,7 +27,7 @@ if (at < 0 || process.argv[at + 1] === undefined) throw new Error("--work <folde
 const work = resolve(process.argv[at + 1]);
 mkdirSync(work, { recursive: true });
 const dump = join(work, "drawings.json");
-const r = spawnSync(join(yard, "node_modules/.bin/vitest"), ["run", "--config", join(here, "vitest.config.ts")], { cwd: yard, env: { ...process.env, SPANS_OUT: dump }, stdio: "inherit" });
+const r = spawnSync(join(yard, "node_modules/.bin/vitest"), ["run", "--config", join(here, "vitest.config.ts"), "drawings"], { cwd: yard, env: { ...process.env, SPANS_OUT: dump }, stdio: "inherit" });
 if (r.status !== 0) throw new Error("the drawings' dump failed");
 const drawn = JSON.parse(readFileSync(dump, "utf8"));
 

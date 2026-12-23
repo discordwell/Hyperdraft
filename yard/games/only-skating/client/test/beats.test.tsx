@@ -25,6 +25,7 @@ import { DEBT, DEBT_EV, LINE, LINE_EV } from "../../mechanics/types.ts";
 import { edit, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight, standing, unhurt } from "../../test/helpers/spots.ts";
 import { liftsOf, volley } from "../blows.ts";
+import { BODIES, standsIn } from "../bodies.ts";
 import { AS, HANG_POSE, HOLD, PAID, WIPE_OUT_POSE, cues, endingIn } from "../beats.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { FIG, ZONE, mechOf } from "../shape.tsx";
@@ -429,6 +430,31 @@ describe("a ride and their turn", () => {
     expect(comes.at).toBeGreaterThan(fell.at);
     expect(comes.beats).toContainEqual(expect.objectContaining({ beat: "attack", who: FIG.foe(by.enemy), at: [FIG.hero], hits: 1 }));
     expect(hit.at).toBe(comes.at + comes.dur);
+  });
+
+  it("has the Crawler that is called come up out of the ground, once whoever called it has bitten, and keeps the turn no longer than one that walked in", () => {
+    // Two in three of its turns it only bites; the third time she rides on it calls.
+    const called = (): ReturnType<typeof take>["laid"] => {
+      let s = edit(game, fightOf(game, fight("a2-first-swarm"), STARTER, { seed: SEED }), (es) => { es.enc.enemies.length = 1; });
+      for (let turn = 0; turn < 4; turn++) {
+        const { state, laid } = take(unhurt(s), "endTurn:ride");
+        if (laid.some((c) => c.beats.some((b) => b.beat === "arrive"))) return laid;
+        s = state;
+      }
+      throw new Error("nobody was called in four turns");
+    };
+    const walks = called();
+    standsIn(["crawler"]);
+    try {
+      const comes = called(), [was, is] = [walks, comes].map((laid) => laid.find((c) => c.beats.some((b) => b.beat === "arrive"))!), arrive = is!.beats.find((b) => b.beat === "arrive")!;
+      expect(was!.beats.find((b) => b.beat === "arrive")).not.toHaveProperty("by");
+      expect(arrive).toMatchObject({ by: { pose: BODIES.crawler.comes.pose, dark: true } });
+      expect(is!.at).toBe(was!.at);
+      const next = [walks, comes].map((laid, i) => laid.find((c) => c.at > [was, is][i]!.at)!.at);
+      expect(next[1]).toBe(next[0]);
+    } finally {
+      standsIn([]);
+    }
   });
 
   // Regression (seen on film, 2026-12-23): First Night's Critic stood still as he cut three cards of her next hand, and all three left as one.
