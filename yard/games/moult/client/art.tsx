@@ -6,7 +6,7 @@
 
 import type { ArtTable, Drawn, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
-import { relicId, relicText } from "../../../packages/core/src/index.ts";
+import { relicId } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { cardFace } from "./pack.tsx";
 import { DRAW } from "./skin.tsx";
@@ -14,7 +14,7 @@ import { PLATES } from "./pages/pictures.ts";
 import { PICTURES } from "./stage/pictures.ts";
 import { Stage } from "./book/Leaf.tsx";
 import type { Paint } from "./signs/brush.ts";
-import { emblemOf, jarOf, tagOf } from "./signs/things.ts";
+import { emblemOf, jarOf, letterOf } from "./signs/things.ts";
 
 const svg = (w: number, h: number, body: string, box = `0 0 ${w} ${h}`): string => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}" viewBox="${box}" preserveAspectRatio="xMidYMax meet">${body}</svg>`;
 
@@ -57,16 +57,8 @@ function panel(key: string): Drawn {
   };
 }
 
-/** What a relic is about, by the first of these its words have; its glyph stands on the tag. */
-const ABOUT: readonly (readonly [says: RegExp, glyph: string])[] = [
-  [/\blimbs?\b/, "limb"], [/\bgold\b|shop/i, "gold"], [/\bcasts?\b/, "cast"], [/Cracked/, "exposed"], [/Leaking/, "bleeding"], [/\benergy\b/, "energy"], [/\bdraw\b/i, "draw"], [/\bheal|\bhealth\b/i, "health"], [/Might/, "grit"], [/upgrade/i, "upgrade"], [/\bmoult/i, "moult"], [/Soft/, "soft"], [/Shell/, "guard"], [/damage|\bhits?\b/, "hit"],
-];
-const aboutOf = (says: string): string => ABOUT.find(([is]) => is.test(says))?.[1] ?? "relic";
-/** A relic until it is painted (`relic/<id>`): a tag on its cord with the mark of what it does, turned a little by the key's hash. */
-function tag(key: string): Drawn {
-  const relic = game.content.relics[relicId(key.slice(6))];
-  return tagOf(aboutOf(relic === undefined ? "" : relicText({ game, combat: null }, relic)), pick(hashId(key), 1, -9, 9));
-}
+/** A relic until it is painted (`relic/<id>`): the first letter of its name, in the book's hand. */
+const letter = (key: string): Drawn => letterOf((game.content.relics[relicId(key.slice(6))]?.name ?? "").replace(/^The /, ""));
 
 /** What is in each jar, by its colour, and what it is for. */
 const IN_JAR: Readonly<Record<string, readonly [Paint, string]>> = {
@@ -85,7 +77,7 @@ const box: Drawn = (size) => svg(size.w, size.h, `<rect x="1" y="1" width="${siz
 export const art: ArtTable = {
   picture: (key) => PLATES[key] ?? (key.startsWith("enemy/") ? (PICTURES[`foe/${key.slice(6).replaceAll("_", "-")}/rest`]?.url ?? null) : null),
   figure: (key) => PICTURES[key === "hero" ? "hero/idle" : `foe/${key.replace(/^enemy\//, "").replaceAll("_", "-")}/rest`]?.url ?? null,
-  standIn: (key) => (key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("map/") ? sheet : key.startsWith("card/") ? emblem(key) : key.startsWith("panel/") || key.startsWith("scene/") ? panel(key) : key.startsWith("relic/") ? tag(key) : key.startsWith("jar/") ? jar(key) : box),
+  standIn: (key) => (key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("map/") ? sheet : key.startsWith("card/") ? emblem(key) : key.startsWith("panel/") || key.startsWith("scene/") ? panel(key) : key.startsWith("relic/") ? letter(key) : key.startsWith("jar/") ? jar(key) : box),
 };
 
 /** What the stage draws. Its figures, how they are hit and how they fall are the theatre's own (stage/Theatre.tsx). */

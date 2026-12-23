@@ -1,7 +1,8 @@
-// What stands for a thing the painter has not made yet, in his manner: a jar, a tag on its cord, and on a card what the card does.
+// What stands for a thing the painter has not made yet, in his manner: a jar, a relic's first letter, and on a card what the card does.
 
-import { L, fold, k, l, m, o, sign, w, z } from "./brush.ts";
+import { PAINTS, fold, k, l, m, sign, z } from "./brush.ts";
 import type { Paint } from "./brush.ts";
+import { CAPITALS } from "./letters.ts";
 import { paintOf } from "./signs.ts";
 
 const page = (size: { readonly w: number; readonly h: number }, box: string, edge: number, body: string): string => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(size.w)}" height="${Math.round(size.h)}" viewBox="${box}" preserveAspectRatio="xMidYMid meet" style="--e:${edge}">${body}</svg>`;
@@ -17,10 +18,8 @@ export const jarOf = (mark: string, of: Paint) => (size: Size): string => page(s
   m(of === "ochre" || of === "bone" ? "umber" : "ochre", 23, 24, 23, 24, 29, 8, 48, 3, 67, 8, 73, 24, 73, 24), l(25, 19, 48, 23, 71, 19), l(40, 6, 38, 20), l(57, 6, 60, 20),
 ) + `<g transform="translate(7.3 11.3) scale(.4)" style="--e:8">${paintOf(mark)}</g>`);
 
-/** A tag on its cord, and `mark`, what the thing is about, painted on it. */
-export const tagOf = (mark: string, turn: number) => (size: Size): string => page(size, "-1.4 -1.4 26.8 26.8", 5, `<g transform="rotate(${turn} 12 12)">${sign(
-  w("umber", 8, 48, 26, 32, 8, 50, 3, 64, 10, 48, 26), k("bone", 28, 18, 68, 18, 84, 34, 84, 94, 12, 94, 12, 34), o("ink", 48, 29, 3), L(4, 22, 38, 22, 84, 74, 84, 74, 38),
-)}<g transform="translate(6.2 9.4) scale(.48)" style="--e:8">${paintOf(mark)}</g></g>`);
+/** A name's first letter, blue on the bare leaf. */
+export const letterOf = (name: string) => (size: Size): string => page(size, "0 0 96 96", 5, `<path d="${CAPITALS[name.charAt(0).toUpperCase()] ?? ""}" fill="${PAINTS.blue}"/>`);
 
 /** What a card does, alone in its miniature. */
 export const emblemOf = (mark: string) => (size: Size): string => page(size, "0 0 48 24", 5, `<g transform="translate(14.4 2.4) scale(.8)">${paintOf(mark)}</g>`);
