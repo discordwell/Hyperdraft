@@ -11,7 +11,6 @@ import { figureOf } from "../../skin/roster.ts";
 import { readComes, refOf } from "../beats.tsx";
 import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
-import { onMs } from "../blow.ts";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
 import type { BossNow } from "./boss.ts";
 import { lands, newBlows, stepBlows, stillBlows, windsUp } from "./blows.ts";
@@ -1036,7 +1035,7 @@ export class Scene {
       }
       case "on":
         // The strike of `who` that lands next goes on past whoever it meets, to `to`.
-        this.blows.on = { to: b.to as FigureId, secs: (secs * onMs(n)) / Math.max(1, b.ms) };
+        this.blows.on = b.to as FigureId;
         return;
       case "struck": {
         // `who` takes `n` of the strike `to` throws: a guard before her, or Maren herself.

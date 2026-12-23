@@ -5,7 +5,7 @@
 // only, as in scene.ts; how it looks is skin-blows.ts's.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { GOES, force, holdOf } from "../blow.ts";
+import { GOES, feltMs, force, holdMs, throughMs } from "../blow.ts";
 import { FIG } from "../shape.tsx";
 import type { Pt, Step } from "./measure.ts";
 import { TAU, along, clamp, lerp, reachX, smooth } from "./measure.ts";
@@ -35,8 +35,8 @@ export type BlowsNow = {
   readonly give: Moving & { x: number; y: number };
   /** Who strikes now, and has struck before in this row: it does not go home between two. */
   row: FigureId | null;
-  /** The blow that is about to land goes on past whoever it meets, and is there so long after it has landed. */
-  on: { readonly to: FigureId; readonly secs: number } | null;
+  /** Whom the blow that is about to land goes on to, past whoever it meets. */
+  on: FigureId | null;
   /** The strike that draws back or comes now. A press hurries the telling and not the water: what it has overtaken is let go. */
   stroke: object | null;
 };
@@ -53,6 +53,8 @@ export const strikesOf = (art: string): Strikes => STRIKES[animal(art)] ?? "dart
 /** How long a contact, and a mark, are seen. */
 const SEEN = 0.7;
 export const MARKED = 2.4;
+/** What there is, in ms, between a guard struck down and the blow that went on past it landing (beats.tsx `die`). */
+const SINKS = 90;
 /** Faster and faster, so that it is at its fastest as it lands. */
 const FASTER = (t: number): number => t ** 1.8;
 /** How far one that strikes again draws back from what it struck. */
@@ -164,14 +166,13 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
   // What the blow before it took makes room for it.
   if (n > 0) for (const d of s.drops) if (d.hard !== undefined && Math.abs(d.x - p.x) < 90 && Math.abs(d.y - p.y) < 46) d.y -= 40;
   if (n > 0) s.drops.push({ x: p.x + 10, y: p.y - 22, s: `−${n}`, good: !hers, age: 0, hard: k });
-  if (l !== undefined && on === null) Object.assign(l, { done: true, surge: -1, came: 0 });
+  if (l !== undefined) Object.assign(l, on === null ? { done: true, surge: -1, came: 0 } : { came: Math.max(l.came, l.stop) });
   const stroke = (now.stroke = {});
   if (s.calm || secs <= 0) return;
   // Hurried, it is there all the same.
   if (by?.tween?.by !== undefined) Object.assign(by, by.tween.by(1), { tween: null });
-  // The last of the time is for its way on.
-  const felt = secs - (on?.secs ?? 0);
-  const hold = felt * holdOf(n);
+  const pace = secs / (on === null ? feltMs(n) : throughMs(n));
+  const hold = pace * holdMs(n);
   now.contacts.push({ ...p, dx: q.dx, dy: q.dy, at: s.clock, k, hold, hers, seed: s.dice() });
   now.still = s.clock + hold;
   a.flash = 1;
@@ -189,15 +190,12 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
     s.after(0.1 + 0.14 * k, () => (a.play = a.gone ? a.play : null));
     s.spray(p, q, k, hers);
     if (by === undefined || by.gone || now.stroke !== stroke) return;
-    const rest = Math.max(0.02, felt - hold);
-    const next = on === null || l === undefined ? undefined : s.actor(on.to);
+    const next = on === null || l === undefined ? undefined : s.actor(on);
     if (next !== undefined) {
-      // Through: it goes on past whoever stood in its way, to whoever is next there.
-      return s.after(rest, () => {
-        if (now.stroke !== stroke) return;
-        if (does === "darts" || does === "sweeps") return goes(s, by, l!, reached!, meets(l!, next), on!.secs);
-        runs(s, l!, now.limb, reached!, meets(l!, next), on!.secs);
-      });
+      // Through: it goes on past whoever stood in its way, to whoever is next there, while that one begins to sink.
+      const way = secs - hold + pace * SINKS;
+      if (does === "darts" || does === "sweeps") return goes(s, by, l!, reached!, meets(l!, next), way);
+      return runs(s, l!, now.limb, reached!, meets(l!, next), way);
     }
     // It tears itself off, and draws back.
     if (does === "throws" || does === "own") {
@@ -207,7 +205,7 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
     }
     const to = { x: by.x - q.dx * (90 + 60 * k), y: by.y - q.dy * 90 - 14, rot: turnOf(q) + 0.06 };
     by.play = { strike: 0.25, coil: 0, ...to };
-    s.glide(by, to, rest * 1.1, late);
+    s.glide(by, to, (secs - hold) * 1.1, late);
   });
 }
 

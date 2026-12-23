@@ -17,10 +17,10 @@ export const windMs = (n: number, nth: number): number => (nth === 0 ? 440 : 290
 export const GOES = { first: 0.38, next: 0.46 } as const;
 /** What a blow of theirs holds where it lands, and is felt. */
 export const feltMs = (n: number): number => 170 + 170 * force(n);
-/** What it takes to go on from one it met to the next on its way. */
-export const onMs = (n: number): number => 120 + 60 * force(n);
-/** How much of what it is felt the water holds its breath. */
-export const holdOf = (n: number): number => 0.2 + 0.16 * force(n);
+/** How long of that the water holds its breath. */
+export const holdMs = (n: number): number => feltMs(n) * (0.2 + 0.16 * force(n));
+/** What it takes where it meets one of `n` and goes on past it with what is left of it, to land on the next: it is hardly held up. */
+export const throughMs = (n: number): number => holdMs(n) + 190;
 
 /** A strike of the hunt's as it draws back and comes: the first of a turn, and each that follows close on it. `ms`: how long each is as it was made. */
 const COMES = { first: { sound: "hunt.winds", ms: 460 }, next: { sound: "hunt.comes", ms: 280 } } as const satisfies Record<string, { readonly sound: One; readonly ms: number }>;

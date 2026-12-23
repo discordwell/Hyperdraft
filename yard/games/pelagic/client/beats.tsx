@@ -17,7 +17,7 @@ import { offeredAs } from "./deck.tsx";
 import type { Shape } from "./shape.tsx";
 import { FIG, ZONE } from "./shape.tsx";
 import { isHunter, weightOf } from "./foes.ts";
-import { feltMs, heardComing, onMs, windMs } from "./blow.ts";
+import { feltMs, heardComing, throughMs, windMs } from "./blow.ts";
 import { blowOf, clashes } from "./strikes.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -128,8 +128,8 @@ const winds = (level: MotionLevel | undefined, foe: number, s: { readonly ref: S
 /** `n` of a strike lands on `who`; `on`: it goes on past him, to land on another. */
 const struck = (level: MotionLevel | undefined, who: FigureId, foe: number, n: number, on: { readonly who: FigureId; readonly n: number } | null): readonly Beat[] => {
   if (level === "off") return [own(level, "struck", who, { to: FIG.foe(foe), n })];
-  const ms = feltMs(n) + (on === null ? 0 : onMs(on.n));
-  return [...(on === null ? [] : [own(level, "on", FIG.foe(foe), { to: on.who, n: on.n }, ms / MS.on.on)]), own(level, "struck", who, { to: FIG.foe(foe), n }, ms / MS.struck.on)];
+  const ms = on === null ? feltMs(n) : throughMs(n);
+  return [...(on === null ? [] : [own(level, "on", FIG.foe(foe), { to: on.who, n: on.n })]), own(level, "struck", who, { to: FIG.foe(foe), n }, ms / MS.struck.on)];
 };
 const own = (level: MotionLevel | undefined, move: Move, who: FigureId, more: { readonly to?: string; readonly n?: number } = {}, k = 1): Beat => ({ beat: "own", move, who, ms: Math.round(MS[move][level === "off" ? "off" : "on"] * k), ...more });
 
