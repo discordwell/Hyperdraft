@@ -177,7 +177,7 @@ function Water(props: { readonly m: Model; readonly o: Observation | null; reado
   const h = props.box.size.h - props.top;
   return (
     <div aria-hidden="true" data-region="water-behind" style={{ position: "absolute", left: 0, top: props.top, width: w, height: h, overflow: "hidden", pointerEvents: "none", opacity: props.behind?.lit === true ? 1 : 0.28 }}>
-      <Place art={props.behind?.art ?? placeOf(props.o)} w={w} h={h} still={props.behind?.lit !== true || levelOf(props.m.shell.settings.motion) === "off"} />
+      <Place art={props.behind?.art ?? placeOf(props.o)} w={w} h={h} level={levelOf(props.m.shell.settings.motion)} lit={props.behind?.lit === true} />
     </div>
   );
 }
