@@ -304,12 +304,6 @@ ${PANEL_CSS}
 @keyframes page-dealt { from { translate: 0 ${u(120)}; } }
 @keyframes page-paid { from { opacity: 0; translate: ${u(60)} 0; } }
 
-/* A card under the pointer comes up out of the hand, over those beside it. */
-@media (hover: hover) {
-  [data-hand-card] > * { transition: translate 130ms cubic-bezier(0.2, 0.8, 0.3, 1), scale 130ms cubic-bezier(0.2, 0.8, 0.3, 1); transform-origin: 50% 100%; }
-  [data-region="fight"]:not([data-won]) [data-hand-card]:hover { z-index: 40 !important; }
-  [data-region="fight"]:not([data-won]) [data-hand-card]:hover > * { translate: 0 -14px; scale: 1.08; }
-}
 /* A card on its way to its pile is lit as by Pip's lantern. */
 .played .card { box-shadow: 0 0 34px 4px rgba(${LAMP}, 0.8); }
 .played[data-burns] { animation: played-burns var(--burns, 0.62s) ease-in both; -webkit-mask: linear-gradient(to top, transparent 0 40%, #000 60%) 0 0 / 100% 260%; mask: linear-gradient(to top, transparent 0 40%, #000 60%) 0 0 / 100% 260%; }
@@ -321,10 +315,10 @@ ${PANEL_CSS}
 .shore[data-leaving]::before { display: none; }
 [data-leaving], [data-leaving] * { animation: none !important; transition: none !important; }
 /* The last foe down, the hand is put away and what the turn was played with goes out: nothing here is to be pressed now. */
-[data-region="fight"] > :is([data-hand], [data-region="band"], [data-shade], [data-region="hand-full"], [data-region="lost-to-dark"]) { transition: translate 420ms cubic-bezier(0.5, 0, 0.8, 0.3), opacity 420ms ease-in; }
+[data-region="fight"] > :is([data-hand], [data-region="band"], [data-shade], .near-water, .water-line, [data-region="hand-full"], [data-region="lost-to-dark"]) { transition: translate 420ms cubic-bezier(0.5, 0, 0.8, 0.3), opacity 420ms ease-in; }
 @starting-style { [data-region="lost-to-dark"] { opacity: 0; } }
 [data-region="fight"][data-won] > :is([data-hand], [data-region="band"], [data-region="hand-full"], [data-region="lost-to-dark"]) { translate: 0 260px; opacity: 0; }
-[data-region="fight"][data-won] > [data-shade] { opacity: 0; }
+[data-region="fight"][data-won] > :is([data-shade], .near-water, .water-line) { opacity: 0; }
 /* A keeper comes over dark water: the hand, the plates and all that is not the sea wait until it stands there. */
 [data-region="fight"][data-comes] > :not([data-region="run-bar"]) { opacity: 0 !important; }
 [data-region="fight"][data-comes] > :not([data-region="run-bar"]), [data-region="fight"][data-comes] > :not([data-region="run-bar"]) * { visibility: hidden !important; }

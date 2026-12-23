@@ -119,7 +119,6 @@ export function HandCardButton(props: {
   readonly lifted: boolean;
   /** It can be played or chosen now. */
   readonly live: boolean;
-  readonly sunk?: boolean;
   readonly says: Says | null;
   /** The Verger's lock on it (locks.tsx). */
   readonly lock: number | "sprung" | null;
@@ -128,15 +127,13 @@ export function HandCardButton(props: {
 }) {
   const { card, slot: r } = props;
   // However long it is held, the face opens no words of its own: let go, the card is lifted, and the large one says them all.
-  const sunk = props.sunk === true;
   return (
-    <div className="ph-slot" onPointerDown={(e) => tips.touchCancel(e)} data-tip-through="" data-flies="" data-lifted={props.lifted ? "" : undefined} data-sunk={sunk ? "" : undefined} style={{ left: r.x, top: r.y + (sunk ? 18 : 0), width: r.w, height: r.h, zIndex: props.z }}>
+    <div className="ph-slot" onPointerDown={(e) => tips.touchCancel(e)} data-tip-through="" data-flies="" data-lifted={props.lifted ? "" : undefined} style={{ left: r.x, top: r.y, width: r.w, height: r.h, zIndex: props.z }}>
       <UiButton control="aim" label={card.name} selected={props.lifted} onClick={props.onPick} attrs={{ "data-fan": "hand" }} style={{ position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0 }}>
         <Card face={restFace(card)} w={r.w} h={r.h} zone="hand" playable={props.live} kindWord={false} selected={props.lifted} spine says={props.says} onPointerDown={props.onDrag} />
       </UiButton>
       <Rest card={card} width={r.inSight} live={props.live} />
       <Lock on={props.lock} size={30} seen={r.inSight} />
-      <span className="hand-waterline" data-cool={sunk ? "" : undefined} aria-hidden="true" />
     </div>
   );
 }

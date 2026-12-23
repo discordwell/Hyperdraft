@@ -21,6 +21,9 @@ export type Layout = {
   readonly stage: Rect;
 
   readonly bandTop: number;
+  /** The water the hand stands in, and the dish its energy burns in. */
+  readonly line: number;
+  readonly dish: Rect;
   readonly hand: Rect;
   /** Everywhere over the sea a card may be let go: from the bar down to the hand's band, the plates among it. */
   readonly ground: Rect;
@@ -29,12 +32,11 @@ export type Layout = {
   readonly figures: readonly Placed[];
 };
 
-export const HAND_X = 216;
-export const END_COLUMN = 270;
-export const END_W = END_COLUMN - 40;
+export const END_COLUMN = 280;
+export const END_W = END_COLUMN - 38;
 
-/** A whole card of the hand reads at 14 px from 140 px wide; narrower, it is its name and its marks (`MARKS`). */
-export const HAND_LAY: HandLay = { h: 246, w: 204, whole: 132 };
+/** A whole card of the hand says its rules at 16 px from 150 px wide; narrower, it is its name and its marks (`MARKS`). */
+export const HAND_LAY: HandLay = { h: 224, w: 200, whole: 150 };
 
 const times = (m: RegExpMatchArray): string => `${m[1]}${m[2] !== undefined ? "+" : ""}${m[3] !== undefined ? `×${m[3]}` : m[4] !== undefined ? "×2" : ""}`;
 /** What a card gives, as its words say it, for a hand too large for the words. */
@@ -68,8 +70,9 @@ export function layoutOf(box: DesignBox, enemies: readonly Pick<EnemyView, "uid"
   const bar: Rect = { x: 0, y: 0, w: W, h: framed?.bar ?? BAR_H };
   const win: Rect = framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
   const { w } = win;
-  const handX = Math.round(Math.min(216, Math.max(176, w * 0.1 + 74)));
+  const handX = Math.round(Math.min(216, Math.max(188, w * 0.13)));
   const bandTop = win.y + win.h - 242;
+  const line = win.y + win.h - 42;
   const stage: Rect = { x: win.x, y: win.y, w, h: bandTop - win.y - 96 };
   const ground = stage.y + stage.h - 8;
   const place = (id: FigureId, x: number, height: number, plateW: number): Placed => ({
@@ -90,7 +93,9 @@ export function layoutOf(box: DesignBox, enemies: readonly Pick<EnemyView, "uid"
     window: win,
     stage,
     bandTop,
-    hand: { x: win.x + handX, y: bandTop - 12, w: w - handX - END_COLUMN, h: HAND_LAY.h },
+    hand: { x: win.x + handX, y: line + 8 - HAND_LAY.h, w: w - handX - END_COLUMN, h: HAND_LAY.h },
+    line,
+    dish: { x: win.x + handX - 128, y: line - 116, w: 116, h: 126 },
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
     inPlay: { x: win.x + EDGE, y: win.y + EDGE, w: from - win.x - 2 * EDGE },
     figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((e, i) => place(enemyId(e.uid), from + (i + 0.5) * spacing, foeHeight(e.enemy), plateW))],

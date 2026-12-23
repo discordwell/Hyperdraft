@@ -40,9 +40,10 @@ import { useLanded } from "./sums.ts";
 import { whyNot } from "./wiki.tsx";
 import type { After, Outcome } from "./outcome.tsx";
 import { Loss, Mouths, afterAll, outcomeOf, sameFor, wonBy } from "./outcome.tsx";
-import { BAR_H, END_W, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, foesOn, heroPlate, intentOf, layoutOf, marksOf, presentedHand, tellerOf } from "./table.tsx";
-import { EnergyDish, HandWater, Waterline, isLit } from "./skin/hand-art.tsx";
+import type { Afloat } from "./afloat.tsx";
+import { Dish, EndBoard, NearWater, SINKS, WaterLine, sunkTo } from "./afloat.tsx";
 import { installHandCss } from "./skin/hand.ts";
+import { BAR_H, END_W, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, foesOn, heroPlate, intentOf, layoutOf, marksOf, presentedHand, tellerOf } from "./table.tsx";
 
 installHandCss();
 
@@ -151,7 +152,7 @@ function EndTurn({ says: { cost, wick, glows, would }, action, dress }: { readon
   const tip = useTip({ title: "End turn", line: `${cost.line} ${wick.line}` });
   return (
     <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} className="turn-ends" attrs={{ ...(glows && action !== null ? { "data-lit": "" } : {}), ...(would ? { "data-would": "" } : {}) }}>
-      {dress?.endTurn}
+      {dress?.endTurn ?? <EndBoard lit={wick.lit && action !== null} />}
       <b>End turn</b>
       <small data-region="turn-cost">{cost.short}</small>
       {dress?.endTurn === undefined && <small data-region="turn-wick" data-lit={wick.lit ? "" : undefined} data-out={wick.out ? "" : undefined}>{wick.short}</small>}
@@ -205,7 +206,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const held = presentedHand(m)!;
   const hero = placed(HERO);
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
-  const handRect = choice === null ? l.hand : { ...l.hand, w: l.window.x + l.window.w - l.hand.x - 28 };
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
   const rules = new Map(o.run.deck.map((c) => [c.uid as unknown as number, c.text]));
   const cards = held.hand.map((h): HandCard => {
@@ -213,21 +213,21 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const answer = m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null;
     const rule = rules.get(h.uid);
     const lock = lockOn(m, h.uid);
-    const card = { uid: h.uid, face: faceOf(h), ways, says: costSays(h.cost, ways, enc), ...(rule === undefined ? {} : { rule }), ...(choice !== null ? { answer } : ways.length > 0 ? {} : h.waits && h.playable ? { waits: true } : { tip: whyNot(m, h, rule) }) } as HandCard;
-    return { ...card, over: (seen: number) => <><Waterline cool={!isLit(card)} />{lock !== null && <Lock on={lock} size={40} seen={seen} />}</> };
+    return { uid: h.uid, face: faceOf(h), over: (seen: number) => lock === null ? null : <Lock on={lock} size={40} seen={seen} />, ways, says: costSays(h.cost, ways, enc), ...(rule === undefined ? {} : { rule }), ...(choice !== null ? { answer } : ways.length > 0 ? {} : h.waits && h.playable ? { waits: true } : { tip: whyNot(m, h, rule) }) };
   });
-  const lost = cards.length > 0 && lostToDark(enc, wickOf(enc));
-  const laid = layHand(cards.length + (lost ? 1 : 0), handRect.w, HAND_LAY);
-  const spots = laid.map((s, i) => ({ ...s, y: i < cards.length && !isLit(cards[i]!) ? 80 : 0 }));
+  const lost = cards.length > 0 && lostToDark(enc, wickOf(enc)), spots = layHand(cards.length + (lost ? 1 : 0), l.hand.w, HAND_LAY);
+  const afloat = cards.map((c): Afloat => ({ uid: c.uid, lit: c.answer !== undefined ? c.answer !== null : c.ways.length > 0 || c.waits === true }));
+  const stands = standsOf(held.hand, sunkTo(spots, afloat, SINKS.desk), l.hand);
+  const energy = v === null || v.turn === 0 ? null : v.energy, wick = wickOf(enc), ending = endingOf(m, enc, goes), pace = paceOf(m);
+  const read = choice === null ? held.hand.find((h) => h.uid === shown) : undefined;
+  const asks = read?.cost ?? 0;
   const lamp = { x: hero.feet.x + hero.height * 0.42, y: hero.feet.y - hero.height * 0.36 };
-  const handLine = handRect.y + 220;
-  const pace = paceOf(m);
   const places = enemies.map((e) => {
     const f = placed(enemyId(e.uid));
     return { name: enemyId(e.uid), says: e.name, rect: { x: f.plate.x, y: f.intent.y, w: f.plate.w, h: f.plate.y + f.plate.h - f.intent.y } };
   });
   return (
-    <div data-region="fight" data-won={m.won ? "" : undefined} data-waits={m.waits ? "" : undefined} data-comes={m.comes?.hides ? "" : undefined} data-still={pace === 0 ? "" : undefined} style={{ position: "absolute", inset: 0 }}>
+    <div data-region="fight" data-won={m.won ? "" : undefined} data-waits={m.waits ? "" : undefined} data-comes={m.comes?.hides ? "" : undefined} data-still={pace === 0 ? "" : undefined} data-asks={choice === null ? undefined : ""} style={{ position: "absolute", inset: 0 }}>
       <RunBar
         style={{ ...at(l.bar), background: "linear-gradient(to bottom, #040b1af2, #040b1acc)", borderColor: "#7fc4cc3d" }}
         middle={<span data-fight-name="">{enc.case.name}</span>}
@@ -266,8 +266,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <KeeperNames m={m} foes={enemies} plates={(id) => placed(id).plate} />
       <Mouths foes={enemies.map((e) => ({ id: enemyId(e.uid), at: placed(enemyId(e.uid)), marks: enemyPlate(e, v, enc.intentsHidden, marksOf(tellerOf(m, e.uid), e.uid)).statuses }))} />
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
-      {dress === null && <div aria-hidden="true" data-shade="" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop - 34, bottom: 0, background: "linear-gradient(to bottom, #040b1a00, #040b1ab3 40px, #040b1ad9 74px, #040b1af5)", pointerEvents: "none" }} />}
-      <HandWater hand={handRect} spots={spots} cards={cards} lamp={lamp} lineY={handLine} />
+      {dress === null && <div aria-hidden="true" data-shade="" style={{ top: l.bandTop - 34 }} />}
+      <NearWater cards={afloat} spots={spots} row={l.hand} top={l.bandTop - 40} line={l.line} lamp={lamp} page={box.size} reach={energy === null || wick === null ? null : { from: l.dish.x + l.dish.w / 2, to: l.window.x + l.window.w - END_W + 24, on: ending.glows && end !== null }} />
       <div
         data-region="band"
         style={
@@ -276,44 +276,46 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             : { position: "absolute", left: l.window.x, width: l.window.w, top: l.bandTop, height: l.window.y + l.window.h - l.bandTop, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)", borderBottomLeftRadius: dress.frame.radius, borderBottomRightRadius: dress.frame.radius }
         }
       >
-        {enc.unused?.includes("energy") !== true && <EnergyDish n={v === null || v.turn === 0 ? null : v.energy} wick={wickOf(enc)} style={{ left: handRect.x - 122, top: 8 }} />}
-        <div className="col" style={{ position: "absolute", left: 20, top: 92, gap: 11 }}>
+        {enc.unused?.includes("energy") !== true && <Dish n={energy} at={{ ...l.dish, x: l.dish.x - (dress === null ? 0 : l.window.x), y: l.dish.y - l.bandTop }} last={energy !== null && wick?.ones.includes(energy) === true} asks={Math.min(asks, energy ?? 0)} short={asks > (energy ?? 0)} played={m.played} stands={stands} pace={pace} />}
+        <div className="col" style={{ position: "absolute", left: 20, bottom: 14, gap: 9 }}>
           <Counter glyph="draw" n={held.draw} title="Draw pile" line={held.top.length === 0 ? "Cards still to draw." : `Draw next in this order — ${held.top.join(", ")}.`} valueOf="draw" zone="draw" />
           <Counter glyph="discard" n={held.discard} title="Discard pile" line="These cards can be drawn again after a shuffle." valueOf="discard" zone="discard" />
           <Counter glyph="exhausted" n={held.exhausted} title="Burned" line="Cards out of this fight." valueOf="exhausted" zone="exhausted" />
         </div>
         <Reminders enc={enc} />
         {/* Undo and the lantern stand over the button, inside its width, so a hand of ten cards never covers them. */}
-        <div style={{ position: "absolute", right: 20, bottom: 24, width: END_W, display: "grid", justifyItems: "stretch", gap: 10 }}>
+        <div style={{ position: "absolute", right: 18, bottom: 16, width: END_W, display: "grid", justifyItems: "stretch", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 48 }}>
             <UndoButton />
-            {choice === null && <LanternStake lantern={o.lantern} wick={wickOf(enc)} would={wonBy(enemies.map((e) => onFoe(e.uid)))} />}
+            {choice === null && <LanternStake lantern={o.lantern} wick={wick} would={wonBy(enemies.map((e) => onFoe(e.uid)))} />}
           </div>
           {done !== null ? (
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" className="turn-ends">
               <b>Done</b>
             </ActionButton>
-          ) : choice !== null ? null : <EndTurn says={endingOf(m, enc, goes)} action={end} dress={dress} />}
+          ) : choice !== null ? null : <EndTurn says={ending} action={end} dress={dress} />}
         </div>
       </div>
-      {lost && <LostCard rect={{ ...spots.at(-1)!, x: handRect.x + spots.at(-1)!.x, y: handRect.y + spots.at(-1)!.y }} />}
+      {lost && <LostCard rect={{ ...spots.at(-1)!, x: l.hand.x + spots.at(-1)!.x, y: l.hand.y + spots.at(-1)!.y }} />}
       <Burnt uids={m.burnt} o={o} x={24} y={l.stage.y + l.stage.h - 6} />
-      <Played played={m.played} stands={standsOf(held.hand, spots, handRect)} lamp={lamp} pace={paceOf(m)} />
-      <HandFull hand={cards.length} x={handRect.x + handRect.w / 2} y={handRect.y - 16} />
+      <Played played={m.played} stands={stands} lamp={lamp} pace={pace} />
+      <HandFull hand={cards.length} x={l.hand.x - 92} y={l.dish.y - 14} />
       <Hand
         cards={cards}
         up={m.aim}
         onUp={(card) => send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
-        row={handRect}
+        row={l.hand}
         spots={spots.slice(0, cards.length)}
         table={{ rect: l.ground, says: "the sea" }}
         ask={choice === null ? undefined : askOf(choice)}
         places={places}
         least={16}
         wordsFirst
+        look={{ w: 240, h: 324 }}
         kindWord={(c) => c.face.kind === "power"}
       />
-      <Rises played={m.played} replays={m.shown !== m.obs} stands={standsOf(held.hand, spots, handRect)} pace={paceOf(m)} />
+      <WaterLine cards={afloat} spots={spots} row={l.hand} line={l.line} read={shown} />
+      <Rises played={m.played} replays={m.shown !== m.obs} stands={stands} pace={pace} />
     </div>
   );
 }
