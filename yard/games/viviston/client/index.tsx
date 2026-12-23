@@ -58,8 +58,10 @@ function dress(): void {
   listen();
   softly();
   answers(sound);
+  // The chart's first bars wait for nobody: they are made off the page, and Hard may be pressed at once (asked for so, 2026-12-23).
+  void begin(["chart.1.opens"]);
   // Her hands come first of what waits for her.
-  afterHer(() => setTimeout(() => { fetchAhead(); spare(readAhead()); void begin(); }, 1500));
+  afterHer(() => setTimeout(() => { fetchAhead(); spare(readAhead()); void begin(["title"]); }, 1500));
 }
 const styled = (page: View<Shape>): View<Shape> => {
   const Of = fitted(page);
