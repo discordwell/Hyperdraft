@@ -16,7 +16,7 @@ import { levelTake, meter, RATE } from "../../../../packages/shell/src/audio/lev
 import type { AudioSound } from "../../../../packages/shell/src/game.ts";
 import { MIX } from "./mix.ts";
 import { Filter } from "./matter.ts";
-import { foldTail } from "../../../../packages/shell/src/audio/player.ts";
+import { foldTail, roundOf } from "../../../../packages/shell/src/audio/player.ts";
 import { BEDS } from "./beds.ts";
 import type { Drawn } from "./desk.ts";
 import { SOUNDS } from "./apart.ts";
@@ -96,8 +96,9 @@ export async function round(b: Drawn): Promise<{ readonly l: Float32Array; reado
   const ctx = new OfflineAudioContext(2, Math.ceil((b.seconds + (b.tail ?? 0)) * rate), rate);
   await b.draw(ctx as unknown as BaseAudioContext);
   const laid = performance.now() - from;
-  const out = foldTail((await ctx.startRendering()) as unknown as AudioBuffer, b.seconds, (c, l, r) => new OfflineAudioContext(c, l, r).createBuffer(c, l, r) as unknown as AudioBuffer);
-  return { l: new Float32Array(out.getChannelData(0)), r: new Float32Array(out.getChannelData(1)), rate, laid, drawn: performance.now() - from - laid };
+  const out = foldTail((await ctx.startRendering()) as unknown as AudioBuffer, b.seconds);
+  const [l, r] = [0, 1].map((c) => out.getChannelData(c).slice(0, roundOf(out, b.seconds)));
+  return { l: l!, r: r!, rate, laid, drawn: performance.now() - from - laid };
 }
 /** What ffmpeg's meter makes of a file: LUFS over all of it, its range and its true peak. */
 export function r128(file: string): { readonly lufs: number; readonly range: number; readonly peak: number } {
