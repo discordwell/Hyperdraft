@@ -158,7 +158,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // the kicktail sticker clicked to ride on or end the turn, every other action clicked.
   gestures,
   // Her hand lays its own row round the card looked at (hand-row.ts); the shell moves each card there (ui/hand/moves.ts).
-  handMoves: { way: 0 },
+  handMoves: { way: 0, waits: "hand" },
   // Six positions before a new player's first run (lesson.ts).
   lesson,
   frames,

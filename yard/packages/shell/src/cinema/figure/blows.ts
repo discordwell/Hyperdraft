@@ -40,7 +40,7 @@ export type Blow = {
   readonly frees?: true;
   /** How far what he carries runs back through his hand by the time it lands, in his heights: a long thing ends where he strikes and not behind it. */
   readonly slides?: number;
-  /** How much of the way he is carried in his back foot comes along with him over the floor: 0 for one who pushes off with it, more on felt. */
+  /** How much of the way he is carried in his back foot comes along with him over the floor: 0 for one who pushes off with it; more on felt, and for one so short in the leg that it would be drawn out long behind him. */
   readonly drags?: number;
   /** How much of the way up to one who stands higher than he is his by how he lays what he carries, 0 to 1: the rest his hands go up. */
   readonly tips?: number;
@@ -75,13 +75,14 @@ export const BLOWS = {
     drawn: { hips: { ahead: -0.08, down: 0.03, faces: 48 }, trunk: { bent: -16, turned: -26 }, head: { faces: 30, down: -4 }, front: foot(0.12), back: foot(-0.15), hand: hand(118, 1.12), holds: 140, other: hand(-52, 0.9, 0.1) },
     lands: { hips: { ahead: 0.1, down: 0.14, faces: 40 }, trunk: { bent: 51, turned: 40 }, head: { faces: 26, down: -8 }, front: foot(0.17), back: foot(0, 34), hand: hand(-10, 1.36), holds: -18, other: hand(-165, 0.85, 0.05) },
     hangs: { hips: { ahead: 0.02, down: 0.02 }, trunk: { bent: 5 }, head: { down: 4 }, hand: { at: -9 }, holds: -8 },
+    drags: 0.4,
   },
   /** With his mouth, and all of his belly behind it: his arms and what he carries are out of its way. */
   bite: {
     drawn: { hips: { ahead: -0.09, down: 0.06, faces: 46 }, trunk: { bent: -20, turned: 0 }, head: { faces: 30, down: -26 }, front: foot(0.1), back: foot(-0.08), hand: hand(-82, 0.9, 0.04), holds: -80, other: hand(-98, 0.9, 0.04) },
     lands: { hips: { ahead: 0.17, down: 0.09, faces: 36 }, trunk: { bent: 54, turned: 0 }, head: { faces: 20, down: -34 }, front: foot(0.24), back: foot(0, 16), hand: hand(-146, 0.9, 0.05), holds: -140, other: hand(-140, 0.85, 0.08) },
     hangs: { hips: { ahead: 0.03, down: 0.02 }, trunk: { bent: 4 }, head: { down: 30 } },
-    ends: "head", frees: true,
+    ends: "head", frees: true, drags: 0.4,
   },
   /** His free fist, straight from the shoulder. */
   punch: {
@@ -170,7 +171,7 @@ export const BLOWS = {
     drawn: { hips: { ahead: -0.04, down: 0.03, faces: 48 }, trunk: { bent: 6, turned: -10 }, head: { faces: 26, down: 6 }, front: foot(0.06, 8, 0.15), back: foot(-0.08), hand: hand(-30, 0.95), holds: -10, other: hand(-50, 0.85, 0.06) },
     lands: { hips: { ahead: 0.09, down: 0.04, faces: 34 }, trunk: { bent: -9, turned: 12 }, head: { faces: 22, down: 10 }, front: foot(0.46, -38, 0.25), back: foot(0), hand: hand(14, 1), holds: 24, other: hand(-126, 0.85, 0.1) },
     hangs: { hips: { ahead: 0.02 }, trunk: { bent: -3 } },
-    ends: "foot", frees: true,
+    ends: "foot", frees: true, drags: 0.6,
   },
   /** Fingers in his mouth, his chest out behind them, the other arm out at her. */
   whistle: {

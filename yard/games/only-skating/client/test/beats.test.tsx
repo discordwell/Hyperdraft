@@ -342,26 +342,6 @@ describe("the undercity's people", () => {
   });
 });
 
-describe("whoever steps into a cleared room", () => {
-  // Regression (filmed 2026-12-23): 8 came off her as he stood there, with nobody near her.
-  it("comes in striking, and what he takes off her comes off as his blow lands; the rest of the turn starts when it did", () => {
-    const cleared = (level: MotionLevel) => {
-      const s = edit(game, plays(fightOf(game, fight("a2-first-scouts"), STARTER, { seed: SEED, act: 2 }), ["ollie", "brace"], ["ollie"]).state, (es) => {
-        es.enc.enemies[0]!.hp = 1;
-      });
-      return take(s, "endTurn:land:1", level).laid;
-    };
-    const laid = cleared("light"), came = laid.find((c) => eventOf(c)?.e === "arrived")!, hit = laid.find((c) => { const e = eventOf(c); return e?.e === "hit" && e.target.unit === "player"; })!;
-    const strikes = only(beatsOf([came], "attack"), "strikes"), comes = only(beatsOf([came], "arrive"), "comes");
-    expect([strikes.who, strikes.at]).toEqual([comes.who, [FIG.hero]]);
-    expect(hit.at).toBe(came.at + came.dur);
-    // He is there after 350, and what follows came 330 and a breath of 140 later.
-    const next = laid.find((c) => c.at > hit.at)!;
-    expect(next.at).toBeLessThanOrEqual(came.at + 350 + 330 + 140);
-    expect(beatsOf(cleared("off"), "attack").filter((b) => b.who === comes.who)).toEqual([]);
-  });
-});
-
 describe("Old No", () => {
   it("brings his hammer down on his floor, and a sign swings up out of it", () => {
     const s = fightOf(game, fight("a1-under-last"), STARTER, { seed: SEED });
@@ -427,6 +407,17 @@ describe("a ride and their turn", () => {
     const boot = beatsOf(take(alone, "endTurn:ride").laid, "attack").find((b) => b.with === BOOT)!;
     expect(boot.at).toEqual([FIG.hero]);
     expect(melee(boot.swing)).toBe(false);
+  });
+
+  // Regression (seen on film, 2026-12-23): the next Greedygut took 8 off her as he stood up in the fallen one's body, with no blow.
+  it("has one who steps in with a hit for her strike it as he comes, once the one before him has fallen", () => {
+    const s0 = edit(game, fightOf(game, fight("a2-first-scouts"), STARTER, { seed: SEED }), (es) => { es.enc.enemies.length = 1; es.enc.enemies[0]!.hp = 1; });
+    const { laid } = take(plays(s0, ["ollie"], ["ollie"]).state, "endTurn:land:1");
+    const fell = laid.find((c) => c.beats.some((b) => b.beat === "defeat"))!, comes = only(laid.filter((c) => c.beats.some((b) => b.beat === "arrive")), "arrivals");
+    const by = eventOf(comes) as Extract<GameEvent, { readonly e: "arrived" }>, hit = laid.find((c) => c.beats.some((b) => b.beat === "hit" && b.who === FIG.hero))!;
+    expect(comes.at).toBeGreaterThan(fell.at);
+    expect(comes.beats).toContainEqual(expect.objectContaining({ beat: "attack", who: FIG.foe(by.enemy), at: [FIG.hero], hits: 1 }));
+    expect(hit.at).toBe(comes.at + comes.dur);
   });
 
   it("brings each of them after the one before without a wait for him to be home, and the last is home as her turn starts", () => {

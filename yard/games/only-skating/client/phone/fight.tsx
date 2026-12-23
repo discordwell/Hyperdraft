@@ -542,7 +542,7 @@ export function PhoneFight(props: Props) {
                   <HandControl card={h} note={stamp?.line} plays={plays} feeds={feeds} chosen={chosen} choosing={choice !== null} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style}>
                     <SlimFace counts={mech?.line.worn[String(h.uid)]} face={drawn} w={p.w} h={card.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} selected={aim === h.uid} inSight={p.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
                     {stamp !== null && <HandStamp stamp={stamp} brief left={2} top={2} />}
-                    {again?.uid === h.uid && <Again says={again.says} send={send} style={besideStamp(0, p.inSight, PHONE.text)} />}
+                    {again?.uid === h.uid && <Again says={again.says} send={send} style={besideStamp(0, 2, p.inSight, PHONE.text)} />}
                   </HandControl>
                 </div>
               </div>
