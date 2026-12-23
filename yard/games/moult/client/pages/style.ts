@@ -28,7 +28,8 @@ const PAGE = `
 .m-head h1 { font-size: calc(58 * var(--u)); }
 .m-head p { font-size: max(15px, calc(24 * var(--u))); max-width: 34em; }
 
-.m-way, .m-way:hover, .m-way:active:not(:disabled) { background: none; border: none; box-shadow: none; translate: none; color: ${INK.iron}; font-family: var(--font-display); font-weight: 600; font-size: max(19px, calc(32 * var(--u))); line-height: 1; padding: calc(9 * var(--u)) calc(16 * var(--u)) calc(12 * var(--u)); min-height: 0; min-width: 0; text-align: left; border-radius: 0; }
+.m-way:not(.m-main):hover, .m-way:not(.m-main):active:not(:disabled) { background: none; border: none; box-shadow: none; color: ${INK.iron}; }
+.m-way { background: none; border: none; box-shadow: none; color: ${INK.iron}; font-family: var(--font-display); font-weight: 600; font-size: max(19px, calc(32 * var(--u))); line-height: 1; padding: calc(9 * var(--u)) calc(16 * var(--u)) calc(12 * var(--u)); min-height: 0; min-width: 0; text-align: left; border-radius: 0; }
 .m-way.m-main { font-size: max(21px, calc(40 * var(--u))); padding: calc(15 * var(--u)) calc(30 * var(--u)) calc(19 * var(--u)); }
 .m-way:hover:not(:disabled):not(.m-main) { text-decoration: underline; text-decoration-color: ${INK.horn}; text-decoration-thickness: 3px; text-underline-offset: 6px; }
 .m-way:focus-visible { outline: 3px solid ${INK.iron}; outline-offset: 2px; }
@@ -252,7 +253,7 @@ button.m-card.m-card:disabled { opacity: 1; cursor: default; border: none; backg
 .m-tile b { font-family: var(--font-display); font-weight: 600; font-size: max(17px, calc(36 * var(--u))); line-height: 1.05; }
 .m-tile [data-words] { font-family: var(--font-body); font-weight: 500; font-size: max(14px, calc(25 * var(--u))); line-height: 1.22; }
 .m-tile:not(:disabled):hover { translate: calc(-3 * var(--u)) calc(-6 * var(--u));  }
-.m-tile:active:not(:disabled) { translate: calc(4 * var(--u)) calc(4 * var(--u));  }
+.m-tile:active:not(:disabled) { translate: 0 3px; }
 .m-tile:focus-visible { outline: 4px solid ${INK.iron}; outline-offset: calc(6 * var(--u)); }
 button.m-tile.m-tile:disabled { opacity: 1; cursor: default; border: none; background: ${INK.flake};  }
 .m-tile[data-gone] > * { visibility: hidden; }
@@ -321,7 +322,7 @@ button.m-doing.m-doing[data-held] { opacity: 1 !important; color: ${INK.flake} !
 .m-doing span { font-family: var(--font-body); font-weight: 500; font-size: max(14px, calc(26 * var(--u))); }
 .m-doing > span:first-child { font-family: var(--font-display); font-weight: 600; font-size: max(18px, calc(42 * var(--u))); line-height: 1; }
 .m-doing:not(:disabled):hover { translate: calc(-3 * var(--u)) calc(-6 * var(--u));  }
-.m-doing:active:not(:disabled) { translate: calc(4 * var(--u)) calc(4 * var(--u));  }
+.m-doing:active:not(:disabled) { translate: 0 3px; }
 .m-doing:focus-visible { outline: 4px solid ${INK.iron}; outline-offset: calc(6 * var(--u)); }
 .m-healed { margin-left: -6px; padding: 1px 7px 3px; background: ${INK.verdigris}; color: ${INK.flake}; font-family: var(--font-display); font-weight: 600; font-size: 17px; line-height: 1.1; white-space: nowrap; }
 `;
@@ -358,7 +359,7 @@ const EVENT = `
 .m-choice > b { font-family: var(--font-display); font-weight: 600; font-size: max(18px, calc(34 * var(--u))); line-height: 1.05; }
 .m-choice:not([data-shut]):hover { translate: calc(-3 * var(--u)) calc(-6 * var(--u));  }
 .m-choice:not([data-shut]):hover > b { color: ${INK.lobster}; }
-.m-choice:active:not(:disabled) { translate: calc(4 * var(--u)) calc(4 * var(--u));  }
+.m-choice:active:not(:disabled) { translate: 0 3px; }
 .m-choice:focus-visible { outline: 4px solid ${INK.iron}; outline-offset: calc(6 * var(--u)); }
 button.m-choice.m-choice:disabled { opacity: 1; cursor: default; }
 .m-choice[data-shut] > :not(.m-not) { opacity: .5; }
