@@ -16,7 +16,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { PLAN_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { PLAN_PAGE, openWiki } from "../../../packages/shell/src/wiki/store.ts";
-import { PACE, paceOf, usePaceVars } from "./pace.ts";
+import { paceOf, usePaceVars } from "./pace.ts";
 import type { Shape } from "./shape.tsx";
 import { ART, PLATE } from "./shape.tsx";
 import { SPRAYED, SprayedName } from "./sprayed.tsx";
@@ -108,8 +108,8 @@ export function Cover(props: ViewProps<Shape>) {
     <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <div aria-hidden="true" data-region="cover-picture" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
         <Art artKey={PLATE.home} w={w} h={h} fit="cover" />
-        {/* She stands where the live picture will have her, and is gone under it as it comes. */}
-        <div style={{ position: "absolute", left: w * at.x + tall * STILL.across - side / 2, top: h * at.wheels + tall * STILL.under - side, width: side, height: side, opacity: up ? 0 : 1, transition: `opacity ${PACE.flip}ms linear` }}>
+        {/* She stands where the live picture will have her, and is gone before it comes: two of her are never seen through each other. */}
+        <div style={{ position: "absolute", left: w * at.x + tall * STILL.across - side / 2, top: h * at.wheels + tall * STILL.under - side, width: side, height: side, opacity: up ? 0 : 1 }}>
           <Art artKey={`char/${ART.hero}/idle`} w={side} h={side} fit="contain" />
         </div>
         {!unavailable() && <CoverPicture still={still} at={at} clock={store.clock} leaves={leaves} onUp={() => setUp(true)} onTrick={rides} />}
