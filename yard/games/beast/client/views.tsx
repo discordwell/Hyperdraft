@@ -87,13 +87,14 @@ import type { Tray } from "./trays.tsx";
 import { Machine, machineInside } from "./machine.tsx";
 import { DIMMED, PlaceAlive, PlaceBehind, RestBehind, RoomBehind, placeOfStop, stageScene } from "./room-behind.tsx";
 import { RestRoom } from "./rest-room.tsx";
-import { stopNow, useCardComes, useDeckNow, useMoney, useShakesHead, walksTo } from "./stop-moves.ts";
+import { sleepsNow, stopNow, useCardComes, useDeckNow, useMoney, useShakesHead, walksTo } from "./stop-moves.ts";
 import type { Stop } from "./stops.ts";
 import type { Does, Dropped } from "./vending.tsx";
 import { Storeroom } from "./storeroom.tsx";
 import { TraysIn, lampOver, trayCards, traysOf } from "./trays.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
-import { chapterAct, seamPictures } from "./seam.ts";
+import { chapterAct, rowScenes, seamPictures } from "./seam.ts";
+import { StripEnd } from "./black-bar.tsx";
 import { InHerHands, StudyCard, studyPlace, studyFit, studyRows } from "./study.tsx";
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, VALUE, ZONE } from "./shape.tsx";
@@ -563,17 +564,6 @@ function Plan(props: { readonly model: Model; readonly w: number; readonly h: nu
 /** One thing a stop offers, by the legal action that takes it. */
 export type Offer = { readonly what: "rest" | "study" | "fence"; readonly k: ActionKey };
 
-/** Which page an observation is on: its view, and what a reward offers. */
-const pageIn = (o: BeastObs | null): string => (o === null ? "" : o.screen.view === "reward" ? `reward ${o.screen.choice?.choice ?? ""}` : o.screen.view);
-/** Whether the page drawn is one the run has gone on from: it stands until what was done on it is over, and what may be done now is the next page's. */
-export const leaving = (m: Pick<Model, "obs" | "shown">): boolean => m.shown !== null && m.shown !== m.obs && pageIn(m.shown) !== pageIn(m.obs);
-/**
- * The model every page but the fight is drawn from (`viewsOf`): a page that leaves has nothing to do on it. Regression
- * (2026-12-23, filmed): the next page's actions stood on the old one as plain buttons, eleven PLAY and an ENDTURN over the
- * plan as he went into a fight, the lockers' trophies as TAKERELIC under the cards, the rooms as TRAVEL under the lockers.
- */
-const itsOwn = (m: Model): Model => (leaving(m) ? { ...m, legal: [] } : m);
-
 /**
  * What the board offers beside the plan's rooms: while he stands in a Rest room and has not chosen (LN125, LN126, core
  * `choosingAt`: no way on until he does), each thing it offers, on the room's own page; and any other action, on the run page as a plain button.
@@ -673,7 +663,7 @@ function RestPage(props: Dressed) {
 }
 
 /** What the Rest room shows, on both forms. */
-export const restOf = (m: Model, o: BeastObs) => ({ things: choiceParts(m).things, hp: o.run.hp, most: o.run.maxHp, heal: o.screen.view === "board" ? o.screen.restHeals : 0, study: studyCount(o) });
+export const restOf = (m: Model, o: BeastObs) => ({ things: choiceParts(m).things, hp: o.run.hp, most: o.run.maxHp, heal: o.screen.view === "board" ? o.screen.restHeals : 0, study: studyCount(o), sleeps: sleepsNow(m) });
 
 // ---- the reward ---------------------------------------------------------------------------------------------------------
 
@@ -695,11 +685,8 @@ export function bonusTaken(m: Model): BonusTaken | null {
   return { ...taken, healed: typeof by === "object" && by.bonus === taken.name ? m.rest!.heal : null };
 }
 
-/**
- * The reward's controls: each card offered, each trophy offered, the room's bonus, and the rest (skip, leave) as plain
- * buttons. `behind`: the page still shows the choice before the one that is open now.
- */
-export function rewardParts(m: Model): { readonly cards: readonly Offered[]; readonly trophies: readonly TrophyOffered[]; readonly bonus: readonly BonusOffered[]; readonly plain: readonly Legal<Shape>[]; readonly behind: boolean } {
+/** The reward's controls: each card offered, each trophy offered, the room's bonus, and the rest (skip, leave) as plain buttons. */
+export function rewardParts(m: Model): { readonly cards: readonly Offered[]; readonly trophies: readonly TrophyOffered[]; readonly bonus: readonly BonusOffered[]; readonly plain: readonly Legal<Shape>[] } {
   const o = pageObs(m);
   const legal = m.legal;
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
@@ -708,7 +695,7 @@ export function rewardParts(m: Model): { readonly cards: readonly Offered[]; rea
   const hub = o?.screen.view === "reward" ? (o.screen.hub ?? []) : [];
   const bonus = hub.map((h) => ({ name: h.name, price: h.price, gives: h.gives ?? null, k: legal.find((l) => (l.key as string) === (h.key as string))?.key ?? null }));
   const plain = leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k), ...bonus.map((b) => b.k)]);
-  return { cards, trophies, bonus, plain, behind: leaving(m) };
+  return { cards, trophies, bonus, plain };
 }
 
 /** A bonus's tooltip: its name, and what it costs and pays. */
@@ -1006,7 +993,7 @@ function Reward(props: Dressed) {
               ))}
             </div>
           )}
-          {parts.behind ? <div style={{ flex: "none", height: "var(--tap-min)" }} /> : <Plain legal={parts.plain} offered={parts.trophies.length} />}
+          <Plain legal={parts.plain} offered={parts.trophies.length} />
         </>
         );
       }}
@@ -1349,11 +1336,11 @@ export function useStudyPlaces(cards: readonly Offered[], o: Observation | null)
   return studyPlaces(first, cards, o);
 }
 
-/** The mark on a card made better on this visit: the raised face's glyph on his chalk, as a hand card's (fight.tsx `BetterMark`). */
-export function MadeMark(props: { readonly style?: CSSProperties }) {
+/** The mark on a card made better on this visit: the torn end of the black strip that lay on it (black-bar.tsx; the coordinator, 2026-12-23). */
+export function MadeMark(props: { readonly h?: number; readonly style?: CSSProperties }) {
   return (
-    <span data-made-better="" aria-hidden="true" style={{ position: "absolute", left: "50%", top: -10, transform: "translateX(-50%)", display: "inline-flex", alignItems: "center", height: 24, borderRadius: 12, padding: "0 7px", background: "var(--focus)", color: "var(--paper)", pointerEvents: "none", zIndex: 2, ...props.style }}>
-      <Glyph name="raised" size={20} />
+    <span data-made-better="" aria-hidden="true" style={{ position: "absolute", left: "50%", top: -10, transform: "translateX(-50%)", pointerEvents: "none", zIndex: 2, ...props.style }}>
+      <StripEnd h={props.h ?? 24} />
     </span>
   );
 }
@@ -1898,12 +1885,12 @@ function MapDrawer(props: Props) {
 
 // ---- a scene over the page ----------------------------------------------------------------------------------------------
 
-/** Each picture of the scenes the run plays now (core `MapView.scenes`), in order: its art key, and its lines by who says them. */
-export function scenePictures(o: Observation | null): readonly ScenePicture[] {
+/** Each picture of the scenes the run plays now (core `MapView.scenes`) but those `seen` holds, in order: its art key, and its lines by who says them. */
+export function scenePictures(o: Observation | null, seen?: readonly string[]): readonly ScenePicture[] {
   // His own lines are named as every other speaker's are, as the intro and the fight's captions name him. Regression (the
   // lookers, T7 r1 p1, 2026-12-11): a scene dropped his name, so in Cell One "I told him to go first." read as nobody's,
   // or as another's, and VOICE.md has no narrator.
-  return (o?.run.map?.scenes ?? []).flatMap((x) => x.panels.map((p) => ({ picture: p.panel, lines: panelLines(p) })));
+  return rowScenes(o, seen).flatMap((x) => x.panels.map((p) => ({ picture: p.panel, lines: panelLines(p) })));
 }
 
 /**
@@ -1917,7 +1904,7 @@ export function scenesNow(m: Model): readonly ScenePicture[] {
   const shown = pageObs(m);
   const ids = (o: Observation | null): string => (o?.run.map?.scenes ?? []).map((x) => x.id).join("+");
   // G2 (the architect): an act's seam the last step told (seam.ts), before the scenes of the row it came to.
-  return [...seamPictures(m.seam), ...(ids(shown) === ids(m.obs) ? scenePictures(shown) : [])];
+  return [...seamPictures(m.seam), ...(ids(shown) === ids(m.obs) ? scenePictures(shown, m.history?.scenes) : [])];
 }
 
 /**
@@ -1971,13 +1958,16 @@ export const RESTED_WORDS = { title: "Go on", go: "GO ON", ...healedWords("rest"
 function RestedOver(props: Dressed) {
   const heal = props.model.rest?.heal ?? 0;
   const words = healedWords(props.model.rest?.by ?? "other");
-  const o = pageObs(props.model);
+  // The heal between acts is said in the act he comes to: over the page he left, its place and his health were that
+  // page's, and both changed under the words a second later (seen on the clock, 2026-12-23).
+  const model = props.model.rest?.by === "acts" ? { ...props.model, shown: null } : props.model;
+  const o = pageObs(model);
   const rect = windowOf(props.dress, props.box, o);
   const tip = useTip({ title: RESTED_WORDS.title, line: words.line(heal) });
   const radius = props.dress?.frame.radius ?? 0;
   return (
     <>
-      <RestBehind model={props.model} at={rect} radius={radius} />
+      <RestBehind model={model} at={rect} radius={radius} />
       {/* It moves the game on, as the page contract marks such a control (page.ts `data-move-on`). Regression (G2 r1
       integrator, 2026-12-17): unmarked, the input loop's play spec pressed the last control that moves on, the end turn
       under this panel, and stood on its inert page until it timed out. */}
@@ -2017,9 +2007,13 @@ function RestedOver(props: Dressed) {
 export function overOf(m: Model): "scene" | "rested" | null {
   const scenes = m.scene < scenesNow(m).length;
   // The heal between acts comes after the act's closing (core days.ts `endDay`), so the seam's pictures are drawn first.
+  // With no picture of it to play, it waits until the page has come to the act it leads to (`RestedOver`).
   // A bonus taken leaves its page standing, and says what it healed on its place there (`BonusDone`).
+  // Over a page he is leaving it would go again by itself with the page. Regression (seen, 2026-12-23): GO ON stood over the
+  // Rest room for the 0.3 s his sleep was told, and was gone before it could be pressed.
+  const acts = m.rest?.by === "acts", stays = cameTo(m) || (acts && (m.seam ?? null) !== null);
   const said = route(m).view === "run" || (typeof m.rest?.by === "object" && m.obs?.screen.view === "reward");
-  if (m.rest !== null && !said && !(scenes && m.rest.by === "acts")) return "rested";
+  if (m.rest !== null && !said && stays && !(scenes && acts)) return "rested";
   return scenes ? "scene" : null;
 }
 
@@ -2035,7 +2029,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   // Every page has the pictures of the cards that may come next drawn (cards-next.ts).
   const at = (V: (p: Dressed) => ReactNode) => (p: Props) => {
     useCardsNext(p.model);
-    return <V {...p} model={itsOwn(p.model)} dress={dress} />;
+    return <V {...p} dress={dress} />;
   };
   // A page drawn by the form of the box: the phone's own on a phone (phone/views.tsx, the YARD kit's stage 2), the desk's elsewhere.
   const byForm = (Desk: (p: Dressed) => ReactNode, Phone: (p: Dressed) => ReactNode) => at((p) => (p.box.form === "phone" ? <Phone {...p} /> : <Desk {...p} />));
@@ -2057,7 +2051,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     title: cover,
     newRun: cover,
     run: byForm(Run, PhoneRun),
-    layer: (m) => layerOf(itsOwn(m)),
+    layer: layerOf,
     // The fight draws its own replay: it is told from the page after it by its cards and its ends (fight.tsx `endsNow`).
     fight: (p) => {
       useCardsNext(p.model);

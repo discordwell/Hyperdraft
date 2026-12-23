@@ -3,6 +3,7 @@
 // `castNow`: what the cast before her has lost in the step that plays: the page's own number of it is the step's first until the step
 // is over, and the plate under it counts down as each blow lands.
 
+import { useEffect, useRef } from "react";
 import { STAND, type Meant } from "./meant.ts";
 
 let lost = 0, place: "lies" | "stands" | "both" | null | undefined;
@@ -108,6 +109,29 @@ export const meant = shared<Meant>(STAND);
 
 let gone = false;
 const told = new Set<() => void>();
+/** Whether every foe of the fight is down, as the stage shows it now. */
+export const lying: { is: () => boolean } = { is: () => false };
+
+/**
+ * While the last of them falls and lies there, any press or key goes on at once. The shell passes a replay the player did
+ * not start by any press, and one of his own by Space alone.
+ */
+export function usePasses(own: boolean, goes: () => void): void {
+  const now = useRef(goes);
+  now.current = goes;
+  useEffect(() => {
+    if (!own) return;
+    const press = (): void => { if (lying.is()) now.current(); };
+    const key = (e: KeyboardEvent): void => { if (!e.repeat && ![" ", "Shift", "Control", "Alt", "Meta"].includes(e.key)) press(); };
+    window.addEventListener("pointerdown", press, true);
+    window.addEventListener("keydown", key, true);
+    return () => {
+      window.removeEventListener("pointerdown", press, true);
+      window.removeEventListener("keydown", key, true);
+    };
+  }, [own]);
+}
+
 /** The last blow of a boss has landed and he starts to fall: the page goes away, and she and he are alone on it. */
 export const alone = {
   get: (): boolean => gone,

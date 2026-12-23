@@ -1,0 +1,3 @@
+# These are kept in git itself: the machine that drew them cannot write to the art server. Take the line out, and add
+# the files again, from one that can.
+*.jpg -filter -diff -merge

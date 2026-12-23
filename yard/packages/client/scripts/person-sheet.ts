@@ -57,14 +57,15 @@ for (const id of ids) {
   const cast = still ? {} : (JSON.parse(readFileSync(join(client, "src/stage/cast", `${id}.json`), "utf8")) as { idle: { acts?: object } }).idle.acts ?? {};
   const painted = (pose: string) => poses.some((p) => p.startsWith(pose));
   const jointed = still ? [] : [...new Set([...Object.keys(cast), "hit", "defeat"])].filter((p) => !painted(p.replace(/\d$/, "")));
+  const drawn = (does: string): Shot[] => [0.15, 0.4, 0.7, 1].map((at) => ({ pose: "idle", since: 9, winds: { pose: does, at } }));
   const act = (does: string): Shot[][] => {
     if (does === "move") return [[0, 0.17, 0.33, 0.5, 0.67, 0.83, 1].map((since) => ({ pose: "idle", since, does }))];
     if (does === "defeat") return [[0, 0.1, 0.2, 0.27, 0.34, 0.4, 0.7].map((since) => ({ pose: "idle", since, does }))];
     const goes: Shot[] = [0, 0.033, 0.067, 0.1, 0.2, 0.6].map((since) => ({ pose: "idle", since, does }));
     const back: Shot[] = [0.8, 0.6, 0.4, 0.2].map((left) => ({ pose: "idle", since: 0.2, did: does, left }));
-    return does === "hit" ? [[...goes.slice(0, 3), ...back]] : [[...[0.15, 0.4, 0.7, 1].map((at) => ({ pose: "idle", since: 9, winds: { pose: does, at } })), ...goes.slice(0, 3)], [...goes.slice(3), ...back]];
+    return does === "hit" ? [[...goes.slice(0, 3), ...back]] : [[...drawn(does), ...goes.slice(0, 3)], [...goes.slice(3), ...back]];
   };
-  const film = [walk, ...jointed.flatMap(act), ...poses.filter((p) => p !== "idle").flatMap((pose) => (pose === "defeat" ? [into(pose)] : [into(pose), home(pose)]))];
+  const film = [walk, ...jointed.flatMap(act), ...poses.filter((p) => p !== "idle").flatMap((pose) => (pose === "defeat" ? [into(pose)] : [...(/^attack1?$/.test(pose) ? [drawn("attack")] : []), into(pose), home(pose)]))];
   const films = Array.from({ length: Math.ceil(film.length / 8) }, (_, i) => film.slice(i * 8, i * 8 + 8));
   const sheets: Record<string, readonly [Shot[][], Cells]> = still ? { [id]: [[[{ pose: "idle", since: 0, paint: true }, { pose: "idle", since: 9 }, { pose: "idle", since: 9, now: 1.9 }, { pose: "idle", since: 9, turn: -0.3 }, { pose: "idle", since: 9, turn: 0.3 }]], { high: 900, wide: 420 }] } : {
     [id]: [[three.map((pose) => ({ pose, since: 0, paint: true })), [{ pose: "idle", since: 9, now: 1.9 }, ...(attack === "idle" ? [] : [{ pose: attack, since: 0.45 }]), ...(hurt === "idle" ? [] : [{ pose: hurt, since: 0.5 }])]], { high: 700, wide: 560 }],

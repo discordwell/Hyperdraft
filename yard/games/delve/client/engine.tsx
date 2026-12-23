@@ -620,6 +620,16 @@ function wallMendedBy(e: GameEvent): { readonly uid: number; readonly n: number;
   return e.ev === "robbed" || e.ev === "walled" ? { uid, n: -e.n, stood: false } : null;
 }
 
+/** The page's observation of a state; `reads` as `turnOf` takes it. */
+function observed(s: DelveState, reads: "all" | "forecast"): DelveObs {
+  const g = gameOf(s);
+  const inner = observe(g, s.inner);
+  const turn = turnOf(g, s.inner, s.row, reads, inner);
+  const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(hubAtOf(s.inner)?.screen === "reward" ? { heals: { n: healAfterCase(g, s.inner.run), byAct: new Set(g.content.acts.map((a) => fightHeal(g.content, a.act)[s.inner.run.difficulty])).size > 1 } } : {}), ...fellOf(g, s, inner), ...digSeen(g, s.inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...wonOf(g, s.inner), ...foesOf(g, s.inner), ...atBossOf(g, s.inner), ...atNextOf(g, s.inner), ...headsOf(g, s.inner), ...faceOf(g, s.inner) };
+  seen.set(o, { state: s, ifs: new Map() });
+  return o;
+}
+
 export const engine: Engine<Shape> = {
   // The bench's is SCHEMA * 100 + 1: a save of the chassis's own state, or of the bench's, is not delve's.
   schema: SCHEMA * 100 + 2,
@@ -646,14 +656,8 @@ export const engine: Engine<Shape> = {
   },
   newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), row: [] }),
   variantOf: (s) => s.inner.run.tuning ?? null,
-  observe: (s) => {
-    const g = gameOf(s);
-    const inner = observe(g, s.inner);
-    const turn = turnOf(g, s.inner, s.row);
-    const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(hubAtOf(s.inner)?.screen === "reward" ? { heals: { n: healAfterCase(g, s.inner.run), byAct: new Set(g.content.acts.map((a) => fightHeal(g.content, a.act)[s.inner.run.difficulty])).size > 1 } } : {}), ...fellOf(g, s, inner), ...digSeen(g, s.inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...wonOf(g, s.inner), ...foesOf(g, s.inner), ...atBossOf(g, s.inner), ...atNextOf(g, s.inner), ...headsOf(g, s.inner), ...faceOf(g, s.inner) };
-    seen.set(o, { state: s, ifs: new Map() });
-    return o;
-  },
+  observe: (s) => observed(s, "all"),
+  counted: (s) => observed(s, "forecast"),
   legal: (o) => o.legal,
   step: (s, key) => {
     const a = actionOf(s, key);

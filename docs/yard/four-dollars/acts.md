@@ -163,7 +163,7 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | Clipping | common | 0 |  |  |  |  | 1 > 1.8 | 0.5 > 1.1 | 0.1 (38) | 31 / 42 / 27 | 12 of 17 | puts cards back; 2 symbols; pitched: size 1.6 |
 | The Hard Way | uncommon | 1 |  |  |  |  | 3 > 4 | 0.5 > 1.3 | 0 (58) | 42 / 18 / 40 | 4 of 7 | 2 exposed on you; 2 symbols |
 | Clean Slate | uncommon | 0 | 0.8 > 1 |  |  |  |  | 0.5 > 0.8 |  |  | 0 of 5 | thins |
-| Rotgut | common | 0 | 1.2 > 1.3 |  |  |  |  | 0.5 > 0.6 | 1 (9) |  | 0 of 6 | Drink 2 |
+| Rotgut | uncommon | 0 | 1.2 > 1.3 |  |  |  |  | 0.5 > 0.6 | 1 (9) |  | 0 of 6 | Drink 2 |
 | Marked Bill | uncommon | 0, Exhaust | 0.6 > 1 | 0.1 |  |  |  | 0.4 > 0.9 | 1 (8) |  | 0 of 2 | 2 symbols |
 | Rumor Mill | uncommon | 1 |  |  |  |  | 1.6 > 2.6 | 0.4 > 1.2 |  |  | 0 of 5 | 2 symbols |
 | Two Fingers | common | 0 | 0.9 > 1.2 |  |  |  |  | 0.4 > 0.7 | 1 (36) | 75 / 2 / 23 | 0 of 15 | Drink; pitched: +0.5 |
@@ -305,7 +305,7 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | The Mayor's Rates in Print | a caller |  | 3 |  |  |  |  | 0.9 |  |  |  | once a case |
 | Index Box | uncommon |  |  | 0.9 |  |  |  | 0.9 | 0 (46) |  | 2 of 5 |  |
 | Roll of Nickels | common |  |  |  |  |  | 1.1 | 0.9 |  |  | 0 of 4 |  |
-| Matchbook | common |  |  |  |  |  | 1.1 | 0.8 | 0 (288) |  | 2 of 2 |  |
+| Matchbook | uncommon |  |  |  |  |  | 1.1 | 0.8 | 0 (288) |  | 2 of 2 |  |
 | A Careful Man | a caller |  | 3 |  |  |  |  | 0.8 | 0.6 (125) |  |  | 1 card a turn; once a case |
 | Gold Tooth | rare |  |  | 0.7 |  |  |  | 0.7 | 0.7 (23) |  | 0 of 1 |  |
 | Dime Novel | uncommon |  |  |  |  |  | 0.8 | 0.6 |  |  |  |  |

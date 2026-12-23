@@ -44,9 +44,9 @@ describe("the plan of a run", () => {
 
   it("agrees with ten thousand runs down the usual way", () => {
     expect(held(plan, deal, { runs: 10_000 }).apart).toEqual([]);
-  }, 300_000);
+  });
 
   it("agrees with four thousand down the way with the most hard fights", () => {
     expect(held(plan, deal, { route: most, runs: 4_000 }).apart).toEqual([]);
-  }, 200_000);
+  });
 });
