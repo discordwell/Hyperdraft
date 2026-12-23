@@ -754,10 +754,10 @@ const nameOf = (s: SignChip): string => s.tip.title.replace(/:? \d+$/, "");
 /** The signs a plate folds, a row each: its picture, its number and its first sentence. */
 export function FoldedRows(props: { readonly signs: readonly SignChip[] }) {
   return (
-    <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "auto auto 1fr", columnGap: 6, rowGap: 4, alignItems: "baseline", fontSize: 14, lineHeight: 1.3 }}>
+    <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "auto auto 1fr", columnGap: 6, rowGap: 4, alignItems: "baseline", fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
       {props.signs.map((s) => (
         <li key={s.key} data-folded-row={s.key} style={{ display: "contents" }}>
-          <span style={{ alignSelf: "start" }}><Glyph name={s.glyph} size={18} /></span>
+          <span style={{ alignSelf: "start" }}><Glyph name={s.glyph} style={{ width: "1.3em", height: "1.3em" }} /></span>
           <b className="display">{s.n}</b>
           <span><b>{nameOf(s)}</b>. {firstSentence(s.does ?? s.tip.line)}</span>
         </li>

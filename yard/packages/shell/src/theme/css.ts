@@ -189,6 +189,8 @@ body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-r
 .ink { background: var(--ink); color: var(--paper); }
 .plate { background: var(--plate); color: var(--on-plate); border: var(--stroke) solid var(--plate-frame); }
 .tip { background: var(--tip); color: var(--on-tip); }
+/* A tip's letters follow its sentence: a game sets \`--fs-sm\` on \`.tip\`, and the small lines, the keys and the box's width (ui/Tip.tsx \`asWide\`) go with it. */
+.tip { --fs-xs: calc(var(--fs-sm) * 7 / 8); }
 .paper, .ink, .plate, .tip { border-radius: var(--radius); }
 .small { font-size: var(--fs-xs); }
 /* A run bar whose game reckons its row (ui/RunBar.tsx \`gap\`): no item is squeezed; the unsaved line stands in two rows. */
@@ -232,6 +234,7 @@ body:has([data-region="lesson"][data-waits="end"]) :where([data-control="end-tur
   font-family: var(--font-display); font-size: 12px; line-height: 16px; letter-spacing: 0; pointer-events: none;
   background: var(--paper); color: var(--on-paper); border-radius: 3px; box-shadow: 0 0 0 1.5px var(--line);
 }
+.tip .keycap { font-size: var(--fs-xs); height: 1.35em; min-width: 1.35em; line-height: 1.35em; }
 ${KEYCAP_CSS}
 @media (prefers-reduced-motion: reduce) { * { transition-duration: 0ms !important; animation-duration: 0ms !important; } }
 /* A frozen page (?hooks=1&frozen=1, the graphics loop's photographs): every transition and animation at its end. */
