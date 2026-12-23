@@ -1,11 +1,12 @@
 // The page under a finger (theme/touch.ts; the YARD kit's touch rules, DESIGN 1.1 rule 5): every skin's stylesheet
 // keeps the page from panning, zooming, rubber-banding and pulling to refresh while a drawer's own pan still scrolls; a
-// finger's long press selects nothing and calls up no menu; a hover style holds only where a pointer can rest; a card a
-// press drags takes no pan at all; and iOS's own pinch is stopped. The browser's reading of it is gfx/input/*.touch.spec.ts.
+// press selects nothing and a finger's calls up no menu; a hover style holds only where a pointer can rest; a card a
+// press drags takes no pan at all; a finger's moves where nothing scrolls are the page's alone; and iOS's own pinch is
+// stopped. The browser's reading of it is gfx/input/*.touch.spec.ts and page-change*.spec.ts.
 
 import { createElement } from "react";
-import { describe, expect, it } from "vitest";
-import { INPUT_ATTR } from "../src/app/input.ts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { INPUT_ATTR, setInputKind } from "../src/app/input.ts";
 import { skinCss } from "../src/theme/css.ts";
 import { FINGER_MEDIA, TOUCH_CSS, fingerCanTouch, installTouchPage } from "../src/theme/touch.ts";
 import { Card } from "../src/ui/card/Card.tsx";
@@ -49,12 +50,15 @@ describe("the page under a finger", () => {
     expect([...TOUCH_CSS.matchAll(/touch-action: ([^;]+);/g)].map((m) => m[1])).toEqual(["pan-x pan-y"]);
   });
 
-  it("selects nothing and calls up no menu under a finger, a field excepted, and selects as before under a mouse", () => {
-    expect(TOUCH_CSS).toContain('[data-region="app"] { -webkit-touch-callout: none; }');
-    expect(TOUCH_CSS).toContain(`:root[${INPUT_ATTR}="touch"] [data-region="app"] { -webkit-user-select: none; user-select: none; }`);
-    expect(TOUCH_CSS).toMatch(/:is\(input, textarea, \[contenteditable="true"\]\) \{ -webkit-user-select: text; user-select: text;/);
-    // The one rule that takes selection away is the finger's.
-    expect(TOUCH_CSS.match(/[^}]*\{[^}]*user-select: none/g)?.map((r) => r.slice(0, r.indexOf("{")).trim())).toEqual([`:root[${INPUT_ATTR}="touch"] [data-region="app"]`]);
+  // Regression (a player, 2026-12-23): only a finger's press selected nothing, and a card dragged by mouse as the fight ended
+  // left half of the page that came in the browser's blue.
+  it("selects nothing by a finger or a mouse, but in a field and, by mouse, in the rules", () => {
+    const rules = new Map([...TOUCH_CSS.matchAll(/^(\S.*?) \{ (.*) \}$/gm)].map((m) => [m[1]!, m[2]!]));
+    const field = ':is(input, textarea, [contenteditable="true"])';
+    expect(rules.get(":root")).toBe("-webkit-user-select: none; user-select: none; -webkit-touch-callout: none;");
+    expect(rules.get(`:root:not([${INPUT_ATTR}="touch"]) [data-region="wiki"], ${field}`)).toBe("-webkit-user-select: text; user-select: text;");
+    expect(rules.get(field)).toBe("-webkit-touch-callout: default;");
+    expect([...rules.values()].filter((r) => r.includes("user-select"))).toHaveLength(2);
   });
 
   it("holds every hover style of the shell only where a pointer can rest", () => {
@@ -113,5 +117,107 @@ describe("the page under a finger", () => {
     expect(fingerCanTouch(undefined)).toBe(false);
     expect(new Set(asked)).toEqual(new Set([FINGER_MEDIA]));
     expect(TOUCH_CSS).toContain(`@media ${FINGER_MEDIA} { html, body { overscroll-behavior: none; } }`);
+  });
+});
+
+/** An element as the page's rules look at one: its sheet's own values, what it holds, and what stands round it. */
+class El extends EventTarget {
+  overflowX = "visible"; overflowY = "visible"; touchAction = "auto";
+  scrollWidth = 100; clientWidth = 100; scrollHeight = 100; clientHeight = 100;
+  field = false;
+  parentElement: El | null = null;
+  constructor(is: Partial<El> = {}) {
+    super();
+    Object.assign(this, is);
+  }
+  closest(): El | null {
+    return this.field ? this : (this.parentElement?.closest() ?? null);
+  }
+}
+
+describe("a finger's moves on the page", () => {
+  /** A document whose elements send it what they hear, as long as they stand on it. */
+  let doc: EventTarget;
+  beforeEach(() => {
+    doc = new EventTarget();
+    vi.stubGlobal("Element", El);
+    vi.stubGlobal("getComputedStyle", (el: El) => el);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const at = (x: number, y: number) => ({ clientX: x, clientY: y });
+  /** What the page makes of a touch event: whether the browser may still do its own with it. `gone`: the page it began on is no longer there. */
+  function sends(type: string, on: El, touches: readonly object[], gone = false): boolean {
+    const e = Object.assign(new Event(type, { cancelable: true }), { touches });
+    Object.defineProperty(e, "target", { value: on });
+    on.dispatchEvent(e);
+    let last: Event = e;
+    if (!gone) {
+      last = Object.assign(new Event(type, { cancelable: true }), { touches });
+      Object.defineProperty(last, "target", { value: on });
+      doc.dispatchEvent(last);
+    }
+    return e.defaultPrevented || last.defaultPrevented;
+  }
+
+  it("are the page's alone past a tap's few px, where nothing under it scrolls", () => {
+    const stop = installTouchPage(doc as Document, () => true);
+    const on = new El();
+    sends("touchstart", on, [at(100, 100)]);
+    expect(sends("touchmove", on, [at(104, 104)]), "still a tap").toBe(false);
+    expect(sends("touchmove", on, [at(100, 140)])).toBe(true);
+    stop();
+    sends("touchstart", on, [at(100, 100)]);
+    expect(sends("touchmove", on, [at(100, 140)]), "uninstalled").toBe(false);
+  });
+
+  // Regression (a game's lead, 2026-12-23): eleven of eighteen first taps were lost on a page that came under a moving finger.
+  it("are so to the end, though the page it began on has gone", () => {
+    installTouchPage(doc as Document, () => true);
+    const on = new El();
+    sends("touchstart", on, [at(100, 100)]);
+    expect(sends("touchmove", on, [at(180, 100)], true)).toBe(true);
+    // And the next finger's are read anew: what the last one touched hears no more of it.
+    const list = new El({ overflowY: "auto", scrollHeight: 900 });
+    sends("touchstart", list, [at(100, 100)]);
+    expect(sends("touchmove", on, [at(180, 100)], true)).toBe(false);
+  });
+
+  it("are the browser's in a list that scrolls and in a field, and never on a card a press drags", () => {
+    installTouchPage(doc as Document, () => true);
+    const moved = (on: El): boolean => (sends("touchstart", on, [at(100, 100)]), sends("touchmove", on, [at(100, 160)]));
+    const list = new El({ overflowY: "auto", scrollHeight: 900 });
+    expect(moved(new El({ parentElement: list }))).toBe(false);
+    expect(moved(new El({ parentElement: new El({ overflowX: "scroll", scrollWidth: 900 }) }))).toBe(false);
+    expect(moved(new El({ parentElement: new El({ overflowY: "auto" }) })), "a list that all fits").toBe(true);
+    expect(moved(new El({ parentElement: new El({ touchAction: "none", parentElement: list }) })), "a card in the list").toBe(true);
+    expect(moved(new El({ field: true }))).toBe(false);
+  });
+
+  it("stay the page's as a second finger comes down", () => {
+    installTouchPage(doc as Document, () => true);
+    const on = new El();
+    const other = new El({ parentElement: new El({ overflowY: "auto", scrollHeight: 900 }) });
+    sends("touchstart", on, [at(100, 100)]);
+    sends("touchstart", other, [at(140, 100), at(300, 300)]);
+    expect(sends("touchmove", on, [at(190, 100), at(300, 300)])).toBe(true);
+  });
+
+  it("call up no menu when it is held, but in a field, and leave a mouse's right click its own", () => {
+    installTouchPage(doc as Document, () => true);
+    const asks = (on: El, pointerType?: string): boolean => {
+      const e = Object.assign(new Event("contextmenu", { cancelable: true }), pointerType === undefined ? {} : { pointerType });
+      Object.defineProperty(e, "target", { value: on });
+      doc.dispatchEvent(e);
+      return !e.defaultPrevented;
+    };
+    expect(asks(new El(), "touch")).toBe(false);
+    expect(asks(new El({ field: true }), "touch"), "where one pastes").toBe(true);
+    expect(asks(new El(), "mouse")).toBe(true);
+    // A browser whose menu names no pointer: by what was used last.
+    setInputKind("touch", undefined);
+    expect(asks(new El())).toBe(false);
+    setInputKind("mouse", undefined);
+    expect(asks(new El())).toBe(true);
   });
 });

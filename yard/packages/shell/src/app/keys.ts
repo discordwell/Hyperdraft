@@ -84,7 +84,8 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
   if (pageTakenBy(store) !== null) return false;
   // A card in the air is the pointer's: it is let go, or Escape puts it back (ui/drag.ts), and no key spends the turn
   // under it. Regression (a player's look, 2026-12-22): E ended the turn with a card still held over a foe.
-  if (drags.get() !== null) return false;
+  // One taken up by a click is up as one the keys took up is.
+  if (drags.get() !== null && drags.get()!.carried !== true) return false;
   if (e.ctrlKey || e.metaKey) {
     if (!undoes(e)) return false;
     store.undo();
