@@ -148,7 +148,7 @@ export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { rea
   the_night_exchange: { asks: 1 }, the_judges_private_bottle: { asks: 1 },
   // Full rooms: a turn more in them costs a third of your health.
   rosa_hears_things: { asks: 1.1 }, the_breakwater_light: { asks: 1, grows: from(10000, 15000) }, knock_three_times: { asks: 1.35 }, nobody_move: { asks: 1.15 },
-  down_number_nine: { asks: 1, grows: from(8000, 12000) }, the_wire_chief: { asks: 1.15 },
+  down_number_nine: { asks: 1, grows: from(7000, 10000) }, the_wire_chief: { asks: 1.15 },
   crates_off_the_molly_b: { asks: 1.1 }, the_leagues_free_clinic: { asks: 1 }, forty_men_at_the_pay_window: { asks: 1 }, the_undertaker: { asks: 1.1 },
   // A strong deck is through these before anybody has swung twice.
   the_last_car_up_the_hill_act3: { asks: 1.6, grows: from(11500, 15500) },
