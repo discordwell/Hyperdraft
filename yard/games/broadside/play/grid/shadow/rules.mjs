@@ -100,7 +100,7 @@ export function closed(s, key) {
   const [what, by] = key.split(':'), none = s.orders ? null : 'No orders left', swings = s.helm ? 'A swing is ordered' : null
   if (what === 'wheel') return swings ?? (s.stuck ? 'Not with Full Burn' : none)
   if (what === 'tugs') return s.tugged ? 'Once a fight' : swings ?? (s.dash ? 'Not with Full Burn' : s.orders < PARTS.bowTugs.cost ? none ?? `Takes ${PARTS.bowTugs.cost} orders` : null)
-  if (what === 'ring') return s.rung ? 'Once a turn' : none ?? (Number(by) > 0 ? 'She goes no faster' : 'She goes no slower')
+  if (what === 'ring') return s.rung ? 'Once a turn' : (Number(by) > 0 ? 'She goes no faster' : 'She goes no slower')
   return what === 'fire' ? silent(s) : null
 }
 /** Why a lifted card, or a ship that was picked up, cannot go somewhere: no press is swallowed. */
@@ -200,13 +200,13 @@ function given(s, by) {
   if (!swings.has(s)) swings.set(s, new Map()); const m = swings.get(s)
   if (!m.has(by)) m.set(by, by ? { ...s, him: { ...s.him, helm: { by, in: 2 } } } : unsealed(s)); return m.get(by)
 }
-/** Where a torpedo goes in the next turns, as things stand: [{ in, cells, meets, n, breaks, broken }]. breaks: whom it breaks on the way and runs on over; broken: [{ at, n }], where that is and with how much, for each who has hull. turns: [{ at, face }], where it turns, and which way it flies from there. by: the swing he is taken to have sealed. */
+/** Where a torpedo goes in the next turns, as things stand: [{ in, cells, meets, n, turns }]. turns: [{ at, face }], where it turns, and which way it flies from there. by: the swing he is taken to have sealed. */
 function runOf(s, id, far = 3, by = 0) {
   const out = []; let q = given(s, by), dx = 0, dy = 0
   for (let i = 1; i <= far && !q.over; i++) {
-    const a = ahead(q), cells = [], breaks = [], broken = [], turns = [], put = ([x, y]) => [x + dx, y + dy]; let meets = null, n = 0
-    for (const e of a.events) { if (e.t === 'new' && e.piece.id === id) cells.push(put(e.piece.at)); if (e.t === 'turn' && e.id === id) turns.push({ at: put(e.at), face: e.face }); if (e.t === 'go' && e.id === id) { if (meets) { breaks.push(meets); if (n) broken.push({ at: cells.pop(), n }); meets = null; n = 0 } cells.push(put(e.at)) } if (e.t === 'held' && e.id === id) meets = e.by; if (meets && !n && e.t === 'hit' && e.to === meets) { n = e.n ?? e.dmg + e.stopped; cells.push(put(e.cell)) } if (!meets && e.t === 'hit' && e.by === id) { meets = e.to; n = e.n ?? e.dmg + e.stopped; cells.push(put(e.cell)) } /* it lay there, and a bow went into it */ }
-    out.push({ in: i, cells, meets, n, ...(breaks.length && { breaks, broken }), ...(turns.length && { turns }) }); dx += a.dx; dy += a.dy; q = a.after; if (!q.torps.some((p) => sid(p) === id)) break
+    const a = ahead(q), cells = [], turns = [], put = ([x, y]) => [x + dx, y + dy]; let meets = null, n = 0
+    for (const e of a.events) { if (e.t === 'new' && e.piece.id === id) cells.push(put(e.piece.at)); if (e.t === 'turn' && e.id === id) turns.push({ at: put(e.at), face: e.face }); if (e.t === 'go' && e.id === id) cells.push(put(e.at)); if (e.t === 'held' && e.id === id) meets = e.by; if (meets && !n && e.t === 'hit' && e.to === meets) { n = e.n ?? e.dmg + e.stopped; cells.push(put(e.cell)) } if (!meets && e.t === 'hit' && e.by === id) { meets = e.to; n = e.n ?? e.dmg + e.stopped; cells.push(put(e.cell)) } /* it lay there, and a bow went into it */ }
+    out.push({ in: i, cells, meets, n, ...(turns.length && { turns }) }); dx += a.dx; dy += a.dy; q = a.after; if (!q.torps.some((p) => sid(p) === id)) break
   }
   return out
 }
@@ -277,17 +277,23 @@ export function homeward(s) {
     const cells = near.filter(([x, y]) => { const r = step(s, `send:${sid(p)}:c${x + s.ox},${y + s.oy}`).state; return later(r, p.id) }); return { id: sid(p), card: p.card, fuel: p.fuel, bays, nearer: cells.map(([x, y]) => [x + s.ox, y + s.oy]) }
   })
 }
+/** Where the torpedoes of this bay go, or null: { next, run, runs, windows }. A Spread goes as three: runs has the way of each, { at, run }; in run they are told as one, and `n` is what they bring together. */
+function wayOf(s, a, b, his, ways) {
+  const gone = a.events.filter((e) => e.t === 'new' && e.bay === b && !!e.his === !!his).map((e) => e.piece); if (!gone.length) return null
+  const sum = (l) => l.reduce((n, q) => n + q.n, 0), all = gone.map((p) => ({ at: p.at, run: runOf(his ?? s, p.id) }))
+  const run = all.length === 1 ? all[0].run : all.reduce((l, { run: r }) => (r.length > l.length ? r : l), []).map((_, i) => { const at = all.map(({ run: r }) => r[i]).filter(Boolean); return { in: i + 1, cells: at.flatMap((q) => q.cells), meets: at.find((q) => q.meets)?.meets ?? null, n: sum(at) } })
+  const met = ways && gone.map((p) => windowsOf(s, p.id, ways)), windows = met && ways.map(({ by }, i) => { const at = met.map((l) => l[i]).filter((q) => q.in); return { by, in: at.length ? Math.min(...at.map((q) => q.in)) : null, n: sum(at) } })
+  return { next: gone[0].at, run, runs: all, ...(ways && { windows }) }
+}
 /** what lies in a bay. ways: his cone, where she looks at her own. */
 const holds = (s, a, c, b, his, ways) => {
   const at = c && a.events.find((e) => e.t === 'new' && e.bay === b && !!e.his === !!his)?.piece
-  return { holds: c?.what ?? null, id: c?.card ?? null, n: c?.what === 'gun' ? count(s, b) : null, hull: c?.hull ?? 0, of: c ? hullOf(s, c.card) : 0, shut: shutBy(s, b), ...(!c && s.guns[b] && { empty: s.guns[b], load: !his && canLoad(s, b) }) /* a gun that has fired, by its card; load: one order loads it now */, ...(at ? { next: at.at } : c?.what === 'out' && !over(s) && shutBy(s, b) !== 'boarded' && { waits: true }), ...(at && c.what === 'torpedo' && { run: runOf(his ?? s, at.id), ...(ways && { windows: windowsOf(s, at.id, ways) }) }), ...(!his && c?.what === 'gun' && !over(s) && { reach: reachOf(s, b) }) }
+  return { holds: c?.what ?? null, id: c?.card ?? null, n: c?.what === 'gun' ? count(s, b) : null, hull: c?.hull ?? 0, of: c ? hullOf(c.card) : 0, shut: shutBy(s, b), ...(!c && s.guns[b] && { empty: s.guns[b], load: !his && canLoad(s, b) }) /* a gun that has fired, by its card; load: one order loads it now */, ...(at ? { next: at.at } : c?.what === 'out' && !over(s) && shutBy(s, b) !== 'boarded' && { waits: true }), ...(at && c.what === 'torpedo' && wayOf(s, a, b, his, ways)), ...(!his && c?.what === 'gun' && !over(s) && { reach: reachOf(s, b) }) }
 }
-/** What lies in the tube at a bow, in the words of a bay. A Spread leaves it as three: their ways are told as one, and `n` is what they bring together. */
+/** What lies in the tube at a bow, in the words of a bay. */
 function tubeOf(s, a, his, ways) {
-  const c = s.tube, gone = c ? a.events.filter((e) => e.t === 'new' && e.bay === 'bow' && !!e.his === !!his).map((e) => e.piece) : [], sum = (l) => l.reduce((n, q) => n + q.n, 0)
-  const one = (all) => all.reduce((l, r) => (r.length > l.length ? r : l), []).map((_, i) => { const at = all.map((r) => r[i]).filter(Boolean); return { in: i + 1, cells: at.flatMap((q) => q.cells), meets: at.find((q) => q.meets)?.meets ?? null, n: sum(at) } })
-  const met = (all) => ways.map(({ by }, i) => { const at = all.map((l) => l[i]).filter((q) => q.in); return { by, in: at.length ? Math.min(...at.map((q) => q.in)) : null, n: sum(at) } })
-  return { bay: 'bow', side: 'bow', at: cell(s, 3, 0), cells: [cell(s, 3, 0)], holds: c?.what ?? null, id: c?.card ?? null, shut: null, ...(gone.length ? { next: gone[0].at, run: one(gone.map((p) => runOf(his ?? s, p.id))), ...(ways && { windows: met(gone.map((p) => windowsOf(s, p.id, ways))) }) } : c && !over(s) && { waits: true }) }
+  const c = s.tube, ran = c && wayOf(s, a, 'bow', his, ways)
+  return { bay: 'bow', side: 'bow', at: cell(s, 3, 0), cells: [cell(s, 3, 0)], holds: c?.what ?? null, id: c?.card ?? null, shut: null, ...(ran ?? (c && !over(s) && { waits: true })) }
 }
 /** What reaches each side of a great ship this turn as things stand, what of it comes past the armor, what of that the hull loses, and the cards in the bays that take the rest. The bow, of: the plates it began with; plates: those it still has; off: so many of them this turn costs it for good. */
 function armorOf(s, a, id) {
