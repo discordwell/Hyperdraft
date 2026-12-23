@@ -23,6 +23,8 @@ import type { CompiledTerm } from "../../../wiki/src/registry.ts";
 import { findTerms } from "../../../wiki/src/registry.ts";
 import { INPUT_ATTR } from "../app/input.ts";
 import { openWiki } from "../wiki/store.ts";
+import { useStore } from "../app/context.tsx";
+import type { CardSlots } from "../game.ts";
 import { termNamed, termPage, useTerms } from "../wiki/terms.ts";
 import { installCardCss } from "./card/style.ts";
 import { EXPLAIN_DEPTH, ExplainContext } from "./explain.ts";
@@ -91,11 +93,18 @@ function installWordsCss(): void {
   document.head.appendChild(el);
 }
 
+/** What a term's tip says: its short words, and under them the mark a card wears for it (game.ts `CardSlots.term`). */
+function termWords(term: CompiledTerm, slots: CardSlots | undefined): TipWords {
+  const node = slots?.term?.(term.id) ?? null;
+  return { title: term.name, line: term.short, ...(node === null ? {} : { extra: { key: term.id, node } }) };
+}
+
 /** A term in a sentence, as `way` says it answers (`TermWay`). */
 export function TermWord(props: { readonly text: string; readonly term: CompiledTerm; readonly way?: TermWay | undefined }) {
   installWordsCss();
   const at = useContext(ExplainContext);
   const page = termPage(props.term.id);
+  const words = termWords(props.term, useStore().skin.card);
   const way = props.way ?? "tip";
   if (way === "link")
     return (
@@ -112,19 +121,19 @@ export function TermWord(props: { readonly text: string; readonly term: Compiled
   // Inside an explanation: held, it goes on in (rule 3); only shown, it is marked and does nothing (no pointer reaches it).
   if (at !== null)
     return at.held ? (
-      <InWord text={props.text} words={{ title: props.term.name, line: props.term.short }} page={page} depth={at.depth} term={props.term.id} />
+      <InWord text={props.text} words={words} page={page} depth={at.depth} term={props.term.id} />
     ) : (
       <span className="kw" data-keyword={props.term.name} data-term={props.term.id}>
         {props.text}
       </span>
     );
-  return <TipTerm text={props.text} term={props.term} />;
+  return <TipTerm text={props.text} term={props.term} words={words} />;
 }
 
-function TipTerm(props: { readonly text: string; readonly term: CompiledTerm }) {
+function TipTerm(props: { readonly text: string; readonly term: CompiledTerm; readonly words: TipWords }) {
   // Its page is read from its mark (`data-term`; Tip.tsx `pageOfOpen`): a mouse's click on it goes there where it stands
   // in nothing that acts (Tip.tsx `clickGoesToPage`, rule 6), and its held popout has a way there (rule 4).
-  const tip = wordOnPage(useTip({ title: props.term.name, line: props.term.short }, { focusable: false }));
+  const tip = wordOnPage(useTip(props.words, { focusable: false }));
   return (
     <span className="kw" data-keyword={props.term.name} data-term={props.term.id} {...tip}>
       {props.text}
@@ -248,6 +257,7 @@ export function Words(props: { readonly text: string; readonly not?: string | un
  */
 export function PopoutTerms(props: { readonly from: HTMLElement | undefined; readonly title: string; readonly said: string; readonly own: string | null; readonly depth: number; readonly finger: boolean }): ReactNode {
   const terms = useTerms();
+  const slots = useStore().skin.card;
   if (terms === null) return null;
   const from = typeof props.from?.querySelectorAll === "function" ? props.from : null;
   const marked = new Set(findTerms(terms, props.said).map((h) => h.term.id));
@@ -263,7 +273,7 @@ export function PopoutTerms(props: { readonly from: HTMLElement | undefined; rea
       {ids.map((id) => {
         const t = terms.byId.get(id)!;
         return (
-          <InWord key={id} text={t.name.replace(/ N$/, "")} words={{ title: t.name, line: t.short }} page={termPage(id)} depth={props.depth} term={id} chip={{ finger: props.finger }} />
+          <InWord key={id} text={t.name.replace(/ N$/, "")} words={termWords(t, slots)} page={termPage(id)} depth={props.depth} term={id} chip={{ finger: props.finger }} />
         );
       })}
     </div>

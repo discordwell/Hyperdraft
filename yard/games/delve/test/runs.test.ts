@@ -331,7 +331,7 @@ describe("LN100: the strong player's first Work of a run on Hard, the search gro
   // lays it there too, so the seeds below hold the growth.
   it("LN100: on dev seeds 1000234, 1000360 and 1000374 the run's first Work lays the Cairn on block 1", () => {
     for (const s of [1000234, 1000360, 1000374]) expect(firstWork(LN100_PACK, s)[0], `seed ${s}`).toBe("cairn@0");
-  }, 120_000);
+  });
 
   // T4 r4 fixer (2026-12-11): the first Works of dev seeds where the two searches differ, Read the Grain's: it lifts
   // the cards to its right, so alone it is worth nothing and the search as built pruned it. These are the first dev
@@ -349,10 +349,10 @@ describe("LN100: the strong player's first Work of a run on Hard, the search gro
 
   it("LN100: on dev seeds where the hand holds Read the Grain and a row to lift, the first Work lays it on block 1, before the cards it lifts", () => {
     for (const s of GRAIN_SEEDS) expect(firstWork(GRAIN_PACK, s), `seed ${s}`).toEqual(["grain@0", "cairn@1", "swing@2", "drive@3"]);
-  }, 120_000);
+  });
 
   it("break: the search as built, growing a row only to the right of its last card, caught by Read the Grain left in hand", () => {
     const asBuilt = rightwardOnly(GRAIN_PACK);
     for (const s of GRAIN_SEEDS) expect(firstWork(asBuilt, s), `seed ${s}`).not.toContain("grain@0");
-  }, 120_000);
+  });
 });

@@ -111,7 +111,7 @@ function tick(t: number) {
 }
 
 /** Goes on with `paints` until it is told to stop by what this gives back. */
-function goOn(paints: Paints): () => void {
+export function goOn(paints: Paints): () => void {
   all.add(paints);
   if (frame === 0) frame = requestAnimationFrame(tick);
   return () => void all.delete(paints);
