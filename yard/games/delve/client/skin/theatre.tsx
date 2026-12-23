@@ -230,8 +230,6 @@ export function Bunkhouse(props: { readonly place: Place; readonly rooms: Rooms;
 
 /** The number of a blow that finds her out in her row starts this far under her feet, as one at home does over her plate. */
 const NUMBER = 8;
-/** A number this near (px) to where the struck one set out is the number of its blow. */
-const NEAR = 24;
 /** How far (px) a felled foe's plate and marks fall as they go. */
 const FALLS = 28;
 
@@ -282,10 +280,9 @@ export function Theatre(props: StageProps) {
     const numbers = new WeakMap<HTMLElement, string>();
     function carry() {
       const carried = stage.carried(), pops = carried.size === 0 ? [] : [...document.querySelectorAll<HTMLElement>('[data-fx="pop"]')];
-      const now = [...carried].flatMap(([who, { x, went, from, struck, up, under }]) => {
+      const now = [...carried].flatMap(([who, { x, went, struck, up, under }]) => {
         for (const pop of pops) {
-          const middle = parseFloat(pop.style.left)+parseFloat(pop.style.width)/2-latest.current.scene.rect.x;
-          if (struck && !numbers.has(pop) && Math.abs(middle-from) < NEAR) numbers.set(pop, who);
+          if (struck && !numbers.has(pop) && pop.dataset["fxWho"] === who) numbers.set(pop, who);
           if (numbers.get(pop) === who) pop.style.translate = `${went}px`;
         }
         const parts = document.querySelector<HTMLElement>(`[data-parts-of="${CSS.escape(who)}"]`);
