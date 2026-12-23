@@ -264,6 +264,8 @@ export function MapSheet(props: Props) {
   const o = props.model.obs;
   if (o?.run.map === undefined) return null;
   const room = roomFor(props.box);
+  // What the sheet's own head leaves it.
+  const h = onPhone(props.box) ? props.box.size.h - 46 : room.h - 60;
   const picture = PLATES[`page/map-${o.run.act}`];
-  return <div style={{ position: "relative", height: room.h - 60 }}>{picture !== undefined && <img className="m-ground" src={picture} alt="" draggable={false} />}<Chart map={o.run.map} act={o.run.act} open={{}} room={{ ...room, h: room.h - 60 }} /></div>;
+  return <div style={{ position: "relative", height: h }}>{picture !== undefined && <img className="m-ground" src={picture} alt="" draggable={false} />}<Chart map={o.run.map} act={o.run.act} open={{}} room={{ ...room, h }} /></div>;
 }

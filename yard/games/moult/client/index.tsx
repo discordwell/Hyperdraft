@@ -26,6 +26,7 @@ import { installLook } from "./look.ts";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { pileOf } from "./pages/deck.tsx";
+import { Upright } from "./pages/figures.tsx";
 import { withFeats } from "./pages/feats.ts";
 import { withMore } from "./pages/more.ts";
 import { tileOf, views } from "./views.tsx";
@@ -62,6 +63,8 @@ const client: GameClient<Shape> = {
   // The page is as wide as the window (drawn for 1728 by 934): no plain band at its sides.
   fillsWindow: true,
   forms: ["desk", "phone"],
+  // What a phone held upright shows until it is turned.
+  cover: { scene: Upright },
   upgradesOf,
   wiki: { cardFace },
   sort: { face: (c) => faceOf(c as never) },

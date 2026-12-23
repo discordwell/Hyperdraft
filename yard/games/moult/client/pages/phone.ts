@@ -8,7 +8,6 @@ const P = '[data-form="phone"]';
 export const PHONE_CSS = `
 ${P} .m-ground[data-of="page/rest-1"] { object-position: 50% 31%; }
 ${P} .m-head h1 { font-size: 24px; }
-${P} .m-face .card-text { padding-bottom: 17px !important; }
 
 ${P} .m-shop { display: flex; flex-direction: column; }
 ${P} .m-shop > .m-head { display: none; }
@@ -80,4 +79,5 @@ ${P} .m-end-deck header { height: 44px; gap: 10px; padding-right: 90px; }
 ${P} .m-end-deck h2 { font-size: 20px; }
 
 [data-region^="drawer-"]:has(.m-map${P}) { padding: 0 !important; }
+[data-region^="drawer-"]:has(.m-map${P}) > .row:first-child { padding-left: 16px; }
 `;

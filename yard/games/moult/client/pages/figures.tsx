@@ -1,6 +1,7 @@
 // Whoever stands on a page: beasts and her as the fight's painter left them (stage/pictures.ts), people as theirs did,
 // all at one measure, her own height standing, with their feet on one line and one hard shadow each.
 
+import { useViewport } from "../../../../packages/shell/src/app/viewport.ts";
 import { standIn, tallOf } from "../stage/outline.ts";
 import { PICTURES } from "../stage/pictures.ts";
 import type { PersonId } from "../../content/people.ts";
@@ -29,6 +30,12 @@ export function beast(foe: string): Stands {
   if (pic !== undefined) return { ...pic, tall: pic.tall * tallOf(foe) };
   const { canvas, w, h } = standIn(key);
   return { of: "foe", url: canvas.toDataURL(), tall: tallOf(foe), wide: w / h };
+}
+
+/** She stands there, on a page of a phone held upright, over the words at its foot. */
+export function Upright() {
+  const { w, h } = useViewport();
+  return <div className="m-upright"><Figures of={painted("her", "hero/idle")} room={{ w: w - 36, h: h - 300 }} /></div>;
 }
 
 /** They stand side by side, as large as the room takes them. */

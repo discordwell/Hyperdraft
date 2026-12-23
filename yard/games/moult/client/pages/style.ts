@@ -118,6 +118,7 @@ const TOLD = `
 @keyframes m-said { from { opacity: 0; } }
 .m-ground[data-of="scene/open-1"] { object-position: 50% 14%; }
 .m-ground[data-of="scene/open-4"] { object-position: 50% 6%; }
+.m-upright .m-standing { left: 18px; bottom: 190px; }
 .m-dots { display: flex; gap: 7px; }
 .m-dots i { width: 9px; height: 9px; border: 1.5px solid ${INK.iron}; }
 .m-dots i[data-on] { background: ${INK.iron}; }
@@ -321,6 +322,20 @@ const DECK = `
 [data-region="drawer-deck"], [data-region="drawer-map"], [data-region="drawer-draw"], [data-region="drawer-discard"] { width: 100% !important; border-left: none !important; background: ${INK.chalk}; color: ${INK.iron}; padding: 14px 40px 0 !important; }
 [data-region^="drawer-"] h2 { font-size: 34px; text-transform: lowercase; }
 [data-region^="drawer-"] h2::first-letter { text-transform: uppercase; }
+/* The settings: what each is at the left, its choices beside it, so that all of them are in sight at once. */
+[data-region="drawer-settings"] { width: min(640px, 72%) !important; padding: 18px 28px 0 !important; }
+[data-region="drawer-settings"][data-sheet] { width: min(560px, 78%) !important; padding: 8px 16px 0 !important; }
+[data-region="drawer-settings"] .col:has(> fieldset) { gap: 0 !important; }
+[data-region="drawer-settings"] fieldset { display: grid !important; grid-template-columns: 150px 1fr; align-items: center; gap: 3px 16px !important; padding: 11px 0 !important; border-top: 1.5px solid ${INK.line} !important; }
+[data-region="drawer-settings"][data-sheet] fieldset { grid-template-columns: 104px 1fr; padding: 7px 0 !important; }
+[data-region="drawer-settings"] legend { float: left; grid-area: 1 / 1; font-size: 20px !important; font-weight: 600; }
+[data-region="drawer-settings"][data-sheet] legend { font-size: 17px !important; }
+[data-region="drawer-settings"] fieldset > .small { grid-area: 2 / 2; font-size: 16px; line-height: 1.25; }
+[data-region="drawer-settings"][data-sheet] fieldset > .small { font-size: 14px; }
+[data-region="drawer-settings"] fieldset > .row, [data-region="drawer-settings"] fieldset > button { grid-column: 2; grid-row: 1; justify-self: start; }
+[data-region="drawer-settings"] fieldset button { box-shadow: 3px 3px 0 ${INK.fall}; padding: 5px 12px 7px; min-height: 40px; }
+[data-region="drawer-settings"][data-sheet] fieldset button { min-height: 44px; padding: 5px 10px 7px; }
+@media (max-height: 820px) { [data-region="drawer-settings"]:not([data-sheet]) fieldset { padding: 8px 0 !important; } }
 .m-spread { position: relative; margin: 0 auto; }
 .m-spread-list { display: grid; width: 100%; height: 100%; box-sizing: border-box; justify-content: safe center; align-content: safe center; overflow: hidden; }
 .m-spread-list[data-more] { overflow-y: auto; align-content: start; scrollbar-width: none; scroll-snap-type: y proximity; scroll-padding-top: 14px; user-select: none; }
