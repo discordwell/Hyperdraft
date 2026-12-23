@@ -29,7 +29,7 @@ it.each([
   if (spot !== null) await wantSets([spot]);
   const foes = ["trooper", "bailiff_flip"], waits = fightNeeds(spot, foes);
   expect(waits, "it does not stand there without them").not.toBeNull();
-  await vi.waitFor(() => expect([...asked].sort()).toEqual(["bailiff", "trooper"]));
+  await vi.waitFor(() => expect([...asked].sort()).toEqual(["bailiff", "scuff", "trooper"]));
   for (const here of come.values()) here();
   await waits;
   expect(fightNeeds(spot, foes), "and stands there with them").toBeNull();

@@ -74,16 +74,16 @@ export const comesFirst = (part: Later<unknown>): void => void (first = part);
 const COMING: Now<never> = { it: null, lost: false };
 const settled = (part: Later<unknown>): boolean => part.now().it !== null || part.now().lost;
 
-/** How much longer than for its place a fight waits for its foes' bodies, ms. */
+/** How much longer than for its place a fight waits for the bodies in it, ms. */
 const BODIES_MS = 4000;
 const PLACES = new Map<string, Later<unknown>>();
 /**
- * What the fight that begins at a spot waits for: its set, where the spot has one, and its foes' bodies, those of whoever
- * is met there and of whoever stands there now (`standing`), for one may have come in from elsewhere. The map has fetched
+ * What the fight that begins at a spot waits for: its set, where the spot has one, and the bodies in it, hers, those of
+ * whoever is met there and of whoever stands there now (`standing`), for one may have come in from elsewhere. The map has fetched
  * them all as a rule; a run gone on with has seen no map. Null: nothing.
  */
 function placeOf(id: SpotId | null, standing: readonly BodyId[]): Later<unknown> | null {
-  const all = [...new Set([...(id === null ? [] : bodiesAt(id)), ...standing])], under = `${id} ${all.join(" ")}`, known = PLACES.get(under), set = id === null ? null : setOf(id);
+  const all = [...new Set([...(id === null ? bodiesOf(["player"]) : bodiesAt(id)), ...standing])], under = `${id} ${all.join(" ")}`, known = PLACES.get(under), set = id === null ? null : setOf(id);
   if (known !== undefined) return known;
   if ((set === null || settled(set)) && all.every((b) => settled(bodyOf(b)))) return set;
   const place = later<unknown>(async () => {
