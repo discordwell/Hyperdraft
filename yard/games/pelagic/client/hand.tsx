@@ -256,7 +256,8 @@ export function WhileHeld(props: { readonly card: CardHeld }) {
  * The names of a hand whose words are kept at `HAND_WORDS`: beside the cost at 18 and then at 16; then on a line of their
  * own under it, at 18, at 16, and at 16 on two. The shell has no title of two lines over 15 (its ui/card/name.ts): it cut
  * every name too long for one. Its steps, which it numbers on the title (`data-fit-name`), are drawn as these, the last at
- * 14 for one long word on a narrow card; goes when the shell has them.
+ * 14 for one long word on a narrow card; goes when the shell has them. None stands on two lines between the cost and a
+ * follower's numbers. Regression (the lead's film of 2026-12-23): there "Wreckfish" ran under its 4/4 (test/faces.browser.ts).
  */
 export function Names() {
   const at = (...steps: readonly number[]): string => `:is([data-hand-card], [data-drag-ghost]) :is(${steps.map((n) => `[data-fit-name='${n}']`).join(", ")})`;
