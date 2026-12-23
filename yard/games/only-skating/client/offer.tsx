@@ -135,7 +135,7 @@ export function Offer(props: OfferProps & { readonly say?: string | null; readon
             </span>
           )}
           {drawn && props.gods.places.every((x) => x.blessing === null) && (
-            <div data-deal-rule="" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.35 }}>
+            <div data-deal-rule="" style={{ fontFamily: "var(--font-display)", letterSpacing: "var(--track-display)", fontSize: "var(--fs-sm)", lineHeight: 1.35 }}>
               <div>{DEAL_RULE[0]}</div>
               <div>{DEAL_RULE[1]}</div>
             </div>
