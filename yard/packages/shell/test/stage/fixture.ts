@@ -78,7 +78,7 @@ export function scene(cast: readonly Cast[], o: { readonly width?: number; reado
 // A game's log, its view and its cue table, for the replay's tests.
 
 export type FxEvent =
-  | { readonly e: "strike"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing }
+  | { readonly e: "strike"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly past?: true }
   | { readonly e: "hurt"; readonly who: FigureId; readonly amount: number; readonly blocked?: boolean }
   /** A number that changes with the cue before it, which nothing on the stage shows. */
   | { readonly e: "hp"; readonly who: FigureId; readonly hp: number }
@@ -144,7 +144,7 @@ export const fixtureCues: CueTable<FxShape> = {
     const w = (who: FigureId): Weight => at.view.weight[who] ?? "medium";
     switch (e.e) {
       case "strike":
-        return [{ beat: "attack", who: e.who, at: e.at, hits: e.hits, swing: e.swing, weight: w(e.who) }];
+        return [{ beat: "attack", who: e.who, at: e.at, hits: e.hits, swing: e.swing, weight: w(e.who), ...(e.past === true ? { past: true } : {}) }];
       case "hurt":
         return [{ beat: "hit", who: e.who, amount: e.amount, blocked: e.blocked === true, by: null }];
       case "count":
