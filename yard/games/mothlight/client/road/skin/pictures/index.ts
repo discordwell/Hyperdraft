@@ -9,7 +9,7 @@ import { Paint, nights } from "./kit.ts";
 import { cove, sea, shop, wreck } from "./stands.ts";
 import type { Act } from "./stands.ts";
 
-const choices: Readonly<Record<string, (act: Act, out?: boolean, who?: string) => string>> = { ...act1, ...act2, ...act3, won: ends.won, lost: (act, _, who) => ends.lost(act, who), mark };
+const choices: Readonly<Record<string, (act: Act, out?: boolean, who?: string) => string>> = { ...act1, ...act2, ...act3, won: ends.won, ferry: ends.ferry, ferryLamp: ends.ferryLamp, lost: (act, _, who) => ends.lost(act, who), mark };
 const places: Readonly<Record<string, (act: Act) => string>> = { cove, sea, shop, wreck };
 
 /** No painting, only who stands on the chart. */

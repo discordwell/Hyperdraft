@@ -9,7 +9,7 @@ import type { ActionKey, DesignBox, ViewProps } from "../../../../packages/shell
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { AgainButton, ChooseButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { DealOffer, RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
+import { RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
@@ -28,7 +28,9 @@ import { useArrival } from "../road/arrive.ts";
 import { burnedWords, endedWords, lostTo } from "../road/ending.tsx";
 import { Deeds } from "../road/deeds.tsx";
 import { standsOver } from "../road/figure.ts";
+import { FerryIn, footOf } from "../road/ferry.tsx";
 import { deedNow, moves, obsOf } from "../road/index.tsx";
+import { DealMarks } from "../road/offered.tsx";
 import type { Picture } from "../road/place.tsx";
 import { Mark, Painted, RelicPicture, pictureOf, upgradeWord, useLightOut } from "../road/place.tsx";
 import { SELL, lightSale } from "../road/sale.ts";
@@ -75,12 +77,13 @@ function fireOn(box: DesignBox): { readonly left: number; readonly top: number }
   return { left: 1572 * k - 130, top: h / 2 + (560 - 449) * k - 130 };
 }
 
-function Ground(props: { readonly box: DesignBox; readonly of: Picture; readonly shade?: string; readonly children?: ReactNode }) {
+function Ground(props: { readonly box: DesignBox; readonly of: Picture; readonly shade?: string; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children?: ReactNode }) {
   return (
     <div aria-hidden="true" style={{ ...ROAD, ...overWindow(props.box) }}>
       <style>{roadStyle}</style>
       <Painted of={props.of} />
-      {props.shade !== undefined && <div style={{ position: "absolute", inset: 0, background: props.shade }} />}
+      {props.over}
+      {props.shade !== undefined && <div data-shade="" style={{ position: "absolute", inset: 0, background: props.shade }} />}
       {props.children}
     </div>
   );
@@ -251,6 +254,9 @@ function AnswerRow({ answer, given, picked, pick }: { readonly answer: AnswerVie
   );
 }
 
+/** How far down the window what a last page scrolls begins, less the room between the ferry and the words. */
+const PAGE_TOP = 17;
+
 export function PhoneEnding(props: ViewProps<Shape>) {
   const { send, box } = props;
   const beaten = useStore().ended()?.by?.foe ?? null;
@@ -258,7 +264,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
   const offer = useEndingOffer(o?.screen.view === "over" && o.screen.result === "won", o?.run.difficulty ?? "regular");
   const comes = useArrival('[data-region="way"] > i', ".deck-pile");
   if (o?.screen.view !== "over") return null;
-  const { run, road } = o, won = o.screen.result === "won", foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null, stands = standsOver(foe);
+  const { run, road } = o, won = o.screen.result === "won", foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null, stands = standsOver(foe), { w, h } = windowIn(box);
   // The name stands in the sky left of whoever bears it.
   const beside: CSSProperties | undefined = stands ? { position: "absolute", right: "19%", top: 2, margin: 0 } : undefined;
   return (
@@ -267,31 +273,33 @@ export function PhoneEnding(props: ViewProps<Shape>) {
       model={props.model}
       region="ending"
       wide
-      ground={<Ground box={box} of={pictureOf(won ? "won" : lostTo(foe), run.act)} shade={`linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`} />}
+      ground={<Ground box={box} of={pictureOf(won ? "won" : lostTo(foe), run.act)} over={won && <FerryIn wide={w} high={h} />} shade={`linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`} />}
       foot={
         <>
           <button type="button" className="quiet" data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>Title</button>
           <ChooseButton<Shape> send={send} deals={!offer} className="quiet" />
+          {offer && <DealMarks send={send} phone />}
           <AgainButton<Shape> label="Again" difficulty={run.difficulty} send={send} noDeal={offer} className="go" />
         </>
       }
     >
-      <div ref={comes} className="ph-last" data-scrolls="">
-        <header style={{ position: "relative", ...(stands ? { minHeight: windowIn(box).h / 2 - 26 } : {}) }}>
+      <div ref={comes} className="ph-last" data-won={won ? "" : undefined} data-scrolls="" style={won ? { paddingTop: footOf(w, h) - PAGE_TOP } : undefined}>
+        <header style={{ position: "relative", ...(stands ? { minHeight: h / 2 - 26 } : {}) }}>
           <div>
             <h1>{won ? "She sees your light." : "Your light went out."}</h1>
             <p>{endedWords(won, run, road)} {burnedWords(road)}</p>
             <RunDeal />
             <EndLine />
           </div>
-          {beaten !== null ? <BeatBy size={stands ? 0 : 84} style={beside} /> : !won && road.lostTo !== null && (
-            <span className="ph-lost-to display" style={beside}>
-              {!stands && <span>{road.lostTo.foes.map((foe) => <FoePicture key={foe} foe={foe} px={72} />)}</span>}
-              {road.lostTo.names.join(", ")}
-            </span>
-          )}
+          <div data-late="">
+            {beaten !== null ? <BeatBy size={stands ? 0 : 84} style={beside} /> : !won && road.lostTo !== null && (
+              <span className="ph-lost-to display" style={beside}>
+                {!stands && <span>{road.lostTo.foes.map((foe) => <FoePicture key={foe} foe={foe} px={72} />)}</span>}
+                {road.lostTo.names.join(", ")}
+              </span>
+            )}
+          </div>
         </header>
-        {offer && <DealOffer<Shape> send={send} none={false} style={{ height: 184 }} />}
         <Way way={road.way} won={won} wide={box.size.w - 48} />
         <div className="ph-last-row">
           <Relics o={o} most={12} size={36} />

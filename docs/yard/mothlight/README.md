@@ -33,6 +33,7 @@ End your turn with exactly 1 energy and gain 2 Flame: +2 damage a hit for this f
 | The picture on each card, by its id, one file a plan | `client/card-art/` (`kit.ts` says how one is made and holds the pen, `skin.ts` each plan's light, `things.ts` what several cards show; a card nobody has drawn shows an emblem of what it does) |
 | The picture of each relic, by its id | `client/relic-art/` (`kit.ts` holds the pen; `lanterns.ts` the six to start with, lit and dark; `lamps.ts`, `shore.ts` and `relics.ts` the rest; one nobody has drawn shows a thing its name speaks of, from `things.ts`) |
 | The title, the new run, a card or a relic to take, an upgrade | `client/pages/`; `client/views.tsx` says which page stands when |
+| How one page goes over into the next, with nothing cut | `client/turning.ts` sends what was chosen to where it is kept and has the rest, and the dark it lay on, fade; `client/sums.ts` lets a number of the run bar count a thing when it lands; `client/sewn.ts` sews a card that is made better; `client/road/arrive.ts` brings in the last page and its ferry |
 | Every sound and all the music, drawn by code in the page | `client/audio/` (`cues.ts` says what each event sounds like, `hurt.ts` when Pip's wings are heard to give out; `node games/mothlight/client/audio/render.ts OUT` writes a WAV, a picture and the measured levels of each) |
 | What comes next | [next.md](next.md) |
 
