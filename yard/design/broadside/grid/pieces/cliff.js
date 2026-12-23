@@ -40,7 +40,7 @@ const VERT = /* glsl */`
     else if(kind == 4.0) p.y += uStreet.y < -1000.0 ? -4000.0 : 0.8*sin(uSince*0.45 + aC.w*2.0) + 0.006*(p.x - aC.x)*sin(uSince*0.33 + aC.w);
     vO = position; vP = p; vN = n; vE = vec4(aE, kind == 4.0 ? 2.0 : kind, kind > 4.5 && uWall.y <= 0.0 ? 9.0 : kind > 1.5 ? 0.0 : fract(aM.w + 0.01) > 0.3 ? 1.0 : 0.0); gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.0); }`
 const FRAG = /* glsl */`varying vec3 vP, vN, vO; varying vec4 vE; uniform vec4 uFired; ${GLSL}${LIGHT}
-  const float WX = ${WALL.at.toFixed(1)};
+  const float WX = ${WALL.at.toFixed(1)}, WZ = ${WALL.z.toFixed(1)};
   float jag(float x, float k){ float i = floor(x); return mix(hash(vec2(i, k)), hash(vec2(i + 1.0, k)), x - i) - 0.5; }
   /** where shot i has gone in, from the middle of her outwards */
   vec2 spot(float i){ return vec2(WX + (-146.0 + i*8.7 - WX)*1.5 + 30.0*(fract(i*i*0.291 + 0.2) - 0.5), 135.0 + 210.0*fract(i*i*0.137 + i*0.31)); }
@@ -69,7 +69,8 @@ const FRAG = /* glsl */`varying vec3 vP, vN, vO; varying vec4 vE; uniform vec4 u
     float sides = ship < 0.5 && vE.z > 0.5 ? smoothstep(0.012 + 0.09*pow(soft(vO.xy/31.0 + 9.0), 3.0) + 0.012*px, 0.0, vE.y)*smoothstep(0.0, 700.0, head - vO.x)*(0.15 + 1.1*pow(soft(vO.xy/90.0), 2.0)) : 0.0; // and from it, up and down, between all that will fall
     col += COLD*(1.0 - ship)*(1.0 - broke)*step(0.02, sunny)*old*(line*(1.5 + 6.0*tip) + smoothstep(-40.0, 0.0, head - vO.x)*(exp(-e/12.0)*(0.09 + 1.6*tip) + exp(-e/60.0)*(0.02 + 0.50*tip)) + sides*0.8);
     // where it has broken it is clear, and the light stands in it
-    col += broke*COLD*vec3(0.55, 0.82, 1.0)*sunny*smoothstep(0.0, 1.0, uWall.y)*(0.10 + 0.42*n1*n1)*(0.45 + 0.55*exp(-under/260.0));
+    { float deep = clamp((WZ - vO.z)/230.0, 0.0, 1.0), rib = softs(vec2(vO.z/16.0 + 4.0*n1, (vO.x + vO.y)/70.0)), face = 0.35 + 0.65*max(dot(F, normalize(vec3(-0.35, 0.55, -0.75))), 0.0) + 0.25*max(F.y, 0.0), block = step(0.5, vE.z); // the light is behind it: what lies deep is bright, and towards us it goes dark
+      col += broke*COLD*mix(vec3(0.30, 0.55, 0.90), vec3(0.72, 0.90, 1.0), deep)*sunny*smoothstep(0.0, 1.0, uWall.y)*mix((0.10 + 0.42*n1*n1)*(0.45 + 0.55*exp(-under/260.0)), (0.035 + 0.62*deep*deep)*face*(0.45 + 1.1*rib*rib), block); }
     float nl = max(dot(N, uLight.xyz), 0.0), sun = nl*sunny*(vE.z < 0.5 && broke < 0.5 ? smoothstep(20.0, 0.0, under) : 1.0); col += al*COLD*sun*3.4;
     col *= 1.0 - 0.62*(1.0 - old)*smoothstep(w*1.6 + px, w*0.6 - px*0.5, e)*min(1.0, w*2.0/px)*step(vO.x, head)*(1.0 - broke)*(1.0 - ship); gl_FragColor = vec4(finish(col) + grain(gl_FragCoord.xy)*1.2/255.0, 1.0); }` // and when its light has gone out of it, it is a black line
 
@@ -98,7 +99,8 @@ export function cliff(own, level) {
     const back = (p) => { const w = at(...place(p)); return [lerp(w[0], mid[0], 0.25), lerp(w[1], mid[1], 0.25), w[2] - deep] }
     rim.forEach((p, i) => { const q = rim[(i + 1) % rim.length], to = (w, k) => [lerp(a[0], w[0], k), lerp(a[1], w[1], k)]
       for (let k = 0; k < S; k++) { const k0 = k / S, k1 = (k + 1) / S; put([to(p, k0), to(p, k1), to(q, k1)], [1 - k0, 1 - k1, 1 - k1]); if (k) put([to(p, k0), to(q, k1), to(q, k0)], [1 - k0, 1 - k1, 1 - k0]) }
-      const w = [at(...place(p)), back(p), back(q), at(...place(q))]; four(w, [flat(w[0], w[1], w[2])], C0, [...spin, 1.5], [p, p, q, q].map((e) => [under(...place(e)), 1])); add([back(q), back(p), [mid[0], mid[1], mid[2] - deep / 2]], [[0, 0, -1]], C0, [...spin, 1.5], [p, q, a].map((e) => [under(...place(e)), 1])) })
+      const rough = (e, k) => { const f = at(...place(e)), b = back(e), n = k % 3 ? 26 : 0, h = (s) => (hash(e[0] * 137 + k * 3.1 + s, e[1] * 91 + id) - 0.5) * n; return [lerp(f[0], b[0], k / 3) + h(1), lerp(f[1], b[1], k / 3) + h(5), lerp(f[2], b[2], k / 3) + h(9)] } // as ice breaks: no side of it is flat
+      for (let k = 0; k < 3; k++) { const w = [rough(p, k), rough(p, k + 1), rough(q, k + 1), rough(q, k)], e = [under(...place(p)), 1]; add([w[0], w[1], w[2]], [flat(w[0], w[1], w[2])], C0, [...spin, 1.5], [e, e, e]); add([w[0], w[2], w[3]], [flat(w[0], w[2], w[3])], C0, [...spin, 1.5], [e, e, e]) } add([back(q), back(p), [mid[0], mid[1], mid[2] - deep / 2]], [[0, 0, -1]], C0, [...spin, 1.5], [p, q, a].map((e) => [under(...place(e)), 1])) })
   }
   // what was frozen in: ships, some of them older than anybody
   const KIN = [['freighter', -120, 210, -250, 0.9, 2.4], ['hulk', 150, 330, -210, -0.7, 2.6], ['chaser', 30, 120, -190, 2.2, 2.6], ['hulk', -210, 90, -170, 0.3, 2.2], ['ferry', 230, 160, -240, 1.3, 2.0], ['tug', -40, 400, -220, -1.2, 3.0]], v = new T.Vector3(), R = new T.Matrix4(), e1 = new T.Euler()
