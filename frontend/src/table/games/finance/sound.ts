@@ -72,26 +72,26 @@ const voices: Record<string, Voice> = {
   drop: { ms: 160, level: -15, ...often, draw: (s) => air(s, 0, 0.12, s.vary(1500, 0.1), 480, 1, 0.012) },
   back: { ms: 330, level: -17, ...often, draw: (s) => { air(s, 0, 0.27, 1900, 420, 0.8, 0.02); squeak(s, 0.02, 0.16, s.vary(640, 0.08), 330, 0.35); } },
   refuse: { ms: 240, level: -11, variants: 2, draw: (s) => { bonk(s, 0, 168, 0.09, 0.9); bonk(s, 0.105, 141, 0.11, 0.8); } },
-  // Cards.
+  // Cards; and the weight of a Trader on the stones.
   deal: { ms: 560, level: -11, draw: (s) => { for (let i = 0; i < 4; i++) { const at = i * 0.085; s.burst({ at, dur: 0.07, type: 'bandpass', freq: 2400, to: 900, q: 0.7, attack: 0.012, peak: 0.6 }); s.burst({ at: at + 0.055, dur: 0.03, type: 'lowpass', freq: 1300, peak: 0.9 }); s.tone({ type: 'sine', freq: s.vary(240, 0.06), to: 150, at: at + 0.055, dur: 0.05, peak: 0.6 }); } } },
+  down: { ms: 170, level: -8, ...often, draw: (s) => { thud(s, 0, s.vary(96, 0.05), 0.16, 1); s.grains({ at: 0.006, span: 0.07, count: 8, dur: [0.004, 0.014], freq: [900, 3200], q: 1, db: [-18, -7] }); } },
   draw: { ms: 260, level: -15, ...often, draw: (s) => { paper(s, 0, 0.05, 0.5); air(s, 0.02, 0.14, 700, 1700, 0.5, 0.05); squeak(s, 0.09, 0.07, s.vary(500, 0.1), 680, 0.35); } },
   play: { ms: 200, level: -14, ...often, draw: (s) => { air(s, 0, 0.16, 600, 1900, 1, 0.04); paper(s, 0.01, 0.05, 0.35); } },
   // Blows. On a banner: cloth, the pole, a tear. On another balloon: rubber.
   swish: { ms: 200, level: -15, ...often, draw: (s) => air(s, 0, 0.15, 420, s.vary(1900, 0.15), 1, 0.09) },
-  graze: { ms: 190, level: -7, ...often, draw: (s) => { bonk(s, 0, s.vary(205, 0.05), 0.09, 0.8); flap(s, 0.004, 1, 900); rip(s, 0.03, 0.09, 0.4); } },
+  graze: { ms: 230, level: -7, ...often, draw: (s) => { bonk(s, 0, s.vary(205, 0.05), 0.17, 1); s.burst({ at: 0, dur: 0.14, type: 'lowpass', freq: 700, to: 320, attack: 0.002, peak: 0.8 }); flap(s, 0.004, 0.7, 900); rip(s, 0.03, 0.12, 0.45); } },
   hit: { ms: 330, level: -3, variants: 3, draw: (s) => { thud(s, 0, s.vary(98, 0.04), 0.2, 1); bonk(s, 0, 175, 0.1, 0.6); flap(s, 0.003, 1, 1000); rip(s, 0.05, 0.2, 0.8); flap(s, 0.17, 0.35, 600); } },
   slam: { ms: 900, level: 0, variants: 2, draw: (s) => s.hall(0.7, 1500, -12, () => { thud(s, 0, 72, 0.34, 1.2); bonk(s, 0, 132, 0.18, 0.9); s.burst({ at: 0, dur: 0.05, type: 'highpass', freq: 1800, peak: 1 }); s.modal(0.004, [{ f: 318, decay: 0.5, amp: 0.3 }, { f: 861, decay: 0.32, amp: 0.2 }, { f: 1604, decay: 0.18, amp: 0.12 }]); rip(s, 0.06, 0.34, 0.9); flap(s, 0.2, 0.5, 520); flap(s, 0.36, 0.35, 460); }) },
   bump: { ms: 170, level: -8, ...often, draw: (s) => { bonk(s, 0, s.vary(236, 0.07), 0.11, 1); squeak(s, 0.03, 0.09, s.vary(620, 0.12), 470, 0.4); } },
   thump: { ms: 270, level: -3, variants: 3, draw: (s) => { bonk(s, 0, s.vary(140, 0.05), 0.2, 1.1); thud(s, 0, 84, 0.16, 0.8); squeak(s, 0.045, 0.16, s.vary(430, 0.1), 300, 0.45); } },
   block: { ms: 230, level: -12, variants: 2, draw: (s) => { squeak(s, 0, 0.1, 240, 330, 0.6); thud(s, 0.06, 110, 0.1, 0.7); } },
   blocked: { ms: 300, level: -8, variants: 2, draw: (s) => { bonk(s, 0, 190, 0.12, 1); squeak(s, 0.02, 0.18, 700, 420, 0.6); } },
-  fall: { ms: 480, level: -2, variants: 3, draw: (s) => { s.burst({ at: 0, dur: 0.07, type: 'highpass', freq: 500, attack: 0.0005, peak: 1.4 }); s.burst({ at: 0, dur: 0.035, type: 'bandpass', freq: s.vary(1700, 0.15), q: 0.6, attack: 0.0005, peak: 1.3 }); s.tone({ type: 'sine', freq: 330, to: 92, at: 0, dur: 0.11, peak: 1, attack: 0.0008 }); echo(s, 0, 1); for (const at of [0.06, 0.12, 0.21]) flap(s, at + s.between(0, 0.02), 0.16, 1500); } },
+  fall: { ms: 480, level: -2, variants: 3, draw: (s) => { s.burst({ at: 0, dur: 0.07, type: 'highpass', freq: 500, attack: 0.0005, peak: 1.4 }); s.burst({ at: 0, dur: 0.035, type: 'bandpass', freq: s.vary(1700, 0.15), q: 0.6, attack: 0.0005, peak: 1.3 }); s.tone({ type: 'sine', freq: 330, to: 92, at: 0, dur: 0.2, peak: 1.2, attack: 0.0008 }); s.burst({ at: 0.004, dur: 0.2, type: 'lowpass', freq: 620, to: 180, attack: 0.004, peak: 1.3 }); echo(s, 0, 1); for (const at of [0.06, 0.12, 0.21]) flap(s, at + s.between(0, 0.02), 0.16, 1500); } },
   // The day.
   turn: { ms: 1500, level: -10, draw: (s) => { bell(s, 0, 1318, 0.7, 0.7); bell(s, 0.14, 1760, 1.2, 0.8); } },
   theirs: { ms: 1100, level: -17, draw: (s) => { bell(s, 0, 587, 0.9, 0.8); s.burst({ at: 0, dur: 0.5, type: 'lowpass', freq: 320, attack: 0.12, peak: 0.5 }); } },
   begin: { ms: 2300, level: -9, draw: (s) => { people(s, 0, 1.9, 13, 1, AH, 1.16); for (const [i, at] of [0.5, 0.64].entries()) bell(s, at, 1046, 1.1, 0.35 + i * 0.1); } },
-  // What the game says itself, the soonest first: they are drawn in this order. A Trader comes, its weight on the stones and the air that goes in, in three sizes.
-  ballast: { ms: 170, level: -8, ...often, draw: (s) => { thud(s, 0, s.vary(96, 0.05), 0.16, 1); s.grains({ at: 0.006, span: 0.07, count: 8, dur: [0.004, 0.014], freq: [900, 3200], q: 1, db: [-18, -7] }); } },
+  // What the game says itself, the soonest first: they are drawn in this order. The air that goes into a Trader that comes, in three sizes.
   airs: { ms: 420, level: -13, variants: 2, draw: (s) => { air(s, 0, 0.3, 1500, 3100, 0.8, 0.1); squeak(s, 0.2, 0.1, 480, 720, 0.45); } },
   airm: { ms: 620, level: -12, variants: 2, draw: (s) => { air(s, 0, 0.46, 1000, 2700, 0.9, 0.16); squeak(s, 0.2, 0.12, 300, 390, 0.35); squeak(s, 0.38, 0.12, 380, 560, 0.5); } },
   airl: { ms: 960, level: -10, draw: (s) => { air(s, 0, 0.72, 600, 2100, 1, 0.26); s.burst({ at: 0, dur: 0.7, type: 'lowpass', freq: 380, attack: 0.25, peak: 0.5 }); for (const [at, f] of [[0.24, 170], [0.44, 215], [0.62, 290]]) squeak(s, at, 0.15, f, f * 1.32, 0.6); } },
@@ -122,7 +122,7 @@ const voices: Record<string, Voice> = {
   take: { ms: 500, level: -9, draw: (s) => { air(s, 0, 0.36, 500, 2600, 0.9, 0.2); squeak(s, 0.06, 0.26, 340, 700, 0.6); thud(s, 0.38, 104, 0.09, 0.6); } },
   // The end.
   drops: { ms: 1300, level: -5, draw: (s) => { s.modal(0, [{ f: 410, decay: 0.12, amp: 0.6 }, { f: 1130, decay: 0.07, amp: 0.4 }]); s.burst({ at: 0, dur: 0.03, type: 'bandpass', freq: 2200, peak: 0.9 }); for (const [i, at] of [0.12, 0.24, 0.35, 0.45, 0.54].entries()) flap(s, at, 0.35 + i * 0.09, 760 - i * 70); thud(s, 0.66, 70, 0.3, 1.2); flap(s, 0.67, 0.8, 380); for (let i = 0; i < 9; i++) clink(s, 0.7 + s.between(0, 0.4), db(-s.between(9, 20))); } },
-  win: { ms: 4200, level: -3, draw: (s) => { people(s, 0, 3.4, 16, 1, AH, 1.12); people(s, 0.5, 3.2, 10, 0.7, EH, 1.05); s.burst({ at: 0.1, dur: 3.4, type: 'highpass', freq: 2600, attack: 0.6, peak: 0.16 }); s.grains({ at: 0.35, span: 2.8, count: 130, dur: [0.004, 0.012], freq: [900, 2600], q: 1, db: [-26, -12] }); for (const [i, at] of [0.1, 0.24, 0.38, 0.52, 0.66, 0.8].entries()) bell(s, at, 1046, i === 5 ? 1.9 : 0.6, 0.42); } },
+  win: { ms: 4200, level: -3, draw: (s) => { clink(s, 0, 0.5); people(s, 0, 3.4, 16, 1, AH, 1.12); people(s, 0.5, 3.2, 10, 0.7, EH, 1.05); s.burst({ at: 0.1, dur: 3.4, type: 'highpass', freq: 2600, attack: 0.6, peak: 0.16 }); s.grains({ at: 0.35, span: 2.8, count: 130, dur: [0.004, 0.012], freq: [900, 2600], q: 1, db: [-26, -12] }); for (const [i, at] of [0.1, 0.24, 0.38, 0.52, 0.66, 0.8].entries()) bell(s, at, 1046, i === 5 ? 1.9 : 0.6, 0.42); } },
   loss: { ms: 3300, level: -5, draw: (s) => { air(s, 0, 1.5, 2200, 330, 0.8, 0.03); squeak(s, 0.05, 1.2, 620, 150, 0.45); people(s, 0.2, 1.7, 9, 0.6, OH, 0.66); bell(s, 1.25, 392, 2, 0.8); s.burst({ at: 1.25, dur: 1.6, type: 'lowpass', freq: 300, attack: 0.1, peak: 0.7 }); } },
 };
 
@@ -146,8 +146,8 @@ const storm: Room = { seconds: 32, level: -17, draw(s) {
   s.strew(2, (at) => { s.burst({ at, dur: 3.2, type: 'lowpass', freq: 420, to: 120, attack: 0.3, peak: 0.9 }); s.burst({ at: at + 0.5, dur: 2.2, type: 'lowpass', freq: 260, attack: 0.5, peak: 0.8 }); });
 } };
 
-/** A Trader is heard as it comes down (`Trader.tsx`). */
-const PLAYED: Record<Card['kind'], Cue[] | null> = { trader: null, gear: [{ voice: 'order' }], order: [{ voice: 'order' }], hidden: [{ voice: 'envelope' }], fixture: [{ voice: 'plank', after: 0.2 }] };
+/** A Trader is heard as it comes down (`Trader.tsx`); before that, the card they hold up. */
+const PLAYED: Record<Card['kind'], Cue[] | null> = { trader: null, gear: [{ voice: 'order' }], order: [{ voice: 'order' }], hidden: [{ voice: 'envelope' }], fixture: [{ voice: 'plank', after: 0.28 }] };
 
 const rateOf = (board: FinanceBoard) => { const day = board.tape?.[0]; return day?.your_rate ?? day?.their_rate ?? day?.rate ?? 1; };
 const weather = (rate: number) => ['street', ...(rate >= 2 ? ['rain'] : []), ...(rate >= 3 ? ['storm'] : [])];
@@ -160,7 +160,7 @@ export default {
     const card = step.source ? (after.cards[step.source] ?? before.cards[step.source]) as Card | undefined : undefined;
     if (is === 'move') {
       if (step.kind === 'end') return step.by === 'you' ? null : undefined; // it rang as it was pressed
-      if (step.kind === 'play' && card) return PLAYED[card.face_down ? 'hidden' : card.kind];
+      if (step.kind === 'play' && card) return PLAYED[card.face_down ? 'hidden' : card.kind] ?? (step.by === 'you' ? null : [{ voice: 'play' }]);
       if (!step.source && usual.some((cue) => cue.voice === 'play')) return [{ voice: 'envelope' }];
       if (step.kind === 'block') return [{ voice: 'block' }];
       if (step.kind === 'send') return [{ voice: 'block' }]; // its rope is let out, and is taut again
@@ -171,7 +171,7 @@ export default {
     // What the pictures sound by themselves: a blow, a burst, Debt on its way (`Blows.tsx`).
     const own: Record<string, Cue[] | null> = {
       blow: null, burst: null, owing: [{ voice: 'line', gain: 3 }], bill: [{ voice: 'paid' }], throw: [{ voice: 'stamp', after: 0.35 }], air: [{ voice: beat && beat.good ? 'vent' : 'pump3' }],
-      grow: [{ voice: 'airs' }], home: [{ voice: 'back', gain: 4 }], join: [{ voice: 'take' }], take: [{ voice: 'take' }], spring: [{ voice: 'spring' }], rate: [{ voice: 'rate' }], insured: [{ voice: 'stamp' }], bet: [{ voice: 'slip', gain: 5 }],
+      grow: [{ voice: 'airs' }], home: [{ voice: 'vent', gain: 2 }, { voice: 'back', after: 0.38, gain: 3 }], join: [{ voice: 'take' }], take: [{ voice: 'take' }], spring: [{ voice: 'spring' }], rate: [{ voice: 'rate' }], insured: [{ voice: 'stamp' }], bet: [{ voice: 'slip', gain: 5 }],
       hurt: [{ voice: 'bump' }], come: null, burn: [{ voice: 'refuse' }],
     };
     if (!beat) return usual.filter((cue) => cue.voice === 'draw' || cue.voice === 'deal');

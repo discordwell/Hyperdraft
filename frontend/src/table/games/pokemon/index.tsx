@@ -11,6 +11,7 @@ import { PokemonHand } from './Hand';
 import { Lands } from './Lands';
 import { fallen, lays, worth } from './lay';
 import { Mon, Scan, abilityAimed, ready } from './Mon';
+import { still } from './strikes';
 import { Place as Court, Scenery, isDark } from './scenes';
 import { Back, Bead, COLOURS, FlagSign, PersonSign, SwapSign } from './signs';
 import type { Card, PkBeat, PokemonBoard, Side, Type } from './types';
@@ -141,13 +142,18 @@ function Sign({ id }: { id: string }) {
   return <Thing id={id} className="pk-sign"><Painting art={c.art} width={180} /><span>{c.name}</span></Thing>;
 }
 
-function Table({ board }: BoardProps<PokemonBoard>) {
+/** Coloured paper over the court of who has won: once, and gone. */
+const Paper = () => <div className="pk-paper" aria-hidden>{Array.from({ length: 34 }, (_, i) => <i key={i} style={{ '--x': (i * 37) % 100, '--late': ((i * 53) % 90) / 100, '--turn': (i * 71) % 360, '--colour': PAPER[i % PAPER.length] } as CSSProperties} />)}</div>;
+const PAPER = ['#ffcb1f', '#e2352b', '#2458b8', '#3c9f48', '#ffffff'];
+
+function Table({ board, table }: BoardProps<PokemonBoard>) {
   const { preview, hold } = usePlay<PokemonBoard>();
+  const won = table.over && !table.lookingBack ? table.over.won : null;
   const then = hold && preview ? (preview.board as PokemonBoard).stadium : undefined;
   const place = typeof then === 'string' && then !== board.stadium ? then : board.stadium;
   const name = place ? ((preview?.board as PokemonBoard | undefined)?.cards[place] ?? board.cards[place])?.name ?? null : null;
   return (
-    <div className="pk" data-dark={isDark(name) ? '' : undefined} data-turn={board.whose_turn ?? 'none'} data-phase={board.phase} data-asked={board.ask?.where} data-holding={hold ? '' : undefined}>
+    <div className="pk" data-own-light="" data-dark={isDark(name) ? '' : undefined} data-turn={board.whose_turn ?? 'none'} data-phase={board.phase} data-asked={board.ask?.where} data-holding={hold ? '' : undefined} data-won={won === null ? undefined : String(won)}>
       <Court stadium={name} />
       <i className="pk-light" data-who="you" aria-hidden /><i className="pk-light" data-who="foe" aria-hidden />
       <div className="pk-field">
@@ -167,6 +173,7 @@ function Table({ board }: BoardProps<PokemonBoard>) {
       <Asked board={board} />
       <Lands />
       <Fx />
+      {won && !still() && <Paper />}
     </div>
   );
 }
@@ -260,6 +267,7 @@ export default defineGame<PokemonBoard>({
     wiki: `card-src-cards-pokemon-printed-cards-${slug(card.name)}`,
     terms: [(card.prizes ?? 1) > 1 ? 'ex' : '', card.tera ? 'Tera' : '', card.ace_spec ? 'ACE SPEC' : ''].filter(Boolean),
   }),
+  heavy: (card) => (card?.hp ? Math.min(1, card.hp / 330) : 0.15), // a grown Pokémon goes down harder than a small one, and a card of paper hardly
   reminder,
   intro: [
     {
@@ -280,6 +288,7 @@ export default defineGame<PokemonBoard>({
   tell,
   beat,
   turnName: (board) => (board.turn ? `Turn ${board.turn}` : 'Setting up'),
+  whose: (board) => (board.turn ? board.whose_turn : null),
   banner: (board) => (board.turn ? 'Your turn' : null),
   endMove: (moves: Move[]) => moves.find((m) => m.kind === 'end') ?? moves.find((m) => m.kind === 'stop'),
   endWord: (move) => (move.kind === 'stop' ? move.label : 'End turn'),

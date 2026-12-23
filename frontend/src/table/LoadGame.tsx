@@ -1,19 +1,23 @@
 /** Loads a game's module, dresses the page in its theme, and says so when something is not there. */
-import { Component, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { Component, useEffect, useLayoutEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { anewIfOld } from '../anew';
 import { DRAFT } from '../routes';
+import { isTurning, stands } from '../turning';
 import { enter, leave, listen } from './audio';
-import { loadGame, type GameModule } from './module';
+import { letters } from './dress';
+import { groundHere, keepGround } from './ground';
+import { gameHere, loadGame, type GameModule } from './module';
 import './table.css';
 import './kit/kit.css';
 
 export type Loaded = { state: 'loading' } | { state: 'none' } | { state: 'failed' } | { state: 'ready'; game: GameModule };
 
 export function useGameModule(id: string | null): Loaded {
-  const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' });
+  const [fetched, setLoaded] = useState<Loaded>({ state: 'loading' });
+  const here = gameHere(id), loaded = useMemo<Loaded>(() => (here ? { state: 'ready', game: here } : fetched), [here, fetched]);
   useEffect(() => {
-    if (id === null) return;
+    if (id === null || gameHere(id)) return;
     let live = true;
     setLoaded({ state: 'loading' });
     loadGame(id).then(
@@ -25,11 +29,7 @@ export function useGameModule(id: string | null): Loaded {
     };
   }, [id]);
   const fonts = loaded.state === 'ready' ? loaded.game.fonts : undefined;
-  useEffect(() => {
-    if (!fonts || document.querySelector(`link[href="${fonts}"]`)) return;
-    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: fonts });
-    document.head.append(link);
-  }, [fonts]);
+  useEffect(() => void letters(fonts), [fonts]);
   return loaded;
 }
 
@@ -41,14 +41,36 @@ export function Dressed({ game, page, children }: { game: GameModule; page: 'doo
       document.title = was;
     };
   }, [game]);
+  useEffect(() => keepGround(game.id, game.theme?.['--t-ground']), [game]);
   useEffect(() => {
     listen();
     if (page === 'match') return; // `Sounds` says how it stands
     enter(game.id, { page });
     return () => leave(game.id);
   }, [game.id, page]);
-  return <Whole><div className="t-table" data-game={game.id} data-page={page} style={game.theme as CSSProperties}>{children}</div></Whole>;
+  return <Whole><div className="t-table" data-game={game.id} data-page={page} style={game.theme as CSSProperties}>{children}<Cover /></div></Whole>;
 }
+
+/** A page that nobody turned to (its address was opened) comes out of its own ground when it stands whole. It never takes a press. */
+function Cover() {
+  const [state, set] = useState<'over' | 'goes' | 'gone'>(() => (isTurning() || stood ? 'gone' : 'over'));
+  useLayoutEffect(() => {
+    if (state !== 'over') return void (stood = true);
+    let live = true;
+    void stands().then(() => {
+      stood = true;
+      if (!live) return;
+      set('goes');
+      setTimeout(() => live && set('gone'), 400);
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return state === 'gone' ? null : <div className="t-cover" data-goes={state === 'goes' ? '' : undefined} aria-hidden />;
+}
+let stood = false;
 
 /** A game's drawing that trips must not leave a blank page: it says so, and loading the page again brings the match back. */
 class Whole extends Component<{ children: ReactNode }, { tripped: boolean }> {
@@ -73,6 +95,7 @@ export function Plain({ title, children }: { title: string; children?: ReactNode
   );
 }
 
+/** The ground of the page that is coming; that it takes long is said only when it does. */
 export function Waiting() {
-  return <div className="t-table t-plain" aria-busy="true"><span className="t-waiting" aria-label="Loading" /></div>;
+  return <div className="t-table t-plain" aria-busy="true" data-arriving="" style={{ '--t-ground': groundHere() } as CSSProperties}><span className="t-waiting" aria-label="Loading" /></div>;
 }

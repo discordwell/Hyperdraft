@@ -301,6 +301,6 @@ export default {
   hears(m) {
     if (m.is === 'move') return m.step.kind in MOVES ? MOVES[m.step.kind] : m.theirs && m.step.kind === 'end' ? null : undefined; // your turn rings at once
     if (m.beat ? SEEN.test(m.beat.kind) : /^(weld|yard|climb|build|down|send|send_all|back|fight|block)$/.test(m.step.kind)) return m.usual.filter((cue) => cue.voice === 'draw');
-    return undefined;
+    return m.beat || !/^(run|act|pick)$/.test(m.step.kind) ? undefined : m.usual.filter((cue) => !/^(graze|hit|slam|hurt|heal)$/.test(cue.voice)); // it hits nobody when no beat says so
   },
 } satisfies Palette<Clankers>;

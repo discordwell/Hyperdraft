@@ -14,6 +14,10 @@ import { known, type Card, type Hearthstone } from './types';
 export const BLOW = { back: 150, drive: 90, held: 65, home: 260 };
 /** A pane is set into the window; a card goes into the fire and its stone into the bed; a round of glass is held to the sun. */
 export const SET = 200, SWALLOWED = 170, BORN = 430, THEIRS_BORN = 380, CAST = 130;
+/** A weapon is in its hero's hand. */
+export const ARMED = 190;
+/** Gold runs up the leads of one that grows; when it closes at the top, the new numbers are there. */
+export const GROWS = 240;
 /** One after another, where a deed strikes several. */
 const NEXT = 45;
 
@@ -23,6 +27,8 @@ export interface Hit {
   /** Ms from the board's coming until it lands. */
   at: number;
 }
+/** One that is stronger now than it was: by how much in all, and when the gold has closed round it. */
+export interface Growth { by: number; at: number }
 export interface Doing {
   before: Hearthstone;
   board: Hearthstone;
@@ -38,6 +44,8 @@ export interface Doing {
   slow: number;
   /** The ones that are struck or healed. */
   hits: ReadonlyMap<string, Hit>;
+  /** Minions that stood there and have become stronger, or can do something they could not. */
+  grown: ReadonlyMap<string, Growth>;
   /** By the path of a number on the board, or the id of a card: how long what it was is still to be seen. */
   late: ReadonlyMap<string, number>;
   /** Minions that stand there now and did not: the one that was played out of a hand is set, the others are called. */
@@ -74,6 +82,18 @@ export function changed(was: Hearthstone, now: Hearthstone): Map<string, number>
   return out;
 }
 
+/** Whose attack or health is higher than it was, or who has a new keyword; a turn that begins gives nobody one. */
+function stronger(was: Hearthstone, now: Hearthstone): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const id of [...was.you.minions, ...was.foe.minions]) {
+    const a = was.cards[id], b = now.cards[id];
+    if (!known(a) || !known(b) || !(now.you.minions.includes(id) || now.foe.minions.includes(id))) continue;
+    const by = Math.max(0, (b.attack ?? 0) - (a.attack ?? 0)) + Math.max(0, (b.max_health ?? 0) - (a.max_health ?? 0));
+    if (by || b.keywords?.some((word) => !a.keywords?.includes(word))) out.set(id, Math.max(1, by));
+  }
+  return out;
+}
+
 const SLOW = { fast: 0.62, normal: 0.92, slow: 1.15 };
 /** How long everything takes, 1 as it is meant: theirs goes by the pace the person has set, your own is hardly ever hurried. */
 export function slowness(theirs: boolean): number {
@@ -83,12 +103,12 @@ export function slowness(theirs: boolean): number {
 
 /** Pure: what is to be seen of a step, or of one beat in it. */
 export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step, 'kind' | 'source' | 'targets' | 'by'>, beat: Beat | null, rest: boolean, threw: boolean, slow: number): Doing {
-  const { source } = what, kind = rest ? 'end' : what.kind, targets = what.targets ?? [], hits = new Map<string, Hit>(), late = new Map<string, number>();
+  const { source } = what, kind = rest ? 'end' : what.kind, targets = what.targets ?? [], hits = new Map<string, Hit>(), grown = new Map<string, Growth>(), late = new Map<string, number>();
   const by = (['you', 'foe'] as const).find((w) => [before[w].hero, before[w].power, before[w].weapon, ...before[w].hearth, ...before[w].minions].includes(source ?? '')) ?? (what.by === 'foe' ? 'foe' : 'you');
   const stood = new Set([...before.you.minions, ...before.foe.minions]), new_ = [...board.you.minions, ...board.foe.minions].filter((id) => !stood.has(id));
   const set = !rest && kind !== 'power' && source !== null && new_.includes(source) && !before[by].hearth.includes(source) ? source : null;
   const born = (['you', 'foe'] as const).flatMap((w) => board[w].hearth.filter((id) => !before[w].hearth.includes(id) && !before[w === 'you' ? 'foe' : 'you'].hearth.includes(id)))[0] ?? null;
-  const all = changed(before, board), out: Doing = { before, board, kind, source, targets, by, beat, rest, threw, slow, hits, late, set, called: new_.filter((id) => id !== set), born };
+  const all = changed(before, board), out: Doing = { before, board, kind, source, targets, by, beat, rest, threw, slow, hits, grown, late, set, called: new_.filter((id) => id !== set), born };
 
   const land = kind === 'attack' ? (BLOW.back + BLOW.drive) * slow
     : (kind === 'burn' ? SWALLOWED + 30 : set !== null ? SET : cardIn(out, source)?.kind === 'spell' && !rest && kind !== 'hit' ? CAST : 0) * slow + HIT_MS;
@@ -100,6 +120,13 @@ export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step
     hits.set(id, { much: all.get(id)!, at });
     late.set(id, at).set(`${id}.health`, at);
     for (const who of ['you', 'foe'] as const) if (board[who].hero === id) late.set(`${who}.life`, at).set(`${who}.armor`, at);
+  }
+  nth = 0;
+  for (const [id, by] of stronger(before, board)) {
+    const at = (thrown ? 0 : kind === 'attack' ? land + 120 * slow : land) + GROWS * slow + NEXT * nth++;
+    grown.set(id, { by, at });
+    late.set(`${id}.attack`, at);
+    if (!hits.has(id)) late.set(`${id}.health`, at);
   }
   if (kind === 'attack' && source) late.set(`lit:${source}`, (BLOW.back + BLOW.drive + BLOW.held + BLOW.home) * slow);
   if (born) late.set(`${by}.mana`, (by === 'you' ? BORN : THEIRS_BORN) * slow).set(`${by}.mana_next_turn`, (by === 'you' ? BORN : THEIRS_BORN) * slow);
@@ -148,4 +175,11 @@ export function useSettled<T>(value: T, late: number): T {
     return () => clearTimeout(timer);
   }, [value]);
   return waits > 0 ? held.current.old : value;
+}
+
+/** The moments of a movement as the browser takes them: none before its start or after its end, none before the last one.
+ * Shown fast, what is reckoned back from the blow can fall before the movement begins, and the browser then moves nothing. */
+export function inTime(frames: Keyframe[]): Keyframe[] {
+  let last = 0;
+  return frames.map((f) => (typeof f.offset === 'number' ? { ...f, offset: (last = Math.min(1, Math.max(last, f.offset))) } : f));
 }
