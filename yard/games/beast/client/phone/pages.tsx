@@ -395,9 +395,6 @@ export function phoneTraySheet(room: Rect, things: number): { readonly faces: re
   };
 }
 
-/** A card of the deck as a tab (the deck's drawer, Ruth's page): its name in two lines at 12 px, its marks. */
-export const DRAWER_TAB = { least: 128, h: 56 } as const;
-
 /** What a list says of a card. */
 export type Said = { readonly title: string; readonly text: string };
 
@@ -610,8 +607,6 @@ export const drawerPanel = (size: Size): Rect => {
 
 /** A drawer's needs: which drawer, and how many of what it lists. */
 export type DrawerNeeds =
-  | { readonly kind: "deck" | "draw"; readonly cards: number }
-  | { readonly kind: "discard"; readonly cards: number; readonly out: number; readonly used: number }
   | { readonly kind: "map"; readonly rows: number; readonly perRow: readonly number[] }
   | { readonly kind: "videos"; readonly videos: number }
   | { readonly kind: "video"; readonly acts: number; readonly caught: number }
@@ -646,10 +641,9 @@ function flowIn(body: Rect): { row(h: number): Rect | null; readonly cut: () => 
 
 /**
  * A drawer on a phone (the shell's sheet at the right, its title and close mark at the top; a strip of the page left in
- * sight, which a tap shuts it on): the deck, the draw and discard piles as tabs (the deck with the made-better toggle
- * over them; the discard pile with the cards out this turn and the cards used up over it, each under its words); the
- * plan across, its head the act's place and the Route; the past videos a row each; a past video's sheets, its plan and
- * what it caught; the Site's book a page a row. Rows past the drawer's foot scroll in it (`scrolls`).
+ * sight, which a tap shuts it on): the plan across, its head the act's place and the Route; the past videos a row each;
+ * a past video's sheets, its plan and what it caught; the Site's book a page a row. Rows past the drawer's foot scroll in
+ * it (`scrolls`). The deck and the piles are lists of cards (`saidTabs`).
  */
 export function phoneDrawerLayout(size: Size, need: DrawerNeeds): Page & { readonly scrolls: boolean } {
   const panel = drawerPanel(size);
@@ -659,16 +653,6 @@ export function phoneDrawerLayout(size: Size, need: DrawerNeeds): Page & { reado
   parts.push(part("close", "control", { x: panel.x + panel.w - SIDE - TAP, y: 0, w: TAP, h: TAP }, L));
   const body: Rect = { x: panel.x + SIDE, y: TAP + GAP, w: panel.w - 2 * SIDE, h: size.h - FOOT - TAP - GAP };
   const f = flowIn(body);
-  const cols = Math.max(1, Math.floor((body.w + GAP) / (DRAWER_TAB.least + GAP)));
-  const tabW = Math.floor((body.w - (cols - 1) * GAP) / cols);
-  /** `n` cards as tabs, `cols` to a row, each row laid whole or not at all. */
-  const tabs = (prefix: string, n: number): void => {
-    for (let k = 0; k < n; k += cols) {
-      const r = f.row(DRAWER_TAB.h);
-      if (r === null) return;
-      for (let c = 0; c < Math.min(cols, n - k); c++) parts.push(part(`${prefix}card ${k + c + 1}`, "control", { x: r.x + c * (tabW + GAP), y: r.y, w: tabW, h: DRAWER_TAB.h }, { ...L, px: 12 }));
-    }
-  };
   const words = (name: string, px: number): void => {
     const r = f.row(lineH(px) + 2);
     if (r !== null) parts.push(part(name, "words", r, { ...L, px }));
@@ -681,26 +665,6 @@ export function phoneDrawerLayout(size: Size, need: DrawerNeeds): Page & { reado
     }
   };
   switch (need.kind) {
-    case "deck":
-    case "draw": {
-      if (need.kind === "deck") {
-        const r = f.row(TAP);
-        if (r !== null) parts.push(part("raised", "control", { ...r, w: 180 }, { ...L, px: 13 }));
-      }
-      tabs("", need.cards);
-      break;
-    }
-    case "discard": {
-      // The cards out this turn and the cards used up stand over the pile, each group under its words; with none, none.
-      for (const [name, n] of [["out", need.out], ["used", need.used]] as const) {
-        if (n === 0) continue;
-        words(`${name} words`, 12);
-        tabs(`${name} `, n);
-      }
-      if (need.out + need.used > 0) words("pile words", 12);
-      tabs("pile ", need.cards);
-      break;
-    }
     case "map": {
       words("head", 13);
       const top = f.row(0);

@@ -1617,21 +1617,6 @@ export function cardNumbers(o: Pick<Observation, "run"> | null, c: OfCard): read
   return face === null ? [] : actsOf(face).slice(0, 3);
 }
 
-/** Two numbers of a face that are drawn the same. */
-const drawnAs = (x: CardNumber): string => JSON.stringify([x.glyph, x.n, x.per, x.as, x.times]);
-
-/**
- * The numbers of a card made better (`c`, at its raised tier), each the card did not have before marked as new; where
- * the raise changed only words that no number says, the raise's own mark, new. Regression (a fresh player on Hard,
- * 2026-12-23): with MADE BETTER on, Plus One and 53 other cards stood in the deck's list with the signs they had without it.
- */
-export function raisedNumbers(o: Pick<Observation, "run"> | null, c: OfCard): readonly CardNumber[] {
-  const was = { ...c, tier: c.tier - 1 };
-  const had = new Set(cardNumbers(o, was).map(drawnAs));
-  const now = cardNumbers(o, c).map((x): CardNumber => (had.has(drawnAs(x)) ? x : { ...x, fresh: true }));
-  return now.some((x) => x.fresh === true) || loudNumber(o, c) !== loudNumber(o, was) ? now : [...now.slice(0, 2), { glyph: "raised", n: null, fresh: true }];
-}
-
 /**
  * What a card in the hand does now, as its narrow face, its spine or its tab shows it: a number its count makes now
  * stands in place of its rule ("18", not "6" and "3 for each Hype"), so it moves on the card as the count moves (the
@@ -1647,10 +1632,9 @@ export function handNumbers(o: BeastObs | null, h: Pick<CardFaceView, "card" | "
  * A number a narrow face shows: its glyph and number (null: a mark with none); a scaler's is so much for each `per`, or
  * as `as` says: "share", its number a share of `per` in percent ("half the push"); "every", one for every so much `per`
  * ("a card for every 4 Hype"); "most", its number or fewer of `per` (a bet on 2 bars to spare or fewer). `times`: how
- * many times the card does it. `now`: the number its count makes now, in a card of the hand. `fresh`: new on a card made
- * better (`raisedNumbers`).
+ * many times the card does it. `now`: the number its count makes now, in a card of the hand.
  */
-export type CardNumber = { readonly glyph: GlyphName; readonly n: number | null; readonly per?: GlyphName; readonly scaled?: boolean; readonly as?: "share" | "every" | "most"; readonly times?: number; readonly now?: true; readonly fresh?: true };
+export type CardNumber = { readonly glyph: GlyphName; readonly n: number | null; readonly per?: GlyphName; readonly scaled?: boolean; readonly as?: "share" | "every" | "most"; readonly times?: number; readonly now?: true };
 
 /** A share in percent as a face writes it: ½ for 50, ¾ for 75, ⅓ for 33 (an exact third, rules.ts `shareFloor`); a share with no fraction of its own, in percent. */
 export function shareMark(pct: number): string {

@@ -8,8 +8,9 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { CardFaceView, Observation } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, CardFace, Legal, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, Legal, Rect, Size, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../pictured.tsx";
@@ -45,21 +46,21 @@ import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { HERO, VALUE, ZONE } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
 import { stopNow, useCardComes, useDeckNow, useMoney, walksTo } from "../stop-moves.ts";
+import type { Groups } from "../list.tsx";
 import { ASPECT } from "../list.tsx";
 import type { Stack } from "../study.tsx";
 import { InHerHands, stacked, studyPlace } from "../study.tsx";
-import { cardNumbers, faceOf, forThisFight, pageObs, pileCards, presentedHand, raisedNumbers } from "../table.tsx";
+import { faceOf, forThisFight, pageObs, pileCards, presentedHand } from "../table.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Gone, Offered, TakeOutState } from "../views.tsx";
-import { MapButton, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, PILE_EMPTY, ThisFight, deckGroups, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, leaveTip, PurseAt, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts, restOf, route } from "../views.tsx";
+import { MapButton, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, PILE_EMPTY, deckGroups, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, leaveTip, PurseAt, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts, restOf, route } from "../views.tsx";
 import type { BonusOffered, BonusTaken } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
-import { TabMarks } from "./marks.tsx";
 import type { Page as Laid } from "./rect.tsx";
-import { DRAWER_TAB, drawerPanel, phonePlanGeometry, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTraySheet, TRAY } from "./pages.tsx";
+import { drawerPanel, phonePlanGeometry, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTraySheet, saidTabs, TRAY } from "./pages.tsx";
 import type { Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, listedWords } from "./parts.tsx";
 import { SAID_TAB, TAP, lineH } from "./rect.tsx";
@@ -705,19 +706,6 @@ function TakeOutOpen(props: { readonly r: Rect; readonly n: number; readonly off
 /** A tab's look: a card's paper, its name over its numbers. */
 const TAB: CSSProperties = { boxSizing: "border-box", padding: "4px 6px", minHeight: 0, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "space-between", alignItems: "stretch", textAlign: "left", textTransform: "none", background: "var(--card, var(--paper))", color: "var(--on-card, var(--ink))", borderRadius: 6 };
 
-/** A card's tab inside, `w` px wide with its sides: its name, then its marks. */
-/** `better`: the card is drawn as it would be made better, so its numbers say what is new. */
-function TabBody(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation | null; readonly w: number; readonly better?: boolean }) {
-  return (
-    <>
-      <span className="display" style={{ fontSize: 12, lineHeight: `${lineH(12)}px`, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
-        {props.face.title}
-      </span>
-      <TabMarks numbers={(props.better === true ? raisedNumbers : cardNumbers)(props.o, props.card)} w={props.w - 2 * (6 + 1)} most={3} />
-    </>
-  );
-}
-
 // ---- Ruth's page --------------------------------------------------------------------------------------------------------
 
 /**
@@ -758,7 +746,11 @@ export function PhoneStudy(props: Dressed) {
       <div data-zone="study" style={{ ...box(area), overflowY: "auto", overflowX: "hidden" }}>
         <div style={{ position: "relative", height: l.tall }}>
           {cards.map(({ c, card, face }, i) =>
-            c.made ? <MadeTab key={c.key} c={c} face={face} r={l.tabs[i]!} /> : <StudyTab key={c.key} c={c} face={face} r={l.tabs[i]!} says={work === "remove" ? (keptWhy(card, c.k, true) ?? PAGE_WORK[work].press) : PAGE_WORK[work].press} off={c.k === null} open={() => setSheet(c.uid)} />,
+            c.made ? <MadeTab key={c.key} c={c} face={face} r={l.tabs[i]!} /> : (
+              <ReadTab key={c.key} control={`study-${face.title}`} title={face.title} said={face.text} says={work === "remove" ? (keptWhy(card, c.k, true) ?? PAGE_WORK[work].press) : PAGE_WORK[work].press} n={c.n} r={l.tabs[i]!} attrs={{ ...studyPlace(c.uid), ...(c.n > 1 ? { "data-study-more": "" } : {}) }} off={c.k === null} open={() => setSheet(c.uid)}>
+                {c.done > 0 && <MadeMark h={20} style={{ left: "auto", right: 40, top: 2, transform: "none" }} />}
+              </ReadTab>
+            ),
           )}
         </div>
       </div>
@@ -826,19 +818,19 @@ const onHerTable = (size: { readonly w: number; readonly h: number }) => {
   return { w: Math.round(h / ASPECT), h, lifts: { x: size.w / 2, y: PHONE.bar + (size.h - PHONE.bar) / 2 + 8 } };
 };
 
-/** A card on Ruth's page: a tap, or a hold, opens it as it is with the card made better beside it. */
-function StudyTab(props: { readonly c: Stack; readonly face: ReturnType<typeof faceOf>; readonly r: Rect; readonly says: string; readonly off: boolean; readonly open: () => void }) {
-  const { c, face } = props;
-  const tip = useSaid({ title: face.title, line: `${face.text} ${props.says}` });
+/** A card of a list on a phone, its words in it: a tap, or a hold, opens it large (`open`). `said`: its own words, and what the page says of it after them. */
+function ReadTab(props: { readonly title: string; readonly said: string; readonly says?: string; readonly n: number; readonly r: Rect; readonly control: string; readonly attrs: Readonly<Record<string, string>>; readonly off?: boolean; readonly open: () => void; readonly children?: ReactNode }) {
+  const { title, said } = props;
+  const tip = useSaid({ title, line: props.says === undefined ? said : `${said} ${props.says}` });
   const open = useRef(props.open);
   useLayoutEffect(() => void (open.current = props.open));
   const [hold] = useState(() => holdOpens(() => window, () => open.current()));
   useEffect(() => hold.stop, [hold]);
   return (
     <span onPointerDown={hold.down} style={{ display: "contents" }}>
-      <UiButton control={`study-${face.title}`} label={`Read ${face.title}`} tip={tip} attrs={{ ...studyPlace(c.uid), ...(c.n > 1 ? { "data-study-more": "" } : {}) }} onClick={props.open} style={{ ...box(props.r), ...SAID, ...(props.off ? SHORT : {}) }}>
-        <SaidBody face={face} n={c.n} />
-        {c.done > 0 && <MadeMark h={20} style={{ left: "auto", right: 40, top: 2, transform: "none" }} />}
+      <UiButton control={props.control} label={`Read ${title}`} tip={tip} attrs={props.attrs} onClick={props.open} style={{ ...box(props.r), ...SAID, ...(props.off === true ? SHORT : {}) }}>
+        <SaidBody face={{ title, text: said }} n={props.n} />
+        {props.children}
       </UiButton>
     </span>
   );
@@ -846,52 +838,42 @@ function StudyTab(props: { readonly c: Stack; readonly face: ReturnType<typeof f
 
 // ---- the drawers -------------------------------------------------------------------------------------------------------
 
-/** The drawer's body on a phone (phone/pages.tsx `drawerPanel`), less its sides. */
-const drawerBodyW = (size: { readonly w: number; readonly h: number }): number => drawerPanel(size).w - 2 * 12;
+/** How wide a drawer's body is on a phone (phone/pages.tsx `drawerPanel`): less its sides and the edge at its left. */
+const drawerBodyW = (size: Size): number => drawerPanel(size).w - 2 * 12 - 2;
 
 /**
- * Cards in a drawer on a phone (the deck, the draw and discard piles) as tabs a finger's size, each once with how many
- * copies he holds: its name and its numbers; a tap pins its words, and the card made better after them where it has one.
+ * Cards in a drawer on a phone (the deck, the draw and discard piles) with their words whole, each once with how many
+ * copies he holds; a tap opens one large over the whole page, the card made better beside it, and the list stands where it
+ * was as it closes. `better`: the list shows them made better (the deck's toggle).
  */
-export function PhoneCardTabs(props: { readonly cards: readonly { readonly card: CardFaceView & { readonly uid: number }; readonly n: number }[]; readonly o: Observation | null; readonly w: number; readonly zone: string; readonly shown?: boolean }) {
-  const cols = Math.max(1, Math.floor((props.w + 6) / (DRAWER_TAB.least + 6)));
-  const tabW = Math.floor((props.w - (cols - 1) * 6) / cols);
+export function PhoneCardTabs(props: { readonly cards: Groups; readonly o: Observation | null; readonly size: Size; readonly zone: string; readonly better?: boolean }) {
+  const { o, size } = props;
+  const list = useRef<HTMLDivElement | null>(null);
+  const [sheet, setSheet] = useState<{ readonly uid: number; readonly over: Element } | null>(null);
+  const cards = props.cards.map(({ card: c, n }) => {
+    const face = (props.better === true ? raisedOf(c, c.uid, o)?.face : undefined) ?? faceOf(c, c.uid, o), fight = forThisFight(o, c.uid);
+    return { c, n, title: face.title, text: fight === null ? face.text : `${face.text} ${fight.line}` };
+  });
+  const { tabs, h } = saidTabs(cards, drawerBodyW(size));
+  const open = (uid: number) => setSheet({ uid, over: list.current!.closest('[data-region="app"]') ?? list.current! });
+  const shown = sheet === null ? null : (cards.find((x) => x.c.uid === sheet.uid)?.c ?? null);
   return (
-    <div data-zone={props.zone} style={{ position: "relative", width: props.w, height: Math.ceil(props.cards.length / cols) * (DRAWER_TAB.h + 6), marginTop: 8 }}>
-      {props.cards.map(({ card: c, n }, i) => (
-        <DrawerTab key={c.uid} card={c} n={n} o={props.o} r={{ x: (i % cols) * (tabW + 6), y: Math.floor(i / cols) * (DRAWER_TAB.h + 6), w: tabW, h: DRAWER_TAB.h }} shown={props.shown === true} />
+    <div ref={list} data-zone={props.zone} style={{ position: "relative", width: drawerBodyW(size), height: h, marginTop: 8 }}>
+      {cards.map(({ c, n, title, text }, i) => (
+        <ReadTab key={c.uid} control={`read-${title}`} title={title} said={text} n={n} r={tabs[i]!} attrs={{ "data-card-uid": String(c.uid), "data-copies": String(n) }} open={() => open(c.uid)} />
       ))}
+      {sheet !== null && shown !== null && createPortal(<PhoneSheet room={{ x: 0, y: 0, ...size }} card={shown} uid={shown.uid} o={o} close={() => setSheet(null)} />, sheet.over)}
     </div>
   );
 }
 
-function DrawerTab(props: { readonly card: CardFaceView & { readonly uid: number }; readonly n: number; readonly o: Observation | null; readonly r: Rect; readonly shown: boolean }) {
-  const raised = raisedOf(props.card, props.card.uid, props.o);
-  const now = faceOf(props.card, props.card.uid, props.o);
-  const face = props.shown && raised !== null ? raised.face : now;
-  const better = raised === null || (props.shown && raised !== null) ? "" : ` Made better: ${raised.face.text}`;
-  const fight = forThisFight(props.o, props.card.uid);
-  const tip = useSaid({ title: face.title, line: `${face.text}${fight === null ? "" : ` ${fight.line}`}${better}` }, { acts: false });
-  return (
-    <span {...tip} role="img" aria-label={face.title} data-card-uid={props.card.uid} data-copies={props.n} style={{ ...box(props.r), ...TAB, display: "flex" }}>
-      <TabBody face={face} card={props.shown && raised !== null ? { ...props.card, tier: props.card.tier + 1 } : props.card} o={props.o} w={props.r.w - (props.n > 1 ? 18 : 0)} better={props.shown && raised !== null} />
-      {fight !== null && <ThisFight tag={fight.tag} style={{ position: "absolute", right: 3, top: -8 }} />}
-      {props.n > 1 && (
-        <span className="display" style={{ position: "absolute", right: 6, bottom: 4, fontSize: 12 }}>
-          ×{props.n}
-        </span>
-      )}
-    </span>
-  );
-}
-
 /**
- * A pile of the fight opened on a phone (views.tsx `PileDrawer`): its cards as tabs; the discard pile's then the cards
+ * A pile of the fight opened on a phone (views.tsx `PileDrawer`): its cards with their words; the discard pile's then the cards
  * played this turn and the cards used up this fight, each under its pile's name and words, where the desk draws them in
  * piles of their own beside the hand. Regression (the beast-phone verifier, r1): the drawer held the discard pile alone,
  * and with it empty would not open, so which cards were out this turn could not be seen on a phone.
  */
-export function PhonePileDrawer(props: { readonly model: Model; readonly pile: "draw" | "discard"; readonly w: number }) {
+export function PhonePileDrawer(props: { readonly model: Model; readonly pile: "draw" | "discard"; readonly size: Size }) {
   const m = props.model;
   const o = m.obs;
   const now = (c: { readonly uid: number }): string | undefined => forThisFight(o, c.uid)?.line;
@@ -905,10 +887,10 @@ export function PhonePileDrawer(props: { readonly model: Model; readonly pile: "
   );
   if (groups.length === 0 && out.length === 0 && used.length === 0) return empty;
   return (
-    <div data-pile-drawer={props.pile} style={{ width: props.w }}>
-      {groups.length > 0 ? <PhoneCardTabs cards={groups} o={o} w={props.w} zone={ZONE.deck} /> : empty}
-      {out.length > 0 && <PileSection words={PILE_TIPS.played} cards={out} o={o} w={props.w} zone={ZONE.played} />}
-      {used.length > 0 && <PileSection words={pileTip("exhausted", gameAt(o))} cards={used} o={o} w={props.w} zone={ZONE.exhausted} />}
+    <div data-pile-drawer={props.pile} style={{ width: drawerBodyW(props.size) }}>
+      {groups.length > 0 ? <PhoneCardTabs cards={groups} o={o} size={props.size} zone={ZONE.deck} /> : empty}
+      {out.length > 0 && <PileSection words={PILE_TIPS.played} cards={out} o={o} size={props.size} zone={ZONE.played} />}
+      {used.length > 0 && <PileSection words={pileTip("exhausted", gameAt(o))} cards={used} o={o} size={props.size} zone={ZONE.exhausted} />}
     </div>
   );
 }
@@ -923,15 +905,15 @@ function usedCards(m: Model): readonly (CardFaceView & { readonly uid: number })
   return v.exhausted.flatMap((u) => (boxed.has(u as unknown as number) ? [] : (deck.get(u as unknown as number) ?? [])));
 }
 
-/** A pile of the discard pile's drawer: its name and words, then its cards as tabs. */
-function PileSection(props: { readonly words: { readonly title: string; readonly line: string }; readonly cards: readonly { readonly card: CardFaceView & { readonly uid: number }; readonly n: number }[]; readonly o: Observation | null; readonly w: number; readonly zone: string }) {
+/** A pile of the discard pile's drawer: its name and words, then its cards. */
+function PileSection(props: { readonly words: { readonly title: string; readonly line: string }; readonly cards: Groups; readonly o: Observation | null; readonly size: Size; readonly zone: string }) {
   return (
     <section data-pile-section={props.zone} style={{ marginTop: 16 }}>
       <h3 className="display" style={{ margin: 0, fontSize: 15, fontWeight: "normal" }}>
         {props.words.title}
       </h3>
       <p style={{ margin: "2px 0 0", fontSize: 12, lineHeight: 1.3 }}><Words text={props.words.line} /></p>
-      <PhoneCardTabs cards={props.cards} o={props.o} w={props.w} zone={props.zone} />
+      <PhoneCardTabs cards={props.cards} o={props.o} size={props.size} zone={props.zone} />
     </section>
   );
 }
@@ -1009,5 +991,4 @@ export function PhoneMapDrawer(props: { readonly model: Model; readonly size: { 
   );
 }
 
-export { drawerBodyW };
 export { leaveTip };

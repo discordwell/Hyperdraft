@@ -93,9 +93,6 @@ export function tabMarks(numbers: readonly CardNumber[], loud: number | null, w:
   return kept;
 }
 
-/** The ground of a number that is new on a card made better, as the card's own new words have it (the shell's `.card-new`). */
-export const FRESH_GROUND = "color-mix(in srgb, var(--focus) 55%, var(--chip))";
-
 /** A number its count makes now, underlined: the mark that moves among those printed (a desk's chips wear it too). */
 export const NOW_MARK: CSSProperties = { borderBottom: "1.5px solid currentColor", paddingBottom: 1 };
 
@@ -105,7 +102,7 @@ export function TabMarks(props: { readonly numbers: readonly CardNumber[]; reado
   return (
     <span aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: MARK_GAP, fontSize: MARK_PX, lineHeight: 1, whiteSpace: "nowrap" }}>
       {tabMarks(props.numbers, loud, props.w, props.most).map((x, i) => (
-        <span key={i} data-card-number={x.glyph} data-now={x.now} data-fresh={x.fresh} style={{ display: "inline-flex", alignItems: "center", gap: 1, ...props.paper, ...(x.fresh ? { background: FRESH_GROUND, borderRadius: 3 } : {}) }}>
+        <span key={i} data-card-number={x.glyph} data-now={x.now} style={{ display: "inline-flex", alignItems: "center", gap: 1, ...props.paper }}>
           <Glyph name={x.glyph} size={MARK_PX} />
           {x.now ? <span style={NOW_MARK}>{chipNumber(x)}</span> : chipNumber(x)}
           {x.per !== undefined && <Glyph name={x.per} size={MARK_PX} />}

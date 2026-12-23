@@ -87,14 +87,10 @@ import {
   TAKE_OUT_WORDS,
   TAKE_TIP,
   choiceParts,
-  DECK_HEAD,
-  DECK_LEAST,
-  deckFit,
   deckGroups,
   endingLines,
   endingPagesOf,
   evenRow,
-  fitCards,
   keptWhy,
   offerWords,
   overOf,
@@ -1545,40 +1541,6 @@ describe("the pages between fights", () => {
         // The last row is short of the others by fewer cards than there are rows above it.
         if (rows > 1) expect(per - (n - (rows - 1) * per), `${n} in ${most}`).toBeLessThan(rows);
       }
-  });
-
-  it("lays any deck the shop shows inside the room it has, never wider than asked", () => {
-    for (const n of [1, 10, 20, 30, 40]) {
-      const f = fitCards(n, 972, 373, 96);
-      const rows = Math.ceil(n / f.perRow);
-      expect(f.w).toBeLessThanOrEqual(96);
-      expect(f.perRow * (f.w + 8) - 8).toBeLessThanOrEqual(972);
-      expect(rows * f.h + (rows - 1) * 8, `${n} cards`).toBeLessThanOrEqual(373);
-    }
-  });
-
-  // The deck drawer's fifth row ran past the window's foot at 1024 by 768 (screen.clipping, the integrator 2026-12-11).
-  it("stands a whole deck in the deck drawer's column at every height of the grid", () => {
-    for (const [, h] of SIZE_GRID)
-      for (const n of [10, 17, 30]) {
-        const f = deckFit(n, h);
-        const rows = Math.ceil(n / f.perRow);
-        expect(f.perRow * (f.w + 6) - 6, `${n} at ${h}`).toBeLessThanOrEqual(320);
-        // Whole in the column, or as small as a face is read at, and the drawer scrolls.
-        if (f.w > DECK_LEAST) expect(rows * f.h + (rows - 1) * 6, `${n} at ${h}`).toBeLessThanOrEqual(Math.max(240, h - DECK_HEAD));
-        expect(f.w, `${n} at ${h}`).toBeGreaterThanOrEqual(DECK_LEAST);
-      }
-  });
-
-  // Regression (the looker-screen, T7 r2, 2026-12-11): the starter's twenty faces stood at 72 px in the deck drawer at
-  // 1024 by 768, where "EVERYBODY" broke mid-word.
-  it("shows each card of the deck once in the drawer, with its copies, at a face wide enough for its name", () => {
-    const deck = page("board").run.deck;
-    const groups = deckGroups(deck);
-    expect(groups.reduce((a, g) => a + g.n, 0)).toBe(deck.length);
-    expect(new Set(groups.map((g) => `${g.card.card}:${g.card.tier}`)).size).toBe(groups.length);
-    expect(groups.length).toBeLessThan(deck.length);
-    for (const [, h] of SIZE_GRID) expect(deckFit(groups.length, h).w, `at ${h}`).toBeGreaterThanOrEqual(96);
   });
 
   // Regression (the lookers, T7 r1 p1, 2026-12-11): a scene dropped the Beast's name from his lines, so "I told him

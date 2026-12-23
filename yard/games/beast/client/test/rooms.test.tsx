@@ -32,9 +32,6 @@ import { foeId } from "../../content/act3/index.ts";
 import { seats } from "../skin/back_in.ts";
 import type { BeastObs, BeastState, BlockCell, Model, Shape } from "../shape.tsx";
 import { ART, CONTROL } from "../shape.tsx";
-import type { CardNumber } from "../table.tsx";
-import { cardNumbers } from "../table.tsx";
-import { bareMarks, packMarks } from "../fight.tsx";
 import { OPEN_TAKE_OUT, studyTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, offerWords, raisedTip, rewardHeading, rewardParts, studyAll, viewsOf } from "../views.tsx";
 import { lightsAt } from "../lights-up.tsx";
 import { walker } from "./walker.ts";
@@ -42,7 +39,7 @@ import { walker } from "./walker.ts";
 vi.mock("../raised.tsx", () => ({
   raisedOf: (c: CardFaceView, uid: number) =>
     c.upgrade === null ? null : { face: { uid, title: `${c.name} raised`, text: "Its raised rules.", kind: c.type, rarity: c.rarity, art: null, glyph: null, cost: null, loud: null, upgraded: true }, said: { title: c.name, line: "" } },
-  RaisedFace: (p: { readonly uid: number; readonly shown?: boolean; readonly children: ReactNode }) => createElement("span", { "data-raised-of": p.uid, "data-raised-shown": p.shown === true ? "true" : "false" }, p.children),
+  RaisedFace: (p: { readonly uid: number; readonly children: ReactNode }) => createElement("span", { "data-raised-of": p.uid }, p.children),
 }));
 
 const html2text = (x: string): string => x.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
@@ -400,6 +397,8 @@ describe("the ending (screens.json 'Death and victory')", () => {
 
 describe("the deck drawer (screens.json 'Deck view': every card, its raised face on a toggle, sorted)", () => {
   const deck = viewsOf(null).drawers["deck"]!;
+  /** The cards of the drawer's list, by the names on their faces. */
+  const listed = (markup: string): readonly string[] => [...markup.split("data-drawer-large=")[0]!.matchAll(/data-card="([^"]*)"/g)].map((x) => x[1]!);
 
   it("shows the cards sorted by name, then by how far each is made better", () => {
     const cards = [
@@ -416,8 +415,7 @@ describe("the deck drawer (screens.json 'Deck view': every card, its raised face
     const state = PAGES.get("fence")!;
     const o = obsOf(state);
     const markup = html2text(renderView(state, deck, modelOf(o)));
-    const names = [...markup.matchAll(/<span [^>]*data-tip="([^"]*)"[^>]*data-rules-hover=""/g)].map((x) => x[1]!);
-    expect(names).toEqual(deckGroups(o.run.deck).map((g) => g.card.name));
+    expect(listed(markup)).toEqual(deckGroups(o.run.deck).map((g) => g.card.name));
   });
 
   it("has a toggle with what it does, and turned on stands each card's raised face in its place", () => {
@@ -427,28 +425,16 @@ describe("the deck drawer (screens.json 'Deck view': every card, its raised face
     const toggle = /<button[^>]*data-control="raised"[^>]*>/.exec(off)?.[0] ?? "";
     expect(toggle).toContain(`data-tip="${raisedTip(false).title}"`);
     expect(toggle).toContain('aria-pressed="false"');
-    expect(off).not.toContain('data-raised-shown="true"');
+    expect(off).not.toContain("data-raised-shown");
     const on = html2text(renderView(state, deck, modelOf(o, { raised: true })));
     expect(/<button[^>]*data-control="raised"[^>]*>/.exec(on)?.[0]).toContain(`data-tip="${raisedTip(true).title}"`);
     const groups = deckGroups(o.run.deck);
     const raisable = groups.filter((g) => g.card.upgrade !== null);
     expect(raisable.length).toBeGreaterThan(0);
-    // Each card with a raised face shows it in its place, its title on the face and its rules behind its hover; one
-    // with none stays as it is.
+    // Each card with a raised face shows it in its place, its words on it; one with none stays as it is.
     expect(count(on, 'data-raised-shown=""')).toBe(raisable.length);
-    for (const g of raisable) {
-      expect(on).toContain(`data-tip="${g.card.name} raised" data-tip-line="Its raised rules."`);
-      expect(on).toContain(`>${g.card.name} raised<`);
-    }
-    expect(count(on, "data-raised-of=")).toBe(groups.length - raisable.length);
-  });
-
-  // The cut the deck drawer's narrow faces once had (the lookers, T7 r1 p1): a raised face shown there keeps its rules
-  // behind its hover too, never drawn at 104 px.
-  it("draws no rules on a raised face it shows, as on any face it shows", () => {
-    const state = PAGES.get("fence")!;
-    const on = renderView(state, deck, modelOf(obsOf(state), { raised: true }));
-    expect(on).not.toContain(">Its raised rules.<");
+    expect(listed(on)).toEqual(groups.map((g) => (g.card.upgrade === null ? g.card.name : `${g.card.name} raised`)));
+    expect(count(on.split("data-drawer-large=")[0]!.replace(/ aria-label="[^"]*"/g, ""), "Its raised rules.")).toBe(raisable.length);
   });
 
   it("stands no toggle where no card has a raised face to show", () => {
@@ -472,77 +458,13 @@ describe("the deck drawer (screens.json 'Deck view': every card, its raised face
   });
 });
 
-describe("a face drawn without its rules", () => {
-  // Regression (G2 r1 p1, the looker-screen, 2026-12-17): the deck drawer, the Shop's deck row and a crowded Ruth's page drew
-  // each card as its name, its glyph and an empty words box, which read as a card whose words failed to draw; the deck
-  // drawer's "Made better" toggle changed only a "+" on the names.
-  it("shows what it does as glyphs and numbers where its words would be, made better on the toggle", () => {
-    const state = PAGES.get("fence")!;
-    const o = obsOf(state);
-    const deck = viewsOf(null).drawers["deck"]!;
-    const plain = renderView(state, deck, modelOf(o));
-    const faces = plain.split("data-bare-face=").slice(1);
-    expect(faces.length).toBeGreaterThan(0);
-    expect(count(plain, "data-face-numbers=")).toBeGreaterThan(0);
-    // Every face whose card prints a number shows it (with its Loud chip and its copies, among the same marks).
-    const numbered = deckGroups(o.run.deck).filter((g) => cardNumbers(o, g.card).length > 0).length;
-    expect(count(plain, "data-card-number=")).toBeGreaterThanOrEqual(numbered);
-    expect(count(plain, "data-face-numbers=")).toBeGreaterThanOrEqual(numbered);
-    // Made better on the toggle: a number the raised face prints differently is drawn so.
-    const raised = renderView(state, deck, { ...modelOf(o), raised: true } as Model);
-    const nums = (m: string): string => m.split("data-face-numbers=").slice(1).map((x) => x.split("data-bare-face=")[0]!.replace(/<[^>]*>/g, " ").replace(/[^0-9]+/g, " ").trim()).join("|");
-    expect(nums(plain)).not.toBe("");
-    expect(nums(raised)).not.toBe(nums(plain));
-  });
-
-  // Regression (G2 r2 p0, the looker-screen 1, 2026-12-17): the numbers stood at a fixed height over a Loud chip of their
-  // own, so on a face whose name took three lines they covered it (Jump Scare and Hello, Everybody! on the Shop's deck row at
-  // 1280 by 720; most names with a deck of 30 at 1024 by 768).
-  it("stands its numbers and its Loud chip under its name, small where the name leaves less room, and none where it leaves none", () => {
-    const jump: CardNumber[] = [{ glyph: "scare", n: 12 }];
-    // A face 56 by 87 (the Shop's row of 25 at 1280 by 720): a name of one line, of two, then of three, ending 46 px down.
-    for (const [nameFoot, small, loud] of [
-      [24, false, true],
-      [34, true, true],
-      [46, false, false],
-    ] as const) {
-      const m = bareMarks([...jump, { loud: 3 }], 56, 87, nameFoot)!;
-      expect(m, `${nameFoot}`).not.toBeNull();
-      expect([m.small, m.rows.flat().some((x) => "loud" in x)], `${nameFoot}`).toEqual([small, loud]);
-      expect(87 - 8 - packMarks(m.rows.flat(), 56, m.small).tall, `${nameFoot}`).toBeGreaterThanOrEqual(nameFoot + 2);
-    }
-    // A face 44 by 69 (a deck of 30 at 1024 by 768) whose name takes three lines: its marks go behind its hover.
-    expect(bareMarks([...jump, { loud: 3 }], 44, 69, 60)).toBeNull();
-  });
-
-  // Regression (G2 r2 p0, the looker-screen 2, 2026-12-17): in the deck drawer a card's copies were a badge on its
-  // corner, under the next row's rarity tag ("×3" read as a tag and a 3) and over its own last chip.
-  it("counts a drawer's copies among the face's marks, never on a corner over the next row", () => {
-    const state = PAGES.get("fence")!;
-    const o = obsOf(state);
-    const drawer = renderView(state, viewsOf(null).drawers["deck"]!, modelOf(o), 1280, 720);
-    const groups = deckGroups(o.run.deck).filter((g) => g.n > 1);
-    expect(groups.length).toBeGreaterThan(0);
-    for (const g of groups) {
-      const face = drawer.split(`data-copies="${g.n}"`).slice(1).find((x) => x.includes(`data-card="${g.card.name}`)) ?? "";
-      const marks = face.split("data-face-numbers=")[1]?.split("data-copies=")[0] ?? "";
-      expect(marks, g.card.name).toContain(`data-copies-chip="${g.n}"`);
-    }
-    expect(drawer).not.toMatch(/right:-4px;bottom:-4px/);
-    expect(packMarks([{ glyph: "block", n: 5 }, { glyph: "calm", n: null }, { copies: 2 }], 126, false).rows).toHaveLength(1);
-  });
-});
-
 describe("every card the rooms draw opens its raised face (raised.tsx `RaisedFace`)", () => {
-  // On Ruth's page the card made better stands beside the one pointed at (study.test).
-  it("hands every card face of the reward, the shop and the deck drawer to the raised face", () => {
+  // On Ruth's page and in the drawers the card made better stands beside the one pointed at (study.test, drawers.test).
+  it("hands every card face of the reward and the shop to the raised face", () => {
     for (const p of ["card", "fence"] as const) {
       const markup = renderPage(PAGES.get(p)!);
       expect(count(markup, "data-card="), p).toBeGreaterThan(0);
       expect(count(markup, "data-raised-of="), p).toBe(count(markup, "data-card="));
     }
-    const state = PAGES.get("fence")!;
-    const drawer = renderView(state, viewsOf(null).drawers["deck"]!, modelOf(obsOf(state)));
-    expect(count(drawer, "data-raised-of=")).toBe(count(drawer, "data-card="));
   });
 });

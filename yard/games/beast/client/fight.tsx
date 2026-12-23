@@ -28,7 +28,6 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useOwnStage } from "../../../packages/shell/src/cinema/available.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
-import { GLYPH_WINDOW } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Card, useCardPicture } from "./pictured.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
@@ -104,7 +103,7 @@ import { asWho } from "./who.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, Comer, FightLayout, HandCard, Stand } from "./table.tsx";
 import { INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, signAfter, withTaken, pageObs, pickOf, presentedHand, revealed, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, wonByThisStep, changing, hisCell, ownKey, unfolding, cellBox, figureWidth } from "./table.tsx";
-import { FRESH_GROUND, NOW_MARK } from "./phone/marks.tsx";
+import { NOW_MARK } from "./phone/marks.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { RoomLight } from "./room-light.tsx";
 import { comesInDark } from "./all-along.ts";
@@ -807,130 +806,10 @@ export function boothNumbers(title: string, numbers: readonly CardNumber[], loud
 /** The gap between a narrow face's chips. */
 const NARROW_CHIP_GAP = 4;
 
-/** A chip's height on a face, whole and small (`NumberChip`, skin.tsx `Loud`). */
-const CHIP_H = { whole: 24, small: 20 } as const;
-/** The room a bare face keeps under its marks, between their rows, and between them and its name's foot. */
-// The foot keeps the marks above the next row's rarity tag, which hangs 14 px over a card from a row 6 below (skin.tsx
-// `TAG_ABOVE`; views.tsx `deckFit`).
-const MARKS_FOOT = 8;
-const MARKS_GAP = 3;
-const MARKS_CLEAR = 2;
-
-/** A mark at a bare face's foot: one of its numbers, its Loud chip, or how many copies of it a drawer's face stands for. */
-export type FaceMark = CardNumber | { readonly loud: number } | { readonly copies: number };
-
-/** A chip's width on a face, whole or small: a number's glyph, what it writes and what it counts; the Loud chip's; the copies'. */
-function chipWidth(x: FaceMark, small: boolean): number {
-  const whole = "loud" in x ? (x.loud <= 0 ? 26 : 30 + String(x.loud).length * 11) : "copies" in x ? 22 + String(x.copies).length * 11 : 28 + chipNumber(x).length * 10 + (x.per !== undefined ? 15 : 0);
-  return small ? Math.round(whole * 0.85) : whole;
-}
-
-/**
- * A bare face's marks (its numbers, its Loud chip, its copies) packed into rows across `w`, each in the first row with room for
- * it, at one size: the rows, and how tall they stand. A chip wider than the face alone still takes a row of its own.
- */
-export function packMarks(marks: readonly FaceMark[], w: number, small: boolean): { readonly rows: readonly (readonly FaceMark[])[]; readonly tall: number } {
-  const room = w - 4;
-  const gap = small ? 2 : NARROW_CHIP_GAP;
-  const rows: FaceMark[][] = [];
-  const at: number[] = [];
-  for (const x of marks) {
-    const cw = chipWidth(x, small);
-    const r = at.findIndex((was) => was + gap + cw <= room);
-    if (r >= 0) {
-      rows[r]!.push(x);
-      at[r]! += gap + cw;
-    } else {
-      rows.push([x]);
-      at.push(cw);
-    }
-  }
-  const tall = rows.length === 0 ? 0 : rows.length * (small ? CHIP_H.small : CHIP_H.whole) + (rows.length - 1) * MARKS_GAP;
-  return { rows, tall };
-}
-
-/** Where a bare face's picture stands, uncut, in px down the face. */
-export type PictureAt = { readonly top: number; readonly foot: number };
-
-/**
- * How a bare face draws its marks under its name, whose box ends `nameFoot` px down the face `h` tall: all of them whole,
- * then small; then without the Loud chip; then its copies alone; else none. What is left off is behind the face's hover,
- * as its rules are. The name is what a row of the deck is picked by, so it is never covered.
- *
- * Nor is the picture (`pic`): the marks go small to stand clear of it, then it gives them its foot (`window`, how tall it
- * is left), and where that leaves too little to tell it by, it is not drawn. Regression (the player of whole runs,
- * 2026-12-22): "4" and "5" lay over the pictures of the deck list.
- */
-export function bareMarks(marks: readonly FaceMark[], w: number, h: number, nameFoot: number, pic: PictureAt | null = null): { readonly small: boolean; readonly rows: ReturnType<typeof packMarks>["rows"]; readonly window: number } | null {
-  const foot = (tall: number): number => h - MARKS_FOOT - tall - MARKS_CLEAR;
-  const clear = Math.max(nameFoot, pic?.foot ?? 0);
-  for (const small of [false, true]) {
-    const p = packMarks(marks, w, small);
-    if (foot(p.tall) >= clear) return { small, rows: p.rows, window: clear - (pic?.top ?? 0) };
-  }
-  if (pic !== null) {
-    const p = packMarks(marks, w, true);
-    const window = foot(p.tall) - pic.top;
-    if (window >= GLYPH_WINDOW) return { small: true, rows: p.rows, window };
-  }
-  const quiet = marks.filter((x) => !("loud" in x));
-  const copies = marks.filter((x) => "copies" in x);
-  for (const set of [marks, quiet, copies]) {
-    if (set.length === 0) continue;
-    for (const small of [false, true]) {
-      const p = packMarks(set, w, small);
-      if (foot(p.tall) >= nameFoot) return { small, rows: p.rows, window: 0 };
-    }
-  }
-  return null;
-}
-
-/**
- * What a face drawn without its rules does, as the glyphs and numbers its rules print (`cardNumbers`), then its Loud
- * chip (`loud`, a face whose title has no room for it), packed in rows at its foot under its name (`bareMarks`), as a
- * narrow hand card shows them. Regression (G2 r1 p1, the looker-screen, 2026-12-17): the deck drawer, the Shop's deck row and
- * a crowded Ruth's page drew each card as its name, its glyph and an empty words box, which read as a card whose words
- * failed to draw. Regression (G2 r2 p0, the looker-screen 1, 2026-12-17): the numbers stood at a fixed place over a
- * Loud chip of their own, and on a face whose name took three lines they covered it ("Jump Scare" and "Hello,
- * Everybody!" on the Shop's deck row at 1280 by 720; most names with a deck of 30 at 1024 by 768).
- */
-export function FaceNumbers(props: { readonly marks: NonNullable<ReturnType<typeof bareMarks>>; readonly loud: CardFace }) {
-  const { marks } = props;
-  if (marks.rows.length === 0) return null;
+/** How many equal cards a list's face stands for (list.tsx `ListFace`), as tall as a small chip. */
+export function Copies(props: { readonly n: number }) {
   return (
-    <span data-face-numbers="" data-marks-small={marks.small ? "" : undefined} style={{ position: "absolute", left: 0, right: 0, bottom: MARKS_FOOT, display: "flex", flexDirection: "column", alignItems: "center", gap: MARKS_GAP, pointerEvents: "none", color: "var(--on-card)" }}>
-      {marks.rows.map((row, r) => (
-        <span key={r} style={{ display: "flex", justifyContent: "center", alignItems: "flex-end", gap: marks.small ? 2 : NARROW_CHIP_GAP, flexWrap: "nowrap" }}>
-          {row.map((x, i) =>
-            "copies" in x ? (
-              <Copies key={i} n={x.copies} small={marks.small} />
-            ) : "loud" in x ? (
-              <span key={i} style={{ pointerEvents: "auto" }}>
-                <NamedUnder glyph="loud">
-                  <Loud n={x.loud} was={props.loud.was} small={marks.small} />
-                </NamedUnder>
-              </span>
-            ) : (
-              <span key={i} aria-hidden="true" style={{ display: "contents" }}>
-                <NumberChip x={x} small={marks.small} />
-              </span>
-            ),
-          )}
-        </span>
-      ))}
-    </span>
-  );
-}
-
-/**
- * How many copies of a card a drawer's face stands for, among its marks at its foot. Regression (G2 r2 p0, the
- * looker-screen 2, 2026-12-17): a badge on the face's corner stood under the next row's rarity tag ("×3" read as a tag
- * and a 3) and over the face's own last chip.
- */
-export function Copies(props: { readonly n: number; readonly small?: boolean }) {
-  const small = props.small === true;
-  return (
-    <span className="display" data-copies-chip={props.n} aria-label={`${props.n} copies`} style={{ display: "inline-flex", alignItems: "center", height: small ? CHIP_H.small : CHIP_H.whole, padding: small ? "0 5px" : "0 7px", boxSizing: "border-box", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: small ? READ : 17, lineHeight: 1 }}>
+    <span className="display" data-copies-chip={props.n} aria-label={`${props.n} copies`} style={{ display: "inline-flex", alignItems: "center", height: 20, padding: "0 5px", boxSizing: "border-box", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: READ, lineHeight: 1 }}>
       ×{props.n}
     </span>
   );
@@ -940,7 +819,7 @@ export function Copies(props: { readonly n: number; readonly small?: boolean }) 
 function NumberChip(props: { readonly x: CardNumber; readonly small: boolean }) {
   const { x, small } = props;
   return (
-    <span data-card-number={x.glyph} data-now={x.now} data-fresh={x.fresh} className="display" style={{ display: "inline-flex", alignItems: "center", gap: small ? 1 : 2, height: small ? 20 : 24, padding: small ? "0 4px 0 2px" : "0 5px 0 3px", borderRadius: 12, background: x.fresh ? FRESH_GROUND : "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) solid var(--chip-frame)", fontSize: small ? READ : 17, lineHeight: 1 }}>
+    <span data-card-number={x.glyph} data-now={x.now} className="display" style={{ display: "inline-flex", alignItems: "center", gap: small ? 1 : 2, height: small ? 20 : 24, padding: small ? "0 4px 0 2px" : "0 5px 0 3px", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) solid var(--chip-frame)", fontSize: small ? READ : 17, lineHeight: 1 }}>
       <Glyph name={x.glyph} size={small ? 13 : 16} />
       {x.now ? <span style={NOW_MARK}>{chipNumber(x)}</span> : chipNumber(x)}
       {x.per !== undefined && <Glyph name={x.per} size={small ? 11 : 13} />}

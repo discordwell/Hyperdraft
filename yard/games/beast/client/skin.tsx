@@ -221,7 +221,7 @@ export const loudOf = (f: CardFace): number | null => (f as Partial<BeastFace>).
 /** Whether a face's own words say it is quiet. */
 export const quietOf = (f: CardFace): boolean => (f as Partial<BeastFace>).quiet === true;
 
-/** The same face without either, for a page that draws its Loud among marks of its own (fight.tsx `NarrowCard`, `FaceNumbers`). */
+/** The same face without either, for a page that draws its Loud among marks of its own (fight.tsx `NarrowCard`). */
 export const withoutLoud = (f: CardFace): CardFace & Pick<BeastFace, "loud" | "quiet"> => ({ ...f, loud: null, quiet: false });
 
 /**

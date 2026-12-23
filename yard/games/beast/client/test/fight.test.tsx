@@ -756,7 +756,7 @@ describe("the draw and discard piles", () => {
       const shown = [...d.markup.matchAll(/data-copies="(\d+)"/g)].reduce((a, m) => a + Number(m[1]), 0);
       expect(shown, pile).toBe(n);
       expect(d.markup, pile).toContain(`data-pile-drawer="${pile}"`);
-      const titles = [...d.markup.matchAll(/data-card="([^"]*)"/g)].map((m) => m[1]!);
+      const titles = [...d.markup.split("data-drawer-large=")[0]!.matchAll(/data-card="([^"]*)"/g)].map((m) => m[1]!);
       expect(titles, pile).toEqual([...titles].sort((x, y) => x.localeCompare(y, "en")));
     }
     // A pile with nothing in it is no control.

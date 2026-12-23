@@ -33,7 +33,7 @@ import { bagStep } from "../bag.tsx";
 import type { Tagged } from "../in-locker.ts";
 import { TAKE, inLocker } from "../in-locker.ts";
 import { miniName } from "../trays.tsx";
-import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestLayout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTitleLayout, phoneTraySheet, sheetParts } from "../phone/pages.tsx";
+import { ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestLayout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTitleLayout, phoneTraySheet, saidTabs, sheetParts } from "../phone/pages.tsx";
 import { cardFace } from "../wiki.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { BONUS_PX, BONUS_REST } from "../phone/views.tsx";
@@ -549,18 +549,12 @@ describe("the pages between fights on a phone", () => {
 describe("the drawers on a phone", () => {
   it("lays every drawer's rows whole, a finger's size, and leaves a strip of the page that shuts it", () => {
     for (const s of SIZES) {
-      for (const cards of [0, 10, 24, 40]) {
-        keep(phoneDrawerLayout(s, { kind: "deck", cards }), `the deck, ${cards} cards`);
-        keep(phoneDrawerLayout(s, { kind: "draw", cards }), `the draw pile, ${cards} cards`);
-      }
-      for (const [cards, out, used] of [[0, 0, 0], [5, 3, 2], [20, 8, 6]] as const) keep(phoneDrawerLayout(s, { kind: "discard", cards, out, used }), `the discard pile, ${cards}+${out}+${used}`);
       keep(phoneDrawerLayout(s, { kind: "map", rows: 12, perRow: Array.from({ length: 12 }, () => 4) }), "the map");
       for (const videos of [0, 1, 12]) keep(phoneDrawerLayout(s, { kind: "videos", videos }), `the videos, ${videos}`);
       for (const caught of [0, 10, 30]) keep(phoneDrawerLayout(s, { kind: "video", acts: 3, caught }), `a past video, ${caught} caught`);
       keep(phoneDrawerLayout(s, { kind: "book", pages: 30 }), "the book");
-      const under = phoneDrawerLayout(s, { kind: "deck", cards: 10 }).parts.find((p) => p.name === "page under")!;
+      const under = phoneDrawerLayout(s, { kind: "book", pages: 1 }).parts.find((p) => p.name === "page under")!;
       expect(under.r.w, `${at(s)}: the page's strip`).toBeGreaterThanOrEqual(3 * TAP);
     }
-    expect(DRAWER_TAB.h).toBeGreaterThanOrEqual(TAP);
   });
 });

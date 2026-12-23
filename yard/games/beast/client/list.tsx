@@ -2,11 +2,18 @@
 // the piles of a fight.
 
 import type { CSSProperties } from "react";
+import { useState } from "react";
+import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import type { CardFace, Size } from "../../../packages/shell/src/game.ts";
 import type { ListSizes } from "../../../packages/shell/src/ui/CardList.tsx";
+import { CardList, listLay } from "../../../packages/shell/src/ui/CardList.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Copies } from "./fight.tsx";
 import { Card } from "./pictured.tsx";
+import { raisedOf } from "./raised.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
+import { lineH, wrap } from "./phone/rect.tsx";
+import { faceOf, forThisFight } from "./table.tsx";
 import { ThisFight } from "./views.tsx";
 
 /** A card's height over its width, as the shell's frame draws a hand card (120 by 170). */
@@ -23,10 +30,65 @@ export function ListFace(props: { readonly face: CardFace; readonly n: number; r
       <Card face={props.face} w={w} h={h} zone={props.zone} selected={props.selected === true} />
       {(n > 1 || fight !== null) && (
         <span style={{ position: "absolute", left: 4, bottom: "calc(100% - 4px)", display: "flex", gap: 4 }}>
-          {n > 1 && <Copies n={n} small />}
+          {n > 1 && <Copies n={n} />}
           {fight !== null && <ThisFight tag={fight} />}
         </span>
       )}
     </span>
+  );
+}
+
+/** The letters of what stands under a large card. */
+const SAID_PX = 16;
+
+/** Cards as a drawer lists them: one of each, and how many equal ones he holds (views.tsx `deckGroups`). */
+export type Groups = readonly { readonly card: CardFaceView & { readonly uid: number }; readonly n: number }[];
+
+/**
+ * The deck or a pile in a drawer on the desk, `room` large: the list, and beside it the one pointed at as it is, over the
+ * card it would be made better. The first is large until another is pointed at, and the last one stays, so its own words
+ * can be pointed at. `better`: the list shows them made better (the deck's toggle).
+ */
+export function DrawerList(props: { readonly groups: Groups; readonly o: Observation | null; readonly room: Size; readonly zone: string; readonly better?: boolean }) {
+  const { groups, o, room } = props;
+  const [pointed, point] = useState<number | null>(null);
+  const lay = listLay(room, LIST, 1), on = (groups.find((g) => g.card.uid === pointed) ?? groups[0])!.card;
+  const raised = raisedOf(on, on.uid, o), fight = forThisFight(o, on.uid);
+  // What the fight has made of it stands under it in words, whole.
+  const said = fight === null ? 0 : 4 + wrap(fight.line, SAID_PX, lay.side).lines * lineH(SAID_PX);
+  const tall = room.h - LIST.apart.y * (raised === null ? 1 : 2) - said - 8;
+  const w = Math.min(lay.large.w, Math.floor(tall / (raised === null ? 1 : 2) / ASPECT)), h = Math.round(w * ASPECT);
+  return (
+    <div data-drawer-list="" style={{ display: "flex", justifyContent: "center", gap: LIST.aside, height: room.h }}>
+      <CardList
+        items={groups}
+        keyOf={(g) => String(g.card.uid)}
+        draw={({ card: c, n }) => {
+          const now = faceOf(c, c.uid, o), up = props.better === true ? raisedOf(c, c.uid, o) : null, here = forThisFight(o, c.uid);
+          const face = up?.face ?? now;
+          return (
+            <span role="img" tabIndex={0} aria-label={[`${face.title}. ${face.text}`, here?.line].filter((x) => x !== undefined).join(" ")} {...(up === null ? {} : { "data-raised-shown": "" })} style={{ display: "block" }}>
+              <ListFace face={face} n={n} at={lay.card} zone={props.zone} selected={c === on} fight={here?.tag ?? null} />
+            </span>
+          );
+        }}
+        lay={lay}
+        sizes={LIST}
+        tall={room.h}
+        name="cards"
+        point={(g) => g !== null && point(g.card.uid)}
+        rows={{ "data-zone": props.zone }}
+      />
+      <div data-drawer-large={on.uid} style={{ flex: "none", width: lay.side, paddingTop: LIST.apart.y, display: "flex", flexDirection: "column", alignItems: "center" }}>
+        <Card face={faceOf(on, on.uid, o)} w={w} h={h} zone="now" tips read />
+        {fight !== null && <span style={{ height: said - 4, paddingTop: 4, fontSize: SAID_PX, lineHeight: `${lineH(SAID_PX)}px`, textAlign: "center" }}>{fight.line}</span>}
+        {raised !== null && (
+          <span data-drawer-better="" style={{ position: "relative", display: "block", marginTop: LIST.apart.y }}>
+            <Card face={raised.face} w={w} h={h} zone="then" tips read />
+            <Glyph name="raised" size={LIST.apart.y - 2} style={{ position: "absolute", left: "50%", bottom: "100%", transform: "translateX(-50%) rotate(180deg)" }} />
+          </span>
+        )}
+      </div>
+    </div>
   );
 }
