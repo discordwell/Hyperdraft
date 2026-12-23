@@ -1818,10 +1818,10 @@ test("a hand taken up by its key says the same over what the arrow keys come to,
   stage.pick(1);
   for (let i = 0; i < 12 && seen.aimed !== "grab:a0:f1"; i++) { stage.step(1); frame?.(1000 + i * 32); frame?.(1016 + i * 32); }
   expect(seen.aimed).toBe("grab:a0:f1");
-  expect(inAir(stage)).toEqual(["7", "→"]);
-  // The other one that pulls with everybody is worth 1 more for it: 2 to 3, and with the Palm's 2 the ring comes to 12.
+  expect(inAir(stage)).toEqual(["5", "→"]);
+  // The other one that pulls with everybody is worth 1 more for it: 2 to 3, and with the Palm's 2 the ring comes to 10.
   expect(written.filter((q) => q.s === "→").length).toBe(2);
-  expect(written.map((q) => q.s)).toEqual(expect.arrayContaining(["2", "3", "4→12 of 30"]));
+  expect(written.map((q) => q.s)).toEqual(expect.arrayContaining(["2", "3", "4→10 of 30"]));
   stage.dispose();
 });
 

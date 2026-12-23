@@ -16,7 +16,8 @@ export type Aim = {
   /** It is painted striking, and moves so: no weapon is drawn for it here. */ readonly way?: Way | undefined;
 };
 /** A blow of one just now: seconds since it touched, less than 0 before that, how things stand with it, and where it strikes. */
-export type Doing = { readonly t: number; readonly p: Pose; readonly to: Spot };
+export type Doing = { readonly t: number; readonly p: Pose; readonly to: Spot; /** Every bay this one blow goes for, in the order in which it lands there, and the seconds since it did: less than 0 before that. */ readonly rows: readonly Landing[] };
+export type Landing = { readonly to: Spot; readonly t: number };
 type Strike = Omit<Aim, "to"> & { to: Spot; /** When it falls, and how long before that it was known. */ readonly at: number; readonly lead: number; /** What it struck first has given way, or it strikes in more than one place: it goes on to here, one after the other. */ on: readonly { readonly to: Spot; readonly at: number }[]; /** When the same ship strikes again. */ next: number; /** For whoever is spared the movement: it is there, stands in her as it does at the end of the blow, and is home again. */ readonly still: boolean; /** So many seconds it stays where it fell, where another one waits for its turn. */ rests: number };
 /** A weapon that is held ready: how far it is seen, and how far its ship hangs back with it. */
 type Held = { aim: Aim; how: number; back: number };
@@ -29,6 +30,13 @@ const up = (a: number, b: number, t: number): number => { const k = clamp((t - a
 export const turn = (p: Spot, a: number): Spot => { const c = Math.cos(a), s = Math.sin(a); return { x: c * p.x - s * p.y, y: s * p.x + c * p.y }; };
 /** So much of its way a ship goes back between two of its blows. */
 const HOPS = 0.07;
+/** Nearer to one another than this two places are one bay: what stood before it, and it. */
+const ONE = 30;
+const rowsOf = (legs: readonly { readonly to: Spot; readonly at: number }[], now: number): readonly Landing[] => {
+  const out: { to: Spot; t: number }[] = [];
+  legs.forEach(({ to, at }, i) => { const had = out.at(-1), was = legs[i - 1]; if (had === undefined || was === undefined || Math.abs(to.x - was.to.x) > ONE) out.push({ to, t: now - at }); else { const on = up(was.at, at, now); had.to = { x: had.to.x + (to.x - had.to.x) * on, y: had.to.y + (to.y - had.to.y) * on }; } });
+  return out;
+};
 /** When the last of a blow falls. */
 const ends = (q: Strike): number => q.on.at(-1)?.at ?? q.at;
 const blowOf = (a: Aim): Way => (a.hand === undefined ? a.way : (a.way?.cuts ?? a.way)) ?? (a.self === true ? GOES : BLOWS[a.weapon]);
@@ -70,9 +78,10 @@ export class Strikes {
   /** Of one: its pose, where it strikes now, and how much of the ship it has: the blow before lets go of it as the one after takes it. */
   private state(s: Strike, now: number): Doing & { readonly b: Way; readonly has: number } {
     const b = blowOf(s), had = this.all.slice(0, this.all.indexOf(s)).findLast((q) => q.id === s.id), legs = [s, ...s.on], leg = Math.max(0, legs.findLastIndex((q) => q.at <= now)), last = ends(s), there = now >= s.at && now < s.next, free = (q: Strike, next: number): number => ends(q) + Math.min(0.12, (next - ends(q)) * 0.3);
-    if (s.still) return { b, t: there ? LANDED : -99, p: b.pose(there ? LANDED : -99), to: legs[leg]!.to, has: Number(there) };
-    const t = now < s.at ? ((now - s.at) * b.sets) / Math.min(b.sets, s.lead) : now < last ? 0 : now - last < s.rests && s.rests < b.stays ? ((now - last) * b.stays) / s.rests : now - last + Math.max(0, b.stays - s.rests), from = legs[leg]!, goal = legs[leg + 1] ?? from, on = goal === from ? 0 : up(from.at, goal.at, now), to = { x: from.to.x + (goal.to.x - from.to.x) * on, y: from.to.y + (goal.to.y - from.to.y) * on }, /* between two of many blows it lifts off her */ p = b.pose(t), lifts = s.on.length > 1 && now >= s.at ? HOPS * Math.sin(Math.PI * on) : 0;
-    return { b, t, p: lifts === 0 ? p : { ...p, near: p.near * (1 - lifts) }, to, has: (had === undefined ? 1 : up(free(had, s.at), s.at - 0.03, now)) * (s.next === Infinity ? 1 : 1 - up(free(s, s.next), s.next - 0.03, now)) };
+    const xs = legs.map((q) => q.to.x), middle = b.wide === true ? { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: legs.reduce((sum, q) => sum + q.to.y, 0) / legs.length } : null;
+    if (s.still) return { b, t: there ? LANDED : -99, p: b.pose(there ? LANDED : -99, 1), to: middle ?? legs[leg]!.to, has: Number(there), rows: rowsOf(legs.map((q) => ({ to: q.to, at: there ? now - LANDED : now + 99 })), now) };
+    const t = now < s.at ? ((now - s.at) * b.sets) / Math.min(b.sets, s.lead) : now < last ? 0 : now - last < s.rests && s.rests < b.stays ? ((now - last) * b.stays) / s.rests : now - last + Math.max(0, b.stays - s.rests), from = legs[leg]!, goal = legs[leg + 1] ?? from, on = goal === from ? 0 : up(from.at, goal.at, now), to = { x: from.to.x + (goal.to.x - from.to.x) * on, y: from.to.y + (goal.to.y - from.to.y) * on }, /* between two of many blows it lifts off her */ p = b.pose(t, now < s.at ? 0 : last > s.at ? clamp((now - s.at) / (last - s.at)) : up(0, 0.1, now - s.at)), lifts = middle === null && s.on.length > 1 && now >= s.at ? HOPS * Math.sin(Math.PI * on) : 0;
+    return { b, t, p: lifts === 0 ? p : { ...p, near: p.near * (1 - lifts) }, to: middle ?? to, rows: rowsOf(legs, now), has: (had === undefined ? 1 : up(free(had, s.at), s.at - 0.03, now)) * (s.next === Infinity ? 1 : 1 - up(free(s, s.next), s.next - 0.03, now)) };
   }
   /** Where the ships are that are out of their places; `home`: where one belongs. */
   away(now: number, home: Home, z: number): ReadonlyMap<string, Away> {
@@ -81,7 +90,7 @@ export class Strikes {
     for (const { aim, back } of this.held.values()) if (blowOf(aim).by === "ship" && !aim.fixed && back > 0.01) { const d = stand(aim, home(aim.id), z); add(aim.id, { x: -d.x * BACK * back, y: -d.y * BACK * back, lean: blowOf(aim).lies === undefined ? d.lean * (blowOf(aim).still === true ? 0.1 : 0.7) * back : 0, how: 0 }); }
     for (const s of this.all) {
       const { b, p, to, has } = this.state(s, now), d = stand({ ...s, to }, home(s.id), z), near = p.near * has, aside = s.fixed ? 0 : (p.aside ?? 0) * d.side * z * s.size * clamp(near);
-      add(s.id, { x: d.x * near + aside, y: d.y * near * (s.fixed ? 1 : (b.dips ?? 1)) - (s.fixed ? 0 : (p.up ?? 0) * z * s.size * has), lean: d.lean * (p.leans === undefined ? Math.max(0, near) : p.leans * has), how: clamp(Math.max(near, p.dark ?? 0)) });
+      add(s.id, { x: d.x * near + aside, y: d.y * near * (s.fixed ? 1 : (b.dips ?? 1)) - (s.fixed ? 0 : (p.up ?? 0) * z * s.size * has), lean: d.lean * (p.leans === undefined ? Math.max(0, near) : p.leans * has) + (s.fixed ? 0 : (p.tilt ?? 0) * has), how: clamp(Math.max(near, p.dark ?? 0)) });
     }
     return out;
   }
