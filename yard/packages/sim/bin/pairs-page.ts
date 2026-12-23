@@ -76,7 +76,7 @@ export function page(o: PageOf): string {
   const decides = (f: Found): string => {
     const d = f.decides!;
     const s = (a: Share, b: Share): string => shareText(all(a, b));
-    return `Thinking does it in ${s(d.thinking, d.drawn.thinking)} fights, the same order every turn in ${s(d.rote, d.drawn.rote)}, any act at all in ${s(d.careless, d.drawn.careless)}.`;
+    return `Thinking does it in ${s(d.thinking, d.drawn.thinking)} fights, the same order every turn in ${s(d.rote, d.drawn.rote)}, any act at all in ${s(d.careless, d.drawn.careless)}.${f.kind === "once" ? "" : ` ${percent(d.same)} of the thinking player's turns did what the turn before did (${percent(d.plainSame)} with nothing added).`}`;
   };
   const where = (f: Found): string =>
     f.foes.length === f.tried.length ? `In every one of the ${f.tried.length} fights tried.` : f.foes.length === 0 ? "In no one fight half the time." : `In ${f.foes.length} of the ${f.tried.length} fights tried, half the time or more: ${f.foes.map((c) => place.get(c)).join(", ")}.`;
@@ -113,6 +113,7 @@ export function page(o: PageOf): string {
     "A very strong pair is not a fault. Only what stands under PLAYS ITSELF is worth a change: with it the same acts are right every turn and nothing is left to decide. What stands under ABSURD AND FUN is strong and still a game: leave it alone, whatever it costs and however early it comes.",
     "",
     `Build ${o.commit.slice(0, 9)}. ${cards} cards and ${o.things.length - cards} relics, ${r.pairs} pairs, all tried; ${o.seconds} seconds with ${o.workers} processes.`,
+    ...(r.none === undefined ? [] : [`With nothing added, the starting deck loses nothing in ${shareText(r.none.start)} of such long fights and usual decks in ${shareText(r.none.usual)}.`]),
     ...(r.found.length > 0 ? [] : ["", `No pair locks a foe, wins at once or never runs out.${r.alone.length === 0 ? " Nor does any one thing alone." : ""}${r.near.length === 0 ? "" : ` The nearest: ${r.near.map((x) => `${nameOf(x.pair)} (${x.kind === "once" ? "won at once" : "held"} in ${shareText(x.share)} fights)`).join(", ")}.`}`]),
     ...(r.alone.length === 0 ? [] : [
       "",

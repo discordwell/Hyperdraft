@@ -39,7 +39,7 @@ describe("the page of a census of pairs", () => {
   const none = { did: 0, of: 6 };
   const found = (pair: string[], did: number, itself: boolean): Found => ({
     pair, kind: "lock", start: share(did, 6), usual: share(did, 6), alone: { start: none, usual: none }, foes: ["g_ox"], tried: ["g_ox", "g_asp"], numbers, without: { ...numbers, lost: 4, acted: 1 }, who: "quick", on: [],
-    decides: { thinking: share(6, 6), rote: share(itself ? 6 : 1, 6), careless: none, drawn: { thinking: share(6, 6), rote: share(itself ? 6 : 1, 6), careless: none }, same: 0, good: 1, ways: 9, kinds: 5, itself },
+    decides: { thinking: share(6, 6), rote: share(itself ? 6 : 1, 6), careless: none, drawn: { thinking: share(6, 6), rote: share(itself ? 6 : 1, 6), careless: none }, same: 0, plainSame: 0, good: 1, ways: 9, kinds: 5, itself },
   });
   const game = pairsGame({ rules: true });
   const pageOf = (result: Partial<CensusResult>, beside?: CensusResult[]): string => page({ title: "Made up", commit: "abcdef0123456", things: thingsOf(game, []), cases: casesOf(game), result: { pairs: 100, alone: [], found: [], near: [], ...result }, seconds: 10, workers: 2, ...(beside === undefined ? {} : { beside }) });

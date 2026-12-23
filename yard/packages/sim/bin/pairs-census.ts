@@ -91,8 +91,9 @@ export type Decides = {
   readonly careless: Share;
   /** The same with the shuffle as it falls: the pair is not dealt into the first hand. */
   readonly drawn: { readonly thinking: Share; readonly rote: Share; readonly careless: Share };
-  /** Turns in which the best acts were those of the turn before. */
+  /** The share of turns that did what the turn before did, and that share with nothing added. */
   readonly same: number;
+  readonly plainSame: number;
   /** In the middle turn, ways to play it that end as good as the best, of those searched. */
   readonly good: number;
   readonly ways: number;
@@ -107,6 +108,8 @@ export type Near = { readonly pair: readonly string[]; readonly kind: "lock" | "
 export type CensusResult = {
   readonly pairs: number;
   readonly near: readonly Near[];
+  /** The long boards on which the starting deck and usual ones lost nothing with nothing added. */
+  readonly none?: { readonly start: Share; readonly usual: Share };
   readonly alone: readonly Found[];
   readonly found: readonly Found[];
 };
@@ -236,9 +239,10 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
   const good = (w: (typeof worth)[number]): number => w.rate * Math.min(1, w.long / 0.7) ** 2;
   const bySlow = [...worth].sort((x, y) => good(y) - good(x));
   const most = Math.max(...first.map((c) => c.act));
+  const usualOnes = bySlow.filter((w) => w.board.base !== "start");
   const screens = [
     bySlow.find((w) => w.board.base === "start" && w.board.act === 1) ?? bySlow.find((w) => w.board.base === "start"),
-    bySlow.find((w) => w.board.base !== "start" && w.board.act === most) ?? bySlow.find((w) => w.board.base === "start" && w.board.act === most),
+    usualOnes.find((w) => w.board.act === most && w.rate >= 0.05) ?? usualOnes[0] ?? bySlow.find((w) => w.board.base === "start" && w.board.act === most),
   ].filter((w) => w !== undefined);
   if (screens.length < 2) throw new Error("the game has no fight with one foe and no boss in its first two acts");
   say(`tried in ${screens.map((x) => `${x.board.case} (${x.board.base === "start" ? "the starting deck" : "a usual deck"} loses ${Math.round(100 * x.rate)}% of its health a turn there)`).join(" and ")}`);
@@ -337,14 +341,18 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
   const long = boardsIn(fights.filter((c) => c.tier !== "normal"));
   const short = boardsIn(fights).map(({ least: _, ...b }): Board => ({ ...b, ...real }));
   const jobsOn = (things: readonly string[], ls: readonly Board[], ss: readonly Board[]): FightJob[] => [...longJobs(things, ls, THINKERS), ...longJobs(things, ss, QUICKER)];
-  const tried = [...last, ...strong.map((k) => [k])];
+  const tried: (readonly string[])[] = [...last, ...strong.map((k) => [k]), []];
   const all = await play("third", tried.map((pair): Unit => ({ pair, jobs: jobsOn(pair, long, short) })));
   const ways: readonly Way[] = [
     { kind: "lock", boards: long, whos: THINKERS, from: 0, did: (f) => kindShown(f) !== null },
     { kind: "once", boards: short, whos: QUICKER, from: long.length * THINKERS.length, did: wonAtOnce },
   ];
+  // How often each deck does it with nothing added.
+  const bareHolds = groups(all.at(-1)!.slice(0, long.length * THINKERS.length), THINKERS.length).flatMap((g, n) => (g.some(ways[0]!.did) ? [n] : []));
+  const bareDoes = { start: shareOf(bareHolds, long, true), usual: shareOf(bareHolds, long, false) };
   // Each of its things alone, on the boards it did it on.
   const shown = tried.flatMap((pair, i) => {
+    if (pair.length === 0) return [];
     const w = ways.map((way) => ({ way, by: groups(all[i]!.slice(way.from, way.from + way.boards.length * way.whos.length), way.whos.length) }))
       .map((x) => ({ ...x, hits: x.by.flatMap((g, n) => (g.some(x.way.did) ? [n] : [])) }))
       .map((x) => ({ ...x, at: Math.max(...[true, false].map((start) => low(shareOf(x.hits, x.way.boards, start)))) }))
@@ -396,7 +404,7 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
   const found = judge(pairsShown.filter((x) => !x.pair.some((k) => byThemselves.has(k)))).slice(0, sizes.last);
   say(`${found.length} pairs do it together, ${alones.length} things alone; now each by rote`);
   const decided = await decide([...alones, ...found], play);
-  return { pairs: pairs.length, alone: decided.slice(0, alones.length), found: decided.slice(alones.length), near };
+  return { pairs: pairs.length, alone: decided.slice(0, alones.length), found: decided.slice(alones.length), near, none: bareDoes };
 }
 
 type Read = { /** The share of the boards it stood on, with the starting deck and with usual ones. */ readonly start: number; readonly usual: number; readonly once: number; readonly rate: number; readonly late: number };
@@ -469,10 +477,10 @@ async function decide(found: readonly Found[], play: Play): Promise<Found[]> {
   });
   const drawn = dealt.map((bs) => bs.map(({ dealt: _, ...b }): Board => b));
   const jobs = (f: Found, boards: readonly Board[], more: Partial<FightJob> & { readonly who: Who }): FightJob[] => boards.map((board) => ({ things: f.pair, board, ...more }));
-  const watched = await play("watch", found.map((f, i): Unit => ({ pair: f.pair, jobs: [...jobs(f, dealt[i]!, { who: f.who, watch: true }), ...jobs(f, drawn[i]!, { who: f.who })] })));
-  const rotes = watched.map((fs): Rote => {
+  const watched = await play("watch", found.map((f, i): Unit => ({ pair: f.pair, jobs: [...jobs(f, dealt[i]!, { who: f.who, watch: true }), ...jobs(f, drawn[i]!, { who: f.who }), ...dealt[i]!.map((board): FightJob => ({ things: [], board, who: f.who, watch: true }))] })));
+  const rotes = watched.map((fs, i): Rote => {
     const out: Record<string, [number, number]> = {};
-    for (const f of fs) {
+    for (const f of fs.slice(0, dealt[i]!.length)) {
       for (const [k, [d, o]] of Object.entries(f.acts ?? {})) {
         const c = (out[k] ??= [0, 0]);
         c[0] += d;
@@ -488,25 +496,27 @@ async function decide(found: readonly Found[], play: Play): Promise<Found[]> {
   return found.map((f, i): Found => {
     const n = dealt[i]!.length;
     const share = (fs: readonly Fight[]): Share => ({ did: fs.filter(didOf(f)).length, of: fs.length });
-    const [thinking, thinkingDrawn] = [share(watched[i]!.slice(0, n)), share(watched[i]!.slice(n))];
+    const [thinking, thinkingDrawn] = [share(watched[i]!.slice(0, n)), share(watched[i]!.slice(n, 2 * n))];
     const [rote, roteDrawn, careless, carelessDrawn] = [0, 1, 2, 3].map((k) => share(blind[i]!.slice(k * n, (k + 1) * n))) as [Share, Share, Share, Share];
-    const turns = watched[i]!.slice(0, n).flatMap((x) => (x.log ?? []).map((t, k, log) => ({ ...t, before: log[k - 1]?.did })));
-    const after = turns.filter((t) => t.before !== undefined);
+    const turnsOf = (fs: readonly Fight[]) => fs.flatMap((x) => (x.log ?? []).map((t, k, log) => ({ ...t, before: log[k - 1]?.did })));
+    const sameIn = (ts: ReturnType<typeof turnsOf>): number => mean(ts.filter((t) => t.before !== undefined).map((t) => ([...t.did].sort().join("|") === [...t.before!].sort().join("|") ? 1 : 0)));
+    const turns = turnsOf(watched[i]!.slice(0, n));
+    const [same, plainSame] = [sameIn(turns), sameIn(turnsOf(watched[i]!.slice(2 * n)))];
     const kinds = new Map<string, number>();
     for (const t of turns) for (const k of new Set(t.did)) kinds.set(k, (kinds.get(k) ?? 0) + 1);
     const middle = (xs: readonly number[]): number => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
-    // As well without a thought as with one, but for one board in ten.
+    // As well without a thought as with one, but for one board in ten; or the same turn over and over.
     const asWell = (blindly: Share, drawnBlindly: Share): boolean =>
       part(blindly) >= 0.75 && blindly.did + drawnBlindly.did >= 0.9 * (thinking.did + thinkingDrawn.did) && (f.kind !== "once" || part(drawnBlindly) >= 0.75);
     return {
       ...f,
       decides: {
         thinking, rote, careless, drawn: { thinking: thinkingDrawn, rote: roteDrawn, careless: carelessDrawn },
-        same: mean(after.map((t) => ([...t.did].sort().join("|") === [...t.before!].sort().join("|") ? 1 : 0))),
+        same, plainSame,
         good: middle(turns.filter((t) => t.ways > 0).map((t) => t.good)),
         ways: middle(turns.filter((t) => t.ways > 0).map((t) => t.ways)),
         kinds: [...kinds.values()].filter((k) => k >= turns.length / 10).length,
-        itself: asWell(rote, roteDrawn) || asWell(careless, carelessDrawn),
+        itself: asWell(rote, roteDrawn) || asWell(careless, carelessDrawn) || (f.kind !== "once" && same >= 0.5 && same >= plainSame + 0.2),
       },
     };
   });
