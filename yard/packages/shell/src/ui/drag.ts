@@ -157,8 +157,17 @@ function cardInPlace(uid: number, from: string): HTMLElement | null {
   return [...document.querySelectorAll<HTMLElement>(`[data-card-uid="${uid}"]`)].find((el) => el.getAttribute("data-card-zone") === from && el.closest("[data-drag-ghost], [data-drag-back]") === null) ?? null;
 }
 
+/** Where the lifted card's place stands, at the card's own size however the hand turns it; null where the page has it no more. */
+function placeOf(s: DragState): Rect | null {
+  const el = cardInPlace(s.uid, s.from);
+  if (el === null) return null;
+  const r = designRect(el);
+  const [w, h] = [el.offsetWidth, el.offsetHeight];
+  return { x: r.x + (r.w - w) / 2, y: r.y + (r.h - h) / 2, w, h };
+}
+
 /** A card dropped where nothing takes it, flying back from where it was let go. `refused`: it was let go on a place, which did not take it. */
-export type DragBack = { readonly uid: number; readonly from: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly id: number; readonly refused: boolean };
+export type DragBack = { readonly uid: number; readonly from: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly id: number; readonly refused: boolean; /** Its place, where it lands: a game shows the card there again once `getBack` holds it no more. */ readonly home: Rect | null };
 
 /** How long a card takes to spring back. */
 export const BACK_MS = 180;
@@ -186,14 +195,14 @@ export class DragStore {
 
   /** The card let go at `s` springs back to its place, and is gone when it lands. */
   springBack(s: DragState, refused = false): void {
-    const back = { uid: s.uid, from: s.from, x: s.x - s.grab.x, y: s.y - s.grab.y, w: s.w, h: s.h, id: ++this.backs, refused };
+    const back = { uid: s.uid, from: s.from, x: s.x - s.grab.x, y: s.y - s.grab.y, w: s.w, h: s.h, id: ++this.backs, refused, home: placeOf(s) };
     this.back = back;
     for (const fn of [...this.listeners]) fn();
     setTimeout(() => {
       if (this.back?.id !== back.id) return;
       this.back = null;
       for (const fn of [...this.listeners]) fn();
-    }, BACK_MS + 40);
+    }, BACK_MS);
   }
 }
 
