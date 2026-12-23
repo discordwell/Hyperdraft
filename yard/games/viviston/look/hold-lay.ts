@@ -31,7 +31,7 @@ export function layOf(box: Pick<DesignBox, "size" | "form">, wrecks: readonly He
   const slot = (wreck: number): number => (wreck + wrecks.length - 1) % wrecks.length, atBow = (wreck: number): boolean => free.length < 2 || slot(wreck) % 2 === 0;
   const waiting = waits.map((wreck): HandSpot => {
     const bow = atBow(wreck), far = waits.filter((x) => atBow(x) === bow && slot(x) < slot(wreck)).length, arm = (bow ? free.at(-1) : free[0]) ?? null;
-    const thing: Sized = { x: w * (bow ? 0.862 : 0.196) + (bow ? 1 : -1) * far * wide * 0.35, y: h * (bow ? 0.565 : 0.572) - far * tall * 1.05, w: wide, h: tall };
+    const thing: Sized = { x: w * (bow ? 0.862 : 0.196) + (bow ? 1 : -1) * far * wide * 0.1, y: h * (bow ? 0.565 : 0.572) - far * Math.max(name, tall * 0.62), w: wide, h: tall };
     return { id: `${wreck}:wreck`, wreck, foe: wrecks[wreck]?.foe ?? "", card: null, words: 0, arm, waits: true, thing, /* its name stands over it, for under it is her skin */ all: { ...thing, y: thing.y + 0.1 * tall - name / 2, h: 0.8 * tall + name }, end: bow ? "bow" : "stern" };
   });
   return { up, waiting };
