@@ -77,10 +77,12 @@ function goesTo(p: SpotPay): string | null {
   }
 }
 
+/** One pay's mark, after the kind it is paid for where each kind has its own. */
 export function PayMark(props: { readonly pay: SpotPay; readonly size: number }) {
   const { glyphs, n } = payMark(props.pay);
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 2, whiteSpace: "nowrap" }}>
+      {props.pay.for !== undefined && <Glyph name={props.pay.for} size={props.size} />}
       {glyphs.map((g) => (
         <Glyph key={g} name={g} size={props.size} />
       ))}
@@ -96,6 +98,8 @@ const DESK = { from: 0.405, wide: 690, text: 20, line: 24 } as const;
 /** On a phone it is the top row's middle, from who is next in to the buttons: under it the foes' intents stand. */
 const TOUCH = { from: 334, right: 222, text: 13, line: 14 } as const;
 const CHAIN = 9;
+/** Up to so many pays stand in words beside the place's name; more of them stand as their marks, and the tip has the words. */
+const WORDED = 2;
 
 /** Where the board hangs: over the middle of the stage, in the same place in every fight. */
 export const boardAt = (w: number, phone: boolean): { readonly x: number; readonly w: number } => (phone ? { x: TOUCH.from, w: w - TOUCH.from - TOUCH.right } : { x: Math.round(w * DESK.from), w: Math.min(DESK.wide, Math.round(w * 0.4)) });
@@ -143,10 +147,16 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
               <span style={{ display: "inline-flex", gap: 16 }}>
                 {pays.map((x, i) => (
                   <span key={i} data-spot-pays={x.pays} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                    {payMark(x).glyphs.map((g) => (
-                      <Glyph key={g} name={g} size={16} />
-                    ))}
-                    <span data-words="line">{payOf(x).short ?? payOf(x).words}</span>
+                    {pays.length > WORDED ? (
+                      <PayMark pay={x} size={16} />
+                    ) : (
+                      <>
+                        {payMark(x).glyphs.map((g) => (
+                          <Glyph key={g} name={g} size={16} />
+                        ))}
+                        <span data-words="line">{payOf(x).short ?? payOf(x).words}</span>
+                      </>
+                    )}
                   </span>
                 ))}
               </span>
