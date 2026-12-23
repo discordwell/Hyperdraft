@@ -88,12 +88,13 @@ export function Whole(props: { readonly box: Props["box"]; readonly cards: reado
   );
 }
 
-/** What is said of the one pointed at lies at it, in its column. */
+/** What is said of the one pointed at lies at it in its column, or in the next. */
 function says(e: { readonly target: EventTarget; readonly currentTarget: HTMLElement }): void {
-  const slip = (e.target as Element).closest(".m-of")?.querySelector(".m-slip"), app = e.currentTarget.closest<HTMLElement>('[data-region="app"]');
-  if (slip == null || app === null) return;
-  const a = app.getBoundingClientRect(), r = slip.getBoundingClientRect(), k = a.width / app.offsetWidth || 1, size = parseFloat(getComputedStyle(slip).fontSize);
-  saidAt(app, { x: (r.left - a.left) / k, y: (r.top - a.top) / k, w: r.width / k, h: r.height / k }, Math.max(15, 0.92 * size));
+  const entry = (e.target as Element).closest(".m-of")?.querySelector<HTMLElement>(".m-entry"), slip = entry?.querySelector(".m-slip"), app = e.currentTarget.closest<HTMLElement>('[data-region="app"]');
+  if (entry == null || slip == null || app === null) return;
+  const a = app.getBoundingClientRect(), r = slip.getBoundingClientRect(), k = a.width / app.offsetWidth || 1, { fontSize } = getComputedStyle(entry), { columnGap } = getComputedStyle(e.currentTarget);
+  const x = (r.left - a.left) / k, on = ((entry.offsetWidth + parseFloat(columnGap)) * r.height) / k / (slip.clientHeight || 1), last = e.currentTarget.getBoundingClientRect().right - r.right < r.width / 2;
+  saidAt(app, { x, y: (r.top - a.top) / k, w: r.width / k, h: r.height / k, e: Math.max(15, 0.92 * parseFloat(fontSize)), beside: last ? x - on : x + on });
 }
 
 /** How high each of them came out, for its bar; nothing before it is there. */
@@ -150,11 +151,9 @@ function useRuns(list: RefObject<HTMLDivElement | null>, runs: boolean, highs: r
   return { below, on, drags };
 }
 
-/** One to read: pointed at, or held by a finger, it says what its words mean and what it becomes. */
-function Read(props: { readonly face: CardFace; readonly relics: readonly string[]; readonly children: ReactNode }): ReactNode {
-  const { face } = props, tip = useTipOn({ title: face.title, line: "", held: "", beside: { key: nameOf(face), node: <Becomes face={face} relics={props.relics} /> } }, face.text);
-  return <span {...tip} className="m-read">{props.children}</span>;
-}
+/** Pointed at, or held by a finger, one says what its words mean and what it becomes. */
+export const useSays = (face: CardFace, relics: readonly string[]): ReturnType<typeof useTipOn> => useTipOn({ title: face.title, line: "", held: "", beside: { key: nameOf(face), node: <Becomes face={face} relics={relics} /> } }, face.text);
+const Read = (props: { readonly face: CardFace; readonly relics: readonly string[]; readonly children: ReactNode }): ReactNode => <span {...useSays(props.face, props.relics)} className="m-read">{props.children}</span>;
 
 const KINDS = [["attack", "attack", "attacks"], ["skill", "skill", "skills"], ["habit", "habit", "habits"], ["junk", "junk", "junk"]] as const;
 /** What is written in it: how many of each kind, in the kind's colour. */
@@ -191,6 +190,6 @@ ${DRAWER} > .row:first-child { position: absolute; z-index: 1; right: 10px; top:
 .m-each .m-entry { display: flow-root; height: auto !important; min-height: calc(${INITIAL + 1.6} * var(--e)); box-sizing: border-box; padding-left: calc(${INITIAL + BESIDE} * var(--e)); } .m-each .m-entry > .m-initial { position: absolute; left: 0; top: 0; }
 .m-each .m-entry-name { justify-content: space-between; white-space: nowrap; } .m-each .m-entry-name > i { font-style: normal; font-weight: 600; }
 .m-each .m-entry-mini { float: right; width: var(--mini); height: calc(var(--mini) / 1.5); margin: 2px 0 calc(.2 * var(--e)) calc(${BESIDE} * var(--e)); } .m-each .m-entry-says { display: block; }
-.m-of:hover .m-slip, .m-read[aria-describedby] .m-slip { opacity: 1; }
+.m-of:hover .m-slip, .m-of > [aria-describedby] .m-slip { opacity: 1; }
 ${P} .m-all > header { gap: 18px; padding: 0 60px 6px 0; } ${P} .m-rubric { font-size: 24px; } ${P} .m-kinds { font-size: 15.5px; gap: 14px; }
 `;
