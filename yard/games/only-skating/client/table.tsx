@@ -955,8 +955,10 @@ function chipOf(p: PartView, i: IntentView, party: PartyId | null, traits = "", 
       return { glyph: p.status, n: p.stacks, times: 1, tip: said(`${name} ${p.on === "you" ? "on you" : p.on === "self" ? "on itself" : "on each of them"}`) };
     }
     case "arrives":
-    case "call":
-      return { glyph: "arrive", n: p.arrivals.length, times: 1, tip: said(p.arrivals.length === 1 ? "one more comes in" : `${p.arrivals.length} more come in`) };
+    case "call": {
+      const n = p.arrivals.reduce((sum, a) => sum + a.count, 0);
+      return { glyph: "arrive", n, times: 1, tip: said(n === 1 ? "one more comes in" : `${n} more come in`) };
+    }
     case "flees":
       return { glyph: "flee", n: null, times: 1, tip: said("walks off") };
     case "card":
@@ -1018,6 +1020,9 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
   const spare = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.collected ?? 0;
   const grows = (enc.mech as Partial<FightMech> | undefined)?.line?.grows?.find((g) => g.uid === (e.uid as number));
   const first = i.parts.findIndex((p) => p.part === "hit");
+  // What he will do in place of his hit if she rides on now, by the ride's own copy: a man she stops goes for the Pay Wagon.
+  const sign = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.signs?.find((s) => s.foe === (e.uid as number));
+  if (sign !== undefined) return { chips: [...standsChips(e), { glyph: sign.does, n: sign.n, times: 1, tip: sign.says }], unread: false };
   const chips = [...standsChips(e), ...(i.hesitate ? [LOST_CHIP] : []), ...i.parts.flatMap((p, k) => [chipOf(p, i, party, traits, spare), ...(grows !== undefined && p.part === "hit" && k === first ? [growsChip(grows, p.hits)] : [])])];
   // A foe just in sits out the coming turn (core rule 54): its move shown is the one after. A waiting mark stands first
   // and each chip says so, so it is not read as this turn's hit (T7 r1 p1 fixer, 2026-12-15; the first-timer's found 10).
