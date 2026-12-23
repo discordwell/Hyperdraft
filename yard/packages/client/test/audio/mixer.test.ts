@@ -43,6 +43,18 @@ describe("voices", () => {
     expect(hand.map((a) => a.kind === "play" && a.steal.length)).toEqual([0, 0, 0, 0, 0]);
   });
 
+  // Regression (2026-12-23, filmed on a slow machine): of five cards drawn, two came in a frame with another and were dropped.
+  it("cards that one frame tells together are still one flick each", () => {
+    const p = new VoicePolicy(LIMITS);
+    const at = [1, 1, 1.02, 1.08].map((t) => {
+      const turn = p.turn("card.draw", t);
+      expect(p.admit("card.draw", turn, 0.15).kind).toBe("play");
+      return turn;
+    });
+    expect(at.slice(1).map((t, i) => t - at[i]! >= 0.0339)).toEqual([true, true, true]);
+    expect(p.turn("blow.fist.1", 1)).toBe(1);
+  });
+
   it("one moment told twice is heard once", () => {
     const p = new VoicePolicy(LIMITS);
     p.admit("card.gather", 1, 0.2);

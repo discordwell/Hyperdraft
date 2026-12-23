@@ -19,9 +19,11 @@ function down(s: Synth, floor: "wood" | "stone", weight: number): void {
     if (floor === "wood") wood(hard, t, 84 + 26 * t * 10, k * 1.1 * weight, 0.12);
     else stone(hard, t, k * weight, 112, 46);
     hard.burst({ at: t, dur: 0.08, type: "bandpass", freq: s.vary(360, 0.1), q: 0.7, attack: 0.002, peak: 1.4 * k * weight });
+    // The flat of him, which is what a small loudspeaker has of it.
+    hard.burst({ at: t, dur: 0.05, type: "bandpass", freq: s.vary(980, 0.1), q: 0.6, attack: 0.0015, peak: 1.5 * k * weight });
   }
-  push(hard, 0, 96, 38, 0.2, 0.9 * weight);
-  cloth(s, 0.02, 0.24, 0.6, 800);
+  push(hard, 0, 96, 38, 0.2, 0.75 * weight);
+  cloth(s, 0.02, 0.24, 0.8, 900);
   if (floor === "stone") chips(s, 0.1, 0.2, 5, [-22, -13]);
   else struck(s, { at: 0.19, f: s.vary(210, 0.08), peak: 0.12, ring: 0.08 });
 }
@@ -85,8 +87,8 @@ export const PEOPLE = {
     knock(s, 0.045, 1250, 0.6, 0.01);
   }, 4),
   "status.grit": fx(200, -12, (s) => {
-    for (let i = 0; i < 4; i++) knock(s, i * s.vary(0.024, 0.3), s.vary(2300, 0.2), s.vary(0.9, 0.15), 0.006, 1.2);
-    push(s, 0, 150, 98, 0.09, 0.8);
+    for (let i = 0; i < 4; i++) knock(s, i * s.vary(0.024, 0.3), s.vary(2300, 0.2), s.vary(1.5, 0.15), 0.006, 1.2);
+    push(s, 0, 150, 98, 0.09, 0.4);
   }),
   // Open: the coat comes away.
   "status.exposed": fx(320, -12, (s) => {

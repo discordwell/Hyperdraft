@@ -31,6 +31,10 @@ function peakOverlap(pool: readonly Voice[], at: number, end: number): number {
   return most + 1;
 }
 
+/** Cards that go one after another are one flick each, this far apart at least, s: a slow page tells several of them in one frame. */
+export const FLICK = 0.034;
+const flicks = (id: SoundId): boolean => id.startsWith("card.");
+
 export class VoicePolicy {
   private readonly limits: VoiceLimits;
   private voices: Voice[] = [];
@@ -38,6 +42,13 @@ export class VoicePolicy {
 
   constructor(limits: VoiceLimits = LIMITS) {
     this.limits = limits;
+  }
+
+  /** When a sound asked for at `at` has its turn: a card's after the one before it. */
+  turn(id: SoundId, at: number): number {
+    if (!flicks(id)) return at;
+    const same = this.voices.filter((v) => v.id === id).map((v) => v.start).sort((a, b) => a - b);
+    return same.reduce((t, s) => (Math.abs(s - t) < FLICK - 1e-6 ? s + FLICK : t), at);
   }
 
   /** Decides whether a sound of `dur` seconds starting at `at` plays, and which voices it takes. */
