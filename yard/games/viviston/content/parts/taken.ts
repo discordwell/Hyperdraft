@@ -153,7 +153,7 @@ export const doorstop = part({
     },
   },
   own: {
-    name: "Recovered", grip: 4, n: { back: 1 }, text: "A container broken there is on her back again, whole.",
+    name: "Recovered", grip: 4, n: { back: 1 }, text: "A container broken there is in her bays again, whole.",
     on: { anyBroke: (c, a, _n, what) => void recovers(c, a, what), lying: (c, card, _n, m) => m.t === "broke" && recovers(c, card, m.what) },
   },
   metal: { name: "Sealed Off", grip: 4, n: { dry: 1 }, text: "A wound behind it does not bleed." },

@@ -33,7 +33,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   everybodyPull: {
     as: "It changes at every moment with what the other hands do. Limp and empty hands add nothing. A hand that holds a hand does, and so does a Finger.",
     own: "On a ship, a wound, a container, a wreck or a missile.",
-    metal: "Only for full sets. A container in a hand is not on her back.",
+    metal: "Only for full sets. A container in a hand is not in her bays.",
   },
   raw: {
     as: "How large the wound is does not matter.",
@@ -77,7 +77,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   pouch: {
     as: "Put down or slipped, not thrown or passed. It goes back into its own rack. If another hand still holds the container, nothing happens.",
-    own: "The wreck lies on her back like a container, and can be taken up again.",
+    own: "The wreck goes into a rack like a container, and can be taken out again.",
     metal: "A container that was struck comes back whole all the same.",
   },
   mother: {
@@ -274,7 +274,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "All she has in this fight, wherever they lie.",
   },
   churchOrgan: {
-    as: "Its own throw first, then the containers one after another. If that ship breaks, the others go at the one with the least hull. All that fly are gone. When the last ship breaks, the rest stay on her back.",
+    as: "Its own throw first, then the containers one after another. If that ship breaks, the others go at the one with the least hull. All that fly are gone. When the last ship breaks, the rest stay in her bays.",
     own: "Each with the number it had, also those that went on to another ship. What this hand itself threw does not come back.",
     metal: "Caught ships only if they can be thrown. Those hands let go.",
   },
@@ -393,7 +393,7 @@ export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   tam: "Once in each fight. The ships are hurt before anything bleeds. The hands on them let go only after the ships have acted, so a ship that was caught does nothing on that turn. A hand on a ship Tam cannot hurt keeps it. A ship that breaks by it leaves its wreck in the hand that held it. An Iron Jaw does not let go.",
   pim: "Not ships.",
   ulla: "The line holds and squeezes as a hand does, needs no place, and never tires. Lines on one ship add up. Alone they can catch it, but it takes a hand to throw it. Only a slip leaves one, not a hand opened by you or by a ship.",
-  keepDry: "That one and another from the same bay. If there is none, one from the nearest bay. Both are paid when the fight ends. If only one is left, the hand takes one. Thrown, it breaks, too: one of them is on our back again, in the bay with the fewest containers.",
+  keepDry: "That one and another from the same bay. If there is none, one from the nearest bay. Both are paid when the fight ends. If only one is left, the hand takes one. Thrown, it breaks, too: one of them is in our bays again, in the bay with the fewest containers.",
   sixtieth: "Each ship once, and two ships in a fight. A hand that goes over to something else has let go, too. A throw or a slip is no letting go. Other hands can stay on that ship. It does nothing at all that turn: it does not burn us either.",
   lunt: "The first hand that grabs it, for squeezing and for catching, for as long as it holds. No other hand gets this once it has let go. If the same hand comes back to that ship, it has it again.",
   bashir: "Rounded down, by the lights there are when the fight begins.",
