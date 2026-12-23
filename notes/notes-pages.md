@@ -12,3 +12,8 @@
 - One is pressed: it turns and swims over, 0.4 s, the number over each place changes as it lands; the others close up. Nothing waits for it.
 - One that cannot stay: it starts, comes back, and says why where it is.
 - In a hunt the same page: left still to draw, right spent, nobody moves.
+
+## From the lead, 16:40 (the stranger's notes), after what is in hand, each landed by itself
+- F13: THE GANG counts 12 and 14 stand there: what is not counted (Silt, Whale Ribs) stands apart, by Maren. (in the new page)
+- z1 z2 z8: "A GUARD THAT LIVES KEEPS HIS SWORD": say it so the first reading is right (the guard has the sword from then on, as a weapon), no longer than now; the owner's dated comment on OwnRule stays.
+- y7: "+8 most health" -> "+8 maximum health", and say whether it heals where it does. "Full Net ... finds no room on your floor" stays.

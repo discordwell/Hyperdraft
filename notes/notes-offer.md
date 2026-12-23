@@ -18,3 +18,17 @@ What a card would bring: while her ink is pointed at, or half filled, each card 
 What waits looks as if it waits: the arm with the empty place dips and lifts and its place lights, till the card is there.
 END TURN with a colour open says so on its button as an unfinished ink does.
 Seen by mouse at 1728x934 (one wanted, two wanted), by finger at 844x390 (two wanted).
+
+## 4. A ghost with no place (the lead's 2)
+As it was: on a full floor of larger ones the ghost was a breath of a shape on the sand before the ink was given, was made behind Maren, and was taken off the page in the middle of its sinking.
+Decision: while the card is over the ink it lies at her side in ink, tipped, its eye crossed; given, the cloud draws together right there, it is whole for a moment, gets its cross and sinks (scene.ts, skin-pale.ts `doomed`).
+
+## 5. A card carried as a young one (the lead's 3)
+Its words, its grown numbers and their price are grey on the card while it would come as the 1/1 (hand.tsx `WhileHeld`); "Young 3" and the small price stay. In the water its tooltip says that no words of its card count until it has eaten.
+
+## The order of the rest (lead, 16:35 UTC)
+New fish to the food without a word (t9, y2), room round marked words (p5, l6); then: 1 who goes on a full floor is the player's (rules.md 4), then the deeds; 2 where food comes from under MATH; 3 a strike's real power on the striker; 4 the source that goes at the pass; 5 how the shark eats, pointed at; 6 MATH's face; then orders that stay.
+- my camera closes itself after 90 s without a command, and each look ends with here.sh stop (lead, 16:50)
+
+### After the ghost and "who goes" (lead, 17:00): the ink again, before points 2 to 6
+(a) END TURN with a half filled ink: the press ends the turn and the card in her arm goes home to the hand in the same breath. (b) as an ink is made it is seen what the next one wants: one arm more goes up and stays up with its empty place. (c) pointing at her with nothing in the hand: is it seen there too that a card of no colour may be any of the three? Last of all (M6, M8): a white pearl in the pool pays any colour; the same pearl on a card means any one mana.

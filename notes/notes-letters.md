@@ -22,3 +22,5 @@
   - Laila: serifs and wide: names go to two lines and The Shoal Turns had none on a phone.
 - What is ours in the cut (client/fonts/cut.py): one eleventh larger (small letters as high as DejaVu's, a line as wide as San Francisco's), stands in the middle of its line, all ten figures one width and heavier than the face's heaviest, plain arrow, cross and three bars, a larger ≤, a steeper stroke in 2/4.
 - Two families by name, one face: "Pelagic" (dark plates, names, all numbers; words 630, figures always the heavy ones) and "Pelagic Paper" (a card's rules, 540). Bold (700) is one file for both. Three files, 29 KB.
+- 16:36 LANDED 3e0437f2a8. Where: client/faces.ts (families, weights, loading), skin/type.ts (names of the families, for canvas, SVG, wiki), client/fonts/ (files, cut.py, signs.txt, Arima-OFL.txt), client/test/fonts.test.tsx (every sign of the game's and the shell's sources is in signs.txt; under 45 KB; licence there).
+- Playwright's page.screenshot waits for the fonts: it never shows a word that is missing. Take CDP's Page.captureScreenshot for that.
