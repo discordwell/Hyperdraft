@@ -9,6 +9,7 @@ import { ARRIVED, lands, quick, sails } from "../move/pace.ts";
 import type { People } from "../peoples.ts";
 import { peopleOf } from "../peoples.ts";
 import type { Sound } from "./index.ts";
+import { varied } from "./varied.ts";
 
 type Ask = SoundAsk & { readonly sound: Sound };
 /** Between two lights that go out together, at the least while she sails, and how many are heard one by one. */
@@ -50,6 +51,6 @@ function asks(e: PageEvent, before: Observation | null): readonly Ask[] {
     default: return [];
   }
 }
-export const heard = (e: PageEvent, before: Observation | null): readonly Beat[] => asks(e, before).map((a): Beat => ({ beat: "sound", ...a }));
+export const heard = (e: PageEvent, before: Observation | null): readonly Beat[] => asks(e, before).map((a): Beat => ({ beat: "sound", ...a, rate: varied(a.sound, a.rate, a.after) }));
 /** What the shell has to have drawn for it. */
 export const HEARD = ["breath", "day", "eat", "seal", "leaves", "rack", "home", "grow", "aboard", "groan", "radio", "comes.melk", "comes.bitaxi", "comes.court", "absolute"] as const satisfies readonly Sound[];
