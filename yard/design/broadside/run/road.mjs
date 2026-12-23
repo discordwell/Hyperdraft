@@ -280,10 +280,10 @@ export function road(toy) {
   return { start, legal, step, see, over, stands, opens, lineup, isCard, drilled, stopAt, HARBOR: H }
 }
 
-/** Which words of a text are new against the old one: [[word, new]]. */
+/** What has changed in a text against the old one, word by word: [[word, 1 new, 0 as it was or -1 gone]]. */
 export function fresh(was, is) {
   const a = was.split(' '), b = is.split(' '), L = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0))
   for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1])
-  const out = []; for (let i = 0, j = 0; j < b.length;) { if (i < a.length && a[i] === b[j]) { out.push([b[j++], false]); i++ } else if (i < a.length && L[i + 1][j] >= L[i][j + 1]) i++; else out.push([b[j++], true]) }
+  const out = []; for (let i = 0, j = 0; i < a.length || j < b.length;) { if (i < a.length && j < b.length && a[i] === b[j]) { out.push([b[j++], 0]); i++ } else if (j >= b.length || (i < a.length && L[i + 1][j] >= L[i][j + 1])) out.push([a[i++], -1]); else out.push([b[j++], 1]) }
   return out
 }

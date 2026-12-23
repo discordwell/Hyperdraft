@@ -4,7 +4,7 @@ import * as T from 'three'
 import { Light } from './light.js'
 import { sound } from './sound.js'
 import { Plumes, STANDS } from './plume.js'
-import { BOATS, body, chips, clamp, COLD, CRACK, FLOE, ice, LANE, LEAD, lerp, PLOUGH, POOL, rnd, SHADE, SIZE, smooth, sunAt, WAKE, WARM } from './hulls.js'
+import { BOATS, body, chips, clamp, COLD, CRACK, FLOE, ice, LANE, LEAD, lerp, PLOUGH, POOL, rnd, SHADE, SIZE, SLUSH, smooth, sunAt, WAKE, WARM } from './hulls.js'
 import { calm } from '../her/weight.js'
 import * as blows from './blows.js'
 import * as hurt from './hurt.js'
@@ -146,10 +146,11 @@ function lie(p, dt) {
   const a = -p.rotation.y, c = Math.cos(a), n = Math.sin(a), { x, z } = p.position, on = 1 - p.dark, { k } = p, back = (d) => [x + c * d * k, z + n * d * k]
   if (L0) { mark(x, z, 46 * k, 36 * k, L0.a, POOL, 0, 0, L0.tone[0] > 0.9 ? WARM.ice : COLD.ice, 1.3 * L0.k); const r = 40 * k; mark(x + Math.cos(L0.a) * r, z + Math.sin(L0.a) * r, r, it.wide * 0.42 * k, L0.a + Math.PI, SHADE, 0, 0, l.ice, 0.9 * L0.k * (1 - p.gone)) }
   if (it.dead) return mark(x, z, it.long * 0.80 * k, it.wide * 1.7 * k, a, FLOE, 0, p.seed, '#8fa9cc', 0.62)
-  mark(x, z, (it.long * 0.60 + 7 * shine) * k, (it.wide * 0.5 + 8.5 * shine) * k, a, POOL, 0, 0, l.ice, (l === WARM ? 0.55 : 0.8) * shine * on)
+  if (l === WARM) mark(x, z, (it.long * 0.60 + 7 * shine) * k, (it.wide * 0.5 + 8.5 * shine) * k, a, POOL, 0, 0, l.ice, 0.55 * shine * on)
   if (it.breaks) { const L = it.wake[0] * (0.75 + 0.5 * p.run), [u, w] = back(-it.long * 0.32 - L / 2); mark(u, w, L / 2 * k, it.wake[1] * k, a, LEAD, 0, p.seed, l.lamp, 0.95); const [e, f] = back(it.long * 0.30); mark(e, f, 13 * k, 15 * k, a, PLOUGH, 0.5 + p.run, p.seed, l.lamp, 0.85 + 0.3 * p.run) }
-  else if (it.wake) { const L = it.wake[0] * (0.75 + 0.65 * p.run), [u, w] = back(-it.long * 0.44 - L / 2); mark(u, w, L / 2 * k, it.wake[1] * 1.25 * k, a, LANE, 0, p.seed, l.lamp, 0.8); if (p.run > 0.02) mark(u, w, L / 2 * k, it.wake[1] * 3.6 * k, a, WAKE, 2, p.seed, l.ice, 0.42 * p.run) } // a lane of dark water; only while it moves the water stands up behind it
-  for (const [i, [X, Z, r]] of it.jets.entries()) { light.glow(at(p, X, 0.2, Z), r * (2.4 + 2.2 * p.run) * k, l.drive, (0.5 + 0.4 * p.run) * on * (0.9 + 0.1 * Math.sin(clock * 9 + i * 2 + p.seed)), { core: 0.2 }) } // its screws turn the water over, and that is all one sees of them
+  else if (it.wake) { const L = it.wake[0] * (0.75 + 0.65 * p.run), [u, w] = back(-it.long * 0.44 - L / 2); mark(u, w, L / 2 * k, it.wake[1] * 2.2 * k, a, LANE, 0, p.seed, l.lamp, 1); if (p.run > 0.02) mark(u, w, L / 2 * k, it.wake[1] * 3.6 * k, a, WAKE, 2, p.seed, l.ice, 0.42 * p.run) } // a crack; only while it moves the water stands up behind it
+  mark(x, z, (it.long * 0.5 + 2.6) * k, (it.wide * 0.5 + 3.4) * k, a, SLUSH, 0, p.seed, l.ice, 0.95 * (1 - p.gone))
+  for (const [i, [X, Z, r]] of it.jets.entries()) { light.glow(at(p, X, 0.2, Z), r * (2.4 + 2.2 * p.run) * k, l.drive, (0.12 + 0.78 * p.run) * on * (0.9 + 0.1 * Math.sin(clock * 9 + i * 2 + p.seed)), { core: 0.2 }) } // its screws turn the water over, and that is all one sees of them
   for (const [X, Y, Z, r, blink] of it.lamps) light.glow(at(p, X, Y, Z), r * 1.9 * k, l.lamp, on * (blink ? 0.35 + 0.65 * Math.max(0, Math.sin(clock * blink + p.seed)) : 1), { halo: 0.55 })
   if (it.chain) for (const d of [-1, 1]) for (let i = 0; i < 9; i++) { const u = it.long * 0.5 + (i + 0.2) * it.chain / 9, f = 1 - i / 9; light.streak(at(p, d * u, -0.5, 0), at(p, d * (u + it.chain / 15), -0.5, 0), 1.1 * k, l.drive, 0.75 * f * on, 1) }
   if (it.water) jet(p, on)
