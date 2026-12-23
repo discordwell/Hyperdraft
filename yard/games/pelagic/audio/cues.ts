@@ -56,7 +56,7 @@ export type Gather = (typeof GATHERS)[number];
 
 /** Her own hand on the page (touch.ts says which is heard when): what it does to a thing, and the water a page moves as it turns. In the order a run asks for them, which is the order they are drawn in. */
 export const HANDS = [
-  "ui.over", "ui.press", "ui.go", "ui.turn", "ui.open", "ui.close", "ui.start", "ui.whale", "ui.hollis", "ui.pack", "ui.down", "ui.picture", "ui.lift", "ui.back",
+  "ui.over", "ui.press", "ui.go", "ui.turn", "ui.open", "ui.close", "ui.start", "ui.whale", "ui.hollis", "ui.pack", "ui.slope", "ui.down", "ui.picture", "ui.lift", "ui.back",
   "ui.refused", "ui.undo", "ui.end", "ui.up", "ui.put",
 ] as const;
 export type Hand = (typeof HANDS)[number];
@@ -150,7 +150,6 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   "hunt-grows": "hunt.grows",
   // A kin that waits does nothing, every round it waits.
   stays: "silent",
-  fed: "silent",
   // A hunter on its quiet turn goes down, or round, and that is heard: nothing else is.
   rests: "hunt.rests",
   // The crack of the tail is heard as it comes down (OF_BEATS), once for all it stuns.
@@ -161,6 +160,10 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   crowds: "hunt.smells",
   smells: "hunt.smells",
   arms: "hunt.arms",
+  lamps: "hunt.arms",
+  // Heard as it goes into the mouth of its own.
+  cannibal: "hunt.eats",
+  fattens: "hunt.grows",
   // It stirs up mud and comes back with nothing.
   unfound: "hunt.mud",
   air: "hunt.air",

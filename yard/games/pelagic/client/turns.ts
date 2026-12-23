@@ -7,6 +7,7 @@
 // is seen changes: the browser carries the pictures about and paints neither.
 
 import type { GameClient } from "../../../packages/shell/src/game.ts";
+import { lastPress } from "../../../packages/shell/src/ui/click.ts";
 import type { Shape } from "./shape.tsx";
 import { wonSheet, wonTurn } from "./turns-won.ts";
 
@@ -26,15 +27,24 @@ const MOVES: readonly (readonly [from: readonly string[], to: readonly string[],
   [["run"], ["title"], "up"],
   [["run"], ["fight", "rest", "service:", "reward"], "into"],
   [["fight", "rest", "service:", "reward"], ["run"], "out"],
+  // From one stop straight to the next, by its button on the page of the first.
+  [["reward", "rest", "service:"], ["fight", "rest", "service:"], "down"],
 ];
 
-export const moveOf = (from: string, to: string): Move | null => MOVES.find(([f, t]) => f.some((x) => from.startsWith(x)) && t.some((x) => to.startsWith(x)))?.[2] ?? null;
+const place = (name: string): string => name.split(":").slice(0, name.startsWith("service:") ? 2 : 1).join(":");
+/** The move from one page to another; between two parts of one page, only a row that is for its parts. */
+export const moveOf = (from: string, to: string): Move | null => {
+  const move = MOVES.find(([f, t]) => f.some((x) => from.startsWith(x)) && t.some((x) => to.startsWith(x)))?.[2] ?? null;
+  return place(from) === place(to) && move !== "next" ? null : move;
+};
 
 /** A rule for every turn of one move: `part` is what follows the page's root in it. */
 const each = (move: Move, part: string, css: string): string =>
   `${MOVES.filter(([, , m]) => m === move).flatMap(([f, t]) => f.flatMap((a) => t.map((b) => `html[data-turn-from^="${a}"][data-turn-to^="${b}"]${part}`))).join(",")}{${css}}`;
 
 const OLD = "::view-transition-old(root)";
+/** Maren on the slope, as a turn carries her by herself. */
+const HER = "pelagic-her";
 /** What of the page that comes moves in: a picture of the story, the slope under its bar, or her water on the title. */
 const WATER = ' :is([data-scene],[data-region="run"],[data-maren])';
 const SHEET = [
@@ -53,8 +63,67 @@ const SHEET = [
   each("down", " [data-strip]", "animation:pelagic-words 320ms 160ms cubic-bezier(.2,.8,.3,1) both"),
   each("up", OLD, "animation:pelagic-down-past var(--turn-ms) cubic-bezier(.3,.5,.3,1) both"),
   each("up", WATER, "animation:pelagic-from-above var(--turn-ms) cubic-bezier(.22,.7,.3,1) both"),
+  // Into a stop: she darts to it, ahead of the slope, which comes up to the glass about the place he pressed and is gone.
+  "@keyframes pelagic-nears{45%{opacity:1}to{opacity:0;transform:scale(2.6)}}",
+  "@keyframes pelagic-she-goes{55%,to{translate:var(--her-dx) var(--her-dy)}}",
+  "@keyframes pelagic-she-dives{25%{transform:rotate(var(--her-turn)) scale(1.18,.82)}55%{transform:rotate(var(--her-turn)) scale(.86,1.08);opacity:1}to{transform:rotate(var(--her-turn)) scale(2);opacity:0}}",
+  each("into", " [data-her]", `view-transition-name:${HER}`),
+  each("into", OLD, "transform-origin:var(--turn-x) var(--turn-y);animation:pelagic-nears var(--turn-ms) cubic-bezier(.5,.1,.7,.6) both"),
+  each("into", `::view-transition-group(${HER})`, "animation:pelagic-she-goes var(--turn-ms) cubic-bezier(.3,.1,.3,1) both"),
+  each("into", `::view-transition-old(${HER})`, "animation:pelagic-she-dives var(--turn-ms) cubic-bezier(.3,.2,.5,1) both"),
+  // Out of it: the page goes away to the stop she is at, and the slope is seen from there first.
+  "@keyframes pelagic-leaves{50%,to{opacity:0}to{transform:scale(.16)}}",
+  "@keyframes pelagic-stands-back{from{transform:scale(1.7)}}",
+  each("out", OLD, "transform-origin:var(--her-x,50%) var(--her-y,50%);animation:pelagic-leaves var(--turn-ms) cubic-bezier(.3,.3,.3,1) both"),
+  each("out", ' [data-region="run"]', "transform-origin:var(--her-in-x,50%) var(--her-in-y,50%);animation:pelagic-stands-back var(--turn-ms) cubic-bezier(.2,.7,.2,1) both"),
+  // She slept: night falls on the bed where it stands (rest.tsx `Slept`), and the slope behind it waits.
+  each("out", `:has([data-region="slept"])${OLD}`, "animation:pelagic-goes 380ms ease-in-out both"),
+  each("out", ':has([data-region="slept"]) [data-region="run"]', "animation:none"),
   ...wonSheet(each),
 ].join("\n");
+
+/**
+ * How the slope comes in (slope.tsx), said as a turn to it begins: the whole of it, down from its shallow end, as an act
+ * begins; or her stop and the ways on from it, when she is back. Null: it stands there.
+ */
+export type Comes = { readonly how: "whole" | "back" };
+let now: Comes | null = null;
+const listeners = new Set<() => void>();
+export const comes = {
+  now: (): Comes | null => now,
+  subscribe: (fn: () => void): (() => void) => (listeners.add(fn), () => void listeners.delete(fn)),
+};
+function say(next: Comes | null): void {
+  if (now === next) return;
+  now = next;
+  for (const fn of [...listeners]) fn();
+}
+
+/** When the turn into a hunt that is under way began, by the page's clock. */
+let dove = Number.NEGATIVE_INFINITY;
+/** Whether the page is just now turning into a hunt: everyone in it swims in, and is there no later than a page that slept. */
+export const diving = (): boolean => performance.now() - dove < 2000;
+
+const px = (n: number): string => `${Math.round(n)}px`;
+/** Says to the sheet where on the slope she is: in the window, and in the page that is moved about her. */
+export function fixOn(her: Element): void {
+  const run = her.closest<HTMLElement>('[data-region="run"]'), page = run?.getBoundingClientRect(), root = document.documentElement.style;
+  const r = her.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+  // The page is laid out in its own px, and stands in the window at some size.
+  const k = run && page ? page.width / run.offsetWidth || 1 : 1;
+  root.setProperty("--her-x", px(x));
+  root.setProperty("--her-y", px(y));
+  root.setProperty("--her-in-x", px((x - (page?.x ?? 0)) / k));
+  root.setProperty("--her-in-y", px((y - (page?.y ?? 0)) / k));
+}
+/** And how far from her, and which way, the last press was. */
+function aimed(her: Element): void {
+  const r = her.getBoundingClientRect(), root = document.documentElement.style, press = lastPress();
+  const dx = press === null ? 0 : press.x - r.x - r.width / 2, dy = press === null ? 0 : press.y - r.y - r.height / 2;
+  root.setProperty("--her-dx", px(dx));
+  root.setProperty("--her-dy", px(dy));
+  root.setProperty("--her-turn", `${Math.round(Math.max(-40, Math.min(40, Math.atan2(dy, Math.abs(dx) + 40) * (180 / Math.PI) * (dx < 0 ? -1 : 1))))}deg`);
+}
 
 const SHEET_ID = "pelagic-turns";
 
@@ -62,6 +131,12 @@ export const turn: NonNullable<Exclude<GameClient<Shape>["turn"], false>> = (fro
   const move = moveOf(from, to);
   if (move === null) return undefined;
   if (move === "won") wonTurn();
+  if (to === "fight") dove = performance.now();
+  if (move === "into" && typeof document !== "undefined") {
+    const her = document.querySelector("[data-her]");
+    if (her !== null) aimed(her);
+  }
+  say(to !== "run" ? null : { how: move === "down" ? "whole" : "back" });
   if (typeof document !== "undefined" && document.getElementById(SHEET_ID) === null) {
     const el = document.createElement("style");
     el.id = SHEET_ID;

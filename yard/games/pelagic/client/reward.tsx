@@ -35,7 +35,7 @@ export function beatenAt(hunt: string, { w, h }: Size, phone: boolean, aside: bo
 }
 
 /** How long a thing is on its way out of the one that was beaten, ms at Normal; when the first leaves, as the page has turned to it; and each after the one before. */
-const OUT = { ms: 520, first: 220, each: 70 } as const;
+const OUT = { ms: 520, first: 220, each: 90 } as const;
 
 const DRESS = `
 @keyframes pelagic-out {
