@@ -107,43 +107,6 @@ const payMarked = (stop: MapFacts["stops"][number]): boolean => stop.been === un
 /** The stops of the map that wear what they pay: every harder fight and every plain one still ahead (not taken or walked past). */
 export const paysAhead = (map: MapFacts): MapFacts["stops"] => map.stops.filter(payMarked);
 
-// ---- where the shell's map stands a stop ---------------------------------------------------------------------------
-
-/** The height of the shell's key under the map (RunMap `keyHeight`): one line on a wide map, two on a narrow one. */
-export const mapKeyHeight = (w: number): number => (w >= 640 ? 40 : 72);
-
-/**
- * The act's map as `ActMap` hands it to the shell's `RunMap`: each stop's row counted from the act's last, so the first
- * row stands at the top under the house and the boss at the foot (G2, 2026-12-12; content/map.ts: "each act a layer of
- * six rows down from the house"). RunMap stands a map's first row at its foot and its last at its top, a climb
- * (`mapLayout`: y = 1 - row / rows), and on the section the act's map read as a climb up out of the ground to the boss
- * standing over the house. RunMap reads a stop's row for its layout alone; the map the run layer declares
- * (`layerOf`) keeps the engine's rows. Until RunMap lays a map out downward itself (ask G2-map-down).
- */
-export function downward(map: MapFacts): MapFacts {
-  const last = Math.max(0, ...map.stops.map((s) => s.row ?? 0));
-  return { ...map, stops: map.stops.map((s) => (s.row === undefined ? s : { ...s, row: last - s.row })) };
-}
-
-/**
- * Where the shell's `RunMap` stands each stop of `map`, drawn downward (`downward`), in a box of `w` by `h`: its centre
- * and its size, the same sums as RunMap's own (its key's strip under the map, the stop's size by its rows and its widest
- * row, the padding round them). A mark of this game's hangs under a stop by it; test/run-page.test.tsx holds each to the
- * stop RunMap draws, so a change of the shell's sums fails there (ask A1-map-marks: the shell's map takes a game's marks
- * on a stop).
- */
-export function stopCentres(map: MapFacts, w: number, h: number): { readonly size: number; readonly at: ReadonlyMap<string, { readonly x: number; readonly y: number }> } {
-  const at = mapLayout(downward(map));
-  const rows = Math.max(1, ...[...at.values()].map((p) => p.row)) + 1;
-  const widest = Math.max(1, ...[...at.values()].map((p) => [...at.values()].filter((q) => q.row === p.row).length));
-  const mapH = h - mapKeyHeight(w);
-  const size = Math.max(44, Math.min(60, (mapH / rows) * 0.62, (w / (widest + 1)) * 0.6));
-  const pad = size * 0.75;
-  const out = new Map<string, { x: number; y: number }>();
-  for (const [id, p] of at) out.set(id, { x: pad + p.x * (w - 2 * pad), y: pad + p.y * (mapH - 2 * pad) });
-  return { size, at: out };
-}
-
 /** A tag hung from a stop: a word, or a pay's glyph and its word. */
 export function Tag(props: { readonly glyph?: GlyphName; readonly ring: string; readonly children: ReactNode; readonly attrs?: Readonly<Record<string, string>>; readonly metal?: number | undefined }) {
   // Ore's glyph takes its metal's ink, as the bar's does (T7 r11 fixer, 2026-12-11, looker-first-timer F4).
@@ -217,13 +180,13 @@ export const MARK_H = 22;
 export const markTop = (y: number, size: number): number => y + size * 0.56 - 2;
 
 /** What a stop pays, side by side under it; its sentence a tooltip, as the stop's own says it. */
-function PayMark(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly x: number; readonly y: number; readonly size: number }) {
+function PayMark(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly x: number; readonly y: number; readonly size: number; readonly faint: boolean }) {
   const tip = useTip(wayWords(props.stop, props.word), { focusable: false });
   return (
     <span
       {...tip}
       data-pays-of={props.stop.id}
-      style={{ position: "absolute", left: props.x, top: markTop(props.y, props.size), height: MARK_H, transform: "translateX(-50%)", display: "flex", flexDirection: "row", alignItems: "center", gap: 3, whiteSpace: "nowrap", zIndex: 1 }}
+      style={{ position: "absolute", left: props.x, top: markTop(props.y, props.size), height: MARK_H, transform: "translateX(-50%)", display: "flex", flexDirection: "row", alignItems: "center", gap: 3, whiteSpace: "nowrap", zIndex: 1, ...(props.faint ? { opacity: 0.45 } : {}) }}
     >
       <PayTags stop={props.stop} />
     </span>
@@ -279,103 +242,41 @@ export function WaysOn(props: { readonly map: MapFacts; readonly open: Readonly<
   );
 }
 
-/** The map marks Wren with the fight's own idle model. */
-export const HERE_ART = "hero";
-
 /**
- * Where Wren stands, drawn as her own figure beside the stop and never as a word (G2, 2026-12-12; L60: the screen shows
- * where she is, so her name there was a label of what it showed, and the shell drew it in the focus ink over the
- * section's sky, 1:1 against it at 1440 by 900, screen.text-contrast). Left of the stop where there is room, as RunMap
- * put her name; her name and what the mark means are its tooltip.
+ * The act's map over the rock its picture has cut open (hillmap.tsx): the shell's `RunMap` with the stops' signs where
+ * `places` lays them, the stops open now its controls, and what each fight still ahead pays under its sign, a keepsake by
+ * "Harder" or a plain fight's ore. Every sign says what it is when it is pointed at, so there is no key to the kinds.
  */
-function HereMark(props: { readonly hero: string; readonly x: number; readonly y: number; readonly size: number }) {
-  const tip = useTip({ title: props.hero, line: `${props.hero} is here.` }, { focusable: false });
-  const h = Math.round(props.size * 1.6);
-  const w = Math.round(h * 0.6);
-  const left = props.x - props.size / 2 - 6 - w >= 0 ? props.x - props.size / 2 - 6 - w : props.x + props.size / 2 + 6;
+export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly places: HillPlaces; readonly w: number; readonly h: number; readonly hero?: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined }) {
+  const { map, places, w, h } = props, { signs, rooms, size, beside } = places;
+  const here = map.at === null ? undefined : rooms.get(map.at), states = roomStates(map, props.open);
+  const drawn: MapDrawn = {
+    at: (id) => signs.get(id) ?? { x: 0, y: 0 },
+    size,
+    glyph: 0.68,
+    look: (s, { planned }) => {
+      const state = states.get(s.id)!, room = rooms.get(s.id)!;
+      return { ...signLook(state, planned), ...(state === "dug" ? { left: room.x, top: room.y, width: room.w, height: room.h } : {}) };
+    },
+  };
   return (
-    <span {...tip} role="img" aria-label={`${props.hero} is here`} data-here-mark="" style={{ position: "absolute", left, top: props.y - h / 2, width: w, height: h, zIndex: 1 }}>
-      <Art artKey={HERE_ART} w={w} h={h} fit="contain" />
-    </span>
-  );
-}
-
-/**
- * The act's map, the shell's `RunMap`, at `w` by `h`: every stop and path, the stops open now the page's controls, and
- * what each fight still ahead pays under its stop, a keepsake by "Harder" or a plain fight's ore. `open` empty: the map is looked at, nothing taken.
- *
- * G2 (2026-12-12): the shell's key of the kinds under the map stands on a ledge of the act's shut rock, so its words read
- * on any part of the section (screen.text-contrast: "Trader" at 2.07:1 and "Hard fight" at 2.26:1 on the section's sky
- * at 1024 by 768); where Wren stands is her picture (`HereMark`). The key itself is the shell's (ask G2-map-key).
- */
-export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly hero?: string; readonly ledge?: string; readonly backdrop?: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly style?: CSSProperties }) {
-  const { map, w, h } = props;
-  const centres = stopCentres(map, w, h);
-  const here = map.at === null ? undefined : centres.at.get(map.at);
-  const keyH = mapKeyHeight(w);
-  const last = map.stops.find((s) => s.kind === LAST_STOP);
-  const foot = last === undefined ? undefined : centres.at.get(last.id);
-  return (
-    <div data-region="act-map" style={{ position: "relative", width: w, height: h, flex: "none", color: "var(--paper)", ...props.style }}>
-      <div aria-hidden="true" data-map-ledge="" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: keyH, background: props.ledge ?? RUN.shut[1], border: "var(--stroke) solid var(--ink)", borderRadius: 8, boxSizing: "border-box" }} />
-      <RunMap map={downward(map)} open={props.open} w={w} h={h} glyphs={mapGlyphs()} here="" {...(props.backdrop === undefined ? {} : { backdrop: props.backdrop })} />
-      {here !== undefined && <HereMark hero={props.hero ?? "Wren"} x={here.x} y={here.y} size={centres.size} />}
-      {/* Who waits with the boss stands at his right hand, Wren's own mark at a stop's left. */}
-      {props.atBoss !== undefined && foot !== undefined && <WaitMark comes at={props.atBoss} h={Math.round(centres.size * 0.95)} style={{ position: "absolute", left: foot.x + centres.size * 0.62 + 8, top: foot.y - centres.size * 0.5, zIndex: 1 }} />}
+    <div data-region="act-map" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, color: "var(--paper)" }}>
+      <RunMap map={map} open={props.open} w={w} h={h} glyphs={mapGlyphs()} here="" legend={false} direction="down" drawn={drawn} />
+      {here !== undefined && <HereSpot hero={props.hero ?? "Wren"} room={here} />}
+      {/* Who waits with the boss stands at his right hand, on the floor of his hall. */}
+      {props.atBoss !== undefined && <WaitMark comes at={props.atBoss} h={Math.round(Math.min(beside.h, size * 1.2))} style={{ position: "absolute", left: beside.x, bottom: h - beside.y - beside.h, zIndex: 1 }} />}
       {props.atNext?.stops.map((id) => {
-        const c = centres.at.get(id);
-        return c === undefined ? null : <WaitMark comes key={id} at={props.atNext!} h={Math.round(centres.size * 0.8)} style={{ position: "absolute", left: c.x + centres.size * 0.62 + 4, top: c.y - centres.size * 0.42, zIndex: 1 }} />;
+        const c = signs.get(id);
+        return c === undefined ? null : <WaitMark comes key={id} at={props.atNext!} h={Math.round(size * 0.8)} style={{ position: "absolute", left: c.x + size * 0.62 + 4, top: c.y - size * 0.42, zIndex: 1 }} />;
       })}
       {paysAhead(map).map((s) => {
-        const c = centres.at.get(s.id);
+        const c = signs.get(s.id);
         if (c === undefined) return null;
-        const size = props.open[s.id] === undefined ? centres.size : centres.size * 1.12;
-        return <PayMark key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} x={c.x} y={c.y} size={size} />;
+        return <PayMark key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} x={c.x} y={c.y} size={props.open[s.id] === undefined ? size : size * 1.12} faint={states.get(s.id) === "passed"} />;
       })}
     </div>
   );
-}
-
-// ---- the section the map is drawn over -------------------------------------------------------------------------------
-
-/** Keep the original cover coordinates. The 288 × 162 shaft projection
- * has the same centre line, surface and foot as the authored section. */
-export const SECTION = { plate: { w: 1672, h: 941 }, shaft: 845, face: { y: 410, h: 432 }, foot: 856 } as const;
-
-/** The section covering a room, as the stage covers a fight with its plate, its slab's foot on the room's foot. */
-export type SectionFit = { readonly k: number; readonly plate: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } };
-
-/** The section covering `room`, the shaft as near the middle of what `clear` leaves at the right (the forge's) as the cover allows. */
-export function sectionFit(room: Size, clear = 0): SectionFit {
-  const { plate, shaft, foot } = SECTION;
-  const k = Math.max(room.w / plate.w, room.h / foot);
-  const pw = Math.round(plate.w * k);
-  const ph = Math.round(plate.h * k);
-  const x = Math.round(Math.min(0, Math.max(room.w - pw, (room.w - clear) / 2 - shaft * k)));
-  const y = Math.round(room.h - foot * k);
-  return { k, plate: { x, y, w: pw, h: ph } };
 }
 
 /** The art key of an act's own place, its fight's plate (art.tsx `PLATE`): the King's Stair's caves, the Old Country's hall. */
 export const placeArt = (act: number): string => look.backdrop(placeOfAct(act));
-
-/**
- * The run page's place: in Act 1 the voxel run's section (`RUN_ART`), the meadow dug down from the house, covering
- * `room`; below the meadow the act's own place, its plate (`placeArt`), until the art run builds a section for each act.
- * Regression (G2 r1 p1, looker-rules 4; B5.27-run-page): below the meadow the section's sky, turf and house were covered
- * by a flat band of the act's rock over Act 1's own stair, windows and blocks, so the King's Stair and the Old Country
- * read as Act 1 with the sky painted over. The picture is a backdrop, never a control.
- */
-export function RunSection(props: { readonly act: number; readonly room: Size; readonly clear: number }) {
-  const fit = sectionFit(props.room, props.clear);
-  const p = fit.plate;
-  return (
-    <div data-region="section" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: props.room.w, height: props.room.h, overflow: "hidden" }}>
-      {props.act > 1 ? (
-        <Art artKey={placeArt(props.act)} w={props.room.w} h={props.room.h} fit="cover" style={{ position: "absolute", inset: 0 }} />
-      ) : (
-        <Art artKey={RUN_ART} w={p.w} h={p.h} fit="fill" style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h }} />
-      )}
-    </div>
-  );
-}

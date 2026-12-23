@@ -82,7 +82,21 @@ export type RunMapProps = {
    * mark never reads as the next stop's.
    */
   readonly under?: Readonly<Record<string, ReactNode>>;
+  /**
+   * The game draws the map itself, under this: its ground, its ways and what each stop is to the player (delve's rock cut
+   * open). The shell then draws no road but the course planned, and of a stop its sign alone, where and as the game says.
+   */
+  readonly drawn?: MapDrawn;
   readonly style?: CSSProperties;
+};
+
+/** A map the game draws itself (`RunMapProps.drawn`): where each stop's sign stands in the map's box, how large, and its look over the shell's own. */
+export type MapDrawn = {
+  readonly at: (id: string) => { readonly x: number; readonly y: number };
+  readonly size: number;
+  /** The glyph's size, of the sign's. */
+  readonly glyph: number;
+  readonly look: (stop: MapStopFacts, how: { readonly open: boolean; readonly planned: boolean }) => CSSProperties;
 };
 
 /** Which way an act runs on its map (`RunMapProps.direction`). */
@@ -209,8 +223,8 @@ export function keyKinds(map: MapFacts): readonly string[] {
 export function RunMap(props: RunMapProps) {
   const { map, w, h } = props;
   const geo = mapGeometry(map, { w, h }, props);
-  const { stop, keyH, mapH } = geo;
-  const px = geo.at;
+  const { keyH, mapH } = geo;
+  const { drawn } = props, stop = drawn?.size ?? geo.stop, px = drawn?.at ?? geo.at;
   const [course, toggle] = useCourse(map);
   const byId = new Map(map.stops.map((s) => [s.id, s]));
   const taken = new Set(map.stops.filter((s) => s.been === "taken").map((s) => s.id));
@@ -249,7 +263,7 @@ export function RunMap(props: RunMapProps) {
                 : { stroke: ink.ahead, width: 3, dash: undefined, opacity: 0.8 };
           return (
             <g key={`${a}>${b}`}>
-              <line data-path={`${a}>${b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={look.stroke} strokeWidth={look.width * unit} strokeDasharray={look.dash} strokeLinecap="round" opacity={look.opacity} />
+              <line data-path={`${a}>${b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={drawn === undefined ? look.stroke : "transparent"} strokeWidth={look.width * unit} strokeDasharray={look.dash} strokeLinecap="round" opacity={look.opacity} />
               {onCourse(a, b) && !walked && !closed && <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={ink.course} strokeWidth={4 * unit} strokeLinecap="round" opacity={0.9} />}
             </g>
           );
@@ -257,7 +271,7 @@ export function RunMap(props: RunMapProps) {
       </svg>
       {map.stops.map((s) => {
         const p = px(s.id);
-        return <Stop key={s.id} stop={s} map={map} x={p.x} y={p.y} size={stop} actionKey={props.open[s.id]} here={map.at === s.id} hereWord={props.here ?? "You"} hereOver={across} planned={course.includes(s.id)} plot={toggle} glyph={props.glyphs?.[s.kind] ?? s.kind} ink={ink} />;
+        return <Stop key={s.id} stop={s} map={map} x={p.x} y={p.y} size={stop} actionKey={props.open[s.id]} here={map.at === s.id} hereWord={props.here ?? "You"} hereOver={across} planned={course.includes(s.id)} plot={toggle} glyph={props.glyphs?.[s.kind] ?? s.kind} ink={ink} drawn={drawn} />;
       })}
       {/* A road closed: its word drawn across the middle of it, which says what it means when pointed at. */}
       {(map.shut ?? []).map((r) => {
@@ -426,6 +440,7 @@ function Stop(props: {
   readonly plot: (id: string) => void;
   readonly glyph: string;
   readonly ink: MapInks;
+  readonly drawn: MapDrawn | undefined;
 }) {
   const s = props.stop;
   const word = props.map.kinds[s.kind] ?? s.kind;
@@ -458,9 +473,10 @@ function Stop(props: {
     border: `${props.here ? 4 : 2}px solid ${props.here ? props.ink.here : "var(--line)"}`,
     boxShadow: props.planned ? `0 0 0 4px ${props.ink.course}` : undefined,
     opacity: s.been === "passed" ? 0.45 : 1,
+    ...props.drawn?.look(s, { open, planned: props.planned }),
   };
   const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
-  const glyph = <Glyph name={props.glyph} size={Math.round(props.size * 0.54)} title={word} />;
+  const glyph = <Glyph name={props.glyph} size={Math.round(props.size * (props.drawn?.glyph ?? 0.54))} title={word} />;
   // Marked beside the stop, on its left where there is room, so the paths going on from it are not covered.
   const leftOf = props.x - size / 2 - 84 >= 0;
   const marker = !props.here ? null : props.hereOver ? (

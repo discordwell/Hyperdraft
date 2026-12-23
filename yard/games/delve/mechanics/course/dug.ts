@@ -163,8 +163,8 @@ function aheadOf(game: Game, run: RunState, last: DugStop | undefined): readonly
 }
 const isBoss = (game: Game, id: string): boolean => enemyDef(game.content, id as never).role === "boss";
 
-/** The run's dig as its last page draws it. */
-export function digOf(game: Game, run: RunState): Dig {
+/** Every stop of the run that is known, in order. */
+function wayOf(game: Game, run: RunState): readonly DugStop[] {
   const r = (run.mech?.[COURSE] ?? null) as CourseRun | null, dug = dugIn(r);
   const kept = stopsIn(dug), now = run.map?.act ?? run.act;
   const met = (r?.met ?? []).map((m): DugStop => ({ act: m.act, row: rowOf(m.stop), kind: "bench", event: m.event }));
@@ -175,6 +175,17 @@ export function digOf(game: Game, run: RunState): Dig {
     if (at === -1) stops.push(s);
     else if (!kept.some((x) => sameStop(x, s))) stops[at] = { ...stops[at]!, ...s };
   }
-  stops.sort((a, b) => a.act - b.act || a.row - b.row);
-  return { stops, ahead: aheadOf(game, run, stops.at(-1)), best: dug.best ?? null };
+  return stops.sort((a, b) => a.act - b.act || a.row - b.row);
+}
+
+/** The run's dig as its last page draws it. */
+export function digOf(game: Game, run: RunState): Dig {
+  const stops = wayOf(game, run);
+  return { stops, ahead: aheadOf(game, run, stops.at(-1)), best: dugIn(run.mech?.[COURSE] ?? null).best ?? null };
+}
+
+/** The stops of the act she is in, as its map draws them: what a night she has just spent was spent on is known before the next day writes it. */
+export function dugHere(game: Game, run: RunState): readonly DugStop[] {
+  const at = standsOn(run), did = dugIn(run.mech?.[COURSE] ?? null).here?.did;
+  return at === null ? [] : wayOf(game, run).filter((s) => s.act === at.act).map((s) => (did !== undefined && sameStop(s, at) ? { ...s, did } : s));
 }

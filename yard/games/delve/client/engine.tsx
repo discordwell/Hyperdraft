@@ -15,7 +15,7 @@ import { game } from "../content/index.ts";
 import { pieceOf } from "../content/kit.ts";
 import { bossFoe, bossName, grewView, waitsView } from "../mechanics/noise/index.ts";
 import { digOnHere } from "../mechanics/course/digon.ts";
-import { digOf } from "../mechanics/course/dug.ts";
+import { digOf, dugHere } from "../mechanics/course/dug.ts";
 import { oreOf, plainPay, plainPayWords } from "../mechanics/course/forge.ts";
 import type { Came } from "../mechanics/course/names.ts";
 import { signIn, startsFire } from "../mechanics/course/forecast.ts";
@@ -407,8 +407,9 @@ const fellOf = (g: Game, s: DelveState, o: Observation): Pick<DelveObs, "fell"> 
   return fell === undefined ? {} : { fell };
 };
 
-/** On the run's last page, her way through it. */
-const digSeen = (g: Game, state: GameState): Pick<DelveObs, "dig"> => (state.screen.screen === "over" ? { dig: digOf(g, state.run) } : {});
+/** On the run's last page, her way through it; between fights, her way through the act. */
+const digSeen = (g: Game, state: GameState): Pick<DelveObs, "dig" | "dug"> =>
+  state.screen.screen === "over" ? { dig: digOf(g, state.run) } : state.screen.screen === "board" ? { dug: dugHere(g, state.run) } : {};
 
 /** In a fight, each foe that has come into it by the one name it keeps there (names.ts). */
 const foesOf = (g: Game, state: GameState): Pick<DelveObs, "foes"> => (state.screen.screen === "encounter" ? { foes: namesIn(g, state.screen.enc) } : {});

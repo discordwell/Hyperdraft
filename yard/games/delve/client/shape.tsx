@@ -137,6 +137,8 @@ export type DelveObs = {
   readonly fell?: { readonly name: string; readonly kind: string; readonly by?: DelveTook };
   /** On the run's last page, won or lost: her way through it stop by stop, what waited below, and her biggest Work (mechanics/course/dug.ts, 2026-12-23); absent on every other page. */
   readonly dig?: Dig;
+  /** Between fights: the stops she has made in this act, for its map (mechanics/course/dug.ts, 2026-12-23); absent in a fight and on the run's last page. */
+  readonly dug?: readonly DugStop[];
   /**
    * On the board while the run stands at an event (A4 r3, 2026-12-19; LN469, LN480; event.ts): the event, its choices,
    * and what the one taken did; absent on every other page.
