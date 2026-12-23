@@ -9,7 +9,7 @@ import { StruckSymbol } from "../shared/ui/Glyph.tsx";
 import { Sym as Mark } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact, PayCoin } from "../run/parts.tsx";
-import { PAYS } from "../shared/layout/encounter.ts";
+import { PAYS, SAYS_ROOM } from "../shared/layout/encounter.ts";
 import { thingsOf, waysListed } from "./pays.ts";
 
 const saysOf = (m: EncounterModel) => (m.enc.mech?.["case"] as CaseView | undefined)?.says ?? null;
@@ -23,7 +23,10 @@ function bandOf(m: EncounterModel): { readonly line: string; readonly x: number;
   const most = Math.max(0, ...m.enc.enemies.map((e) => e.holds?.length ?? 0));
   const held = most === 0 ? 0 : l.phone === true ? 6 + 22 * most : 32 * l.u;
   // The phone's hand is narrow, so the line runs on to the picture's right edge; it starts where the hand does, clear of the piles.
-  const across = l.phone === true ? { x: l.hand.x, w: l.backdrop.x + l.backdrop.w - l.hand.x } : l.hand;
+  const whole = l.phone === true ? { x: l.hand.x, w: l.backdrop.x + l.backdrop.w - l.hand.x } : l.hand;
+  // Whoever owes you one stands in the margin at its foot, and it begins after them.
+  const from = Math.max(whole.x, ...l.favors.filter((r) => r.y + r.h > l.playerPlate.y - SAYS_ROOM * l.u).map((r) => r.x + r.w + 8));
+  const across = { x: from, w: whole.x + whole.w - from };
   return { line: says.line, x: across.x, w: across.w, foot: l.playerPlate.y - 6 * l.u - held };
 }
 

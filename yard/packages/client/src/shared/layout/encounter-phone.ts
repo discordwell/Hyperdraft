@@ -11,7 +11,7 @@
 // The picture keeps its width and its 82% line on the feet; its top goes behind the strip as far as it must.
 
 import type { EncounterCounts, EncounterLayout } from "./encounter.ts";
-import { AUGIE_AHEAD, AUGIE_PLATE, AUGIE_REACH, BAND, BIG_SHRINK, CHIP_H, ENEMY_AHEAD, ENEMY_PLATE_MAX, HEAD, ROW_CLEAR, SCENE_MIN, enemyCentres, laneBubbles, slotShare, symbolScale } from "./encounter.ts";
+import { AUGIE_AHEAD, AUGIE_PLATE, AUGIE_REACH, BAND, BIG_SHRINK, CHIP_H, ENEMY_AHEAD, ENEMY_PLATE_MAX, HEAD, OWED, ROW_CLEAR, SCENE_MIN, enemyCentres, favorRects, laneBubbles, lieOver, slotShare, symbolScale } from "./encounter.ts";
 import { PHONE } from "./phone.ts";
 import type { Frame, Rect } from "./screens.ts";
 import { rect, right } from "./screens.ts";
@@ -232,7 +232,20 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const plateTo = (enemyPlates[0]?.x ?? W_) - 2 * GAP - pw;
   const playerPlate = rect(Math.max(E.edge + leftColumnW + 2 * GAP, Math.min(plateTo, augieX - AUGIE_PLATE.left * pw)), plateY, pw, plateH);
   // The IN PLAY rail beside the left column, from under the strip to over the plate.
-  const inPlay = rect(E.edge + leftColumnW + 2 * GAP, below + GAP, 110, Math.max(0, playerPlate.y - GAP - (below + GAP)));
+  const rail = rect(E.edge + leftColumnW + 2 * GAP, below + GAP, 110, Math.max(0, playerPlate.y - GAP - (below + GAP)));
+  // Who owes you one, at its foot, with no heading, or before the detective where he stands there; in more columns
+  // than one where that is too low for them and a tap of the rail over them.
+  const owed = c.owed ?? 0;
+  const owedAt = (x: number): Rect[] => {
+    const high = Math.max(1, Math.floor((rail.h - ((c.inPlay ?? 0) > 0 ? PHONE.tap : 0)) / (PHONE.tap + OWED.gap)));
+    const columns = Math.ceil(owed / high);
+    return favorRects(x, playerPlate.y - GAP, columns > 1 ? 92 : rail.w, PHONE.tap, owed, columns);
+  };
+  const inMargin = owedAt(rail.x);
+  const before = owedAt(ahead.from + 2 * GAP);
+  const onHim = inMargin.some((r) => right(r) > augieBack + GAP) && before.every((r) => right(r) <= ahead.to);
+  const favors = onHim ? before : inMargin;
+  const inPlay = !favors.some((r) => lieOver(rail, r)) ? rail : { ...rail, h: Math.max(PHONE.tap, Math.min(...favors.map((r) => r.y)) - GAP - rail.y) };
   // The left column: the piles over the energy, from the bottom row's foot up.
   const columnH = Math.min(tableTop - below, 3 * (PHONE.tap + GAP) + E.row + 8);
   const leftColumn = rect(E.edge, H_ - E.edge - columnH, leftColumnW, columnH);
@@ -247,6 +260,8 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
     picture,
     stage,
     inPlay,
+    favors,
+    favorsHead: null,
     midStage,
     asides: { ahead: rect(ahead.from, below, Math.max(0, ahead.to - ahead.from), tableTop - below), behind: rect(behind.from, below, Math.max(0, behind.to - behind.from), tableTop - below) },
     scene,
