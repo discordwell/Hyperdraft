@@ -52,6 +52,17 @@ button.enc-loose:hover > i { background: #fffaf0; }
    getEnding). Won, his own bar stays, and the case's file, which comes to the middle; lost, nothing does. */
 [data-along] { --walk: 0px; translate: var(--walk); transition: opacity calc(90ms * var(--pace)); }
 [data-along][data-coming] { opacity: 0; }
+/* What a foe is about to do swells as he does it and is gone as his blow lands; his next comes down on him once all have struck (fx.ts deed). */
+[data-intent-of] { transition: opacity calc(90ms * var(--pace)), scale calc(90ms * var(--pace)) var(--ease-out); }
+[data-intent-of]:is([data-deed="does"], [data-deed="done"]) { scale: 1.15; }
+[data-intent-of][data-deed="done"] { opacity: 0; pointer-events: none; }
+[data-intent-of][data-deed="next"] { transition: none; animation: enc-next calc(160ms * var(--pace)) var(--ease-out) backwards; }
+@keyframes enc-next { from { opacity: 0; margin-bottom: 22px; } }
+/* A number that changes as he is pointed at, or as a card is clipped, is seen to change. */
+[data-ticks="odd"] { animation: enc-tick-odd calc(160ms * var(--pace)) var(--ease-out); }
+[data-ticks="even"] { animation: enc-tick-even calc(160ms * var(--pace)) var(--ease-out); }
+@keyframes enc-tick-odd { from { scale: 1.2; } }
+@keyframes enc-tick-even { from { scale: 1.2; } }
 .enc-leaves { position: absolute; inset: 0; pointer-events: none; }
 :where(.enc-leaves > *) { pointer-events: auto; }
 .enc-leaves[data-by="left"] { --off: -420px 0; --after: 70ms; }
