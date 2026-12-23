@@ -17,6 +17,8 @@ import type { SentTable } from "./art/sent.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
 import type { SceneryMaker } from "./stage/scenery.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
+import { loadsFinal } from "./art/names.ts";
+import { filesOf } from "./art/resolve.ts";
 import { runKeptOf } from "./session/past.ts";
 
 export type { RunKept, RunSaid };
@@ -1241,14 +1243,16 @@ export const introLine = (l: IntroLine): { readonly by: string | null; readonly 
 
 /**
  * What a page's facts say of the introduction drawn at its screen `at` (page.ts `IntroFacts`): what it says, and for
- * screens, every screen as declared, the one drawn, and whether its picture is a stand-in (the art table has none
- * under its key). An intro of one page of words says what it always said.
+ * screens, every screen as declared, the one drawn, and whether its picture is a stand-in: the art table has none under
+ * its key, nor a drawing on the painting of that name (a painting with a person drawn again on it, 2026-12-22). An intro
+ * of one page of words says what it always said.
  */
-export function introFacts(intro: Intro, at: number, art: Pick<ArtTable, "picture">): IntroFacts {
+export function introFacts(intro: Intro, at: number, art: Pick<ArtTable, "picture" | "standIn">): IntroFacts {
   const says = { who: intro.who, doing: intro.doing };
   if (intro.screens === undefined) return says;
   const drawn = Math.max(0, Math.min(intro.screens.length - 1, at));
-  return { ...says, screens: intro.screens.map((s) => ({ picture: s.picture, lines: s.lines.map(introLine) })), at: drawn, standIn: art.picture(intro.screens[drawn]!.picture) === null };
+  const key = intro.screens[drawn]!.picture;
+  return { ...says, screens: intro.screens.map((s) => ({ picture: s.picture, lines: s.lines.map(introLine) })), at: drawn, standIn: !filesOf(art, key).some((u) => art.picture(key) !== null || loadsFinal(u, key.replaceAll("/", "."))) };
 }
 
 export type GameWords = {
