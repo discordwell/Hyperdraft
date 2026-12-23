@@ -104,7 +104,7 @@ export function voice(): Voice {
         return sound.dent(n, whose(id));
       }
       // The last of them is about to break: nothing sounds.
-      case "still": sound.still(60); return sound.hush();
+      case "still": sound.still(60); sound.creeps(null); return sound.hush();
       // The last one is the loudest thing there is, and then her voices close; for a boss there are more of them, and lower.
       case "break": {
         sound.hull(e.why === undefined ? whose(id) : { ...whose(id), gain: 3 });
@@ -120,7 +120,7 @@ export function voice(): Voice {
       case "enter": return sound.comes(whose(id));
       case "undone": return sound.again();
       // The music goes. Her heart beats twice more; then nothing is heard, until she goes.
-      case "lost": sound.blood(null); sound.open(0); return sound.still(500);
+      case "lost": sound.blood(null); sound.open(0); sound.creeps(null); return sound.still(500);
       // She lets her breath go; not into the chord.
       case "won": return performance.now() - closed < CHORD ? undefined : sound.breath({ gain: -2 });
       case "heart": return sound.beat(n === 0 ? { gain: 4 } : { gain: 1, rate: 0.88 });

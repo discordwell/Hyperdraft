@@ -5,8 +5,8 @@ import type { Sway } from './struck.ts';
 
 /** "still": she holds as she is. "goes": she goes down now. "lies": she has come to rest, where she is seen now. */
 export type Dead = 'still' | 'goes' | 'lies';
-/** Degrees about her own length, degrees her bow is lower, and dots of a page 1728 wide. */
-const ROLL = 52, TILT = 6.5, DOWN = 118;
+/** Degrees about her own length: her belly comes up to the eye, and her wounds with it. Degrees her bow is lower, and dots of a page 1728 wide. */
+const ROLL = -50, TILT = 6.5, DOWN = 118;
 /** Seconds until she is down, and until her light is out. */
 const SECS = 1.5, FADES = 1.2;
 const RAD = Math.PI / 180;
@@ -17,8 +17,9 @@ export const falls = (blow: Sway | null, t: number, sank: number): Sway => ({
   dents: blow?.dents ?? [], hops: blow?.hops ?? [0, 0, 0, 0], hopsAt: blow?.hopsAt ?? 0,
   roll: (blow?.roll ?? 0) + ROLL * RAD * ease(0, SECS * 0.85, t), tilt: (blow?.tilt ?? 0) + TILT * RAD * ease(0.12, SECS * 0.85, t), down: (blow?.down ?? 0) + DOWN * sank * ease(0.2, SECS - 0.2, t),
 });
-/** Whatever she is drawn on loses its light, or has it again at once. */
-export function dims(canvas: HTMLElement, out: boolean, atOnce: boolean): void {
-  canvas.style.transition = out && !atOnce ? `filter ${FADES}s cubic-bezier(.4,0,.7,1) .1s` : 'none';
-  canvas.style.filter = out ? 'brightness(.4) saturate(.6)' : '';
+/** Whatever she is drawn on loses its light, or has it again at once. Where she lies there is a little more of it, for her wounds to be seen. */
+export function dims(canvas: HTMLElement, how: Dead | null, calm: boolean): void {
+  const out = how === 'goes' || how === 'lies';
+  canvas.style.transition = out && !calm && (how === 'goes' || canvas.style.filter !== '') ? `filter ${FADES}s cubic-bezier(.4,0,.7,1) .1s` : 'none';
+  canvas.style.filter = how === 'goes' ? 'brightness(.4) saturate(.6)' : how === 'lies' ? 'brightness(.56) saturate(.8)' : '';
 }

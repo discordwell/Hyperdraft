@@ -29,7 +29,7 @@ export const grown: HerBody = {
         for (const [rib, open] of Object.entries(wounds ?? {})) ship.wound(Number(rib), open);
         if (hang !== undefined) ship.arms(hang);
         if (struck !== undefined) ship.hit(struck.at, struck.harm, struck.room);
-        if (dead !== undefined) { ship.dies(dead); if (dead !== 'still') dims(canvas, dead !== null, still || dead !== 'goes'); }
+        if (dead !== undefined) { ship.dies(dead); dims(canvas, dead, still); }
         if (parts !== undefined) await ship.set([...parts]);
       },
     };
