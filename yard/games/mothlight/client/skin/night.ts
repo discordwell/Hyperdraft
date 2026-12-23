@@ -268,8 +268,8 @@ function makePictures(band: boolean) {
 
 export type NightWorld = ReturnType<typeof makeNight>;
 
-/** `beacons`: how many burn already, far off; `unlit`: how many more stand out there with no light in them. */
-export function makeNight(act: number, beacons: number, unlit = 0) {
+/** `beacons`: how many burn already, far off. The others of the three stand out there with no light in them. */
+export function makeNight(act: number, beacons: number) {
   const night = NIGHTS[act - 1] ?? NIGHTS[0]!;
   const maps = makePictures(night.band > 0);
   const scene = new THREE.Scene();
@@ -355,7 +355,7 @@ export function makeNight(act: number, beacons: number, unlit = 0) {
 
   // Beacons behind you, an act away each: low on the horizon, turning, in the gaps of the shore: clear of Pip's wings, the needles and the bell tower.
   const places = act === 1 ? ([[-3.15, -62], [3.5, -78]] as const) : act === 2 ? ([[-0.4, -58], [0.68, -74]] as const) : ([[-0.6, -58], [0.68, -74]] as const);
-  const fars = places.slice(0, Math.min(2, beacons + unlit)).map(([x, z], i) => {
+  const fars = places.map(([x, z], i) => {
     const tower = farTower(), burning = i < beacons;
     const wx = (x * (EYE - z)) / EYE;
     tower.position.set(wx, 0, z);
