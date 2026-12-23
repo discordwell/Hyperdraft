@@ -38,7 +38,7 @@ import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { GivesUp, LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { DiscFace, SubscribeJoke } from "./dress.tsx";
-import { GATE_CARD_W, GateCard } from "./gate-page.tsx";
+import { GATE_CARD_W, GATE_WORDS, GateCard } from "./gate-page.tsx";
 import { gateAsked, leaveGate } from "./gate.ts";
 import { NO_HISTORY } from "./history.tsx";
 import type { Shape } from "./shape.tsx";
@@ -249,6 +249,8 @@ export function Cover(props: ViewProps<Shape>) {
         <SubscribeJoke beside={saved} />
       </div>
     );
+  // The gate's heading on its one line keeps left of his raised hand as the name does.
+  const gateSize = phone !== null ? 22 : `min(var(--fs-title), ${Math.floor((W / 2 - H * 0.13 - edge) / (GATE_WORDS.title.length * LETTER))}px)`;
   const cardIn = phoneCard ?? { x: edge, y: 0, w: atGate && !asks ? GATE_CARD_W : cardW, h: 0 };
   // He stands clear of the cover's card, on the hall's floor.
   const centre = Math.min(W - edge - boxW * HERO_SPAN, Math.max(W * 0.6, cardIn.x + cardIn.w + 20 + boxW * HERO_SPAN));
@@ -268,7 +270,7 @@ export function Cover(props: ViewProps<Shape>) {
       {asks ? (
         <HowHardCard {...props} card={card} width={cardW} high={high} titleSize={titleSize} />
       ) : atGate ? (
-        <GateCard paper={card} phone={phone !== null} send={props.send} onTitle={() => (leaveGate(), setAtGate(false))} />
+        <GateCard paper={card} name={{ ...NAME, fontSize: gateSize }} phone={phone !== null} send={props.send} onTitle={() => (leaveGate(), setAtGate(false))} />
       ) : (
         <div data-region="cover" className="col" style={phone === null ? { ...card, minHeight: high + chalkRoom } : card}>
           <h1 className="display" style={{ ...NAME, fontSize: titleSize }}>

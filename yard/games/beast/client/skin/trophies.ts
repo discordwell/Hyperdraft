@@ -1,10 +1,9 @@
 import * as THREE from "three";
 import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import { light } from "../../../../packages/shell/src/cinema/scene.tsx";
-import type { Stills } from "../../../../packages/shell/src/cinema/use-still.ts";
 import { Piece, blue, chalk, coat, cream, emerald, gloss, grape, ink, lilac, navy, pool, sides, slate, steel, teal, white } from "./kit.ts";
 import { buildProp, type PropName } from "./props.ts";
-import { pictureQueue } from "./queue.ts";
+import { pictureQueue, type Pictures } from "./queue.ts";
 
 // Each trophy as the object it is named for, built from the shapes the cast and his props are (kit.ts), and its picture
 // for a locker, the machine and the bag. The same object as its small drawing (art.tsx `TROPHY_DRAWN`), which the bar
@@ -221,7 +220,7 @@ function shoot({ renderer, scene, camera }: Studio, root: THREE.Group, stands: b
 }
 
 /** Each trophy's picture by its id, and each thing's of the Rest room by its name, drawn once for the page's life; `none` for one with no build here. */
-function makeTrophies(): Stills {
+function makeTrophies(): Omit<Pictures, "soon"> & { /** Has every one drawn in the page's idle moments, so no locker, tray or bay stands empty as its page opens. */ readonly soon: () => void } {
   let studio: Studio | null = null;
   const queue = pictureQueue(async (relic, pause) => {
     await pause();
@@ -237,6 +236,10 @@ function makeTrophies(): Stills {
     return { url };
   });
   const none = (relic: string): boolean => unavailable() || rowOf(relic) === undefined;
-  return { of: (relic) => (none(relic) ? "none" : queue.of(relic)), ask: (relic, told) => (none(relic) ? () => {} : queue.ask(relic, told)) };
+  return {
+    of: (relic) => (none(relic) ? "none" : queue.of(nameOf(relic))),
+    ask: (relic, told) => (none(relic) ? () => {} : queue.ask(nameOf(relic), told)),
+    soon: () => { if (!unavailable()) queue.soon([], [...Object.keys(ROOM_THINGS), ...Object.keys(TROPHIES)]); },
+  };
 }
 export const trophies = makeTrophies();
