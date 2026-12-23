@@ -59,7 +59,9 @@ export function makeCast(key: string, act: Act = 'blue', torn = false) {
   model.material.uniforms['pale'] = pale
   // How far it has turned to glass, and how dark it is inside that: a skin with another in it (the Pram Bug's Prams).
   const [glass, gloom] = [{ value: 0 }, { value: 0 }]
-  Object.assign(model.material.uniforms, { glass, gloom })
+  // How much of it is only its shape against the water: all but what shines on it by itself.
+  const shape = { value: 0 }
+  Object.assign(model.material.uniforms, { glass, gloom, shape })
   const cases = new Set<T.Material>()
   model.root.traverse(node => { if (node instanceof T.Mesh && node.material !== model.material && node.parent instanceof T.Mesh) { cases.add(node.material); node.renderOrder = 9 } })
   model.material.vertexShader = wetVertex
@@ -98,12 +100,13 @@ export function makeCast(key: string, act: Act = 'blue', torn = false) {
       })
     },
     // The fight holds a posture of its own making, and tints the whole animal by it.
-    hold(m: Motion, light: number, ghost: number, clear = 0, dark = 0) {
+    hold(m: Motion, light: number, ghost: number, clear = 0, dark = 0, shaped = 0) {
       for (const { part, at, turn } of loose) { part.position.copy(at); part.quaternion.copy(turn) }
       loose = []
       model.hold(m)
       glass.value = clear
       gloom.value = dark
+      shape.value = shaped
       // Clear, it is laid over the water after what is solid of it, and its case last, so that only its edge shows through.
       for (const mat of [model.material, ...cases]) if (mat.transparent !== clear > .01) {
         mat.transparent = clear > .01
@@ -132,12 +135,19 @@ const wetVertex = `
     c += vec3(.11,.105,.125)*smoothstep(.62,1.,key);
     c += vec3(.10,.12,.06)*smoothstep(.58,1.,-N.y);
     if (pigment.a>.5 && pigment.a<1.5) c = pigment.rgb;
+    // Maren's skin takes the light as it does on the title (title.ts, lit).
+    if (pigment.a>2.5 && pigment.a<3.5) {
+      float day = dot(N,vec3(-.36,.85,.4)), face = clamp(.5+.5*day,0.,1.);
+      c = pigment.rgb*(mix(vec3(.42,.4,.6),vec3(1.2,1.17,1.05),face*face*(3.-2.*face))+vec3(.15,.035,.05)*smoothstep(-.55,.1,day)*(1.-smoothstep(.1,.7,day)));
+      float cloud = .5+.5*sin(position.x*.1+1.3*sin(position.y*.11)+.8*sin(position.z*.08));
+      c *= mix(vec3(1.),vec3(.8,.66,.8),.7*cloud);
+    }
     dye = vec4(c,pigment.a);
     gl_Position = projectionMatrix*modelViewMatrix*vec4(pos,1.);
   }`
 const wetFragment = `
   uniform float time;
-  uniform float pale, glass, gloom;
+  uniform float pale, glass, gloom, shape;
   uniform vec3 light;
   varying vec4 dye;
   varying vec3 pos, N;
@@ -149,10 +159,26 @@ const wetFragment = `
     return vec4(mix(c,skin,glass), mix(1.,through,glass));
   }
   vec3 wan(vec3 c){ return mix(mix(c*light, vec3(.90,.92,.83)*(.62+.38*dot(c,vec3(.3,.5,.2))), pale > 1. ? 0. : pale), vec3(1.,.99,.88), max(0.,pale-1.)); }
+  // One freckle in each cell of her skin, none reaching out of its own.
+  float freckles(vec3 q, float size){
+    vec3 at = floor(q), r = fract(sin(vec3(dot(at,vec3(41.7,17.3,29.1)),dot(at,vec3(31.1,59.1,11.9)),dot(at,vec3(12.3,37.7,71.3))))*274.4);
+    float k = size*(.35+.65*r.y);
+    return 1.-smoothstep(k*.62,k,length(fract(q)-.32-.36*r));
+  }
   void main(){
     vec3 c = dye.rgb;
     if (dye.a>.5 && dye.a<1.5) { gl_FragColor = clear(wan(c),normalize(N)); return; }
-    if (dye.a>2.5 && dye.a<4.5) {
+    if (dye.a>2.5 && dye.a<3.5) {
+      vec3 n = normalize(N);
+      vec3 q = mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6)*pos*.145+.4*sin(pos.yzx*.27);
+      c = mix(c, c*vec3(.42,.3,.44), max(.62*freckles(q,.42), .42*freckles(q*2.2+7.,.38)));
+      float shine = max(0.,dot(n,vec3(-.22,.53,.82))), edge = pow(1.-clamp(n.z,0.,1.),2.8);
+      c += .09*pow(shine,9.)+.24*pow(shine,70.);
+      c = mix(c, mix(vec3(.36,.44,.62),vec3(.93,.97,.7),smoothstep(-.25,.6,n.y)), edge*mix(.22,.84,smoothstep(-.4,.7,n.y)));
+      gl_FragColor = clear(wan(c),n);
+      return;
+    }
+    if (dye.a>3.5 && dye.a<4.5) {
       vec2 p = (pos.xy+pos.z*vec2(.42,-.31))*.14;
       vec2 t = fract(p)-.5+.22*sin(floor(p.yx)*3.7+floor(p)*.7);
       c *= .77+.23*smoothstep(.004,.085,dot(t,t));
@@ -169,5 +195,5 @@ const wetFragment = `
     c = mix(c,vec3(.92,.96,.81),rim*rim*.81);
     if (dye.a>1.5 && dye.a<2.5)
       c = mix(vec3(.87,.81,.85),c,.74+.26*cos(time*5.+pos.x*.32));
-    gl_FragColor = clear(wan(c),n);
+    gl_FragColor = clear(mix(wan(c),vec3(.012,.035,.045),shape),n);
   }`

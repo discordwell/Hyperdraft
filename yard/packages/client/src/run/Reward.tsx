@@ -44,6 +44,7 @@ import { WIDE } from "../shared/layout/screens.ts";
 import { RUN_PHONE, phoneRewardFaceScale, phoneRewardOverflows, phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { caseNamed } from "./Calendar.tsx";
 import { Draft } from "./Draft.tsx";
+import { FoundList } from "./FoundList.tsx";
 import { LeadCard } from "./LeadCard.tsx";
 import { KEEPSAKES_APART, TurnUp } from "./TurnUp.tsx";
 
@@ -129,6 +130,7 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; 
       <div className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1.05 }}>
         {r.caseName}
       </div>
+      {r.findings !== undefined && <FoundList findings={r.findings} />}
       {/* The heal; one of 0 only where something took it away (The Float), never at full HP. */}
       <div className="receipt-facts">
         {(r.heal > 0 || r.hpAfter < r.maxHp) && <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `As the case closed. HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />}

@@ -139,7 +139,7 @@ export const lessonsOf = (game: Game): readonly Lesson[] => [
     // who comes in when, and Block
     asks: "The heart is what this turn will cost you. Block until it's gone.",
     answer: "Block stopped him. And his friend came in, as the sign at the door said.",
-    wrong: "That got past your Block.",
+    wrong: "Not enough Block: he hit you for the rest.",
     start: () => spot(game, { steps: inOrder(theBottle(3)), foes: [goon], next: GOON, hand: [DUCK, JAB, DUCK, JAB] }),
     wants: { closed: null, lost: 0 },
     way: [play(1), play(3), spend()],
@@ -147,8 +147,8 @@ export const lessonsOf = (game: Game): readonly Lesson[] => [
   {
     // the Hunch
     asks: "You're one {book} short. Spend four different symbols and you get a Hunch, which counts as any symbol.",
-    answer: "You were a {book} short, and the case is closed.",
-    wrong: "Those two don't show four different symbols. They're along the bottom of each card.",
+    answer: "The Hunch was your second {book}.",
+    wrong: "You need four different symbols. Count them along the bottom of the cards.",
     start: () => spot(game, { steps: inOrder(calmHer, theBottle(2)), filled: 1, foes: [goon], hand: [SNOOP, STARE_DOWN, JAB, CASE_FILE] }),
     wants: { closed: "steps" },
     way: [spend(2, 4)],

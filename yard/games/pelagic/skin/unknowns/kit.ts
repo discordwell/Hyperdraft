@@ -1,3 +1,4 @@
+import type { Piece } from '../alive.ts'
 import type { Animal } from '../figures.ts'
 import type { Place } from '../places.ts'
 import { outline, p, sequence, type Act } from '../palette.ts'
@@ -10,7 +11,7 @@ import { frame } from './frame.ts'
 
 /** The picture an Unknown opens on (frame.ts). Only the water, and what swims off into it, goes on beyond x 1340. */
 const { w: W, h: H } = frame
-export type Picture = () => string
+export type Picture = () => readonly Piece[]
 
 const { round, hypot, atan2, cos, sin, PI } = Math
 
@@ -49,11 +50,11 @@ const outlined = (body: string, k: number) => body.replace('stroke-width="5"',`s
 type Stand = { flip?: boolean, angle?: number }
 /** Whether the lids of one are down: all the way, or half. */
 export type Lid = 'shut' | 'half'
-/** A lid over each eye of a drawing that is in sight, of the skin round it. */
-export const lids = (eyes: ReturnType<ReturnType<typeof profile>['eyes']>, lid: Lid) => eyes.map(({ x, y, r, color, belly }) => {
+/** A lid over each eye of a drawing that is in sight, a little darker than the skin round it: with a light of its own on it, Maren's was a nose over a smile. */
+export const lids = (eyes: ReturnType<ReturnType<typeof profile>['eyes']>, lid: Lid) => eyes.map(({ x, y, r, color }) => {
   const k = round((lid === 'half' ? 11.5 : 12.6)*r)/10, q = (n: number) => round(10*n*k)/10
   return at(round(x),round(y),lid === 'half' ? path(`M${-k} ${q(.1)}C${q(-.9)} ${q(-1.2)} ${q(.9)} ${q(-1.2)} ${k} ${q(.1)}Q0 ${q(-.16)} ${-k} ${q(.1)}Z`,darker(color),line(),1.2)
-    : path(ring(0,0,k),coat(color,belly)) + stroke(`M${-k} ${q(.2)}Q0 ${q(1.1)} ${k} ${q(.2)}`,line(),Math.max(2.4,q(.2))))
+    : path(ring(0,0,k),darker(color)) + stroke(`M${-k} ${q(.2)}Q0 ${q(1.1)} ${k} ${q(.2)}`,line(),Math.max(2.4,q(.2))))
 }).join('')
 const darker = (c: string) => '#' + [1,3,5].map(i => round(.9*parseInt(c.slice(i,i+2),16)).toString(16).padStart(2,'0')).join('')
 /** One of the cast as it stands in a picture: who, how it is held, where its drawing is put and at what size; `edge`: the depth whose outline it has, where that is not its own. */
@@ -75,15 +76,17 @@ export function asleep(id: Animal, act: Act, x: number, y: number, width: number
   const see = eyeOf(id)!, art = profile(id,act), h = width*art.h/art.w, r = round(see.r*h*1.2)
   return at(x,y,at(round(see.x*width),round(see.y*h),oval(0,0,r,r,color) + stroke(`M${-r} 0Q0 ${round(r*1.1)} ${r} 0`,line(),round(r*.28))),angle,1,flip)
 }
-/** The same made of light: every colour of its figure by how bright it is, from `deep` to `bright`. */
-export function alight(id: Animal, act: Act, x: number, y: number, width: number, deep: string, bright: string, stand: Held & Stand = {}) {
+/** A drawing made of light: every colour of it by how bright it is, from `deep` to `bright`. */
+export function lightened(art: string, deep: string, bright: string) {
   const part = (c: string, i: number) => parseInt(c.slice(i,i+2),16)
-  const lightened = (c: string) => {
+  const by = (c: string) => {
     const t = (.3*part(c,0)+.6*part(c,2)+.1*part(c,4))/255
     return [1,3,5].map(i => round(part(deep,i)*(1-t)+part(bright,i)*t).toString(16).padStart(2,'0')).join('')
   }
-  return actor(id,act,x,y,width,stand).replace(/(#|coat)([\da-f]{6})([\da-f]{6})?/gi,(_,name: string, back: string, belly?: string) => name+lightened(back)+(belly ? lightened(belly) : ''))
+  return art.replace(/(#|coat)([\da-f]{6})([\da-f]{6})?/gi,(_,name: string, back: string, belly?: string) => name+by(back)+(belly ? by(belly) : ''))
 }
+/** One of the cast made of light. */
+export const alight = (id: Animal, act: Act, x: number, y: number, width: number, deep: string, bright: string, pose: Held & Stand = {}) => lightened(actor(id,act,x,y,width,pose),deep,bright)
 /** Its outline alone, in one colour. */
 export function shade(id: Animal, act: Act, x: number, y: number, width: number, color: string, { flip = false, angle = 0, ...held }: Held & Stand = {}) {
   const art = profile(id,act,false,held)
