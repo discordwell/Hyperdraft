@@ -33,7 +33,7 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
     const hands = new Hands(kinds.length, Math.random, (what) => heard[what]());
     // Beside a finger a hand has to be large enough to be seen.
     const large = Math.max(31 * k, 17);
-    let room: Room = { k, large, above: [], below: [] }, pressable: readonly Clear[] = [], size = "", frame = 0, last = 0, moved = -1e6, here = false, folded = false;
+    let room: Room = { k, large, above: [], below: [] }, pressable: readonly Clear[] = [], size = "", hung = "", frame = 0, last = 0, moved = -1e6, here = false, folded = false;
     let at: { x: number; y: number } | null = null, down = false, seen = true, theirs = false;
 
     /** Where the page's words and buttons are: read when they may have changed, never while something moves. */
@@ -76,8 +76,11 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
         const seat = placeOf(`arm:${i}`)?.x; if (seat === undefined) continue;
         const x = (seats[i] = seats[i] === null ? seat : seats[i]! + (seat - seats[i]!) * 0.08), side = ship.under(x); roots[i] = side === null ? null : { x: side.x, y: side.y, nx: side.nx, ny: side.ny, tone: side.tone };
       }
-      const free = at !== null && !theirs && !calm && (down || !beside(at.x, at.y)) ? at : null;
-      hands.step(t / 1000, dt, roots, room, { at: free, down, quiet: calm ? 0 : (performance.now() - moved) / 1000 }, where);
+      const free = at !== null && !theirs && (down || !beside(at.x, at.y)) ? at : null;
+      if (!calm) hands.step(t / 1000, dt, roots, room, { at: free, down, quiet: (performance.now() - moved) / 1000 }, where);
+      // Where nothing is to move they hang there from the start, and are drawn once.
+      else if (hung === as || roots.includes(null)) return;
+      else { hung = as; for (let i = 0; i < 180; i++) hands.step(i / 60, 1 / 60, roots, room, { at: null, down: false, quiet: 0 }, where); }
       seen = true; then?.(); then = null;
       const it = hands.handled;
       if (it !== null) { Object.assign(told, it); void ship.tell({ handled: told }); } else if (told.box !== "") { void ship.tell({ handled: { box: told.box, out: 0, roll: 0 } }); told.box = ""; }
