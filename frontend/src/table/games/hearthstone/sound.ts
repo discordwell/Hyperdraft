@@ -418,9 +418,9 @@ export function cuesOf(d: Doing): Cue[] {
   if (d.kind === 'stone') return all;
   if (d.kind === 'trap') put('springs');
   if (d.born) {
-    if (d.kind === 'trap' || board[by].face_down.includes(d.born)) put('trap', (by === 'you' ? BORN : THEIRS_BORN) * slow);
     put(by === 'you' ? 'burn' : 'burnCold', by === 'you' ? (SWALLOWED * slow - 170) : 0, 0, by === 'you' ? -0.4 : 0.3);
-    put('stone', (by === 'you' ? BORN : THEIRS_BORN) * slow, 0, -0.2);
+    if (board[by].face_down.includes(d.born)) put('trap', (by === 'you' ? BORN : THEIRS_BORN) * slow - 120);
+    else put('stone', (by === 'you' ? BORN : THEIRS_BORN) * slow, 0, -0.2);
   }
   if (d.set) {
     const c = cardIn(d, d.set), weight = ((c?.attack ?? 1) + (c?.health ?? 1)) / 2 + (c?.cost ?? 0) * 0.35;

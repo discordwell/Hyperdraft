@@ -270,6 +270,13 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     if (now.armor > was.armor) says(hero, '.hs-armor', now.armor - was.armor, 0);
   }
 
+  // ---- the day goes over to the other side
+  if (before.active !== board.active || (before.phase === 'mulligan' && board.phase === 'main')) {
+    const day = board.active, warm = day === 'you';
+    sheet.add(acts.sweeps(box(l.half[day]), leads, warm ? '#ffe9a6' : '#a9cdff', warm ? 1 : -1, t0 + 60, 640));
+    if (warm) sheet.add(acts.glow(mouth, l.kiln.w * 0.6 * u, '#ff8a2a', t0 + 260, 620, 0.6), acts.embers(mouth, l.phone ? 9 : 16, l.phone ? u * 0.55 : u, t0 + 260, { up: 420, wide: 0.6, from: 40, ms: 900 }));
+  }
+
   // ---- a stone thrown at a hero leaves its bed, and lands as the next one leaves: with this beat's end
   if (throws) {
     const { beat } = d, id = beat!.source!, who = before.you.hearth.includes(id) ? 'you' : 'foe', stone = cardIn(d, id), hero = String(beat!.into), to = spot(hero);
