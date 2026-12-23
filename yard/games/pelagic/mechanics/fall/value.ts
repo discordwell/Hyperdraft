@@ -17,7 +17,7 @@ import { ROSE } from "./ledger.ts";
 import type { Deeds, With, Yield } from "./middling.ts";
 import { NOTHING, deedsOf, keepsakeYield, plus, priceOf } from "./middling.ts";
 import { costNow, eachRise, less, offNow } from "./mana.ts";
-import { EATEN, FED, HELD, LOOSE, PACK, SMELT, WOKE, ringPlaces, strikesLeft } from "./own.ts";
+import { CLUNG, clung, EATEN, FED, HELD, LOOSE, PACK, SMELT, WOKE, ringPlaces, strikesLeft } from "./own.ts";
 import { TURNED, onHealth, secondOf } from "./foes.ts";
 import { deedDone } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
@@ -31,7 +31,7 @@ const CHASSIS = { health: 0.6, alive: 4 } as const;
 // ---- the hunt, as its pattern has it ----------------------------------------------------------------------------------------
 
 /** What a foe does in one turn. */
-type Act = { readonly strikes: readonly { readonly n: number; readonly through: boolean; readonly own: boolean; readonly sword: boolean }[]; readonly eats: number; readonly grows: number; readonly rakes: number; readonly tails: boolean; readonly swallows: boolean };
+type Act = { readonly strikes: readonly { readonly n: number; readonly through: boolean; readonly own: boolean; readonly sword: boolean; readonly arm: number }[]; readonly eats: number; readonly grows: number; readonly rakes: number; readonly tails: boolean; readonly swallows: boolean };
 
 function actOf(a: ActionDef): Act {
   const strikes: Act["strikes"][number][] = [];
@@ -40,7 +40,7 @@ function actOf(a: ActionDef): Act {
     if (op.op === "attack" && typeof op.amount === "number") {
       const flags: readonly string[] = op.flags ?? [];
       // One that calls the smallest, or leaves nothing of what it hits, is met no better by a big body.
-      for (let i = 0; i < Number(op.times ?? 1); i++) strikes.push({ n: op.amount, through: flags.includes("through"), own: flags.includes("beckon"), sword: flags.includes("sword") });
+      for (let i = 0; i < Number(op.times ?? 1); i++) strikes.push({ n: op.amount, through: flags.includes("through"), own: flags.includes("beckon"), sword: flags.includes("sword"), arm: Number(flags.find((f) => f.startsWith("arm"))?.slice(3) ?? 0) });
     } else if (op.op === "mech" && op.id === FALL && op.ev in n) n[op.ev as keyof typeof n] += op.ev === "swallow" || op.ev === "tail" ? 1 : Number(op.n);
   }
   return { strikes, eats: n.eat, grows: n.grow, rakes: n.rake, tails: n.tail > 0, swallows: n.swallow > 0 };
@@ -100,7 +100,7 @@ const risesOf = secondOf;
 type Ahead = {
   readonly health: number;
   readonly turn: number;
-  readonly hunter: { readonly health: number; readonly growth: number; readonly sting: number; readonly pattern: Pattern; readonly taken: number; readonly frenzies: number; readonly grow: number; readonly rises: Rises | null; readonly own: OwnRule | null; readonly eaten: number; /** The turn a hunter that sleeps woke on, or null. */ readonly woke: number | null; /** The toughness of hers it holds. */ readonly held: number;
+  readonly hunter: { readonly health: number; readonly growth: number; readonly sting: number; readonly pattern: Pattern; readonly taken: number; readonly frenzies: number; readonly grow: number; readonly rises: Rises | null; readonly own: OwnRule | null; readonly eaten: number; /** The turn a hunter that sleeps woke on, or null. */ readonly woke: number | null; /** The toughness of hers it holds. */ readonly held: number; /** Which arms have hold of her, and since which turn. */ readonly grips: readonly (readonly [number, number])[];
     /** Of a boss: the first turn that comes otherwise, once its rule has turned the hunt; whether it frenzies from then on; the health its light goes out at; whom it holds that will come out; how much it has been hurt since one did; the kin it ate as it fell. */
     readonly turned: number | null; readonly rages: boolean; readonly dims: number; readonly mouth: readonly Body[]; readonly loose: number; readonly pack: number };
   readonly kin: readonly Kin[];
@@ -241,7 +241,7 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
     health: es.run.hp, turn: es.enc.turn,
     hunter: {
       health: hunter.hp, growth: mark.growth + (s.flags["turn.ate"] ?? 0) - (s.flags[FED] ?? 0) - (s.flags[SMELT] ?? 0), sting: mark.stung, pattern: patternRead(es, hunter.enemy), taken: hunter.cursor.taken,
-      frenzies: foe?.stages?.frenzies ?? 99, grow: foe?.stages?.grow ?? 1, rises: risesOf(es, s, hunter), own: foe?.own ?? null, eaten: s.flags[EATEN] ?? 0, woke: s.flags[WOKE] ?? null, held: s.flags[HELD] ?? 0,
+      frenzies: foe?.stages?.frenzies ?? 99, grow: foe?.stages?.grow ?? 1, rises: risesOf(es, s, hunter), own: foe?.own ?? null, eaten: s.flags[EATEN] ?? 0, woke: s.flags[WOKE] ?? null, held: s.flags[HELD] ?? 0, grips: clung(s).map((k) => [k, s.flags[`${CLUNG}${k}`]!] as const),
       turned: s.flags[TURNED] ?? null, rages: foe?.turned?.frenzy !== false, dims: foe?.own?.word === "mouth" ? onHealth(es, hunter, foe.own.at) : 0, mouth: willSwimOut(s).map((f) => bodyOf(es, s, f, kin)), loose: s.flags[LOOSE] ?? 0, pack: s.flags[PACK] ?? 0,
     },
     kin: kinOf(es).map((e) => ({ power: kinPower(es, s, e), health: e.maxHp, pattern: patternRead(es, e.enemy), taken: e.cursor.taken, tapped: foeRead(s, e.uid).tapped, shell: foeOf(es.game, e.enemy)?.shell ?? 0 })),
@@ -259,6 +259,8 @@ const PER_TURN = 1;
 const PATIENCE = 0.4;
 /** How much of a position's worth is the plain sum of what lies there (`counted`), beside the fight played out from it: a small gain then always shows. */
 const COUNTED = 0.3;
+/** What the arms that hold her must take in a turn before the rough fight inks her out of them. */
+const SLIPS = 9;
 /** How many of her turns are looked at. */
 const TURNS = 10;
 /** What a point of damage to the hunter is worth in health to her who plays: one who guards all she can, one who races, one between. */
@@ -295,6 +297,8 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
   /** The most one hit takes off it. */
   const cap = own?.word === "cap" ? own.most : Infinity;
   const barrel = own?.word === "barrels" ? enemyDef(es.game.content, enemyId(idOf(own.kin))) : null;
+  /** Arms that hold her, and since which turn. */
+  let grips = a.hunter.grips.slice();
   let food = a.food;
   let mana = a.mana;
   let heldSources = a.sources + lot.sources;
@@ -444,7 +448,19 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
 
     // The ink takes what is not to be cast soon: sources past the next one, cards too dear for her next turn, and what heaps up.
     const spareCards = Math.max(0, Math.floor(heldSources - 1)) + hand.filter((c) => c.cost > mana + 1 || c.worth <= 0).length + Math.floor(Math.max(0, cards - 1));
-    if (spareCards >= inks + 1) {
+    // Arms that hold her: she slips out when they take about what a frenzied turn would, and does not ink before.
+    const squeezed = own?.word === "clings" && turned === null ? grips.reduce((n, [, since]) => n + own.each * (turn - since) + growth, 0) : 0;
+    const slips = grips.length > 0 && turned === null && (squeezed >= SLIPS || hunter <= mine.reduce((n, b) => n + b.power, 0) * 1.5) && hand.length + cards >= inks + 1;
+    const free: ReadonlySet<number> = new Set(turned === null ? grips.map(([k]) => k) : []);
+    if (slips && spareCards < inks + 1) {
+      inks += 1;
+      for (let i = 0; i < inks; i++) if (hand.length > 0) hand.pop();
+      else cards -= 1;
+      for (let i = 0; i < inks; i++) if (mine.length < places) mine.push(small(0, 3));
+    }
+    if (slips) [grips, turned] = [[], turn + 1];
+    const squeeze = slips ? 0 : squeezed;
+    if (spareCards >= inks + 1 && (grips.length === 0 || own?.word !== "clings")) {
       inks += 1;
       let take = inks;
       const sourcesIn = Math.min(take, Math.max(0, Math.floor(heldSources - 1)));
@@ -463,7 +479,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     // What the hunt will do this round.
     const h = turned !== null && turn >= turned && a.hunter.pattern.turned.length > 0 ? a.hunter.pattern.turned[Math.min(a.hunter.pattern.turned.length - 1, turn - turned)]! : woke !== null && turn < a.hunter.frenzies ? (a.hunter.pattern.awake[(turn - woke) % a.hunter.pattern.awake.length] ?? WAITS) : actAt(a.hunter.pattern, a.hunter.taken + k - 1);
     // Of one that strikes once for so much health it has, as many as it has now: what she takes off it first is not seen here.
-    const made = own?.word === "fewer" ? h.strikes.slice(0, strikesLeft(hunter, own.each)) : h.strikes;
+    const made = own?.word === "fewer" ? h.strikes.slice(0, strikesLeft(hunter, own.each)) : free.size > 0 ? h.strikes.filter((x) => !free.has(x.arm)) : h.strikes;
     // Whom he eats before he strikes, as the floor stands now: they guard nothing, and their power is in his strikes.
     const meals: (Body | Kin)[] = [];
     if (own?.word === "smallest") {
@@ -471,10 +487,10 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       meals.push(...[...kin, ...mine].sort((x, y) => size(x) - size(y)).slice(0, turned !== null && turn >= turned ? own.risen + pack : 1));
     }
     const meal = meals.reduce((sum, x) => sum + x.power, 0);
-    const strikes: { n: number; through: boolean; sword: boolean }[] = made.map((x) => ({ n: x.n + growth + meal + (smells ? Math.max(0, food) : 0), through: x.through, sword: x.sword }));
+    const strikes: { n: number; through: boolean; sword: boolean; arm: number }[] = made.map((x) => ({ n: x.n + growth + meal + (smells ? Math.max(0, food) : 0), through: x.through, sword: x.sword, arm: x.arm }));
     for (const x of kin) {
       const does = actAt(x.pattern, x.taken);
-      for (let i = 0; i < does.strikes.length; i++) strikes.push({ n: x.power, through: false, sword: false });
+      for (let i = 0; i < does.strikes.length; i++) strikes.push({ n: x.power, through: false, sword: false, arm: 0 });
     }
     if (k > 1) for (const x of strikes) x.n *= lot.strikes;
     strikes.sort((x, y) => y.n - x.n);
@@ -513,7 +529,8 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     // Whom it swallows guards nothing.
     const prey = h.swallows ? biggest() : null;
     // Guards: against each strike, the one it costs least to send, where that is less than the strike.
-    let through = 0;
+    let through = squeeze;
+    const reached: [number, number][] = [];
     for (const x of strikes) {
       let best: Body | null = null;
       let least = x.n * dear;
@@ -532,11 +549,13 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       }
       if (best === null) {
         through += x.n;
+        if (x.arm > 0 && x.n >= 1) reached.push([x.arm, turn]);
         continue;
       }
       best.busy = true;
       if (buried) hits += best.power;
       through += past;
+      if (x.arm > 0 && past >= 1) reached.push([x.arm, turn]);
       gives(best.deeds.guards, 1, best);
       if (x.n >= best.toughness) fallen.push(best);
       else if (x.sword && turned === null) {
@@ -641,6 +660,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       if (barrel !== null && kin.length < a.floor) kin.push({ power: foeOf(es.game, barrel.id)?.power ?? 0, health: barrel.hp, pattern: patternRead(es, barrel.id), taken: 0, tapped: false, shell: 0 });
     }
     fallen.length = 0;
+    if (own?.word === "clings" && turned === null) grips.push(...reached);
     if (h.rakes > 0) for (const b of [...mine]) if (b.toughness <= h.rakes) sinks(b);
     growth += h.grows;
     const ate = Math.min(h.eats, food);

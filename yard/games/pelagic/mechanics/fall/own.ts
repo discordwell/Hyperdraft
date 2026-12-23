@@ -320,8 +320,8 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   },
 };
 /** The flags that keep which of his arms have hold of her. */
-const CLUNG = "own.clung ";
-const clung = (s: FallState): readonly number[] => Object.keys(s.flags).filter((k) => k.startsWith(CLUNG)).map((k) => Number(k.slice(CLUNG.length)));
+export const CLUNG = "own.clung ";
+export const clung = (s: FallState): readonly number[] => Object.keys(s.flags).filter((k) => k.startsWith(CLUNG)).map((k) => Number(k.slice(CLUNG.length)));
 /** What the arms on her take as the hunt's turn begins: each `each` in the turn after it got hold, and `each` more every turn. */
 const squeezeOf = (es: EncSim, s: FallState, e: EnemyState, each: number): number => clung(s).reduce((n, k) => n + each * (es.enc.turn - s.flags[`${CLUNG}${k}`]!) + foeRead(s, e.uid).growth, 0);
 /**
