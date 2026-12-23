@@ -4,9 +4,9 @@ import { goes } from '../goes.ts'
 import { animalOf } from '../roster.ts'
 import { profile } from '../profile.ts'
 import { gradient, path } from '../sea.ts'
-import { PI, actor, again, alight, at, bubbles, glow, inked, ledge, line, lit, octopus, oval, round, sequence, stroke, water, type At } from '../unknowns/kit.ts'
+import { actor, again, alight, at, bubbles, glow, inked, ledge, line, lit, octopus, oval, round, sequence, stroke, water, type At } from '../unknowns/kit.ts'
 import { coral, mound, pipes, weed } from '../story/growth.ts'
-import { beaten, lain, type Body } from './beaten.ts'
+import { across, beaten, laid, lain, type Body } from './beaten.ts'
 import { bank, besides, crest, nearer } from './frame.ts'
 
 type Ground = {
@@ -32,9 +32,9 @@ const grounds: Readonly<Record<Act,Ground>> = {
 }
 
 /** One of those who lie there: the ground under the page's middle is at `m`, `ground`, and all is drawn `k` times its size. */
-function lies(own: Animal, act: Act, across: number, m: number, ground: number, k: number, { id = own, w: wide, x = 0, y, deep = .16, angle = 14, flip = false, held = {}, lid = 'shut', out }: Body, i: number) {
-  const { w: long, h: high } = profile(id,act,false,held), a = angle*PI/180, tall = Math.abs(Math.sin(a))+high/long*Math.abs(Math.cos(a))
-  const w = wide ?? Math.min(across,round(.62*across/tall)), up = y ?? round(w*tall*(.5-deep)), stand = { ...held, flip, lid: lid === 'open' ? undefined : lid }
+function lies(own: Animal, act: Act, across: number, m: number, ground: number, k: number, body: Body, i: number) {
+  const { id = own, x = 0, angle = 14, flip = false, held = {}, lid = 'shut', out } = body
+  const { w: long, h: high } = profile(id,act,false,held), { w, up } = laid(body,long,high,across), stand = { ...held, flip, lid: lid === 'open' ? undefined : lid }
   const art = Array.isArray(out) ? alight(id,act,0,0,w,out[0],out[1],stand) : Object.entries(out ?? {}).reduce((art, [lamp, left]) => art.replaceAll(lamp.slice(1),left.slice(1)),actor(id,act,0,0,w,stand))
   return at(round(m+x*k),round(ground-up*k),i ? again(art,`b${i}`) : art,angle,k)
 }
@@ -61,7 +61,7 @@ export function fallenArt(hunt: string, act: Act, w: number, h: number, aside = 
     const edge = (y: number, up: readonly number[]): At[] => up.map((d,i) => [[-20,w*.2,w*.5,w*.8,w+20][i]!,y-d])
     const bits = (y: number, foot: number) => Array.from({ length: 26 },() => { const x = w*r(), v = y+30+(foot-y)*r(), q = 3+6*r(); return oval(x,v,q*1.6,q,c.dust,.5) }).join('')
     const mid = aside ? w-besides.edge : m
-    const own = animalOf('foe',`hunter-${hunt}`), bodies = (y: number) => who.map((b,i) => lies(own,act,boss ? 1100 : beaten[hunt]?.who ? 560 : 480,mid,y,k,b,i)).join('')
+    const own = animalOf('foe',`hunter-${hunt}`), bodies = (y: number) => who.map((b,i) => lies(own,act,across(hunt),mid,y,k,b,i)).join('')
     const floats = goes(hunt) === 'up'
     const back = (x: number, y: number, shine: number, top: number) => `<g transform="scale(${w/1960} ${h/1000})">${water(act,{ pool: [x,y,900,460], far: [c.far,.7], foot: .8, top, shine, ...(c.light ? { light: c.light } : {}) })}</g>`
     if (boss) {

@@ -109,3 +109,11 @@ export const beaten: Readonly<Record<string,Beaten>> = {
   'a3-first-shells': { who: [{ w: 380, angle: 238, y: 66, held: { leave: .8 } }] },
   'a3-first-frozen': { who: [{ w: 460, flip: true, angle: 46, y: 60, out: blanched }] },
 }
+
+/** The most one of them may be across. */
+export const across = (hunt: string) => hunt.startsWith('boss-') ? 1100 : beaten[hunt]?.who ? 560 : 480
+/** How wide one is drawn there, how high its middle is over the ground, and how much of the page it then takes from side to side; `long` by `high` is its drawing. */
+export function laid({ w, y, deep = .16, angle = 14 }: Body, long: number, high: number, across: number) {
+  const a = angle*Math.PI/180, [s,c] = [Math.abs(Math.sin(a)),Math.abs(Math.cos(a))], tall = s+high/long*c, wide = w ?? Math.min(across,Math.round(.62*across/tall))
+  return { w: wide, up: y ?? Math.round(wide*tall*(.5-deep)), long: wide*(c+high/long*s) }
+}

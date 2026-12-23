@@ -223,7 +223,7 @@ export function paintEndUnder(g: G, s: Scene, act: Act): void {
   if (ploughs !== null) {
     ridge(g, ploughs.from + 0.4 * e.nose, ploughs.to + 26, y - 16, 46, [SAND[act][1], SAND[act][1]], a.seed);
     sand(g, ploughs.from, y - 8, e.nose * 0.7, 80, ploughs.on / 0.9, a.seed, [SAND[act][1], SAND[act][1]], 7);
-  } else if (e.goes !== "ploughs") sand(g, a.x, y - 8, e.long * 0.6, hard(e.goes) ? 104 : 62, (t - e.secs) / settles(e), a.seed, [SAND[act][1], SAND[act][1]], 8);
+  } else if (e.goes !== "ploughs") sand(g, a.x + (e.middle ?? 0), y - 8, e.long * 0.6, hard(e.goes) ? 104 : 62, (t - e.secs) / settles(e), a.seed, [SAND[act][1], SAND[act][1]], 8);
 }
 
 /** Over the animals: the light of the blow, the wave that goes out from it through all of the water, and the sand before the body. */
@@ -281,5 +281,5 @@ export function paintEndOver(g: G, s: Scene, act: Act): void {
     ridge(g, ploughs.from + 0.2 * e.nose, ploughs.to - 12, groundAt(m) + 8, 34, SAND[act], a.seed + 7);
     // It is thrown up before its head for as long as that goes on.
     sand(g, ploughs.to - 16, groundAt(m) + 6, 0.4 * e.nose + 40, 58, ploughs.on / (0.7 + (e.secs - e.hold) * (1 - TOUCHES)), a.seed + 7, SAND[act], 6);
-  } else sand(g, a.x - 10, groundAt(m) + 10, e.long * 0.54, hard(e.goes) ? 62 : 38, (t - e.secs - 0.02) / settles(e), a.seed + 7, SAND[act]);
+  } else sand(g, a.x + (e.middle ?? 0) - 10, groundAt(m) + 10, e.long * 0.54, hard(e.goes) ? 62 : 38, (t - e.secs - 0.02) / settles(e), a.seed + 7, SAND[act]);
 }

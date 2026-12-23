@@ -11,15 +11,16 @@ export const huntOf = (foe: string): string => foe.replace("hunter_", "").replac
 /** How it goes (skin/goes.ts). */
 export const goesOf = (foe: string): Goes => goes(huntOf(foe));
 
-/** What else a body does in its end: `n`, what its drawing then wears of what its rule counted (the seal's eyes shut and its balloon goes down, a full belly is empty); `lean`, how it has to turn to lie flat, or where it is many (`each`) every one of them; `ahead`, how far before its own middle, in its lengths, the middle of it is once its jaw has dropped. */
-export const OWN_END: Readonly<Record<string, { readonly n?: number; readonly lean?: number; readonly ahead?: number; readonly each?: number }>> = {
+/** What else a body does in its end: `n`, what its drawing then wears of what its rule counted (the seal's eyes shut and its balloon goes down, a full belly is empty); `lean`, how it has to turn to lie flat, or where it is many (`each`) every one of them. */
+export const OWN_END: Readonly<Record<string, { readonly n?: number; readonly lean?: number; readonly each?: number }>> = {
   hunter_a1_long: { lean: -0.52 },
   hunter_a1_barracudinas: { each: Math.PI / 2 },
   hunter_boss_1: { lean: -0.08 },
+  hunter_a2_giant: { lean: -0.7 },
   hunter_a2_seal: { n: 0, lean: 1.1 },
   hunter_a2_swallower: { n: -4 },
-  hunter_a2_red: { ahead: 0.3 },
   hunter_a3_goosebeak: { n: 0 },
+  hunter_a3_first_frozen: { lean: 0.95 },
   hunter_boss_3: { lean: 0.8 },
 };
 

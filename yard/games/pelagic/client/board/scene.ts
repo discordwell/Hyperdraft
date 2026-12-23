@@ -47,7 +47,7 @@ import { behindLights, farOff, glareAt, jets, jetted, lampAt, newSparks, rests, 
 import { RUN, homeward, metIn, planKey, runOf, scoreOf, swellsOf } from "./rehearse.ts";
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
-import { laidLonger } from "./size.ts";
+import { lainOn } from "./size.ts";
 import type { LaneWay, Spots } from "./stand.ts";
 import { MAREN, atItsSide, atTheTop, attackers, atTable, beside, bites, buried, byHunter, carried, landsAt, crowded, den, dives, falls, fishScale, fishSize, grown, guardSpot, holders, homes, hunterSize, isUnder, kinSize, laneWays, levels, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomy, stations, struckAt, swordAt, waves } from "./stand.ts";
 
@@ -269,6 +269,7 @@ export class Scene {
   spot: Cast["spot"] = () => null;
   /** What of a body the water shows (cast.ts `slice`). */
   slice: Cast["slice"] = () => null;
+  box: Cast["box"] = () => null;
   /** What moves of the rules of the Bottom's hunts (bottom.ts). */
   readonly bottom: BottomNow = newBottom();
   /** What the replay has told so far of what the hunter's rule counts and of her places; between replays the board's own. */
@@ -2138,8 +2139,14 @@ export class Scene {
       this.drops = this.drops.filter((d) => d === last || !d.good || Math.hypot(d.x - last.x, d.y - last.y) > 260);
     }
     const { m } = this, hunt = huntOf(this.board.hunter!.foe.enemy as string), one = FIGHTS.find((f) => f.key === hunt)?.tier === "normal";
-    const long = its?.each === undefined ? a.w * laidLonger(a.art, hunt) : a.w;
-    goesDown({ now: () => ({ x: (a.x - (its?.ahead ?? 0) * a.w) / m.W, y: a.y / m.H, long: long / m.W }), then: (w, h) => beatenAt(hunt, { w, h }, m.phone, m.phone && one) });
+    const lain = lainOn(a.art, hunt);
+    goesDown({
+      now: () => {
+        const q = lain === null ? null : this.box(a.id);
+        return q === null ? { x: a.x / m.W, y: a.y / m.H, long: a.w / m.W } : { x: (q.l + q.r) / 2 / m.W, y: (q.t + q.b) / 2 / m.H, long: (q.r - q.l) / m.W };
+      },
+      then: (w, h) => beatenAt(hunt, { w, h }, m.phone, m.phone && one, lain),
+    });
     if (this.board.hunter?.fate?.word === "clasp") {
       letGo(this, a);
       this.parts();
@@ -2169,6 +2176,8 @@ export class Scene {
   /** It is on the bed, with what it weighs. */
   private lies(a: Actor, goes: Goes): void {
     if (this.calm) return;
+    const q = this.box(a.id);
+    if (q !== null && a.end !== null) a.end.middle = (q.l + q.r) / 2 - a.x;
     const y = this.m.food.y + 6;
     const heavy = hard(goes);
     if (heavy) this.mood.quake = Math.max(this.mood.quake, 0.7);
