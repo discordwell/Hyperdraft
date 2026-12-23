@@ -3,6 +3,7 @@
 // three pieces of music and forty paintings nobody was looking at, all ahead of the place itself.
 
 import { noir } from "@yard/content-noir";
+import { observe } from "@yard/core";
 import { describe, expect, it, vi } from "vitest";
 import { Ahead, ahead, AT_ONCE } from "../../src/shared/assets/ahead.ts";
 import type { Errand } from "../../src/shared/assets/ahead.ts";
@@ -10,6 +11,7 @@ import { CATALOG } from "../../src/shared/assets/catalog.gen.ts";
 import type { Here } from "../../src/shared/assets/next.ts";
 import { filesOf, nextFrom } from "../../src/shared/assets/next.ts";
 import { initAssets, resolveAsset, undrawn } from "../../src/shared/assets/resolve.ts";
+import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { ActorView, loadPose, posesOf, poseShape } from "../../src/stage/actors.ts";
 import { loadBody } from "../../src/stage/body.ts";
@@ -97,6 +99,24 @@ describe("what comes next", () => {
     const next = nextFrom(noir, { ...title, screen: "board", leads: [lead.id] });
     expect(next.near).toContain(place);
     expect(next.soon).toContain(place);
+  });
+
+  // Regression (a player's report, 2026-12-23): the first picture of a won run's end came up a blur.
+  it("in an act's last case: the pictures the act ends on, and in no other case", async () => {
+    await painted();
+    const at = (act: Here["act"], id: string) => {
+      const state = firstTurnState(noir, id);
+      const { screen } = observe(noir, state);
+      if (screen.view !== "encounter") throw new Error(`${id} did not start`);
+      return nextFrom(noir, { ...title, screen: "encounter", act, encounter: screen }).far;
+    };
+    for (const act of noir.content.acts) {
+      const ends = act.ending ?? act.closing ?? [];
+      expect(ends.length, `act ${act.act}`).toBeGreaterThan(0);
+      const first = ends[0]![0]!.panel.replace(".", "/");
+      expect(at(act.act, act.boss.fallback), `act ${act.act}`).toContain(first);
+      expect(at(act.act, act.coldOpens[0]), `act ${act.act}`).not.toContain(first);
+    }
   });
 
   // Regression (the lead, 2026-12-22): a new fight showed other people than the ones in it until their bodies had come.
