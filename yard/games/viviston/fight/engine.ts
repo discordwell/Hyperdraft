@@ -890,7 +890,11 @@ export class Fight implements C {
     for (const a of hs) if (this.inPlay(a)) this.crewCall("closed", a, rib, was);
     this.all("anyClosed", rib, was, hs.length > 0);
   }
-  hit(rib: number, n: number, by: string): void {
+  /** Whether a blow takes the blood at once, or opens a wound. */
+  blunt(f: Foe, act: Act): boolean {
+    return act.t === "lob" || act.t === "blast" || (act.blunt ?? this.kind(f).blunt ?? false);
+  }
+  hit(rib: number, n: number, by: string, blunt = false): void {
     const { s } = this;
     if (this.all("blanks", rib, n, by) === true) return void this.ev.push({ t: "blank", by, rib, n });
     const x = this.front(rib);
@@ -914,7 +918,10 @@ export class Fight implements C {
       }
       for (const a of hs) if (this.inPlay(a)) this.moment("hitOnHeld", a, h);
     }
-    if (through > 0) this.wound(rib, through, by);
+    if (through <= 0) return;
+    if (!blunt) return this.wound(rib, through, by);
+    this.ev.push({ t: "batter", by, rib, n: through });
+    this.lose(through);
   }
 
   // -------------------------------------------------------------------------
@@ -2047,7 +2054,7 @@ export class Fight implements C {
       }
       if (!g) {
         this.vanish(x);
-        this.hit(land as number, n, x.by ?? x.id);
+        this.hit(land as number, n, x.by ?? x.id, true);
         continue;
       }
       // As a throw does: both lose the smaller number. What is left of it drifts.
@@ -2115,7 +2122,7 @@ export class Fight implements C {
         // Under a Reading Lamp she knows where it comes, though not where it was meant for (2026-12-22).
         if (act.rib === null && this.peek && this.drawnTo(f) === null) return void this.ev.push({ t: "unknown", by: f.id, at: f.acts.indexOf(act), n });
         const rib = this.fires(f, act);
-        return rib === null ? undefined : this.hit(rib, n, f.id);
+        return rib === null ? undefined : this.hit(rib, n, f.id, this.blunt(f, act));
       }
       case "blast": {
         // It goes off where it is held, and is gone.
@@ -2124,7 +2131,7 @@ export class Fight implements C {
         const at = rib ?? this.roll(RULES.ribs);
         this.ev.push({ t: "blast", id: f.id, rib: at, n });
         this.leave(f);
-        return this.hit(at, n, f.id);
+        return this.hit(at, n, f.id, true);
       }
       case "lob": {
         const rib = this.fires(f, act);
