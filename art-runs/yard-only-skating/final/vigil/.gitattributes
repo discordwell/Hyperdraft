@@ -8,6 +8,7 @@ thing.*.webp -filter -diff -merge
 wiki/*.webp -filter -diff -merge
 char.*.idle.webp -filter -diff -merge
 card.*.webp -filter -diff -merge
+char.player.*.webp -filter -diff -merge
 char.many.attack.webp -filter -diff -merge
 char.many.hit.webp -filter -diff -merge
 char.handful.attack.webp -filter -diff -merge
