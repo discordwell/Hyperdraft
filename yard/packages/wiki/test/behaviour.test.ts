@@ -135,13 +135,16 @@ describe("how a foe picks its next move, its moves named only", () => {
   });
 });
 
+/** A list that is known to hold something. */
+const some = <T>(xs: readonly T[]): readonly [T, ...T[]] => xs as readonly [T, ...T[]];
+
 // Regression (the lead of Hyperdraft, 2026-12-23): a foe that a fight starts further on in its order (core `EnemySlot`:
 // `opensOn`, `skip`) was told as one that begins at the top, which Only Skating's Lord Alabaster never does.
 describe("where its fights have a foe start", () => {
   type Slot = Pick<EnemySlot, "opensOn" | "opensWith" | "skip">;
   const foe = enemyId("planted");
   const [a, b, c, w] = ["a", "b", "c", "w"].map((x) => actionId(x)) as [ActionId, ActionId, ActionId, ActionId];
-  const move = (id: ActionId): ActionDef => ({ id, name: id.toUpperCase(), effect: [{ op: "attack", amount: 1, times: 1, target: { sel: "you" } }] });
+  const move = (id: ActionId): ActionDef => ({ id, name: id.toUpperCase(), effect: [{ op: "attack", amount: 1, times: 1 }] });
   const top: Slot = {};
   /** Harrow with one more foe, whose order is A, then B, then C, and with these fights that bring it: each what it begins with, and what comes in later. */
   const met = (...fights: readonly { readonly first: readonly Slot[]; readonly later?: readonly Slot[] }[]): Game => {
@@ -152,9 +155,9 @@ describe("where its fights have a foe start", () => {
       ...(JSON.parse(JSON.stringify(base).replaceAll(`"${was}"`, `"${foe}"`)) as CaseDef),
       id: caseId(`planted_${i}`),
       enemies: first.map(slot),
-      waves: later.length === 0 ? [] : [{ enemies: later.map(slot), turn: 2, via: "window" } as CaseDef["waves"][number]],
+      waves: later.length === 0 ? [] : [{ enemies: some(later.map(slot)), turn: 2 }],
     }));
-    const pattern: PatternDef = { actions: [a, b, c, w].map(move), opener: [], then: { kind: "cycle", order: [a, b, c] }, swaps: [] };
+    const pattern: PatternDef = { actions: some([a, b, c, w].map(move)), opener: [], then: { kind: "cycle", order: [a, b, c] }, swaps: [] };
     const planted = { ...noir.content.enemies[MUGGER]!, id: foe, pattern };
     return { ...noir, content: { ...noir.content, enemies: { ...noir.content.enemies, [foe]: planted }, cases: { ...noir.content.cases, ...Object.fromEntries(cases.map((k) => [k.id, k])) } } };
   };
@@ -225,12 +228,12 @@ describe("a move that grows", () => {
     const words = (xs: string) => xs.split(" ").filter((x) => x !== "");
     const idOf = (x: string) => actionId(x.toLowerCase().replace("/", "_"));
     const list = (xs: string) => words(xs).map(idOf);
-    const hits = (amount: string) => [{ op: "attack" as const, amount: Number(amount), times: 1, target: { sel: "you" as const } }];
+    const hits = (amount: string) => [{ op: "attack" as const, amount: Number(amount), times: 1 }];
     const actions = [...new Set([...words(opener), ...words(round)])].map((x): ActionDef => {
       const [regular, hard] = x.slice(1).split("/");
       return { id: idOf(x), name: x[0]!, effect: hits(regular!), ...(hard === undefined ? {} : { hardEffect: hits(hard) }) };
     });
-    return { actions, opener: list(opener), then: { kind: "cycle", order: list(round) }, swaps: [] };
+    return { actions: some(actions), opener: list(opener), then: { kind: "cycle", order: some(list(round)) }, swaps: [] };
   };
   const said = (opener: string, round: string): string => describePattern(noir, pattern(opener, round)).sentences.map(plainSentence).join(" ");
   const moves = (opener: string, round: string) => foeMoves(noir, { ...noir.content.enemies[MUGGER]!, pattern: pattern(opener, round) }).map((m) => [m.text, m.hard]);
