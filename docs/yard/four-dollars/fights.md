@@ -591,7 +591,7 @@ A campaign train on the lake trestle, election eve · a room of its own, `case/t
 
 *He is worth as much as the people clapping for him.*
 
-- **Says:** "Everyone clapping mends him 8, and puts 7 on his speech."
+- **Says:** "Everyone clapping mends him 8, and puts 7 on his speech." On Hard, 9.
 - **Who:** Mayor Hale, 250. From T2, in turn: a speech, 12, and 7 more for each other person in the room; he strikes it from the record, 20, and 3 off the book (*answer: book*), or with the book read waves the engineer on, 20, and 3 off *Stop the train* (*answer: key*; with the train stopped too, 24); and he cuts the ribbon, 18 twice. A bandsman (14) and a committee lady (16) clap, mending him 8 each a turn, and do nothing else. A Torpedo from the gun car. On even turns the train slows at a halt and a well-wisher (16) gets on, never more than two of them.
 - **Asks:** *Through the gun car*, boot or key 3. Then together *The paymaster's book, into his own microphone*, book or lens 4: the clapping stops, everyone who was clapping leaves, and nobody else gets on; and *Stop the train*, key or boot 4, on the trestle. Beat Hale.
 - **Pays:** the boss's prize, and the close the story has: the book is stamped ASHWORTH TRUST, and he steps off the platform into the lake like a man going home.
@@ -1045,7 +1045,7 @@ The members' room, the Athenaeum Club · a room of its own, `case/the_croupier`
 
 *He turns over your next card. On red you pay what it costs, on black he does.*
 
-- **Says:** "On red, what your next card costs hits you, 18 an energy. On black, it's yours."
+- **Says:** "On red, what your next card costs hits you, 18 an energy. On black, it's yours." On Hard: "On red, you pay 14, and 26 more for each energy your next card costs. On black, it's yours." He has the rake in his hand there, too: black hits for 18 with what it pays, so a wheel looked into is a better deal and no truce.
 - **Who:** Valentine Orr, 165, *gets up*. The top card of your draw pile lies face up on the table all fight, and what counts is the one lying there as your turn ends. T2 is red, T3 black, turn about: red hits you for 18 an energy, black gives you that much energy next turn. An Usher on T2, another on T4: he was alone for two turns, and a strong deck needed no more.
 - **Asks:** *The wheel*, lens or key 5, and *The house book*, book or lips 4. Beat Orr.
 - **Pays:** an elite's prize.
@@ -1426,7 +1426,7 @@ The three elites were counted again, 14 fights a row, once a case ended with its
 
 Glass Plates, cracked, also pays a favor (Emil Ostrow, section 8; built). Act 2's five cut cases are out of the deal too (2026-12-22): the beat with the board empty, and no other time. The three that stayed are in the act's pool. The Man in the Rain is the best fight in Act 3 today: touch nothing but the numbers above. The Ragman and Hale at Sluice Gate Nine keep their fights.
 
-**The Ashworth House hits back.** *The house hits you every turn, 4 harder each time:* 8 on turn 2, 12 on turn 3, on up, before the glass and behind it, in place of the 7 and 4 Bleeding every other turn. It was the cheapest of the three last cases (0 to 4 health for a careful deck, 20 blind), and with everybody beaten nothing in it hurt, so the last step could wait for ever. Now, on Hard, days 9 to 11: 14 played carefully (9 fights), 23 by the middle player (14), 38 blind (14, three of them lost), in five to seven turns.
+**The Ashworth House hits back.** *The house hits you every turn, 4 harder each time* (7 on Hard, since 2026-12-23): 8 on turn 2, 12 on turn 3, on up, before the glass and behind it, in place of the 7 and 4 Bleeding every other turn. It was the cheapest of the three last cases (0 to 4 health for a careful deck, 20 blind), and with everybody beaten nothing in it hurt, so the last step could wait for ever. Now, on Hard, days 9 to 11: 14 played carefully (9 fights), 23 by the middle player (14), 38 blind (14, three of them lost), in five to seven turns.
 
 **The old elites.** Every elite breaks one habit, and no two the same one. The lead says it in a line ("Leave him alone and he counts your money").
 

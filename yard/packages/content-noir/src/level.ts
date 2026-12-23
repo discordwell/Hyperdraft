@@ -4,7 +4,7 @@
 //
 //   LEVEL  what Hard makes of a man's health, of each of his hits, and of what a step of his case asks
 //   GROWS  the health the days add, for whoever is walked in on late, on both settings (core `CaseDef.grows`)
-//   MEANWHILE  what the man of a hard case hits for, on Hard, with a move that only gets him ready
+//   MEANWHILE  what the man of a hard case hits for, on Hard, with a move that only gets him ready (a boss: his own, in MEN)
 //   HARD   what else Hard adds, in every act (economy.ts)
 //
 // Every number a player reads is the raised one: a hit is an effect on Hard (core `hardEffect`), so the figure over his
@@ -59,7 +59,7 @@ export const MEN: Readonly<Record<string, Own>> = {
   // His health is traded for yours.
   man_in_the_glass: { hp: 1 },
   // What they gather up as they go, or who comes to them, does the rest.
-  soldier_dace: { hp: 1.1, hit: 1.3, meanwhile: 12 }, lonnie_pike: { hp: 1.3, hit: 1.25 }, mayor_hale_special: { hp: 1.1, hit: 1.35 }, amos_crale: { hp: 1.3 },
+  soldier_dace: { hp: 1.1, hit: 1.3, meanwhile: 12 }, lonnie_pike: { hp: 1.3, hit: 1.25 }, mayor_hale_special: { hp: 1.1, hit: 1.5 }, amos_crale: { hp: 1.3 },
   // Beaten, he ends his case, and a strong deck needs no more than that: they stand longer, and what they do lands.
   ezra_lott: { hp: 1.9, hit: 1.6 }, valentine_orr: { hp: 1.8 }, penhallow: { hp: 1.6, hit: 1.4 }, the_other_sloane: { hit: 1.35 },
   // She takes your health herself; her men need not.
@@ -67,14 +67,14 @@ export const MEN: Readonly<Record<string, Own>> = {
   // Six asleep, and she is the seventh.
   matron_pruce: { hit: 1.15 },
   // Alone at the end, or slow to start: a deck has time for them.
-  benny_lusk: { hp: 1.5, hit: 1.6 }, gus: { hp: 1.4, hit: 1.7, meanwhile: 14 }, mayor_hale: { hp: 1.25, hit: 1.5, meanwhile: 14 }, graves: { hit: 1.6, meanwhile: 18 },
-  // Each piece you carried in turns one of his moves into a small one, so the small ones have to count, and so does what he does behind the glass.
+  benny_lusk: { hp: 1.5, hit: 1.5 }, gus: { hp: 1.4, hit: 1.7, meanwhile: 14 }, mayor_hale: { hp: 1.25, hit: 1.4, meanwhile: 10 }, graves: { hit: 1.6, meanwhile: 18 },
+  // Each piece you carried in turns one of his moves into a small one, so the small ones have to count, and so does what he does behind the glass. His was the cheapest of the last three.
   ashworth: { hit: 2, meanwhile: 16 },
   // Who stands beside a boss: the boss is the fight.
   ...held(["caspar_lund_masked", "big_sal_masked", "the_conductor", "gallery_guest", "nell_asleep", "doc_asleep", "rosa_asleep", "tuesday_asleep", "ida_asleep"], { hp: 1.1, hit: 1.4 }),
   // People whose rooms are dear already.
   ...held(["dedrick_loom", "night_sorter", "guest_on_the_stairs", "mrs_van_alst", "mr_thorne"], { hit: 1.4 }),
-  // The windows mend him, so more health is only more turns: he is sharper instead, and so is the man at the top of the Incline.
+  // The windows mend him, so more health is only more turns: he is sharper instead, and so is the man at the top of the Incline, who hits from behind his friends too.
   ashworth_in_court: { hp: 1.1, hit: 1.6 }, ashworth_at_the_top: { hit: 1.6, meanwhile: 18 },
 };
 

@@ -23,7 +23,10 @@ const topCost = (per: number, base = 0) => ({ base, per, of: { count: "topCost" 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
 const red = onHard([attack(topCost(AN_ENERGY_ON_HARD, STAKE))], action("comes_up_red", "Red: You Pay", [attack(topCost(AN_ENERGY))], "hook"));
-const black = action("comes_up_black", "Black: You Collect", [{ op: "nextEnergy", n: topCost(1) }]);
+/** You collect, and he has the rake in his hand: with the wheel looked into it is black every time, and on Hard that is no truce. */
+const RAKE = 18;
+const yours = { op: "nextEnergy", n: topCost(1) } as const;
+const black = onHard([attack(RAKE), yours], action("comes_up_black", "Black: You Collect", [yours]));
 
 const people: readonly EnemyDef[] = [
   {
