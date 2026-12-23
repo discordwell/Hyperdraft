@@ -310,7 +310,7 @@ function perform(z: Scene, deed: Deed, landed: (part: PartKind) => void): void {
         // From where it lay as it was pressed, up beside what takes it, clear of Pip; and then in.
         const held = { x: to.x + 70 * s, y: Math.max(130 * s, to.y - 250 * s) }, up = t * 0.48, size = 0.9 * s;
         z.put(p, a);
-        z.play(p.outer, [{ translate: "0 0", easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" }, { translate: `${held.x - a.x}px ${held.y - a.y}px`, offset: up / t, easing: "cubic-bezier(0.6, 0, 0.8, 0.5)" }, { translate: `${to.x - a.x}px ${to.y - a.y}px` }], 0, t);
+        z.play(p.outer, [{ opacity: 1, translate: "0 0", easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" }, { opacity: 1, translate: `${held.x - a.x}px ${held.y - a.y}px`, offset: up / t, easing: "cubic-bezier(0.6, 0, 0.8, 0.5)" }, { opacity: 1, translate: `${to.x - a.x}px ${to.y - a.y}px` }], 0, t);
         z.play(p.inner, [{ scale: r === null ? 0 : r.w / CARD.w, easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" }, { scale: size, rotate: "6deg", offset: up / t, easing: "ease-in" }, { scale: 0.42 * s, rotate: "-18deg" }], 0, t);
         z.sinks(p, t - 10, where.into === "water" ? 44 * s : 8 * s, where.into === "water" ? 300 : 160);
         z.takes(where.into, to, 1.35, t - 20);

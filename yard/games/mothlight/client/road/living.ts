@@ -34,7 +34,7 @@ export function livingOver(painting: HTMLCanvasElement, lives: Lives, few: boole
     return el;
   };
   // A star behind the cliff and light under a rock are painted over: only what still shines moves.
-  const seen = (x: number, y: number, by: number): boolean => { const here = lightAt(paint, x, y); return here > Math.max(lightAt(paint, x, y - by), lightAt(paint, x, y + by)) + 14; };
+  const seen = (x: number, y: number, by: number): boolean => { const here = lightAt(paint, x, y); return here > Math.max(lightAt(paint, x, y - by), lightAt(paint, x, y + by)) + 9; };
   some(lives.stars.filter(s => seen(s.x, s.y, 7)), MOST.stars[of]).forEach((s, i) => at("star", s.x, s.y, 11, 11, [6 + 6 * roll(i, 1), roll(i, 2)]));
   const glints = some(lives.glints.filter(g => g.w > 6 && seen(g.x, g.y + g.h / 2, 5 + g.h)), MOST.glints[of]), groups = MOST.groups[of];
   for (let n = 0; n < groups && glints.length > 0; n++) {
