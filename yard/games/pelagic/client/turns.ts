@@ -12,8 +12,11 @@ import { DARK_WATER } from "./ends.ts";
 import type { Shape } from "./shape.tsx";
 import { wonSheet, wonTurn } from "./turns-won.ts";
 
-type Move = "words" | "down" | "up" | "into" | "out" | "won" | "next" | "fades";
-const MS: Readonly<Record<Move, number>> = { words: 240, down: 560, up: 420, into: 460, out: 460, won: 540, next: 300, fades: 1100 };
+type Move = "words" | "down" | "up" | "into" | "out" | "won" | "next" | "fades" | "yard" | "back";
+const MS: Readonly<Record<Move, number>> = { words: 240, down: 560, up: 420, into: 460, out: 460, won: 540, next: 300, fades: 1100, yard: 320, back: 300 };
+
+/** The part of a stop's page where one of her cards is chosen (views.tsx `route`). */
+export const YARD = "yard";
 
 /** The pages by the beginnings of their names, from and to; the first row that fits. A turn that is not here is the shell's own. */
 const MOVES: readonly (readonly [from: readonly string[], to: readonly string[], move: Move])[] = [
@@ -27,6 +30,9 @@ const MOVES: readonly (readonly [from: readonly string[], to: readonly string[],
   // From the hunt a run ended in to its ending: that water goes dark, and the other comes out of the dark.
   [["fight"], ["ending"], "fades"],
   [["reward:keepsake"], ["reward"], "next"],
+  // Within a stop: to where a card is chosen (yard.tsx), and back.
+  [["rest", "service:"], [`rest:${YARD}`, `service:fence:${YARD}`, `service:unknown:${YARD}`], "yard"],
+  [[`rest:${YARD}`, `service:fence:${YARD}`, `service:unknown:${YARD}`], ["rest", "service:"], "back"],
   // Out of a run, wherever it is: up again to where it began.
   [["run", "fight", "reward", "rest", "service:", "over:scene", "intro", "ending"], ["title"], "up"],
   [["run"], ["fight", "rest", "service:", "reward"], "into"],
@@ -35,11 +41,13 @@ const MOVES: readonly (readonly [from: readonly string[], to: readonly string[],
   [["reward", "rest", "service:"], ["fight", "rest", "service:"], "down"],
 ];
 
+/** The moves between two parts of one page. */
+const PARTS: readonly Move[] = ["next", "yard", "back"];
 const place = (name: string): string => name.split(":").slice(0, name.startsWith("service:") ? 2 : 1).join(":");
 /** The move from one page to another; between two parts of one page, only a row that is for its parts. */
 export const moveOf = (from: string, to: string): Move | null => {
   const move = MOVES.find(([f, t]) => f.some((x) => from.startsWith(x)) && t.some((x) => to.startsWith(x)))?.[2] ?? null;
-  return place(from) === place(to) && move !== "next" ? null : move;
+  return move !== null && place(from) === place(to) && !PARTS.includes(move) ? null : move;
 };
 
 /**
@@ -94,6 +102,15 @@ const SHEET = [
   "@keyframes pelagic-stands-back{from{transform:scale(1.7)}}",
   each("out", OLD, "transform-origin:var(--her-x,50%) var(--her-y,50%);animation:pelagic-leaves var(--turn-ms) cubic-bezier(.3,.3,.3,1) both"),
   each("out", ' [data-region="run"]', "transform-origin:var(--her-in-x,50%) var(--her-in-y,50%);animation:pelagic-stands-back var(--turn-ms) cubic-bezier(.2,.7,.2,1) both"),
+  // Into the yard of a stop, where one of hers is chosen: the place he pressed comes up to the glass, and her gang after it. Back, it goes away.
+  "@keyframes pelagic-yard-goes{70%,to{opacity:0}to{transform:scale(1.7)}}",
+  "@keyframes pelagic-yard-rises{from{opacity:0;translate:0 90px}}",
+  "@keyframes pelagic-yard-sinks{65%,to{opacity:0}to{transform:translateY(5%) scale(.82)}}",
+  "@keyframes pelagic-yard-behind{from{scale:1.16}}",
+  each("yard", OLD, "transform-origin:var(--turn-x) var(--turn-y);animation:pelagic-yard-goes var(--turn-ms) cubic-bezier(.4,.1,.6,.8) both"),
+  each("yard", " [data-yard]>[data-zone]", "animation:pelagic-yard-rises var(--turn-ms) cubic-bezier(.2,.85,.3,1) both"),
+  each("back", OLD, "animation:pelagic-yard-sinks var(--turn-ms) cubic-bezier(.4,0,.6,1) both"),
+  each("back", ' :is([data-region="rest"],[data-region="water-behind"])', "animation:pelagic-yard-behind var(--turn-ms) cubic-bezier(.2,.8,.3,1) both"),
   // She slept: night falls on the bed where it stands (rest.tsx `Slept`), and the slope behind it waits.
   each("out", `:has([data-region="slept"])${OLD}`, "animation:pelagic-goes 380ms ease-in-out both"),
   each("out", ':has([data-region="slept"]) [data-region="run"]', "animation:none"),

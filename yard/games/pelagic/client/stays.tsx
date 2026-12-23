@@ -66,7 +66,7 @@ const CSS = `
 `;
 
 /** A follower as itself; a trick, which is nobody, as its picture in a bubble. */
-function Figure(props: { readonly card: string; readonly w: number; readonly h: number }) {
+export function Figure(props: { readonly card: string; readonly w: number; readonly h: number }) {
   const { card, w, h } = props;
   if (cardOf(game, card)?.kind === "follower") return <Art artKey={ART.crew(card)} w={w} h={h} fit="contain" />;
   return (

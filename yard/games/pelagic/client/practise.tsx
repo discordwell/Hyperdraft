@@ -1,6 +1,6 @@
 // The cleaners' practice (mechanics/fall/gang.ts: a card of hers for catch, dearer each time), in the place of the
-// clean-out a shop sells where no card is hers to keep. Closed, a button with its price; pressed, each card beside what it
-// becomes, the pair the button that pays for it, and BACK, which pays nothing (`Local.removal`, as the clean-out's list).
+// clean-out a shop sells where no card is hers to keep. Closed, a button with its price; pressed, her gang in the yard
+// (yard.tsx), each the button that pays for it, and BACK, which pays nothing (`Local.removal`, as the clean-out's list).
 
 import type { HubView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -14,7 +14,8 @@ import { FALL } from "../mechanics/types.ts";
 import type { PgObs, Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
 import type { StepCard } from "./stops.tsx";
-import { StepPairs, StopPage, Title, facesFor, stopLayout } from "./stops.tsx";
+import { StopPage, Title, learners, roomUnder, stopLayout } from "./stops.tsx";
+import { Yard } from "./yard.tsx";
 
 export const PRACTISE_WORDS = {
   practise: "PRACTISE",
@@ -104,7 +105,7 @@ export function Practise(props: ViewProps<Shape>) {
   );
   return (
     <StopPage m={props.model} box={props.box} send={props.send} region="practise" foot={foot} head={head} behind={{ art: ART.stop(`shop-${o.run.act}`) }}>
-      <StepPairs cards={cards} deck={o.run.deck} size={facesFor(props.box, l, cards.length, { under: 48, pair: true })} gap={l.gap} />
+      <Yard all={learners(cards)} zone="unknown" act={o.run.act} box={props.box} room={roomUnder(l, phone ? 0 : 48)} settings={props.model.shell.settings} />
     </StopPage>
   );
 }

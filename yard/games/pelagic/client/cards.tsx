@@ -7,6 +7,7 @@
 import type { CardDef, CardFaceView, CardId } from "../../../packages/core/src/index.ts";
 import { mechCardHead, mechCardText, tierMark } from "../../../packages/core/src/index.ts";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
+import { wordDiff } from "../../../packages/shell/src/ui/card/diff.ts";
 import { game } from "../content/index.ts";
 import type { HandView } from "../mechanics/fall/observe.ts";
 import { plateOf } from "../mechanics/fall/observe.ts";
@@ -107,8 +108,23 @@ export function headOfFace(f: CardFace): CardHead | null {
   return (f as Partial<PgFace>).head ?? null;
 }
 
+/** A word without the stops and commas after it. */
+const bare = (word: string): string => word.replace(/[.,:;]+$/, "") || word;
+/**
+ * What a card said, with the stops and commas of what it says now wherever a word is the same but for those, so that none of
+ * them marks a word as new. Regression (2026-12-23): "1" was marked in "deals 1 and is Stung", for "deals 1." before.
+ */
+export function saidAs(was: string, now: string): string {
+  const [a, b] = [was.split(/\s+/), now.split(/\s+/)];
+  const parts = wordDiff(a.map(bare).join(" "), b.map(bare).join(" "));
+  let [i, j] = [0, 0];
+  const out: string[] = [];
+  for (const p of parts) for (const _ of p.text.split(" ")) out.push(p.kind === "same" ? (i++, b[j++]!) : p.kind === "old" ? a[i++]! : (j++, ""));
+  return out.filter((w) => w !== "").join(" ");
+}
+
 /** A face beside the card it is made of by practice: what is new in its words is marked (`CardFace.was`). */
-export const betterThan = (up: PgFace, was: Pick<CardFaceView, "text">): PgFace => ({ ...up, was: { text: was.text, cost: null } });
+export const betterThan = (up: PgFace, was: Pick<CardFaceView, "text">): PgFace => ({ ...up, was: { text: saidAs(was.text, up.text), cost: null } });
 
 /** The card id a face is of, or null for a face that is not Pelagic's. */
 export function cardOfFace(f: CardFace): string | null {

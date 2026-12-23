@@ -33,12 +33,13 @@ import { terms } from "../wiki/terms.ts";
 import { FALL } from "../mechanics/types.ts";
 import { frame, spots } from "../skin/unknowns/frame.ts";
 import { RunBar, barHeight, lostNow } from "./bar.tsx";
-import { betterThan, faceOf, upgradesOf } from "./cards.tsx";
-import { StaysHome } from "./deck.tsx";
+import { faceOf, upgradesOf } from "./cards.tsx";
 import { DRESS } from "./dress.tsx";
 import { LINE_W } from "./frame.ts";
 import { Lying } from "./lying.tsx";
 import { Pass } from "./pass.tsx";
+import type { Learner } from "./yard.tsx";
+import { Yard } from "./yard.tsx";
 import { Place } from "./place.tsx";
 import { SaidLine } from "./said.tsx";
 import type { Out } from "./reward.tsx";
@@ -84,7 +85,6 @@ export const STOP_WORDS = {
   // What a way gives is the module's words, a thing ("a card") or a sentence of its own ("they will come to the whale"):
   // said as a sentence after the price, never run into it (T7 r2's first-timer 14: "Costs 4 health; gives they will come
   // to the whale.").
-  like: (n: number) => `1 of ${n}`,
   oneOf: (names: readonly string[]) => `one of ${names.slice(0, -1).join(", ")}${names.length > 1 ? " or " : ""}${names.at(-1) ?? ""}`,
   wayTip: (name: string, price: string, gives: string | undefined) => ({ title: name, line: `${price === "free" ? "Free" : `Costs ${price}`}.${gives === undefined || gives === "" ? "" : ` ${gives[0]!.toUpperCase()}${gives.slice(1)}${/[.!?]$/.test(gives) ? "" : "."}`}` }),
 } as const;
@@ -149,25 +149,21 @@ export function stopLayout(box: DesignBox, o: Observation | null, foot: boolean)
  * The faces of `n` things offered on this page: on a desk, the largest at which all of them stand in the body at once,
  * between the printed size and `LARGE_H`; a deck too long for that takes the printed size (a step larger on a wide
  * desk), and the body scrolls. `under`: what else the body holds beside them, in px; `each`: what stands under each
- * card; `pair`: each is two faces with an arrow between.
+ * card.
  */
-export function facesFor(box: DesignBox, l: StopLayout, n: number, opts: { readonly under?: number; readonly each?: number; readonly pair?: boolean } = {}): Size {
+export function facesFor(box: DesignBox, l: StopLayout, n: number, opts: { readonly under?: number; readonly each?: number } = {}): Size {
   if (box.form === "phone") return l.card;
   const w = l.body.w - 2 * (l.pad + l.side);
   const h = l.body.h - 2 * l.pad - l.head - l.gap - (opts.under ?? 0);
   for (let face = LARGE_H; face >= CARD.h; face -= 4) {
     const size = sized(face);
-    const across = (opts.pair === true ? 2 * size.w + PAIR_ROOM : size.w) + l.gap;
-    const down = face + (opts.each ?? 0) + (opts.pair === true ? PAIR_EDGE : 0) + l.gap;
+    const across = size.w + l.gap;
+    const down = face + (opts.each ?? 0) + l.gap;
     const rows = Math.ceil(n / Math.max(1, Math.floor((w + l.gap) / across)));
     if (across - l.gap <= w && rows * down - l.gap <= h) return size;
   }
   return sized(isWide(box) ? 256 : CARD.h);
 }
-/** A pair's arrow, its gaps and its button's edge, beside its two faces. */
-const PAIR_ROOM = 44;
-/** What its button's edge adds to its height, above and below. */
-const PAIR_EDGE = 10;
 
 export const at = (r: Rect) => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }) as const;
 
@@ -545,7 +541,7 @@ export function Unknown(props: Props) {
       </StopPage>
     );
   }
-  const faces = facesFor(props.box, l, now?.cards.length ?? 0, { under: 24 + l.gap, pair: now?.step === "practise" });
+  const faces = facesFor(props.box, l, now?.cards.length ?? 0, { under: 24 + l.gap });
   // On a ground of its own: the picture behind it has bright things anywhere.
   const head = (
     <div className="plate col" style={{ alignItems: "center", gap: 0, padding: phone ? "2px 16px" : "4px 24px 8px" }}>
@@ -555,7 +551,7 @@ export function Unknown(props: Props) {
   );
   return (
     <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={head} {...(piece === null ? {} : { met: { art: ART.met(piece), piece, picture: l.body, words: l.body, over: false, dim: true } })}>
-      {now !== null && now.cards.length > 0 && (now.step === "practise" ? <StepPairs cards={now.cards} deck={o.run.deck} size={faces} gap={l.gap} /> : <Offered zone="unknown" size={faces} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }))} />)}
+      {now !== null && now.cards.length > 0 && (now.step === "practise" ? <Yard all={learners(now.cards)} zone="unknown" act={o.run.act} box={props.box} room={roomUnder(l, 24 + l.gap)} settings={m.shell.settings} /> : <Offered zone="unknown" size={faces} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }))} />)}
     </StopPage>
   );
 }
@@ -596,41 +592,12 @@ function WayFaces(props: { readonly cards: readonly CardFaceView[] }) {
 }
 const SMALL_TIP: Size = sized(196);
 
-/** An Unknown's practice: each card beside what it becomes, as the Rest's practice shows it. */
-export function StepPairs(props: { readonly cards: readonly StepCard[]; readonly deck: readonly CardView[]; readonly size: Size; readonly gap: number }) {
-  const like = (c: CardView): number => props.deck.filter((x) => x.card === c.card && x.tier === c.tier).length;
-  return (
-    <div className="row" data-zone="unknown" style={{ gap: props.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
-      {props.cards.map((c) => {
-        const up = upgradesOf(faceOf(c.face, c.uid))?.[0];
-        const was = c.face as CardView;
-        return up === undefined ? (
-          <Offered key={c.key} zone="unknown" size={props.size} gap={props.gap} cards={[{ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }]} />
-        ) : (
-          <PracticePair key={c.key} was={was} up={up} k={c.key} name={c.name} size={props.size} like={like(was)} />
-        );
-      })}
-    </div>
-  );
-}
+/** The cards a hub's practice names, each with what it becomes; none for one that becomes nothing. */
+export const learners = (cards: readonly StepCard[]): readonly Learner[] =>
+  cards.flatMap((c): Learner[] => {
+    const up = upgradesOf(faceOf(c.face, c.uid))?.[0];
+    return up === undefined ? [] : [{ was: c.face as CardView, up, k: c.key }];
+  });
 
-/** `like`: how many of this card she owns at this tier: a practice is of one. */
-function PracticePair(props: { readonly was: CardView; readonly up: PgFace; readonly k: ActionKey; readonly name: string; readonly size: Size; readonly like: number }) {
-  const tip = useTip({ title: props.name, line: props.up.text }, { page: THING.card(props.was.card) });
-  const tips = useForm() !== "phone";
-  return (
-    <span style={{ display: "inline-flex" }}>
-      <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-pair": String(props.was.uid) }} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
-        <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="unknown" tips={tips} kindWord={false} />
-        <span className="col" style={{ alignItems: "center", gap: 2, flex: "none" }}>
-          <span aria-hidden="true" className="display">
-            →
-          </span>
-          {props.like > 1 && <span style={{ fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}>{STOP_WORDS.like(props.like)}</span>}
-        </span>
-        <StaysHome uid={props.was.uid} />
-        <Card face={betterThan(props.up, props.was)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
-      </ActionButton>
-    </span>
-  );
-}
+/** The room a page's body has under its title, and `under` px of what is said there. */
+export const roomUnder = (l: StopLayout, under: number): Size => ({ w: l.body.w - 2 * (l.pad + l.side), h: l.body.h - 2 * l.pad - l.head - l.gap - under });

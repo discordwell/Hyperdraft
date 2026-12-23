@@ -4,25 +4,21 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
-import type { CardView } from "../../../packages/core/src/index.ts";
-import type { ActionKey, DesignBox, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
-import { useForm } from "../../../packages/shell/src/app/box.ts";
+import type { ActionKey, DesignBox, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TERM } from "../content/term-ids.ts";
 import { den, frame } from "../skin/stops/frame.ts";
 import { RunBar, barHeight, lostNow } from "./bar.tsx";
-import { betterThan, faceOf } from "./cards.tsx";
-import { StaysHome } from "./deck.tsx";
 import { Place, withHer } from "./place.tsx";
 import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, VALUE, pageObs } from "./shape.tsx";
-import { CARD, Foot, MoveOn, STOP_WORDS, StopPage, Title, at, facesFor, isWide, keyWhere, othersOf, stopLayout } from "./stops.tsx";
+import { Foot, MoveOn, STOP_WORDS, StopPage, Title, at, isWide, keyWhere, othersOf, roomUnder, stopLayout } from "./stops.tsx";
+import { Yard, becomes } from "./yard.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -189,8 +185,8 @@ export function Slept(props: { readonly m: Model; readonly o: PgObs; readonly bo
 }
 
 /**
- * The practice (core's Study): each card that can be improved, shown beside what it becomes before it is chosen
- * (screens.json "Rest site"), the pair the button that improves it; DONE goes on, or BACK to rest or practise while no
+ * The practice (core's Study): each card that can be improved, on the stones of the yard (yard.tsx), what it becomes shown before it
+ * is chosen (screens.json "Rest site"), and the button that improves it; DONE goes on, or BACK to rest or practise while no
  * card is improved yet (StudyView.back).
  */
 function Practise(props: Props) {
@@ -205,11 +201,10 @@ function Practise(props: Props) {
     if (was === undefined) return [];
     const key = keyWhere(m.legal, (a) => a.t === "upgrade" && a.card === up.uid);
     if (key !== null) drawn.add(key);
-    return [{ was, up, key }];
+    return [{ was, up: becomes(up, up.uid as number), k: key }];
   });
   const others = othersOf(m, drawn);
   const l = stopLayout(props.box, o, true);
-  const size = props.box.form === "phone" ? CARD : facesFor(props.box, l, pairs.length, { under: 24, pair: true });
   const back = s.back === true;
   const foot = (
     <Foot box={props.box} others={others}>
@@ -218,31 +213,7 @@ function Practise(props: Props) {
   );
   return (
     <StopPage m={m} box={props.box} send={props.send} region="study" foot={foot} behind={{ art: ART.stop(denArt(o)) }} head={<Title word={STOP_WORDS.practise} thing={THING.term(TERM.practised)} box={props.box}><span>{STOP_WORDS.practiseLeft(s.left)}</span></Title>}>
-      <div className="row" data-zone="study" style={{ gap: l.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
-        {pairs.map((p) => (
-          // Each pair at the printed size or over, the page scrolling past the box: a practised card's longer name and
-          // words were cut at the deck's small size (the slice's fixer, 2026-12-20, screen.clipping's 121 on this page).
-          <Pair key={p.was.uid} was={p.was} up={p.up} k={p.key} size={size} />
-        ))}
-      </div>
+      <Yard all={pairs} zone="study" act={o.run.act} box={props.box} room={roomUnder(l, 26)} settings={m.shell.settings} />
     </StopPage>
-  );
-}
-
-/** A card beside what practice makes it, the pair the button that improves it. */
-function Pair(props: { readonly was: CardView; readonly up: CardView; readonly k: ActionKey | null; readonly size: Size }) {
-  const tip = useTip({ title: `Practise ${props.was.name}`, line: props.up.text }, { page: THING.card(props.was.card) });
-  const tips = useForm() !== "phone";
-  return (
-    <span style={{ display: "inline-flex" }}>
-      <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-pair": String(props.was.uid) }} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
-        <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="study" tips={tips} kindWord={false} />
-        <span aria-hidden="true" className="display">
-          →
-        </span>
-        <StaysHome uid={props.was.uid} />
-        <Card face={betterThan(faceOf(props.up, -props.up.uid), props.was)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
-      </ActionButton>
-    </span>
   );
 }

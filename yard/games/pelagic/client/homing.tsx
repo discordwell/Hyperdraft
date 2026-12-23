@@ -145,7 +145,9 @@ function copied(g: Going, el: Element, most = 1): Carried | null {
   if (box === null) return null;
   const c = el.cloneNode(true) as HTMLElement;
   for (const x of [c, ...c.querySelectorAll("*")]) for (const m of MARKS) x.removeAttribute(m);
-  Object.assign(c.style, { position: "static", margin: "0", transform: "none", transition: "none", visibility: "visible", zoom: String(most), width: `${box.w}px`, height: `${box.h}px` });
+  // A card whose words are drawn larger than it is laid out (yard.tsx) is so in the air too.
+  const drawn = Number(el.closest<HTMLElement>("[data-drawn]")?.dataset["drawn"] ?? 1);
+  Object.assign(c.style, { position: "static", margin: "0", transform: "none", transition: "none", visibility: "visible", zoom: String(most * drawn), width: `${box.w / drawn}px`, height: `${box.h / drawn}px` });
   return hung(g, c, box, most);
 }
 
