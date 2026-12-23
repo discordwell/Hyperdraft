@@ -13,7 +13,7 @@ export { CARDS, PARTS, plain }
 export { FOES, bodyOf, cellsOf, fid, inWake, lineOf, midOf, settle, sizeOf, trips, wideOf } from './foes.mjs' // who comes at her is there
 
 export const W = 44, H = 44 // two great ships that have passed each other and turn lie up to thirty apart
-const MIDDLE = [W / 2, H / 2], ROOM = [5, 4] // so far she goes from the middle of the window before it follows
+export const MIDDLE = [W / 2, H / 2], ROOM = [5, 4] // so far she goes from the middle of the window before it follows
 export const RULES = {
   reach: 4, orders: 3, hand: 5, lights: 12, ahead: 2, full: 2, run: 3, told: 2, // told: so many turns before it comes a foe is seen coming
   seen: true, // when the wheel answers at once, they choose again where to go: only who cannot leave is caught

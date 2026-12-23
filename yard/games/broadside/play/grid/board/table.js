@@ -164,13 +164,13 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** A label with `rim` never leaves the picture: when its place does, it stands at the rim (data-rim: which one) and --to says which way. */
   const rimmed = (e, [x, y]) => {
     const half = phone ? 13 : 22, over = /\bover\b/.test(e.className) ? half * 1.8 : 0, [top, low] = free(x), l = phone ? 14 : 24, r = innerWidth - l, out = x < l || x > r || y - over < top + half || y > low - half, down = y < innerHeight / 2 ? 1 : -1
-    e.wide ??= e.offsetWidth; let u = Math.max(l, Math.min(r, x)), [t, b] = out ? free(u, phone ? 60 : 90) : [top, low]
-    if (out && b - t < half * 5) { const q = cover.filter((c) => u > c.left - 8 && u < c.right + 8 && c.height > half * 6); if (q.length) u = u < innerWidth / 2 ? Math.max(...q.map((c) => c.right)) + e.wide / 2 + 12 : Math.min(...q.map((c) => c.left)) - e.wide / 2 - 12; [t, b] = free(u) } // a whole column of buttons lies there: beside it
+    let side = null; e.wide ??= e.offsetWidth; let u = Math.max(l, Math.min(r, x)), [t, b] = out ? free(u, phone ? 60 : 90) : [top, low]
+    if (out && b - t < half * 5) { const q = cover.filter((c) => u > c.left - 8 && u < c.right + 8 && c.height > half * 6); if (q.length) { side = u < innerWidth / 2 ? 'left' : 'right'; u = side === 'left' ? Math.max(...q.map((c) => c.right)) + 12 : Math.min(...q.map((c) => c.left)) - 12 } [t, b] = free(u) } // a whole column of buttons lies there: beside it
     let v = Math.max(t + half, Math.min(b - half, y)); if (out) for (const q of tags.children) { if (q === e) break; if (q.stands && Math.abs(q.stands[1] - v) < half * 1.7 && Math.abs(q.stands[0] - u) < (q.wide + e.wide) / 2 + 8) v = q.stands[1] + down * half * 1.8 } // one under the other
     e.stands = out ? [u, v] : null
     const way = /west/.test(e.className) ? -1 : /east/.test(e.className) ? 1 : 0, a = x + way * 30, z = a + way * e.wide; e.classList.toggle('tight', !out && !!way && cover.some((q) => q.left < Math.max(a, z) && q.right > Math.min(a, z) && q.top < y + 12 && q.bottom > y - 12)) // a button lies where its words would stand
     e.classList.toggle('low', !out && y > low - (phone ? 44 : 64)) // no room under it for its words
-    if (out) { e.dataset.rim = x > r ? 'right' : x < l ? 'left' : y > v ? 'bottom' : 'top'; e.style.setProperty('--to', `${Math.atan2(y - v, x - u).toFixed(3)}rad`) } else delete e.dataset.rim
+    if (out) { e.dataset.rim = side ?? (x > r ? 'right' : x < l ? 'left' : y > v ? 'bottom' : 'top'); e.style.setProperty('--to', `${Math.atan2(y - v, x - u).toFixed(3)}rad`) } else delete e.dataset.rim
     return out ? [u, v] : [x, y]
   }
   /** What lies over the board: the cards, the line over them, the buttons. free(x): from where to where the board is seen there, `wide` to each side. */
@@ -199,7 +199,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
       stand.push({ left: r.left + x, right: r.right + x, top: r.top + y, bottom: r.bottom + y })
     })
   }
-  document.fonts?.addEventListener('loadingdone', () => { if (V?.me.sides && !busy) apart() }) // words are wider in their own letters
+  document.fonts?.addEventListener('loadingdone', () => { fit(); if (V?.me.sides && !busy) apart() }) // words are wider in their own letters
   /** Her deck while a turn plays: what each side has left. */
   const deck = () => { if (loads) six.slots(V.me, loads, { quiet: true }) }
   function drawSix() {
@@ -315,6 +315,9 @@ export function mountTable(root, toy, words = {}, given = {}) {
     else { const next = cards.slice(); row = row.map((q) => (!q.uid || q.uid === gone ? { ...q, uid: null } : { ...q, uid: next.splice(next.findIndex((c) => c.id === q.id), 1)[0].uid })) }
     return row.map((q) => cards.find((c) => c.uid === q.uid) ?? null)
   }
+  /** No card is cut: its words are as small as they must be. Again when the letters have come, and when the hand has another width: the shell shows this page only after it was drawn. */
+  function fit() { for (const c of hand.querySelectorAll('.card')) { const p = c.querySelector('p'); p.style.fontSize = ''; for (let n = parseFloat(getComputedStyle(p).fontSize); n > 8 && c.clientHeight && c.scrollHeight > c.clientHeight; n -= 0.5) p.style.fontSize = `${n - 0.5}px` } root.style.setProperty('--tall', `${Math.max(0, ...[...hand.querySelectorAll('.card:not(.up)')].map((c) => c.offsetHeight))}px`) }
+  new ResizeObserver(fit).observe(hand)
   function dress() {
     top.innerHTML = `<button data-do="menu">Menu</button><div class="tb-hull" title="Her hull"><span>${'<i class="on"></i>'.repeat(V.me.hullMax)}</span><b>${V.me.hull}</b><small>of ${V.me.hullMax} ${esc(her)}</small></div><span class="tb-turn">${road?.title() ?? (trip && !guide ? `Fight ${trip.leg + 1} of ${Voyage.legs(rules)}, turn` : 'Turn')} ${V.turn}</span>${V.clock ? `<span class="tb-clock${V.clock.left < 4 ? ' near' : ''}">${esc(words.clock?.(V.clock.left) ?? `${V.clock.left} to go`)}</span>` : ''}${words.turn ? '<button data-do="how" title="How a turn goes">?</button>' : ''}${V.him ? `<div class="tb-him" data-do="him"><small>${esc(V.him.name ?? '')}</small><b>${V.him.hull}</b><span>${'<i class="on"></i>'.repeat(V.him.hullMax)}</span></div>` : ''}`; gauge()
     first.textContent = V.note ?? (V.turn === 1 && !guide && !V.me.sides ? words.first ?? '' : '')
@@ -324,7 +327,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const slots = places(laid), n = slots.length; laid = null; hand.style.setProperty('--n', n + (V.fleet?.length ?? 0) * 0.8)
     const boats = (V.fleet ?? []).map((c) => { const w = cards[c.id] ?? { name: c.id }; return `<div class="card boat${legal.some((k) => k.card === c.uid) || rules.refuses?.(S, c.uid).length ? '' : ' fixed'}${lifted === c.uid ? ' up' : ''}" data-uid="${c.uid}" data-pic="${w.pic ?? c.id}" style="--tone:${w.tone ?? '#3f6fa8'}"><header>${esc(w.name)}</header><p>${esc(w.text)}</p><footer>${c.at ? `at ${esc(c.at)}` : esc(w.goes ?? '')}</footer></div>` }).join('')
     hand.innerHTML = boats + slots.map((c, i) => { if (!c) return '<div class="gap"></div>'; const w = { ...(cards[c.id] ?? { name: c.id, text: '' }), ...c.as }, can = legal.some((k) => k.card === c.uid); return `<div class="card${c.as ? ' as' : ''}${w.drilled ? ' drilled' : ''}${can ? '' : ' off'}${lifted === c.uid ? ' up' : ''}${w.text.length > 66 ? ' long' : ''}" data-uid="${c.uid}" data-pic="${w.pic ?? c.id}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}${w.cost != null ? `<b>${w.cost}</b>` : ''}</header><p>${esc(w.text)}</p><footer>${esc(w.goes ?? '')}<kbd>${i + 1}</kbd></footer></div>` }).join('') + (V.piles ? `<${V.piles.of ? 'button data-do="piles"' : 'div'} class="piles"><span>${V.piles.draw} to draw</span><span>${V.piles.spent} spent</span>${V.piles.note ? `<small>${esc(V.piles.note)}</small>` : ''}</${V.piles.of ? 'button' : 'div'}>` : '')
-    for (const c of hand.querySelectorAll('.card')) { const p = c.querySelector('p'); for (let n = parseFloat(getComputedStyle(p).fontSize); n > 9 && c.scrollHeight > c.clientHeight; n -= 0.5) p.style.fontSize = `${n - 0.5}px` } // no card is cut: its words are as small as they must be
+    fit()
     const take = legal.filter((k) => k.kind === 'take'); if (take.length) ask(take)
     about()
   }
