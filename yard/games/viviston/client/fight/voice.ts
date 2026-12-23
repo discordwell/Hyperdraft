@@ -102,6 +102,7 @@ export function voice(): Voice {
       case "enter": return sound.comes(whose(id));
       // It is over: she lets her breath go. Or her heart stands still.
       case "won": return sound.breath({ gain: -2 });
+      case "undone": return sound.again();
       case "lost": sound.blood(null); sound.open(0); return sound.groan({ after: 160, rate: 0.92 });
       case "seize": takes(e.by); return sound.leaves({ gain: -3 });
       case "stick": return takes(e.by);

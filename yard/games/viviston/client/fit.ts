@@ -49,13 +49,20 @@ const said = ({ text, spans }: Written): readonly Run[] => (spans ?? [{ text, ch
 export function letters(card: Written, w: number, h: number, least = 11, most = 16): number {
   // A card that stands keeps a quarter of itself for its picture at least, and has a line that says whose the part was.
   const lying = lies(w, h), [across, down] = lying ? [w * (0.95 - aside(w)) - 3, h * 0.86] : [w * 0.812, h * 0.685];
+  return lettersIn(card, across, down, least, most, lying);
+}
+/** The same for a place `across` by `down` that is for the words alone; `name`: how much larger than they the name is written. */
+export function lettersIn(card: Written, across: number, down: number, least = 11, most = 16, lying = true, name = 1.3): number {
   for (let size = most; size >= least; size -= 0.5) {
     const em = across / size;
-    const high = lines([{ text: card.name, in: "name" }], em / 1.3) * 1.36 + (card.way === null ? 0 : lines([{ text: card.way, in: "way" }], em / 1.04) * 1.09) + lines(said(card), em) * 1.24 + (card.foot === undefined ? 0 : lines([{ text: card.foot, in: "strong" }], em) * 1.24 + 0.3) + (lying ? 0.4 : 0.8 + Math.max(14.4 / size, 0.99));
+    const high = lines([{ text: card.name, in: "name" }], em / name) * name * 1.046 + (card.way === null ? 0 : lines([{ text: card.way, in: "way" }], em / 1.04) * 1.09) + lines(said(card), em) * 1.24 + (card.foot === undefined ? 0 : lines([{ text: card.foot, in: "strong" }], em) * 1.24 + 0.3) + (lying ? 0.4 : 0.8 + Math.max(14.4 / size, 0.99));
     if (high * size <= down) return size;
   }
   return 0;
 }
+/** What somebody does and what they ask for, on a slip of a dock `w` by `h` on the phone: how wide they stand there, where the words begin, and the letters in which both are read whole. */
+export const SLIM = { figure: 0.16, words: 0.185, right: 6 };
+export const lettersSlim = (card: Written, w: number, h: number): number => lettersIn(card, w * (1 - SLIM.words) - SLIM.right, h * 0.9, 7.5, 11, true, 1.14);
 /** The largest letters for the words of a strip, `w` by `h` for them alone, under a name of one line. */
 export function lettersOf(card: Written, w: number, h: number): number {
   for (let size = 15; size >= 11; size -= 0.5) if (lines(said(card), w / size) * 1.24 * size <= h) return size;

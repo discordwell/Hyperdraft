@@ -102,6 +102,12 @@ shell moves it there (`src/ui/hand/moves.ts`). It reads marks that are there alr
   without it the shell takes the card pointed at. Give your large card a `key` of the uid, or the last one cannot go back while
   the next one grows.
 - A card with a move of its own (`transition: left`, an animation of its `transform`) is left to it.
+- A card played goes from where it is seen to whom it acts on (140 ms), then on to its pile (200 ms). It goes to those its blow is
+  aimed at, or to whom its first effect names, or to whoever plays it. That effect lands as the card is there; a wind-up that
+  takes longer is not made longer. Nothing waits for the way to the pile, and the player's next action does not cut it short. A
+  card that lies in no pile fades into whom it acted on; one that comes back to the hand flies back.
+- Your own `card` beat out of the hand still counts. One to a pile says which pile. One to any other zone, a place in play, is
+  your flight, and it sets out at the press. A game that draws such flights itself says `handMoves: { plays: 0 }`.
 - `GameClient.handMoves` gives other times, 0 for none of one, or `false`: each stands where the page puts it at once. Nothing
   moves with motion off or at Instant.
 

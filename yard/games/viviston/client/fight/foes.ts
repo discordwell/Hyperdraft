@@ -72,10 +72,33 @@ export function wreck(g: CanvasRenderingContext2D, kind: string, r: number): voi
   g.restore();
 }
 
+/** Smaller copies of a picture, each 0.71 times the one before. Drawn at a seventh of its size in one go, a picture of fine lines comes out frayed. */
+const smaller = new Map<HTMLImageElement, (HTMLImageElement | HTMLCanvasElement)[]>();
+/** Half the way from one groove of a container's side to the next, in shares of its width; and how many dots across it is where its grooves are too fine to be drawn. */
+const GROOVE = 5 / 320, FINE = 88;
+/** The copy that is just larger than so many dots across. */
+function atSize(im: HTMLImageElement, dots: number): HTMLImageElement | HTMLCanvasElement {
+  const all = smaller.get(im) ?? [im];
+  smaller.set(im, all);
+  let n = 0;
+  for (; im.naturalWidth * Math.SQRT1_2 ** (n + 1) >= Math.max(dots, 8); n++) {
+    if (all[n + 1] !== undefined) continue;
+    const c = document.createElement("canvas"), k = Math.SQRT1_2 ** (n + 1); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    // From the one two before: each dot of it is then the mean of just four.
+    const from = all[Math.max(0, n - 1)] as HTMLImageElement, g = c.getContext("2d") as CanvasRenderingContext2D;
+    g.drawImage(from, 0, 0, c.width, c.height);
+    // Each groove laid on the ridge beside it: a plain painted side is left, where single dark dots were.
+    if (c.width < FINE && from.width >= FINE) { g.globalAlpha = 0.5; g.drawImage(from, GROOVE * c.width, 0, c.width, c.height); }
+    all[n + 1] = c;
+  }
+  return all[n] as HTMLImageElement;
+}
+/** How high a container is for its width, as she has them on her. */
+export const BOX = 0.75;
 /** A shipping container from its side: one of hers, as she has them on her (`node ship/bake.mjs box`); until its picture is here, a plain one. */
 export function box(g: CanvasRenderingContext2D, paint: string | null, w: number): void {
-  const h = w * 0.64, x = -w / 2, y = -h / 2, im = picture(`box/${paintNumber(paint ?? PAINT)}`);
-  if (im !== null) { g.drawImage(im, x, y, w, h); return; }
+  const im = picture(`box/${paintNumber(paint ?? PAINT)}`), h = w * BOX, x = -w / 2, y = -h / 2;
+  if (im !== null) { const at = g.getTransform(); g.drawImage(atSize(im, w * Math.hypot(at.a, at.b)), x, y, w, h); return; }
   g.fillStyle = paint ?? PAINT; g.fillRect(x, y, w, h);
   const shade = g.createLinearGradient(0, y, 0, y + h); shade.addColorStop(0, "rgba(255,255,255,.26)"); shade.addColorStop(0.25, "rgba(255,255,255,.04)"); shade.addColorStop(1, "rgba(10,14,20,.45)");
   g.fillStyle = shade; g.fillRect(x, y, w, h);
