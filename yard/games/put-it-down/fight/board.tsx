@@ -391,7 +391,7 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
     const s = spotOf(l, drawnNow, w), left = leaves(w), sum = left < w.want ? (then?.how[w.uid] ?? "") : "", words = aloud(w);
     const number = left < w.want ? `${w.want} → ${left === 0 ? "HOME" : left}` : `${w.want}`;
     return { uid: w.uid, x: s.x, head: s.y - BODY - over(w, ev), w: Math.max(34, wideOf(number, 24) + 14 + (w.plays > 0 ? 28 : 0), sum === "" ? 0 : wideOf(sum, 17) + 16, words === null ? 0 : wideOf(words, 16) + 18), h: 30 + (sum === "" ? 0 : 22) + (words === null ? 0 : 22), from: w.place >= 0 ? l.x[0] - 74 : w.side === 1 ? l.x[1] + 126 : l.edge[0] + BODY - 8, to: w.place >= 0 ? l.x[1] + 74 : w.side === 0 ? l.x[0] - 126 : l.edge[1] - BODY + 8 };
-  }), BAR_H + 4);
+  }), f.lesson ? 118 : BAR_H + 4);
   const later = (w: Body): Spot | null => ((x) => (then === null || x === undefined ? null : spotOf(l, end, x)))(end.who.find((x) => x.uid === w.uid));
   const grabbed = useRef(0);
   /** As far as the hand has gone, so far goes the end, and no further than it can. */
