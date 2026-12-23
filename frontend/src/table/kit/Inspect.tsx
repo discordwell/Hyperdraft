@@ -147,7 +147,7 @@ function Reads() {
       fitted(it, up, room.height, room.width);
       const own = { width: it.offsetWidth, height: it.offsetHeight };
       const to = way === 'row' ? amongOf(was, own, boxes((at.closest('.t-choice, .t-sheet') ?? page)?.querySelectorAll('[data-look], .t-choice-one') ?? [], at), room)
-        : besideOf(was, own, boxes(page?.querySelectorAll('.t-board [data-thing]:not(.t-hand-card)') ?? [], at), room, touch ? pointer.current : undefined);
+        : besideOf(was, own, boxes(page?.querySelectorAll('.t-board :is([data-thing]:not(.t-hand-card), [data-asks])') ?? [], at), room, touch ? pointer.current : undefined);
       Object.assign(it.style, { left: `${to.left}px`, top: `${to.top}px` });
       it.dataset.side = to.side;
       return null;

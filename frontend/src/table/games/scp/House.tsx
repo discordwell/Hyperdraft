@@ -119,7 +119,7 @@ function Room({ cell, place, s, seen, flight }: { cell: Cell; place: number; s: 
         data-say={!office && id === null ? SAYS.empty : undefined} onClick={() => why && table.yours && play.note(why, `place:${cell.place}`)}
       >
         {office ? <Office who={who} seen={seen} /> : id !== null && (
-          <Thing id={id} className="scp-laid" label={sees ? card.name : `What lies in cell ${place}`} data-monster={monster ? '' : undefined}>
+          <Thing id={id} className="scp-laid" data-small={!sees && s.phone ? '' : undefined} label={sees ? card.name : `What lies in cell ${place}`} data-monster={monster ? '' : undefined}>
             {sees && <Painting art={card.art} width={laidWidth()} focus={focusOf(card)} />}
             {sees && <span className="scp-laid-name">{card.name}</span>}
             {guards && card?.known && <span className="scp-laid-known" data-say="The thieves have seen it."><Sign is="eye" /></span>}
