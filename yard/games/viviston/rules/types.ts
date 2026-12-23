@@ -218,16 +218,19 @@ export type Thing = { readonly hands: number; lifted: boolean } & ({ readonly ca
 
 /** What brings somebody who would come aboard. */
 export type Asker = "hard" | "boss" | "lifeboat" | "signal" | "port";
+/** All of those but the port, where somebody is paid for. */
+export type Unasked = Exclude<Asker, "port">;
 
 /** Something the player must answer before the run goes on. The first one is the page. */
 export type Ask =
   /** After a fight, each wreck she holds: `graft:<i>:<card>`, `eat:<i>`, `strip:<i>`. */
   | { readonly ask: "wrecks"; readonly rank: Rank; readonly group: string; readonly wrecks: Wreck[] }
   /**
-   * All of them stand there, and one may come aboard: `yes:<id>`, or `nobody`. There is no other way aboard, whatever brought
-   * them. `deal`: in a port, what it costs; nothing is paid before the yes. (Asked for by the lead, 2026-12-22.)
+   * All of them stand there, and one may come aboard: `yes:<id>`, or `nobody`. So it is wherever somebody comes without having been
+   * asked for; whoever is bought in a port is wanted, and comes at once (asked for so, 2026-12-23). `deal` is nothing any more: the
+   * builds before that day look for it in a run they open.
    */
-  | { readonly ask: "aboard"; readonly who: readonly string[]; readonly from: Asker; readonly deal: number | null }
+  | { readonly ask: "aboard"; readonly who: readonly string[]; readonly from: Unasked; readonly deal: null }
   /** Another hand: `arm:<kind>`. */
   | { readonly ask: "arm"; readonly kinds: readonly string[] }
   /** Parts to choose one of, or none: `take:<card>`, `none`. `grow`: from quiet water. */

@@ -13,7 +13,7 @@ import { dealNo, type Observation, observe, quietNo, thingNo } from "./observe.t
 import { asked, choiceNo, daysCost, daysMore, eatOf, freeRacks, furtherable, grafted, healOf, joinedParts, relitAt, rulesOf, untold } from "./reckon.ts";
 import type { Hands } from "./run-verbs.ts";
 import { anySignal, isShown, layGraveyard, layLifeboat, layPort, layWrecks, show, shownAt, somebody } from "./stock.ts";
-import type { Act, Ask, Asker, Came, CardInDeck, CardOffer, Deal, Did, Difficulty, Group, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Tally, Thing, Use, Way, Wreck } from "./types.ts";
+import type { Act, Ask, Asker, Came, CardInDeck, CardOffer, Deal, Did, Difficulty, Group, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Tally, Thing, Unasked, Use, Way, Wreck } from "./types.ts";
 
 export type Run = {
   newRun(setup: { readonly seed: number; readonly difficulty: Difficulty }): RunState;
@@ -235,16 +235,11 @@ class Work {
         this.lieStill();
         return void s.asks.push({ ask: "parts", from: "grow", cards: show(book, s, die(s.dice, "quiet"), shownAt(book, "quiet", "grown", null), rulesOf(book, s).grown) });
       case "yes": {
-        const { who, from, deal } = s.asks.shift() as AskOf<"aboard">;
-        if (deal !== null) this.payDeal(deal);
+        const { who, from } = s.asks.shift() as AskOf<"aboard">;
         this.aboard(a.who, from);
         return this.refuse(who.filter((id) => id !== a.who));
       }
-      case "nobody": {
-        const { who, deal } = s.asks.shift() as AskOf<"aboard">;
-        // Who has a passage to pay for stands in the port as before.
-        return deal === null ? this.refuse(who) : undefined;
-      }
+      case "nobody": return this.refuse((s.asks.shift() as AskOf<"aboard">).who);
       case "lift":
       case "down":
         ((s.place as PlaceOf<"graveyard">).things[a.thing] as Thing).lifted = a.do === "lift";
@@ -501,12 +496,14 @@ class Work {
   deal(i: number): void {
     const { s } = this;
     const { goods } = (s.place as PlaceOf<"port">).deals[i] as Deal;
-    // Paid once the part and its way are chosen, or somebody has had their yes: looking costs nothing.
+    // Paid once the part and its way are chosen: looking costs nothing.
     if (goods.kind === "surgery") return void s.asks.push({ ask: "further", uid: null, back: true, pays: { days: 0, deal: i }, then: [] });
-    if (goods.kind === "person") return this.askAboard([goods.id], "port", i);
     this.payDeal(i);
     if (goods.kind === "part") this.join(goods.card, "port");
-    else this.heal(goods.n, "port");
+    else if (goods.kind === "person") {
+      s.shown.people = [...new Set([...s.shown.people, goods.id])];
+      this.aboard(goods.id, "port");
+    } else this.heal(goods.n, "port");
   }
 
   // -------------------------------------------------------------------------
@@ -616,11 +613,11 @@ class Work {
   }
 
   /** They stand there and ask. With nobody left to meet there is something else in their place. */
-  askAboard(who: readonly string[], from: Asker, deal: number | null = null): void {
+  askAboard(who: readonly string[], from: Unasked): void {
     const { s, book } = this;
     if (who.length === 0) return this.containers(book.numbers.noPerson, "gained");
     s.shown.people = [...new Set([...s.shown.people, ...who])];
-    s.asks.push({ ask: "aboard", who, from, deal });
+    s.asks.push({ ask: "aboard", who, from, deal: null });
   }
 
   /** They asked, and are not met again. */
@@ -631,7 +628,7 @@ class Work {
     }
   }
 
-  /** The player said yes: only that act comes here. */
+  /** The player said yes, or paid for them. */
   aboard(id: string, from: Asker): void {
     const { s, book } = this;
     s.people.push({ id, counts: {} });

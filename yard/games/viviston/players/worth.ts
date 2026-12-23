@@ -44,8 +44,7 @@ export function careless(choice: (s: RunState) => string, d: Die, shown: Shown[]
       // None of them: what she does with a wreck she would not graft.
       return ask.ask === "wrecks" ? choice({ ...s, asks: [{ ...ask, wrecks: ask.wrecks.map((w, j) => (j === i ? { ...w, parts: [] } : w)) }, ...s.asks.slice(1)] }) : "none";
     }
-    // Whoever has a price was weighed against it before they were asked.
-    if (ask?.ask === "aboard" && ask.from !== "port") {
+    if (ask?.ask === "aboard") {
       const who = pick(d, [...ask.who, null]);
       shown.push({ what: "person", from: ask.who, took: who });
       return who === null ? "nobody" : `yes:${who}`;

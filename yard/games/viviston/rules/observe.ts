@@ -102,8 +102,7 @@ export type Page =
       /** Containers it would give now, exactly. */
       readonly strip: Can & { readonly n: number };
     }
-  /** `price`: containers that a yes costs now, for a passage in a port; 0 everywhere else. */
-  | (Extract<Ask, { ask: "aboard" }> & { readonly price: number })
+  | Extract<Ask, { ask: "aboard" }>
   | Extract<Ask, { ask: "arm" }>
   | (Extract<Ask, { ask: "parts" }> & { readonly take: Room })
   /** What goes overboard for `card`: `over:container`, where `container` says she has one, or `over:<uid>` for each of `cards`. */
@@ -267,7 +266,6 @@ function pageOf(book: Book, s: RunState, press: Press): Page {
       case "wrecks":
         return { ...ask, graft: roomFor(s), eat: Math.min(missing, eatOf(book, s)), feasts: rules.feasts > 0, strip: { open: free > 0 && rules.feasts === 0, why: free <= 0 ? "racks" : null, n: Math.min(Math.max(0, free), rules.strip) } };
       case "aboard":
-        return { ...ask, price: priceOf(s, rules, ask.deal) };
       case "arm":
         return ask;
       case "parts":
