@@ -17,7 +17,7 @@ export type Written = { /** What stands under its words, on lines of its own. */
 /** A card lower than this for its width lies on its side: the picture left, the words beside it. */
 export const lies = (w: number, h: number): boolean => h < w * 0.84;
 /** How much of a card that lies its picture takes. */
-export const aside = (w: number): number => (w < 170 ? 0.27 : w < 240 ? 0.34 : 0.4);
+export const aside = (w: number): number => (w < 170 ? 0.27 : w < 330 ? 0.34 : 0.4);
 
 /** How wide the letters from the space to the tilde are, in hundredths of their height: as the browser measured the game's faces. */
 const WIDE = {
