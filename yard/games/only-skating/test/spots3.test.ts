@@ -124,6 +124,14 @@ describe("what a room asks for a landing", () => {
     const [s, foe] = clears("a3-rewrite", 2);
     expect([took(withGrip(s, 5), foe, 50), took(withGrip(s, 0), foe, 50)]).toEqual([6, 0]);
   });
+  // Regression (2026-12-23, a fresh player): the sign went dark with its trick, and each landing took her 6 health as before.
+  it("The Play, Again: the sign says that price for as long as it is taken, though the way out is shut", () => {
+    const S = unhurt(spotFight("a3-rewrite"));
+    const s = endTurn(game, lineFor(S, 260), `land:${uids(S)[0]!}`).state;
+    const sign = viewOf(s).spot.trick!;
+    expect([sign.state, sign.still, sign.says]).toEqual(["gone", true, "Landing with any Grip left costs 6 health."]);
+    expect(took(withGrip(lineFor(s, 50), 5), uids(s)[0]!, 50)).toBe(6);
+  });
   it("A Long Way for a Bag: 5 health for each of the next two, and the sign says both", () => {
     const [s, foe] = clears("a3-lost", 2);
     expect([viewOf(s).nextSwing, took(s, foe, 50)]).toEqual([10, 10]);

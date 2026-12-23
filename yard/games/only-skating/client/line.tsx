@@ -791,7 +791,7 @@ function Harm(props: { readonly after: End["after"]; readonly own?: number | und
 
 /**
  * At the foot of a landing's button, in RIDE ON's own iron: what those it leaves standing do to her this turn (`Harm`), or
- * that it leaves none. Where the place or a gift takes a price for the landing and they hit her too, the two stand small
+ * that it leaves none. Where the place or a gift takes a price for the landing and they hit her too, the two stand
  * after the whole (`twoOf`). Regression (2026-12-23, a fresh player): a landing said what it did
  * to them alone, and one that stopped at Velvet's 1 let the four beside her kill the player unsaid.
  */
@@ -806,12 +806,16 @@ export function LandHarm(props: { readonly end: Pick<End, "goesOn" | "wins" | "a
   // What it takes off her though nobody is left to do it (Blood In). Regression (2026-12-23, a fresh player): the seal
   // said that all of them were down, and the landing took the last of her health.
   const asks = (then ?? e.after)?.takes ?? 0;
-  const two = twoOf(then ?? e.after, props.hp);
-  const size = phone ? 11 : 15;
+  const size = phone ? 11 : 16;
+  const wide = props.wide - (phone ? 14 : 22);
+  // The two are written as large as the whole, and only where the row holds all three: while a card changes it, it says that change.
+  const parts = then === undefined || harmOf(then, props.hp, thenOwn).says === now.says ? twoOf(e.after, props.hp) : null;
+  const besides = parts === null ? 0 : (parts.join("").length * EM.digit + 1) * size + glyph;
+  const two = glyph + 4 + now.says.length * EM.digit * size + besides <= wide ? parts : null;
   const says = ALL_DOWN.length * EM.letter + (asks === 0 ? 0 : 1.4 + String(asks).length * EM.digit);
   const fits = Math.min(1, (props.wide - (phone ? 10 : 18)) / (says * size));
   return (
-    <span className="display" data-land-takes={e.wins && e.after?.takes === 0 ? "none" : (e.after?.takes ?? (e.own === undefined ? "unknown" : `${e.own}+`))} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 4, boxSizing: "border-box", alignSelf: "stretch", margin: phone ? "1px 3px 0" : "2px 5px 0", padding: phone ? "0 2px" : "2px 4px", borderRadius: phone ? 5 : 6, fontSize: phone ? 11 : 15, lineHeight: 1, ...look }}>
+    <span className="display" data-land-takes={e.wins && e.after?.takes === 0 ? "none" : (e.after?.takes ?? (e.own === undefined ? "unknown" : `${e.own}+`))} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 4, boxSizing: "border-box", alignSelf: "stretch", margin: phone ? "1px 3px 0" : "2px 5px 0", padding: phone ? "0 2px" : "2px 4px", borderRadius: phone ? 5 : 6, fontSize: size, lineHeight: 1, ...look }}>
       {wins ? (
         <span style={{ display: "inline-flex", alignItems: "center", gap: "inherit", ...(fits < 1 ? { transform: `scale(${fits})` } : {}), ...(e.wins ? {} : wouldCome()) }}>
           {ALL_DOWN}
@@ -819,11 +823,11 @@ export function LandHarm(props: { readonly end: Pick<End, "goesOn" | "wins" | "a
           {asks > 0 && `−${asks}`}
         </span>
       ) : (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: "inherit", ...harmMoves(now, then === undefined ? null : harmOf(then, props.hp, thenOwn), glyph, phone ? 11 : 15, props.wide - (phone ? 14 : 22), two === null ? 0 : (String(two.join("")).length * EM.digit + 1.5) * size) }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: "inherit", ...harmMoves(now, then === undefined ? null : harmOf(then, props.hp, thenOwn), glyph, size, wide, two === null ? 0 : besides) }}>
           <Harm after={e.after} own={e.own} thenOwn={thenOwn} hp={props.hp} glyph={glyph} then={then} />
           {two !== null && (
-            <span data-land-two={two.join("+")} style={{ display: "inline-flex", alignItems: "center", marginLeft: 2, fontSize: "0.8em", opacity: 0.8, ...(then === undefined || twoOf(e.after, props.hp)?.join() === two.join() ? {} : wouldCome()) }}>
-              {two[0]}+<Glyph name="hit" size={glyph - 2} />
+            <span data-land-two={two.join("+")} style={{ display: "inline-flex", alignItems: "center", marginLeft: 3, opacity: 0.8 }}>
+              {two[0]}+<Glyph name="hit" size={glyph} />
               {two[1]}
             </span>
           )}

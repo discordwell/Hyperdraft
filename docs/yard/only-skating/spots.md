@@ -1061,7 +1061,8 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
   claps, and the `curtain` comes down on all of it with a man's shoe sticking out. The seat in the front row is empty.
 - **The rule:** once, while both stand: a wipe-out, by a hit that gets through with no Grip to cover it. The fight is
   over there and then. A fall before the first turn (Loose Trucks) doesn't count.
-- **It asks:** 6 health for a landing with any Grip left: they have come to see her fall off.
+- **It asks:** 6 health for a landing with any Grip left: they have come to see her fall off. It goes on once one of
+  them is down and the way out is shut; the sign then says the price alone, and stays bright.
 - **Why:** it is their ending: she falls off, that is the play, and what do you do after the play but go home.
 - **Pays:** 30 coin in the hat, and no Critic.
 - **There:** two Mummers (211), then a Critic (260), as now.
