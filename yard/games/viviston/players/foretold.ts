@@ -51,7 +51,9 @@ function work(job: Job): Row[] {
 const flag = (name: string, or: string): string => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : (process.argv[i + 1] ?? or); };
 const mean = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0) / Math.max(1, all.length);
 /** What the card says, as a number: all her blood where it says that she would die. */
-const saidOf = (r: Row): number => { const cost = costOf(r.blood, r.fought); return cost === "dies" ? r.blood : cost; };
+const saidOf = (r: Row): number => { const cost = costOf(r.blood, r.fought); return cost === "dies" ? r.blood : cost.about; };
+/** Whether what was paid is no more than the card said for when it goes badly. */
+const within = (r: Row): boolean => { const cost = costOf(r.blood, r.fought); return cost === "dies" || cost.bad === "dies" || r.blood - r.left <= (cost.bad ?? cost.about + 7); };
 
 if (!isMainThread && workerData && "foretold" in (workerData as object)) parentPort?.postMessage(work(workerData as Job));
 else if (import.meta.main) {
@@ -63,11 +65,11 @@ else if (import.meta.main) {
     w.once("error", bad);
   })))).flat();
   if (flag("json", "") !== "") writeFileSync(flag("json", ""), JSON.stringify(rows));
-  console.log("act rank   fights | paid by STRONG | the card says (off by, on the mean) | lost: STRONG, those fought for the card | ms a fight");
+  console.log("act rank   fights | paid by STRONG | the card says (off by, on the mean) | lost: STRONG, those fought for the card | paid no more than when it goes badly | ms a fight");
   for (const act of [1, 2, 3]) for (const rank of ["fight", "hard", "boss"] as const) {
     const of = rows.filter((r) => r.act === act && r.rank === rank);
     if (of.length === 0) continue;
     const paid = mean(of.map((r) => r.blood - r.left)), said = of.map(saidOf);
-    console.log(`${act}   ${rank.padEnd(6)} ${String(of.length).padStart(6)} | ${paid.toFixed(1).padStart(14)} | ${mean(said).toFixed(1)} (${mean(of.map((r, i) => Math.abs((said[i] as number) - (r.blood - r.left)))).toFixed(1)}) | ${of.filter((r) => r.left <= 0).length}, ${mean(of.map((r) => r.fought.filter((q) => q <= 0).length / r.fought.length)).toFixed(2)} | ${mean(of.map((r) => r.ms)).toFixed(0)}`);
+    console.log(`${act}   ${rank.padEnd(6)} ${String(of.length).padStart(6)} | ${paid.toFixed(1).padStart(14)} | ${mean(said).toFixed(1)} (${mean(of.map((r, i) => Math.abs((said[i] as number) - (r.blood - r.left)))).toFixed(1)}) | ${of.filter((r) => r.left <= 0).length}, ${mean(of.map((r) => r.fought.filter((q) => q <= 0).length / r.fought.length)).toFixed(2)} | ${of.filter(within).length} | ${mean(of.map((r) => r.ms)).toFixed(0)}`);
   }
 }
