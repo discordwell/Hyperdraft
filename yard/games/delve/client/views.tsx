@@ -276,9 +276,9 @@ const tileLook = (is: number, to: number | null, box: TileBox): CSSProperties =>
 /** A tile's picture and its card's name, with what stands under the name: side by side, or `under` each other. */
 function TileCard(props: { readonly card: CardView; readonly o: Observation; readonly box: TileBox; readonly under?: boolean; readonly children: ReactNode }) {
   const { card: c, box } = props;
-  const beside = box.beside === true;
+  const beside = box.beside === true, phone = useForm() === "phone";
   const sign = <Glyph name={faceOf(c, c.uid, props.o).face.glyph ?? "card"} size={36} />;
-  const name = <span data-tile-name="" className="small" style={{ fontSize: !beside && c.name.length < 20 ? 13 : 12, lineHeight: 1.1, ...(beside ? {} : { whiteSpace: "nowrap" }) }}>{c.name}</span>;
+  const name = <span data-tile-name="" className="small" style={{ ...(phone ? { fontSize: !beside && c.name.length < 20 ? 13 : 12 } : {}), lineHeight: 1.1, ...(beside ? {} : { whiteSpace: "nowrap" }) }}>{c.name}</span>;
   return (
     <>
       <span style={{ display: "grid", placeItems: "center", width: box.pic.w, height: box.pic.h, flex: "none" }}>
@@ -1405,7 +1405,7 @@ function DiscardPile(props: Props) {
 // ---- a rest, the trader, and what the run plays over a page ------------------------------------------------------
 
 /** A card drawn small: one of a night's list, or one taken out of the deck. */
-export const SMALL = { w: 96, h: 134 } as const;
+export const SMALL = { w: 112, h: 157 } as const;
 
 /**
  * The size a small card is laid out at before it is drawn at its own: a hand card's at its widest (table.tsx

@@ -61,6 +61,22 @@ export function phoneNameSteps(narrow: boolean, words: boolean, least: number): 
 }
 
 /**
+ * The title's sizes where a game keeps them at `least` or over on a desk's face too (skin `CardSlots.reads`): on one line,
+ * on two, then its letters closer, then on three lines, and last a word broken at a syllable.
+ */
+export function keptNameSteps(narrow: boolean, words: boolean, least: number): readonly NameStep[] {
+  const at = (px: number, how: Omit<NameStep, "px" | "wrap"> & { readonly wrap?: true } = {}): NameStep => ({ px, wrap: false, ...how });
+  const tracks = [{}, { track: "0em" }, { track: "-0.05em" }];
+  return [
+    ...(narrow ? [16] : [18, 16]).filter((px) => px > least).map((px) => at(px)),
+    at(least),
+    ...tracks.flatMap((t) => (words ? [at(least, { ...t, wrap: true })] : t.track === undefined ? [] : [at(least, t)])),
+    ...tracks.map((t) => at(least, { ...t, wrap: true, three: true })),
+    at(least, { wrap: true, three: true, syllables: true }),
+  ];
+}
+
+/**
  * The title's own box at a step: room for its letters' ink, at most two lines of it, three at the last steps.
  * No step breaks a word anywhere: a word breaks only at a syllable `syllables` marks.
  */

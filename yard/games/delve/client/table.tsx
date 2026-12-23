@@ -247,6 +247,13 @@ const PILE_W = 78;
 const RIGHT_COL = 96;
 /** A hand card's width at 1440 by 900, its widest there. */
 export const HAND_WIDEST = 112;
+/**
+ * The least a desk's page writes anything one has to read at, in design px (2026-12-23, as asked: "Nothing one has to read
+ * stands under 16 px at 1728 wide, in the hand too"): 16 px on the glass at 1728 by 934. A phone keeps its own sizes.
+ */
+export const READ = 15.5;
+/** How wide UNDO stands on a desk: its word at `READ`. */
+const UNDO_W = 58;
 /** The least size the words of a hand card grown past that are drawn at, in design px (Card `textLeast`): the owner reads his hand without hovering it. */
 export const HAND_WORDS = 14;
 /** What a window wider than 1440 design px gives a hand card, at the most, and how fast. */
@@ -329,7 +336,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // UNDO stands beside Work (as asked, 2026-12-23: it stood 390 px off, under the piles). A window as narrow as 1024 has
   // no room past Work, and there it stays under the piles, below Work.
   const pastWork = work.x + work.w + 10;
-  const undo: Rect = { ...(pastWork + 48 <= W - EDGE ? { x: pastWork, y: work.y + 12 } : { x: W - EDGE - RIGHT_COL, y: bandTop + 92 }), w: 48, h: 40 };
+  const undo: Rect = { ...(pastWork + UNDO_W <= W - EDGE ? { x: pastWork, y: work.y + 12 } : { x: W - EDGE - RIGHT_COL, y: bandTop + 92 }), w: UNDO_W, h: 40 };
   const beside: Rect = { x: EDGE, y: course.y, w: BESIDE_W, h: marks + cell };
   // The plates under the feet, and the stage above them. With Names on each plate is taller by the names' line, so the
   // marks and their names stay inside it (T7 r3 fixer, 2026-12-09, looker-screen 2, looker-first-timer F4: "Snaps back"
@@ -1456,8 +1463,8 @@ export const LIGHTS_TITLE = "Lights lit";
  * gap when `shield`, "hp/max" (the health at 22u, the most at 14u and no less than 12, on a back padded 4u), the gap,
  * and the bar at its least width of 36.
  */
-export function hpRowWidth(u: number, hp: number, max: number, shield = false): number {
-  const numbers = digitsOf(hp) * DIGIT_EM * 22 * u + (1 + digitsOf(max)) * DIGIT_EM * Math.max(12, 14 * u) + 8 * u;
+export function hpRowWidth(u: number, hp: number, max: number, shield = false, least = 0): number {
+  const numbers = digitsOf(hp) * DIGIT_EM * 22 * u + (1 + digitsOf(max)) * DIGIT_EM * Math.max(12, 14 * u, least) + 8 * u;
   return 2 * 3 * u + (shield ? 28 * u + 6 * u : 0) + numbers + 6 * u + 36;
 }
 
@@ -1466,8 +1473,8 @@ export function hpRowWidth(u: number, hp: number, max: number, shield = false): 
  * fits, so the bar never runs out of the plate and the plate keeps its scale when Guard comes (T7 r2 fixer, 2026-12-09,
  * looker-screen 4).
  */
-export function plateScale(w: number, hp: number, max: number): number {
-  for (let u = 1; u > 0.5; u -= 0.05) if (hpRowWidth(u, hp, max, true) + 2 <= w) return Math.round(u * 100) / 100;
+export function plateScale(w: number, hp: number, max: number, least = 0): number {
+  for (let u = 1; u > 0.5; u -= 0.05) if (hpRowWidth(u, hp, max, true, least) + 2 <= w) return Math.round(u * 100) / 100;
   return 0.5;
 }
 
@@ -1506,14 +1513,14 @@ export const LINE_GAP = 3;
 /** A digit's width in the display face, as a share of its size. */
 const DIGIT_EM = 0.62;
 
-/** A chip's width at scale `u`, as the shell's ChipFace draws it: its frame, its padding, its glyph, and a number of `digits` (0: none). */
-export function chipWidth(u: number, digits: number): number {
-  return 2 * 1.5 * u + 2 * 5 * u + Math.max(12, 20 * u) + (digits === 0 ? 0 : 2 * u + digits * DIGIT_EM * 18 * u);
+/** A chip's width at scale `u`, as the shell's ChipFace draws it: its frame, its padding, its glyph, and a number of `digits` (0: none), no smaller than `least`. */
+export function chipWidth(u: number, digits: number, least = 0): number {
+  return 2 * 1.5 * u + 2 * 5 * u + Math.max(12, 20 * u) + (digits === 0 ? 0 : 2 * u + digits * DIGIT_EM * Math.max(18 * u, least));
 }
 
 /** A mark's width at scale `u`, as fight.tsx `MarkView` draws it on the plate's paper: no frame, a little padding, its glyph and its number. */
-export function markWidth(u: number, digits: number): number {
-  return 2 * 2 * u + Math.max(12, 20 * u) + (digits === 0 ? 0 : 2 * u + digits * DIGIT_EM * 18 * u);
+export function markWidth(u: number, digits: number, least = 0): number {
+  return 2 * 2 * u + Math.max(12, 20 * u) + (digits === 0 ? 0 : 2 * u + digits * DIGIT_EM * Math.max(18 * u, least));
 }
 
 /** A chip's height at scale `u`. */
@@ -1535,8 +1542,8 @@ function linesOf(widths: readonly number[], w: number): number {
 /** The digits of a number on a status line, or none. */
 export const digitsOf = (n: number | null): number => (n === null ? 0 : String(n).length);
 
-/** One item of a status line: its width at a scale. */
-export type LineItem = (u: number) => number;
+/** One item of a status line: its width at a scale, its number no smaller than `least`. */
+export type LineItem = (u: number, least?: number) => number;
 
 /** How wide a name printed under a glyph stands at `px`: a share of its size a letter, generous for the words' face. */
 export const nameWidth = (name: string, px: number): number => name.length * px * 0.66;
@@ -1547,28 +1554,28 @@ export const markNamePx = (u: number): number => Math.max(9, 11 * u);
 /** A status chip with `digits` in its number, and with Names on its name under it. */
 export const chipItem =
   (digits: number, name = ""): LineItem =>
-  (u) =>
-    Math.max(chipWidth(u, digits), nameWidth(name, chipNamePx(u)));
+  (u, least) =>
+    Math.max(chipWidth(u, digits, least), nameWidth(name, chipNamePx(u)));
 /** A mark with `digits` in its number, `more` glyphs after its own, and with Names on its name under it. */
 export const markItem =
   (digits: number, name = "", more = 0): LineItem =>
-  (u) =>
-    Math.max(markWidth(u, digits) + more * (Math.max(12, 20 * u) + 2 * u), name === "" ? 0 : nameWidth(name, markNamePx(u)) + 2 * 2 * u);
+  (u, least) =>
+    Math.max(markWidth(u, digits, least) + more * (Math.max(12, 20 * u) + 2 * u), name === "" ? 0 : nameWidth(name, markNamePx(u)) + 2 * 2 * u);
 
 /**
  * The scale a status line's items are drawn at: the largest, up to 0.8, at which every item stands inside the line, in as
  * few lines as its height holds.
  */
-export function lineScale(items: readonly LineItem[], line: Pick<Rect, "w" | "h">, names = false): number {
+export function lineScale(items: readonly LineItem[], line: Pick<Rect, "w" | "h">, names = false, least = 0): number {
   for (let u = 0.8; u > 0.45; u -= 0.05) {
-    if (lineFits(items, line, u, names)) return Math.round(u * 100) / 100;
+    if (lineFits(items, line, u, names, least)) return Math.round(u * 100) / 100;
   }
   return 0.45;
 }
 
 /** Whether a status line's items stand inside it at scale `u`; with Names on each row is a name's line taller. */
-export function lineFits(items: readonly LineItem[], line: Pick<Rect, "w" | "h">, u: number, names = false): boolean {
-  const widths = items.map((f) => f(u));
+export function lineFits(items: readonly LineItem[], line: Pick<Rect, "w" | "h">, u: number, names = false, least = 0): boolean {
+  const widths = items.map((f) => f(u, least));
   const lines = linesOf(widths, line.w);
   const row = chipHeight(u) + (names ? chipNamePx(u) + 1 : 0);
   return widths.every((x) => x <= line.w) && lines * row + (lines - 1) * LINE_GAP <= line.h;
