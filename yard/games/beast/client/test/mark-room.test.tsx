@@ -4,7 +4,7 @@
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/mark-room.test.tsx
 
 import { act, createElement } from "react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
@@ -16,11 +16,6 @@ import type { Shape } from "../shape.tsx";
 import type { BeastFace } from "../table.tsx";
 import { cardFace, upgradesOf } from "../wiki.tsx";
 import { openDocument } from "./small-dom.ts";
-
-// `act` stands only in React's development half (vitest.config.ts draws with the other). Hoisted over the imports.
-vi.hoisted(() => {
-  process.env["NODE_ENV"] = "test";
-});
 
 type Node = ReturnType<typeof openDocument>;
 const W = 128, H = 172;
