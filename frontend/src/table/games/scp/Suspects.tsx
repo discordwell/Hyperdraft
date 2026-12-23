@@ -46,7 +46,7 @@ export function Suspects({ unseen, lies = [], heat, mine }: { unseen: Unseen; li
         <span className="scp-lies">
           {lies.map((l) => (
             <i key={l.name ?? ''} data-say={SAYS.lies(l)}>
-              {l.name ? <Painting art={l.art} width={110} alt="" /> : <span className="t-painting scp-lies-rest"><Back side="guards" /></span>}
+              {l.name ? <Painting art={l.art} width={110} alt="" /> : <div className="t-painting scp-lies-rest"><Back side="guards" /></div>}
               <b><Sign is="burn" />{l.burns}</b>
               {l.money > 0 && <span><Sign is="coin" />{l.money}</span>}
               {l.left > 1 && <em>×{l.left}</em>}
