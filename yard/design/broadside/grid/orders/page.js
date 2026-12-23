@@ -65,7 +65,7 @@ for (const id of Object.keys(HEAR)) { const p = words.people[id]; people.append(
 // --- a fight that plays itself: about a minute, orders given as he gives them, fast and out of turn
 const g = (id, side) => ['give', id, side], w = (ms) => ['wait', ms], t = (...reports) => ['turn', reports]
 const FIGHT = [g('ahead'), w(2600), g('load', 'port'), w(500), g('wheel', 'starboard'), w(2400), t(), w(3900), g('send'), w(1900), g('open', 'port'), w(1500), t({ id: 'bump' }), w(6200), g('wheel', 'starboard'), w(700), g('fire', 'port'), w(2600), t(), w(8800),
-  g('load', 'starboard'), w(1800), t({ id: 'dark', place: 'Rope Walk' }), w(4400), g('hold'), w(700), g('open', 'starboard'), w(1500), t({ id: 'dark', place: 'Ladder Hill' }), w(5600), g('fire', 'starboard'), w(1900), t(), w(8600), g('back'), w(600), g('stop'), w(1900), t(), w(5600), t({ id: 'aboard', n: 212, total: 40000223 }), w(4600), t(), w(3600), ['report', { id: 'lamp' }], w(6500)]
+  g('load', 'starboard'), w(1800), t({ id: 'dark', place: 'Rope Walk' }), w(4400), g('hold'), w(700), g('open', 'starboard'), w(1500), t({ id: 'dark', place: 'Anchor Hill' }), w(5600), g('fire', 'starboard'), w(1900), t(), w(8600), g('back'), w(600), g('stop'), w(1900), t(), w(5600), t({ id: 'aboard', n: 212, total: 40000223 }), w(4600), t(), w(3600), ['report', { id: 'lamp' }], w(6500)]
 function playFight() {
   if (fight) return stopFight()
   crew.newFight(); state.orders = []; turn = 1; list(); play.textContent = 'Stop the fight'

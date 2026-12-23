@@ -60,15 +60,15 @@
     "secondEngine": { "was": "Second Engine", "name": "Second Engine", "text": "An order: everything beside her slides two guns astern. Not while the wheel is over.", "piece": "thruster" }
   },
   "foes": {
-    "tollBoat": { "was": "Dart", "name": "Line Boat", "size": 1, "text": "Goes to the nearest open gun. Hits one gun, every second turn.", "asks": "Which gun did you leave open?", "piece": "fighters" },
-    "chaser": { "was": "Shadow", "name": "Chaser", "size": 3, "text": "Goes astern, behind your fuller side. Hits its five guns every third turn. An open one costs 1 district.", "asks": "Did you order the wheel in time?", "piece": "tow" },
-    "fireBoat": { "was": "Flanker", "name": "Fire Boat", "size": 4, "text": "Keeps its row. Hits two guns side by side, every third turn.", "asks": "Can you keep four guns together while it hits them?", "piece": "corvette" },
-    "freighter": { "was": "Ram", "name": "Freighter", "size": 5, "text": "Comes at your emptier side, 2 spaces a turn, and hits its three middle guns. If it meets your bow, it glances off, 1 smaller.", "asks": "Can an empty side be full in three turns?", "piece": "rammer" },
-    "torpedoBoat": { "was": "Torpedo Boat", "name": "Torpedo Boat", "size": 3, "text": "Stays far out on your emptier side. Sends a torpedo every third turn.", "asks": "The boat, the torpedo, or whoever stands between?", "piece": "carrier" },
-    "prompt": { "was": "her sister (boss, not modelled)", "name": "The Prompt", "text": "Your old escort. Five guns on each side, like you. You see every card it loads.", "asks": "Which of your rows do you win, and which do you give up?", "piece": null }
+    "tollBoat": { "was": "Dart", "name": "Line Boat", "size": 1, "who": "Harbor crews with mooring lines. They want her tied up again.", "text": "Goes to the nearest open gun. Hits one gun, every second turn.", "asks": "Which gun did you leave open?", "piece": "fighters" },
+    "chaser": { "was": "Shadow", "name": "Chaser", "size": 3, "who": "Harbor pilots in a fast cutter. They want her engines stopped.", "text": "Goes astern, behind your fuller side. Hits its five guns every third turn. An open one costs 1 district.", "asks": "Did you order the wheel in time?", "piece": "tow" },
+    "fireBoat": { "was": "Flanker", "name": "Fire Boat", "size": 4, "who": "The harbor's fire crew. Their water freezes her guns shut.", "text": "Keeps its row. Hits two guns side by side, every third turn.", "asks": "Can you keep four guns together while it hits them?", "piece": "corvette" },
+    "freighter": { "was": "Ram", "name": "Freighter", "size": 5, "who": "A loaded grain ship. It means to push her back.", "text": "Comes at your emptier side, 2 spaces a turn, and hits its three middle guns. If it meets your bow, it glances off, 1 smaller.", "asks": "Can an empty side be full in three turns?", "piece": "rammer" },
+    "torpedoBoat": { "was": "Torpedo Boat", "name": "Torpedo Boat", "size": 3, "who": "Ice blasters. Their torpedoes are made to clear ice.", "text": "Stays far out on your emptier side. Sends a torpedo every third turn.", "asks": "The boat, the torpedo, or whoever stands between?", "piece": "carrier" },
+    "prompt": { "was": "her sister (boss, not modelled)", "name": "The Prompt", "who": "One of the seven who swept up behind her.", "text": "Five guns on each side, like you. You see every card it loads.", "asks": "Which of your rows do you win, and which do you give up?", "piece": null }
   },
   "things": {
-    "their torpedo": { "was": "torpedo of the Torpedo Boat", "name": "Their Torpedo", "text": "Runs 2 spaces a turn and hits three guns side by side, or whatever it meets first, their own ships too. Any shot stops it.", "piece": "torpedo" }
+    "their torpedo": { "was": "torpedo of the Torpedo Boat", "name": "Their Torpedo", "who": "An ice charge with an engine.", "text": "Runs 2 spaces a turn and hits three guns side by side, or whatever it meets first, their own ships too. Any shot stops it.", "piece": "torpedo" }
   },
   "decks": [
     { "was": "Start", "name": "First Orders", "text": "Eight Charges, two Shutters, two Tugs." },

@@ -69,17 +69,17 @@
     "reserve": { "was": "Roof Rack", "name": "Reserve", "text": "Holds one card. Drop it on any side later, ready to fire. Your hand is three.", "piece": "turret" }
   },
   "foes": {
-    "tollBoat": { "was": "Courier", "name": "Line Boat", "size": 1, "hits": 1, "text": "Comes to a flank and hits for 1 every turn.", "asks": "How many do you let gather before you fire?", "piece": "fighters" },
-    "chaser": { "was": "Tailgater", "name": "Chaser", "size": 2, "hits": 2, "text": "Sits astern. Hits for 2, and at the stern that is 4.", "asks": "Load your stern, or swing and catch it on a flank?", "piece": "tow" },
-    "torpedoBoat": { "was": "Express Mail (torpedo boat)", "name": "Torpedo Boat", "size": 2, "text": "Aims a torpedo at where you will be if you go straight on. It hits for 4.", "asks": "Will you be there?", "piece": "carrier" },
-    "icebreaker": { "was": "Snowplow (plow)", "name": "Icebreaker", "size": 3, "hits": 3, "text": "The side it points at cannot hurt it. Hits for 3.", "asks": "Which side takes the hit, and which one gives it back?", "piece": "corvette" },
-    "freighter": { "was": "Big Rig (rig)", "name": "Freighter", "size": 5, "hits": 4, "text": "Goes 3 ahead, turns one side at most. Hits what is ahead for 4, every other turn.", "asks": "Where will it be when one of your sides is full?", "piece": "rammer" },
-    "minelayer": { "was": "Milk Truck", "name": "Minelayer", "text": "Keeps ahead of you and leaves mines in your way. A mine hits your bow.", "asks": "Is your bow loaded, or do you go around?", "piece": "layer", "size": null }
+    "tollBoat": { "was": "Courier", "name": "Line Boat", "size": 1, "hits": 1, "who": "Harbor crews with mooring lines. They want her tied up again.", "text": "Comes to a flank and hits for 1 every turn.", "asks": "How many do you let gather before you fire?", "piece": "fighters" },
+    "chaser": { "was": "Tailgater", "name": "Chaser", "size": 2, "hits": 2, "who": "Harbor pilots in a fast cutter. They want her engines stopped.", "text": "Sits astern. Hits for 2, and at the stern that is 4.", "asks": "Load your stern, or swing and catch it on a flank?", "piece": "tow" },
+    "torpedoBoat": { "was": "Express Mail (torpedo boat)", "name": "Torpedo Boat", "size": 2, "who": "Ice blasters. Their torpedoes are made to clear ice.", "text": "Aims a torpedo at where you will be if you go straight on. It hits for 4.", "asks": "Will you be there?", "piece": "carrier" },
+    "icebreaker": { "was": "Snowplow (plow)", "name": "Icebreaker", "size": 3, "hits": 3, "who": "Cuts its way through ice, bow first. She would end its work.", "text": "The side it points at cannot hurt it. Hits for 3.", "asks": "Which side takes the hit, and which one gives it back?", "piece": "corvette" },
+    "freighter": { "was": "Big Rig (rig)", "name": "Freighter", "size": 5, "hits": 4, "who": "A loaded grain ship. It means to push her back.", "text": "Goes 3 ahead, turns one side at most. Hits what is ahead for 4, every other turn.", "asks": "Where will it be when one of your sides is full?", "piece": "rammer" },
+    "minelayer": { "was": "Milk Truck", "name": "Minelayer", "who": "Ice blasters. They lay their charges where she has to pass.", "text": "Keeps ahead of you and leaves mines in your way. A mine hits your bow.", "asks": "Is your bow loaded, or do you go around?", "piece": "layer", "size": null }
   },
   "things": {
-    "their torpedo": { "was": "torpedo of Express Mail", "name": "Their Torpedo", "text": "Runs 4 spaces a turn. Hits for 4. Your guns fire over it.", "piece": "torpedo" },
-    "mine": { "was": "bottle", "name": "Mine", "text": "Stays where it was left. Hits the bow that runs into it.", "piece": "mines" },
-    "hulk": { "was": "parked ship", "name": "Hulk", "text": "An empty ship in the way.", "piece": null }
+    "their torpedo": { "was": "torpedo of Express Mail", "name": "Their Torpedo", "who": "An ice charge with an engine.", "text": "Runs 4 spaces a turn. Hits for 4. Your guns fire over it.", "piece": "torpedo" },
+    "mine": { "was": "bottle", "name": "Mine", "who": "An ice charge.", "text": "Stays where it was left. Hits the bow that runs into it.", "piece": "mines" },
+    "hulk": { "was": "parked ship", "name": "Hulk", "who": "It is frozen in.", "text": "An empty ship in the way.", "piece": null }
   },
   "lineups": [
     { "was": "The Morning Rush", "name": "Morning Lines", "text": "Five Line Boats, two Torpedo Boats, an Icebreaker." },

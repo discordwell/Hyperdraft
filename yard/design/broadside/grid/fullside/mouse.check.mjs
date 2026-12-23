@@ -26,8 +26,8 @@ async function hand(name, size, touch) {
   await page.waitForFunction(() => !document.querySelector('.tb-guide').dataset.tone && window.table.state.turn === 1 && window.table.state.hand.length); await lay('L1')
   await page.waitForFunction(() => document.querySelector('.tb-guide').dataset.tone === 'good'); assert.equal(await said(), 'good')
   await page.getByRole('button', { name: 'Skip' }).click(); await page.waitForFunction(() => !window.table.guided)
-  // After the first lessons the menu is open, and the voyage is the first thing in it. (22 December: they left a player in a single fight, and the voyage had to be looked for.)
-  assert.equal(await page.locator('.box.menu button').first().getAttribute('data-do'), 'voyage'); await page.keyboard.press('Escape')
+  // After the first lessons the menu is open, and the road is the first thing in it. (22 December: they left a player in a single fight, and the voyage had to be looked for.)
+  assert.equal(await page.locator('.box.menu button').first().getAttribute('data-road'), 'new'); await page.keyboard.press('Escape')
 
   // A press lifts a card and spends nothing; the next one lays it, or puts it back when it is nowhere near a place.
   const { card, place } = await spot('L2'); await press(...card); assert.equal(await loaded(), 0); await press(size.width - 60, size.height / 2); assert.equal(await page.locator('.card.up').count(), 0)
@@ -64,6 +64,14 @@ async function hand(name, size, touch) {
   // (22 December: pointing at a shot that wins the fight broke the drawing: there is no turn after it.)
   if (!touch) { await page.locator('.tb-left [data-key="fire:port"]').hover(); assert.match(await page.locator('.tb-end').innerText(), /wins the fight/); await page.locator('.tag.side.good button').hover(); await page.mouse.move(...await page.locator('.tag.side.good button').boundingBox().then((q) => [q.x + q.width / 2 + 2, q.y + 12])); assert.equal(await page.locator('.tag.doom').count(), 1); await picture('wins') }
   await page.locator('.tag.side.good button').click(); await page.getByText('They are beaten').waitFor({ timeout: 40000 }); await picture('won')
+  // The road: from the menu into its first fight and out of it, by presses. With a mouse each number is the key of what lies there.
+  const road = (f) => page.evaluate(f), on = async (sel) => { const q = await page.locator(sel).first().boundingBox(); await press(q.x + q.width / 2, q.y + Math.min(17, q.height / 2)) }
+  await page.evaluate(() => window.table.menu()); await on('[data-road=new]'); await page.waitForFunction(() => window.table.road.on && !document.querySelector('.road').matches('.coming')); assert.equal(await road(() => window.table.road.state.at), 0)
+  if (!touch) for (const n of [1, 2, 3, 4]) { await page.keyboard.press(`${n}`); assert.equal(await road(() => window.table.road.state.want.card), [0, 1, 2, null][n - 1]) }
+  await on('.road [data-road="card:1"]'); assert.equal(await road(() => window.table.road.state.want.card), 1); if (touch) await on('.road [data-road="side:chart"]'); await picture('chart')
+  await on('.stop[data-road="next:1"]'); assert.equal(await road(() => window.table.road.state.want.next), 1); assert.ok(await page.locator('.road .tip').isVisible()); if (await page.locator('.sail:disabled').count()) await on('.stop[data-road^="after:"]')
+  assert.deepEqual(await road(() => { const s = window.table.road.state; return [s.at, s.deck.length] }), [0, 12]); await on('.sail'); await page.waitForTimeout(200); await press(size.width / 2, size.height / 2)
+  await page.waitForFunction(() => document.querySelector('.road').hidden, null, { timeout: 20000 }); assert.deepEqual(await road(() => { const s = window.table.road.state; return [s.place, s.at, s.deck.length, window.table.seen.hand.length > 0] }), ['fight', 1, 13, true])
   assert.deepEqual(errors, []); console.log(`${name}: holds`)
 }
 try { await Promise.all([hand('desk', { width: 1728, height: 934 }, false), hand('phone', { width: 844, height: 390 }, true)]) } finally { await browser.close() }

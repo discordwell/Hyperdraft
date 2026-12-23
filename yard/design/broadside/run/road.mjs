@@ -51,7 +51,7 @@ export function road(toy) {
     const hard = die.shuffle(T.hard), left = die.shuffle(Object.keys(T.parts).filter((p) => !T.hard.some((h) => h.part === p))), used = []
     const hails = hailed(c, die); let n = 0, h = 0
     const rows = c.rows.map((row, r) => row.map(({ kind, trade, soft }) => {
-      if (kind === 'fight') return { kind, trade, id: soft ? next('first', T.fights.first) : next(trade, T.fights.trades[trade]) }
+      if (kind === 'fight') return { kind, trade, id: soft ? T.fights.first[trade] ?? T.fights.first[0] : next(trade, T.fights.trades[trade]) }
       if (kind === 'hard') { const { id, part } = hard[n++ % hard.length], own = used.includes(part) ? left.pop() ?? null : part; used.push(own); return { kind, id, part: own } }
       if (kind === 'works') return { kind, way: next('ways', T.ways) }
       if (kind === 'hail') return { kind, hail: hails[h++] }
@@ -81,7 +81,8 @@ export function road(toy) {
     const next = s.want.next ?? s.ordered, to = afters(s, next), after = to.includes(s.want.after) ? s.want.after : to.length === 1 ? to[0] : null
     return { next, nexts: nexts(s), after, afters: to, back: s.ordered !== null && next !== s.ordered, set: (next !== null || !nexts(s).length) && (after !== null || !to.length) }
   }
-  const gets = (s, id) => { s.deck = [...s.deck, id]; s.taken = [...s.taken, id] }
+  /** A card for the deck. It is in the first hand of the next fight, and the last one she learned is what a lost road leaves in the drawer. */
+  const gets = (s, id) => { s.deck = [...s.deck, id]; s.taken = [...s.taken, id]; s.learned = id }
   const mend = (s, n) => { s.districts = Math.min(s.of, s.districts + n) }
   const petitions = (s, n) => { s.deck = [...s.deck, ...Array(n).fill('petition')] }
   const drill = (s, id) => { s.deck = [...without(s.deck, id), drilled(id)]; if (s.taken.includes(id)) s.taken = [...without(s.taken, id), drilled(id)] }
@@ -110,9 +111,7 @@ export function road(toy) {
     s.districts -= costs.districts ?? 0; s.goodwill -= costs.goodwill ?? 0; petitions(s, costs.petition ?? 0)
     for (const how of [costs.next, costs.now]) if (how) s.next = [...s.next, how]
     mend(s, gives.districts ?? 0); s.goodwill += gives.goodwill ?? 0
-    if (gives.ship) gets(s, T.ships[gives.ship])
-    if (gives.order) gets(s, card)
-    if (gives.machine) bolt(s, part)
+    if (want.gift !== false) { if (gives.ship) gets(s, T.ships[gives.ship]); if (gives.order) gets(s, card); if (gives.machine) bolt(s, part) }
     if (gives.drill && want.drill) drill(s, want.drill)
     if (gives.promise) s.promises = [...s.promises, gives.promise]
   }
@@ -135,6 +134,11 @@ export function road(toy) {
       return { id, costs, gives, can: (costs.districts ?? 0) < s.districts && (costs.goodwill ?? 0) <= s.goodwill }
     }).filter(Boolean)
   }
+  /** What comes with the answer he points at and can be left, as whatever has a drawback can: { card } or { part }, or null. `want.gift` false leaves it, and the rest of the answer stands. */
+  function gift(s) {
+    const [, gives] = STOPS[s.here?.hail]?.choices[s.want.answer] ?? [, {}]
+    return gives.ship ? { card: T.ships[gives.ship], what: 'ship' } : gives.order ? { card: s.here.card, what: 'order' } : gives.machine ? { part: s.here.part, what: 'machine' } : null
+  }
   const watches = (does) => does.reduce((n, d) => n + QUIET[d.split(':')[0]].watches, 0)
   /** What is still to be said here before she can sail, or null. */
   function asks(s) {
@@ -152,7 +156,8 @@ export function road(toy) {
     if (['desk', 'fight', 'hard'].includes(kind)) { for (const i of h.offer.keys()) add(`card:${i}`, { card: i }); if (h.drawer) add('card:drawer', { card: 'drawer' }); add('card:none', { card: null }) }
     if (kind === 'hard' && h.part) { add('part:take', { part: true, off: [] }); add('part:leave', { part: false, off: [] }) }
     if (['hail', 'chain'].includes(kind)) {
-      for (const a of answers(s)) if (a.can) add(`answer:${a.id}`, { answer: a.id, drill: undefined, off: [] })
+      for (const a of answers(s)) if (a.can) add(`answer:${a.id}`, { answer: a.id, gift: undefined, drill: undefined, off: [] })
+      if (gift(s)) { add('gift:take', { gift: true }); add('gift:leave', { gift: false, off: [] }) }
       if (w.answer && STOPS[h.hail].choices[w.answer][1].drill) for (const id of canDrill(s)) add(`drill:${id}`, { drill: id })
     }
     if (kind === 'wreck') {
@@ -219,7 +224,7 @@ export function road(toy) {
   /** drawer: the last card the last captain learned. people: who is aboard already. */
   function start(seed, hard = 'hard', { drawer = null, people = 0 } = {}) {
     const deck = [...(toy.VOYAGE?.deck ?? Object.values(toy.DECKS)[0])], of = DISTRICTS[hard][HARBOR]
-    const s = { v: VERSION, seed, hard, place: 'stop', at: 0, way: [], ordered: null, chart: charted(seed), here: null, want: {}, deck, parts: [], ways: [], districts: of, of, goodwill: START.goodwill, people, luck: LUCK.old.start, promises: [], struck: 0, next: [], taken: [], met: {}, fight: null, fighting: null, log: [], end: null }
+    const s = { v: VERSION, seed, hard, place: 'stop', at: 0, way: [], ordered: null, chart: charted(seed), here: null, want: {}, deck, parts: [], ways: [], districts: of, of, goodwill: START.goodwill, people, luck: LUCK.old.start, promises: [], struck: 0, next: [], taken: [], met: {}, fight: null, fighting: null, log: [], learned: null, end: null }
     const die = dice(seed, 'desk'), { offer: laid } = START
     s.here = { offer: offer(s, die, laid), drawer: drawer && isCard(drawer) ? drawer : null }
     return s
@@ -254,7 +259,7 @@ export function road(toy) {
     const stop = s.end === 'won' ? { kind: 'wall' } : stopAt(s), t = s.place === 'stop' ? then(s) : s, does = s.want.does ?? []
     return {
       place: s.place, at: s.at, rows: H.rows, stop, course: s.place === 'stop' ? course(s) : { next: s.ordered, nexts: [], after: null, afters: [], back: false, set: true }, asks: s.place === 'stop' ? asks(s) : null, then: t,
-      ...(s.place === 'stop' && ['hail', 'chain'].includes(stop.kind) ? { answers: answers(s), name: STOPS[s.here.hail].name } : {}),
+      ...(s.place === 'stop' && ['hail', 'chain'].includes(stop.kind) ? { answers: answers(s), gift: gift(s), name: STOPS[s.here.hail].name } : {}),
       ...(stop.kind === 'quiet' ? { watches: { of: QUIET.watches, left: QUIET.watches - watches(does) } } : {}), ...(stop.kind === 'wreck' && s.here ? { further: WRECK.looks[s.here.shown] ?? null } : {}),
       crowded: s.place === 'stop' && (crowded(t) || !!s.want.off?.length), places: H.places, drills: canDrill(s),
     }
@@ -273,4 +278,12 @@ export function road(toy) {
   }
 
   return { start, legal, step, see, over, stands, opens, lineup, isCard, drilled, stopAt, HARBOR: H }
+}
+
+/** Which words of a text are new against the old one: [[word, new]]. */
+export function fresh(was, is) {
+  const a = was.split(' '), b = is.split(' '), L = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0))
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1])
+  const out = []; for (let i = 0, j = 0; j < b.length;) { if (i < a.length && a[i] === b[j]) { out.push([b[j++], false]); i++ } else if (i < a.length && L[i + 1][j] >= L[i][j + 1]) i++; else out.push([b[j++], true]) }
+  return out
 }

@@ -68,14 +68,14 @@
     "anchor": { "was": "Handbrake Turn", "name": "Anchor", "cost": 1, "text": "She swings around it this turn. Nothing fires this turn.", "piece": "anchor" }
   },
   "foes": {
-    "tollBoat": { "was": "Courier", "name": "Line Boat", "size": 1, "text": "Stops at the nearest open gun and hits it.", "asks": "Which gun do you leave open?", "piece": "fighters" },
-    "freighter": { "was": "Big Rig", "name": "Freighter", "size": 4, "text": "Stops beside the middle four guns. Hits three guns, every second turn.", "asks": "Can you bring four in one pass?", "piece": "rammer" },
-    "salvageBoat": { "was": "Repo Man", "name": "Salvage Boat", "size": 2, "text": "Takes the loaded card that cost most. Wreck it, and the card comes back.", "asks": "What do you let it see?", "piece": "corvette" },
-    "chaser": { "was": "Tailgater", "name": "Chaser", "size": 1, "text": "Sits astern, and hits the last gun on both sides.", "asks": "When do you swing?", "piece": "tow" },
-    "torpedoBoat": { "was": "Paper Boy", "name": "Torpedo Boat", "size": 2, "text": "Stays three lanes out. Sends a torpedo every second turn.", "asks": "What will you put in its way?", "piece": "carrier" }
+    "tollBoat": { "was": "Courier", "name": "Line Boat", "size": 1, "who": "Harbor crews with mooring lines. They want her tied up again.", "text": "Stops at the nearest open gun and hits it.", "asks": "Which gun do you leave open?", "piece": "fighters" },
+    "freighter": { "was": "Big Rig", "name": "Freighter", "size": 4, "who": "A loaded grain ship. It means to push her back.", "text": "Stops beside the middle four guns. Hits three guns, every second turn.", "asks": "Can you bring four in one pass?", "piece": "rammer" },
+    "salvageBoat": { "was": "Repo Man", "name": "Salvage Boat", "size": 2, "who": "Breakers. They sell what they can unbolt from her.", "text": "Takes the loaded card that cost most. Wreck it, and the card comes back.", "asks": "What do you let it see?", "piece": "corvette" },
+    "chaser": { "was": "Tailgater", "name": "Chaser", "size": 1, "who": "Harbor pilots in a fast cutter. They want her engines stopped.", "text": "Sits astern, and hits the last gun on both sides.", "asks": "When do you swing?", "piece": "tow" },
+    "torpedoBoat": { "was": "Paper Boy", "name": "Torpedo Boat", "size": 2, "who": "Ice blasters. Their torpedoes are made to clear ice.", "text": "Stays three lanes out. Sends a torpedo every second turn.", "asks": "What will you put in its way?", "piece": "carrier" }
   },
   "things": {
-    "their torpedo": { "was": "paper", "name": "Their Torpedo", "text": "Comes in one lane a turn. On the third it knocks out three guns in a row. Any shot stops it, and a foe in its way takes 3.", "piece": "torpedo" }
+    "their torpedo": { "was": "paper", "name": "Their Torpedo", "who": "An ice charge with an engine.", "text": "Comes in one lane a turn. On the third it knocks out three guns in a row. Any shot stops it, and a foe in its way takes 3.", "piece": "torpedo" }
   },
   "lineups": [
     { "was": "Couriers + Repo Men", "name": "Lines and Salvage", "text": "Line Boats and Salvage Boats." },
