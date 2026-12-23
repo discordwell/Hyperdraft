@@ -8,6 +8,13 @@ export function moves(el: Element | null | undefined, frames: Keyframe[], ms: nu
   return can(el) ? el.animate(frames, { duration: ms, ...more }) : null;
 }
 
+/** Runs it as the movements begin that were just asked for: a page that is busy starts them late, and what is heard goes by them. */
+export function asItMoves(el: Element | null | undefined, run: () => void): void {
+  const clock = moves(el, [{ opacity: 1 }, { opacity: 1 }], 1);
+  if (clock) clock.ready.then(run, run);
+  else run();
+}
+
 const SHAPES = {
   tuft: 'M-15 3C-9 -9 5 -12 16 -7C8 -5 12 -1 17 1C8 2 9 6 13 9C2 10 -9 10 -15 3Z',
   crumb: 'M-7 0A7 6.5 0 1 0 7 0A7 6.5 0 1 0 -7 0Z',
