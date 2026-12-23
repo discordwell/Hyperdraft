@@ -276,7 +276,14 @@
 .hs-ask:not(:has(button)) { padding-right: 20px; }
 .hs-ask small { display: block; margin-top: 3px; font: 400 15px / 1.25 var(--t-font); text-align: center; }
 .hs-ask .t-button { background: #8e1527; color: #fff6e2; }
-.hs-lie { position: static !important; }
+/* The dead held out to be chosen from; Undo stays free. */
+.t-table[data-game=hearthstone] .t-choice-one .hs-card { width: var(--t-card-w); }
+.hs-lie .t-choice { max-width: min(calc(100vw - 16px), max(374px, calc(100vw - 680px))); }
+@media (max-width: 700px) {
+  .hs-lie .t-choice { bottom: 68px; padding: 10px 8px; }
+  .hs-lie .t-choice-row { gap: 6px; padding: 4px; }
+  .hs-lie .t-choice-row:has(> :nth-child(7)) .hs-card { width: 66px; }
+}
 .hs-ask ~ .hs-unsure { top: calc(100 * var(--u)); }
 .hs-unsure { left: 50%; top: calc(106 * var(--u)); z-index: 12; width: max-content; translate: -50% -50%; padding: 5px 14px; border-radius: 4px; background: #2b2630; color: #fbeecb; }
 .hs-opening { left: 50%; top: calc(164 * var(--u)); z-index: 10; display: flex; justify-content: center; gap: calc(26 * var(--u)); translate: -50% 0; }
@@ -387,6 +394,10 @@
 .hs-threat[data-change=good] { color: #8ff0b4; }
 .hs-threat[data-change=bad] { color: #ff9d8a; }
 .hs-threat[data-kills] { color: #fff6e2; background: #b01028; }
+.hs-threat[data-own-touch] { cursor: help; }
+.hs-threat > i { display: flex; align-items: center; font-style: normal; color: #ffb45a; }
+.hs-threat > b + i { margin-left: .2em; }
+.hs-threat[data-kills] > i, .hs-threat[data-change] > i { color: inherit; }
 .hs[data-phone] .hs-threat { left: calc(-3 * var(--u)); bottom: calc(70 * var(--u)); font-size: calc(17 * var(--u)); }
 .hs[data-phone] .hs-hero[data-who=foe] .hs-threat { left: auto; right: calc(-6 * var(--u)); bottom: calc(68 * var(--u)); }
 
