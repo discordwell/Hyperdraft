@@ -15,7 +15,7 @@
 
 import type { Patch } from "../../../packages/client/tools/audio/patches.ts";
 import { Synth } from "../../../packages/client/tools/audio/synth.ts";
-import type { EndSound, Gather, Hand, Ladder, One, PelagicSound } from "./cues.ts";
+import type { EndSound, Gather, Hand, Ladder, Murmur, One, PelagicSound } from "./cues.ts";
 import { LADDERS, RUNGS, rungOf } from "./cues.ts";
 
 // ---- pitch -----------------------------------------------------------------------------------------------------------------
@@ -625,6 +625,28 @@ const HAND: { readonly [K in Hand]: Patch } = {
   "ui.pack": fx(2300, -5, (s) => { s.rush(0, 0.8, 520, 240, 0.8, 0.4, 0.7); s.voice(0.15, 0.7, D2, D2 * 1.5, 0.7, 6, 0.88); s.boom(0.8, 74, 0.34, 0.9, 0.4); s.voice(0.8, 0.6, D2 * 1.5, D2 * 1.06, 0.55, 12, 0.08); s.grains({ at: 0.92, span: 0.6, count: 54, dur: [0.004, 0.014], freq: [1100, 3600], q: 5, db: [-20, -9] }); s.rush(0.9, 0.9, 700, 2100, 0.35, 0.4, 0.8); }, 2, 0.6, 0.7),
 };
 
+// A place she stops at while nothing is pressed. Each lies under the smallest press of her hand, and the music is heard
+// through it: it is noticed as the water is, and only after a while.
+const MURMUR: { readonly [K in Murmur]: Patch } = {
+  // A cleaner shrimp picks at a tooth: its claws, dry and tiny, a few at a time and never in step.
+  "place.picks": fx(900, -23, (s) => { for (let i = 0, at = 0; i < 7; i++) { s.shell(at, s.between(1500, 2300), 0.018, s.between(0.4, 1)); at += i % 3 === 2 ? s.between(0.14, 0.3) : s.between(0.035, 0.09); } }, 3, 0.7, 0.4),
+  // A wrasse takes something off a tooth, twice, and turns.
+  "place.nips": fx(620, -22, (s) => { s.shell(0, s.vary(760, 0.08), 0.035, 0.8); s.bite(0.01, 0.035, 0.5); s.shell(s.between(0.13, 0.2), s.vary(690, 0.08), 0.035, 0.6); s.rush(0.26, 0.2, 900, 2100, 0.35, 0.4, 1.2); }, 3, 0.6, 0.4),
+  // The one whose mouth it is breathes: a great deal of water, in and out again.
+  "place.jaw": fx(3900, -19, (s) => { s.rush(0, 1.9, 120, 300, 1, 0.6, 0.7); s.rush(1.8, 2, 280, 95, 0.9, 0.3, 0.7); s.bubbles(2.1, 0.9, 5, 260, 620, 0.12); }, 2, 0.6, 0.8),
+  "place.bubbles": fx(1300, -23, (s) => { for (let i = 0, at = 0, f = s.between(330, 420); i < 5; i++) { s.drop(at, f, s.between(0.05, 0.08), 0.9 - i * 0.13, 1.4); at += s.between(0.08, 0.26); f *= s.between(1.08, 1.26); } }, 3, 0.8, 0.7),
+  // She breathes out in her sleep or nearly, and one bubble goes up.
+  "place.sleeps": fx(2300, -21, (s) => { s.rush(0, 0.9, 260, 520, 0.6, 0.6, 0.8); s.rush(0.95, 1.1, 480, 190, 0.9, 0.25, 0.8); s.drop(1.5, s.between(300, 360), 0.09, 0.4, 1.4); }, 3, 0.6, 0.6),
+  // A hoop of the yard swings on its cord and touches the next.
+  "place.hoop": fx(700, -23, (s) => { s.shell(0, s.vary(330, 0.05), 0.09, 0.8); s.shell(s.between(0.16, 0.24), s.vary(415, 0.05), 0.07, 0.35); s.rush(0, 0.4, 380, 800, 0.2, 0.5); }, 3, 0.7, 0.5),
+  // Something in the hoard slips a little and lies still: shell on shell, and a coin after it.
+  "place.settles": fx(1100, -22, (s) => { s.shell(0, s.vary(520, 0.1), 0.06, 0.8); s.shell(s.between(0.09, 0.15), s.vary(870, 0.1), 0.05, 0.5); s.glass(s.between(0.24, 0.34), s.vary(1960, 0.05), 0.22, 0.3); s.grains({ at: 0.05, span: 0.5, count: 16, dur: [0.004, 0.012], freq: [900, 2600], q: 4, db: [-18, -8] }); }, 3, 0.7, 0.5),
+  // The old one shifts on his doorstep: suckers let go one after another.
+  "place.old": fx(1500, -21, (s) => { s.rush(0, 1.2, 150, 260, 0.8, 0.5, 0.8); for (let i = 0; i < 4; i++) s.drop(0.25 + i * s.between(0.07, 0.12), s.vary(210 + 28 * i, 0.06), 0.06, 0.45 - i * 0.07, 1.3); }, 3, 0.6, 0.6),
+  // Very far off, one of the great ones calls, and is not answered.
+  "place.whale": fx(5200, -20, (s) => { s.call(0, 2.6, [[0, 165], [0.35, 196], [1, 110]], 0.8); s.call(2.3, 2, [[0, 131], [0.5, 123], [1, 87]], 0.45); }, 3, 1.2, 1.6),
+};
+
 export const PATCHES = {
   ...(Object.fromEntries(
     LADDERS.flatMap((l) => {
@@ -636,4 +658,5 @@ export const PATCHES = {
   ...ONE,
   ...END,
   ...HAND,
+  ...MURMUR,
 } as Readonly<Record<PelagicSound, Patch>>;
