@@ -2,7 +2,7 @@
 
 import { type Act, type C, foe, type Hand, type SeenFoe, type SeenThing } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
-import { dropsWhenCaught, takesOrFires } from "./common.ts";
+import { dropsWhenCaught, rain, takesOrFires } from "./common.ts";
 
 /** Is a hand free on the turn it matters? */
 export const picket = foe({
@@ -75,9 +75,9 @@ export const bumboat = foe({
 
 /** Which wreck do you want enough to hold now? */
 export const wrecker = foe({
-  act: 1, hull: 36, pull: 7, wreck: 7, parts: CARRIES.wrecker, n: { first: 5, hit: 6, more: 3 },
-  text: "Takes a loose wreck instead of striking. Each one makes its blow {more:hits} larger.",
-  plan: (f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: (turn === 1 ? n.first : n.hit) + n.more * f.has.length }],
+  act: 1, blunt: true, hull: 36, pull: 7, wreck: 7, parts: CARRIES.wrecker, n: { first: 2, hit: 3, bays: 3, more: 1 },
+  text: "Strikes {bays:word} bays, and {more:word} more for each wreck it has taken. Takes a loose wreck instead of striking.",
+  plan: (f, turn, roll, n) => rain(roll, n.bays + n.more * f.has.length, turn === 1 ? n.first : n.hit),
   on: {
     look: (c, f) => {
       let prey: SeenThing | undefined;
@@ -109,7 +109,7 @@ export const limpet = foe({
 
 /** How long do you hold a thing that hurts to hold? */
 export const fireship = foe({
-  act: 1, hull: 24, pull: 7, wreck: 6, parts: CARRIES.fireship, n: { fuse: 3, first: 8, more: 4, tires: 2 }, light: true,
+  act: 1, blunt: true, hull: 24, pull: 7, wreck: 6, parts: CARRIES.fireship, n: { fuse: 3, first: 8, more: 4, tires: 2 }, light: true,
   text: "Goes off after {fuse:word} turns, caught or not, {more} harder each turn. Thrown at a ship, it goes off there. Hands on it tire by {tires} a turn.",
   plan: (_f, _turn, roll, n) => [{ t: "blast", rib: roll(5), n: n.first, in: n.fuse - 1, always: true }],
   on: {

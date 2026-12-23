@@ -55,5 +55,5 @@ export const fights = ({ size }: Pick<DesignBox, 'size'>): Stand => {
   const long = LONG * unitOf(size), k = long / F.w, mid = F.back.reduce((a, b) => (Math.abs(b[0] - F.w / 2) < Math.abs(a[0] - F.w / 2) ? b : a))[1];
   return { x: (MID / DESK.w) * size.w - SITS.x * long, y: highIn(size, planOf(size).back) + (F.h / 2 - mid) * k - SITS.y * long, w: long };
 };
-/** Where her hands stand up in a row she lies a little lower and is a little smaller: they need the room over her. */
-export const standsOf = (box: Page): Stand => { const at = lies(box), { w, h } = box.size; return { ...at, y: h * (box.form === 'phone' ? 0.605 : /* what a part can grow into is read under her */ 0.58), w: w * (box.form === 'phone' ? 0.7 : 0.74) }; };
+/** Where her hands stand up in a row she lies a little lower and is a little smaller: they need the room over her, and on a phone what waits lies over her tail and her brow. */
+export const standsOf = (box: Page): Stand => { const at = lies(box), { w, h } = box.size; return { ...at, y: h * (box.form === 'phone' ? 0.653 : /* what a part can grow into is read under her */ 0.58), w: w * (box.form === 'phone' ? 0.62 : 0.74) }; };

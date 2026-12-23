@@ -76,8 +76,8 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "It is not changed for another hand when it is empty. After it has let go, its grip is whole again next turn.",
   },
   pouch: {
-    as: "Put down or slipped, not thrown or passed. It goes back into its own rack. If another hand still holds the container, nothing happens.",
-    own: "The wreck goes into a rack like a container, and can be taken out again.",
+    as: "Put down or slipped, not thrown or passed. It goes back into its own cubicle. If another hand still holds the container, nothing happens.",
+    own: "The wreck goes into a cubicle like a container, and can be taken out again.",
     metal: "A container that was struck comes back whole all the same.",
   },
   mother: {
@@ -234,7 +234,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "The blows it showed when it broke. If it showed none, one blow of the wreck's number.",
   },
   bilgePump: {
-    as: "She is left with 1 blood, and a container from her fullest bay is gone. If her racks are empty, one in a hand goes. If there is none at all, she is lost. Each time her blood runs out it costs one.",
+    as: "She is left with 1 blood, and a container from her fullest bay is gone. If her cubicles are empty, one in a hand goes. If there is none at all, she is lost. Each time her blood runs out it costs one.",
     own: "What is left of it, if it was in a hand and has been struck.",
     metal: "As a throw, with its number. If the last ship breaks by it, she has won.",
   },
@@ -269,7 +269,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Before it acts. The gift is then gone.",
   },
   wisdomTooth: {
-    as: "It must be holding something as the fight ends. You choose one of the rare parts you are shown. It takes the same rack.",
+    as: "It must be holding something as the fight ends. You choose one of the rare parts you are shown. It takes the same cubicle.",
     own: "In that turn or later.",
     metal: "All she has in this fight, wherever they lie.",
   },
@@ -398,7 +398,7 @@ export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   lunt: "The first hand that grabs it, for squeezing and for catching, for as long as it holds. No other hand gets this once it has let go. If the same hand comes back to that ship, it has it again.",
   bashir: "Rounded down, by the lights there are when the fight begins.",
   colin: "By 1 on the first turn, by 2 on the second, and so on, before anything bleeds. Of two as large, the one further left. A wound that closes so in a hand has closed in that hand.",
-  esperanza: "As she comes aboard, you choose a hand and the way it grows, before anything else is asked. If no hand of yours can grow further, nothing is asked. When a part grows further, the same part joins once more, as it was before: not grown further, or, where Doctor Weight opens a grown one, grown the first way. If no rack is empty, you choose what is cut loose for it, as always. Since she does nothing in a fight, no hand can hold her there.",
+  esperanza: "As she comes aboard, you choose a hand and the way it grows, before anything else is asked. If no hand of yours can grow further, nothing is asked. When a part grows further, the same part joins once more, as it was before: not grown further, or, where Doctor Weight opens a grown one, grown the first way. If no cubicle is empty, you choose what is cut loose for it, as always. Since she does nothing in a fight, no hand can hold her there.",
   szabo: "At each wreck you then have two choices: graft it, or eat and strip it. The half is rounded up.",
   petty: "A wound opens when a blow, or something of ours, gets through to that bay for the first time in the fight. A wound that is there and gets larger is not a new one, and a bay that has paid once pays no more. The container is one like any other until the fight ends: it can be held, thrown and moved.",
   luis: "Again each time it slips. The hand stays in its place, rested, and one fewer is drawn. A Hauling Hook stays in its place too, and is no use for a turn.",
@@ -460,7 +460,7 @@ export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   everythingInItsPlace: ["A shut one with a hand on it does not open: the next one without a hand does, and after the last the first. If there is a hand on every shutter, none opens.", "One that is open already strikes with a hand on it too, unless it is caught.", "Little Norm shoves a ship that is hurt into the hands that hold it, and they squeeze again. Not this one, whatever hurts it. He does shove its shutters."],
   seenAndNotHeard: ["A hand that has stayed on it from the turn before does not tell where it will strike, and taking over from another hand does not either. If the hand that told lets go again, it has still told, and the blows are smaller again."],
   ifEveryoneDidThat: ["If it was throws and hits, it strikes once more for each of them, for {thrown:hits} on Hard. If it was hands laid on ships, every hand that holds loses {tires} more grip. If it was hands laid on anything else, it takes one container.", "A hand that only goes on holding has done nothing. Of two that were as many, throws come first, then hands on ships."],
-  wrecker: ["{more:hits} larger is Hard's number. On Regular it is less than half of it."],
+  wrecker: ["No bay is struck twice. With two wrecks taken it strikes all five, and a third adds nothing."],
   handsToYourself: ["The hands squeeze first. Then they have let go, and one wound after another comes at a bay that has none, or where the smallest is.", "These wounds bleed as that same turn ends, before a hand can be put on them. What a blow opens bleeds a turn later."],
   kettle: ["Each time it is {times:times} as large as before, and it stays so. What the siege adds is added after that."],
   turretB: [HARDER],

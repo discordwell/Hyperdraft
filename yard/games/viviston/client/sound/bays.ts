@@ -66,7 +66,7 @@ export const HOLD = {
   },
   /** It is won, and they open again: a breath of air as the lock lets go, and the same row the other way round, from her tail to her head, lighter: each stands, a little higher and further off than the one before (asked for so, 2026-12-23). */
   "doors.open": {
-    bus: "effects", takes: 3, ms: 1900, level: -8,
+    bus: "effects", takes: 3, ms: 1900, level: -4,
     draw: (b, take, out) => {
       const g = b.filter("lowpass", 1000, 0.6, near(b, 0.16, out)), f = 1 + (take - 1) * 0.035, first = lands(OPENS, 0), last = lands(OPENS, LEAVES - 1);
       thud(b, 0.004, 47 * f, 68, 0.2, 0.9, g);

@@ -210,7 +210,7 @@ describe("what a fight pays", () => {
   test("of several parts at once each asks for its own place, before the page that waits", () => {
     const s = find(isAt("graveyard"), 3);
     const parts = at(s, "graveyard").things.map((t, i) => ({ ...t, hands: 0, i })).filter((t) => t.card !== null).slice(0, 2);
-    const lifted = press({ ...s, containers: s.racks - grafted(s) - 1, place: { at: "graveyard", things: parts } }, "lift:0", "lift:1", "done");
+    const lifted = press({ ...s, racks: grafted(s) + 4, containers: 3, place: { at: "graveyard", things: parts } }, "lift:0", "lift:1", "done");
     expect(lifted.asks).toMatchObject([{ ask: "room", card: { id: parts[1]?.card?.id } }]);
     expect(press(lifted, "over:container").asks).toHaveLength(0);
   });
@@ -545,7 +545,7 @@ describe("what an offer says before the press is what comes of it", () => {
     return { state, behind, got: { containers: state.containers - from.containers, blood: state.blood - from.blood, lights: state.lights - from.lights, over: state.asks.filter((a) => a.ask === "room").length } };
   }
   /** Where less comes than is on offer, the words say why. */
-  const SHORT = /No rack is free|racks? (?:is|are) free/;
+  const SHORT = /No cubicle is free|cubicles? (?:is|are) free/;
 
   test("every choice of every signal, and who goes home for it", () => {
     const at = find(isAt("signal"));
@@ -561,7 +561,7 @@ describe("what an offer says before the press is what comes of it", () => {
           pressed++;
           const [ask] = state.asks;
           if (state.place.at === "fight") {
-            expect(c.gain, what).toMatch(/as far as racks are free by then/);
+            expect(c.gain, what).toMatch(/as far as cubicles are free by then/);
             continue;
           }
           if (ask?.ask !== "home") {

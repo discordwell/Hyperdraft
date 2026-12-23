@@ -2,7 +2,7 @@
 // where it is brought. A hand lets go only at its own place under her, or by the other button.
 
 import type { Ev, Fight, Foe, Hand, Move, Rules, Tried } from "./seam.ts";
-import { foeOf, handOf, handsOn, holds, isWound, stowedIn, thingOf } from "./seam.ts";
+import { foeOf, goesIn, handOf, handsOn, holds, isWound, stowedIn, thingOf } from "./seam.ts";
 
 /** `id`: what moves with the pointer. `hand`: the hand that comes along, or is pulled itself. `load`: what that hand holds, if it can be moved at all. */
 export type Taken = { readonly id: string; readonly hand: string | null; readonly load: string | null; readonly moves: readonly Move[] };
@@ -40,7 +40,7 @@ export function called(m: Move, f: Fight, rules: Rules): string {
 }
 
 /** Whether a ship that stands before this rib hits the rib itself as the turn ends: it is no cover from its own shot. */
-export const passes = (end: Tried, foe: string, rib: number): boolean => end.events.some((e) => (e.t === "wound" || e.t === "batter") && e.by === foe && e.rib === rib);
+export const passes = (end: Tried, foe: string, rib: number): boolean => end.events.some((e) => goesIn(e) && e.by === foe && e.rib === rib);
 
 /** A ship whose shots grow with every hand on it: how large this hand makes them, said before it is let go of (asked for so by a tester, 2026-12-22). */
 function louder(was: Foe, is: Foe, caught: boolean): string {
@@ -90,7 +90,7 @@ export function effect(asked: Move, before: Fight, it: Tried, end: Tried | null,
     // Two ships of a kind, or two containers: what it takes now is this one (2026-12-22: "Lets go of the Picket. Catches it").
     const one = instead ? "this one" : "it", the = instead ? "this" : "the";
     // A rib that a hand takes hold of itself: what comes of it, a plate before it or a wound in it (2026-12-22).
-    if (m.to !== null && /^r\d$/.test(m.to)) { const made = it.events.find((e) => (e.t === "make" && e.kind === "plate") || e.t === "wound"); return made === undefined ? "Holds the bay" : made.t === "make" ? `Grows a plate of ${made.n ?? 0} here` : `Opens a wound of ${made.n ?? 0} here`; }
+    if (m.to !== null && /^r\d$/.test(m.to)) { const made = it.events.find((e) => (e.t === "make" && e.kind === "plate") || goesIn(e)); return made === undefined ? "Holds the bay" : made.t === "make" ? `Grows a plate of ${made.n ?? 0} here` : `Opens a wound of ${made.n ?? 0} here`; }
     // A piece that comes off in the hand is what it holds then, and not the ship.
     const torn = it.events.some((e) => e.t === "make" && e.kind === "wreck") ? thingOf(it.state, handOf(it.state, m.who)?.on ?? "") : undefined;
     if (is !== undefined && was !== undefined && torn !== undefined) return `Tears off ${torn.n}`;

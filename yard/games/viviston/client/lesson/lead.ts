@@ -26,6 +26,8 @@ export type Step<S> = {
   /** What came of it, as the rules played it. */
   good(now: S, was: S): boolean;
   readonly answer: Say<S>;
+  /** The order that the board gives by itself once it went well, so that it is seen once, with no word about it (asked for so, 2026-12-23). */
+  readonly shows?: RegExp;
   /** Why it went wrong; a step that cannot go wrong has none. */
   readonly wrong?: Say<S>;
 };
@@ -39,9 +41,9 @@ export const END = "end";
 const ends = <S extends Turns>(l: Step<S>, now: S): number => now.turn - l.state.turn;
 /** Whether the order was given, and every end of a turn that belongs to it has been pressed. */
 export const played = <S extends Turns>(l: Step<S>, now: S): boolean => ends(l, now) >= l.then.length && (ends(l, now) > 0 || l.given(now));
-/** Which keys are open: the orders of the step, then the end of the turn as often as it has one. */
+/** Which keys are open: the orders of the step, then the end of the turn as often as it has one, then what the board shows. */
 export function opens<S extends Turns>(l: Step<S>, now: S, key: string): boolean {
-  if (played(l, now)) return false;
+  if (played(l, now)) return l.shows?.test(key) === true && l.good(now, l.state);
   if (ends(l, now) > 0) return key === END;
   return l.given(now) ? key === END || l.also?.test(key) === true : l.moves.test(key);
 }
