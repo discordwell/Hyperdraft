@@ -12,6 +12,10 @@ export type FxRequest =
   | { readonly fx: "play"; readonly uid: CardUid }
   /** A card leaves the play point: to a pile, to the IN PLAY rail, or burns. */
   | { readonly fx: "leave"; readonly uid: CardUid; readonly to: "discard" | "habits" | "exhausted" | "window" | "unseen" }
+  /** A card goes from your hand to a pile, unplayed: with the rest of the hand as a turn ends, the one furthest right first. */
+  | { readonly fx: "gathered"; readonly uid: CardUid; readonly to: "discard" | "exhausted" | "window" | "unseen" }
+  /** The discard pile is squared up and laid under the draw pile, `n` cards of it. */
+  | { readonly fx: "squared"; readonly n: number }
   /** A drawn card slides into the hand from the draw pile (face down) or the window. */
   | { readonly fx: "draw"; readonly uid: CardUid; readonly from: "unseen" | "window" }
   /** Somebody takes a card out of the hand, or it comes back from him (core engine/taken.ts). */
@@ -55,9 +59,10 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
     if (e.from === "resolving" && (e.to === "discard" || e.to === "habits" || e.to === "exhausted" || e.to === "window" || e.to === "unseen")) return { fx: "leave", uid: e.card, to: e.to };
     if (e.to === "hand" && (e.from === "unseen" || e.from === "window")) return { fx: "draw", uid: e.card, from: e.from };
     if (e.from === "hand" && e.to === "discard" && d.cue.t === "event" && d.cue.within.includes("spend")) return { fx: "spentLeaves", uid: e.card };
+    if (e.from === "hand" && (e.to === "discard" || e.to === "exhausted" || e.to === "window" || e.to === "unseen")) return { fx: "gathered", uid: e.card, to: e.to };
     return null;
   },
-  shuffled: null,
+  shuffled: (e) => (e.from === "discard" ? { fx: "squared", n: e.order.length } : null),
   paired: null,
   marked: null,
   mech: null,
