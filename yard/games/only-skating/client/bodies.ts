@@ -28,12 +28,8 @@ type ByItself = {
   /** The part that comes to pieces as he lands, by its name in the file. */
   readonly breaks?: string;
 };
-/**
- * One that the figure drawn in code poses, unseen, by the names of its joints (the shell's cinema/figure/follow.ts), as she
- * is through every trick of hers. `keeps`: what of that figure is still seen, by what its name begins with: what a god has
- * changed on her (skin/changes.ts).
- */
-type Posed = { readonly posed: true; readonly keeps: readonly string[] };
+/** One that the figure drawn in code poses, unseen, by the names of its joints (the shell's cinema/figure/follow.ts), as she is through every trick of hers. */
+type Posed = { readonly posed: true };
 export type Body = (ByItself | Posed) & {
   /** What the file's own colours are taken down by, so that he stands in the same dirt and the same night as the place and she do. */
   readonly tint?: number;
@@ -59,7 +55,7 @@ export const BODIES = {
   // He stands on felt with his scraper before him, and all he does to her he does with that: his boots never come out from under his coat.
   attendant: { falls: "plank", goes: "shuffles", foot: "foe.step.felt", strikes: { blow: "scrape", club: "scrape", [BOOT]: "scrape", polish: "wipe", rope: "rope" } },
   // Scuff, on a board of her own file's.
-  scuff: { posed: true, keeps: [] },
+  scuff: { posed: true },
 } as const satisfies Readonly<Record<string, Body>>;
 export type BodyId = keyof typeof BODIES;
 

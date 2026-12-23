@@ -18,7 +18,8 @@ import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
 import { DECK } from './spot.ts';
 import { makeShots } from './shots.ts';
-import { paintedFor } from './materials.ts';
+import { given } from './given.ts';
+import { buildAt, paintedFor } from './materials.ts';
 import { lampAt } from './lamp.ts';
 import { bodiesHere } from './figures.ts';
 
@@ -191,7 +192,10 @@ function cinema(mode: Step): Cinema & { step: Step } {
         if (isParty(key.split('/').pop()!)) ranks.set(key, rank + 1);
         return fightCast(key, mode, rank);
       });
-      return bodied(key, drawn) ?? drawn();
+      const stands = bodied(key, drawn);
+      if (stands === null) return drawn();
+      buildAt('stage', () => paintedFor(light, () => given(stands.root, heroGodsOf(key) ?? [])));
+      return stands;
     },
     makeWorld(name, title) {
       ranks.clear();

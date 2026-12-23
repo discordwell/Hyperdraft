@@ -55,8 +55,6 @@ function rig(now: { pose: Pose }): Cast {
   // As high as the file is, from the ground up.
   joints.get("crown")!.children[0]!.position.y = 0.16;
   joints.get("board")!.children[0]!.position.y = -0.07;
-  const kept = Object.assign(new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), new THREE.MeshBasicMaterial()), { name: "change:light" });
-  stance.add(kept);
   return {
     root,
     animate() {
@@ -71,7 +69,7 @@ function rig(now: { pose: Pose }): Cast {
   };
 }
 function posed(pose: Pose = {}, tall?: number) {
-  const now: { pose: Pose } = { pose: {} }, cast = follow(rig(now), figureOf(file(), []), { keeps: ["change:"], tall });
+  const now: { pose: Pose } = { pose: {} }, cast = follow(rig(now), figureOf(file(), []), { tall });
   now.pose = pose;
   let time = 0;
   const draw = (seconds = 0, next?: Pose): void => {
@@ -142,11 +140,11 @@ describe("a file's figure in a game's own poses", () => {
     expect(end("hang-tail").x).toBeCloseTo(hung.x + 0.3, 2);
   });
 
-  it("is seen in place of the game's own figure, but for what that one is to keep", () => {
+  it("is seen in place of the game's own figure", () => {
     const { cast } = posed(), seen: string[] = [];
     cast.root.traverseVisible((node) => {
       if (node instanceof THREE.Mesh) seen.push(node.name || node.parent!.name);
     });
-    expect(seen.sort()).toEqual(["change:light", "coat"]);
+    expect(seen.sort()).toEqual(["coat"]);
   });
 });
