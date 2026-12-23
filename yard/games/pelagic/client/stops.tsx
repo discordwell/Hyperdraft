@@ -151,7 +151,7 @@ export function facesFor(box: DesignBox, l: StopLayout, n: number, opts: { reado
   for (let face = LARGE_H; face >= CARD.h; face -= 4) {
     const size = sized(face);
     const across = (opts.pair === true ? 2 * size.w + PAIR_ROOM : size.w) + l.gap;
-    const down = face + (opts.each ?? 0) + l.gap;
+    const down = face + (opts.each ?? 0) + (opts.pair === true ? PAIR_EDGE : 0) + l.gap;
     const rows = Math.ceil(n / Math.max(1, Math.floor((w + l.gap) / across)));
     if (across - l.gap <= w && rows * down - l.gap <= h) return size;
   }
@@ -159,6 +159,8 @@ export function facesFor(box: DesignBox, l: StopLayout, n: number, opts: { reado
 }
 /** A pair's arrow, its gaps and its button's edge, beside its two faces. */
 const PAIR_ROOM = 44;
+/** What its button's edge adds to its height, above and below. */
+const PAIR_EDGE = 10;
 
 export const at = (r: Rect) => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }) as const;
 
