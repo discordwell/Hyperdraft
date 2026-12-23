@@ -204,7 +204,7 @@ const SWING: Readonly<Partial<Record<HowDone, Swing>>> = { bite: "bite", gun: "s
 const STAYS: ReadonlySet<string> = new Set<string>([
   thingId("eyes"),
   ...(["tapper", "twin", "old_wing"] as const).map(actOneThingId),
-  ...(["pole", "scp_035", "gate_one", "gate_two", "scp_3125", "spider"] as const).map(actThreeThingId),
+  ...(["pole", "scp_035", "scp_3125", "spider"] as const).map(actThreeThingId),
 ]);
 
 /** A thing's swing in its act: its shown move's (the step's first observation), else the one its every move shares. */
