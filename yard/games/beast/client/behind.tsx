@@ -57,7 +57,7 @@ export function Rot(props: { readonly uid: number; readonly so: AtCard; readonly
 /** How far past its edge his finger ends come down on the card, before `FINGER_U`: short of its name. */
 export const FINGER_IN = 5;
 /** His fingers, left to right: where each is along the edge, and how far it stands up past it. */
-const FINGERS = [[10, 10], [19, 12.5], [28, 12], [37, 9]] as const;
+const FINGERS = [[7, 10], [15.5, 12.5], [24, 12], [32.5, 9]] as const;
 /** How big they are drawn on a card at its full size. */
 const FINGER_U = 1.45;
 const COME_UP = "@keyframes beast-fingers { from { transform: translateY(18px); opacity: 0; } }";
