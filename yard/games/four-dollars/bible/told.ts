@@ -37,12 +37,12 @@ export const told: Readonly<Record<string, Told>> = {
     lines: [],
   },
   "a1.jungle": {
-    opening: { by: "tuesday", text: "That redhead you're after slept four nights at my fire, under the Viaduct. The boys won't want a cop there." },
+    opening: { by: "tuesday", text: "That redhead you're after slept at my fire. The boys won't want a cop there." },
     lines: [],
     close: { by: "tuesday", text: "She drew a mark on my pillar, and it ain't one of ours." },
   },
   "a1.wine-cellar": {
-    opening: { by: "housekeeper", text: "Our maid went down to the cellar and hasn't come back up. Mr. Ashworth won't have the police in the house." },
+    opening: { by: "housekeeper", text: "Mr. Ashworth's maid went down to the cellar and hasn't come back up." },
     lines: [],
     close: { by: "bridget", text: "I owe Fritz Haller eleven dollars, and now he wants a letter out of Mr. Ashworth's study instead." },
   },
@@ -52,7 +52,7 @@ export const told: Readonly<Record<string, Told>> = {
     close: { by: "bridget", text: "" },
   },
   "a1.water-tower": {
-    opening: { by: "road_kid", text: "Somebody's chalking the water tower down the yards, and it ain't our marks. Two fellas who slept under it are gone." },
+    opening: { by: "road_kid", text: "Two fellas who slept under the water tower are gone, and somebody's chalked it." },
     lines: [],
     close: { by: "brakeman", text: "Two in the morning, a Packard pulls up. A fella all in gray gets out and chalks that thing." },
   },
@@ -62,17 +62,17 @@ export const told: Readonly<Record<string, Told>> = {
     close: { by: "harbor_cop", text: "That's three this month out of the lake with no shoes on." },
   },
   "a1.clean-hands": {
-    opening: { by: "doc", text: "I've got your man from under the pier, Augie. He's got no name, and there's chalk ground into both his palms. The Ragman's people keep asking for his coat." },
+    opening: { by: "doc", text: "I've got your man from under the pier, Augie. No name, and chalk ground into both his palms." },
     lines: [],
     close: { by: "doc", text: "That's Whistling Joe Mercer's harmonica. He played it for nickels under the Viaduct." },
   },
   "a1.shakedown": {
-    opening: { by: "sal_boy", text: "Two of the Ragman's fellas lean on the newsstand man on Ninth every Friday, for money he never borrowed." },
+    opening: { by: "sal_boy", text: "The Ragman's fellas lean on the newsstand man every Friday, for money he never borrowed." },
     lines: [],
     close: { by: "vendor", text: "" },
   },
   "a1.smoke": {
-    opening: { by: "ida", text: "There's a fire on Tar Street, at the house where Dot's friend Lottie boards. Would you go?" },
+    opening: { by: "ida", text: "There's a fire on Tar Street, at the house where Dot's friend Lottie boards." },
     lines: [],
     close: { by: "lottie", text: "It wasn't the Ragman that Dot was scared of, mister. It was some gentleman." },
   },
@@ -87,12 +87,12 @@ export const told: Readonly<Record<string, Told>> = {
     close: { by: "sal", text: "There's your Pruitt. Look who witnessed it." },
   },
   "a1.peacoat": {
-    opening: { by: "feld", text: "A fellow in a peacoat beat up a reporter under the Viaduct, for twelve dollars and a watch." },
+    opening: { by: "feld", text: "A fellow in a peacoat beat up a reporter for it, under the Viaduct." },
     lines: [],
     close: { by: "peacoat", text: "Some swell in a gray homburg paid me for that reporter's notebook. It was all about bums going missing out of the jungle." },
   },
   "a1.school": {
-    opening: { by: "kowalczyk", text: "My Stanley hasn't been home in nine days, Mr. Sloane. I saw him at the fish market, holding another man's wallet." },
+    opening: { by: "kowalczyk", text: "My Stanley hasn't been home in nine days. I saw him holding another man's wallet." },
     lines: [],
     close: { by: "narrator", text: "" },
   },
@@ -141,7 +141,7 @@ export const told: Readonly<Record<string, Told>> = {
     close: { by: "shift_boss", text: "That's all four of them. The company's calling it an act of God." },
   },
   "a2.down-nine": {
-    opening: { by: "nell", text: "My Walt went down on the deep shift a month ago. The men who come back up don't know their own wives." },
+    opening: { by: "nell", text: "My Walt's on the deep shift. The men who come back up don't know their own wives." },
     lines: [],
     close: { by: "nell", text: "That's not my Walt." },
   },
@@ -174,12 +174,12 @@ export const told: Readonly<Record<string, Told>> = {
     close: { by: "striker", text: "" },
   },
   "a2.molly-b": {
-    opening: { by: "feld", text: "Those fish crates off the Molly B. clink when they set them down." },
+    opening: { by: "feld", text: "Those fish crates off the Molly B. clink." },
     lines: [],
     close: { by: "stevedore", text: "That whisky's going up to the company store at Number Nine. The miners pay double for it." },
   },
   "a2.steward": {
-    opening: { by: "nell", text: "My Walt filed four safety reports on Number Nine. After the fourth one, they put him on the deep shift." },
+    opening: { by: "nell", text: "My Walt filed four safety reports on Number Nine, and they put him on the deep shift." },
     lines: [],
     close: { by: "nell", text: "Four reports, and every one is stamped. So they read them." },
   },
@@ -191,22 +191,22 @@ export const told: Readonly<Record<string, Told>> = {
     close: { by: "ostrow", text: "" },
   },
   "a2.rosa": {
-    opening: { by: "rosa", text: "I've got a bookkeeper in my back room who talks after his fourth drink. Want to hear him?" },
+    opening: { by: "rosa", text: "I've got a bookkeeper in my back room who talks after his fourth drink." },
     lines: [],
     close: { by: "rosa", text: "That bookkeeper does the payroll for the city's new special police. They get double what strikebreakers get." },
   },
   "a2.hill-account": {
-    opening: { by: "dot", text: "Every Friday the company banks its silver at the Lantern Row Savings Bank, for somebody up on Crown Hill. I want to know who." },
+    opening: { by: "dot", text: "Every Friday the company banks its silver for somebody up on Crown Hill. I want to know who." },
     lines: [],
     close: { by: "night_man", text: "It all goes out again on Monday, to the mayor's campaign." },
   },
   "a2.last-call": {
-    opening: { by: "rosa", text: "Sloane? The cops are raiding me at midnight. Come take a briefcase out of my coat room before they do." },
+    opening: { by: "rosa", text: "The cops are raiding me at midnight. Get a briefcase out of my coat room first." },
     lines: [],
     close: { by: "rosa", text: "" },
   },
   "a2.furnace": {
-    opening: { by: "gorski", text: "Leland Coyle's burning the special police payroll at his bottling plant tonight. The union needs those pages." },
+    opening: { by: "gorski", text: "Leland Coyle's burning the special police payroll tonight. The union needs those pages." },
     lines: [],
     close: { by: "gorski", text: "" },
   },
@@ -216,7 +216,7 @@ export const told: Readonly<Record<string, Told>> = {
     close: { by: "pour_man", text: "We only talked to the union's lawyer. That's all we did." },
   },
   "a2.benny": {
-    opening: { by: "benny", text: "It's Benny Lusk, from the precinct. Let me buy you a drink at the Gilded Bell tonight, Augie." },
+    opening: { by: "benny", text: "It's Benny Lusk, from the precinct. Let me buy you a drink, Augie." },
     lines: [],
     close: { by: "benny", text: "" },
   },
@@ -245,7 +245,7 @@ export const told: Readonly<Record<string, Told>> = {
     lines: [],
   },
   "a3.ball": {
-    opening: { by: "dot", text: "The League's giving a ball for the late mayor, and Ashworth's making the speech. Come and hand him his papers." },
+    opening: { by: "dot", text: "The League's giving a ball for the late mayor. Come and hand Ashworth his papers." },
     lines: [],
     close: { by: "ashworth", text: "Thank you, Mr. Sloane. I've been served before. I simply outlive the paper." },
   },
@@ -253,7 +253,7 @@ export const told: Readonly<Record<string, Told>> = {
     lines: [],
   },
   "a3.discovery": {
-    opening: { by: "dot", text: "The judge ordered the Trust to open its books to me. Meet me in the reading room at midnight." },
+    opening: { by: "dot", text: "The judge ordered the Trust to open its books to me. Meet me in the reading room." },
     lines: [],
     close: { by: "dot", text: "That's your name next to mine, mister. You'll tell the judge about that." },
   },
@@ -266,36 +266,36 @@ export const told: Readonly<Record<string, Told>> = {
     close: { by: "graves", text: "" },
   },
   "a3.choir": {
-    opening: { by: "feld", text: "The paper says the League's choir has forty voices, but I count forty-one in the picture." },
+    opening: { by: "feld", text: "The paper says the League's choir has forty voices. I count forty-one in the picture." },
     lines: [],
     close: { by: "vail", text: "Take it. Mr. Ashworth has us sing it every year." },
   },
   "a3.every-death": {
-    opening: { by: "doc", text: "Augie, every October the County Recorder puts the same cause of death on all my paupers." },
+    opening: { by: "doc", text: "Every October the County Recorder puts the same cause of death on all my paupers." },
     lines: [
       { by: "penhallow", text: "Mr. Ashworth has signed the October pages himself for eighty-two years.", dates: [{ since: "charter", years: 82 }] },
     ],
     close: { by: "doc", text: "" },
   },
   "a3.man-in-rain": {
-    opening: { by: "road_kid", text: "A man's been standing in the rain under the Viaduct two days now, and it ain't raining anyplace else." },
+    opening: { by: "road_kid", text: "A man's been standing in the rain under the Viaduct two days, and it ain't raining anyplace else." },
     lines: [
       { by: "tuesday", text: "That's Whistling Joe. I buried him myself in August." },
     ],
     close: { by: "tuesday", text: "You said his name, and he came to the fire. Nobody'd said it since August." },
   },
   "a3.lamplighters": {
-    opening: { by: "feld", text: "They're lighting a new lamp at the rail yards tonight. It's the first new lamp down here in thirty years." },
+    opening: { by: "feld", text: "It's the first new lamp down here in thirty years." },
     lines: [],
     close: { by: "yard_man", text: "Last time they lit a new lamp down here, the jungle was empty by spring." },
   },
   "a3.stop-press": {
-    opening: { by: "foreman", text: "The League paid to run eleven death notices tomorrow, all for folks from the Flats who never had a dime." },
+    opening: { by: "foreman", text: "The League paid for eleven death notices tomorrow, all for folks who never had a dime." },
     lines: [],
     close: { by: "foreman", text: "Nobody in that column is dead yet." },
   },
   "a3.rats": {
-    opening: { by: "super", text: "The rats are all coming up out of my coal chute at once. Will you come down and look?" },
+    opening: { by: "super", text: "The rats are all coming up out of my coal chute at once." },
     lines: [],
     close: { by: "super", text: "" },
   },
@@ -305,7 +305,7 @@ export const told: Readonly<Record<string, Told>> = {
     close: { by: "tuesday", text: "" },
   },
   "a3.last-car": {
-    opening: { by: "motorman", text: "Every night two men in black ride my last car up the Hill and take a passenger off with them at the top." },
+    opening: { by: "motorman", text: "Every night two men in black take a passenger off my last car, at the top of the Hill." },
     lines: [],
     close: { by: "motorman", text: "That's the first one I've brought back down in a month." },
   },

@@ -16,7 +16,7 @@ import { A1_10, A1_11, A1_1B, A1_4, A1_6, A1_7, A1_7B, A1_8, A1_8B, A1_9, A1_MID
 import { A2_1, A2_1B, A2_2, A2_4, A2_5, A2_6 } from "../src/act2/leads.ts";
 import { A3_1, A3_3, A3_4, A3_6 } from "../src/act3/leads.ts";
 import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
-import { ANCHOR, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, CLEAN_HANDS, NINTH_STREET, TAR_STREET, TWELVE_DOLLARS, WATER_TOWER } from "../src/act1/cases.ts";
+import { ANCHOR, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, CLEAN_HANDS, TAR_STREET, TWELVE_DOLLARS, WATER_TOWER } from "../src/act1/cases.ts";
 import { NIGHT_COURT } from "../src/act1/boss.ts";
 import { SORKINS_VAULT, THE_LEDGER_CAGE, THE_ROOFS } from "../src/act1/spine.ts";
 import { JUNGLE_COFFEE, TWO_DRUNKS } from "../src/act1/street.ts";
@@ -231,7 +231,7 @@ describe("tell", () => {
   });
 
   it("hands on at most one what, and only one whose circles the speaker knows", () => {
-    const told = tell(story, { kind: "case", case: NINTH_STREET, way: "cracked" }, [{ lead: A1_7, why: "drawn", soured: false }, { lead: A1_8, why: "drawn", soured: false }, { lead: A1_9, why: "elite", soured: false }], [], 1, DAY);
+    const told = tell(story, { kind: "case", case: TWELVE_DOLLARS, way: "cracked" }, [{ lead: A1_7, why: "drawn", soured: false }, { lead: A1_8, why: "drawn", soured: false }, { lead: A1_9, why: "elite", soured: false }], [], 1, DAY);
     expect(told.scene!.leads).toEqual([A1_8]);
     expect(told.office.map((p) => p.leads[0])).toEqual([A1_7, A1_9]);
   });

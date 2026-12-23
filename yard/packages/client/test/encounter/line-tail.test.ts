@@ -12,6 +12,9 @@ import { frameOf, triangleMeetsRect } from "../../src/shared/layout/screens.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, frameAt } from "./helpers.ts";
 
+/** A line of an enemy's in the picture, whether or not his case has one to say. */
+const said = (enemy: string) => ({ who: { by: "enemy", enemy }, says: "A line about as long as the ones they say." }) as unknown as Parameters<typeof bubblePlace>[1];
+
 const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 // A bubble never lies over the case band, in any fight at any size. Regression (2026-12-22): at the Women at the Gate and
@@ -56,8 +59,7 @@ describe("a line's tail", () => {
     t.store.load(firstTurnSession(noir, "twelve_dollars_and_a_watch"));
     t.clock.advance(400);
     const m = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), noir.content)!;
-    const line = m.enc.stage.line!;
-    expect(line.who).toEqual({ by: "enemy", enemy: "peacoat" });
+    const line = said("peacoat");
     const head = speakerHead(m, line)!;
     // His tell's door chip, as the page stands it over his head.
     const tell: Rect = { x: head.x - 48, y: head.top - 50, w: 96, h: 40 };
@@ -109,8 +111,7 @@ describe("a line's tail", () => {
       t.store.load(firstTurnSession(noir, "big_sals_back_office"));
       t.clock.advance(400);
       const m = encounterModel(t.store.getSnapshot(), frameAt(fw, fh), noir.content)!;
-      const line = m.enc.stage.line!;
-      expect(line.who).toMatchObject({ by: "enemy", enemy: "big_sal" });
+      const line = said("big_sal");
       const head = speakerHead(m, line)!;
       const u = m.layout.u;
       for (const dx of [-90, -60, -30, 0, 30, 60, 90]) {
