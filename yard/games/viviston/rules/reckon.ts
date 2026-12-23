@@ -3,7 +3,7 @@
 
 import type { Book } from "./book.ts";
 import type { Meeting } from "./fight-door.ts";
-import type { CardInDeck, Choice, Deal, Group, Known, Rank, Rules, RunState, Stop, StopKind, Thing } from "./types.ts";
+import type { CardInDeck, Choice, Deal, Difficulty, Group, Known, Rank, Rules, RunState, Stop, StopKind, Thing } from "./types.ts";
 import type { Look } from "./verbs.ts";
 
 export const lookOf = (book: Book, s: RunState): Look => ({
@@ -18,6 +18,10 @@ const TOLD = { lifeboat: "lifeboats", ports: "ports", graveyard: "graveyards" } 
 const ahead = (s: RunState, kind: StopKind): readonly string[] => s.chart.stops.filter((x) => x.kind === kind && !s.been.includes(x.id)).map((x) => x.id);
 /** The stops ahead in this act that she could be told of and has not been. */
 export const untold = (s: RunState, what: Exclude<Known, "weak">): readonly string[] => ahead(s, KIND[what]).filter((id) => !(id in s.told[TOLD[what]]));
+
+/** What a ship's blow and its hull are multiplied by in an act; at the way out nothing is. */
+export const strikesIn = (book: Book, act: number, rank: Rank): number => (rank === "boss" ? 1 : (book.numbers.strikes[act - 1] ?? 1));
+export const hullsIn = (book: Book, act: number, rank: Rank): number => (rank === "boss" ? 1 : (book.numbers.hulls[act - 1] ?? 1));
 
 /** The run's numbers as her people, her arms and the difficulty bend them. */
 export function rulesOf(book: Book, s: RunState): Rules {
@@ -44,10 +48,11 @@ export const relitAt = (book: Book, s: RunState, stop: Stop, lights: number): nu
 
 /** What she comes to a fight with: it begins from this, and what it will about cost is reckoned from this before she goes. `then`: her blood and the lights by the time she is there. */
 export function meetingOf(book: Book, s: RunState, rank: Rank, group: string, then: { readonly blood: number; readonly lights: number } = s): Meeting {
+  const rules = rulesOf(book, s);
   return {
     act: s.act, rank, group, foes: (book.groups[group] as Group).foes,
     deck: s.deck, people: s.people, arms: s.arms, blood: then.blood, bloodMax: s.bloodMax, containers: s.containers, lights: then.lights, city: rank === "boss" && s.act === book.numbers.acts ? then.lights : 0,
-    rules: rulesOf(book, s), begins: s.begins.filter((b) => b !== "weak" || rank === "boss"), carry: s.carry,
+    rules: { ...rules, foeHits: rules.foeHits * strikesIn(book, s.act, rank), foeHull: rules.foeHull * hullsIn(book, s.act, rank) }, begins: s.begins.filter((b) => b !== "weak" || rank === "boss"), carry: s.carry,
   };
 }
 

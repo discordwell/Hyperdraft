@@ -11,7 +11,7 @@ export const RULED_ALL: readonly string[] = [
 ];
 
 export const RULED_PARTS: Readonly<Record<string, Ruled>> = {
-  palm: { own: ["Two Palms that have both grown this way each have twice their grip."] },
+  palm: { own: ["Two Palms that have both grown this way each add to the other."] },
   seam: { metal: ["Two such hands on one wound each hurt the ship by all they could close, up to what the wound had."] },
   sling: { metal: ["It may be caught by other hands, as long as this one is on it too."] },
   greatArm: { metal: ["A ship that breaks in the first squeeze leaves its wreck in the hand at once."] },
@@ -102,8 +102,8 @@ export const RULED_PEOPLE: Readonly<Record<string, readonly string[]>> = {
   ngaire: ["It also grows as the turn ends in which a hand has grabbed it."],
   lucian: ["On a Cradle every ship strikes it twice."],
   fatoumata: ["If she holds nothing but one container, that one does not pay."],
-  sixtieth: ["A ship that would do nothing that turn anyway, because of something of ours, keeps its once.", "On a Cradle each ship does so twice."],
-  lunt: ["At the ship at the way out, when we know where it is thin, that hand has four times its grip.", "On a Cradle: four times its grip."],
+  sixtieth: ["A ship that would do nothing that turn anyway, because of something of ours, keeps its once.", "On a Cradle each of the two does so twice."],
+  lunt: ["At the ship at the way out, when we know where it is thin, that hand has four times its grip.", "On a Cradle: 4 more grip."],
   maud: ["A hand with no grip hits nothing."],
   warden: ["A missile that lands there is a blow."],
   sunny: ["On a Cradle she pays twice."],

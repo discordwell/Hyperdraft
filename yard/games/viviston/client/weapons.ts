@@ -19,7 +19,7 @@ const STRIKE: Readonly<Record<Weapon, readonly string[]>> = {
   missile: ["tagalong", "fireship", "loft"],
 };
 const TAKE: Readonly<Record<Takes, readonly string[]>> = {
-  hook: ["bailiff"],
+  hook: ["bailiff", "relief"],
   magnet: ["wrecker"],
   scoop: ["lighter", "ifEveryoneDidThat"],
   net: ["bumboat"],

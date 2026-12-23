@@ -57,7 +57,7 @@ export function door(book: FightBook): Door {
     known: k,
     start: (o) => start(k, {
       seed: o.seed, group: o.group, act: o.act, rank: o.rank, foes: o.foes, deck: o.deck.map((c) => ({ uid: c.uid, id: c.id, way: c.both ? "both" : c.way })), people: o.people, places: o.arms, blood: o.blood, max: o.bloodMax,
-      containers: o.containers, lights: o.lights, city: o.city, hits: o.rules.foeHits, begins: o.begins, carry: o.carry,
+      containers: o.containers, lights: o.lights, city: o.city, hits: o.rules.foeHits, hulls: o.rules.foeHull, begins: o.begins, carry: o.carry,
     }),
     legal: (s) => keys(k, s).map((key) => act(s, key)),
     read: (s, key) => (can(k, s, key) ? act(s, key) : null),

@@ -18,13 +18,13 @@ export type FoundId = Common | Uncommon | Rare | Placed;
  * A run that has one keeps it. Take one out of here, and it is on its ship below again, and everywhere else that shows parts.
  * (Asked for so, 2026-12-23.)
  */
-export const RESTS: readonly FoundId[] = ["churchOrgan", "wrongWayUp", "halfABridge", "somebodysAnchor", "dinnerGong", "readingLamp"];
+export const RESTS: readonly FoundId[] = ["churchOrgan", "wrongWayUp", "halfABridge", "somebodysAnchor", "dinnerGong"];
 export const rests = (id: string): boolean => (RESTS as readonly string[]).includes(id);
 
 /**
  * What stands on each ship, by the kind of foe, those that rest last. The last fight pays nothing, so the dreadnought is not here.
  * The first three of a row differ: one hits, one holds or shields, one does something odd. Ships that come in one fight have different
- * rows. The Hauling Hook stays off ships that nearly every run meets. (Asked for so, 2026-12-23.)
+ * rows. The Hauling Hook stays off ships that nearly every run meets, and no part is on more than seven. (Asked for so, 2026-12-23.)
  */
 const ROWS = {
   // The Lanes.
@@ -39,12 +39,12 @@ const ROWS = {
   // The Ring.
   boom: ["longNose", "dogLead", "hatStand", "halfABridge", "somebodysAnchor"],
   bosun: ["sorryGun", "coatHooks", "captainsChair"],
-  cutter: ["tinOpener", "doorstop", "teaUrn"],
+  cutter: ["tinOpener", "doorstop", "readingLamp"],
   kettle: ["bigLoudOne", "kettleLid", "teaUrn"],
   loft: ["bigLoudOne", "letterbox", "hatStand"],
   bouncer: ["sorryGun", "frontDoor", "oneWithButtons"],
   tick: ["stillTicking", "coatHooks", "bilgePump"],
-  pressBoat: ["looseOne", "coldHands", "goodBoots"],
+  pressBoat: ["looseOne", "coldHands", "readingLamp"],
   // The Roads.
   monitor: ["longNose", "kettleLid", "oneWithButtons"],
   oyster: ["tinOpener", "letterbox", "captainsChair"],
@@ -60,14 +60,14 @@ const ROWS = {
   handsToYourself: ["goodSilver", "coatHooks", "hatStand"],
   knowYourStation: ["looseOne", "kettleLid", "oneWithButtons", "churchOrgan"],
   thankYouForWaiting: ["sorryGun", "frontDoor", "oneWithButtons"],
-  leastSaid: ["politeCough", "doorstop", "goodBoots"],
+  leastSaid: ["politeCough", "kettleLid", "goodBoots"],
   lightsOutAtNine: ["sorryGun", "coldHands", "teaUrn", "dinnerGong"],
-  wipeYourFeet: ["bootScraper", "doorstop", "bilgePump"],
+  wipeYourFeet: ["bootScraper", "frontDoor", "bilgePump"],
   weDontDoThatHere: ["sorryGun", "kettleLid", "captainsChair"],
   usualChannels: ["niceGun", "frontDoor", "captainsChair"],
   properDistance: ["longNose", "dogLead", "bilgePump"],
   // Those that come only when they are called, and the line to The Winter Garden.
-  clerk: ["longNose", "doorstop", "jackInTheBox"],
+  clerk: ["longNose", "letterbox", "jackInTheBox"],
   porter: ["niceGun", "frontDoor", "hatStand"],
   cable: ["looseOne", "doorstop", "teaUrn"],
 } as const satisfies Record<string, readonly FoundId[]>;
