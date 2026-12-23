@@ -16,8 +16,10 @@ export function useStore(): Store<GameShape> {
 
 export function useSnap(): Snapshot<GameShape> {
   const store = useStore();
+  // A test's stand-in for the store may be of one page, and say nothing of its turning (app/turn.ts).
+  const { page = store } = store as Partial<Pick<typeof store, "page">>;
   // The third argument lets tests render pages to markup in Node.
-  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+  return useSyncExternalStore(page.subscribe, page.getSnapshot, page.getSnapshot);
 }
 
 /**
