@@ -420,7 +420,7 @@
 .scp-card-n span { display: inline-flex; align-items: center; gap: .08em; }
 .scp-card-n .scp-sign { font-size: .95em; translate: 0 -.06em; }
 .scp-card-n .scp-use { gap: .1em; }
-.scp-card-n .scp-when { font-size: .72em; gap: 0; opacity: .78; } /* when it happens: small, before what happens */
+:is(.scp-card-n, .wiki-signs) .scp-when { font-size: .72em; gap: 0; opacity: .78; } /* when it happens: small, before what happens */
 .scp-use > i { font-style: normal; font-weight: 500; opacity: .5; }
 .scp-mark[data-is=heat] { color: #d0163a; }
 .scp-mark[data-is=burn] { color: #a34a00; }
@@ -852,7 +852,7 @@
 .t-play[data-holding] .scp[data-phone] .scp-stake { inset: 0; padding: 0; background: rgb(30 5 12 / .8); }
 .scp[data-phone] .scp-card[data-size=hand] .scp-card-foot b { font-size: 11.5cqw; }
 .scp[data-phone] .scp-said { top: calc(12 * var(--u)); font-size: calc(16 * var(--u)); }
-.scp[data-phone] .scp-ours { left: calc(14 * var(--u)); top: calc(622 * var(--u)); display: flex; gap: calc(18 * var(--u)); }
+.scp[data-phone] .scp-ours { left: calc(14 * var(--u)); top: calc(627 * var(--u)); z-index: 2; /* free of whoever stands over it */ display: flex; gap: calc(18 * var(--u)); }
 .scp[data-phone] .scp-guards .scp-money { font-size: calc(32 * var(--u)); }
 .scp[data-phone] .scp-ours .scp-money { font-size: calc(27 * var(--u)); }
 .scp[data-phone] .scp-ours .scp-count { font-size: calc(23 * var(--u)); }
@@ -917,14 +917,22 @@
 
 /* what leaves a cell or a corridor is shown by the curtain that tears, not once more by a copy that fades behind it */
 .scp-laid[data-gone], .scp-door[data-gone] { display: none; }
-.scp-near[data-thumb] .t-hand .scp-card-art { height: 58cqw; }
-.scp-near[data-thumb] .t-hand .scp-card-foot { inset-block-start: 63cqw; }
-/* one of a fan shows its left two thirds: its signs one under the other, and its name when it is taken up */
-.scp-near[data-thumb] .t-hand-card:not([data-held], [data-raised]) b { display: none; }
-.scp-near[data-thumb] .t-hand-card:not([data-held], [data-raised]) .scp-card-n { flex-flow: column; align-items: flex-start; margin-left: -1.5cqw; font-size: 21cqw; }
-.scp-near[data-thumb] .t-hand-card:not([data-held], [data-raised]) .scp-when { font-size: .66em; }
+/* a card in the hand: the painting makes room for three signs one under the other, and the edge of the window cuts none of them */
+.scp-near .t-hand { & .scp-card-art { height: 61cqw; } & .scp-card-foot { inset-block-start: 65.5cqw; } }
+.scp-near[data-thumb] .t-hand { & .scp-card-art { height: 58cqw; } & .scp-card-foot { inset-block-start: 63cqw; } }
+/* one of a fan shows its left part: its signs stand there, and its name is on the card taken up */
+.scp-near .t-hand-card:is([data-held], [data-raised]) .scp-card-n { max-width: none; }
+.scp-near .t-hand-card:not([data-held], [data-raised]) {
+  & b { display: none; }
+  & .scp-card-n { flex-flow: column; align-items: flex-start; max-width: none; margin-left: -1.5cqw; font-size: 20cqw; }
+  & .scp-when { font-size: .66em; }
+}
+.scp-near[data-thumb] .t-hand-card:not([data-held], [data-raised]) .scp-card-n { font-size: 21cqw; }
 /* seven and more lie closer: the first of what it does and how much; when, and what else, is on the card taken up */
-.scp-near[data-thumb] .t-hand:has(.t-hand-card:nth-child(n + 8)) .t-hand-card:not([data-held], [data-raised]) { & .scp-card-n { font-size: 18cqw; } & .scp-mark { gap: 0; } & :is(.scp-when, .scp-use:not(:first-child):has(.scp-when)) { display: none; } }
+.scp-near .t-hand:has(.t-hand-card:nth-child(n + 8)) .t-hand-card:not([data-held], [data-raised]) { & .scp-card-n { font-size: 18cqw; } & .scp-mark { gap: 0; } & :is(.scp-when, .scp-use:not(:first-child):has(.scp-when)) { display: none; } }
+.scp-near .t-hand:has(.t-hand-card:nth-child(n + 8)) .t-hand-card:not([data-held], [data-raised]) { & .scp-use:has(> i) { font-size: .8em; } & .scp-mark:has(> .scp-sign:nth-child(3)) { font-size: .68em; } } /* the widest: "or", and a number behind three signs */
+.scp-near .t-hand:has(.t-hand-card:nth-child(n + 10)) .t-hand-card:not([data-held], [data-raised]) .scp-card-n { font-size: 15cqw; }
+.scp-near .t-hand:has(.t-hand-card:nth-child(n + 12)) .t-hand-card:not([data-held], [data-raised]) .scp-card-n { font-size: 13cqw; }
 
 /* a crowded crew: every second tag hangs higher, so that all can be read */
 .scp-person[data-up] .scp-tag { bottom: calc(26 * var(--u)); }
@@ -934,14 +942,14 @@
 .scp[data-phone] .scp-stake { justify-content: flex-start; padding-left: calc(9 * var(--u)); }
 .scp[data-phone] .scp-stake > .scp-life { order: 1; } /* the number first: a match is held over the middle */
 .scp[data-phone] .scp-cell[data-guards] .scp-meant { left: 21%; } /* on the curtain, clear of the numbers it changes */
-.t-play[data-holding] .scp[data-phone] .scp-stake { justify-content: flex-end; padding-right: calc(9 * var(--u)); }
+.t-play[data-holding] .scp[data-phone] .scp-stake { justify-content: flex-end; align-content: flex-start; padding: calc(7 * var(--u)) calc(9 * var(--u)); background: linear-gradient(200deg, rgb(20 2 8 / .8), rgb(20 2 8 / 0) 70%); } /* over the cell's own number, and not on it */
 .t-table:has(.scp[data-phone] [data-place][data-aimed]) .t-held {
-  & .t-held-card { --aside: -1; translate: calc(var(--aside) * var(--t-card-w) * .62) calc(var(--t-card-w) * .58); scale: .82; transition: scale .13s, translate .13s; }
+  & .t-held-card { --aside: -1; translate: calc(var(--aside) * var(--t-card-w) * .86) calc(var(--t-card-w) * .58); scale: .82; transition: scale .13s, translate .13s; }
   & :is(.scp-card-foot, .scp-card-cost, .t-held-shadow) { opacity: 0; }
   & .scp-card-in { overflow: visible; background: none; box-shadow: none; }
   & .scp-card-art { box-shadow: 0 0 0 2px #f3efe2, 0 4px 10px 2px rgb(0 0 0 / .5); }
 }
-.t-table:has(.scp[data-phone] .scp-shaft[data-aimed]) .t-held .t-held-card { --aside: 1.1; } /* the way to a cell is at the left edge */
+.t-table:has(.scp[data-phone] .scp-shaft[data-aimed]) .t-held .t-held-card { --aside: .8; } /* the way to a cell is at the left edge */
 
 /* at a desk the match is held over the middle of the cell: the sign stands left of it, its number right of it */
 .t-play:not([data-holding]) .scp:not([data-phone]) .scp-stake:not([data-sure]) {
