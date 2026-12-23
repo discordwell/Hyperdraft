@@ -190,7 +190,7 @@ export const BITES = {
   },
   /** The Harrow shuts its jaw: two halves of a bow as long as a street, the one a little after the other, with a rib of hers between them. Only its own ram is heavier than all that bites in the first act (`rams.look`; asked for so, 2026-12-23): what is under it gives far down, all of her shakes with it, and it is a while until that is still. */
   "harrow.look": {
-    bus: "effects", takes: 2, ms: 2300, level: 1.3,
+    bus: "effects", takes: 2, ms: 2300, level: 0.5,
     draw: (b, take, out) => {
       const g = near(b, 0.34, out), hard = b.strain(3, g), second = 0.105 + take * 0.012;
       for (const [at, f, l] of [[0, 74 - take * 3, 1], [second, 57 - take * 2, 1.15]] as const) {
