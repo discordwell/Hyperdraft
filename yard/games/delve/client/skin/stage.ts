@@ -685,7 +685,7 @@ export class FightStage {
     const { director, time } = this.driver, { actor, scene } = this;
     const reduced = show.level === "off", now = time.now(), { w, h } = scene.rect, unit = unitOf(scene.rect);
     const rw = Math.ceil(w/unit), rh = Math.ceil(h/unit), { backdrop } = scene, yard = yardOf(scene), hour = hourOf(scene);
-    const place = backdrop.includes("stair") ? "salt" : backdrop.includes("hall") ? "hall" : "fell", behind = `${backdrop}:${yard}:${this.hole !== null}:${hour.gone}:${hour.round}:${hour.round === "place" ? hour.fight : ""}`;
+    const place = backdrop.includes("stair") ? "salt" : backdrop.includes("hall") ? "hall" : "fell", behind = `${backdrop}:${yard}:${this.hole !== null}:${hour.gone}:${hour.round}:${"fight" in hour ? hour.fight : ""}`;
     if (this.background === null || this.behind !== behind || this.background.w !== rw || this.background.h !== rh) {
       const lamps = { burning: 3, ...(this.hole === null ? {} : { hole: true as const }) };
       this.background = room(place, rw, rh, yard, lamps, undefined, hour);

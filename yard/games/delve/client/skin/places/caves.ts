@@ -1,8 +1,11 @@
 // The two caves of Act 1 that no mouth opens to the night (under.ts `cavern`; 2026-12-23, as asked: one shape and one light
-// each there too): the foot of a well with its pail, and the red seam that the Tor's sky is heard of by.
+// each there too): the foot of a well with its pail, and a red seam with a pick in it for the fights whose names tell of digging.
 
+import { IDS } from "../../../content/act1/index.ts";
+import type { Cave } from "../../plan.ts";
 import { INK as I } from "../../skin.tsx";
 import { groundAt } from "../land.ts";
+import { mouthOf } from "../under.ts";
 import { noise, type Raster, type V3 } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { beam, glow, shine } from "./light.ts";
@@ -39,23 +42,27 @@ function pail(r: Raster) {
   r.box(x+1, low+8.5, z+1, 8, 1, 7, I.soot, "hide", -3);
 }
 
-/** The seam: from where to where it goes, as shares of the stage, and how thick it is. */
-const SEAM = { from: [-.05, .5], to: [1.05, 1.02], thick: .3 } as const;
+/**
+ * The seam: from where to where it goes, as shares of the stage, and how thick it is once it is whole. It begins to the right
+ * of Wren's head and climbs away from her (2026-12-23, as asked: her braid and her scarf are red, and stand before dark rock).
+ */
+const SEAM = { from: [.215, .56], to: [1.05, 1.04], thick: .32 } as const;
 const seam: PlaceArt = {
   behind(r) {
     r.layer();
-    const n = 30, lean = Math.atan2((SEAM.to[1]-SEAM.from[1])*r.h, (SEAM.to[0]-SEAM.from[0])*r.w);
+    const n = 24, lean = Math.atan2((SEAM.to[1]-SEAM.from[1])*r.h, (SEAM.to[0]-SEAM.from[0])*r.w);
     const axes: readonly [V3, V3, V3] = [[Math.cos(lean), Math.sin(lean), 0], [-Math.sin(lean), Math.cos(lean), 0], [0, 0, 1]];
     for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) {
-      const t = (i+.5+(j%2)*.4)/n, seed = noise(i, j, 121), u = r.w*(SEAM.from[0]+(SEAM.to[0]-SEAM.from[0])*t);
-      const up = r.h*(SEAM.from[1]+(SEAM.to[1]-SEAM.from[1])*t)+(j-1)*r.h*SEAM.thick/3+seed%3, near = Math.max(0, 1-Math.abs(u/r.w-.3)/.2);
+      // It is thin where it begins.
+      const t = (i+.5+(j%2)*.4)/n, seed = noise(i, j, 121), thick = SEAM.thick*Math.min(1, .3+t*4.5), u = r.w*(SEAM.from[0]+(SEAM.to[0]-SEAM.from[0])*t);
+      const up = r.h*(SEAM.from[1]+(SEAM.to[1]-SEAM.from[1])*t)+(j-1)*r.h*thick/3+seed%3, near = Math.max(0, 1-Math.abs(u/r.w-.33)/.13);
       const { x, z } = groundAt(r, u, 42, 1);
-      r.turned([x, up-42, z+10-seed%4], axes, [r.w*.021, r.h*SEAM.thick/6+.5, 6], [I.dress, I.scarf, I.shellDeep, I.dress][seed%4]!, "rock", Math.round(-6+3*near)-seed%2, seed);
+      r.turned([x, up-42, z+10-seed%4], axes, [r.w*.02, r.h*thick/6+.5, 6], [I.dress, I.scarf, I.shellDeep, I.dress][seed%4]!, "rock", Math.round(-6+3*near)-seed%2, seed);
       if (seed%6 === 0) r.turned([x, up-42, z+3-seed%4], axes, [2.5, 1.5, 2], I.gemLight, "steel", Math.round(-8+4*near), seed);
     }
   },
   light(r) {
-    shine(r, I.rootsMetal, (x, up) => .34*glow([r.w*.31, 46], 86, 1.3)(x, up));
+    shine(r, I.rootsMetal, (x, up) => .34*glow([r.w*.335, 46], 62, 1.1)(x, up));
     pick(r);
   },
 };
@@ -67,5 +74,7 @@ function pick(r: Raster) {
   r.box(x, y-8, z-18, 2, 2, 2, I.ash, "grain", 0);
 }
 
-/** By how many stops under the meadow a cave is. */
-export const CAVES: Readonly<Record<number, PlaceArt>> = { 4: well, 5: seam };
+/** The fights whose names tell of digging: The Burrow, The Burrow's End, The Old Diggings and A Side Tunnel. */
+const DUG: ReadonlySet<string> = new Set([IDS.burrow, IDS.diggers, IDS.diggings, IDS.mule]);
+/** The shape in the cave of a fight so deep: none while a mouth is open to the night. */
+export const caveOf = ({ deep, fight }: Cave): PlaceArt | null => (mouthOf(deep) !== null ? null : DUG.has(fight) ? seam : well);

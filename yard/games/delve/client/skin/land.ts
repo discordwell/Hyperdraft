@@ -3,7 +3,7 @@
 import { GROUND, INK as I, RUN, tone } from "../skin.tsx";
 import { DUSK, type Ground, type Hour, bedrockOf, groundOf } from "../plan.ts";
 import type { Place } from "../shape.tsx";
-import { CAVES } from "./places/caves.ts";
+import { caveOf } from "./places/caves.ts";
 import { placeOf, type Paving } from "./places/index.ts";
 import { cavern, mouthOf, ray, under, underOn } from "./under.ts";
 import { Raster, noise } from "./voxels.ts";
@@ -423,7 +423,7 @@ export function room(place: Place, w: number, h: number, yard = false, lamps?: L
   const r=land(w,h);
   const ground = groundOf(place,hour);
   const own = placeOf(hour);
-  const round = hour.round==="tunnel" || hour.round==="ring" ? hour.round : null, deep = hour.round==="cave" ? hour.deep : null;
+  const round = hour.round==="tunnel" || hour.round==="ring" ? hour.round : null, deep = hour.round==="cave" ? hour.deep : null, cave = hour.round==="cave" ? caveOf(hour) : null;
   if (own!==null) own.behind(r);
   else if (round!==null) under(r,round);
   else if (deep!==null) {
@@ -436,7 +436,7 @@ export function room(place: Place, w: number, h: number, yard = false, lamps?: L
   if (ground==="ice") iceCave(r);
   if (deep!==null) {
     cavern(r,deep,postsAt(r,depth,lamps ?? {}).slice(0,lamps?.burning ?? 3));
-    CAVES[deep]?.behind(r);
+    cave?.behind(r);
   }
   r.contact().layer();
   court(r,ground,depth,own?.burns===undefined ? lamps : { burning: 3, ...lamps, also: [...(lamps?.also ?? []), ...own.burns(r)] },grassAt(hour),own?.paving);
@@ -444,10 +444,8 @@ export function room(place: Place, w: number, h: number, yard = false, lamps?: L
   if (round!==null) underOn(r,round);
   if (yard && own===null) cutStone(r);
   own?.light?.(r);
-  if (deep!==null) {
-    ray(r,deep,open);
-    CAVES[deep]?.light?.(r);
-  }
+  if (deep!==null) ray(r,deep,open);
+  cave?.light?.(r);
   // What lives outside is seen through the mouth alone.
   if (ground==="ice" || deep!==null) r.living.forEach((o,i) => {
     if (o.what==="smoke") r.living[i] = { ...o, open };
