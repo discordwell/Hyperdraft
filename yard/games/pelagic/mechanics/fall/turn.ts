@@ -26,6 +26,8 @@ function rests(s: FallState): void {
     f.damage = 0;
     f.pump = { power: 0, toughness: 0 };
     f.tapped = f.stunned === true;
+    if (f.tapped) f.kept = true;
+    else delete f.kept;
     delete f.stunned;
     f.isNew = false;
     f.stood += 1;

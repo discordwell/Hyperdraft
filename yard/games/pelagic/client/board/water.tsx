@@ -209,6 +209,8 @@ function Life(props: { readonly fig: string; readonly at: Pt; readonly u: Measur
       <span aria-hidden="true" style={{ position: "relative", flex: "1 1 20px", minWidth: 20, height: Math.round(h * 0.42), borderRadius: 99, background: PLATE.bar, overflow: "hidden", border: `1.4px solid ${col}` }}>
         <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: pct(now), background: PLATE.going(col), opacity: 0.9, transition: "width .25s" }} />
         <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: pct(keep), background: col, transition: "width .25s", boxShadow: PLATE.shine }} />
+        {/* Health it will have back lies past what it has, in the light that mends. */}
+        {after > now && <span data-gains="" style={{ position: "absolute", left: pct(now), top: 0, bottom: 0, width: pct(after - now), background: PLATE.going("var(--game-glow)"), transition: "width .25s" }} />}
         {props.each !== undefined && Array.from({ length: Math.ceil(most / props.each) - 1 }, (_, i) => <span key={i} style={{ position: "absolute", left: pct((i + 1) * props.each!), top: 0, bottom: 0, width: 3, marginLeft: -1.5, background: "var(--ink)" }} />)}
         {/* How much of it the dark will take cannot be seen. */}
         {props.doubt && <span data-dark="" style={{ position: "absolute", left: `calc(${pct(keep)} * 0.45)`, top: 0, bottom: 0, width: `calc(${pct(keep)} * 0.55)`, background: PLATE.dark }} />}
@@ -564,6 +566,8 @@ export function Water(props: Props) {
         <Pinned key={f.id} name={`plate:${f.fig}`} at={pin(`plate:${f.fig}`)} k={k} style={{ zIndex: 3 }}>
           <Plate fig={f.fig} p={f.plate} then={f.then} aside={stepAside(u, pin(`plate:${f.fig}`), f)} hers size={size} doomed={(f.dies !== null && f.goes === null) || f.eaten !== null} fields={{ power: VALUE.power(f.id), toughness: VALUE.toughness(f.id) }} thenFields={{ power: VALUE.powerThen(f.id), toughness: VALUE.toughnessThen(f.id) }} brief={brief && (f.order.kind === "e" || f.order.kind === "w")}>
             {(f.goes === "in" || f.eaten !== null) && !b.playing && <Goes size={size} />}
+            {/* What the slime will leave of it, once it has struck. */}
+            {f.slimes !== null && f.dies === null && <Then p={{ ...(f.then ?? f.plate), power: f.slimes }} was={f.then ?? f.plate} fields={undefined} />}
             {/* The sword it will have, if it lives through it. */}
             {gives?.who === f.fig && !b.playing && <span data-gets={gives.n} style={{ marginLeft: 5, display: "inline-flex", alignItems: "center", gap: 2, color: "var(--game-glow)" }}><Glyph name="sword" size={Math.round(size * 0.95)} />+{gives.n}</span>}
             {!b.playing && (math || heldId === f.id) && <FishNote f={f} board={b} size={small} />}

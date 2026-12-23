@@ -122,7 +122,8 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   sounds: "sounds",
   spend: "spend",
   block: "block",
-  strike: (e) => `strike.${weightOf(e.n)}`,
+  // One of which nothing lands is stopped, as a guard stops a blow.
+  strike: (e) => (e.n > 0 ? `strike.${weightOf(e.n)}` : "guard.holds"),
   blow: (e) => (e.n >= 6 ? "blow.heavy" : "blow.light"),
   // A guard that dies of it is heard as it sinks.
   guard: "guard.holds",
