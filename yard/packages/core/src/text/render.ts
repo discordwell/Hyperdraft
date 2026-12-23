@@ -25,7 +25,7 @@ import type { ActionDef, CardDef, CardFace, JunkCardDef, RelicDef } from "../con
 import type { ApplyStatusOp, Condition, Effect, EconomyField, Op, OpKind, Passives, Trigger, StaticMod } from "../ops.ts";
 import type { TextCtx } from "../rules.ts";
 import { countedOnAll, doubles, statusGroupText } from "../ops/applyStatus.ts";
-import { attackNow, hitWordsText, shownAttack } from "../ops/attack.ts";
+import { attackNow, hitWordsText, shownAttack, sizedByWords } from "../ops/attack.ts";
 import { andList, capitalize, comparePhrase, equalPhrase, plural, quantity, saysEqual, sentence, shownAmount, gameStatusName, times, voiceOf, withVoice } from "./grammar.ts";
 import type { StatusKey } from "../statuses.ts";
 import type { Sym } from "../symbols.ts";
@@ -710,7 +710,7 @@ export function actionText(tc: TextCtx, action: ActionDef, actor: "enemy" | "sce
   const first = said.op === "attack" && tc.combat !== null ? attackNow(tc.combat.es, said, tc.combat.ctx) : said;
   const fixed = effect.length === 1 && first.op === "attack" ? shownAmount(vtc, first.amount) : null;
   const hits = first.op === "attack" ? shownAmount(vtc, first.times) : null;
-  if (first.op === "attack" && fixed !== null && hits !== null) {
+  if (first.op === "attack" && fixed !== null && hits !== null && !sizedByWords(vtc, first)) {
     return `${action.name} ${shownAttack(vtc, fixed)}${hits === 1 ? "" : `x${hits}`}${hitWordsText(vtc, first)}`;
   }
   // A label of its own, so it opens with a capital: "1 Sewer Rat arrives", "The Peacoat arrives".

@@ -92,8 +92,24 @@ export function runningNow(): string {
 function unreadOf(sent: readonly Sent[], names: ReadonlySet<string>, file: string): readonly number[] {
   const mine = sent.filter((s) => names.has(s.to));
   if (mine.length === 0) return [];
-  const all = readFileSync(file, "utf8");
-  return mine.filter((s) => !all.includes(JSON.stringify(s.text).slice(1, -1).slice(0, 60))).map((s) => s.at);
+  // From the end, in pieces that overlap: a message is mostly read near it, and a transcript can be longer than a string can be.
+  const words = mine.map((s) => ({ at: s.at, bytes: Buffer.from([...JSON.stringify(s.text).slice(1, -1)].slice(0, 60).join("")) }));
+  const over = Math.max(...words.map((w) => w.bytes.length));
+  let open: typeof words = words;
+  const fd = openSync(file, "r");
+  try {
+    const buf = Buffer.alloc(16 * MB + over);
+    for (let from = fstatSync(fd).size; from > 0 && open.length > 0; ) {
+      from = Math.max(0, from - 16 * MB);
+      const piece = buf.subarray(0, readSync(fd, buf, 0, buf.length, from));
+      open = open.filter((w) => !piece.includes(w.bytes));
+      const first = piece.indexOf('"timestamp":"'), written = first < 0 ? Number.NaN : Date.parse(piece.toString("latin1", first + 13, first + 37));
+      if (written < Math.min(...open.map((w) => w.at))) break; // what is before was written before any of them was sent
+    }
+  } finally {
+    closeSync(fd);
+  }
+  return open.map((w) => w.at);
 }
 type Sent = { readonly to: string; readonly text: string; readonly at: number };
 /** The messages a lead sent its agents, but for those that were refused. */

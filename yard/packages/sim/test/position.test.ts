@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { caseId, cloneState, createLog, newRun, observe, seed, startEncounter, step } from "@yard/core";
 import type { Bot } from "../src/bots.ts";
-import { ByLine } from "../src/position.ts";
+import { ByLine, stateOf } from "../src/position.ts";
 import { fixture } from "./contract/fixture.ts";
 
 function begun(): GameState {
@@ -31,4 +31,13 @@ it("the line's cards are laid by their ids, each card of the hand once", () => {
   const { key } = line.decide(observe(fixture, state), null as never);
   expect(key).toBe(`endTurn:${first},${second}`);
   expect(step(fixture, state, { t: "endTurn", payload: key.slice(8) }, { events: false }).ok).toBe(true);
+});
+
+it("a fight set up by hand begins in a run that holds what its modules had gathered", () => {
+  const deck = Object.values(begun().run.deck).map((c) => c.card as string);
+  const at = { id: "here", case: "scaffold_first", deck, hp: 31 };
+  const [bare, held] = [stateOf(fixture, at, 5, "regular"), stateOf(fixture, { ...at, mech: { gathered: { n: 3 } } as never }, 5, "regular")];
+  expect(held.run.mech).toEqual({ ...bare.run.mech, gathered: { n: 3 } });
+  expect(held.screen).toEqual(bare.screen);
+  expect(held.run.hp).toBe(31);
 });

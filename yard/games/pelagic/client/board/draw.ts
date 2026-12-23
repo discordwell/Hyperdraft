@@ -11,7 +11,7 @@ import type { Board, Fish } from "./board.ts";
 import type { Figure } from "./cast.ts";
 import { drawFlat } from "./cast.ts";
 import type { Laid } from "./end.ts";
-import { flashOf, laidAt } from "./end.ts";
+import { darkOf, flashOf, laidAt } from "./end.ts";
 import { goesFor } from "./gloves.ts";
 import type { Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, lerp, smooth, swimway } from "./measure.ts";
@@ -55,12 +55,14 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     f: a.f,
     roll: clamp(a.roll, 0, 1.12),
     motion: motionOf(a, s.calm, end),
+    shape: a.shape,
     // Under the foot of the water it is only its shadow.
-    light: (end?.light ?? 1) - 0.42 * clamp(a.sleep) - 0.18 * clamp(a.wan) - 0.16 * clamp(s.mood.dusk) - (a.id === s.board.hunter?.fig && isUnder(s.board.hunter) ? 0.32 * clamp(a.count?.n ?? 0) : 0) - (a.id === s.board.hunter?.fig ? 0.9 * clamp(s.sparks.glare.hides) : 0),
+    light: (end?.light ?? 1) - (a.side === "hers" ? 0.55 * s.gloom : 0) - 0.42 * clamp(a.sleep) - 0.18 * clamp(a.wan) - 0.16 * clamp(s.mood.dusk) - (a.id === s.board.hunter?.fig && isUnder(s.board.hunter) ? 0.32 * clamp(a.count?.n ?? 0) : 0) - (a.id === s.board.hunter?.fig ? 0.9 * clamp(s.sparks.glare.hides) : 0),
     // Whoever has been bitten hollow is that much paler, for as long as it lives.
     pale: Math.max(end?.pale ?? 0, a.end === null ? (a.flash > 0.04 ? 1 + 0.96 * clamp(a.flash) : 0) : 2 * flashOf(a.end, clock), 0.86 * clamp(a.dead), 0.72 * clamp(a.wan), a.side === "hers" && a.id !== FIG.hero ? 0.1 * Math.min(5, s.holes.get(a.id) ?? 0) : 0),
     glass: clamp(a.glass),
-    dark: clamp(a.haunt),
+    // Where Maren falls the light is hers alone.
+    dark: clamp(Math.max(a.haunt, a.id === FIG.hero ? 0 : (a.side === "hers" ? 0.5 : 0.86) * darkOf(s.actor(FIG.hero)?.end ?? null, clock))),
     ...(s.blows.marks.has(a.id) ? { sores: s.blows.marks.get(a.id)!.map((q) => ({ on: q.on, look: q.look, alpha: soreness(q, s.clock) })) } : {}),
     ...(end === null ? {} : { eye: true, ...(end.apart > 0 ? { apart: { k: end.apart, long: a.w, up: a.end!.goes === "up", ...(a.end!.each === undefined ? {} : { flat: a.end!.each }) } } : {}) }),
   };
@@ -84,6 +86,8 @@ export function order(s: Scene): Actor[] {
   const held = s.hand === null ? null : FIG.follower(s.hand.id);
   const all = [...s.actors.values()].filter((a) => a.fade > 0.02);
   const z = (a: Actor): number => {
+    // What goes by in the dark goes by behind her.
+    if (a.shape > 0.3) return -1;
     if (a.id === held) return 90;
     if (a.id === FIG.hero) return 10;
     if (a.id === s.board.hunter?.fig) return 11;
@@ -101,10 +105,31 @@ export function order(s: Scene): Actor[] {
 
 const shifted = (way: Way, d: number): Way => ({ len: way.len, pts: way.pts.map((q) => ({ ...q, x: q.x - q.dy * d, y: q.y + q.dx * d })) });
 
-/** A lane's current, one hit wide or a stream for each of its hits. */
+/** Where the places are drawn by themselves, while they come up out of the dark. */
+let sheet: G | null = null;
 export function paintUnder(g: G, s: Scene, act: Act): void {
-  const { m, board: b, clock, mood } = s;
-  const lean: Pt | null = s.hand;
+  paintWater(g, s, act);
+  const dark = s.gloom;
+  if (dark <= 0) return paintPlaces(g, s, act);
+  if (dark > 0.98) return;
+  sheet ??= document.createElement("canvas").getContext("2d");
+  if (sheet === null) return;
+  const { width: w, height: h } = g.canvas;
+  if (sheet.canvas.width !== w || sheet.canvas.height !== h) Object.assign(sheet.canvas, { width: w, height: h });
+  sheet.setTransform(1, 0, 0, 1, 0, 0);
+  sheet.clearRect(0, 0, w, h);
+  sheet.setTransform(g.getTransform());
+  paintPlaces(sheet, s, act);
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1 - dark;
+  g.drawImage(sheet.canvas, 0, 0);
+  g.restore();
+}
+
+/** The water of this hunt and this moment of it. */
+function paintWater(g: G, s: Scene, act: Act): void {
+  const { m, mood } = s;
   // The water darkens while a fish is held, but for the places it may go; and plum where this turn would kill her.
   const dark = 0.31 * mood.hold + 0.4 * mood.dusk;
   if (dark > 0.01) {
@@ -127,7 +152,12 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   }
   paintBossWater(g, s, act);
   paintEndUnder(g, s, act);
+}
 
+/** The places in it, and what goes on in each: a lane's current is one hit wide, or a stream for each of its hits. */
+function paintPlaces(g: G, s: Scene, act: Act): void {
+  const { m, board: b, clock, mood } = s;
+  const lean: Pt | null = s.hand;
   // The places. At rest each is a shade in the water with the faint picture of what it is for (the owner's remark on the
   // toys, 2026-12-21: found before anything is touched).
   const zone = s.places.get("s");
@@ -138,7 +168,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
     if (p.order === "g") continue;
     pool(g, rim(p.cx, p.cy, p.rx, p.ry, p.square, clock, p.over ? null : lean, p.lit * (p.order === "e" ? 40 : 54)), { x: p.cx, y: p.cy }, Math.max(p.rx, p.ry), p.lit, p.on, b.planning ? 1 : 0.5);
   }
-  const show = b.planning ? 1 : 0.4;
+  const show = b.planning ? 1 : 0.4 * (1 - darkOf(s.actor(FIG.hero)?.end ?? null, clock));
   sign(g, "attack", m.zone.l + (attackers === 0 ? (m.zone.r - m.zone.l) * 0.42 : 70), attackers === 0 ? m.zone.cy : m.zone.t + 34, attackers === 0 ? 34 : 17, show * (attackers === 0 ? 0.72 : 0.5) * (1 - 0.6 * mood.hold), clock);
   sign(g, "wait", m.wait.x, m.wait.y - m.wait.ry + 26, 21, show * 0.62, clock);
   sign(g, "bed", m.food.x - (feeds === 0 ? 190 : 214), m.food.y - (feeds === 0 ? 14 : 44), feeds === 0 ? 26 : 17, show * 0.66, clock);
@@ -512,7 +542,7 @@ function ink(g: G, s: Scene): void {
     const big = q.who === s.board.hunter?.fig;
     if (q.kind === "off") slidesOff(g, a, t / 0.76);
     else if (q.kind === "blind") blinded(g, eyeOn(a), big ? 118 : 60, clock, on);
-    else scald(g, a, a.w * (big ? 0.6 : 0.92), a.h * (big ? 0.7 : 1), clock, on * (big ? 0.62 : 1));
+    else scald(g, q.on?.() ?? a, a.w * (big ? 0.6 : 0.92), a.h * (big ? 0.7 : 1), clock, on * (big ? 0.62 : 1));
   }
   for (const c of s.clouds) {
     const t = clock - c.at;
