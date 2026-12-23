@@ -813,7 +813,7 @@ export class Scene {
             return;
           }
           // One whose strike it answers is held there till its teeth have shut.
-          if (there && this.sparks.bites.has(id)) a.play = { strike: 0.6, x: a.x, y: a.y, w: 40 };
+          if (this.sparks.bites.has(id)) a.play = { strike: 0.6, x: there ? a.x : end.x - 48, y: there ? a.y : end.y, w: 40 };
           else if (there) this.after(0.12, () => (a.play = null));
         }
         return;

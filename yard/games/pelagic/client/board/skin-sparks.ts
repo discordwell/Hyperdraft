@@ -1,6 +1,8 @@
 // How the hunts of the Sparks show their rules in the water (the owner, 2026-12-21: "I want to make the mechanic something
 // that a human will infer, without text, simply from how the visual elements work"): as many teeth round each that strikes
-// the Daggertooth as strike it. Their bodies do the rest (skin/pool/hunt.ts, skin/rivals.ts). What is where is the scene's.
+// the Daggertooth as strike it, the ink the Long Arms jet off in, the glare a Red Light is lost behind, a thread from each
+// of hers to the Fangtooth's mouth, the hook round who becomes a Pram, the arms of the Squids on the food. Their bodies do
+// the rest (skin/pool/hunt.ts, skin/rivals.ts). What is where is the scene's (sparks.ts).
 
 import type { Act } from "../../skin/palette.ts";
 import { p as C } from "../../skin/palette.ts";
