@@ -7,7 +7,7 @@ import type { BoardProps } from '../../module';
 import type { Beat, Who } from '../../types';
 import { benchOf, hallOf } from './art';
 import { Bench } from './Bench';
-import { Clock, Crane, isLifted, liftsMs, Plate, useLoad } from './Crane';
+import { Clock, Crane, isLifted, liftsMs, Plate, useLoad, useTouched, type Order } from './Crane';
 import { Chalk, Core, MachineAt, Programs, RobotAt, TheirStore, YardAt, coreAt, type Torn } from './Floor';
 import { isBlow, setsOut, styleOf, timesOf, type Blow, type Clock as Times } from './beat';
 import { foresee } from './foresee';
@@ -100,19 +100,20 @@ function useGreeting(asked: boolean): boolean {
   return isNew && asked;
 }
 
-/** Ms for which an order stays on the sign once its card has come. */
-const LASTS = 3000;
-/** What they have built or welded stays to be read while the hall goes on, until the sign is wanted for something else (`gives`): reading it costs nobody time. */
-function useLasting<T extends { id: string }>(order: T | null, gives: boolean): T | null {
-  const last = useRef<T | null>(null), [, over] = useState(0), id = order?.id;
+/** Ms for which an order stays on the sign once its card has come, and what a finger only touched. */
+const LASTS = 3000, TOUCHED = 1800;
+/** What they have built or welded stays to be read while the hall goes on, until the sign is wanted for something else (`gives`): reading it costs nobody time.
+ * So does what a finger has touched; but what hung on the hook is gone from the sign with it. */
+function useLasting(order: Order | null, gives: (last: Order) => boolean): Order | null {
+  const last = useRef<Order | null>(null), [, over] = useState(0), id = order?.id;
   if (order) last.current = order;
-  else if (gives) last.current = null;
+  else if (last.current && gives(last.current)) last.current = null;
   useEffect(() => {
     if (id || !last.current) return;
     const timer = setTimeout(() => {
       last.current = null;
       over((n) => n + 1);
-    }, LASTS);
+    }, last.current.mine ? TOUCHED : LASTS);
     return () => clearTimeout(timer);
   }, [id]);
   return last.current;
@@ -214,7 +215,9 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   const eyes = table.over ? (table.over.won ? '^' : 'x') : there && struck?.beat.through ? (struck.beat.side === board.active ? 'x' : '^') : board.active === 'you' ? 'o' : 'O';
   const asked = happening ? null : asks(board, table.yours), greets = useGreeting(!!asked && board.phase === 'mulligan'), words = greets ? <><b>Build robots, and bring their workshop to 0</b>{asked}</> : asked, load = useLoad(board);
   const comes_ = load?.theirs && !load.runs && table.shows?.id === load.id ? table.coming?.board ?? board : null, card = comes_ && (comes_.cards[load!.id] ?? board.cards[load!.id]);
-  const order = useLasting(comes_ && card ? { id: load!.id, card, board: comes_ } : null, !!words || !!load || !!hold || !!board.attack || !!table.over || table.lookingBack || !!struck?.blow);
+  const touched = useTouched(board, load), order = useLasting(comes_ && card ? { id: load!.id, card, board: comes_ } : load?.theirs ? null : touched,
+    ({ mine }) => !!load || !!hold || !!table.over || table.lookingBack || !!struck?.blow || (mine ? mine.held || !!play.looking : !!words || !!board.attack));
+  const foot = useRef(0);
   const half = (who: Who) => (
     <>
       <div className="clk-half" data-side={who} data-rests={(table.over && !table.lookingBack ? isDead(table.over, who) : board.phase !== 'mulligan' && board.active !== who) ? '' : undefined}
@@ -231,7 +234,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
     </>
   );
   return (
-    <div ref={ref} className="clk" data-own-blow="" data-own-light="" data-phone={hall.phone ? '' : undefined} data-own-shown={load && table.coming?.source === load.id ? '' : undefined} data-phase={board.phase} data-active={board.active} data-lift={lifts ? '' : undefined}
+    <div ref={ref} className="clk" data-own-blow="" data-own-light="" data-own-lifted="" data-phone={hall.phone ? '' : undefined} data-own-shown={load && table.coming?.source === load.id ? '' : undefined} data-phase={board.phase} data-active={board.active} data-lift={lifts ? '' : undefined}
       data-beat={happening ? '' : undefined} data-fight={board.attack ? '' : undefined} data-sets={sets ? '' : undefined} style={{ '--s': s, '--bench': `${hall.bench * s}px` } as CSSProperties}>
       <Place name="floor" className="clk-floor" data-hand={stays ? '' : undefined} style={{ height: (hall.bench + (hall.phone ? 24 : 40)) * s }}>
         <Place name="over" exact className="clk-over" data-hand={sent ? '' : undefined}>{half('foe')}</Place>
@@ -243,8 +246,8 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       <TheirStore board={board} hall={hall} />
       <Clock board={board} hall={hall} />
       <Smash board={board} hall={hall} places={places} cores={cores} struck={struck} met={met} />
-      <Plate hall={hall} words={words} eyes={eyes} shop={shops[order ? 'foe' : board.active]} order={order} />
-      <Crane board={board} hall={hall} places={places} homes={homes} aside={!!words || !!order} load={load} />
+      <Plate hall={hall} words={words} eyes={eyes} shop={shops[order ? (order.mine ? 'you' : 'foe') : board.active]} order={order} foot={foot} />
+      <Crane board={board} hall={hall} places={places} homes={homes} aside={!!words || !!order} load={load} told={!!order?.mine} foot={foot} />
       <Bench board={board} hall={hall} />
     </div>
   );
