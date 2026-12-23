@@ -188,7 +188,7 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // ends none of 60 fights where he ended 8. Under 45 he ends 15 of 72 where he ended 27.
   // 2026-12-23, his place behind a card of the hand (mechanics/cage/foes/scp_106.ts): his hits 12, 8 twice, 21 and 14 (7, 4 twice,
   // 14 and 9 before), for the card he is behind frightens him three times over and he goes in sooner, after 4 turns where
-  // it took 6.5. On 24 doors of real Hard runs at 45 health or more a careful player loses 15 to him, 12 before, and no
+  // it took 6.5. On 24 doors of real Hard runs at 45 health or more a careful player loses 14 to him, 12 before, and no
   // run, and one who never looks where he stands loses 22 and two runs of the 24.
   scp_106: {
     name: "SCP-106", role: "elite", nerve: 170, push: 30, cls: "keter",

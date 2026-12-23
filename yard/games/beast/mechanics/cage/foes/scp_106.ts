@@ -4,11 +4,11 @@
 // each hand played at him in ten random orders and the best one found: 35 orders of a hundred were worse than the best, by
 // 2 Fright of 33. With his card twice over 85 were, by 11 of 46, and still one who never looked where he stands lost only
 // 1.7 more health to the room than one who minded him: his place was a gift and no question. So it is three times over and
-// he hits harder, and the one loses 15 and the other 22.
+// he hits harder, and the one loses 13.5 and the other 21.6.
 //
 // And the card he is behind as the turn ends goes with him, so leaving him there is a loss to see and not a gift let go.
 // It is three cards at most, and never the last of the deck's that frightens or puts up bars: every deck keeps a turn to
-// play. The taking weighs little by itself, about 1 of the 7 between the two players.
+// play. The taking weighs little by itself, about 1 of the 8 between the two players.
 //
 // Its own state (`me.own`), never shown as it stands: `behind`, the card he is behind, by uid; `just`, the last card
 // played; and each card's place in the row, by its uid.
