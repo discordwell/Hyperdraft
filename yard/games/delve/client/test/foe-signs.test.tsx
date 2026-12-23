@@ -234,7 +234,7 @@ describe("a laid card that a foe stops", () => {
 });
 
 describe("the Shield-bearer on the page", () => {
-  it("dims what lies under his shield and does nothing, laid or standing, with its 0, and a card that digs there not", () => {
+  it("strikes out what lies under his shield and does nothing, laid or standing, as whatever else a foe stops, and a card that digs there not", () => {
     const s = laid([{ key: "bearer" }], ["pick", null, null, "wall", { stands: "cairn" }, { kind: "pick", tier: 3 }], {
       before: (es, c) => {
         Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { from: 3, to: 5 });
@@ -244,12 +244,15 @@ describe("the Shield-bearer on the page", () => {
     const [, wall, cairn] = Object.keys(s.inner.run.deck).map(Number);
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
-      expect([...page.matchAll(/data-sign-dim="(\d+)"/g)].map((x) => Number(x[1])).sort(), box).toEqual([wall, cairn].sort());
-      expect([...page.matchAll(/data-sign="stops" data-sign-n="0"/g)], box).toHaveLength(2);
+      expect([...page.matchAll(/ data-stopped="(\w+)"/g)].map((x) => x[1]), box).toEqual(["all"]);
+      expect([...page.matchAll(/ data-stands-stopped="(\d+)"/g)].map((x) => Number(x[1])), box).toEqual([cairn]);
+      expect(page, box).not.toContain('data-sign="stops"');
       expect(page, box).toContain('data-sign-ground="covers"');
       expect(page, box).toContain("While the shield is over it, it does nothing.");
       expect(page, box).toContain("His shield is over blocks 4 to 6.");
     }
+    const o = engine.observe(s);
+    expect([stoppedOn(o, wall!), stoppedOn(o, cairn!), rowFace(o, wall!)!.face.text]).toEqual(["all", "all", expect.stringMatching(/\{glyph:wall\}\d/)]);
     // What an empty block under it says of itself, on its hover and in a phone's list.
     const named = { thing: () => "", foe: () => "Shield-bearer" };
     expect(signsListed([{ foe: 1, kind: "covers", on: { block: 3, to: 5 } }], named).map((x) => x.line)).toEqual(["Shield-bearer's shield is over this block. Nothing here does anything but dig."]);
@@ -258,11 +261,11 @@ describe("the Shield-bearer on the page", () => {
 
 // 2026-12-23, as asked: "what lies there plainly stilled, and said before the press: which blocks each notch of this Work will cost her".
 describe("a notch of The King's on the page before Work", () => {
-  it("dims the last block with its 0, stands a man on it faint, and says which card breaks the notch", () => {
+  it("strikes out what lies on the last block, stands a man on it faint, and says which card breaks the notch", () => {
     const s = laid([{ key: "stowe" }], ["pick", "pick", null, "brace"], { len: 4, before: (es) => void Object.assign(es.enc.enemies[0]!, { hp: 201, maxHp: 300 }) }), brace = s.row.at(-1)!.uid;
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
-      expect([...page.matchAll(/data-sign-dim="(\d+)"/g)].map((x) => Number(x[1])), box).toEqual([brace]);
+      expect([[...page.matchAll(/ data-stopped="(\w+)"/g)].map((x) => x[1]), stoppedOn(engine.observe(s), brace)], box).toEqual([["all"], "all"]);
       expect([...page.matchAll(/data-foe-thing="man" data-over="(\d+)"/g)].map((x) => Number(x[1])), box).toEqual([3]);
     }
     // What the card's hover lists, a phone's hold too.

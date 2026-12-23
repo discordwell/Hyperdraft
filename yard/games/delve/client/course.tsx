@@ -527,24 +527,25 @@ export const LAID_WINDOW = { "--ground": "var(--card)", "--paper": "var(--on-car
 export const LAID_TEXT = 12;
 
 /**
- * What a foe keeps a laid card from doing in the Work as laid: its hits (the Risen Stone it sticks in, a shut shell), or
- * all it does (a card spent on a stone); null where nothing is. Regression (a stranger, 2026-12-23): "Against the stone
- * man my Mattock lost its hit number. I took it for a fault of the row." So the number stays on the card, struck through,
- * and no sign stands beside it. What lies under a shield keeps its shade and its 0 (`SignMarks`).
+ * What a foe keeps a card or thing on the course from doing in the Work as laid: its hits (the Risen Stone it sticks in, a
+ * shut shell), or all it does (a card spent on a stone, what lies under a shield or a Hall Miner); null where nothing is.
+ * Regression (a stranger, 2026-12-23): "Against the stone man my Mattock lost its hit number. I took it for a fault of the
+ * row." So the number stays on the card, struck through, and no sign stands beside it. The same stroke wherever a foe
+ * stops a card: under a shield a shade and a 0 said it till then.
  */
 export function stoppedOn(o: DelveObs, uid: number): "hit" | "all" | null {
   const { turn } = o;
   if (turn === null) return null;
-  const has = (kind: FoeSign["kind"]) => turn.after.signs.some((s) => s.kind === kind && "card" in s.on && s.on.card === uid);
-  if (has("breaks")) return "all";
-  if ((turn.dealt[uid] ?? []).length > 0 || turn.stopped[uid] === undefined) return null;
-  return turn.course.foes.some((f) => (f.ask === "bearer" || f.ask === "hallminer") && turn.after.signs.some((s) => s.kind === "stops" && s.foe === f.uid && "card" in s.on && s.on.card === uid)) ? null : "hit";
+  const by = (kind: FoeSign["kind"]) => turn.after.signs.filter((s) => s.kind === kind && "card" in s.on && s.on.card === uid).map((s) => turn.course.foes.find((f) => f.uid === s.foe)?.ask);
+  if (by("breaks").length > 0 || by("stops").some((ask) => ask !== "shell")) return "all";
+  return (turn.dealt[uid] ?? []).length > 0 || turn.stopped[uid] === undefined ? null : "hit";
 }
 
-/** The stroke through what of a laid card a foe keeps from happening: its hit's sign and number on the desk, its picture on a phone, whose blocks hold no words. */
+/** The stroke through what a foe keeps from happening: a laid card's hit sign and number on the desk, its picture on a phone, whose blocks hold no words, and a thing that stands. */
 const STOPPED_CSS = `[data-stopped="hit"] [data-glyph-group]:has([data-glyph="hit"]), [data-stopped="all"] [data-glyph-group], [data-laid-tile][data-stopped] { position: relative; }
 [data-stopped="hit"] [data-glyph-group]:has([data-glyph="hit"])::after, [data-stopped="all"] [data-glyph-group]::after { content: ""; position: absolute; left: -4%; right: -4%; top: 50%; height: 0.12em; margin-top: -0.06em; border-radius: 1em; background: ${INK.rose}; box-shadow: 0 0 0 1px ${INK.key}; transform: rotate(-14deg); }
-[data-laid-tile][data-stopped]::after { content: ""; position: absolute; left: -15%; right: -15%; top: 50%; height: 4px; margin-top: -2px; background: ${INK.rose}; box-shadow: 0 0 0 1.5px ${INK.key}; transform: rotate(-38deg); }`;
+[data-laid-tile][data-stopped]::after, [data-stands-stopped]::after { content: ""; position: absolute; left: -15%; right: -15%; top: 50%; height: 4px; margin-top: -2px; background: ${INK.rose}; box-shadow: 0 0 0 1.5px ${INK.key}; transform: rotate(-38deg); }
+[data-stands-stopped]::after { left: 0; right: 0; }`;
 
 /** A card as the row on this page works it: its tier, its hits, the Guard it gives and its counts as the forecast's Work fires it. */
 export function rowFace(o: DelveObs, uid: number): Faced | null {
@@ -1205,14 +1206,14 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
     const has = built.get(b.stands.uid);
     built.set(b.stands.uid, { uid: b.stands.uid, at: has?.at ?? b.at, width: (has?.width ?? 0) + 1, stands: true, ...(b.at === course.len - 1 && course.seam.ore > 0 ? { ore: true } : {}) });
   }
-  const bearers: readonly Bearer[] = [...row.laid.map((x) => ({ uid: x.uid, at: x.at, width: widthOf(x.uid), stands: false, ...(stoppedOn(o, x.uid) === null ? {} : { struck: true as const }) })), ...built.values()];
+  const bearers: readonly Bearer[] = [...row.laid.map((x) => ({ uid: x.uid, at: x.at, width: widthOf(x.uid), stands: false })), ...built.values()].map((b) => (stoppedOn(o, b.uid) === null ? b : { ...b, struck: true as const }));
   // On a phone a standing thing's mark is over it, where its block may have marks of its own: it is the first of them then
   // (2026-12-22: the Mason's mark stood over the seam's count).
   const wornAt = new Map<number, Worn & { readonly uid: number }>();
   // One with no such row stands there alone, and the rows beside it give way to it.
   const wornAlone: { readonly at: number; readonly w: number }[] = [];
   const holes = holesIn(course);
-  if (phone) for (const b of built.values()) {
+  if (phone) for (const b of bearers.filter((x) => x.stands)) {
     if (holes.has(b.at)) continue;
     const worn = wornBy(signs, b);
     const at = rowAt.findLast((x) => x >= b.at && x < b.at + b.width);
