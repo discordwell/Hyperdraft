@@ -34,13 +34,12 @@ body[data-page-kind="title"] .pl-ground { display: none; }
 .pl-stop[data-off="true"] .hf-mark, .pl-stop[data-off="true"] .pl-ships { opacity: .26; }
 .pl-stop[data-next="true"] .hf-mark, .pl-stop[data-next="true"] .pl-ships, .pl-stop[data-lit="true"] .hf-mark, .pl-stop[data-lit="true"] .pl-ships { opacity: 1; }
 .pl-sign { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, rgb(2 3 6 / .86) 54%, transparent 71%); transform: translate(-50%, -50%); transition: transform .15s; color: var(--cold); }
-.pl-stop[data-kind="fight"] .pl-sign, .pl-stop[data-kind="hard"] .pl-sign, .pl-stop[data-kind="boss"] .pl-sign { color: var(--threat); }
+.pl-stop[data-kind="fight"] .pl-sign { color: var(--threat); }
 .pl-stop[data-kind="lifeboat"] .pl-sign { color: var(--hers); } .pl-stop[data-kind="graveyard"] .pl-sign { color: #a8afb2; } .pl-stop[data-kind="signal"] .pl-sign { color: #f4f8fa; } .pl-stop[data-kind="quiet"] .pl-sign { color: #86b2c6; }
 .pl-stop[data-lit="true"] .pl-sign, .pl-stop:hover:not(span) .pl-sign { transform: translate(-50%, -50%) scale(1.22); }
 .pl-ships { position: absolute; left: 50%; display: flex; justify-content: center; align-items: center; transform: translateX(-50%); width: max-content; }
-/* Black ships on a black sky: a little more light on them, and an edge. */
-.pl-ships, .pl-who .hf-foe { filter: brightness(1.6) drop-shadow(0 0 1px rgb(190 208 218 / .5)); }
-.pl-ships .hf-foe { color: #cfd6d8; }
+/* A picture of a black ship on a black sky: a little more light on it, and an edge. */
+img.pl-craft { filter: brightness(1.6) drop-shadow(0 0 1px rgb(190 208 218 / .5)); }
 .pl-been { width: 11px; height: 11px; border-radius: 50%; border: 1.6px solid rgb(169 201 214 / .6); background: var(--night); }
 .pl-stop[data-here="true"] .pl-been { width: 20px; height: 20px; border: 3px solid var(--hers); }
 .pl-tag { position: absolute; z-index: 2; transform: translate(-50%, -100%); padding: 1px 9px 3px; white-space: nowrap; background: rgb(4 6 10 / .86); pointer-events: none; text-align: center; font-size: 15px; } .pl-tag b { font-family: var(--font-display); font-size: 19px; font-weight: 700; margin-right: 7px; }
@@ -58,7 +57,7 @@ body[data-page-kind="title"] .pl-ground { display: none; }
 .pl-there { flex: 0 0 256px; display: flex; flex-direction: column; gap: 6px; font-size: 16px; } .pl-there[data-full="true"] { flex-basis: 340px; gap: 4px; }
 .pl-days { font-size: 18px; } .pl-days span { color: var(--dim); } .pl-days .hf-good { color: var(--does); }
 .pl-own { font-family: var(--font-display); font-size: 19px; }
-.pl-who { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 4px 14px; } .pl-who > span { display: flex; flex-direction: column; align-items: center; } .pl-who b { font-family: var(--font-display); font-size: 16px; max-width: 130px; text-align: center; line-height: 1.1; } .pl-who i { font-style: normal; } .pl-who .hf-foe { color: var(--bone); }
+.pl-who { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 4px 14px; } .pl-who > span { display: flex; flex-direction: column; align-items: center; } .pl-who b { font-family: var(--font-display); font-size: 16px; max-width: 130px; text-align: center; line-height: 1.1; } .pl-who i { font-style: normal; }
 .pl-who[data-crowd="true"] { flex-wrap: wrap; align-content: center; justify-content: flex-start; gap: 4px 10px; } .pl-who[data-crowd="true"] > span { width: 111px; } .pl-who[data-crowd="true"] b { font-size: 14px; line-height: 1; }
 .pl-may { flex: 1 1 auto; } .pl-may .hf-row { flex-wrap: wrap; justify-content: flex-start; align-items: flex-start; gap: 4px 8px; } .pl-may .hf-stamp { color: var(--bone); }
 .pl-pays { flex: 0 0 214px; font-size: 16px; } .pl-last { align-self: center; max-width: 330px; font-family: var(--font-display); font-size: 21px; line-height: 1.3; } .pl-last p + p { margin-top: 8px; }

@@ -13,15 +13,18 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { PartStamp, PartTile } from "./card.tsx";
 import { CHART_CSS } from "./chart-css.ts";
+import { Craft } from "./craft.tsx";
 import { groupName, nameOf } from "./engine.ts";
 import { HIGH, standAt, under } from "./her-layer.tsx";
 import type { Rest } from "./mouse.ts";
 import { mouseAt, moved } from "./mouse.ts";
-import { FoePicture, Mark, STOP_MARK } from "./marks.tsx";
+import { Mark, STOP_MARK } from "./marks.tsx";
 import type { At } from "./orbit.ts";
 import { ROOM, daysOn, lay, toPlane } from "./orbit.ts";
 import type { Props } from "./parts.tsx";
 import { Go, Page, Tile, barOf, daysWill, isPhone } from "./parts.tsx";
+import type { People } from "./peoples.ts";
+import { HOLDS, LIGHT, peopleOf } from "./peoples.ts";
 import type { Place } from "./place.ts";
 import { grown, kept, placeOf } from "./place.ts";
 import { drawGround } from "./plot.ts";
@@ -101,8 +104,8 @@ const shipsWide = (kind: SeenStop["kind"], n: number, phone: boolean): number =>
 /** How large the mark of a stop is: a prison ship is no common fight, and is seen to be none. */
 const markWide = (kind: SeenStop["kind"]): number => (kind === "boss" ? 58 : kind === "hard" ? 54 : 32);
 
-/** The mark of a kind of stop, on a piece of night of its own. */
-const Sign = ({ kind, size }: { readonly kind: SeenStop["kind"]; readonly size: number }) => <span className="pl-sign" style={{ width: size * 1.7, height: size * 1.7 }}><Mark name={STOP_MARK[kind]} size={size} /></span>;
+/** The mark of a kind of stop, on a piece of night of its own. A prison ship and the ship at the end of an act have the colour of the people `whose` they are. */
+const Sign = ({ kind, size, whose = null }: { readonly kind: SeenStop["kind"]; readonly size: number; readonly whose?: People | null }) => <span className="pl-sign" style={{ width: size * 1.7, height: size * 1.7, ...(whose === null ? {} : { color: LIGHT[whose] }) }}><Mark name={STOP_MARK[kind]} size={size} /></span>;
 
 type StopProps = {
   readonly stop: SeenStop; readonly act: number; readonly at: At; readonly phone: boolean; readonly live: boolean; readonly touch: boolean;
@@ -126,8 +129,8 @@ function Stop({ stop, act, at, phone, live, touch, lit, next, onLook, onLeave }:
   const foes = boss ? stop.foes.slice(0, 1) : stop.foes;
   const drawn = stop.been ? <i className="pl-been" /> : (
     <>
-      {foes.length > 0 && <span className="pl-ships" style={{ top: h / 2 + size * 0.42 }}>{foes.map((f, i) => <FoePicture key={i} id={f.id} w={foe} />)}</span>}
-      <Sign kind={kind} size={size} />
+      {foes.length > 0 && <span className="pl-ships" style={{ top: h / 2 + size * 0.42 }}>{foes.map((f, i) => <Craft key={i} id={f.id} w={foe} />)}</span>}
+      <Sign kind={kind} size={size} whose={boss || kind === "hard" ? peopleOf(stop.foes[0]?.id ?? "") : null} />
     </>
   );
   const attrs = { "data-stop": stop.id, "data-kind": kind, "data-been": String(stop.been), "data-lit": String(lit), "data-here": String(stop.here), ...(next === null || lit || stop.been ? {} : { "data-next": String(next), "data-off": String(!next) }) };
@@ -303,7 +306,7 @@ function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: Desi
     return (
       <aside className="pl-told" data-solid="">
         <ul className="pl-legend">{(["fight", "hard", "port", "quiet", "lifeboat", "graveyard", "signal"] as const).map((kind) => (
-          <li key={kind}><span className="pl-stop" data-kind={kind}><Sign kind={kind} size={kind === "hard" ? 46 : 32} /></span><span><b>{STOPS[kind].name}</b><small>{STOPS[kind].line}</small></span></li>
+          <li key={kind}><span className="pl-stop" data-kind={kind}><Sign kind={kind} size={kind === "hard" ? 46 : 32} whose={kind === "hard" ? HOLDS[obs.act - 1] ?? null : null} /></span><span><b>{STOPS[kind].name}</b><small>{STOPS[kind].line}</small></span></li>
         ))}
           <li className="pl-next">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark(obs.dark)}</b>}{begins.map((b) => <b key={b}>{b}.</b>)}{obs.lights > 0 && begins.length === 0 && <small>{CHART.point}</small>}</li>
         </ul>
@@ -345,7 +348,7 @@ function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: Desi
       </section>
       {stop.group !== null && (
         <>
-          <section className="pl-who" data-crowd={crowd} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><FoePicture id={f.id} w={phone ? (crowd ? 34 : 46) : crowd ? 62 : foes.length > 2 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}</span>)}</section>
+          <section className="pl-who" data-crowd={crowd} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><Craft id={f.id} w={phone ? (crowd ? 34 : 46) : crowd ? 62 : foes.length > 2 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}</span>)}</section>
           {last && <section className="pl-last"><p>{CHART.hull(hullOf(stop.foes[0]?.id ?? ""))}</p><p>{CHART.with(stop.after.lights)}</p></section>}
           {pays !== null && (
             <section className="pl-may">
