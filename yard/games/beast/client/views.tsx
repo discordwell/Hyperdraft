@@ -82,7 +82,7 @@ import type { Tray } from "./trays.tsx";
 import { Machine, machineInside } from "./machine.tsx";
 import { DIMMED, PlaceBehind, RestBehind, RoomBehind, placeOfStop, stageScene } from "./room-behind.tsx";
 import { RestRoom } from "./rest-room.tsx";
-import { stopNow, useMoney, useShakesHead } from "./stop-moves.ts";
+import { stopNow, useCardComes, useDeckNow, useMoney, useShakesHead } from "./stop-moves.ts";
 import type { Stop } from "./stops.ts";
 import type { Does, Dropped } from "./vending.tsx";
 import { Storeroom } from "./storeroom.tsx";
@@ -174,6 +174,7 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
   const { o } = props;
   const waits = usePurseWaits(props.model);
   const gold = useMoney(props.model) ?? o.run.gold;
+  const mine = useDeckNow(props.model, o);
   const hp = props.model.view?.hp ?? o.run.hp;
   const block = o.block ?? [];
   const ahead = aheadNow(o);
@@ -185,7 +186,7 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
       w={props.box.size.w}
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: barHeight(props.dress, o) }}
       counts={[`${hp}/${o.run.maxHp}`, o.run.gold, block.length || null, behindCount(gameAt(o), o), owedNow(o)?.n || null, ahead === 0 ? null : `+${ahead}`]}
-      deck={deckCount(o)}
+      deck={deckCount(mine)}
       left={
         <>
           <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />
@@ -197,7 +198,7 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
       right={
         <>
           <Held o={o} />
-          <DeckItem o={o} open={() => props.send({ kind: "drawer", open: "deck" })} />
+          <DeckItem o={mine} open={() => props.send({ kind: "drawer", open: "deck" })} />
           {/* Read against the facts where they give it: the run page's (facts.tsx `truth`, `cells` on the board). */}
           <CellsItem block={block} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
           <BehindItem o={o} />
@@ -954,6 +955,8 @@ export function rewardSize(n: number, room: { readonly w: number; readonly h: nu
 
 function Reward(props: Dressed) {
   const parts = useStood(props.model, rewardParts(props.model)), stop = stopNow(props.model);
+  const cards = useRef<HTMLDivElement>(null);
+  useCardComes(cards, stop);
   const o = pageObs(props.model);
   const head = rewardHeading(o);
   const shut = shutInOf(o);
@@ -977,7 +980,7 @@ function Reward(props: Dressed) {
             </div>
           )}
           {parts.cards.length > 0 && (
-            <div className="col" style={{ flex: "none", alignItems: "center", gap: 8 }}>
+            <div ref={cards} className="col" style={{ flex: "none", position: "relative", alignItems: "center", gap: 8 }}>
               {cellH > 0 && <CardsCell shut={shut} cards={parts.cards.length} w={parts.cards.length * (size.w + 8)} h={cellH} />}
               <CardRows zone={ZONE.reward} o={o} cards={parts.cards} size={size} />
             </div>
