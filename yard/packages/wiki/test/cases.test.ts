@@ -105,11 +105,10 @@ describe("a fight's foes in a line", () => {
   });
 
   // 2026-12-23: core's `hardWaves`.
-  it("says of those who come in on Hard alone that it is so, in the line and among the waves", () => {
-    const rat = hp("sewer_rat", "regular");
-    const c: CaseDef = { ...plain, enemies: [slot("sewer_rat")], hardWaves: [{ ...base.waves[0]!, turn: 2, enemies: [slot("sewer_rat")] }] };
-    expect(line(c)).toBe(`Sewer Rat (${rat}). On Hard, on turn 2, or once the room is clear: Sewer Rat (${rat}).`);
-    expect(describeWaves(noir, c)).toEqual([expect.stringMatching(/^On Hard, as turn 2 starts, or sooner if the room is cleared \(rule 180\): 1 Sewer Rat comes in\. It is the last wave/)]);
+  it("says of those who come in on Hard alone that it is so, with Hard's health, in the line and among the waves", () => {
+    const c: CaseDef = { ...plain, enemies: [slot("sewer_rat")], hardWaves: [{ ...base.waves[0]!, turn: 2, enemies: [slot("victor")] }] };
+    expect(line(c)).toBe(`Sewer Rat (${hp("sewer_rat", "regular")}). On Hard, on turn 2, or once the room is clear: Victor (${hp("victor", "hard")}).`);
+    expect(describeWaves(noir, c)).toEqual([expect.stringMatching(/^On Hard, as turn 2 starts, or sooner if the room is cleared \(rule 180\): Victor comes in\. It is the last wave/)]);
   });
 
   it("names those a move of the fight calls in, where none of them is there already", () => {

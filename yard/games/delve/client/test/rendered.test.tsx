@@ -1468,6 +1468,24 @@ describe("a wave that waits for the cleared room", () => {
   });
 });
 
+describe("the second foe of a hard room on Hard", () => {
+  // As asked, 2026-12-23: "his head and name with "turn 2" on the room's edge ... the hover says what he is, his health and
+  // his first move. No sentence more."
+  it("stands at the room's edge from turn one with his name and his turn, and his hover says his health and first move", () => {
+    const s = frame("fight-second"), o = engine.observe(s), page = render(s);
+    const [him, ...more] = waitingOf({ obs: o, shown: null, view: null } as never);
+    expect([more, him!.from, him!.second?.turn]).toEqual([[], "wave", 2]);
+    const own = page.slice(page.indexOf('data-waiting="wave0"')).replace(/<svg[\s\S]*?<\/svg>/g, "");
+    expect(own.slice(own.indexOf(">") + 1).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().startsWith(`${him!.name} turn 2 ${him!.hp}`), own.slice(0, 400)).toBe(true);
+    const first = movesOfKind(o.inner, him!.enemy)!;
+    const says = `${him!.hp} health. It opens with ${[...first.opener, ...(first.then.kind === "cycle" ? first.then.order : [])][0]}.`;
+    const tips = tagsWith(page, { "data-figure-tip": "wave0" });
+    expect(tips).toHaveLength(1);
+    for (const x of [`data-tip="${him!.name}"`, `data-tip-line="${says}"`]) expect(tips[0]).toContain(x);
+    expect(page).not.toContain(html(`${him!.name} is coming`));
+  });
+});
+
 describe("a foe waiting past the light", () => {
   // Regression (G2 r2, looker-rules 3): a foe waiting past the light said only when it comes in ("It waits past the light.
   // It comes in next turn or the turn after, with 16 health."), where every foe in the fight gives its pattern in its
@@ -1930,13 +1948,14 @@ describe("a wall standing in the first fight", () => {
     const walled = ["fell-row", "fell-woken", "fell-lit", "fell-face-wall"].filter((id) => courseOf(engine.observe(frame(id)))?.blocks.some((b) => b.stands?.wall === true && !b.stands.flat) === true);
     expect(walled.length, "a first-fight frame with a wall standing").toBeGreaterThan(0);
     for (const id of walled) expect(render(frame(id)), id).toContain(html(wallLine(null)));
-    // The opening's hand holds a Brace, whose words say what Guard does, before any wall stands.
+    // The opening's hand holds a Brace, whose words name Guard, a word that says what it does when pointed at.
     if (!wallLine(null).includes("Guard")) return;
     const o = engine.observe(frame("fight"));
     const hand = o.inner.screen.view === "encounter" ? o.inner.screen.hand : [];
     const guard = hand.find((h) => cardData(game, h.card)?.ops.some((op) => op.op === "guard") === true);
     expect(guard, "a card that gives Guard in the opening hand").toBeDefined();
-    expect(faceOf(guard!, guard!.uid as unknown as number, o.inner).said.line).toContain(GUARD_LINE);
+    expect(faceOf(guard!, guard!.uid as unknown as number, o.inner).said.line).toMatch(/\bGuard\b/);
+    expect(client.words.keywords?.["Guard"]).toBe(GUARD_LINE);
   });
 });
 
@@ -2326,11 +2345,8 @@ describe("Guard, where Wren first gets it (looker-first-timer F4)", () => {
     expect(line).not.toMatch(/Guard left/);
     expect(line).toContain("The course leaves you 68 health and 6 Guard.");
     expect(line).toContain(GUARD_LINE);
-    const brace = Object.entries(game.content.cards).find(([id]) => cardData(game, id as never)?.ops.some((op) => op.op === "guard") === true);
-    expect(brace, "a card that gives Guard").toBeDefined();
-    const o = engine.observe(firstFight()).inner;
-    const f = faceOf({ uid: 0 as never, card: brace![0] as never, name: brace![1].name, text: "Guard 6.", type: brace![1].type, rarity: brace![1].rarity, tier: 1 } as never, 0, o);
-    expect(f.said.line).toContain(GUARD_LINE);
+    // On a card it is the word Guard that says it, pointed at (the page's keywords).
+    expect(client.words.keywords?.["Guard"]).toBe(GUARD_LINE);
   });
 });
 
@@ -2467,7 +2483,7 @@ describe("a foe's moves in order (ask T3-moves-order; LN53, LN67)", () => {
     const unread = enemies.find((e) => e.moves !== undefined && e.moves.next === undefined && e.intentHidden === true)!;
     expect(read, "a foe whose next move is read").toBeDefined();
     expect(unread, "a foe whose next move is in the dark").toBeDefined();
-    const line = (e: EnemyView) => foeWords(e.name, e.hp, e.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves).line;
+    const line = (e: EnemyView) => foeWords(e.name, e.hp, e.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves, "", e.enemy).line;
     const order = read.moves!.then.kind === "cycle" ? read.moves!.then.order : [];
     expect(line(read)).toContain(order.join(", then "));
     expect(line(read)).toContain(`Next is ${[...read.moves!.opener, ...order][read.moves!.next!]}.`);

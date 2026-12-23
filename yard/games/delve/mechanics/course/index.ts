@@ -21,7 +21,7 @@ import { KIT } from "../../content/kit.ts";
 import { forgePrice, freeOf, oreOf, plainPay, plainPayWords, plainPays, withFree } from "./forge.ts";
 import { atPoint, faceTiers, keptRow, startReads, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
-import { offersKeepsake } from "./offers.ts";
+import { keepsakeSuits, offersKeepsake } from "./offers.ts";
 import { isLight, isLit, isOtherWall, isWall, lightsLit, lightsOf, onCourse } from "./ops/counts.ts";
 import { canDig, digsOf } from "./ops/dig.ts";
 import { countedCard, edgeBarWords } from "./ops/edges.ts";
@@ -629,7 +629,7 @@ const RULES: readonly MechRule[] = [
   // metals (`seamMetal`).
   { id: "course.forge", text: forgeRule(COURSE_TUNING) },
   // A3 r1 S45: Keld's Heirloom's step and Keld's Commission's raises for nothing (forge.ts `raiseOf`).
-  { id: "course.forge-more", text: "A card whose words say it rises two tiers a raise rises both for one raise's price, past the metal of the ore it is paid in. A raise Keld owes for nothing costs no ore, and is for a card below the metal of the act's own seams." },
+  { id: "course.forge-more", text: "A card whose words say it rises two tiers a raise rises both for one raise's price, past the metal of the ore it is paid in. A raise the forge owes costs no ore, and is for a card below the metal of the act's own seams." },
   { id: "course.draw", text: COURSE_TUNING.draw === "over" ? `Each turn Wren draws ${numberWord(COURSE_TUNING.drawOver)} more cards than the course has blocks.` : `Each turn Wren draws ${numberWord(COURSE_TUNING.drawFixed)} cards.` },
   // A3 r1 (B12): the distinct-reward draw.
   { id: "course.found-draw", text: foundDrawRule() },
@@ -874,6 +874,7 @@ export const course: Mechanic = {
   },
   // 2026-12-22, from play: no keepsake is offered that can do nothing from here on (offers.ts).
   offersRelic: offersKeepsake,
+  relicSuits: keepsakeSuits,
   // Words alone, but for the King's mend: the rest is done by the foe's own rule (course/foes). 2026-12-22, as asked:
   // the bucket that stops it is said once, in his rule, where each of his moves said it and his page had it 18 times.
   enemyOp: {

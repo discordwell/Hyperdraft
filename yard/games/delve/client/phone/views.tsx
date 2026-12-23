@@ -24,31 +24,31 @@ import { PLACE_NAMES } from "../../content/fights.ts";
 import { TopBar, kitDoes } from "../bar.tsx";
 import { OFFERS } from "../card.tsx";
 import { KIT_FLAGS } from "../../content/kit.ts";
-import { RunSection, WaysOn, placeOfAct } from "../grid.tsx";
+import { WaysOn, placeOfAct } from "../grid.tsx";
+import { HOUSE_W, HillPicture, phonePlaces } from "../hillmap.tsx";
 import { OfferedPair } from "../pair.tsx";
 import { Peekable } from "../peek.tsx";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE, keepsakeArt } from "../shape.tsx";
-import { RestYard } from "../skin/theatre.tsx";
-import { FireOut, LIST_LINE, NIGHT_LINE, NightChoice, NightPick, PaneFace, RAISE, RaiseIt, phoneBack, pickWords, pickedOf, sleptWords, SpentFace, spentCard, spentWords } from "../bunk.tsx";
-import type { RaisedCard } from "../bunk.tsx";
+import { Bunkhouse, RoadsideStall } from "../skin/theatre.tsx";
+import { FireOut, LIST_LINE, NIGHT_LINE, NightKept, NightPick, NightsOpen, PaneFace, RAISE, RaiseIt, phoneBack, pickWords, pickedOf, roomsOn, sleptWords, SpentFace, spentCard, spentWords } from "../bunk.tsx";
+import type { KeptCard, RaisedCard } from "../bunk.tsx";
 import type { Change } from "../event.ts";
 import { changes } from "../found.tsx";
 import { KIT_RING, RUN, cardFrame } from "../skin.tsx";
 import type { PackCard, Stall } from "../stall.tsx";
-import { AddsGold, DARK, OPEN_REMOVAL, StallTakeOut, TakeOutPress, TradeWare, lightOf, removalLine, stallOf, takeOutCosts, useCame, useLift, useOver, useTrading } from "../stall.tsx";
+import { AddsGold, Crusher, DARK, OPEN_REMOVAL, StallTakeOut, TradeWare, lightOf, stallOf, useCame, useLift, useTrading } from "../stall.tsx";
 import { SHAKE_CSS, shake } from "../refused.tsx";
 import { TRADE } from "../trade.tsx";
 import { faceFor, faceOf, pageObs } from "../table.tsx";
 import { DigOnButton, MapOpens, RoomOpens } from "../digon.tsx";
 import { WaitsAhead } from "../waits.tsx";
-import { HOSTS, choiceLine, openingLine } from "../views.tsx";
+import { choiceLine } from "../views.tsx";
 import { DigPage } from "../dig.tsx";
-import type { Host } from "../views.tsx";
 import { GO_ON } from "../../mechanics/course/events.ts";
 import type { EventChoiceView, Gave } from "../event.ts";
 import { Given } from "../gave.tsx";
-import { Forge, Gain, NextFight, goneWords, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, SoldMark, CARD_BUTTON, CardForGold, WarePrice, dugWords, forgeGrid, forgeShort, healedWords, leftOver, paidWords, PHONE_TILE, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, stockLine, wareInk, wonGoldWords } from "../views.tsx";
+import { DarkHere, Forge, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, SoldMark, CARD_BUTTON, CardForGold, WarePrice, dugWords, forgeGrid, forgeShort, healedWords, leftOver, paidWords, PHONE_TILE, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
 import type { Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
@@ -56,7 +56,7 @@ import { TAB_GHOST } from "./hand.tsx";
 import { BAR_H, TAP } from "./rect.tsx";
 import { useSaid } from "./words.tsx";
 import type { EventNeeds, WareAt } from "./pages.tsx";
-import { CHOICE, choiceH, KEEPSAKE_PIC, NIGHT_CHOICE, PAIRS_LINES_PX, phoneEventLayout, phoneNightLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, COL_W, PACK_TAB_GAP, PACK_TAB_H } from "./pages.tsx";
+import { CHOICE, choiceH, KEEPSAKE_PIC, NIGHT_CHOICE, PAIRS_LINES_PX, phoneEventLayout, phoneNightLayout, phoneNightRooms, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, COL_W, PACK_TAB_GAP, PACK_TAB_H } from "./pages.tsx";
 import { acrossCentres, PhoneMap } from "./map.tsx";
 
 type Props = ViewProps<Shape>;
@@ -64,7 +64,7 @@ type Props = ViewProps<Shape>;
 /** A part's rect on a laid-out page, by its name. */
 const rectOf = (l: Laid, name: string): Rect | null => l.parts.find((p) => p.name === name)?.r ?? null;
 
-/** The slab the words and the forge stand on over the section (views.tsx `ON_SLAB`). */
+/** The slab the words and the forge stand on over the rock (views.tsx `ON_SLAB`). */
 const SLAB: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 8, boxSizing: "border-box" };
 
 /** A page on a phone: the run bar over the page's parts, each drawn at its own rect. */
@@ -107,17 +107,18 @@ function ForgeColumn(props: { readonly r: Rect | null; readonly m: Model; readon
 }
 
 /** The place's name on its slab over the map; what the digging is for, its words. */
-function PlaceHead(props: { readonly act: number; readonly r: Rect }) {
-  const place = PLACE_NAMES[placeOfAct(props.act)];
+function PlaceHead(props: { readonly o: DelveObs; readonly r: Rect }) {
+  const place = PLACE_NAMES[placeOfAct(props.o.inner.run.act)];
   const tip = useTip({ title: place, line: RUN_LINE }, { acts: false, focusable: false });
   return (
-    <div {...tip} data-run-line={RUN_LINE} className="display" style={{ ...at(props.r), ...SLAB, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, padding: "0 10px", whiteSpace: "nowrap", overflow: "hidden" }}>
+    <div {...tip} data-run-line={RUN_LINE} className="display" style={{ ...at(props.r), ...SLAB, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontSize: 16, lineHeight: 1.2, padding: "0 10px", whiteSpace: "nowrap", overflow: "hidden" }}>
       {place}
+      <DarkHere o={props.o.inner} px={13} />
     </div>
   );
 }
 
-/** The run page on a phone: the place's name, the act's map across, its key, the forge in the column. */
+/** The run page on a phone: the act's rock cut open under it all (hillmap.tsx), the place's name, the act's map across, the forge in the column. */
 export function PhoneRun(props: Props) {
   const m = props.model;
   const o = pageObs(m);
@@ -129,13 +130,19 @@ export function PhoneRun(props: Props) {
   const rows = new Set([...shape.at.values()].map((p) => p.x)).size;
   const widest = Math.max(1, ...[...new Set([...shape.at.values()].map((p) => p.x))].map((x) => [...shape.at.values()].filter((p) => p.x === x).length));
   const l = phoneRunLayout(size, { tiles: tiles.length, leftover: rest.length, rows, widest });
+  // The rooms in page coordinates, for the signs, and under the bar, for the rock.
+  const head = rectOf(l, "place")!, clear = head.x + head.w + 16;
+  const placesFrom = (top: number) => {
+    const box = { ...l.map, y: l.map.y - top };
+    return phonePlaces(map, box, acrossCentres(map, box), clear + HOUSE_W > box.x + box.w ? null : clear);
+  };
   return (
     <PhonePage {...props} region="run">
       <div style={{ position: "absolute", left: 0, top: BAR_H, width: size.w, height: size.h - BAR_H }}>
-        <RunSection act={o.inner.run.act} room={{ w: size.w, h: size.h - BAR_H }} clear={size.w - l.map.x - l.map.w} />
+        <HillPicture map={map} open={stops} act={o.inner.run.act} dug={o.dug ?? []} heads={o.heads} places={placesFrom(BAR_H)} room={{ w: size.w, h: size.h - BAR_H }} form="phone" />
       </div>
-      <PlaceHead act={o.inner.run.act} r={rectOf(l, "place")!} />
-      <PhoneMap map={map} open={stops} box={l.map} keyBox={rectOf(l, "key")!} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} />
+      <PlaceHead o={o} r={head} />
+      <PhoneMap map={map} open={stops} places={placesFrom(0)} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} />
       <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
       <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       <MapOpens />
@@ -144,13 +151,13 @@ export function PhoneRun(props: Props) {
 }
 
 /**
- * Keld's cards on a phone (bunk.tsx `NightList`), in one row over the page: a tap picks a card, which takes the row's
+ * The cards to raise on a phone (bunk.tsx `NightList`), in one row over the page: a tap picks a card, which takes the row's
  * place with its raise beside it, and a tap on the raise spends the night. Back goes to the row, then shuts it unspent.
  */
-function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly picked: number | null; readonly o: DelveObs; readonly size: Size; readonly send: Props["send"] }) {
+function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly kept: readonly KeptCard[]; readonly picked: number | null; readonly o: DelveObs; readonly size: Size; readonly send: Props["send"] }) {
   const { o } = props;
   const held = pickedOf(props.picks, props.picked);
-  const l = phoneNightLayout(props.size, { cards: props.picks.length, ...(held === null ? {} : { picked: RAISE }) });
+  const l = phoneNightLayout(props.size, { cards: props.picks.length + props.kept.length, ...(held === null ? {} : { picked: RAISE }) });
   const list = rectOf(l, "night list")!;
   const placed = (name: string): CSSProperties => at(shift(rectOf(l, name)!, list));
   const backTip = useTip({ title: "Back", line: "The night is still yours to spend." });
@@ -167,6 +174,9 @@ function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly
         <div data-zone="sit" style={{ ...placed("row"), display: "flex", gap: 12, alignItems: "flex-start", justifyContent: l.scrolls ? "flex-start" : "center", padding: "6px 0", boxSizing: "border-box", overflowX: "auto", overflowY: "hidden" }}>
           {props.picks.map((p) => (
             <NightPick key={p.key} pick={p} picked={false} o={o} size={l.face} send={props.send} />
+          ))}
+          {props.kept.map((k) => (
+            <NightKept key={`kept-${k.card.uid}`} kept={k} o={o} size={l.face} />
           ))}
         </div>
       ) : (
@@ -194,7 +204,7 @@ function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly
 /** The room between two rects that stand side by side, as tall as the first. */
 const between = (a: Rect, b: Rect): Rect => ({ x: a.x + a.w, y: a.y, w: b.x - a.x - a.w, h: a.h });
 
-/** The card a night was spent on, on its slab: as Keld made it, or crossed out for the fire, and what became of it beside it (bunk.tsx `NightDone`). */
+/** The card a night was spent on, on its slab: as the forge made it, or crossed out for the fire, and what became of it beside it (bunk.tsx `NightDone`). */
 function PhoneNightDone(props: { readonly spent: NonNullable<ReturnType<typeof spentCard>>; readonly o: DelveObs; readonly l: Laid }) {
   const { spent, o } = props;
   const done = rectOf(props.l, "done")!;
@@ -206,7 +216,7 @@ function PhoneNightDone(props: { readonly spent: NonNullable<ReturnType<typeof s
         <SpentFace spent={spent} o={o} size={card} />
       </div>
       <p className="display" style={{ ...at(shift(rectOf(props.l, "did")!, done)), margin: 0, fontSize: 16, lineHeight: 1.25, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-        {spentWords(spent.on, spent.card)}
+        {spentWords(spent.on, spent.card, spent.n)}
       </p>
     </div>
   );
@@ -221,9 +231,16 @@ export function PhoneRest(props: Props) {
   const size = props.box.size;
   const spent = spentCard(m, o);
   const l = phoneRestLayout(size, { choosing: nights !== null, spent: spent !== null, ways: Object.keys(stops).length, tiles: tiles.length, leftover: rest.length });
-  const yard = (
-    <div style={{ position: "absolute", left: 0, top: BAR_H, width: size.w, height: size.h - BAR_H, overflow: "hidden", isolation: "isolate" }}>
-      <RestYard place={placeOfAct(o.inner.run.act)} left={0.1} right={0.3} />
+  const under: Size = { w: size.w, h: size.h - BAR_H };
+  const rooms = phoneNightRooms(size);
+  const first = { ...rooms, y: rooms.y - BAR_H };
+  const bunk = (
+    <div style={{ position: "absolute", left: 0, top: BAR_H, width: under.w, height: under.h, overflow: "hidden", isolation: "isolate" }}>
+      {nights === null ? (
+        <Bunkhouse place={placeOfAct(o.inner.run.act)} rooms={roomsOn(under, first)} />
+      ) : (
+        <NightsOpen nights={nights} o={o} page={under} rooms={first} px={{ title: `${NIGHT_CHOICE.title}px`, line: `${NIGHT_CHOICE.line}px` }} send={props.send} />
+      )}
     </div>
   );
   const beside = (
@@ -238,21 +255,13 @@ export function PhoneRest(props: Props) {
     return (
       <PhonePage {...props} region="rest">
         <div inert={picks.length > 0} aria-hidden={picks.length > 0 ? true : undefined} style={{ position: "absolute", inset: 0 }}>
-          {yard}
-          <h2 className="display" style={{ ...at(rectOf(l, "line")!), ...SLAB, margin: 0, fontSize: 16, lineHeight: 1.2, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          {bunk}
+          <h2 className="display" style={{ ...at(rectOf(l, "line")!), ...SLAB, margin: 0, fontSize: NIGHT_CHOICE.head.px, lineHeight: 1.2, display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap" }}>
             {NIGHT_LINE}
           </h2>
-          {(["sleep", "sit", "burn"] as const).map((on) => {
-            const r = rectOf(l, on)!;
-            return (
-              <div key={on} style={at(r)}>
-                <NightChoice on={on} nights={nights} o={o} size={r} pic={Math.min(NIGHT_CHOICE.pic, Math.round(r.h * 0.4))} px={{ title: `${NIGHT_CHOICE.title}px`, line: `${NIGHT_CHOICE.line}px` }} style={{ borderRadius: 8 }} send={props.send} />
-              </div>
-            );
-          })}
           {beside}
         </div>
-        {work === "sit" && picks.length > 0 && <PhoneNightList picks={nights.cards.sit} picked={m.nightPick ?? null} o={o} size={size} send={props.send} />}
+        {work === "sit" && picks.length > 0 && <PhoneNightList picks={nights.cards.sit} kept={nights.kept} picked={m.nightPick ?? null} o={o} size={size} send={props.send} />}
         {work === "burn" && picks.length > 0 && <FireOut picks={picks} o={o} top={BAR_H} send={props.send} />}
       </PhonePage>
     );
@@ -261,7 +270,7 @@ export function PhoneRest(props: Props) {
   const on = rectOf(l, "ways on")!;
   return (
     <PhonePage {...props} region="rest">
-      {yard}
+      {bunk}
       {spent !== null && <PhoneNightDone spent={spent} o={o} l={l} />}
       {m.rested > 0 && slept !== null && (
         <div style={{ ...at(slept), ...SLAB, display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -270,7 +279,7 @@ export function PhoneRest(props: Props) {
       )}
       {layer.map !== undefined && (
         <div style={{ position: "absolute", left: on.x + on.w / 2, top: on.y + on.h, transform: "translate(-50%, -100%)", ...SLAB, padding: "6px 10px" }}>
-          <WaysOn map={layer.map} open={stops} />
+          <WaysOn map={layer.map} open={stops} heads={o.heads} />
         </div>
       )}
       {beside}
@@ -322,8 +331,9 @@ export function PhoneReward(props: Props) {
   const m = props.model;
   const o = pageObs(m);
   const { cards, relics, skip, leave, forge, dig, tiles, rest } = rewardParts(m);
-  const skipTip = useTip({ title: "Skip", line: "Take no card. Your deck stays as it is." });
-  const leaveTip = useTip({ title: "Skip", line: relics.length === 1 ? "Leave it where it is." : "Take none of them." });
+  const skips = skipWords(o, relics.length);
+  const skipTip = useTip(skips.card);
+  const leaveTip = useTip(skips.relics);
   if (o === null) return <PhonePage {...props} region="reward">{null}</PhonePage>;
   const size = props.box.size;
   const next = o.next ?? null;
@@ -360,7 +370,7 @@ export function PhoneReward(props: Props) {
     <PhonePage {...props} region="reward">
       {kind === "fight" && <RoomOpens />}
       {heading !== null && (
-        <h2 {...{ [kind === "fight" ? "data-won" : "data-reward-of"]: kind === "fight" ? "" : kind }} className="display" style={{ ...at(head), margin: 0, fontSize: pairs ? 15 : 18, display: "flex", alignItems: "center", lineHeight: 1.15 }}>
+        <h2 {...{ [kind === "fight" ? "data-won" : "data-reward-of"]: kind === "fight" ? "" : kind }} className="display" style={{ ...at(head), margin: 0, fontSize: pairs || next !== null ? 15 : 18, display: "flex", alignItems: "center", lineHeight: 1.15 }}>
           {heading}
           {kind === "fight" && cards.length > 0 ? ` ${TAKE_LINE}` : null}
         </h2>
@@ -429,7 +439,7 @@ export function PhoneReward(props: Props) {
 const shift = (r: Rect, room: Rect): Rect => ({ x: r.x - room.x, y: r.y - room.y, w: r.w, h: r.h });
 
 /**
- * A keepsake she sells, on a phone (the lane's `KeepsakeWare`): the whole of it the button that buys it, its picture,
+ * A keepsake for sale, on a phone (the lane's `KeepsakeWare`): the whole of it the button that buys it, its picture,
  * and its name and what it does at 12 px in it at rest (a finger has no hover to read a tooltip by); its price under it.
  * Out of the gold's reach, dimmed, its price in the removal's rose; bought, faded under the keepsake's glyph.
  */
@@ -463,7 +473,7 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
   );
 }
 
-/** A card of the pack on a phone: its name, its metal and its rim. A finger drags it across onto one of hers; up and down, the pack scrolls. */
+/** A card of the pack on a phone: its name, its metal and its rim. A finger drags it across onto a ware; up and down, the pack scrolls. */
 function PackTab(props: { readonly change?: Change | undefined; readonly c: PackCard; readonly o: DelveObs; readonly held: boolean; readonly lit: boolean; readonly picked: boolean; readonly shakes: number; readonly press: () => void; readonly lift: (e: PointerEvent<HTMLElement>) => void }) {
   const { card, uid } = props.c;
   const f = faceOf(card, uid, props.o.inner);
@@ -497,43 +507,13 @@ function PackTab(props: { readonly change?: Change | undefined; readonly c: Pack
   );
 }
 
-/** Where a card of the pack is dragged to leave the deck, on a phone, and a press opens the deck to pick one: its glyph, its words and its price. */
-function PhoneTakeOut(props: { readonly s: Stall; readonly held: PackCard | null; readonly r: Rect; readonly open: () => void }) {
-  const { s, held } = props;
-  const price = s.fence.removalPrice;
-  const over = useOver() === DROP.takeOut;
-  const line = removalLine(s.removal, price, s.gold);
-  const tip = useTip({ title: "Take a card out", line, ...whyMore(s.removal === "short", line, "Take a card out") }, { focusable: false });
-  const as = held === null ? "rest" : s.takeOut(held.uid) === null ? "dark" : "lit";
-  const ink = wareInk(s.removal === "used" ? "sold" : s.removal === "short" ? "short" : "open");
-  return (
-    <span data-removal={s.removal} data-lit={as} style={at(props.r)}>
-      <TakeOutPress s={s} tip={tip} open={props.open} style={{ width: "100%", height: "100%", ...OUT_TILE, color: "var(--on-paper)", ...ink.paper("dashed", "var(--hot)"), ...lightOf(as, over) }}>
-        <span style={ink.picture}>
-          <Glyph name="out" size={30} />
-        </span>
-        <span style={ink.words}>Take a card out</span>
-        {s.removal !== "used" && (
-          <span {...takeOutCosts(s)} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 16 }}>
-            <Glyph name="gold" size={16} />
-            <span>{price}</span>
-          </span>
-        )}
-      </TakeOutPress>
-    </span>
-  );
-}
-
-/** The take-out tile's box on a phone, and the card's that went there. */
-const OUT_TILE: CSSProperties = { boxSizing: "border-box", padding: 4, display: "flex", flexDirection: "column", gap: 10, alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: 12, lineHeight: 1.25, border: "var(--stroke) dashed var(--hot)" };
-
-/** Her own shelf's caption on a phone, at rest over it: where they come from, in the words the desk's tooltip says. */
-export const OWN_CAPTION = "Only at Tansy's: no fight gives these.";
+/** The caption of the two for gold on a phone, at rest over them: where they come from, in the words the desk's tooltip says. */
+export const OWN_CAPTION = "Only at a stall: no fight gives these.";
 
 /**
- * The trader on a phone (stall.tsx has what she trades and why; ADDENDUM-12, LN538, LN541): her shelf across the room,
- * scrolling where it is wider, what she trades first; Wren's pack in the column, a tab a card, each dragged across onto
- * one of hers or onto the take-out tile at the far left; and Leave under it.
+ * The trader on a phone (stall.tsx has what is traded and why; ADDENDUM-12, LN538, LN541): the cart's shelf across the
+ * room, its wares scrolling where they are wider, those traded for first; Wren's pack in the column, a tab a card, each
+ * dragged across onto a ware or onto the crusher at the far left; and Leave under it.
  */
 export function PhoneTrader(props: Props) {
   const o = pageObs(props.model);
@@ -550,32 +530,34 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
   const lift = useLift(props, s, o.inner);
   const names = useSnap().shell.settings.labels;
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
-  const gone = s.removal === "used" ? (props.model.removed ?? null) : null;
   const l = phoneTraderLayout(props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length, pack: s.pack.length, line: t.line ?? "", leftover: s.rest.length });
   const shop = rectOf(l, "shop")!;
   const pack = rectOf(l, "pack")!;
   const line = rectOf(l, "line");
   const wares = { first: l.wares.filter((w) => w.group === "first"), own: l.wares.filter((w) => w.group === "own"), keepsake: l.wares.filter((w) => w.group === "keepsake") };
   const placed = (ware: WareAt): CSSProperties => ({ position: "absolute", left: ware.r.x - shop.x, top: ware.r.y - shop.y });
-  // No card of the pack pays for her own two or a keepsake: out of the light while one is held.
+  // No card of the pack pays for the two for gold or a keepsake: out of the light while one is held.
   const unlit = held === null ? {} : DARK;
   const opened = props.model.removing === true && s.removal === "open";
   const under = opened || t.open;
-  // The card lifted is drawn over the finger, so hers is seen under it.
+  // The card lifted is drawn over the finger, so the ware is seen under it.
   const overTab = (t: Rect): Rect => ({ x: t.x + t.w / 2 - TAB_GHOST.w / 2, y: t.y - TAB_GHOST.h - 8, w: TAB_GHOST.w, h: TAB_GHOST.h });
   return (
     <PhonePage {...props} region="fence">
       <style>{SHAKE_CSS}</style>
+      <div style={{ position: "absolute", left: 0, top: BAR_H, width: props.box.size.w, height: props.box.size.h - BAR_H, overflow: "hidden", isolation: "isolate" }}>
+        <RoadsideStall place={placeOfAct(o.inner.run.act)} cart={l.cart} />
+      </div>
       <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
         <div data-shelves="" {...OFFERS} style={{ ...at(shop), overflowX: l.shelfScrolls ? "auto" : "visible", overflowY: "hidden" }}>
           <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: l.span, height: 1 }} />
           {line !== null && (
-            <h2 className="display" style={{ ...at(shift(line, shop)), width: "max-content", zIndex: 1, margin: 0, background: "var(--back)", fontSize: 12, lineHeight: `${line.h}px`, fontWeight: 400, whiteSpace: "nowrap" }}>
+            <h2 className="display" style={{ ...at(shift(line, shop)), width: "max-content", zIndex: 1, margin: 0, ...ON_TAG, padding: "0 6px", fontSize: 12, lineHeight: `${line.h}px`, fontWeight: 400, whiteSpace: "nowrap" }}>
               {t.line}
             </h2>
           )}
           {l.caption !== null && (
-            <span data-own-caption="" style={{ ...at(shift(l.caption, shop)), fontSize: 12, lineHeight: `${l.caption.h}px`, whiteSpace: "nowrap", textAlign: "center" }}>
+            <span data-own-caption="" style={{ ...at(shift(l.caption, shop)), fontSize: 12, lineHeight: `${l.caption.h}px`, whiteSpace: "nowrap", textAlign: "center", ...ON_TAG, padding: 0 }}>
               {OWN_CAPTION}
             </span>
           )}
@@ -608,7 +590,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
             <PackTab key={c.uid} c={c} o={o} held={held?.uid === c.uid} lift={lift(c.uid, overTab)} {...t.mine(c.uid)} lit={came.has(c.uid) || t.mine(c.uid).lit} />
           ))}
         </div>
-        {gone === null ? <PhoneTakeOut s={s} held={held} r={rectOf(l, "take out")!} open={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} /> : <PhoneGone r={rectOf(l, "take out")!} uid={gone.uid as unknown as number} name={gone.name} />}
+        <Crusher s={s} held={held} gone={props.model.removed ?? null} o={o.inner} r={rectOf(l, "take out")!} open={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} />
         {s.leave !== null && (
           <ActionButton actionKey={s.leave} moveOn="leave" tip={leaveTip} style={{ ...at(rectOf(l, "leave")!), minHeight: TAP }}>
             Leave
@@ -616,21 +598,10 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
         )}
         <Ways l={l} keys={s.rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       </div>
-      {opened && <StallTakeOut s={s} o={o} top={BAR_H} send={props.send} />}
+      {opened && <StallTakeOut s={s} o={o} top={BAR_H} first={props.model.removes ?? null} send={props.send} />}
       {t.pair}
       <DragLayer faceOf={(uid) => ((c) => (c === undefined ? null : faceFor(faceOf(c.card, uid, o.inner).face, names)))(s.pack.find((x) => x.uid === uid))} />
     </PhonePage>
-  );
-}
-
-/** The card the trader just took out, on a phone: its name by the removal's glyph, in the take-out tile's place. */
-function PhoneGone(props: { readonly r: Rect; readonly uid: number; readonly name: string }) {
-  const tip = useTip(goneWords(props.name), { focusable: false });
-  return (
-    <span {...tip} role="img" aria-label={`${props.name} is out of your deck`} data-removed={String(props.uid)} data-gone-row="" style={{ ...at(props.r), ...OUT_TILE, borderRadius: "var(--radius-card)" }}>
-      <Glyph name="out" size={30} />
-      <span>{props.name}</span>
-    </span>
   );
 }
 
@@ -638,17 +609,6 @@ function PhoneGone(props: { readonly r: Rect; readonly uid: number; readonly nam
 export function phoneChoiceLine(c: EventChoiceView): string | null {
   const line = c.walk ? null : choiceLine(c);
   return c.short === null ? line : line === null ? c.short : `${line} ${c.short}`;
-}
-
-/** The event's keeper on a phone: their bust a finger's size, whose tap says who they are (views.tsx `HostBust`). */
-function PhoneHost(props: { readonly who: Host; readonly r: Rect }) {
-  const h = HOSTS[props.who];
-  const tip = useTip({ title: h.name, line: h.line }, { acts: false });
-  return (
-    <span {...tip} role="img" aria-label={h.name} data-host={props.who} style={{ ...at(props.r), borderRadius: 6, overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
-      <Art artKey={`bust/${props.who}`} w={props.r.w} h={props.r.h} fit="contain" />
-    </span>
-  );
 }
 
 /** One choice of an event on a phone: its label, and what it costs and gives under it as rules words; greyed with why. */
@@ -677,8 +637,8 @@ function gaveNeeds(gave: readonly Gave[], healed: number): Pick<EventNeeds, "gav
 }
 
 /**
- * An event on a phone (the lane's A4 r3 page, views.tsx `EventPage`): its keeper and name over its picture, its way in
- * under the picture, its choices at the right; once one is taken, what came of it, what it gave and Go on.
+ * An event on a phone (the lane's A4 r3 page, views.tsx `EventPage`): its name over its picture, what is
+ * there under the picture, its choices at the right; once one is taken, what came of it, what it gave and Go on.
  */
 export function PhoneEvent(props: Props) {
   const o = pageObs(props.model);
@@ -689,7 +649,7 @@ export function PhoneEvent(props: Props) {
   if (ev.dig !== undefined)
     return (
       <PhonePage {...props} region="event">
-        <DigPage {...props} ev={ev} v={ev.dig} act={o.inner.run.act} story={openingLine(ev)} />
+        <DigPage {...props} ev={ev} v={ev.dig} act={o.inner.run.act} />
       </PhonePage>
     );
   const mech = legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "mech" ? [{ key: l.key, payload: l.action.action.payload }] : []));
@@ -697,25 +657,26 @@ export function PhoneEvent(props: Props) {
   const on = keyOf(GO_ON);
   const drawn = ev.chose === null ? ev.choices.map((c) => keyOf(c.payload)) : [on];
   const rest = leftOver(legal, drawn);
-  const text = ev.chose === null ? openingLine(ev) : (ev.said ?? "");
+  const text = (ev.chose === null ? ev.opening : ev.said) ?? "";
   const healed = props.model.healed ?? 0;
-  const l = phoneEventLayout(props.box.size, { host: ev.host !== null, choices: ev.choices.map((c) => ({ label: c.label, line: phoneChoiceLine(c) })), chose: ev.chose !== null, ...gaveNeeds(ev.gave, healed), text, leftover: rest.length });
+  const l = phoneEventLayout(props.box.size, { choices: ev.choices.map((c) => ({ label: c.label, line: phoneChoiceLine(c) })), chose: ev.chose !== null, ...gaveNeeds(ev.gave, healed), text, leftover: rest.length });
   const pic = rectOf(l, "picture")!;
   const room = rectOf(l, "choices");
   const go = rectOf(l, "go on");
   const gave = rectOf(l, "gave");
   return (
     <PhonePage {...props} region="event">
-      {ev.host !== null && rectOf(l, "host") !== null && <PhoneHost who={ev.host} r={rectOf(l, "host")!} />}
       <h2 className="display" style={{ ...at(rectOf(l, "heading")!), margin: 0, fontSize: 18, lineHeight: 1.15, display: "flex", alignItems: "center" }}>
         {ev.name}
       </h2>
       <span role="img" aria-label={ev.name} data-event-art={ev.id} style={{ ...at(pic), borderRadius: 6, overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
         <Art artKey={`event/${ev.id}`} w={pic.w} h={pic.h} fit="cover" />
       </span>
-      <p {...(ev.chose === null ? {} : { "data-event-said": "" })} data-words="story" style={{ ...at(rectOf(l, "text")!), margin: 0, fontSize: 13, lineHeight: 1.32, overflowY: l.textScrolls ? "auto" : "visible" }}>
-        <Named text={text} story />
-      </p>
+      {text !== "" && (
+        <p {...(ev.chose === null ? {} : { "data-event-said": "" })} data-words="story" style={{ ...at(rectOf(l, "text")!), margin: 0, fontSize: 13, lineHeight: 1.32, overflowY: l.textScrolls ? "auto" : "visible" }}>
+          <Named text={text} story />
+        </p>
+      )}
       {room !== null && (
         <div data-region="choices" style={{ ...at(room), display: "flex", flexDirection: "column", gap: 6, overflowY: l.choicesScroll ? "auto" : "visible" }}>
           {ev.choices.map((c) => (
