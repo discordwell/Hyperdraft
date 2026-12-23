@@ -14,7 +14,7 @@ export const CARDS = {
   boat: { cost: 1, ship: 1, go: 4, hull: 1, boards: 2, upto: 6 },
   frigate: { cost: 2, ship: 1, go: 2, hull: 4, hits: 3, holds: 1 }, // `great` on a card: lost, it is out of the run until a yard builds it. No card has it since 23 December: it was the third rule on two of them
   tender: { cost: 1, ship: 1, go: 3, hull: 2, mends: 2, loads: 1 }, // mends: so near it, whoever lies there is whole again, burns no fuel, and has its bombs back
-  decoy: { cost: 0, ship: 1, go: 2, hull: 1, lures: 1 },
+  decoy: { cost: 0, ship: 1, go: 2, hull: 1, lures: 1 }, // in no pool and in no captain's deck since 23 December (two tries, neither worth more than a blank card); a run saved before that may hold one
   destroyer: { cost: 2, ship: 1, go: 3, hull: 3, hits: 2, sends: 2 }, // sends: a torpedo straight ahead every so many turns
   layer: { cost: 1, ship: 1, go: 3, hull: 1, lays: 1 },
   // ordnance
@@ -65,7 +65,7 @@ up('scramble', { free: 1 })
 up('aboard', { free: 1 }) // and they go out again for nothing this turn
 up('again', { cost: 1 })
 up('rerun', { cost: 0 })
-up('ahead', { wheel: 1 }) // and the wheel answers next turn as always
+up('ahead', { wheel: 1, pushes: 2 }) // and the wheel answers next turn as always. pushes: a ram does not stop her: she pushes him on, and every space takes so much of him (duel.mjs, pushed). On the plain card too Headlong, who has one, cost the first deck 4.5 hull a match more
 up('over', { cost: 1 })
 up('seal', { opens: 1 }) // what lies in her bays leaves all the same
 up('hold', { stays: 1 }) // and what fires then stays loaded
@@ -87,7 +87,7 @@ export const PARTS = {
   plates: { armor: 1 }, // armor: so much more on both her sides, in every fight
   rack: { every: 3 }, // every so many turns a mine lies right behind her
   patrol: { ship: 'fighters', bay: 1, fuel: 1 }, // ship: it is out when a fight begins, beside that bay. fuel: every flight of hers has so much more
-  escort: { ship: 'corvette', bay: 4 },
+  escort: { ship: 'frigate', bay: 4 }, // a Corvette until 23 December: worth 0.1 and 2.6 hull a match in acts 1 and 3, a Frigate 2.3 and 2.6 (48 matches each, 0.9 either way)
   bulkheads: { most: 3 }, // most: so much hull one turn costs her, whatever strikes her (the lead, 2026-12-23: "a captain whom no single blow brings down, whom one has to wear out")
   rail: { hits: 1 }, // hits: whatever small foe lies right beside her, every turn. No Boarder and no Boarding Pod holds a bay of hers
 }
