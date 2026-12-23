@@ -2,7 +2,7 @@
 
 import { container } from "./kinds/container.ts";
 import { alongside, towed } from "./kinds/alongside.ts";
-import { crane } from "./kinds/crane.ts";
+import { crane, fitted } from "./kinds/crane.ts";
 import { hands, ticks } from "./kinds/hands.ts";
 import { mirrored, mirrors } from "./kinds/mirrors.ts";
 import { shipOf } from "./kinds/ships.ts";
@@ -30,7 +30,7 @@ export function brings(what: Happens, box: number, size: number): boolean {
     case "container": return picture(`box/${box}`) !== null;
     case "hands": return what.does === "disagree" || (what.does === "takes" ? printOf(picture("whole/wilf")) !== null : cast(size, (g, m) => ticks(g, 0, m)));
     case "alongside": return what.who === "ship" ? shipOf(what.id) !== null : picture(`whole/${what.id}`) !== null && (what.tows === undefined || cast(size, (g, m) => towed(g, 0, 0, m)));
-    case "crane": return (what.does === "gives" ? picture("box/3") : closed("clinic")) !== null;
+    case "crane": return fitted() && (what.does === "gives" ? picture("box/3") : closed("clinic")) !== null;
     case "mirrors": return mirrored(what, size);
   }
 }
