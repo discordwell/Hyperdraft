@@ -243,7 +243,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
       text: "After a turn you ride, the bar loses one symbol of each kind it holds, except flips. A flip saves one of them and is spent in its place. Points never decay.",
     },
     ...godTrickRules(),
-    { id: "line.spot", text: "Every fight is at a spot. Some spots have a trick of their own. It is said large as the fight opens, and then stands in the top left corner as a sign: the thing it is done to with the number that counts, what it does, and what it pays. Point at the sign or hold it to have it said again. A button that would do the trick shows it. Every other spot favours one kind or two, shown by their symbols, and each kind it favours gets its bonus there." },
+    { id: "line.spot", text: "Every fight is at a spot. Some spots have a trick of their own. It is said large as the fight opens. After that it stands in the top left corner as a sign, small pictures with their numbers. Point at the sign or hold it, and it is said again with what each picture means. A button that would do the trick shows it. Every other spot favours one kind or two, shown by their symbols, and each kind it favours gets its bonus there." },
     { id: "line.spot-spin", text: `At a spin spot, spin multiplies more: ${spinWords(t, true)}` },
     { id: "line.spot-grind", text: `At a grind spot, gain ${t.spot.grindBlock} Block for each grind you put on the bar.` },
     { id: "line.spot-flip", text: `At a flip spot, each flip saves ${numberWord(t.spot.flipSaves)} more symbol${t.spot.flipSaves === 1 ? "" : "s"} from decay.` },

@@ -111,7 +111,7 @@ export function FirstParts(props: { readonly o: SkateObs; readonly parts: readon
               <Person who={HOME_PEOPLE.wheels} x={phone ? HAND.seller * 0.52 : left + wide * 0.54} feet={phone ? h - 14 : top + 6} h={phone ? Math.round(h * 0.86) : top - 10} />
             </div>
             <div data-region="options" style={{ position: "absolute", left, top, width: wide, height: high, display: "flex", flexDirection: "column", borderRadius: "var(--radius)", boxSizing: "border-box", overflow: "hidden", ...TRAY }}>
-              <TrayHead phone={phone} ink="var(--game-iron-edge)"><Glyph name="gold" size={phone ? 16 : 26} /> 0</TrayHead>
+              <TrayHead phone={phone} ink="var(--game-iron-edge)"><Free phone={phone} /></TrayHead>
               <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: phone ? "column" : "row" }}>
                 <Parts parts={parts} keep={keep} fit={fit} wide={wide / parts.length} phone={phone} onLook={look} />
               </div>
@@ -131,6 +131,16 @@ function TrayHead(props: { readonly phone: boolean; readonly ink: string; readon
     <div data-region="tray-head" data-tip-clear="others" className="display" style={{ flex: "none", boxSizing: "border-box", height: phone ? TRAY_HEAD.phone : TRAY_HEAD.desk, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 8 : 16, whiteSpace: "nowrap", textTransform: "none", color: "var(--game-bone)", fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)", lineHeight: 1, background: `color-mix(in srgb, ${props.ink} 16%, transparent)`, borderBottom: `var(--stroke-hair) solid color-mix(in srgb, ${props.ink} 40%, transparent)` }}>
       {props.children}
     </div>
+  );
+}
+
+/** What one of them costs where they are given away. */
+function Free(props: { readonly phone: boolean }) {
+  const tip = useTip({ title: "0 coin", line: "Take one of them. It costs you nothing." });
+  return (
+    <span {...tip} role="img" aria-label="0 coin" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+      <Glyph name="gold" size={props.phone ? 16 : 26} /> 0
+    </span>
   );
 }
 

@@ -77,7 +77,7 @@ import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
 import { FightKerb } from "./kerb-fight.tsx";
 import { kerbFalls } from "./kerb.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "./sum.tsx";
-import { LINE_UID, LandComes, LandMark, Line, NextIn, SkateMark, Sticker, asksFirst, bibleWord, blockThen, landRect, landings, lineFace, nextAt, offSign, skateEnd, speaksOfGrip, written } from "./line.tsx";
+import { KIND_NAME, LINE_UID, LandComes, LandMark, Line, NextIn, SkateMark, Sticker, asksFirst, bibleWord, blockThen, landRect, landings, lineFace, nextAt, offSign, skateEnd, speaksOfGrip, written } from "./line.tsx";
 import type { Stamp } from "./line.tsx";
 import { HandStamp } from "./line.tsx";
 import { godName } from "./offer.tsx";
@@ -452,7 +452,7 @@ const framerOf = (o: SkateObs, uid: number): string => (o.screen.view === "encou
  */
 export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, mech: FightMech | null, locals = false): Stamp | null {
   // Blood Tape: what it takes of her health, since her energy is short.
-  if (h.health !== undefined) return { glyph: "health", says: `\u2212${h.health}` };
+  if (h.health !== undefined) return { glyph: "health", says: `\u2212${h.health}`, line: `You are short of energy: it costs you ${h.health} health.` };
   if (mech === null) return null;
   const { stale, management: m } = mech.line;
   const def = game.content.cards[h.card as keyof typeof game.content.cards];
@@ -461,23 +461,23 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
   const kind = d === null ? null : isPlain(d, h.tier) ? (locals ? (mech.line.spot.kinds[0] ?? null) : null) : d.kind;
   if (d !== null && (kind !== null || !isPlain(d, h.tier))) {
     const { roped, ropedOff = "grind" } = mech.line.marks;
-    if (roped && (kind === ropedOff || (d.symbols[h.tier > 0 ? 1 : 0]?.[ropedOff] ?? 0) > 0)) return { glyph: `no-${ropedOff}`, says: null, barred: true };
+    if (roped && (kind === ropedOff || (d.symbols[h.tier > 0 ? 1 : 0]?.[ropedOff] ?? 0) > 0)) return { glyph: `no-${ropedOff}`, says: null, line: `${KIND_NAME[ropedOff].title}s are roped off this turn: you can't play it.`, barred: true };
     const ban = m.bans.find((b) => b.kind === kind);
-    if (ban !== undefined) return { glyph: `no-${ban.kind}`, says: `\u2212${ban.hits}` };
-    if (m.hush?.next === true) return { glyph: "hush", says: "0" };
-    if (m.long?.left === 0) return { glyph: "penance", says: `\u2212${m.long.hits}` };
-    if (mech.line.board?.on === "no" && kind !== null && kind === mech.line.board.refused) return { glyph: `no-${kind}`, says: "0" };
-    if (stale !== null && kind === stale) return { glyph: mech.line.marks.heckled ? "heckled" : `no-${kind}`, says: "0" };
+    if (ban !== undefined) return { glyph: `no-${ban.kind}`, says: `\u2212${ban.hits}`, line: `A sign here says no ${KIND_NAME[ban.kind].many}: play it and you are hit for ${ban.hits}.` };
+    if (m.hush?.next === true) return { glyph: "hush", says: "0", line: "Your next trick scores nothing." };
+    if (m.long?.left === 0) return { glyph: "penance", says: `\u2212${m.long.hits}`, line: `Each trick more this turn hits you for ${m.long.hits}.` };
+    if (mech.line.board?.on === "no" && kind !== null && kind === mech.line.board.refused) return { glyph: `no-${kind}`, says: "0", line: `This fight takes no ${KIND_NAME[kind].many}: they score nothing.` };
+    if (stale !== null && kind === stale) return { glyph: mech.line.marks.heckled ? "heckled" : `no-${kind}`, says: "0", line: mech.line.marks.heckled ? `Your last trick was a ${KIND_NAME[kind].one} too: right after it this one scores nothing.` : `Your next ${KIND_NAME[kind].one} scores nothing here.` };
   }
   const share = mech.line.worn[String(h.uid)];
   if (share !== undefined) return { glyph: "stale", says: shareSign(share), line: againLine(share, mech.line.wornBefore.includes(String(h.uid)) ? "line" : "turn") };
-  if (m.eats === (h.uid as number)) return { glyph: "eaten", says: null };
-  if (mech.line.chipper?.chips.includes(h.uid as number) === true) return { glyph: "chip", says: "Free" };
+  if (m.eats === (h.uid as number)) return { glyph: "eaten", says: null, line: "In your hand as your turn ends, it is eaten." };
+  if (mech.line.chipper?.chips.includes(h.uid as number) === true) return { glyph: "chip", says: "Free", line: "Out of the Wood Chipper: you play it once for nothing, then it's gone." };
   const with_ = mech.line.company;
-  if (with_.waits?.uid === (h.uid as number)) return { glyph: "put_by", says: `\u00d7${with_.waits.turns + 1}` };
-  if (with_.takes === (h.uid as number)) return { glyph: "put_by", says: null };
-  if (with_.feeds) return { glyph: "worm", says: null };
-  return with_.stamped.includes(h.uid as number) && def?.type !== "junk" ? { glyph: "stamped", says: "Free" } : null;
+  if (with_.waits?.uid === (h.uid as number)) return { glyph: "put_by", says: `\u00d7${with_.waits.turns + 1}`, line: `It has waited in your hand: it goes off ${with_.waits.turns + 1} times.` };
+  if (with_.takes === (h.uid as number)) return { glyph: "put_by", says: null, line: "Left in your hand it waits, and goes off once more for every turn it does." };
+  if (with_.feeds) return { glyph: "worm", says: null, line: "Eaten for good if you play it first." };
+  return with_.stamped.includes(h.uid as number) && def?.type !== "junk" ? { glyph: "stamped", says: "Free", line: "The Inspector has turned it into this: it costs nothing." } : null;
 }
 
 /** Whether nothing has been done in this fight yet: the place's rule is said large until something is (spot-sign.tsx). */

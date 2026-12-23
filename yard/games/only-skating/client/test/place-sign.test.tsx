@@ -40,17 +40,28 @@ function drawn(state: GameState, { box, page }: (typeof PAGES)[number]): string 
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(page, { model: store.getSnapshot().model, send: () => undefined, box } as never)));
 }
 
+/** The moments of a fight a page is looked at in: as it opens, with three tricks in the line, and on her second turn. */
+function momentsOf(key: string): readonly GameState[] {
+  const s = unhurt(spotFight(key));
+  const on = endTurn(game, tricksFor(s, [[1, "flip"]]), "ride").state;
+  return [s, tricksFor(s, [[4, "flip"], [5, "grind"], [6, "spin"]]), ...(client.engine.observe(on).screen.view === "encounter" ? [on] : [])];
+}
+
 const VOID = new Set(["img", "br", "input", "hr", "path", "circle", "ellipse", "rect", "line", "use", "stop"]);
-/** Every run of words the page shows, with the tags it stands in, outermost first. */
-function said(markup: string): readonly { readonly text: string; readonly inside: readonly string[] }[] {
-  const open: string[] = [], out: { text: string; inside: readonly string[] }[] = [];
+/** Every tag of the page and every run of words, with the tags it stands in, outermost first. */
+function pieces(markup: string): readonly { readonly tag?: string; readonly text?: string; readonly inside: readonly string[] }[] {
+  const open: string[] = [], out: { tag?: string; text?: string; inside: readonly string[] }[] = [];
   for (const [, tag, text] of markup.matchAll(/(<[^>]+>)|([^<]+)/g)) {
     if (text !== undefined) out.push({ text: text.replace(/&#x27;/g, "'").trim(), inside: [...open] });
     else if (tag!.startsWith("</")) open.pop();
-    else if (!tag!.endsWith("/>") && !VOID.has(/^<([a-zA-Z]+)/.exec(tag!)![1]!)) open.push(tag!);
+    else {
+      out.push({ tag: tag!, inside: [...open] });
+      if (!tag!.endsWith("/>") && !VOID.has(/^<([a-zA-Z]+)/.exec(tag!)![1]!)) open.push(tag!);
+    }
   }
-  return out.filter((x) => x.text !== "");
+  return out;
 }
+const said = (markup: string) => pieces(markup).flatMap((x) => (x.text === undefined || x.text === "" ? [] : [{ text: x.text, inside: x.inside }]));
 /** What may speak on a fight's page: a card, what somebody says, and the place's own sentence. */
 const SPEAKS = /data-zone="hand"|data-card|data-card-uid|data-spoken|data-said|data-sentence="stands"|data-region="crowd"|^<style/;
 const sentences = (markup: string): readonly string[] => said(markup).filter((x) => x.text.split(/\s+/).length >= 4 && !x.inside.some((t) => SPEAKS.test(t) || /visibility:hidden/.test(t))).map((x) => x.text);
@@ -92,13 +103,20 @@ describe("a place's rule", () => {
 });
 
 describe("a page of a fight", () => {
+  /** Every place's fight in each of those moments, on both pages: drawn once for all that is asked of them. */
+  const all = PAGES.flatMap((at) => spotKeys().map((key) => ({ key, pages: momentsOf(key).map((s) => drawn(s, at)) })));
+
   it("shows no sentence that is not a card's, once something has been done", () => {
-    for (const at of PAGES)
-      for (const key of spotKeys()) {
-        const s = unhurt(spotFight(key));
-        const line = tricksFor(s, [[4, "flip"], [5, "grind"], [6, "spin"]]);
-        const on = endTurn(game, tricksFor(s, [[1, "flip"]]), "ride").state;
-        for (const moment of [line, ...(client.engine.observe(on).screen.view === "encounter" ? [on] : [])]) expect([key, sentences(drawn(moment, at))]).toEqual([key, []]);
-      }
+    for (const { key, pages } of all) for (const page of pages.slice(1)) expect([key, sentences(page)]).toEqual([key, []]);
+  });
+
+  // A finger reaches what a pointer does: the shell opens the same words for both, on whatever has them (`data-tip`).
+  it("has an explanation on every picture of it, at a desk and on a phone", () => {
+    /** The stamp on a card of her hand: the card's own words say what it means (line.tsx `Stamp.line`). */
+    const BY_ITS_CARD = /data-stale/;
+    for (const { key, pages } of all) {
+      const bare = pages.flatMap((page) => pieces(page).filter((x) => x.tag?.includes("data-glyph=") === true && !x.inside.some((t) => t.includes(" data-tip=") || BY_ITS_CARD.test(t))).map((x) => /data-glyph="([^"]+)"/.exec(x.tag!)![1]));
+      expect([key, bare]).toEqual([key, []]);
+    }
   });
 });
