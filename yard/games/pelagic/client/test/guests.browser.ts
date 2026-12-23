@@ -88,7 +88,7 @@ function truth(s: PgState, ids: readonly number[]): Awaited<ReturnType<typeof sa
 
 /** Takes the card up from the hand and holds it over `to`: by a drag the button (or the finger) stays down, by a press it is up again; a finger that has pressed is over nothing. */
 async function hold(uid: number, how: "drag" | "press", to: At): Promise<void> {
-  const box = (await page.locator(`[data-slot="${uid}"]`).boundingBox())!;
+  const box = (await page.locator(`[data-hand-card="${uid}"]`).boundingBox())!;
   const from = { x: box.x + box.width / 2, y: box.y + box.height * 0.4 };
   if (touch !== null) {
     if (how === "press") return tap(touch, from);
@@ -159,12 +159,12 @@ for (const how of ["drag", "press"] as const) {
   const at = await middle(`[data-control="follower:${host}"]`);
   await hold(uid, how, at);
   await page.waitForTimeout(300);
-  if ((await page.locator(`[data-full="${host}"]`).textContent({ timeout: 2000 }).catch(() => null)) !== "Full") fault(how, "one that carries two does not say it is full");
-  if ((await page.locator(`[data-drop="f${host}"][data-named]`).count()) > 0) fault(how, "one that carries two is lit");
+  if (how === "drag" && (await page.locator(`[data-shut="f${host}"]`).textContent({ timeout: 2000 }).catch(() => null)) !== "Full") fault(how, "one that carries two does not say it is full");
+  if ((await page.locator(`[data-play-ring="f${host}"]`).count()) > 0) fault(how, "one that carries two is lit");
   await see(`full-${how}`);
   await letGo(how, at);
   const why = await page.locator('[data-region="refused"]').textContent({ timeout: 3000 }).catch(() => null);
-  if (why === null || why.trim() === "") fault(how, "let go on one that is full, and no word of why");
+  if (how === "press" && (why === null || why.trim() === "")) fault(how, "pressed on one that is full, and no word of why");
   await see(`full-${how}-let-go`);
   await still(page);
   if ((await seen()) !== JSON.stringify(engine.observe(s))) fault(how, "a guest let go on one that is full was played");

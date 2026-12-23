@@ -21,7 +21,7 @@ function build(name: string, migrateSave?: (state: unknown) => TinyState | null)
   return { ...tiny, engine: migrateSave === undefined ? hashed : { ...hashed, migrateSave } };
 }
 
-const page = (storage: KeyValueStore, game: GameClient<TinyShape>) => testStore({ storage, game }).store;
+const page = (storage: KeyValueStore, game: GameClient<TinyShape>, by?: string) => testStore({ storage, game, ...(by === undefined ? {} : { by }) }).store;
 
 const playOne = (store: ReturnType<typeof page>) => store.send({ kind: "act", key: store.getSnapshot().legal.find((l) => l.action.t === "play")!.key });
 
@@ -105,5 +105,38 @@ describe("a run a game carries over", () => {
     left(storage, build("a"), 11);
     expect(offered(storage, build("b", (s) => s as TinyState))).toBe("ok");
     for (const lost of [(s: unknown) => ({ ...(s as TinyState), pile: undefined }) as unknown as TinyState, () => null, () => { throw new Error("no such card"); }]) expect(offered(storage, build("b", lost))).toBe("stale");
+  });
+});
+
+// Regression (a game's lead, 2026-12-23): a build that keeps one thing more of a fight and leaves the content alone opened
+// the last build's fight as stored, and the page went blank at the first blow.
+describe("a save of this build's content that another build wrote", () => {
+  const kept = (s: unknown): TinyState => ({ ...(s as TinyState), seed: 99 });
+  const begun = (by: string): KeyValueStore => {
+    const storage = memoryStore();
+    const store = page(storage, build("a"), by);
+    store.newRun("regular", { seed: 11 });
+    playOne(store);
+    return storage;
+  };
+  /** What CONTINUE opens, as the page writes it again. */
+  const goneOn = (storage: KeyValueStore, game: GameClient<TinyShape>, by?: string): number => {
+    const store = page(storage, game, by);
+    expect(store.getSnapshot().shell.save.kind).toBe("ok");
+    store.continueRun();
+    playOne(store);
+    return seedOf(storage.getItem(SLOT));
+  };
+
+  it("is carried over as one of other content is, and is opened as stored by the build that wrote it", () => {
+    expect(goneOn(begun("index-1.js"), build("a", kept), "index-2.js")).toBe(99);
+    expect(goneOn(begun("index-1.js"), build("a", kept), "index-1.js")).toBe(11);
+    // A page that names no script knows its own content alone.
+    expect(goneOn(begun("index-1.js"), build("a", kept))).toBe(11);
+  });
+
+  it("is opened as stored where the game carries nothing over, or cannot carry this", () => {
+    expect(goneOn(begun("index-1.js"), build("a"), "index-2.js")).toBe(11);
+    expect(goneOn(begun("index-1.js"), build("a", () => null), "index-2.js")).toBe(11);
   });
 });

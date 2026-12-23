@@ -86,9 +86,9 @@ export function roomOf(box: Box, sides: boolean, strip = !sides, sea = false): {
 
 /**
  * `copies`: what taking each of the same cards under this one does. `deed`, `now`: what a phone's sheet says takes the
- * card, and the card as it is where the face is its upgrade (phone/sheet.tsx).
+ * card, and the card as it is where the face is its upgrade (phone/sheet.tsx). `sold`: its place is empty.
  */
-export type Dealt = { readonly face: CardFace; readonly k: ActionKey | null; readonly under?: ReactNode; readonly copies?: readonly (ActionKey | null)[]; readonly deed?: ReactNode; readonly now?: CardFace | undefined };
+export type Dealt = { readonly face: CardFace; readonly k: ActionKey | null; readonly under?: ReactNode; readonly copies?: readonly (ActionKey | null)[]; readonly deed?: ReactNode; readonly now?: CardFace | undefined; readonly sold?: boolean };
 
 /** Cards laid out to choose from, each its own button. */
 export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: string; readonly fit: Fit }) {
@@ -99,7 +99,7 @@ export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: s
   return (
     <div className="deal" data-zone={props.zone} data-glide="" data-scrolls={scrolls ? "" : undefined} style={{ gap, maxWidth: cols * w + (cols - 1) * gap + (scrolls ? 40 : 1) }}>
       {props.cards.map((c, n) => (
-        <div key={c.face.uid} style={{ "--n": n } as CSSProperties}>
+        <div key={c.face.uid} data-sold={c.sold === true ? "" : undefined} style={{ "--n": n } as CSSProperties}>
           <Pile of={1 + (c.copies?.length ?? 0)} {...(c.copies === undefined || reads ? {} : { keys: c.copies })}>
             <DealCard {...c} at={face} size={size} zone={props.zone} />
           </Pile>
@@ -113,7 +113,7 @@ export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: s
 type FaceAt = { readonly face: CardFace; readonly at: Fit["face"]; readonly size: number; readonly zone: string; /** No word of its rule is laid out smaller. */ readonly least?: number };
 
 /** One of them: its tooltip says how to see it upgraded, where it can be. */
-function DealCard({ k, deed, now, ...f }: FaceAt & Omit<Dealt, "under" | "copies">) {
+function DealCard({ k, deed, now, ...f }: FaceAt & Omit<Dealt, "under" | "copies" | "sold">) {
   const store = useStore();
   const better = (upgradesOf(f.face)?.length ?? 0) > 0;
   const touch = useInputKind() === "touch";
