@@ -81,7 +81,7 @@ import type { Raised } from "./raised.tsx";
 import { Fingers, Rot, behindAt } from "./behind.tsx";
 import { FitsMark, fitsSlip } from "./slip.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
-import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, Over, PlayPreview, Shape, ThingStand } from "./shape.tsx";
+import type { CageTold, BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, Over, PlayPreview, Shape, ThingStand } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, lostBy, thingFigure } from "./shape.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
@@ -1247,10 +1247,34 @@ export function cageNow(m: Pick<Model, "obs" | "shown" | "view" | "told">): Cage
   const newest = cageOf(m.obs);
   if (m.told?.burst === true) return newest ?? page;
   const taken = m.told?.shut;
-  const cage = page === null || taken === undefined ? page : atDoor(m) ? { ...shutOn(page, taken), pays: page.pays, ...(page.offer === undefined ? {} : { offer: page.offer }) } : shutOn(page, taken);
+  const stood = page === null || taken === undefined ? page : atDoor(m) ? { ...shutOn(page, taken), pays: page.pays, ...(page.offer === undefined ? {} : { offer: page.offer }) } : shutOn(page, taken);
+  const cage = stood === null || m.told == null ? stood : countedSoFar(stood, m.told, newest);
   // Who has come in this step has its line from the moment it stands there.
   const came = cameIn(m).flatMap((e) => lineOf(newest, e.uid as unknown as number) ?? []);
   return cage === null || came.length === 0 ? cage : { ...cage, things: [...cage.things, ...came] };
+}
+
+/**
+ * The cage's counts as far as the replay has told: its bars and its Hype as they went up and down, and its push as each
+ * runs in or gets out. Regression (seen in the Site Director's room, 2026-12-23): the counts stood still until the replay was
+ * over, so new bars were heard at 0.7 s and counted at 2 s.
+ */
+function countedSoFar(c: CageTurn["cage"], told: CageTold, newest: CageTurn["cage"] | null): CageTurn["cage"] {
+  const pushes = (uid: number): number => (newest?.things.find((x) => x.uid === uid) ?? c.things.find((x) => x.uid === uid))?.push ?? 0;
+  const inside = (uid: number): boolean => c.things.some((x) => x.uid === uid && x.inCage);
+  const came = told.shut !== undefined ? [] : told.ran.filter((uid) => !inside(uid));
+  const went = told.shut !== undefined ? [] : (told.out ?? []).filter(inside);
+  if (came.length + went.length === 0 && (told.bars ?? 0) === 0 && (told.hype ?? 0) === 0) return c;
+  const sum = (uids: readonly number[]): number => uids.reduce((n, uid) => n + pushes(uid), 0);
+  const up = told.bars ?? 0;
+  const bars = Math.max(0, c.bars + up);
+  const counted = c.counted === undefined ? undefined : { ...c.counted, bars: Math.max(0, c.counted.bars + up) };
+  const push = Math.max(0, c.push + sum(came) - sum(went));
+  return {
+    ...c, bars, push, ...(counted === undefined ? {} : { counted }),
+    door: { ...c.door, short: push === 0 ? 0 : Math.max(0, push - (counted?.inside === true ? counted.bars : bars)) },
+    ...(c.hype === null ? {} : { hype: Math.max(0, c.hype + (told.hype ?? 0)) }),
+  };
 }
 
 /**
