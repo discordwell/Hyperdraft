@@ -202,7 +202,7 @@ describe("dig on's control", () => {
     raise();
     const before = row();
     expect(before.length).toBeGreaterThan(2);
-    press(DIG_ON_KEY);
+    press(DIG_ON_KEY as ActionKey);
     expect(row()).toEqual(before);
     raise();
     expect(row().slice(0, before.length)).toEqual(before);
