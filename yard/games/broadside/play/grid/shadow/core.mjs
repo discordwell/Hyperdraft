@@ -166,7 +166,7 @@ export function sunk(s, p, why = 'destroyed') { s.torps = s.torps.filter((q) => 
 export function struck(s, p) { p.hull = (p.hull ?? 1) - 1; if (p.hull <= 0) sunk(s, p); else say({ t: 'hit', by: null, to: `s${p.id}`, dmg: 1, stopped: 0, cell: [p.x, p.y] }) }
 const SIDES = ['stern', 'port', 'bow', 'starboard']
 /** What stands on a side of her: in a match always something, and more while her bays are sealed. */
-export const armorAt = (s, side) => (s.him ? RULES.armor[side] : 0) + (s.seal ? CARDS.seal.armor : 0) + (has(s, 'plates') && (side === 'port' || side === 'starboard') ? PARTS.plates.armor : 0)
+export const armorAt = (s, side) => (s.him ? RULES.armor[side] : 0) + (s.seal ? CARDS.seal.armor : 0) + (has(s, 'plates') && (side === 'port' || side === 'starboard') ? PARTS.plates.armor : 0) - (has(s, 'ram') && side === 'bow' && s.him ? PARTS.ram.less : 0)
 /** A shot that flies along face `way` and lands on her cell [x, y]: what lies in that bay takes it whole; an empty bay, her bow and her stern cost hull. A bay that was hit is shut next turn. */
 export function hitHer(s, x, y, way, n, by, through = false) {
   const [dx, dy] = D[s.face], t = (x - s.x) * dx + (y - s.y) * dy, rel = (way - s.face + 4) % 4, across = rel % 2 === 1, b = across ? (rel === 1 ? 0 : 3) + bayAt(t) : -1
@@ -175,7 +175,6 @@ export function hitHer(s, x, y, way, n, by, through = false) {
     const side = e.side = SIDES[rel], stood = Math.max(0, armorAt(s, side) - (s.took[side] ?? 0)); s.took[side] = (s.took[side] ?? 0) + n; e.n = n; e.armor = Math.min(n, stood); n -= e.armor; if (s.him && by?.[0] !== 'f' && by !== 'rubble') e.his = 1
     if (n <= 0) { say(e); return }
   }
-  if (rel === 2 && has(s, 'ram')) n *= 2 // what gets past her bow, and not what flies at it: her thickest side stays the thickest
   e.dmg = !c || has(s, 'bunkers') ? n : through ? Math.max(0, n - (c.what === 'home' ? s.ships.find((q) => q.id === c.ship).hull : c.hull)) : 0; s.lights -= e.dmg // through: what is left of it goes on into her
   if (c) {
     e.card = c.card; e.stopped = n
