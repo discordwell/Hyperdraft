@@ -1,6 +1,6 @@
 // Who comes at her: what each foe is, how it aims, fires and moves, what falls on her from afar, who is still to come and who breaks off. Rules only, like core.mjs, which plays the turn and calls what is exported here.
 // The two files import each other. So nothing here may use anything of core.mjs before a fight begins: only inside functions.
-import { B, CARDS, D, H, IN, RULES, W, bayAt, cell, clone, course, free, gone, grid, her, hitHer, lying, none, reach, say, smallOf, struck, sunk } from './core.mjs'
+import { B, CARDS, D, H, IN, RULES, W, bayAt, cell, clone, course, free, gone, grid, her, hitHer, inRubble, lying, none, reach, say, smallOf, struck, sunk } from './core.mjs'
 import { hurt, lure, stopper, trail } from './ships.mjs'
 
 // ---------------------------------------------------------------- what they are
@@ -38,14 +38,14 @@ export function lineOf(f, g, s, far = FOES[f.kind].reach) {
   const d = K.long ? null : lure(s, f); if (d) return shot(d.x, d.y, span(f, d))
   for (let r = 0; r < z; r++) {
     let x = f.x + (dx > 0 ? z - 1 : 0) + (dx ? 0 : r), y = f.y + (dy > 0 ? z - 1 : 0) + (dy ? 0 : r); const cells = []; let v = 0
-    for (let i = 1; i <= far && !v; i++) { x += dx; y += dy; if (!IN(x, y)) break; cells.push([x, y]); v = g[y * W + x] }
+    for (let i = 1; i <= far && !v; i++) { x += dx; y += dy; if (!IN(x, y)) break; cells.push([x, y]); v = inRubble(s, x, y) ? 2 : g[y * W + x] }
     out.push({ v, x, y, far: cells.length, cells })
   }
   return out
 }
 /** What a Flight goes for: the nearest small ship of hers that is out, or else the nearest of the cells `at` her sides, where her bays are: [x, y, how far]. */
 function prey(s, f, at) {
-  const near = (list) => list.reduce((m, [x, y]) => { const d = Math.abs(x - f.x) + Math.abs(y - f.y); return d < m[2] ? [x, y, d] : m }, [0, 0, 999]), out = s.ships.filter((p) => p.bay === null)
+  const near = (list) => list.reduce((m, [x, y]) => { const d = Math.abs(x - f.x) + Math.abs(y - f.y); return d < m[2] ? [x, y, d] : m }, [0, 0, 999]), out = s.ships.filter((p) => p.bay === null && !inRubble(s, p.x, p.y))
   return near(out.length ? out.map((p) => [p.x, p.y]) : [-3, -2, -1, 0, 1, 2, 3].flatMap((t) => [cell(at, t, -1), cell(at, t, 1)]))
 }
 const span = (f, p) => { let d = 99; for (const [x, y] of cellsOf(f)) d = Math.min(d, Math.abs(x - p.x) + Math.abs(y - p.y)); return d }
@@ -86,10 +86,10 @@ function tell(s, f, there, lure) {
   const K = FOES[f.kind], hits = (r) => lineFrom(s, f, r).some(([x, y]) => there.lies[y * W + x]), row = [0, 1].slice(0, K.wide).find((r) => (lure ? lineFrom(s, f, r).some(([x, y]) => x === lure.x && y === lure.y) : hits(r))) ?? (lure ? 0 : null); if (row === null) return
   const cells = lineFrom(s, f, row); s.chains.push({ by: f.id, kind: f.kind, in: K.long, n: K.hits, row, cells, mid: cells.find(([x, y]) => there.lies[y * W + x]) ?? cells[0] ?? midOf(f) })
 }
-/** The cells before row r of it, to the first ridge or to the end of its reach. */
+/** The cells before row r of it, to the first rubble or to the end of its reach. */
 function lineFrom(s, f, r) {
   const z = wideOf(f), [dx, dy] = D[f.face], out = []; let x = f.x + (dx > 0 ? z - 1 : 0) + (dx ? 0 : r), y = f.y + (dy > 0 ? z - 1 : 0) + (dy ? 0 : r)
-  for (let i = 1; i <= FOES[f.kind].reach; i++) { x += dx; y += dy; if (!IN(x, y) || s.ridge.includes(y * W + x)) break; out.push([x, y]) }
+  for (let i = 1; i <= FOES[f.kind].reach; i++) { x += dx; y += dy; if (!IN(x, y) || inRubble(s, x, y)) break; out.push([x, y]) }
   return out
 }
 const lineTold = (s, f) => s.chains.find((c) => c.row != null && c.by === f.id)
@@ -107,7 +107,7 @@ export function tight(s) {
     }
     s.chains = s.chains.filter((q) => q !== c); const lies = B.nums(her(s)), at = c.cells.find(([x, y]) => lies.includes(y * W + x))
     say({ t: 'shot', id: `f${c.by}`, cells: [], at: at ?? c.mid, falls: `c${c.by}.${s.turn + 1}` })
-    for (const p of s.ships.slice()) if (p.bay === null && c.cells.some(([x, y]) => x === p.x && y === p.y)) hurt(s, p, c.n, `f${c.by}`)
+    for (const p of s.ships.slice()) if (p.bay === null && !inRubble(s, p.x, p.y) && c.cells.some(([x, y]) => x === p.x && y === p.y)) hurt(s, p, c.n, `f${c.by}`)
     if (!at) continue
     const { n } = c; if (s.him) { hitHer(s, ...at, (s.face + (B.dirs[s.face][0] * (at[0] - s.x) + B.dirs[s.face][1] * (at[1] - s.y) > 0 ? 2 : 0)) % 4, n, `f${c.by}`); continue } s.lights -= n; say({ t: 'hit', by: `f${c.by}`, to: 'me', cell: at, bay: -1, dmg: n, stopped: 0, card: null, lost: false, past: 'falls' }); if (s.lights <= 0) { s.over = 'lost'; return }
   }
@@ -216,7 +216,7 @@ export function moves(s, f, g, to, me = 10 + s.foes.indexOf(f), on = 1) {
       const [dx, dy] = D[d]; Q.hit = 0
       const row = dx ? y <= y1 && y + z - 1 >= y0 : x <= x1 && x + z - 1 >= x0, gap = d === 0 ? x0 - (x + z - 1) : d === 1 ? y0 - (y + z - 1) : d === 2 ? x - x1 : y - y1
       if (row && gap >= 1 && gap <= K.reach) for (let r = 0; r < z; r++) { const px = x + (dx > 0 ? z - 1 : 0) + (dx ? 0 : r), py = y + (dy > 0 ? z - 1 : 0) + (dy ? 0 : r)
-        for (let i = 1; i <= gap; i++) { const e = (py + dy * i) * W + px + dx * i; if (i === gap) { if (T.lies[e]) { Q.hit++; Q.fx = px + dx * i; Q.fy = py + dy * i } break } const w = g[e]; if (w === 2 || (w >= 10 && w !== me && !(w >= 40 && w < 70))) break } } // a small ship of hers does not keep it from aiming: that ship takes the shot
+        for (let i = 1; i <= gap; i++) { const e = (py + dy * i) * W + px + dx * i; if (i === gap) { if (T.lies[e]) { Q.hit++; Q.fx = px + dx * i; Q.fy = py + dy * i } break } const w = g[e]; if (w === 2 || s.rubble.includes(e) || (w >= 10 && w !== me && !(w >= 40 && w < 70))) break } } // a small ship of hers does not keep it from aiming: that ship takes the shot
       Q.d = d; Q.gap = gap; Q.rel = (d - T.face + 4) % 4; Q.side = Q.rel & 1
       const v = base - d * 0.001 + M.look(Q, s, K)
       if (v > best) { best = v; bx = x; by = y; bf = d }
