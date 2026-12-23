@@ -4,6 +4,6 @@
 export const HULL = {
   headlong: 8, fuse: 9, fullside: 12 /* 9 while a gun lay in both his middle bays every turn; with the part as it is 1.7 of 12 there and 2.0 here (23 December, 96 matches each) */, interceptor: 7, heldfire: 12, sealed: 7, ambush: 11, carrier: 12,
   /* met an act later than his own: `again` in captains.mjs */ headlong2: 11, fuse2: 13, fullside2: 14, interceptor2: 9, heldfire2: 14, sealed2: 11, ambush2: 11,
-  belt: 15, escort: 16, range: 13, boarder: 10, inout: 13, spearhead: 8, salvo: 14,
+  belt: 15, escort: 14, range: 13, boarder: 10, inout: 13, spearhead: 8, salvo: 14,
   twice: 11, deadstop: 13 /* 16 until one turn cost him at most 3 and not 5 (23 December): he takes as many turns, 8.8 */, blindside: 16, onepass: 16, closing: 16, other: 16,
 }
