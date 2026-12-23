@@ -9,7 +9,7 @@ function met(e) {
   for (const v of at) for (const u of at) { const p = [r.x + r.width * u, r.y + r.height * v]; if (e.contains(document.elementFromPoint(...p))) return p } return null
 }
 
-/** t: what table.js knows of itself. Gives reach(key): what a hand does next for this order, in the page's pixels, once all has come to rest: { press: [x, y] }, or { drag: [from, to] }; null where there is nothing. A card or a ship is taken up with one press and put down with the next, so whoever asks asks again until the order is given. A space behind the hand of cards is out of a press's way, and a thing that is carried is let go there all the same. */
+/** t: what table.js knows of itself. Gives reach(key): what a hand does next for this order, in the page's pixels, once all has come to rest: { press: [x, y] }, or { drag: [from, to] }; null where there is nothing. A card or a ship is taken up with one press and put down with the next, so whoever asks asks again until the order is given. A space behind the hand of cards, or behind anything else, is out of a press's way, and a thing that is carried is let go there all the same. */
 export function reach(t) {
   const { root, canvas, scene: sc } = t, rings = [[0, 0], ...[8, 16, 28, 42].flatMap((r) => Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4) * r, Math.sin(i * Math.PI / 4) * r]))]
   const button = (...of) => { for (const sel of of) for (const e of root.querySelectorAll(sel)) { const p = !e.disabled && !e.matches('.early') && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && met(e); if (p) return p } return null }
@@ -24,7 +24,7 @@ export function reach(t) {
   const nobody = (x, y) => !t.held || !t.under(x, y), empty = () => point([], (x, y) => !t.who(x, y) && nobody(x, y))
   function board(key) {
     const [what, id] = key.split(':'), given = button(key === 'end' ? '.tb-end' : `[data-key="${key}"]`); if (given || !['card', 'send'].includes(what)) return press(given)
-    const way = t.ways(id).find((q) => q.key === key), to = way && middles(way)[0], up = (p) => p && to && !t.held && document.elementFromPoint(...to)?.closest('.tb-hand') ? { drag: [p, to] } : press(p)
+    const way = t.ways(id).find((q) => q.key === key), to = way && middles(way)[0], over = to && document.elementFromPoint(...to), up = (p) => (p && over && over !== canvas && !t.held ? { drag: [p, to] } : press(p))
     if (t.held === id) return way ? press(point(middles(way), (x, y) => { const q = t.under(x, y); return q?.key === key || (!!q?.pick && q.pick === way.of) })) : null
     if (what === 'card') { const e = root.querySelector(`.tb-hand .card[data-uid="${id}"]`); return e && up(met(e)) }
     // while something else is in the hand, a press on her ship may send that there: then it is put down first
