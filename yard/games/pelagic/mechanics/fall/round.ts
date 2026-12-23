@@ -17,7 +17,7 @@ import { FALL_SOURCE, foeCause, foeData, foeTakes, huntBegins, ruleCause } from 
 import { anyStatic, byId, foeMark, gulpOf, keepsakeOf, keepsakeStatic, kinPower, leftOf, stands, staticOf, strikesOf, theHunter, topOf } from "./floor.ts";
 import { spendExtra } from "./hand.ts";
 import { loseMana } from "./mana.ts";
-import { ownHears, ownHides } from "./own.ts";
+import { ownHears, ownHides, ownHoldsOut } from "./own.ts";
 import { ordersTaken } from "./payload.ts";
 import { ENDED, atOnce, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
@@ -95,7 +95,7 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
       }
     }
     const hunter = theHunter(es);
-    if (past > 0 && hunter !== null && ownHides(es, s, f)) tell(es, s, FALL_EV.unfound, 0, { who, foe: { e: hunter }, cause });
+    if (past > 0 && hunter !== null && ownHides(es, s, f, power)) tell(es, s, FALL_EV.unfound, 0, { who, foe: { e: hunter }, cause });
     else if (past > 0 && hunter !== null) {
       const chip = first === undefined ? undefined : keepsakeOf(es, s, "firststriker", first.n);
       const own = { who, foe: { e: hunter }, cause, ...(chip === undefined ? {} : { keepsake: chip }) } as const;
@@ -116,7 +116,8 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
 /** The kin blocks: it is told, and has blocked this turn. */
 function blocks(es: EncSim, s: FallState, kin: EnemyUid, f: Follower): void {
   foeMark(s, kin).blocked = true;
-  tell(es, s, FALL_EV.block, f.id, { who: { f: f.id }, foe: { e: kin }, cause: ruleCause("block") });
+  const e = enemyByUid(es, kin);
+  tell(es, s, FALL_EV.block, f.id, { who: { f: f.id }, foe: { e: kin }, cause: ruleCause(e !== null && ownHoldsOut(es, s, e) ? "own" : "block") });
 }
 
 /**
@@ -128,8 +129,8 @@ export function strikeNow(es: EncSim, s: FallState, who: Follower, cause: Cause,
   const f = topOf(s, who);
   if (!fit(es, s, f) || !setsOut(es, s, f, cause)) return 0;
   let kin: EnemyUid | null = o.at ?? null;
-  if (o.at === undefined && o.clear !== true) {
-    const block = blocksNow(es, s, [f], { together: o.together ?? 1, times: 1 })[0];
+  if (o.at === undefined) {
+    const block = blocksNow(es, s, [f], { together: o.together ?? 1, times: 1, ...(o.clear === undefined ? {} : { clear: o.clear }) })[0];
     if (block !== undefined) {
       kin = block.kin as EnemyUid;
       blocks(es, s, kin, f);
@@ -204,23 +205,29 @@ function restGulps(es: EncSim, s: FallState): void {
 
 const NONE: FallPayload = { orders: [], spend: [] };
 
-/** The module's `hooks.turnEnd`. */
-export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
-  const parsed = parsePayload(end.payload);
-  const p = "refused" in parsed ? NONE : parsed;
-  const out = setOut(es, s, p.orders);
-  if (es.enc.outcome !== null) return;
+/** END TURN with these orders, up to the moment that what is over her hand's limit goes. Returns whether the fight goes on. */
+export function playsOut(es: EncSim, s: FallState, orders: readonly Order[]): boolean {
+  const out = setOut(es, s, orders);
+  if (es.enc.outcome !== null) return false;
   const pairs = blocksNow(es, s, strikersOf(s), { together: together(s) });
   for (const b of pairs) blocks(es, s, b.kin as EnemyUid, byId(s, b.striker)!);
   strikes(es, s, out, new Map(pairs.map((b) => [bearerId(s, byId(s, b.striker)!), b.kin as EnemyUid])));
   guardsStand(es, s);
   restGulps(es, s);
-  if (es.enc.outcome !== null) return;
+  if (es.enc.outcome !== null) return false;
 
   happen(es, s, { what: "ends", who: null, n: 0, cause: ruleCause("ends") });
-  if (es.enc.outcome !== null) return;
+  if (es.enc.outcome !== null) return false;
 
   loseMana(es, s);
+  return true;
+}
+
+/** The module's `hooks.turnEnd`. */
+export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
+  const parsed = parsePayload(end.payload);
+  const p = "refused" in parsed ? NONE : parsed;
+  if (!playsOut(es, s, p.orders)) return;
   spendExtra(es, s, p.spend);
   guardsSet(es, s);
   huntBegins(es, s);

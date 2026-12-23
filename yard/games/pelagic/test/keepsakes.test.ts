@@ -7,9 +7,10 @@ import { game } from "../content/index.ts";
 import { SLICE_KEEPSAKES } from "../content/keepsakes.ts";
 import { STARTER } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
+import { fallView } from "../mechanics/fall/observe.ts";
 import { fallRunOf } from "../mechanics/state.ts";
-import type { Given, Row, Water } from "./helpers/water.ts";
-import { played, saidAs } from "./helpers/water.ts";
+import type { Given, Row } from "./helpers/water.ts";
+import { Water, played, saidAs } from "./helpers/water.ts";
 
 type Held = readonly [given: Omit<Given, "keepsakes">, does: Row[1], after: Row[2]];
 const nothing = (): void => {};
@@ -208,7 +209,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   // ---- ink and tricks
   // The first trick you play each fight costs nothing.
   "message-in-a-bottle": [[{ hand: ["nip", "nip"] }, (w) => w.cast("nip", { at: "hunter" }).cast("nip", { at: "hunter" }), { paid: 1, dealt: 4 }]],
-  // When you ink, a follower in your hand that costs 2 or less joins, free.
+  // When you ink, the dearest follower in your hand that costs 2 or less joins, free.
   "squid-pen": [[{ hand: ["scraps", "rockfish", "wreckfish"] }, (w) => w.ink("scraps:g"), { floor: ["rockfish 2/2"], hand: ["wreckfish"], paid: 0 }]],
   // When you ink, each foe takes 1 for each ink this fight.
   squirt: [[{ hand: ["scraps"], kin: ["kin-hagfish-1"] }, (w) => w.ink("scraps:g"), { dealt: 1, kin: ["kin-hagfish-1 2/1"] }]],
@@ -314,6 +315,30 @@ describe("each keepsake does what its sentence says", () => {
         const { is, said } = played([{ ...given, keepsakes: [k] }, does, after]);
         expect(is).toEqual(said);
       });
+});
+
+// Regression (one of four players at a whole run, 2026-12-23): a ghost, the biggest there, was said to have Gulp 2.
+it("Jawbone gives no Gulp to a ghost, which eats nothing", () => {
+  const w = new Water({ floor: ["ghost^2", "krill"], keepsakes: ["jawbone"] });
+  expect(fallView(w.es, w.s).followers.map((f) => [f.name, f.gulp])).toEqual([["Ghost", 0], ["Krill", 0]]);
+});
+
+// Regression (one of four players at a whole run, 2026-12-23): nothing told a Bill Chip already used from one still to come.
+describe("a keepsake that does nothing more this turn is seen as spent", () => {
+  const spent = (w: Water): readonly string[] => fallView(w.es, w.s).keepsakes.flatMap((k) => (k.spent ? [k.name] : []));
+  it("for a turn, or for the fight", () => {
+    const w = new Water({ floor: ["pup^3"], hand: ["krill", "nip", "sinking"], keepsakes: ["music-box", "ships-bell", "rusty-bell", "torn-sail", "bill-chip", "squid-pen"] });
+    expect(spent(w)).toEqual([]);
+    expect(spent(w.cast("nip", { at: "hunter" }))).toEqual(["Music Box"]);
+    expect(spent(w.cast("krill"))).toEqual(["Music Box", "Ship's Bell"]);
+    expect(spent(w.cast("sinking", { name: ["krill"] }))).toEqual(["Music Box", "Ship's Bell", "Rusty Bell", "Torn Sail"]);
+    expect(spent(w.end([["pup", "s"]]))).toEqual(["Ship's Bell"]);
+  });
+  it("the Bill Chip too, once a strike has landed in her own turn", () => {
+    const w = new Water({ floor: ["pup^3"], hand: ["punch"], keepsakes: ["bill-chip"] });
+    expect(spent(w)).toEqual([]);
+    expect(spent(w.cast("punch", { name: ["pup"] }))).toEqual(["Bill Chip"]);
+  });
 });
 
 // The owner, 2026-12-23: "they generally shouldn't be one-trick-combo-ponies". So each has a row above in which nothing but

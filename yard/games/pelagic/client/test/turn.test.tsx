@@ -210,7 +210,7 @@ describe("a follower's orders", () => {
 });
 
 describe("the spend step", () => {
-  const s = states.find((x) => !x.spending && engine.observe(x).turn?.end.key === KEY.spendOpen)!;
+  const s = states.find((x) => !x.spending && engine.observe(x).turn?.end.key === KEY.spendOpen && engine.observe(x).turn!.spend!.comes.length === 0)!;
 
   it("opens at END TURN with the hand over its limit, the newest marked, and offers the hand's cards, the way back and DONE", () => {
     const t = engine.observe(s).turn!;
@@ -219,7 +219,7 @@ describe("the spend step", () => {
     const o = engine.observe(open) as PgObs;
     const hand = o.screen.view === "encounter" ? o.screen.hand.map((h) => h.uid as number) : [];
     expect(hand.length).toBe(mechOf(o)!.fall.handLimit + t.spend!.extra);
-    expect(o.turn!.spend).toEqual({ open: true, extra: t.spend!.extra, marked: hand.slice(-t.spend!.extra) });
+    expect(o.turn!.spend).toEqual({ open: true, extra: t.spend!.extra, marked: hand.slice(-t.spend!.extra), comes: [] });
     expect(o.turn!.end).toEqual({ key: KEY.endTurn(o.turn!.draft), name: "Done", why: null });
     expect(new Set(keysOf(open))).toEqual(new Set([...hand.map((u) => KEY.spend(u)), KEY.spendBack, o.turn!.end.key]));
   });
@@ -252,6 +252,27 @@ describe("the spend step", () => {
     const spent = within(done.log, "endTurn").flatMap((e) => (e.e === "mech" && e.by === FALL && e.ev === FALL_EV.spend ? [e.n] : []));
     expect([...spent].sort((a, b) => a - b)).toEqual([...marked].sort((a, b) => a - b));
   });
+
+  // Regression (three runs by hand, 2026-12-23): a card drawn as the turn played out sent itself or another away, and she was asked nothing.
+  it("opens for a hand that only the turn's own draws fill: the new card goes, or the one she picks in its place", () => {
+    const w = new Water({ hunt: "a1-shark", floor: ["basket-star", "grouper"], hand: ["nip", "scraps", "krill", "moray", "settle", "goatfish", "rockfish", "grouper"], food: 6 });
+    const before: PgState = { inner: w.state, draft: { orders: [], spend: [] }, spending: false };
+    const grouper = w.follower("grouper").id;
+    const nip = w.es.enc.piles.hand[0]!.uid as number;
+    expect(engine.observe(before).turn!.spend).toBeNull();
+    const eats = go(before, KEY.order(grouper, { kind: "e" })).state;
+    const spendOf = (x: PgState) => engine.observe(x).turn!.spend;
+    expect([spendOf(eats), engine.observe(eats).turn!.end.key]).toEqual([{ open: false, extra: 1, marked: [], comes: [null] }, KEY.spendOpen]);
+    const open = go(eats, KEY.spendOpen).state;
+    const named = go(open, KEY.spend(nip)).state;
+    expect([open, named, go(named, KEY.spend(nip)).state].map((x) => spendOf(x)!.marked)).toEqual([[], [nip], []]);
+    // Eight kept, and the next turn's two.
+    const holds = (x: PgState) => quiet(go(x, engine.observe(x).turn!.end.key).state.inner).enc.piles.hand.map((h) => h.uid as number);
+    expect([holds(open).length, holds(open).includes(nip), holds(named).length, holds(named).includes(nip)]).toEqual([10, true, 10, false]);
+    // A turn of the pack's that names it is made by the same presses.
+    const key = `endTurn:${payloadText({ orders: [{ follower: grouper, kind: "e" }], spend: [nip] })}`;
+    expect(engine.pack!.route(before, [key])).toEqual([KEY.order(grouper, { kind: "e" }), KEY.spendOpen, KEY.spend(nip), key]);
+  });
 });
 
 describe("her sources between fights", () => {
@@ -269,6 +290,18 @@ describe("a draft's order", () => {
     const d = { orders: [{ follower: 4, kind: "s" as const }], spend: [] };
     const g: OrderChoice = { kind: "g", guards: "h" };
     expect(withOrder(withOrder(d, 2, g), 4, { kind: "e" })).toEqual({ ...d, orders: [{ follower: 2, kind: "g", guards: "h" }, { follower: 4, kind: "e" }] });
+  });
+
+  it("puts a guard behind those already there, and one taken out and put back is the last of them", () => {
+    const w = new Water({ hunt: "a1-shark", floor: ["grouper", "rockfish"] });
+    const [a, b] = w.s.followers.map((f) => f.id) as [number, number];
+    const put = (d: FallPayload, id: number, o: OrderChoice) => ordered(w.state, d, id, o);
+    const [h, away]: OrderChoice[] = [{ kind: "g", guards: "h" }, { kind: "w" }];
+    const both = put(put({ orders: [], spend: [] }, b, h!), a, h!);
+    const turned = put(put(both, b, away!), b, h!);
+    expect([both, turned].map((d) => payloadText(d))).toEqual([`${b}:g>h,${a}:g>h`, `${a}:g>h,${b}:g>h`]);
+    const key = `endTurn:${payloadText(turned)}`;
+    expect(engine.pack!.route({ inner: w.state, draft: both, spending: false }, [key]).at(-1)).toBe(key);
   });
 
   // A guard would else stand before a strike nobody makes, once the one whose blow wakes the Seal is called back.
