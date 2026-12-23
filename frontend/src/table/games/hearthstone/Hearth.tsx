@@ -125,9 +125,8 @@ export function Kiln({ side, layout }: { side: Side; layout: Layout }) {
       <span className="hs-mouth" style={{ left: '24%', width: '52%', top: `${100 - mouth * 100}%`, height: '46%' }}><Fire /></span>
       <Picture of={got?.on} className="hs-kiln-brick" />
       {mine && (
-        <span className="hs-pips" data-can={takes ? '' : undefined} aria-label={`${left} to burn`}>
+        <span className="hs-pips" aria-label={`${left} to burn`}>
           {Array.from({ length: Math.max(1, left) }, (_, i) => <i key={i} data-on={i < left ? '' : undefined} data-goes={typeof after === 'number' && i >= after && i < left ? '' : undefined}><Mark sign="flame" /></i>)}
-          {takes && !layout.phone && <b>{asked ? 'Burn a card' : left > 1 ? 'Burn cards' : side.stones && !side.tended ? 'Burn 1 or take 1 back' : 'Burn a card'}</b>}
         </span>
       )}
     </Place>
