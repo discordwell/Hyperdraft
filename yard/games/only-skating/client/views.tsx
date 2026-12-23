@@ -725,11 +725,26 @@ export function endingPictures(o: Observation | null): readonly ScenePicture[] {
  * scenes the map plays, and a won run's ending (T7 r2, looker-rules 1 and 12: the seams and the ending were placed or
  * placeable and none was drawn).
  */
-export function overPictures(m: Pick<Model, "obs" | "shown" | "seam" | "ending">): readonly ScenePicture[] {
+export function overPictures(m: Told & Pick<Model, "ending">): readonly ScenePicture[] {
   const o = pageObs(m);
   // A Last Park win plays its own ending (slice.tsx `endingOf`); Act 4 names none in core.
-  const told = storyEnding(o, m.ending ?? null);
-  return [...(m.seam ?? []), ...scenePictures(o), ...(told.length > 0 ? told : endingPictures(o))];
+  const ends = storyEnding(o, m.ending ?? null);
+  const { seam, scenes } = roadPictures(m);
+  return [...seam, ...scenes, ...(ends.length > 0 ? ends : endingPictures(o))];
+}
+
+type Told = Pick<Model, "obs" | "shown" | "seam"> & { readonly shell?: Pick<Model["shell"], "told"> };
+
+/** What a picture of the story goes by where this browser remembers it was told (the shell's `ShellState.told`): new words are told again. */
+const toldAs = (p: ScenePicture): string => [p.picture ?? "", ...p.lines.map((l) => l.text)].join("|");
+
+/**
+ * The pictures of the road that stand over the page now, those this browser has not been told: the seam's between two
+ * acts, and the map's. A won run's ending is what the run was for, and plays every time.
+ */
+function roadPictures(m: Told): { readonly seam: readonly ScenePicture[]; readonly scenes: readonly ScenePicture[] } {
+  const news = (all: readonly ScenePicture[]) => all.filter((p) => m.shell?.told?.has(toldAs(p)) !== true);
+  return { seam: news(m.seam ?? []), scenes: news(scenePictures(pageObs(m))) };
 }
 
 /**
@@ -768,7 +783,14 @@ function ScenePage(props: Props) {
   const n = Math.min(m.scene, pictures.length - 1);
   const picture = pictures[n];
   if (picture === undefined) return null;
-  return <ScenePanel at={{ rect: overRect(props), radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "scene" } })} oneRow />;
+  const { seam, scenes } = roadPictures(m);
+  const go = (): void => {
+    props.send({ kind: "local", msg: { t: "scene", seam: seam.length } });
+    // A seam or a scene gone through to its end is told: while it plays its pictures stand as they are counted.
+    const told = n + 1 === seam.length ? seam : n + 1 === seam.length + scenes.length ? scenes : [];
+    if (told.length > 0) props.send({ kind: "told", what: told.map(toldAs) });
+  };
+  return <ScenePanel at={{ rect: overRect(props), radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={go} oneRow />;
 }
 
 /**

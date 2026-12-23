@@ -6,6 +6,7 @@ import type { GameState } from "../../../packages/core/src/index.ts";
 import { forecastTurn } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, STARTER, fight, part } from "../content/keys.ts";
+import { LEVEL } from "../content/level.ts";
 import { caseLineOf } from "../mechanics/line/data.ts";
 import { LONGEST, rowOf, said, spotKeys } from "../mechanics/line/spots.ts";
 import { holdsMark } from "../mechanics/line/spot-verbs.ts";
@@ -56,7 +57,8 @@ describe("a room's hardest blows", () => {
     expect(turns(spotFight("a2-air"), 4)).toEqual([["Pass It On", "Pass It On"], ["Lash Out", "Pass It On"], ["Pass It On", "Lash Out"], ["Lash Out", "Pass It On"]]);
   });
   it("don't leave the turns before them free: who steps in swings as he comes, and the sign says it from the first turn", () => {
-    for (const [key, swing] of [["a2-gravy", 13], ["a2-larder", 13], ["a2-bowl", 13], ["a2-trench", 22], ["a2-gap", 22], ["a2-pots", 13], ["a2-air", 11], ["a2-seal", 13], ["a2-debt", 11], ["a2-fees", 11], ["a2-rubble", 12]] as const) expect(viewOf(spotFight(key)).nextSwing, key).toBe(swing);
+    const swings = [["a2-gravy", 1, 6], ["a2-larder", 1, 6], ["a2-bowl", 1, 6], ["a2-trench", 2, 5], ["a2-gap", 2, 5], ["a2-pots", 1, 6], ["a2-air", 1, 5], ["a2-seal", 1, 6], ["a2-debt", 1, 5], ["a2-fees", 1, 5], ["a2-rubble", 3, 2]] as const;
+    for (const [key, men, hit] of swings) expect(viewOf(spotFight(key)).nextSwing, key).toBe(men * Math.round(hit * LEVEL[2].plain.hit));
   });
 });
 

@@ -8,4 +8,5 @@ import { game } from "../content/index.ts";
 const intro = game.content.intro;
 if (intro === undefined) throw new Error("the pack has no intro (content `intro`): its story stage writes one from its story's opening");
 
-export const INTRO: Intro = intro;
+/** Its pictures stand before a browser's first run, and before another when they are asked for. */
+export const INTRO: Intro = { ...intro, once: true };
