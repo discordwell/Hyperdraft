@@ -61,6 +61,28 @@ function whiten(body: HTMLElement, delay: number, ms: number) {
   goes.onfinish = goes.oncancel = () => white.remove();
 }
 
+/** How far it turns as it strikes, by what it strikes with, in degrees. */
+const swings = (kind: BlowKind): number => (kind === 'slash' ? 9 : kind === 'claws' ? -6 : 0);
+
+const POISED = 230, LEANS = 300, BREATH = 820, EASES = 160;
+
+/** While the other side has yet to answer, the attacker does not stand still: it leans back from what it will strike, and breathes.
+ *  The blow goes on from wherever that is. Gives back how to stop. */
+export function poise(body: HTMLElement | null, kind: BlowKind, way: -1 | 1): () => void {
+  if (still() || !animates(body)) return () => {};
+  const at = (far: number, scale: number, turn: number): Keyframe => ({ translate: `0 ${(-way * far * body.offsetHeight).toFixed(1)}px`, scale: String(scale), rotate: `${(way * turn).toFixed(2)}deg` });
+  const turn = swings(kind) * 0.45 || 1.2, low = at(0.07, 0.985, turn * 0.7), high = at(0.125, 1.015, turn);
+  const moves = [
+    body.animate([{ translate: '0 0', scale: '1', rotate: '0deg' }, low], { duration: LEANS, delay: POISED, easing: 'cubic-bezier(.3, 0, .3, 1)' }),
+    body.animate([low, high], { duration: BREATH, delay: POISED + LEANS, easing: 'ease-in-out', iterations: Infinity, direction: 'alternate' }),
+  ];
+  return () => {
+    const { translate, scale, rotate } = getComputedStyle(body);
+    moves.forEach((m) => m.cancel());
+    if (translate && translate !== 'none') body.animate([{ translate, scale, rotate }, { translate: '0 0', scale: '1', rotate: '0deg' }], { duration: EASES, easing: 'ease-out' });
+  };
+}
+
 /** Sets the whole blow going; gives back how to take back what has not happened yet. */
 export function strike(s: Strike): () => void {
   const met = s.whole * MEETS / 1000, stops = !s.falls.to && !!s.to;
@@ -70,10 +92,10 @@ export function strike(s: Strike): () => void {
   const { way, whole, hard } = s, near = NEAR.has(s.kind), meets = whole * MEETS, holds = whole * (HOLDS - MEETS), blocked = stops;
   const y = (part: number, body: HTMLElement) => `0 ${(way * part * body.offsetHeight).toFixed(1)}px`;
   if (animates(s.from)) {
-    const b = s.from, back = near ? 0.2 + hard * 0.14 : 0.1 + hard * 0.05, turn = s.kind === 'slash' ? 9 : s.kind === 'claws' ? -6 : 0;
+    const b = s.from, back = near ? 0.2 + hard * 0.14 : 0.1 + hard * 0.05, turn = swings(s.kind), poised = getComputedStyle(b);
     const hit = near ? (s.life ? 0.3 : 0.2) : s.life ? 0.14 : 0.07, after = s.falls.from ? -0.5 : blocked ? -0.34 : near ? 0.24 : -0.12;
     b.animate([
-      { translate: '0 0', scale: '1', rotate: '0deg', easing: 'cubic-bezier(.2, .7, .4, 1)' },
+      { translate: poised.translate, scale: poised.scale, rotate: poised.rotate, easing: 'cubic-bezier(.2, .7, .4, 1)' },
       { translate: y(-back, b), scale: near ? '.97' : '1.05', rotate: `${way * turn}deg`, offset: BACK, easing: 'cubic-bezier(.7, 0, 1, .7)' },
       { translate: y(hit, b), scale: near ? '1.07' : '1', rotate: `${-way * turn * 0.8}deg`, offset: MEETS, easing: 'linear' },
       { translate: y(hit, b), scale: near ? '1.07' : '1', rotate: `${-way * turn * 0.8}deg`, offset: HOLDS, easing: 'cubic-bezier(.1, .7, .3, 1)' },
