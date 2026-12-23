@@ -446,9 +446,11 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
           const where = `${id} at ${w}x${h}: ${a.says[0]}`;
           expect(Math.min(a.left, a.top), where).toBeGreaterThanOrEqual(0);
           expect(a.left + a.w, where).toBeLessThanOrEqual(w);
-          // Each who speaks twice in a painting that says where, in turn: from the top down, and in a row from the left.
+          // Where one speaks twice in a painting that says where, each plate is read after the one before it: it is wholly
+          // under it, or to its right and no higher. Regression (a look at the pages, 2026-12-23): Daisy's "No." stood to the left
+          // of what the Devil offers and hardly lower, and was read first.
           const next = inTurn ? all[i + 1] : undefined;
-          if (next !== undefined) expect(a.top < next.top || a.left + a.w / 2 < next.left, `${where} / is read before / ${next.says[0]}`).toBe(true);
+          if (next !== undefined) expect(a.top + a.h <= next.top || (a.left + a.w <= next.left && a.top < next.top + next.h), `${where} / is read before / ${next.says[0]}`).toBe(true);
           for (const b of all.slice(i + 1)) expect(a.left + a.w <= b.left || b.left + b.w <= a.left || a.top + a.h <= b.top || b.top + b.h <= a.top, `${where} / ${b.says[0]}`).toBe(true);
         }
       }
