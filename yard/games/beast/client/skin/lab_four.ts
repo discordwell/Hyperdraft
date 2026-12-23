@@ -126,9 +126,14 @@ function tatter(on: Piece, [W, H, D]: Point, from: number, to: number, low: numb
   on.shape(skin, sheet, 0, 0, 0);
 }
 
+/** Where the eyes of the grown one stand in its seam, how far the seam parts round each, and how tall and wide each is. */
+const EYES = { at: [.46, -.2], parts: .46, round: .34, wide: 8.6, tall: 9.4 } as const;
+const amber = coat(0xf3dc7a, .05, .5), slit = coat(0x05070c, .2, 0);
+
 // The One from the Vents — the same thing grown past its skin: a heavy dark wet body that has burst out between the
 // strips of it, the seam run from its top to its belly, and the grille it came out through still driven into its back.
-// It swells and goes down. The seam parts in a slow wave, and before a bite it stands open.
+// It swells and goes down. The seam parts in a slow wave, and before a bite it stands open. Two eyes look out of the dark
+// of it, one over the other (2026-12-23): two cards a turn find it, and an eye shuts with each (`eyesShut`).
 function vents(kit: Kit) {
   kit.turn(.36);
   const stance = kit.joint(kit.body, 0, -50);
@@ -144,11 +149,29 @@ function vents(kit: Kit) {
   tatter(hide, size, .52, .98, -.36, .86, 2.4);
   tatter(hide, size, 1.2, 1.85, -.6, .5, 4.1);
   tatter(hide, size, -2.6, -1.72, -.4, .8, 5.6);
+  const open = (k: number, time: number): number => 1 - kit.wears(k === 0 ? 'eye_1' : 'eye_2', time);
   const down: Down = h => ({ at: [-9 + 5 * h, 2 + h * 34, D * sqrt(1 - ((2 + h * 34) / H) ** 2) * .98 + 1], out: -.24 });
   seam(kit, hide, down, 35, 25, 10, 6, (time, attack, _hit, h) => {
     const low = kit.stands('crouches', time);
     const tastes = max(0, sin(time * .8 - (h + 1) * 1.1)) ** 6 * .2;
-    return max(tastes * (1 - low), (.34 + .04 * sin(time * 2.1 + h * 3)) * low, attack);
+    const looks = EYES.at.map((at, k) => open(k, time) * max(0, 1 - ((h - at) / EYES.round) ** 2));
+    return max(tastes * (1 - low), (.34 + .04 * sin(time * 2.1 + h * 3)) * low * (1 - max(...looks)), EYES.parts * max(...looks), attack);
+  });
+  EYES.at.forEach((h, k) => {
+    const { at, out } = down(h), socket = kit.joint(hide, ...at);
+    socket.rotation.y = out;
+    socket.ball(slit, 0, 0, 1.4, EYES.wide * 1.16, EYES.tall * 1.12, 2);
+    socket.ball(amber, 0, 0, 3, EYES.wide, EYES.tall, 2.6);
+    const pupil = kit.joint(socket);
+    pupil.ball(slit, 0, 0, 5.2, 1.9, EYES.tall * .74, 1.2);
+    pupil.ball(cream, -2.6, 4, 5.8, 1.2, 1.2, .6);
+    kit.move((time, attack, hit) => {
+      const wide = open(k, time) * (1 - .8 * hit);
+      socket.visible = wide > .04;
+      socket.scale.set(.3 + .7 * wide, max(.001, wide), 1);
+      // On him, both of them, and now and then along his hand.
+      pupil.position.x = -2.6 + 1.1 * sin(time * .6) ** 5;
+    });
   });
 
   const grille = kit.joint(hide, 34, 24, -16);

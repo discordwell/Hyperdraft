@@ -3,14 +3,14 @@
 // `ThingDoes`, and content/relics.ts and content/potions.ts are written in both. What is carried from fight to fight
 // (the shell she walked out in, trophies, the shop's jars) is kept in the run's state beside the events she has met.
 
-import type { CardFace, CardUid, Effect, EffectCtx, EncSim, EnemyUid, FavorId, Game, HubActs, HubOffer, Json, MapStop, Mechanic, Op, RelicId, RunState, Seed, Sim, StaticMod, StopId, UnitRef } from "../../../packages/core/src/index.ts";
+import type { CardFace, CardUid, Effect, EffectCtx, EncSim, EnemyUid, FavorId, Game, HubActs, HubOffer, Json, MapStop, MapView, Mechanic, Op, RelicId, RunState, Seed, Sim, StaticMod, StopId, UnitRef } from "../../../packages/core/src/index.ts";
 import {
-  RACK, activeTriggers, addBlock, applyStatus, cardDef, changeStacks, caseDef, dealHit, deckCards, defOf, drawFrom, economyValue, emitMech, faceOf, favorOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, lowerMostHealth, modulesOf, playCost, pushEffect, raiseTier, relicId, relicPool, rngKeys, rollFenceStock, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard, touchable, useFavor,
+  LAST_STOP, RACK, activeTriggers, addBlock, applyStatus, cardDef, changeStacks, caseDef, dealHit, deckCards, defOf, drawFrom, economyValue, emitMech, faceOf, favorOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, lowerMostHealth, modulesOf, playCost, pushEffect, raiseTier, relicId, relicPool, rngKeys, rollFenceStock, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard, touchable, useFavor,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT, pearls } from "./kinds.ts";
 import type { Fight, MoultView } from "./moult.ts";
-import { keptOf } from "./beasts.ts";
+import { keptOf, tornBy } from "./beasts.ts";
 import { TUNING, fightOf, mightOf, moultCost, twiceOver } from "./moult.ts";
 import { eventAt } from "./road.ts";
 import type { Way } from "../content/cards/index.ts";
@@ -214,8 +214,15 @@ export function gives(game: Game, run: Pick<RunState, "relics">, kind: string): 
   return all[kind] ?? "";
 }
 
-/** What going to this stop next costs her in health: the climb, where no road leads there from the stop she stands on. The map shows it before she goes. */
-export const climb = (game: Game, run: RunState, to: Pick<MapStop, "id">): number => climbed(held(game, run, "climb"), run.map === undefined ? null : stopAt(run.map), to);
+/**
+ * What going to this stop next costs her in health: the climb, where no road leads there from the stop she stands on. The map shows it
+ * on the stop. The core lists the roads of the page first and puts the ways the irons open after them, so a road of the page stands
+ * no later than the last one into the boss.
+ */
+export function climbTo(game: Game, run: Pick<RunState, "relics">, map: Pick<MapView, "at" | "paths" | "stops">, to: string): number {
+  const boss = map.stops.find((s) => s.kind === LAST_STOP)?.id, made = map.paths.slice(0, map.paths.findLastIndex(([, b]) => b === boss) + 1);
+  return map.at === null || made.some(([a, b]) => a === map.at && b === to) ? 0 : held(game, run, "climb");
+}
 const climbed = (n: number, from: MapStop | null | undefined, to: Pick<MapStop, "id">): number => (from == null || from.to.includes(to.id) ? 0 : n);
 
 /** How many cards a rest upgrades for her with these relics on. */
@@ -709,7 +716,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       // Said while she can still change it: with a Plate on, the hurdle is no use to her and the blow is whole.
       const halved = view.halved || (shell === 0 && at.wedge === 0 && has(es, "wedge"));
       const mine: ThingView = { door: !has(es, "hinge") ? null : at.things.shut || shuts(es, at) ? "shuts" : at.things.held ? "used" : "ready", brief: at.things.brief };
-      return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why: dries(es, s) ?? view.moult.why, cost: free(es) ? 0 : view.moult.cost, might, taken: gives - kept, lent, hurt, cord }, ...mine } as unknown as Json;
+      const why = dries(es, s) ?? view.moult.why, torn = tornBy(es, gives);
+      return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why, torn, health: view.moult.health + (why === null ? torn : 0), cost: free(es) ? 0 : view.moult.cost, might, taken: gives - kept, lent, hurt, cord }, ...mine } as unknown as Json;
     },
   };
 }

@@ -103,9 +103,11 @@ describe("what an end of the turn costs", () => {
         const { glyphs, text } = row(markup, o.payload);
         // In words, with no cross before the minus: it read as "plus minus four" (as asked, 2026-12-23).
         expect([at, text.split("HEALTH").length - 1, glyphs.includes("health"), glyphs.includes("hit")]).toEqual([at, took > 0 ? 1 : 0, false, false]);
-        // The price stands last, after what the door does and the bars that break.
+        // The price stands last, after the bars that break and, on a desk, what the door does.
         if (took > 0) expect([at, text.endsWith(`−${took}HEALTH`)]).toEqual([at, true]);
-        else if (!o.clears && o.hits.total > 0) expect([at, glyphs.at(-1)]).toEqual([at, o.hits.bars === o.hits.total ? "bars" : "block"]);
+        // A phone's says what the end costs and no more: what the door does is on the cage's plate (2026-12-23).
+        if (h < 500) expect([at, /data-door-does|data-bars-stay/.test(markup), glyphs.includes("block")]).toEqual([at, false, false]);
+        else if (took === 0 && !o.clears && o.hits.total > 0) expect([at, glyphs.at(-1)]).toEqual([at, o.hits.bars === o.hits.total ? "bars" : "block"]);
         seen.add(`${o.payload}, ${o.does}, ${took === 0 ? "nothing" : o.hits.afterBlock === 0 ? "the door" : o.takes === 0 ? "the hits" : "both"}`);
       }
     }

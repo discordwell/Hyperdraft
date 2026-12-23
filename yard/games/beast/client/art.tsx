@@ -1600,7 +1600,7 @@ const star: Drawn = (size) => {
  * His camera set down in the room, pointed at him (packet section 2, "His camera": the Site's cream bullet camera on the
  * stub of its bracket; story 5.4, "set down while he fights"): the fight reads as his video at a glance (LN18, LN26). A
  * cream body, round at its edges, with one highlight, its lens of night blue toward screen-right, where he stands from the
- * floor at his left, the bracket's stub and foot plate of the cage's steel. No light and no dot on it (section 2: no viewfinder, nothing red).
+ * floor at his left, the bracket's stub and foot plate of the cage's steel. No light and no dot on it (section 2: nothing red); the red light is the picture's own, at its corner (finder.tsx, 2026-12-23).
  */
 const camera: Drawn = (size) => {
   const slab = (x: number, y: number, w: number, h: number, r: number, ink: string): string => flat(`M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}Z`, ink);
@@ -1691,8 +1691,8 @@ export function standIns(): readonly StandIn[] {
   ];
 }
 
-/** The flat plate a fight stands before where the 3D cannot be: its room's, or the hall's for a room that has none (the Old Wing). */
-const plateOf = (key: string): string => (FINALS[key.replaceAll("/", ".")] === undefined && roomNamed(key) !== null ? ART.hall : key);
+/** The flat plate a fight stands before where the 3D cannot be: its room's, or its act's hall for a room that has none (the Old Wing, the later acts' rooms). */
+const plateOf = (key: string): string => (FINALS[key.replaceAll("/", ".")] !== undefined || roomNamed(key) === null ? key : (actPlateOf(Object.keys(ROOMS).find((c) => roomOf(c) === key) ?? "") ?? ART.hall));
 const drawnBackdrop = (key: string): Drawn => key === CONTAINMENT || key === ART.title ? drawnRoom : hall(key.replace(/\W/g, "-"));
 
 /** What a card's picture stands on until it is drawn (skin/stills.ts), a scare's hot and any other's cool, as its own ground will be. */
@@ -1757,8 +1757,31 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_gym: "gym",
   beast_lockers: "lockers",
   beast_cell_nine: "nine",
+  // 2026-12-23, asked for so: most fights of a floor stood in the hall, whichever a run opened with too. One of these opens it.
+  beast_catcher: "stair",
+  beast_drains: "drains",
+  beast_wheels: "swing_doors",
+  beast_moths: "light_well",
+  beast_drain: "own_cell",
+  beast_pair: "next_door",
+  beast_guards: "corner",
+  beast_chairs: "lengthwise",
+  beast_coat_rack: "cloakroom",
   // 2026-12-23: the wing at the end of the block, for the thing that has been in it ten thousand years.
   beast_years: "old_wing",
+  // 2026-12-23, asked for so: the Offices' fights that are told in a place of their own.
+  beast_a2_meeting: "meeting",
+  beast_a2_lab: "lab",
+  beast_a2_lab_last: "lab_last",
+  beast_a2_typing: "typing",
+  beast_a2_desk: "typing",
+  beast_a2_burned: "burned",
+  // The Yard's.
+  beast_a3_floodlights: "floodlights",
+  beast_a3_kennels: "kennels",
+  beast_a3_bowls: "kennels",
+  beast_a3_storm_drains: "storm_drains",
+  beast_a3_dock: "dock",
 };
 
 /**

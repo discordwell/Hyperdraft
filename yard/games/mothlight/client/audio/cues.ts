@@ -22,6 +22,8 @@ import { COMES, fromTheSea } from "../skin/rise.ts";
 import { HURT } from "../skin/tells.ts";
 import { enemyId, marksOf, weightOf } from "../table.tsx";
 import { comesIn, helpedIn } from "../rises.tsx";
+import { GOES_MS } from "../taken.ts";
+import { LANDS, TURNS } from "../turning.ts";
 import { deedAsks } from "./answers.ts";
 import { biteOf } from "./bites.ts";
 import { COMING } from "./blows.ts";
@@ -249,6 +251,19 @@ const isBoss = (foe: string | null): boolean => foe !== null && weightOf(foe) ==
 /** A foe going down into the sea, and its own voice with it. */
 const falls = (foe: string | null, after = 0): Ask[] => [{ sound: "foe.falls" } as const, ...(foe === null ? [] : call(foe, -5, GOING))].map((a) => (after === 0 ? a : { ...a, after }));
 
+/** When what is taken on a page gets to where it is kept, as the page sends it there (turning.ts, taken.ts), in ms at the plain speed; null where nothing flies. */
+function landsAt(at: At): number | null {
+  const view = at.level === "off" ? undefined : at.before?.screen.view;
+  return view === "reward" ? LANDS * TURNS.flies : view === "study" ? TURNS.sews + LANDS * TURNS.flies : view === "fence" ? LANDS * GOES_MS : null;
+}
+/** Something taken: it is lifted, and heard for what it is as it lands. */
+function taken(lift: Ask, is: Ask, at: At): Ask[] {
+  const lands = landsAt(at);
+  return lands === null ? [is] : [lift, { ...is, after: Math.round(lands) + (is.after ?? 0) }];
+}
+/** What a fight paid is heard one by one as it gets to the boat (taken.ts `pour`), and so is what a shop gives for a light. */
+const poured = (at: At): boolean => at.level !== "off" && (at.before?.screen.view === "fence" || (fightOf(at.before) !== null && at.obs?.screen.view === "reward"));
+
 function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): Ask[] {
   switch (e.e) {
     case "hit": {
@@ -278,16 +293,16 @@ function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): A
       if (blockOf(within, "encounterStart") !== null && isBoss(fightOf(at.obs)?.enemies[0]?.enemy ?? null)) return [];
       return [{ sound: "card.shuffle", gain: e.from === "deck" ? -6 : 0 }];
     case "cardGained":
-      return [{ sound: JUNK.has(e.def) ? "card.shadow" : "card.gain" }];
+      return taken({ sound: "card.draw" }, { sound: JUNK.has(e.def) ? "card.shadow" : "card.gain" }, at);
     case "cardUpgraded":
-      return [{ sound: "card.better" }];
+      return at.before?.screen.view === "study" ? taken({ sound: "card.better" }, { sound: "card.stow" }, at) : [{ sound: "card.better" }];
     case "cardRemoved":
       // A fight's own cards go with the fight, unheard.
-      return fightOf(at.before) === null ? [{ sound: "card.gone" }] : [];
+      return fightOf(at.before) === null ? taken({ sound: "card.draw" }, { sound: "card.gone", after: -60 }, at) : [];
     case "relic":
-      return [{ sound: "relic" }];
+      return taken({ sound: "take.up" }, { sound: "relic" }, at);
     case "gold":
-      return e.delta === 0 ? [] : [{ sound: e.delta > 0 ? "gold.in" : "gold.out" }];
+      return e.delta === 0 || (e.delta > 0 && poured(at)) ? [] : [{ sound: e.delta > 0 ? "gold.in" : "gold.out" }];
     case "intent":
       return e.hesitate && blockOf(within, "play") !== null ? [{ sound: "hush" }] : [];
     case "mech":
