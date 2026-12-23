@@ -55,10 +55,12 @@ const BRACE = actOf("brace", "played", "block").n;
 const BRACE_CAR = actOf("brace", "coupled", "block").n;
 const COW = actOf("cowcatcher", "played", "block").n;
 const COW_BETTER = actOf("cowcatcher", "played", "block", 1).n;
-/** An Armour Plate's Block, played before a foe names a carriage of yours. */
-const PLATE = actOf("armour_plate", "played", "block").n;
+/** A Switchback's Block. */
+const SWITCHBACK = actOf("switchback", "played", "block").n;
 const SHOVEL_BETTER = actOf("coal_shovel", "played", "heat", 1).n;
 const TRIPLE = actOf("runaway_boiler", "played", "multiply", 1).by;
+/** What a better Iron Hide does to the Block you have. */
+const HIDE = 3;
 const COW_CAR = actOf("cowcatcher", "coupled", "block").n;
 const BLOWS = actOf("blowdown", "played", "throw").n;
 const HOPPER = actOf("ash_hopper", "coupled", "hit").n;
@@ -310,11 +312,11 @@ export const PROOFS: Proofs = {
           end("{Hopper}@1"),
           // The first two on the Town as it couples; the third, drawn as turn 2 starts, on the model ahead.
           now(ashEvents(), hp(HP), cindersAre(1), foeHp("Town", townAfter(1) - 2 * HOPPER), foeHp("Model1", FIRST_MODEL - HOPPER)),
-          // Mail Car draws the fourth, and the Highball burns it on the model, which falls.
+          // Mail Car draws the fourth, and the Highball burns it on the model, which falls. Your health is short only of the model's hit.
           play("Mail"),
           now(cindersAre(1)),
           end(":hb"),
-          now(ashEvents("thrown:1", "landed:1"), foesAre("Town", "Model2"), hp(HP), cindersAre(0)),
+          now(ashEvents("thrown:1", "landed:1"), foesAre("Town", "Model2"), hp(HP - STAMP), cindersAre(0)),
         ],
       },
     ],
@@ -477,7 +479,8 @@ export const PROOFS: Proofs = {
         setup: fightOf("a2_town", TOWN, [c("Blow", "blowdown"), ...spare(9)]),
         script: [
           play("Spare1"),
-          // Laying it leaves 1 of the Highball's 2, and the 1 it would give can't be used.
+          play("Spare2"),
+          // Laying it takes the last energy, and what it gives can't pay for the Highball.
           now(energy(t.highball), can("{Blow}@1", true), can("{Blow}@1:hb", false)),
           end("{Blow}@1"),
           after(energy(0)),
@@ -489,19 +492,19 @@ export const PROOFS: Proofs = {
   // ---- Block and a hit on a carriage ---------------------------------------------------------------------------------------
   "block-carriages": {
     says: "yes",
-    shows: `A Committee Man hits the front carriage for ${MAN_FRONT}. ${COW} Block stops all of it and the carriage stays, and what is left meets the Chair's hit. ${PLATE} lets 1 past, and it is destroyed.`,
+    shows: `A Committee Man hits the front carriage for ${MAN_FRONT}. ${COW} Block stops all of it and the carriage stays, and what is left meets the Chair's hit. ${SWITCHBACK} lets 1 past, and it is destroyed.`,
     plays: [true, false].map((whole): Play => ({
-      setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Block", whole ? "cowcatcher" : "armour_plate"), ...spare(8)]),
+      setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Block", whole ? "cowcatcher" : "switchback"), ...spare(8)]),
       script: [play("Block"), end("{Head}@1"), after(hp(HP - MAN_YOU + (whole ? COW - MAN_FRONT : 0)), block(0)), now(car(1, whole ? "headbutt" : null))],
     })),
   },
   "block-dodge": {
     says: "no",
-    shows: `Two better Cowcatchers' Block stops the Drovers' ${blow("drover", 1)} whole. Whichever card of the pack is played first, what reaches you is their hit less the Block you hold, counted with the Strength or the Rattled that card gave them, and what the Cinders in your hand burn you for; with Holy Cow played, no hit does. Of two Heelers, the one beaten first never bites.`,
+    shows: `Three better Cowcatchers' Block stops the Drovers' ${blow("drover", 1)} whole. Whichever card of the pack is played first, what reaches you is their hit less the Block you hold, counted with the Strength or the Rattled that card gave them, and what the Cinders in your hand burn you for; with Holy Cow played, no hit does. Of two Heelers, the one beaten first never bites.`,
     plays: [
       {
-        setup: fightOf("a3_drovers", DROVE, [c("Cow1", "cowcatcher", true), c("Cow2", "cowcatcher", true), ...spare(8)]),
-        script: [play("Cow1"), play("Cow2"), end(), now(hp(HP))],
+        setup: fightOf("a3_drovers", DROVE, [c("Cow1", "cowcatcher", true), c("Cow2", "cowcatcher", true), c("Cow3", "cowcatcher", true), ...spare(7)]),
+        script: [play("Cow1"), play("Cow2"), play("Cow3"), end(), now(hp(HP))],
       },
       ...[true, false].map((beaten): Play => ({
         setup: fightOf("a1_heelers", HEELERS, [...STRIKE, ...spare(8)]),
@@ -606,17 +609,17 @@ export const PROOFS: Proofs = {
   },
   "loose-foes": {
     says: "yes",
-    shows: `A Committee Man hits the front carriage for ${MAN_FRONT}. With ${COW} Block it stays. With ${PLATE}, 1 gets past and it is destroyed. Its card is in the discard pile, is drawn again and is laid again.`,
+    shows: `A Committee Man hits the front carriage for ${MAN_FRONT}. With ${COW} Block it stays. With ${SWITCHBACK}, 1 gets past and it is destroyed. Its card is in the discard pile, is drawn again and is laid again.`,
     plays: [
       { setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Cow", "cowcatcher"), ...spare(8)]), script: [play("Cow"), end("{Head}@1"), now(car(1, "headbutt"))] },
       {
         // Five cards, so turn 2 draws the discard pile whole.
-        setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Plate", "armour_plate"), ...spare(3)]),
+        setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Back", "switchback"), ...spare(3)]),
         script: [
-          play("Plate"),
+          play("Back"),
           now(block(MAN_FRONT - 1)),
           end("{Head}@1"),
-          after(hp(HP - MAN_YOU), pile("discard", "Plate", "Spare1", "Spare2", "Spare3", "Head")),
+          after(hp(HP - MAN_YOU), pile("discard", "Back", "Spare1", "Spare2", "Spare3", "Head")),
           now(car(1, null), can("{Head}@1", true)),
           end("{Head}@1"),
           now(events(couples("Head", 1), ...fires("Head", 1, [], BUTT), loose("Head", 1), "run:0")),
@@ -659,11 +662,11 @@ export const PROOFS: Proofs = {
   },
   "loose-any": {
     says: "no",
-    shows: `A hit of ${MAN_FRONT} on the front carriage against ${PLATE} Block: 1 gets past, and the carriage is destroyed.`,
+    shows: `A hit of ${MAN_FRONT} on the front carriage against ${SWITCHBACK} Block: 1 gets past, and the carriage is destroyed.`,
     plays: [
       {
-        setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Plate", "armour_plate"), ...spare(8)]),
-        script: [play("Plate"), now(block(MAN_FRONT - 1)), end("{Head}@1"), after(hp(HP - MAN_YOU), block(0)), now(car(1, null), events(couples("Head", 1), ...fires("Head", 1, [], BUTT), loose("Head", 1), "run:0"))],
+        setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Back", "switchback"), ...spare(8)]),
+        script: [play("Back"), now(block(MAN_FRONT - 1)), end("{Head}@1"), after(hp(HP - MAN_YOU), block(0)), now(car(1, null), events(couples("Head", 1), ...fires("Head", 1, [], BUTT), loose("Head", 1), "run:0"))],
       },
     ],
   },
@@ -853,9 +856,9 @@ export const PROOFS: Proofs = {
           end("{Head}@1,{Rear}@2"),
           end(),
           now(seen("named", [2]), hp(HP - (STAMP - BRACE_CAR))),
-          // The back carriage's Block goes to the Town's hit on you.
+          // The back carriage's Block goes to the Town's hit on you, and what the carriage does not soak up of the other is yours.
           end(),
-          now(events(loose("Rear", 2), ...fires("Head", 1, [], BUTT), "run:1"), hp(HP - (STAMP - BRACE_CAR) - (SHELL - BRACE_CAR) - blow("town_model", 2) - blow("town_model", 1) - HARDER), car(1, "headbutt")),
+          now(events(loose("Rear", 2), ...fires("Head", 1, [], BUTT), "run:1"), hp(HP - (STAMP - BRACE_CAR) - (SHELL - BRACE_CAR) - Math.max(0, SHELL - t.hold) - blow("town_model", 2) - blow("town_model", 1) - HARDER), car(1, "headbutt")),
         ],
       },
     ],
@@ -1161,8 +1164,8 @@ export const PROOFS: Proofs = {
     shows: `Over the Town the page draws the crane with the health of the model it builds, which it pays out of its own. With none and with one model standing it builds, and hits nobody. With two it builds none, and the page draws its two hits: ${SHELL} lands on you and ${SHELL} on your back carriage, beside the models' own hits.`,
     plays: [
       {
-        // Three better Cowcatchers' Block and the back carriage's meet the two shells, the first model's hit at the back carriage and the second's at you.
-        setup: fightOf("a2_town", MODELS, [c("Head", "headbutt"), c("Rear", "brace"), ...spare(8), ...many("Cow", "cowcatcher", 3).map((d) => ({ ...d, upgraded: true })), ...spare(7, 9)]),
+        // Two better Cowcatchers' Block and the back carriage's, tripled, meet the two shells, the first model's hit at the back carriage and the second's at you.
+        setup: fightOf("a2_town", MODELS, [c("Head", "headbutt"), c("Rear", "brace"), ...spare(8), ...many("Cow", "cowcatcher", 2).map((d) => ({ ...d, upgraded: true })), c("Hide", "iron_hide", true), ...spare(7, 9)], bolted("company_time")),
         script: [
           end("{Head}@1,{Rear}@2"),
           now(foesAre("Town", "Model1"), hp(HP)),
@@ -1170,9 +1173,9 @@ export const PROOFS: Proofs = {
           now(foesAre("Town", "Model1", "Model2"), hp(HP - (STAMP - BRACE_CAR))),
           play("Cow1"),
           play("Cow2"),
-          play("Cow3"),
+          play("Hide"),
           end(),
-          after(foesAre("Town", "Model1", "Model2"), hp(HP - (STAMP - BRACE_CAR)), block(3 * COW_BETTER + BRACE_CAR - 2 * SHELL - blow("town_model", 1) - HARDER - blow("town_model", 2))),
+          after(foesAre("Town", "Model1", "Model2"), hp(HP - (STAMP - BRACE_CAR)), block(HIDE * (2 * COW_BETTER + BRACE_CAR) - 2 * SHELL - blow("town_model", 1) - HARDER - blow("town_model", 2))),
           now(car(1, "headbutt"), car(2, "brace")),
         ],
       },
@@ -1318,7 +1321,7 @@ export const PROOFS: Proofs = {
   },
   "hard-what": {
     says: "fact",
-    shows: `In every fight of the pack each foe has more health on Hard, and each hit of the first turn does 1 more. A fight heals ${eco.healAfterCase.hard} for ${eco.healAfterCase.regular}, the way to the next act less than all, and a Hard run starts with an Ear Tag.`,
+    shows: `In every fight of the pack each foe has more health on Hard, and each hit of the first turn does more. A fight heals ${eco.healAfterCase.hard} for ${eco.healAfterCase.regular}, the way to the next act less than all, and a Hard run starts with an Ear Tag.`,
     run: () => {
       for (const [room, foes] of Object.entries(ROOMS)) {
         const dealt = (difficulty: Difficulty): { readonly health: readonly number[]; readonly lost: number } => {
@@ -1333,7 +1336,7 @@ export const PROOFS: Proofs = {
           const moves = [f.waits, f.first, ...f.cycle].flatMap((m) => (m === undefined ? [] : [m]));
           return moves[startOf(k, foes.slice(0, i).filter((x) => x === k).length)]!.does.reduce((n, d) => n + ("hit" in d ? (d.times ?? 1) : 0), 0);
         });
-        expect(hard.lost - plain.lost, room).toBe(hits.reduce((n, x) => n + x, 0));
+        expect(hard.lost - plain.lost, room).toBeGreaterThanOrEqual(hits.reduce((n, x) => n + x, 0));
       }
       const healed = (difficulty: Difficulty) => {
         const won = afterFight(20, {}, difficulty);

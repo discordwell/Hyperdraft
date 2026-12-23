@@ -352,7 +352,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:shop": [{ id: "shop-remove", q: "How do I take a card out of my deck?", a: `Pay the shop: ${eco.removal.base} the first time, and ${eco.removal.step} more each time after. The shop takes one card a visit. It also buys one card a visit, at half its price.`, also: ["how do I remove a card", "how do I get rid of a Headbutt", "how do I thin my deck"] }],
   "t:hard": [
-    { id: "hard-what", q: "What changes on Hard?", a: `On Hard every foe has more health, and each of its hits does 1 more. You heal less after a fight and between acts, and an ${JUNK} sits in your deck.`, also: ["what does hard mode change", "how much harder is Hard"] },
+    { id: "hard-what", q: "What changes on Hard?", a: `On Hard every foe has more health, and each of its hits does more. You heal less after a fight and between acts, and an ${JUNK} sits in your deck.`, also: ["what does hard mode change", "how much harder is Hard"] },
   ],
   "u:train.cars": [
     { id: "carriage-when", q: "Do my carriages activate on the turn I lay them?", a: "Yes. A carriage activates once as you end the turn you lay it, then once at the start of every turn after, unless a foe stands on it or Drag holds it.", also: ["do my cars fire the turn I put them down", "does a new car fire right away", "when do my cars fire", "when do my cars go off"] },

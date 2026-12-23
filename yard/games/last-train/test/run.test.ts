@@ -525,7 +525,7 @@ describe("what a pass remembers of a carriage goes with it when a Coupling Rod s
     const before = ctx.s.heat;
     // The shovel is knocked off the back, and Brace and Bellows activate: the Brace ahead has made no Heat.
     playCard(ctx, 9, null);
-    expect(ctx.s.heat - before).toBe(2);
+    expect(ctx.s.heat - before).toBe(3);
   });
 
   it("regression: the Devil pulls off the carriage that dealt the most, wherever a swap left it", () => {

@@ -80,7 +80,7 @@ export const PROOFS: Proofs = {
   // ---- Wide open ---------------------------------------------------------------------------------------------------------
   "wide-more": {
     says: "fact",
-    shows: "Two Headbutts and the same turn's end with a Highball, then Wide open: once each and once in the next pass; or twice each and twice in the next pass, and then both burn up. With 2 energy left there is a Highball and no Wide open.",
+    shows: "Two Headbutts and the same turn's end with a Highball, then Wide open: once each and once in the next pass; or twice each and twice in the next pass, and then both burn up. With 2 energy left, and with 1, there is a Highball and no Wide open.",
     plays: [
       {
         setup: town([c("Head1", "headbutt"), c("Head2", "headbutt"), ...spare(18)]),
@@ -98,11 +98,11 @@ export const PROOFS: Proofs = {
           end(":wo"),
           now(events("wide:2", lit("Head1", 1, 2), lit("Head2", 2, 2), ...twice("Head1", 1, BUTT), ...twice("Head2", 2, BUTT), "highball:2", "build:2", ...twice("Head1", 1, BUTT), ...twice("Head2", 2, BUTT), "run:2")),
           end(),
-          // The Highball's Cinder burns in the hand. The first model has fallen, so the Town builds a third.
-          now(events(burnsUp("Head1", 1), burnsUp("Head2", 2), "burned:1/#21", "held:1", "build:3", "run:0"), car(1, null), car(2, null)),
+          // The Highball's Cinder burns in the hand.
+          now(events(burnsUp("Head1", 1), burnsUp("Head2", 2), "burned:1/#21", "held:1", "run:0"), car(1, null), car(2, null)),
         ],
       },
-      { setup: town([c("Head", "headbutt"), ...spare(14)]), script: [end("{Head}@1"), play("Spare5"), now(energy(t.highball), can(":hb", true), can(":wo", false))] },
+      { setup: town([c("Head", "headbutt"), ...spare(14)]), script: [end("{Head}@1"), play("Spare5"), now(energy(2), can(":hb", true), can(":wo", false)), play("Spare6"), now(energy(t.highball), can(":hb", true), can(":wo", false))] },
     ],
   },
   "wide-lose": {
@@ -373,11 +373,11 @@ export const PROOFS: Proofs = {
   },
   "later-energy": {
     says: "no",
-    shows: `Pressure Valve coupled spends Heat as the turn ends, and the pass after finds too little to spend. The turn starts with ${eco.energy + 1} energy and the one card it drew.`,
+    shows: `Pressure Valve coupled spends Heat as the turn ends, and again in the pass after. The turn starts with ${eco.energy + 2} energy, one for each, and the two cards it drew.`,
     plays: [
       {
         setup: town([c("Shovel", "coal_shovel"), c("Valve", "pressure_valve"), ...spare(13)]),
-        script: [play("Shovel"), end("{Valve}@1"), now(seen("heat", SHOVEL_PLAYED - VALVE), energy(eco.energy + 1), hand("Spare4", "Spare5", "Spare6", "Spare7", "Spare8", "Spare9"))],
+        script: [play("Shovel"), end("{Valve}@1"), now(seen("heat", SHOVEL_PLAYED - 2 * VALVE), energy(eco.energy + 2), hand("Spare4", "Spare5", "Spare6", "Spare7", "Spare8", "Spare9", "Spare10"))],
       },
     ],
   },
@@ -390,9 +390,8 @@ export const PROOFS: Proofs = {
         script: [
           end("{Mail}@1,{Whistle}@2"),
           now(events(couples("Mail", 1), couples("Whistle", 2), ...fires("Mail", 1), ...fires("Whistle", 2, [], WHISTLE), "later:1", "build:1", ...fires("Mail", 1), ...fires("Whistle", 2, [], WHISTLE), "run:2")),
-          // The last hit is what fells the model.
           end(":hb"),
-          now(events(...fires("Mail", 1), ...fires("Whistle", 2, [], 2 * WHISTLE), "highball:2", "later:1", "build:2", ...fires("Mail", 1), ...fires("Whistle", 2, [], FIRST_MODEL - 3 * WHISTLE), "run:2")),
+          now(events(...fires("Mail", 1), ...fires("Whistle", 2, [], 2 * WHISTLE), "highball:2", "later:1", "build:2", ...fires("Mail", 1), ...fires("Whistle", 2, [], WHISTLE), "run:2")),
         ],
       },
     ],
@@ -434,13 +433,13 @@ export const PROOFS: Proofs = {
   },
   "way-sight": {
     says: "fact",
-    shows: "With a model standing the sight can be set on the model and not on the Company Town. A Headbutt played at the Town hits it. The model felled, the sight can be set on the Town.",
+    shows: "With a model standing the sight can be set on the model and not on the Company Town. A Headbutt played at the Town hits it, and a Kitchen Car carriage hits what the sight is on. The model felled, the sight can be set on the Town.",
     plays: [
       {
-        setup: models([...spare(5), c("Card", "headbutt"), ...STRIKE, ...spare(7, 6)]),
+        setup: models([c("Cook", "kitchen_car"), ...spare(4), c("Card", "headbutt"), ...STRIKE, ...spare(7, 5)]),
         script: [
           now(canAim(1, true)),
-          end(),
+          end("{Cook}@1"),
           now(canAim(1, false), canAim(2, true)),
           play("Card", "Town"),
           now(foeHp("Town", townAfter(1) - HEADBUTT)),

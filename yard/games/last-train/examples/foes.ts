@@ -79,9 +79,9 @@ const MODEL = FOES.company_town.data.town!.hp;
 /** The Town once it has paid for that model out of its own health. */
 const TOWN_BUILT = TOWN - MODEL;
 
-/** The hand that fells the Company Town or the Hangman Express: 5 energy with Blowdown's 2, 16 Heat, tripled, at 5 damage each. */
-const KILLER: readonly DeckEntry[] = [deal("Blowdown", "blowdown"), deal("ShovelPlus1", "coal_shovel", true), deal("ShovelPlus2", "coal_shovel", true), deal("BoilerPlus", "runaway_boiler", true), deal("BlastPlus", "firebox_blast", true)];
-const kill = (target: string): Step[] => [play("Blowdown"), play("ShovelPlus1"), play("ShovelPlus2"), play("BoilerPlus"), play("BlastPlus", target)];
+/** The hand that fells the Company Town or the Hangman Express: 5 energy with Blowdown's 2, 8 Heat, tripled twice, at 7 damage each. */
+const KILLER: readonly DeckEntry[] = [deal("Blowdown", "blowdown"), deal("ShovelPlus", "coal_shovel", true), deal("BoilerPlus1", "runaway_boiler", true), deal("BoilerPlus2", "runaway_boiler", true), deal("BlastPlus", "firebox_blast", true)];
+const kill = (target: string): Step[] => [play("Blowdown"), play("ShovelPlus"), play("BoilerPlus1"), play("BoilerPlus2"), play("BlastPlus", target)];
 
 // ---- the fights the examples share ------------------------------------------------------------------------------------
 
@@ -95,6 +95,12 @@ function rustlers(): ExampleSetup {
 /** Turn 1 in the Rustlers: a Brace played for 5, then the Headbutt laid on carriage 1 and a Brace on carriage 2. */
 const rustlersTurn1: readonly Step[] = [play("Brace2"), end(["Butt", 1], ["Brace1", 2])];
 
+/** The hit of one of a foe's moves. */
+const hitOf = (m: { readonly does: readonly object[] } | undefined): number => m!.does.flatMap((d) => ("hit" in d ? [d.hit as number] : []))[0]!;
+/** The Heelers' first bites: the second's at you, and the first's at the back carriage a turn later, 1 Strength on it. */
+const [SNAP, NIP] = [hitOf(FOES.heeler.waits), hitOf(FOES.heeler.cycle[0]) + 1];
+/** The second hits of the Hangman Express and of its Hook Car. */
+const [STOKE, SWING] = [hitOf(FOES.hangman.cycle[1]), hitOf(FOES.hook_car.cycle[1])];
 /** What the Inspector's second move takes with no Block, his first having made him 1 stronger. */
 const IRON = FOES.brand_inspector.cycle[0]!.does.flatMap((d) => ("hit" in d ? [d.hit] : []))[0]! + 1;
 /**
@@ -113,7 +119,7 @@ const toTheBrand: readonly Step[] = [
   { expect: [{ check: "hp", is: 80 - IRON }, seen("named", [1])] },
 ];
 
-/** The Hangman Express, whose second move hits for 7, and its Hook Car, whose first move hooks your back carriage and whose second swings at you for 5. */
+/** The Hangman Express, and its Hook Car, whose first move hooks your back carriage and whose second swings at you. */
 const HANGMAN = { Engine: 1, Hook: 2 } as const;
 
 export const FOE_EXAMPLES: readonly ModuleExample[] = [
@@ -208,18 +214,18 @@ export const FOE_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "alongside-hits-car",
-    title: "A Heeler bites your back carriage: 5 of the bite's 8 meet your Block, and the carriage is destroyed",
+    title: `A Heeler bites your back carriage: 5 of the bite's ${NIP} meet your Block, and the carriage is destroyed`,
     teaches: [],
-    // Turn 1: the second Heeler snaps at you for 6 and the first catches up. Turn 2: the first, with 1 Strength by then,
-    // bites the back carriage for 8.
+    // Turn 1: the second Heeler snaps at you and the first catches up. Turn 2: the first, with 1 Strength by then, bites
+    // the back carriage.
     setup: at("a1_heelers", [deal("Butt", "headbutt"), ...dealBraces(1, 9)], { HeelerA: 1, HeelerB: 2 }),
     script: [
       end(["Butt", 1]),
-      { expect: [{ check: "hp", is: 74 }, onFlatcar(1, "headbutt"), seen("named", [1])] },
+      { expect: [{ check: "hp", is: 80 - SNAP }, onFlatcar(1, "headbutt"), seen("named", [1])] },
       play("Brace5"),
       end(),
-      // The bite meets the Brace's 5 Block, and the 3 that get past fall on the carriage.
-      { afterEnemyTurn: [{ check: "hp", is: 74 }] },
+      // The bite meets the Brace's 5 Block, and what gets past falls on the carriage.
+      { afterEnemyTurn: [{ check: "hp", is: 80 - SNAP }] },
       { expect: [events("loose:0@0/Butt", "run:0"), onFlatcar(1, null)] },
     ],
   },
@@ -289,7 +295,7 @@ export const FOE_EXAMPLES: readonly ModuleExample[] = [
       play("Brace2"),
       end(["Butt", 1], ["Brace1", 2]),
       // The hook took the Brace from carriage 2. The Express has 1 Strength from its move and 1 for the card on the hook,
-      // so its next hit shows 9 (7 and 2) beside the Hook Car's 5.
+      // so its next hit shows 2 more beside the Hook Car's.
       {
         expect: [
           events(...couple(["Butt", 1], ["Brace1", 2]), ...fires("Butt", 1, BUTT_CAR), ...fires("Brace1", 2, 0), "hook:0@1/Brace1", ...fires("Butt", 1, BUTT_CAR), "run:1"),
@@ -297,7 +303,7 @@ export const FOE_EXAMPLES: readonly ModuleExample[] = [
           onFlatcar(2, null),
           onFlatcar(1, "headbutt"),
           { check: "status", unit: "Engine", status: "grit", is: 2 },
-          { check: "incoming", is: 14 },
+          { check: "incoming", is: STOKE + 2 + SWING },
         ],
       },
       play("ShovelPlus"),
@@ -310,7 +316,7 @@ export const FOE_EXAMPLES: readonly ModuleExample[] = [
           { check: "enemies", are: ["Engine"] },
           seen("hook", []),
           { check: "status", unit: "Engine", status: "grit", is: 1 },
-          { check: "incoming", is: 8 },
+          { check: "incoming", is: STOKE + 1 },
           { check: "pile", pile: "discard", is: ["Brace2", "Brace3", "Brace4", "ShovelPlus", "Brace1", "HammerPlus"] },
         ],
       },

@@ -184,7 +184,7 @@ export function runParts(): OwnPart[] {
       title: "Hard",
       lines: [
         `After a fight you heal ${eco.healAfterCase.hard}, not ${eco.healAfterCase.regular}. Between acts you heal ${pct(eco.bossHealMissing.hard)} of the health you have lost.`,
-        "Every foe has more health, and each of its hits does 1 more.",
+        "Every foe has more health, and each of its hits does more.",
         `Your deck also holds ${one(game.content.cards[game.content.hardJunk]?.name ?? "")}, which never leaves it.`,
       ],
     },

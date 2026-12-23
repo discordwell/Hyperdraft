@@ -44,8 +44,8 @@ export const BLAST: readonly DeckEntry[] = [...STRIKE, c("Cook", "kitchen_car", 
 export const strikes = (target: string): Step[] => [play("Coal"), play("Strike", target)];
 export const blast = (target: string): Step[] => [...strikes(target), play("Cook", target)];
 /** A whole hand and a turn's energy, Blowdown's with it, that fells any foe but the last act's hard fight and boss. */
-export const KILLER: readonly DeckEntry[] = [c("Steam", "blowdown"), c("Coal1", "coal_shovel", true), c("Coal2", "coal_shovel", true), c("Boiler", "runaway_boiler", true), c("Firebox", "firebox_blast", true)];
-export const kill = (target: string): Step[] => [play("Steam"), play("Coal1"), play("Coal2"), play("Boiler"), play("Firebox", target)];
+export const KILLER: readonly DeckEntry[] = [c("Steam", "blowdown"), c("Coal", "coal_shovel", true), c("Boiler1", "runaway_boiler", true), c("Boiler2", "runaway_boiler", true), c("Firebox", "firebox_blast", true)];
+export const kill = (target: string): Step[] => [play("Steam"), play("Coal"), play("Boiler1"), play("Boiler2"), play("Firebox", target)];
 
 // ---- a room no fight of the pack deals ---------------------------------------------------------------------------------
 

@@ -10,7 +10,7 @@
 // Each plays the Yard Bull's fight (content/foes.ts: a hit, then 1 Drag and a hit, then a harder hit, each 1 harder than
 // the last), on Regular through the real `step`, at the pack's numbers, the deck dealt in its listed order. A Cinder
 // thrown in the fight has no label: a check names it by its uid ("#14"), the next uid after the deck's, and the one made
-// last lands on top. The ash's numbers are mechanics/ash/tuning.ts's; a Highball costs 2 energy
+// last lands on top. The ash's numbers are mechanics/ash/tuning.ts's; a Highball costs 1 energy
 // (mechanics/train/tuning.ts).
 //
 // What the ash bills is read by its events (`burned` and `thrown` as the turn ends, `landed` at the next start), by its
@@ -188,8 +188,8 @@ const BRACES = [
 // Highballs. Two Cinders are drawn on turn 3, which holds both and Highballs again: the two burn (4 health) and two more
 // land. Through both bills the Heat stays at the Shovel's 5, the Drag is only what the Bull lays (his 1 after the first
 // Highball, none after the second), and the three carriages stand where they were laid.
-/** Health after turn 2, where the three Braces give 6 Block, and after turn 3, where they give 10. */
-const APART_HP = [80 - (BULL_HITS[1] - 6), 80 - (BULL_HITS[1] - 6) - 2 * BURN - (BULL_HITS[2] - 10)] as const;
+/** Health after turn 2, whose hit the Braces stop, and after turn 3, where they give 10 Block. On turn 1 they gave 6 as they coupled. */
+const APART_HP = [80 - (BULL_HITS[0] - 6), 80 - (BULL_HITS[0] - 6) - 2 * BURN - (BULL_HITS[2] - 10)] as const;
 const ASH_APART: ModuleExample = {
   id: "ash-apart",
   title: "The ash never touches the train: Cinders that land and burn change no carriage, no Heat and no Drag",

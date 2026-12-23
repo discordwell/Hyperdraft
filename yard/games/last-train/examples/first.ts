@@ -13,7 +13,7 @@
 
 import type { CaseId, Check, DeckEntry, ExampleSetup, ExampleStep, Json, MechAction, MechCheck, ModuleExample } from "../../../packages/core/src/index.ts";
 import type { CardKey, FightKey } from "../content/keys.ts";
-import { CINDER, card, fight, fitting } from "../content/keys.ts";
+import { CINDER, card, fight } from "../content/keys.ts";
 import { FOES } from "../content/foes.ts";
 import { TRAIN_TUNING as T } from "../mechanics/train/tuning.ts";
 import { TRAIN } from "../mechanics/types.ts";
@@ -76,15 +76,12 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
     id: "turns-end",
     title: "As the turn ends the laid Headbutt activates, the Highball makes its pass, Runaway Boiler burns you, the alight carriage burns up, the Cinder burns, and then the foe acts",
     teaches: [],
-    // Bigger Whistle, so the turn's 3 energy pays for the Boiler, the lay and the Highball.
-    setup: {
-      ...fightOf("a3_drovers", { Drovers: 1 }, [
-        c("Shovel", "coal_shovel"), ...many("Brace", "brace", 4),
-        c("Kerosene", "kerosene"), ...many("Spare", "brace", 4),
-        c("Boiler", "runaway_boiler"), c("Butt", "headbutt"), { label: "Ash", card: CINDER, upgraded: false }, ...many("Last", "brace", 8),
-      ]),
-      relics: [fitting("bigger_whistle")],
-    },
+    // The turn's 3 energy pays for the Boiler, the lay and the Highball.
+    setup: fightOf("a3_drovers", { Drovers: 1 }, [
+      c("Shovel", "coal_shovel"), ...many("Brace", "brace", 4),
+      c("Kerosene", "kerosene"), ...many("Spare", "brace", 4),
+      c("Boiler", "runaway_boiler"), c("Butt", "headbutt"), { label: "Ash", card: CINDER, upgraded: false }, ...many("Last", "brace", 8),
+    ]),
     script: [
       end("{Shovel}@1"),
       play("Kerosene"),
