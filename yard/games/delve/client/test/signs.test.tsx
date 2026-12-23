@@ -210,9 +210,6 @@ describe("one mark a thing", () => {
     expect(blowsOf(tagOf(more)!, more)).toBe("18 + 16");
     const twice = signsOn(each([s("pick", { block: 3 }, 18), s("pick", { block: 3 }, 18)])).block.get(3)!;
     expect(blowsOf(tagOf(twice)!, twice)).toBe("2×18");
-    // 2026-12-23: a Hound goes in after a Miner, and the block said only his 18 of the 34.
-    const hole = signsOn(each([s("bite", { block: 1 }, 16, 2), s("pick", { block: 1 }, 18)])).block.get(1)!;
-    expect(blowsOf(tagOf(hole)!, hole)).toBe("18 + 16");
     const stops = signsOn(each([s("stops", { card: 5 }), s("stops", { card: 5 })])).card.get(5)!;
     expect(blowsOf(tagOf(stops)!, stops)).toBeUndefined();
   });

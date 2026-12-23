@@ -133,8 +133,16 @@ describe("the King's Miner's pick under her wall, on the page before Work", () =
   });
 
   // Regression (2026-12-22, seen on a phone): a wall that fires has marks of its own over it, and in their row the pick's 16 was squeezed to 1.
-  it("keeps its whole number in a phone's row of marks", () => {
-    expect(/data-marks-at="1".*?(<span data-sign="pick"[^>]*>)/s.exec(render(miner(2, "cairn"), "phone"))?.[1]).toContain("flex-shrink:0");
+  it("keeps its whole number out of a phone's row of marks, at the wall's foot", () => {
+    const page = render(miner(2, "cairn"), "phone");
+    expect(/<div data-marks-at="1".*?<\/div>/s.exec(page)?.[0]).not.toContain('data-sign="pick"');
+    expect(page).toContain('data-sign="pick" data-sign-n="24"');
+  });
+
+  // Regression (2026-12-23): the block said the Miner's 18 alone, of the 46 that came up there.
+  it("has a mark of its own for the Hound that goes in after him, beside his", () => {
+    const s = laid([{ key: "household" }, { key: "hound" }], [null, { stands: { kind: "wall", tier: 4, health: 40 } }], { len: 6, before: (es, c) => { es.enc.turn = 2; Object.assign(c, { place: "hall" }); } });
+    for (const box of ["desk", "phone"] as const) expect(render(s, box), box).toMatch(/data-sign="pick" data-sign-n="18".{0,900}data-sign="bite" data-sign-n="28"/s);
   });
 
   it("is said on his plate the turn before", () => {
