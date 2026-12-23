@@ -94,7 +94,7 @@ export const HUB_CSS = `
 .alive-flow > span { position: absolute; opacity: 0; animation: alive-flow 4.4s linear calc(var(--nth) * -2.2s) infinite; }
 @keyframes alive-flow { from { transform: translate(-0.8%, 3.6%); } 50% { opacity: 1; } to { transform: translate(0.8%, 0); } }
 .alive-puff { position: absolute; aspect-ratio: 1; margin: -6% 0 0 -6%; border-radius: 50%; opacity: 0; animation: alive-puff 10s linear infinite; }
-@keyframes alive-puff { from { opacity: 0; transform: scale(0.12); } 14% { opacity: 0.55; } 55% { opacity: 0.28; } to { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.3, 1); } }
+@keyframes alive-puff { from { opacity: 0; transform: scale(0.3, 0.5); } 22% { opacity: 0.34; } 60% { opacity: 0.24; } to { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.7, 1.2); } }
 .alive-rain { position: absolute; inset: 0 -12%; transform: skewX(-11deg); }
 .alive-rain svg { position: absolute; left: 0; top: 0; width: 100%; height: 200%; animation: alive-rain calc(900ms + var(--nth) * 330ms) linear infinite; }
 .alive-rain path { fill: none; stroke-width: 1.3; vector-effect: non-scaling-stroke; opacity: calc(0.42 - var(--nth) * 0.16); }
