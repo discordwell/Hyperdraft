@@ -178,6 +178,8 @@ describe("the cue table", () => {
     for (const what of TOUCHES) for (const kind of ["card", "control"] as const) played.add(touchSound(what, kind)!);
     // These are the page's own (client/audio.ts `modelSound`).
     for (const s of ["card.over", "cage.rattle", "price.counts", "bars.taken", "cell.sits"] as const) played.add(s);
+    // In SCP-3125's room what goes is heard as it goes (client/beats.tsx).
+    for (const s of ["star.shuts", "spider.gone"] as const) played.add(s);
     // His horn is on the contact of his scare, and what a fight pays is heard behind the win (client/beats.tsx).
     for (const s of ["beast.honk", "cash.register", "cash.double", "coins.in"] as const) played.add(s);
     expect(SOUNDS.filter((s) => !played.has(s))).toEqual([]);
@@ -252,6 +254,7 @@ describe("the mechanic's own sounds", () => {
     "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "keys.jingle", "keys.clink"],
     "a dare": ["dare.drumroll", "dare.won", "dare.lost", "dare.forfeit", "dare.mat", "cash.register", "cash.double", "coins.in", "fight.won", "cell.head"],
     "a thing's turn": ["thing.winds", "thing.lunge", "hit.beast", "hit.blocked", "block.up", "status.cornered", "status.counted", "fright.land"],
+    "SCP-3125's room": ["star.tears", "star.shuts", "spider.comes", "spider.gone", "thing.lunge", "fright.panic", "door.shut"],
     "between fights": ["card.gain", "card.remove", "card.better", "trophy.take", "coins.in", "coins.out", "heal", "day.chalk", "act.up"],
     "the turns of a page": ["turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "day.chalk", "door.locked"],
   };

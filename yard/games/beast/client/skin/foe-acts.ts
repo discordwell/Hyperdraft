@@ -9,6 +9,7 @@
 import type { SignKind } from "../../mechanics/types.ts";
 import { BODIES, type BodyKind, NEXT_DOWN } from "./foe-bodies.ts";
 import { ease, type FoePose, heave, leap, swell, trip } from "./foe-pose.ts";
+import { ROOM_ACTS, isRoomAct } from "./room-acts.ts";
 
 /** How far into an act what the rule does lands, in ms at Normal. */
 export const FOE_LEAD = 300;
@@ -384,7 +385,7 @@ export const unstanced = (key: string): readonly [key: string, stances: readonly
 
 const isAct = (name: string): name is SignKind => Object.hasOwn(FOE_ACTS, name);
 /** The act a move's name says, or null. */
-export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : isAct(name) ? FOE_ACTS[name] : null);
+export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
 
 /** Where a body stands from its place, tipped on its foot and grown from the floor: its middle, half its height over the floor at rest. */
 export function middleOf(p: FoePose): readonly [across: number, up: number] {

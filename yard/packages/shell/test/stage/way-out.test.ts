@@ -2,7 +2,7 @@
 // one that names none, which walks in from the stage's edge as every arrival did before.
 
 import { describe, expect, it } from "vitest";
-import type { WayOut } from "../../src/game.ts";
+import type { OwnMove, StageFigure, WayOut } from "../../src/game.ts";
 import { Director } from "../../src/stage/director.ts";
 import { DOORWAY, beatTimings } from "../../src/stage/timing.ts";
 import { scene, tableEnv } from "./fixture.ts";
@@ -21,6 +21,36 @@ function comes(out?: WayOut): Director {
   d.place(scene([{ id: "e1", x: DOOR }, { id: "e2", x: PLACE }]), 3016, true);
   return d;
 }
+
+// The beast game's last room (2026-12-23): a star tears open where it stands, a spider comes out of it, and it closes.
+describe("a move of its own in, and out", () => {
+  const BY: OwnMove = { pose: "tears", ms: 900, waits: 700 };
+  for (const kind of ["fighter", "bystander"] as const) {
+    it(`draws a ${kind} from the first moment of it in its own place, and counts it as standing once it is over`, () => {
+      const d = new Director(tableEnv());
+      d.enters = true;
+      d.place(scene([{ id: "e1", x: DOOR }]), 0);
+      d.beat({ beat: "arrive", who: "e2", from: "right", by: BY }, 3000, 900, []);
+      const both = scene([{ id: "e1", x: DOOR }, { id: "e2", x: PLACE }]);
+      d.place({ ...both, figures: both.figures.map((f): StageFigure => (f.id === "e2" ? { ...f, kind } : f)) }, 3016, true);
+      const r = d.rigs.get("e2")!;
+      for (let t = 3000; t < 3900; t += 16) {
+        expect([r.slot.at(t), r.alpha.at(t), d.actAt(r, t)?.name]).toEqual([PLACE, 1, "tears"]);
+        expect(d.present(t)).not.toContain("e2");
+      }
+      expect(d.actAt(r, 3450)?.at).toBeCloseTo(0.5);
+      expect(d.present(3901)).toContain("e2");
+      d.beat({ beat: "defeat", who: "e2", how: "flee", weight: "medium", by: BY }, 5000, 900, []);
+      expect([r.slot.at(5600), r.alpha.at(5600), d.actAt(r, 5600)?.name, r.leaveAt]).toEqual([PLACE, 1, "tears", 5900]);
+    });
+  }
+
+  it("holds the replay for as much of it as it says", () => {
+    const at = { level: "light" } as Parameters<typeof beatTimings.arrive>[1];
+    expect(beatTimings.arrive({ beat: "arrive", who: "e2", from: "right", by: BY }, at)).toEqual({ dur: 900, gap: 700 });
+    expect(beatTimings.defeat({ beat: "defeat", who: "e2", how: "flee", weight: "medium", by: { pose: "tears", ms: 900 } }, at)).toEqual({ dur: 900, gap: 900 });
+  });
+});
 
 describe("a way in out of another's body", () => {
   it("comes out small in the opening, stands there, and walks to its place at its own size", () => {
