@@ -36,7 +36,7 @@ import { timesOf } from "./bar.ts";
 import { counted, landingOf, isVelvet, standsAt, timesNow } from "./landing.ts";
 import { heldUp } from "./park.ts";
 import { hatCoin, landable, landsFree, landsOnThing, rideRefusal, skateFor } from "./payload.ts";
-import { fallsFor, payWords, readsKinds, rowOf, spotHears, spotView, would } from "./spots.ts";
+import { fallsFor, landCosts, payWords, readsKinds, rowOf, spotHears, spotView, swingsHere, would } from "./spots.ts";
 import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, ledgerSends, lendHealth } from "./ride.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord } from "./words.ts";
@@ -183,8 +183,10 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   const goesOn = landsFree(es, s);
   const cleared = landing.up.length === 0 && landing.fells.length === es.enc.enemies.length;
   const anyway = goesOn || cleared ? 0 : closesAnyway(es, s);
-  const swing = cleared ? nextIn(es).nextSwing : 0;
-  if (swing > 0) words.push(`Who steps in hits you for ${swing}.`);
+  const costs = landCosts(es, s, landing);
+  if (costs !== null) words.push(costs.says);
+  const next = cleared ? nextIn(es, s, landing) : null;
+  if (next !== null && (next.nextSays !== null || next.nextSwing > 0)) words.push(next.nextSays ?? `Who steps in hits you for ${next.nextSwing}.`);
   if (anyway > 0) words.push(`They close in for ${anyway} all the same.`);
   if (goesOn) words.push("Your turn goes on.");
   return { payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing, letsGo: settled.letGo.length, brings, goesOn };
@@ -252,7 +254,7 @@ function stepsIn(es: EncSim, wave: number, come: readonly EnemyId[]): number {
 }
 
 /** The wave a cleared room brings, each kind of foe once with its count, or nobody; and what they hit for first, all told. */
-function nextIn(es: EncSim): Pick<LineView, "next" | "nextHits" | "nextSwing"> {
+function nextIn(es: EncSim, s: LineState, landing: Landing | null = null): Pick<LineView, "next" | "nextHits" | "nextSwing" | "nextSays"> {
   const i = es.enc.waves.findIndex((w) => w.came === 0);
   // Those of them who still come (a place can keep some away, spot-verbs.ts `onlyCome`).
   const slots = (es.game.content.cases[es.enc.caseId]?.waves[i]?.enemies ?? []).filter((_, k) => es.enc.waves[i]!.brings?.includes(k) !== false);
@@ -262,10 +264,12 @@ function nextIn(es: EncSim): Pick<LineView, "next" | "nextHits" | "nextSwing"> {
     const first = x.opensOn ?? pattern.opener[0] ?? (pattern.then.kind === "cycle" ? pattern.then.order[0] : undefined);
     return first === undefined ? null : hitsOf(actionDef(pattern, first, es.run.difficulty), oathsNow(es));
   });
+  const own = slots.length === 0 ? null : swingsHere(es, s, landing);
   return {
     next: [...new Set(names)].map((name) => ({ name, n: names.filter((x) => x === name).length })),
     nextHits: slots.length === 0 || hits.includes(null) ? null : hits.reduce<number>((n, x) => n + x!, 0),
-    nextSwing: slots.length === 0 ? 0 : stepsIn(es, i, slots.map((x) => x.enemy)),
+    nextSwing: slots.length === 0 ? 0 : (own?.n ?? stepsIn(es, i, slots.map((x) => x.enemy))),
+    nextSays: own === null || own.says === "" ? null : own.says,
   };
 }
 
@@ -434,7 +438,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     tearGrip: lineTuning(es.game).tearLoose.grip,
     stale: open ? staleKind(es, s) : null,
     management: managementNow(es, s),
-    ...nextIn(es),
+    ...nextIn(es, s),
     tricksThisTurn: s.tricksThisTurn,
     crowd: crowdView(es, s),
     board: boardView(es, s),
