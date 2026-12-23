@@ -21,7 +21,7 @@ import { CAST, OVER, STAGGERS_MS } from "./stage/company.ts";
 import { waits } from "./stage/scene.ts";
 import { SUIT } from "./stage/suit.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
-import { CUTS, SLEEPS, TAKES_MS, UPGRADE_MS, WALK_MS } from "./pages/times.ts";
+import { CUTS, SLEEPS, TAKES_MS, UPGRADE_MS, WALK_MS, WRITES_MS } from "./pages/times.ts";
 import { tradeMs } from "./pages/trade.ts";
 
 /** After the cut to its page (300) a fight waits till they have walked on; then her paint climbs, and then the hand is dealt. */
@@ -292,6 +292,8 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
     // What she takes or buys goes to the bar (pages/goes.tsx), and an oyster shuts on it.
     case "relic": case "cardGained": case "favor":
       if (at.level === "off" || !["fence", "reward"].includes(within[0]?.block ?? "")) return [];
+      // One taken after a fight is written into her entry (pages/hers.tsx).
+      if (e.e === "cardGained" && at.before?.screen.view === "reward" && at.before.screen.choice.choice === "card") return [{ beat: "hold", ms: WRITES_MS, press: "ends" }];
       return [{ beat: "hold", ms: atOyster(at.before) ? SHUTS_MS : TAKES_MS.goes + TAKES_MS.lands }];
     // One she works on herself is seen being written anew (pages/rewrite.tsx).
     case "cardUpgraded":

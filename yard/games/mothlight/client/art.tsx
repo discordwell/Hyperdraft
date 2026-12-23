@@ -7,7 +7,7 @@ import { hashId, pick, svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { DRAW } from "./skin.tsx";
 import { game } from "../content/index.ts";
 import { cardArt } from "./card-art/index.ts";
-import { coins, heart } from "./relic-art/found.ts";
+import { button, heart } from "./relic-art/found.ts";
 import { relicArt } from "./relic-art/index.ts";
 
 const { ink, ground, hero, enemy, paper, boss, light, wall, line } = DRAW;
@@ -64,7 +64,7 @@ function drawing(key: string): string {
   const [kind, id = ""] = key.split("/"), card = kind === "card" ? cards[id] : undefined;
   if (card !== undefined) return cardArt(card);
   if (kind === "relic") return relicArt(id, names[id]?.name);
-  if (key === "found/coins") return coins();
+  if (key === "found/button") return button();
   if (key === "found/heart") return heart();
   return coast(key);
 }

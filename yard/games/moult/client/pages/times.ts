@@ -10,8 +10,9 @@ export const GROWS_MS = 900;
 export const TAKES_MS = { goes: 300, lands: 120 } as const;
 /** An answer at an event: what it takes goes, then what it gives comes, and the bar's number as it lands; the replay holds the page for all of it. */
 export const TRADES = { pays: 180, gets: 240, lands: 80 } as const;
-/** The cards a won fight leaves are dealt one after another: the first after so long, each so long in coming. */
-export const DEALS = { after: 90, apart: 70, comes: 220 } as const;
+/** A card she takes after a fight is written into her entry (hers.tsx): the pen, then the colour in its initial, and it stands there a moment. The replay holds the page for all of it. */
+export const WRITES = { pen: 400, paint: 100, stands: 60 } as const;
+export const WRITES_MS = WRITES.pen + WRITES.paint + WRITES.stands;
 /** The pearls it paid: the first rises after so long, when the leaf is off what lies there, the next so long after it, each so long on the way; and how long the purse counts. Each is seen by itself, up to `most`; the rest go in with the last. */
 export const PEARL = { most: 8, after: 300, apart: 55, goes: 440, counts: 320 } as const;
 export const pearlsSeen = (n: number): number => Math.min(PEARL.most, Math.abs(n));
@@ -28,5 +29,5 @@ export const CUTS = { cut: 190, falls: 330 } as const;
 export const PASSES = { ms: 420, same: 130 } as const;
 /** An oyster's page has come: it lies there shut, is pulled at after so long, gives after so long, and springs open; then what was in it comes out, one after another. The sound of it (audio/things.ts `oyster.opens`) lets go as it gives. */
 export const OPENS = { pulled: 300, gives: 680, springs: 260, comes: 240, apart: 60 } as const;
-/** On the last page of a run that is won: the leaf is off the numbers after so long, each counts for so long, one after another, and the last one lands. */
-export const COUNTS = { after: 560, each: 250, lands: 180 } as const;
+/** At the foot of the last page a quill draws the run: it sets out as the leaf is off it, and takes so long and so much for each fight, but no longer than so; one longer than the leaf goes by under it, in so long however long it is. */
+export const DRAWS = { after: 480, least: 260, each: 55, most: 1500, passes: 2500 } as const;
