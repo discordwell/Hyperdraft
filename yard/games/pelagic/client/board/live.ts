@@ -213,6 +213,15 @@ class Live {
 
   /** The water the lesson has just let go of: who is in the next one too comes from where it was there. */
   private was: Scene | null = null;
+  /** Where the page has the keepsake, in the water's units; as it does something it jumps there. */
+  private keptAt(key: string, does = false): Pt | null {
+    const [el, water] = typeof document === "undefined" ? [null, null] : [document.querySelector(`[data-kept="${key}"]`), document.querySelector('[data-region="water"]')];
+    if (el === null || water === null || this.scene === null) return null;
+    if (does) el.animate([{ transform: "none" }, { transform: "scale(1.5) rotate(-9deg)", offset: 0.25 }, { transform: "scale(.94) rotate(4deg)", offset: 0.6 }, { transform: "none" }], { duration: 420, easing: "ease-out" });
+    const [r, w, k] = [designRect(el), designRect(water), this.scene.m.k];
+    return { x: (r.x + r.w / 2 - w.x) / k, y: (r.y + r.h / 2 - w.y) / k };
+  }
+
   /** The next board is a water of its own, whatever hunt it says it is of (lesson/look.tsx). */
   anew(): void {
     this.was = this.scene ?? this.was;
@@ -228,6 +237,7 @@ class Live {
       s = this.scene = new Scene(board, m, this.spots);
       s.lays = (to, secs) => this.lays(to, secs);
       s.wrings = (cards, secs) => this.wrings(cards, secs);
+      s.keptAt = (key, does) => this.keptAt(key, does);
       s.settle();
       if (!atOnce && diving()) s.dive();
     } else {
