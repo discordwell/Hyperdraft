@@ -1,5 +1,5 @@
 // A night at the bunk (2026-12-22; content/map.ts `bunk`, mechanics/course/bunk.ts): one night spent one way, asleep, up
-// with Keld for a raise that costs no ore, or with a card burned; through the core's own run layer.
+// at the forge for a raise that costs no ore, or with a card burned; through the core's own run layer.
 
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "../../../packages/core/src/index.ts";
@@ -66,7 +66,7 @@ describe("a night at the bunk", () => {
     spent(r);
   });
 
-  it("up with Keld, raises any card a tier with no ore held or spent, and gives back no health", () => {
+  it("at the forge, raises any card a tier with no ore held or spent, and gives back no health", () => {
     for (const ore of [{}, { 2: 1 }]) {
       const s = atBunk(1, { ore });
       const kinds = new Set(deck(s).map((c) => c.card));

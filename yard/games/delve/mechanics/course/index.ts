@@ -618,7 +618,7 @@ const RULES: readonly MechRule[] = [
   // metals (`seamMetal`).
   { id: "course.forge", text: forgeRule(COURSE_TUNING) },
   // A3 r1 S45: Keld's Heirloom's step and Keld's Commission's raises for nothing (forge.ts `raiseOf`).
-  { id: "course.forge-more", text: "A card whose words say it rises two tiers a raise rises both for one raise's price, past the metal of the ore it is paid in. A raise Keld owes for nothing costs no ore, and is for a card below the metal of the act's own seams." },
+  { id: "course.forge-more", text: "A card whose words say it rises two tiers a raise rises both for one raise's price, past the metal of the ore it is paid in. A raise the forge owes costs no ore, and is for a card below the metal of the act's own seams." },
   { id: "course.draw", text: COURSE_TUNING.draw === "over" ? `Each turn Wren draws ${numberWord(COURSE_TUNING.drawOver)} more cards than the course has blocks.` : `Each turn Wren draws ${numberWord(COURSE_TUNING.drawFixed)} cards.` },
   // A3 r1 (B12): the distinct-reward draw.
   { id: "course.found-draw", text: foundDrawRule() },

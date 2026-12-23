@@ -1,6 +1,6 @@
 import { GROUND, INK as I } from "../skin.tsx";
 import type { Place } from "../shape.tsx";
-import { gate, groundAt, heights, lampPost, land, pillar, room, type Lamps } from "./land.ts";
+import { gate, groundAt, heights, lampPost, land, pillar, room } from "./land.ts";
 import { noise, type Grain, type Raster } from "./voxels.ts";
 
 // Both halls turn the same way as the court. The copy sits against
@@ -42,7 +42,7 @@ export function entrance(w: number, h: number) {
 }
 
 // The yard before the house: turf, darker to its far edge, `depth` rows back.
-function yard(r: Raster, depth: number) {
+export function yard(r: Raster, depth: number) {
   const n = Math.ceil(r.w/24)+4;
   for (let i=-n;i<=n;i++) for (let k=-4;k<=depth;k++) {
     const j=k+Math.floor(i/2), seed=noise(i,j,7);
@@ -73,7 +73,7 @@ function houseFront(r: Raster, x: number, z: number, u: number) {
 
 // The sky over the house at night: a star in each column that `clear` leaves in
 // sight, and the moon at `moon`.
-function night(r: Raster, clear: (x: number) => boolean, moon: number | null) {
+export function night(r: Raster, clear: (x: number) => boolean, moon: number | null) {
   r.fill(0,0,r.w,r.h,GROUND.fell.sky);
   for (let i=0;i<r.w;i++) {
     const x=noise(i,9)%r.w;
@@ -127,49 +127,6 @@ function ewe(r: Raster, x: number, z: number) {
   for (const c of [-2,6]) put(6,10,c,2,2,2,I.oak);
   put(7,10,-.5,2,2,.5,I.eye);
   put(8,10,-1,1,2,.5,I.key);
-}
-
-// Keld's forge, its corner at (x, z): a stone hearth with the fire in its
-// mouth and embers on top under a copper hood, and her anvil on its block.
-function hearth(r: Raster, x: number, z: number, u: number) {
-  const put = (a: number, b: number, c: number, w: number, h: number, d: number, ink: string, grain: Grain = "grain", light = 0) =>
-    r.box(x+a*u,b*u,z+c*u,w*u,h*u,d*u,ink,grain,light,Math.abs(a+b+c));
-  for (let a=0;a<12;a+=4) for (let b=0;b<8;b+=4) put(a,b,1,4,4,7,I.stone,"rock",-3-(a+b)/4%2);
-  put(3,0,.5,6,5,.5,I.amber,"glass");
-  put(4.5,0,0,3,3,.5,I.flame,"glass",2);
-  put(1,8,2,10,1,5,I.amber,"glass",1);
-  for (const a of [0,10.5]) put(a,8,6,1.5,7,1.5,I.iron,"steel",-4);
-  put(-.5,15,1,13,2,7,I.copper,"bed",-2);
-  put(1.5,17,2.5,9,3,4.5,I.copper,"bed",-3);
-  put(4,20,4,4,8,3,I.stone,"rock",-4);
-  put(-9,0,-1,5,4,4,I.oak,"grain",-2);
-  put(-10,4,-1,8,2,4,I.iron,"steel",-1);
-  put(-11.5,4.5,0,1.5,1,2,I.iron,"steel",-2);
-}
-
-// 2026-12-22: the house at night, for the bunk's page: its door and lit window
-// in the `left` texels the page leaves free, and Keld's forge burning in the
-// yard, whole, just left of the `right` texels the page's own forge takes and
-// low enough that her anvil shows under the page's choices. On a page too
-// narrow for the house the window still stands whole at the edge.
-//
-// 2026-12-23, the coordinator: "give the rest the act's own ground and light too (the house itself may stay the same
-// house)". In Acts 2 and 3 a rest stood in Act 1's green meadow, as if the run were back at its start.
-const HOUSE_W = 48, HEARTH_W = 35, YARD_DEEP = 10;
-export function homeyard(place: Place, w: number, h: number, left: number, right: number) {
-  const door = groundAt({ w },Math.max(left+3,HOUSE_W),62,1);
-  const fire = groundAt({ w },w-right-HEARTH_W,31,1);
-  const lights: NonNullable<Lamps["also"]> = [[door.x-12,40,door.z-4,30],[fire.x+12,10,fire.z-2,34]];
-  const r = place === "fell" ? land(w,h) : room(place,w,h,false,{ burning: 0, none: true, also: lights },YARD_DEEP);
-  if (place === "fell") {
-    night(r,() => true,Math.round((w-right)*.62));
-    heights(r,false);
-    for (const at of lights) r.lamp(...at);
-    yard(r,YARD_DEEP);
-  } else r.layer();
-  houseFront(r,door.x,door.z,2);
-  hearth(r,fire.x,fire.z,2);
-  return r.contact();
 }
 
 export function chamber(w: number, h: number) {

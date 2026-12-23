@@ -129,7 +129,7 @@ export function gainedOf(step: Pick<Committed<Shape>, "before" | "after">, local
 }
 
 /**
- * The night a step spent at the bunk (content/map.ts `bunk`): asleep, up with Keld or with a card burned; null for any
+ * The night a step spent at the bunk (content/map.ts `bunk`): asleep, at the forge or with a card burned; null for any
  * other step. Each ends the day (core run/days.ts), so the step may come to the run page, a fight or the boss's.
  */
 export function nightOf(step: Pick<Committed<Shape>, "before" | "after" | "action">): { readonly on: "sleep"; readonly heals: number } | Spent | null {
@@ -146,7 +146,7 @@ export function nightOf(step: Pick<Committed<Shape>, "before" | "after" | "actio
   return { on, tiles, card: was, n: copies(step.before) - copies(step.after) };
 }
 
-/** What a step gave to keep at an event, dug or chosen at, at the trader's, or on a night up with Keld (`night`); null for any other step. */
+/** What a step gave to keep at an event, dug or chosen at, at the trader's, or on a night at the forge (`night`); null for any other step. */
 export function givenBy(step: Pick<Committed<Shape>, "before" | "after">, night: ReturnType<typeof nightOf>): GivenNow | null {
   const { relics: hadRelics, deck: hadCards } = step.before.inner.run;
   const { relics, deck } = step.after.inner.run;

@@ -82,7 +82,7 @@ export const art: ArtTable = {
     if (key.startsWith("bust/")) return size => host(key.slice(5)).svg(size, "xMidYMax meet");
     if (key.startsWith("panel/")) return size => panel(key.slice(6)).svg(size,"xMidYMid slice");
     if (key.startsWith("relic/")) return size => keepsakeOf(key)?.svg(size, "xMidYMid meet") ?? missing(size);
-    if (key.startsWith("event/") || key.startsWith("night/")) return size => vignette(key).svg(size);
+    if (key.startsWith("event/")) return size => vignette(key).svg(size);
     return missing;
   },
 };

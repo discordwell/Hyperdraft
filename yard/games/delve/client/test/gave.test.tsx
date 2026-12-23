@@ -1,4 +1,4 @@
-// What an event, a trade or a night up with Keld gives (gave.tsx; 2026-12-23): the event's page shows it with its name and
+// What an event, a trade or a night at the forge gives (gave.tsx; 2026-12-23): the event's page shows it with its name and
 // its words, and every step that gives something to keep says what, so that it is seen on its way to where it is kept.
 // Regression (a fresh player at Tansy's Cups, 2026-12-23): a bet won "her best piece", and the page never said what it was.
 // Run from yard/:
@@ -162,7 +162,7 @@ describe("what a step gave to keep", () => {
     }
   });
 
-  it("is the card Keld raised overnight, and nothing of a fight's reward", () => {
+  it("is the card raised overnight, and nothing of a fight's reward", () => {
     const nights = stepsFrom(frame("rest"), (a) => a.t === "mech" && a.payload?.startsWith("sit:") === true);
     expect(nights.length).toBeGreaterThan(0);
     for (const step of nights) {

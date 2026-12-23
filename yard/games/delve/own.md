@@ -17,6 +17,6 @@ behind it. A card, a foe or a stop that does not press on that belongs to anothe
 | What a hard fight has that nothing else does | A foe that asks for a course laid another way, and ore for about one raise more than she dug. |
 | What makes a card better | The forge, after every won fight, for ore: stone, bluesilver, lake-iron, roots-metal, each only as deep as its seam lies. A tier changes what the card multiplies. |
 | What you can lose, and what is lost for good | Health; a wall's own health, which stands until it is broken; and to the King, a card and the block it lay on. |
-| How you get it back | A little after each fight, and a night at home: asleep, or up with Keld for a raise, or with a card on the fire. One of the three. |
+| How you get it back | A little after each fight, and a night at home: asleep, or at the forge for a raise, or with a card on the fire. One of the three. |
 | What the road lets you choose | One of three tunnels, dug down from the house, every stop seen from above. |
 | What greed does | A won fight can be dug on in, three times at most, for ore on the spot. What would have come for the noise waits in the boss's room instead, or makes the one who waits there heavier. |

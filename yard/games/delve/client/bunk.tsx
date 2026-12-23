@@ -1,10 +1,14 @@
 // The bunk's page (2026-12-22): a night at home, spent one way. While the night is still to spend the page holds its
-// choices side by side, each showing what it gives before it is pressed: sleep, with Wren's health as it would stand; up
-// with Keld, any card raised a tier for nothing; a card burned. The two that take a card open their list over the page
-// (as Tansy's removal does, LN539), with a way back with the night unspent: Keld's with the card under the pointer drawn
-// large beside it, as it is and as she would make it; the fire's as every card taken out of the deck is (takeout.tsx). Then the
-// page says what the night did, over the ways on. The house stands behind it at night, Keld's forge in its yard
-// (skin/theatre.tsx `RestYard`); the forge that takes ore stays open at the right, as on every page between fights.
+// choices side by side, each showing what it gives before it is pressed: sleep, with Wren's health as it would stand; any
+// card raised a tier at the forge for no ore; a card burned. The two that take a card open their list over the page
+// (as the trader's removal does, LN539), with a way back with the night unspent: the forge's with the card under the
+// pointer drawn large beside it, as it is and raised; the fire's as every card taken out of the deck is (takeout.tsx).
+// Then the page says what the night did, over the ways on. The bunk stands open behind it, on the act's own ground
+// (skin/bunkhouse.ts), and each choice is one of its rooms; the forge that takes ore stays open at the right, as on every
+// page between fights.
+//
+// 2026-12-23, asked for (of both games): "no line that is not needed to play; a first gift, a shop, a rest is a place and
+// not a person". Nobody stands here and no word names anybody: a bed, a forge still hot, a fire, and what each does.
 //
 // What a night does is the engine's (content/map.ts `bunk`, mechanics/course/bunk.ts). The phone's page is
 // phone/views.tsx `PhoneRest`, drawn from the same parts.
@@ -16,7 +20,6 @@ import type { ActionKey, Size, ViewProps } from "../../../packages/shell/src/gam
 import { WAY_BACK, saysAttrs } from "../../../packages/shell/src/page.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card } from "./card.tsx";
 import { swallowAgain, useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -30,8 +33,11 @@ import { Peekable, nextFace } from "./peek.tsx";
 import type { DelveObs, Model, Msg, NightWork, Shape } from "./shape.tsx";
 import { CONTROL, HERO, VALUE } from "./shape.tsx";
 import { ALIKE_H } from "./phone/pages.tsx";
+import type { NightRooms } from "./phone/pages.tsx";
 import { cardFrame } from "./skin.tsx";
-import { RestYard } from "./skin/theatre.tsx";
+import { WITH_EAVES, roofsAt } from "./skin/bunkhouse.ts";
+import type { Rooms } from "./skin/bunkhouse.ts";
+import { Bunkhouse } from "./skin/theatre.tsx";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { NEVER_RAISED, neverRaised, numberWord } from "../mechanics/course/words.ts";
 import { faceFor, faceOf, playedGame, raisedTier } from "./table.tsx";
@@ -46,13 +52,13 @@ type Props = ViewProps<Shape>;
 /** A card one of the nights takes: its act, the card, and how many just like it the deck holds; for the fire, how many go, and which (`goes`). */
 export type NightCard = { readonly key: ActionKey; readonly card: CardView; readonly alike: number; readonly goes?: readonly number[] };
 
-/** A card Keld could raise in the night, and the tier and words she would give it. */
+/** A card the forge could raise in the night, and the tier and words it would have. */
 export type RaisedCard = NightCard & { readonly to: { readonly tier: number; readonly text: string } };
 
-/** A card Keld can't raise tonight, and why: in the few words drawn on it, and in its tooltip's line. */
+/** A card the forge can't raise tonight, and why: in the few words drawn on it, and in its tooltip's line. */
 export type KeptCard = { readonly card: CardView; readonly alike: number; readonly why: string; readonly line: string };
 
-/** The bunk's choices while its night is still to spend: the sleep and the health it gives back, each other night's cards, and those Keld can't raise. */
+/** The bunk's choices while its night is still to spend: the sleep and the health it gives back, each other night's cards, and those the forge can't raise. */
 export type Nights = { readonly sleep: ActionKey; readonly heals: number; readonly cards: { readonly sit: readonly RaisedCard[]; readonly burn: readonly NightCard[] }; readonly kept: readonly KeptCard[] };
 
 /** The choices open at the bunk, or null anywhere else and once the night is spent. */
@@ -85,15 +91,15 @@ export function nightsAt(o: DelveObs | null): Nights | null {
   return { sleep: sleep.key, heals: o.inner.screen.restHeals, cards: { sit, burn }, kept: KEPT.flatMap((why) => kept.filter((k) => k.why === why)) };
 }
 
-/** Why Keld can't raise a card tonight, as the card says it, in the order the list shows them: those a later act raises first. */
+/** Why the forge can't raise a card tonight, as the card says it, in the order the list shows them: those a later act raises first. */
 const KEPT = ["No higher in this act", "As high as it goes", "No forge raises it"] as const;
 
-/** Which of them holds for a card her list leaves out, and its tooltip's line. */
+/** Which of them holds for a card it can't raise, and its tooltip's line. */
 function staysAs(c: CardView, o: DelveObs): { readonly why: (typeof KEPT)[number]; readonly line: string } {
   const g = playedGame(o.inner);
   if (g.content.cards[c.card]?.type === "junk" || neverRaised(g, c.card)) return { why: KEPT[2], line: NEVER_RAISED };
   const now = `It's ${metalName(c.tier)} now`;
-  return raisesFrom(g, c.card, c.tier).length === 0 ? { why: KEPT[1], line: `${now}, and it goes no higher.` } : { why: KEPT[0], line: `${now}, and Keld can't take it higher in this act.` };
+  return raisesFrom(g, c.card, c.tier).length === 0 ? { why: KEPT[1], line: `${now}, and it goes no higher.` } : { why: KEPT[0], line: `${now}, and it goes no higher in this act.` };
 }
 
 /** Whether the run stands at the bunk with its night still to spend. */
@@ -105,41 +111,41 @@ export const nightKeys = (n: Nights | null): readonly ActionKey[] => (n === null
 // ---- its words ------------------------------------------------------------------------------------------------------
 
 /** The page's line over the choices: one night, so one of them. */
-export const NIGHT_LINE = "You have one night at home.";
+export const NIGHT_LINE = "One night. Pick one.";
 
 /** Each choice by its name, and what it gives in a line under it. */
 export const NIGHT_WORDS = {
   sleep: { title: "Sleep", line: null },
-  sit: { title: "Sit up with Keld", line: "She raises a card you pick, for nothing." },
+  sit: { title: "Raise a card", line: "One tier, for no ore." },
   burn: { title: "Burn a card", line: "Every copy of it leaves your deck for good." },
 } as const satisfies Readonly<Record<"sleep" | NightWork, { readonly title: string; readonly line: string | null }>>;
 
 /** What a night asleep gives back, as its choice's tooltip says it. */
-export const sleepLine = (heals: number): string => (heals > 0 ? `You get back ${heals} health.` : "You're at full health, so a night's sleep gives nothing back.");
+export const sleepLine = (heals: number): string => (heals > 0 ? `You get back ${heals} health.` : "You're at full health, so sleep gives nothing back.");
 
 /** What a night on a card does and costs, as its choice's tooltip says it; why it cannot be spent so, where no card can take it. */
 export function workLine(work: NightWork, o: DelveObs, cards: number): string {
-  if (work === "burn") return cards > 0 ? "Pick a card and put it on the fire, every copy of it at its tier. You get no sleep, so no health back." : "No card in your deck can burn.";
+  if (work === "burn") return cards > 0 ? "Pick a card. Every copy of it at its tier burns. You get no sleep." : "No card in your deck can burn.";
   const top = forgeTop(o.inner);
   const g = playedGame(o.inner);
   const never = [...new Set(o.inner.run.deck.filter((c) => neverRaised(g, c.card)).map((c) => c.name))];
   const not = never.length === 0 ? "" : ` No forge raises ${never.join(" or ")}.`;
-  return cards > 0 ? `Pick a card below ${metalName(top)} and Keld raises it as the forge does, for no ore. You get no sleep, so no health back.${not}` : `No card in your deck can go higher here.${not}`;
+  return cards > 0 ? `Pick a card below ${metalName(top)}. It goes up a tier, for no ore. You get no sleep.${not}` : `No card in your deck can go higher here.${not}`;
 }
 
-/** The heading over Keld's list. */
-export const LIST_LINE = "Pick the card Keld raises.";
+/** The heading over the list of cards to raise. */
+export const LIST_LINE = "Pick the card you raise.";
 
 /** A listed card's tooltip: what a press does to it. */
-export const pickWords = ({ card: c, to }: RaisedCard): { readonly title: string; readonly line: string } => ({ title: `Raise ${c.name} to ${metalName(to.tier)}`, line: "It takes her all night and costs you nothing." });
+export const pickWords = ({ card: c, to }: RaisedCard): { readonly title: string; readonly line: string } => ({ title: `Raise ${c.name} to ${metalName(to.tier)}`, line: "It costs no ore. You get no sleep." });
 
 /** What a night spent on a card did, once it is done; `n`: how many copies burned. */
-export const spentWords = (work: NightWork, c: CardView, n = 1): string => (work === "sit" ? `Keld raised ${c.name} to ${metalName(c.tier)}.` : n > 1 ? `You burned ${numberWord(n)} copies of ${c.name}.` : `You burned ${c.name}.`);
+export const spentWords = (work: NightWork, c: CardView, n = 1): string => (work === "sit" ? `You raised ${c.name} to ${metalName(c.tier)}.` : n > 1 ? `You burned ${numberWord(n)} copies of ${c.name}.` : `You burned ${c.name}.`);
 
-/** The messages that open a night's list, pick a card of Keld's, and shut a list with the night still to spend. */
+/** The messages that open a night's list, pick a card to raise, and shut a list with the night still to spend. */
 export const openNight = (work: NightWork): Msg => ({ t: "night", open: work });
 export const pickNight = (uid: number): Msg => ({ t: "night", open: "sit", pick: uid });
-/** The card picked from Keld's list, or null while none is. */
+/** The card picked to raise, or null while none is. */
 export const pickedOf = (picks: readonly RaisedCard[], uid: number | null): RaisedCard | null => picks.find((p) => (p.card.uid as unknown as number) === uid) ?? null;
 export const SHUT_NIGHT: Msg = { t: "night", open: null };
 
@@ -177,40 +183,27 @@ export function HealthAfter(props: { readonly hp: number; readonly max: number; 
   );
 }
 
-/** The picture over a choice: the bunk under its lamp, Keld by her forge, the fire. */
-const NIGHT_ART: Readonly<Record<"sleep" | NightWork, string>> = { sleep: "night/sleep", sit: "night/sit", burn: "night/burn" };
-
-/** One of the night's choices: its picture, its name and what it gives, the whole of it the button. Greyed, with why, where no card can take it. */
-export function NightChoice(props: { readonly on: "sleep" | NightWork; readonly nights: Nights; readonly o: DelveObs; readonly size: Size; readonly pic: number; readonly px: { readonly title: string; readonly line: string }; readonly style?: CSSProperties; readonly send: Props["send"] }) {
-  const { on, nights, o, size } = props;
+/** One of the night's choices: its room in the bunk behind the page, and what it is and gives on a slab under it, the whole of it the button. Dark, with why, where no card can take it. */
+function NightChoice(props: { readonly on: "sleep" | NightWork; readonly nights: Nights; readonly o: DelveObs; readonly rooms: NightRooms; readonly px: { readonly title: string; readonly line: string }; readonly send: Props["send"] }) {
+  const { on, nights, o, rooms } = props;
   const run = o.inner.run;
   const cards = on === "sleep" ? 1 : nights.cards[on].length;
   const words = NIGHT_WORDS[on];
   const tip = useTip({ title: words.title, line: on === "sleep" ? sleepLine(nights.heals) : workLine(on, o, cards) });
-  const look: CSSProperties = { ...CARD_BUTTON, ...ON_SLAB, padding: 0, width: size.w, height: size.h, display: "flex", flexDirection: "column", overflow: "hidden", flex: "none", ...(cards === 0 ? { opacity: 0.55 } : {}), ...props.style };
+  const look: CSSProperties = { ...CARD_BUTTON, width: rooms.w, height: rooms.h, display: "flex", flexDirection: "column", justifyContent: "flex-end" };
   const inside: ReactNode = (
-    <>
-      <span aria-hidden="true" style={{ position: "relative", display: "block", width: "100%", height: props.pic, flex: "none", overflow: "hidden", borderBottom: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
-        <Art artKey={NIGHT_ART[on]} w={size.w} h={props.pic} fit="cover" />
-        {on === "sit" && (
-          <span style={{ position: "absolute", left: 0, bottom: 0 }}>
-            <Art artKey="bust/smith" w={Math.round(size.w * 0.58)} h={props.pic - 6} fit="contain" />
-          </span>
-        )}
+    <span className="col" style={{ ...ON_SLAB, height: rooms.words, flex: "none", alignItems: "center", justifyContent: "center", gap: 6, padding: "4px 10px", textAlign: "center", boxSizing: "border-box", width: "100%", ...(cards === 0 ? { opacity: 0.7 } : {}) }}>
+      <span className="display" style={{ fontSize: props.px.title, lineHeight: 1.1 }}>
+        {words.title}
       </span>
-      <span className="col" style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 8, padding: "6px 8px", textAlign: "center", boxSizing: "border-box", width: "100%" }}>
-        <span className="display" style={{ fontSize: props.px.title, lineHeight: 1.1 }}>
-          {words.title}
+      {on === "sleep" ? (
+        <HealthAfter hp={run.hp} max={run.maxHp} heals={nights.heals} height={rooms.words > 100 ? 14 : 10} font={props.px.title} />
+      ) : (
+        <span data-words="rules" style={{ fontSize: props.px.line, lineHeight: 1.32, textWrap: "balance" }}>
+          {cards === 0 ? workLine(on, o, 0) : words.line}
         </span>
-        {on === "sleep" ? (
-          <HealthAfter hp={run.hp} max={run.maxHp} heals={nights.heals} height={14} font={props.px.title} />
-        ) : (
-          <span data-words="rules" style={{ fontSize: props.px.line, lineHeight: 1.32 }}>
-            {cards === 0 ? workLine(on, o, 0) : words.line}
-          </span>
-        )}
-      </span>
-    </>
+      )}
+    </span>
   );
   if (on === "sleep")
     return (
@@ -229,13 +222,39 @@ export function NightChoice(props: { readonly on: "sleep" | NightWork; readonly 
   );
 }
 
+/** The night's choices, as their rooms stand from the left. */
+const NIGHTS = ["sleep", "sit", "burn"] as const;
+
+/** The bunk behind a page `page` large, its rooms over the words of the choices (`Bunkhouse`'s shares). */
+export const roomsOn = (page: Size, r: NightRooms): Rooms => ({ left: r.x / page.w, pitch: (r.w + r.gap) / page.w, foot: (page.h - r.y - r.h + r.words + 4) / page.h });
+
+/** The bunk with its night still to spend, on the desk and on a phone: its three rooms, each its choice's button. One under the pointer or the keys burns up; one no card can use is dark. */
+export function NightsOpen(props: { readonly nights: Nights; readonly o: DelveObs; readonly page: Size; readonly rooms: NightRooms; readonly px: { readonly title: string; readonly line: string }; readonly send: Props["send"] }) {
+  const { nights, o, page, rooms } = props;
+  const [up, setUp] = useState<number | null>(null);
+  const out = NIGHTS.flatMap((on, i) => (on !== "sleep" && nights.cards[on].length === 0 ? [i] : []));
+  return (
+    <>
+      <Bunkhouse place={placeOfAct(o.inner.run.act)} rooms={roomsOn(page, rooms)} out={out} up={up !== null && out.includes(up) ? null : up} />
+      <div data-region="nights">
+        {NIGHTS.map((on, i) => (
+          // A finger's press leaves the page at once, so only what rests on a room lights it.
+          <div key={on} onPointerEnter={(e) => e.pointerType === "mouse" && setUp(i)} onPointerLeave={() => setUp(null)} onFocus={() => setUp(i)} onBlur={() => setUp(null)} style={{ position: "absolute", left: rooms.x + i * (rooms.w + rooms.gap), top: rooms.y, width: rooms.w, height: rooms.h }}>
+            <NightChoice on={on} nights={nights} o={o} rooms={rooms} px={props.px} send={props.send} />
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /** The second of two quick presses does nothing on what the first brought (the shell's `swallowAgain`), as in the deck opened for the fire. */
 const once = (e: MouseEvent<HTMLElement>): void => {
   if (e.detail !== 0) swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp });
 };
 
 /**
- * A card of Keld's list, as it is now: a press picks it, as one picks a card for the fire, and spends nothing. `tipBy`:
+ * A card that can be raised, as it is now: a press picks it, as one picks a card for the fire, and spends nothing. `tipBy`:
  * what its tooltip stands by in place of the card, so it covers no other card of the list.
  */
 export function NightPick(props: { readonly pick: RaisedCard; readonly picked: boolean; readonly o: DelveObs; readonly size: Size; readonly send: Props["send"]; readonly tipBy?: () => HTMLElement | null }) {
@@ -261,7 +280,7 @@ export function NightPick(props: { readonly pick: RaisedCard; readonly picked: b
 }
 
 /**
- * A card Keld can't raise tonight, in her list after those she can: dim, with the reason over its picture. The coordinator,
+ * A card the forge can't raise tonight, in the list after those it can: dim, with the reason over its picture. The coordinator,
  * 2026-12-23, from a first-time player's words: "cards that are already raised are not on it, and nothing says why or
  * whether they can go higher. Show them, greyed, with the reason on them".
  */
@@ -295,7 +314,7 @@ export function NightKept(props: { readonly kept: KeptCard; readonly o: DelveObs
 export const RAISE = { pad: 8, label: 30 } as const;
 
 /**
- * The card picked from Keld's list as she would make it, the whole of it the button that spends the night (the kit's
+ * The card picked to raise, as it would be, the whole of it the button that spends the night (the kit's
  * lead, 2026-12-22: one press on the list spent it, where the fire beside it asks for a second). `live` false: the raise
  * of a card only pointed at, in the same room and no button.
  */
@@ -321,17 +340,16 @@ export function RaiseIt(props: { readonly pick: RaisedCard; readonly live: boole
 
 // ---- the desk's page --------------------------------------------------------------------------------------------------
 
-/**
- * The gap between the choices, the most each is wide, and its picture's height, in px. As wide as they are, the house's
- * door and lit window stand whole at their left and Keld's forge at their right on a page of the play window's shape.
- */
-const CHOICE = { gap: 20, w: 272, h: 330, pic: 164 } as const;
+/** The choices on the desk: the gap between two, the most each is wide, the height of its words, and the room over the first and under all, in px. */
+const CHOICE = { gap: 20, w: 300, words: 132, over: 72, under: 28 } as const;
 
-/** Where the three choices stand in the room left of the forge: their width, and the first's left edge. */
-export function choicesAt(room: Size, clear: number): { readonly w: number; readonly x: number } {
+/** Where the three choices stand in the room left of the forge: each its room of the bunk, from its roof down, and its words under it. */
+export function choicesAt(room: Size, clear: number): NightRooms {
   const free = room.w - clear;
-  const w = Math.min(CHOICE.w, Math.floor((free - 2 * PAD - 2 * CHOICE.gap) / 3));
-  return { w, x: Math.round((free - 3 * w - 2 * CHOICE.gap) / 2) };
+  const pitch = Math.min(CHOICE.w + CHOICE.gap, Math.floor((free - PAD) / WITH_EAVES));
+  const texel = room.h / 168;
+  const y = Math.max(CHOICE.over, Math.round(room.h - CHOICE.under - CHOICE.words - (roofsAt(pitch / texel) + 2) * texel));
+  return { x: Math.max(PAD, Math.round((free - WITH_EAVES * pitch) / 2)), y, w: pitch - CHOICE.gap, h: room.h - y - CHOICE.under, gap: CHOICE.gap, words: CHOICE.words };
 }
 
 export function Rest(props: Props) {
@@ -349,21 +367,17 @@ export function Rest(props: Props) {
   const under = open !== null && nights!.cards[open].length > 0;
   return (
     <Page {...props} region="rest" body={{ padding: 0, isolation: "isolate" }}>
-      <RestYard place={placeOfAct(o.inner.run.act)} left={at.x / w} right={f.clear / w} />
+      {nights === null && <Bunkhouse place={placeOfAct(o.inner.run.act)} rooms={roomsOn(room, at)} />}
       <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
         {nights !== null ? (
-          <div className="col" style={{ position: "absolute", left: mid, top: 0, bottom: 0, transform: "translateX(-50%)", alignItems: "center", justifyContent: "center", gap: 20 }}>
-            <h2 className="display" style={{ ...ON_SLAB, padding: `4px ${RUN_SLAB * 1.5}px`, fontSize: "var(--fs-xl)", lineHeight: 1.2, whiteSpace: "nowrap" }}>
+          <>
+            <h2 className="display" style={{ ...ON_SLAB, position: "absolute", left: mid, top: PAD, transform: "translateX(-50%)", margin: 0, padding: `4px ${RUN_SLAB * 1.5}px`, fontSize: "var(--fs-xl)", lineHeight: 1.2, whiteSpace: "nowrap" }}>
               {NIGHT_LINE}
             </h2>
-            <div data-region="nights" className="row" style={{ gap: CHOICE.gap, flexWrap: "nowrap" }}>
-              {(["sleep", "sit", "burn"] as const).map((on) => (
-                <NightChoice key={on} on={on} nights={nights} o={o} size={{ w: at.w, h: CHOICE.h }} pic={CHOICE.pic} px={{ title: "var(--fs-xl)", line: "var(--fs-md)" }} send={props.send} />
-              ))}
-            </div>
-          </div>
+            <NightsOpen nights={nights} o={o} page={room} rooms={at} px={{ title: at.w < 240 ? "var(--fs-lg)" : "var(--fs-xl)", line: "var(--fs-md)" }} send={props.send} />
+          </>
         ) : (
-          <div className="col" style={{ position: "absolute", left: mid, top: PAD, bottom: PAD, transform: "translateX(-50%)", alignItems: "center", justifyContent: "space-evenly", gap: 16 }}>
+          <div className="col" style={{ position: "absolute", left: mid, top: PAD, bottom: CHOICE.under, transform: "translateX(-50%)", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
             <NightDone model={m} o={o} />
             {layer.map !== undefined && (
               <div style={{ ...ON_SLAB, padding: `${RUN_SLAB}px ${RUN_SLAB * 2}px` }}>
@@ -390,7 +404,7 @@ export function Rest(props: Props) {
 }
 
 /** What a night asleep gave back, as its mark on the page says it. */
-export const sleptWords = (n: number): string => `You slept in the bunk at home and got back ${n} health.`;
+export const sleptWords = (n: number): string => `You slept and got back ${n} health.`;
 
 /** A night spent on a card, as the page after it says it; `n`: how many copies burned. */
 export type SpentNight = { readonly on: NightWork; readonly card: CardView; readonly n?: number };
@@ -404,7 +418,7 @@ export function spentCard(m: Model, o: DelveObs): SpentNight | null {
   return card === undefined ? null : { on: s.on, card };
 }
 
-/** The card a night was spent on, drawn: as Keld made it, or crossed out for the fire. The desk's page and the phone's both draw it. */
+/** The card a night was spent on, drawn: as the forge made it, or crossed out for the fire. The desk's page and the phone's both draw it. */
 export function SpentFace(props: { readonly spent: SpentNight; readonly o: DelveObs; readonly size: Size }) {
   const { spent, o, size } = props;
   const names = useSnap().shell.settings.labels;
@@ -472,10 +486,10 @@ export function FireOut(props: { readonly picks: readonly NightCard[]; readonly 
 }
 
 /**
- * The cards Keld could raise on a sheet over the page: each small, and beside them the one under the pointer (the first
- * until one is) at a card's size, as it is and as she would make it, with the words it will read. A press on a small card
+ * The cards to raise on a sheet over the page: each small, and beside them the one under the pointer (the first
+ * until one is) at a card's size, as it is and raised, with the words it will read. A press on a small card
  * picks it, which holds it there, and a press on its raise spends the night (`RaiseIt`); Back and Escape shut the sheet
- * with the night unspent. The cards she can't raise stand after them, each with why. The page under it is inert.
+ * with the night unspent. The cards the forge can't raise stand after them, each with why. The page under it is inert.
  */
 function NightList(props: { readonly picks: readonly RaisedCard[]; readonly kept: readonly KeptCard[]; readonly picked: number | null; readonly o: DelveObs; readonly room: Size; readonly send: Props["send"] }) {
   const { picks, kept, o, room } = props;

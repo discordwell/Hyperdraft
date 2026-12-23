@@ -2,10 +2,10 @@
 // health, it's not a very interesting trade to calculate". So a night at home is spent one way:
 //
 //   sleep   the chassis's rest, the health it gives back (core run/off-duty.ts `rest`)
-//   sit up  with Keld at the forge: one raise for nothing, of any card the forge here could raise, short of ore or not
+//   raise   at the forge: one raise for no ore, of any card the forge here could raise, short of ore or not
 //   burn    a card out of the deck, on the fire, with every copy of it at its metal (`burnsWith`)
 //
-// 2026-12-23, asked for: one card burned was worth a night in none of the strongest player's 61 rests (44 up with Keld, 17
+// 2026-12-23, asked for: one card burned was worth a night in none of the strongest player's 61 rests (44 spent on a raise, 17
 // asleep), and the trader sells as much for gold. "All copies of one card at once is a thing only the bunk does, and that
 // is the reason to give a night for it."
 //
@@ -22,10 +22,10 @@ import { forgeApply, forgeMenu, withFree } from "./forge.ts";
 /** The forge as it stands for a night: one raise owed for nothing, and none of the run's ore. */
 const NIGHT: ForgeRun = { ore: {}, free: 1 };
 
-/** A night's raise and a card burned, as the course's payloads: `sit:<uid>` and `burn:<uid>`. */
+/** A night's raise and a card burned, as the course's payloads: `sit:<uid>` (up at the forge) and `burn:<uid>`. */
 export const NIGHT_ACT = /^(sit|burn):([1-9][0-9]*)$/;
 
-/** The raises Keld makes in a night: each the forge's own offer, best first, by its card. */
+/** The raises a night may go on: each the forge's own offer, best first, by its card. */
 const raises = (game: Game, run: RunState): readonly { readonly uid: string; readonly offer: HubOffer }[] =>
   forgeMenu(game, run, NIGHT).map((offer) => ({ uid: offer.payload.replace(/^raise:/, ""), offer }));
 
@@ -65,7 +65,7 @@ function burnable(game: Game, run: RunState) {
 /** What the bunk offers beside its sleep while it waits on the choice; nothing anywhere else. */
 export function bunkMenu(game: Game, run: RunState): HubOffer[] {
   if (choosingAt(game, run) === null) return [];
-  const sits = raises(game, run).map(({ uid, offer }): HubOffer => ({ ...offer, payload: `sit:${uid}`, name: `Sit up with Keld: ${offer.name}`, instead: true }));
+  const sits = raises(game, run).map(({ uid, offer }): HubOffer => ({ ...offer, payload: `sit:${uid}`, name: `${offer.name}, all night`, instead: true }));
   const burns = burnable(game, run).map(({ card }): HubOffer => {
     const def = game.content.cards[card.card];
     const n = burnsWith(game, deckCards(run), card.uid).length;

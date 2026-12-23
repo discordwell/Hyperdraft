@@ -476,11 +476,11 @@ export type Local = {
   /** What a night at the bunk was just spent on in place of sleep, while the page it led to stands (2026-12-22). Absent: nothing. */
   readonly spent?: Spent | null;
   /**
-   * The bunk's list open over its page (2026-12-22): the cards Keld could raise, or the cards that burn, opened by a press
+   * The bunk's list open over its page (2026-12-22): the cards the forge could raise, or the cards that burn, opened by a press
    * on its choice (`CONTROL.sit`, `CONTROL.burn`), closed by its Back, Escape or any step, with the night still to spend.
    */
   readonly night?: NightWork | null;
-  /** The card picked from Keld's list while it is open (its uid), its raise beside it to press (2026-12-22). Absent: none. */
+  /** The card picked to raise while it is open (its uid), its raise beside it to press (2026-12-22). Absent: none. */
   readonly nightPick?: number | null;
   /**
    * G2: the card whose next tier is shown on its peek (peek.tsx), by the uid the page draws it under: opened by a
@@ -521,7 +521,7 @@ export type Local = {
 };
 /**
  * What a step at an event, at the trader's or at the bunk gave Wren to keep: keepsakes by their ids, and cards by their
- * uids, one Keld raised among them. gave.tsx sends each from where the page shows it to where it is kept.
+ * uids, one raised in the night among them. gave.tsx sends each from where the page shows it to where it is kept.
  */
 export type GivenNow = { readonly relics: readonly string[]; readonly cards: readonly number[] };
 /** A card of the pack by its uid, and one of hers by its id. */
@@ -541,7 +541,7 @@ export type ForgePlace = { readonly uid: number; readonly tier: number };
  * every tile keeps while the page is open (views.tsx `forgeStands`); `opened`: how many the row opened with.
  */
 export type Raised = { readonly uid: number; readonly tier: number; readonly places: readonly ForgePlace[]; readonly opened: number };
-/** The nights at the bunk that take a card: up with Keld, or by the fire (content/map.ts `bunk`; mechanics/course/bunk.ts). */
+/** The nights at the bunk that take a card: at the forge, or by the fire (content/map.ts `bunk`; mechanics/course/bunk.ts). */
 export type NightWork = "sit" | "burn";
 /**
  * A night spent on a card: raised (its uid, and the tier it stands at now), or burned (the card as the deck held it, and how many copies went); and
@@ -561,7 +561,7 @@ export type Msg =
   | { readonly t: "picked"; readonly pick: TradePick | null }
   // A card dropped there on what does not take it: picked where one of hers refused it (`why` null), else back with why.
   | { readonly t: "refused"; readonly uid: number; readonly why: string | null }
-  // The bunk's list opened for one of its nights, or shut with the night still to spend; `pick`, a card of Keld's picked.
+  // The bunk's list opened for one of its nights, or shut with the night still to spend; `pick`, a card to raise picked.
   | { readonly t: "night"; readonly open: NightWork | null; readonly pick?: number };
 
 /**
@@ -862,7 +862,7 @@ export const FRAME = {
   traderTraded: "trader-traded",
   /** The deck opened over her stall, to take a card out. */
   traderRemoving: "trader-removing",
-  /** The bunk's page while its night is still to spend (2026-12-22): asleep, up with Keld, or with a card on the fire. */
+  /** The bunk's page while its night is still to spend (2026-12-22): asleep, at the forge, or with a card on the fire. */
   rest: "rest",
   /** Its two lists open over it, and the page after a night asleep. */
   restSit: "rest-sit",

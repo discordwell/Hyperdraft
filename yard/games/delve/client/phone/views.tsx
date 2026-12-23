@@ -29,8 +29,8 @@ import { OfferedPair } from "../pair.tsx";
 import { Peekable } from "../peek.tsx";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE, keepsakeArt } from "../shape.tsx";
-import { RestYard } from "../skin/theatre.tsx";
-import { FireOut, LIST_LINE, NIGHT_LINE, NightChoice, NightKept, NightPick, PaneFace, RAISE, RaiseIt, phoneBack, pickWords, pickedOf, sleptWords, SpentFace, spentCard, spentWords } from "../bunk.tsx";
+import { Bunkhouse } from "../skin/theatre.tsx";
+import { FireOut, LIST_LINE, NIGHT_LINE, NightKept, NightPick, NightsOpen, PaneFace, RAISE, RaiseIt, phoneBack, pickWords, pickedOf, roomsOn, sleptWords, SpentFace, spentCard, spentWords } from "../bunk.tsx";
 import type { KeptCard, RaisedCard } from "../bunk.tsx";
 import type { Change } from "../event.ts";
 import { changes } from "../found.tsx";
@@ -56,7 +56,7 @@ import { TAB_GHOST } from "./hand.tsx";
 import { BAR_H, TAP } from "./rect.tsx";
 import { useSaid } from "./words.tsx";
 import type { EventNeeds, WareAt } from "./pages.tsx";
-import { CHOICE, choiceH, KEEPSAKE_PIC, NIGHT_CHOICE, PAIRS_LINES_PX, phoneEventLayout, phoneNightLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, COL_W, PACK_TAB_GAP, PACK_TAB_H } from "./pages.tsx";
+import { CHOICE, choiceH, KEEPSAKE_PIC, NIGHT_CHOICE, PAIRS_LINES_PX, phoneEventLayout, phoneNightLayout, phoneNightRooms, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, COL_W, PACK_TAB_GAP, PACK_TAB_H } from "./pages.tsx";
 import { acrossCentres, PhoneMap } from "./map.tsx";
 
 type Props = ViewProps<Shape>;
@@ -145,7 +145,7 @@ export function PhoneRun(props: Props) {
 }
 
 /**
- * Keld's cards on a phone (bunk.tsx `NightList`), in one row over the page: a tap picks a card, which takes the row's
+ * The cards to raise on a phone (bunk.tsx `NightList`), in one row over the page: a tap picks a card, which takes the row's
  * place with its raise beside it, and a tap on the raise spends the night. Back goes to the row, then shuts it unspent.
  */
 function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly kept: readonly KeptCard[]; readonly picked: number | null; readonly o: DelveObs; readonly size: Size; readonly send: Props["send"] }) {
@@ -198,7 +198,7 @@ function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly
 /** The room between two rects that stand side by side, as tall as the first. */
 const between = (a: Rect, b: Rect): Rect => ({ x: a.x + a.w, y: a.y, w: b.x - a.x - a.w, h: a.h });
 
-/** The card a night was spent on, on its slab: as Keld made it, or crossed out for the fire, and what became of it beside it (bunk.tsx `NightDone`). */
+/** The card a night was spent on, on its slab: as the forge made it, or crossed out for the fire, and what became of it beside it (bunk.tsx `NightDone`). */
 function PhoneNightDone(props: { readonly spent: NonNullable<ReturnType<typeof spentCard>>; readonly o: DelveObs; readonly l: Laid }) {
   const { spent, o } = props;
   const done = rectOf(props.l, "done")!;
@@ -225,9 +225,16 @@ export function PhoneRest(props: Props) {
   const size = props.box.size;
   const spent = spentCard(m, o);
   const l = phoneRestLayout(size, { choosing: nights !== null, spent: spent !== null, ways: Object.keys(stops).length, tiles: tiles.length, leftover: rest.length });
-  const yard = (
-    <div style={{ position: "absolute", left: 0, top: BAR_H, width: size.w, height: size.h - BAR_H, overflow: "hidden", isolation: "isolate" }}>
-      <RestYard place={placeOfAct(o.inner.run.act)} left={0.1} right={0.3} />
+  const under: Size = { w: size.w, h: size.h - BAR_H };
+  const rooms = phoneNightRooms(size);
+  const first = { ...rooms, y: rooms.y - BAR_H };
+  const bunk = (
+    <div style={{ position: "absolute", left: 0, top: BAR_H, width: under.w, height: under.h, overflow: "hidden", isolation: "isolate" }}>
+      {nights === null ? (
+        <Bunkhouse place={placeOfAct(o.inner.run.act)} rooms={roomsOn(under, first)} />
+      ) : (
+        <NightsOpen nights={nights} o={o} page={under} rooms={first} px={{ title: `${NIGHT_CHOICE.title}px`, line: `${NIGHT_CHOICE.line}px` }} send={props.send} />
+      )}
     </div>
   );
   const beside = (
@@ -242,18 +249,10 @@ export function PhoneRest(props: Props) {
     return (
       <PhonePage {...props} region="rest">
         <div inert={picks.length > 0} aria-hidden={picks.length > 0 ? true : undefined} style={{ position: "absolute", inset: 0 }}>
-          {yard}
-          <h2 className="display" style={{ ...at(rectOf(l, "line")!), ...SLAB, margin: 0, fontSize: 16, lineHeight: 1.2, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          {bunk}
+          <h2 className="display" style={{ ...at(rectOf(l, "line")!), ...SLAB, margin: 0, fontSize: NIGHT_CHOICE.head.px, lineHeight: 1.2, display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap" }}>
             {NIGHT_LINE}
           </h2>
-          {(["sleep", "sit", "burn"] as const).map((on) => {
-            const r = rectOf(l, on)!;
-            return (
-              <div key={on} style={at(r)}>
-                <NightChoice on={on} nights={nights} o={o} size={r} pic={Math.min(NIGHT_CHOICE.pic, Math.round(r.h * 0.4))} px={{ title: `${NIGHT_CHOICE.title}px`, line: `${NIGHT_CHOICE.line}px` }} style={{ borderRadius: 8 }} send={props.send} />
-              </div>
-            );
-          })}
           {beside}
         </div>
         {work === "sit" && picks.length > 0 && <PhoneNightList picks={nights.cards.sit} kept={nights.kept} picked={m.nightPick ?? null} o={o} size={size} send={props.send} />}
@@ -265,7 +264,7 @@ export function PhoneRest(props: Props) {
   const on = rectOf(l, "ways on")!;
   return (
     <PhonePage {...props} region="rest">
-      {yard}
+      {bunk}
       {spent !== null && <PhoneNightDone spent={spent} o={o} l={l} />}
       {m.rested > 0 && slept !== null && (
         <div style={{ ...at(slept), ...SLAB, display: "flex", alignItems: "center", justifyContent: "center" }}>

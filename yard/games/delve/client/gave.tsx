@@ -80,7 +80,7 @@ export function gaveWords(g: Extract<Gave, { readonly n: number }>): { readonly 
     case "ore":
       return { title: "Ore", line: `You got ${g.n} ${metalName(g.metal)} ore.` };
     case "raise":
-      return { title: "The forge", line: `Keld raises ${g.n === 1 ? "a card" : `${numberWord(g.n)} cards`} for you at the forge, for nothing.` };
+      return { title: "The forge", line: `You can raise ${g.n === 1 ? "a card" : `${numberWord(g.n)} cards`} at the forge for no ore.` };
     case "hp":
       return { title: "Health", line: `You got back ${g.n} health.` };
   }
