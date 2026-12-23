@@ -68,7 +68,7 @@ export const beasts2: EnemyDef[] = [
     moves: [move("cleans", "Cleans the eggs", null, does("cleans"))],
     put: [move("pincers", "Pincers", "hook", strikes(19)), move("nips", "Pincers", "hook", strikes(10, 2))],
     lunge: move("lunge", "Turns on you", "hook", strikes(20)),
-    rules: [{ is: "broods", turns: 4, into: "earwig_young", count: 5 }], grows: { pincers: 3, nips: 3 },
+    rules: [{ is: "broods", turns: 4, into: "earwig_young", count: 4 }], grows: { pincers: 3, nips: 3 },
   }),
   beast("earwig_young", "Young Earwig", { acts, hp: 10, moves: [move("bite", "Bite", "bite", strikes(3))], rules: [{ is: "young" }] }),
 

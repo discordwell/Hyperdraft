@@ -167,7 +167,7 @@ export const HASP: Table<HaspRule> = {
       hatch(a, r);
     },
     turn: (a, r) => void (a.es.enc.turn > r.turns && hatch(a, r)),
-    marks: (a, r) => (a.mine.done ? [] : [{ id: "eggs", name: "Eggs", n: Math.max(1, r.turns + 1 - a.es.enc.turn), says: `${r.count} young come out. Kill it first and they never will.` }]),
+    marks: (a, r) => (a.mine.done ? [] : [{ id: "eggs", name: "Eggs", n: Math.max(1, r.turns + 1 - a.es.enc.turn), says: `${young(a, r)} young come out. Kill it first and they never will.` }]),
     worth: (a, r) => (a.mine.done ? 0 : -2.5 * Math.min(r.turns, a.es.enc.turn)),
   },
   young: { words: null },
@@ -272,19 +272,22 @@ export const HASP: Table<HaspRule> = {
 
 const ordinal = (n: number): string => (n === 12 ? "twelfth" : n === 10 ? "tenth" : `${n}th`);
 
+/** As many as there is ground for: a page shows five foes side by side. */
+const young = (a: At, r: Extract<HaspRule, { readonly is: "broods" }>): number => Math.min(r.count, 5 - a.es.enc.enemies.length);
 /** The eggs hatch, once, and she has nothing left to sit on. */
 function hatch(a: At, r: Extract<HaspRule, { readonly is: "broods" }>): void {
   if (a.mine.done || a.es.enc.turn < r.turns) return;
   Object.assign(a.mine, { done: true, in: true });
-  say(a, "hatch", r.count, "The eggs hatch.");
-  for (let i = 0; i < r.count; i++) comeIn(a.es, r.into);
+  const n = young(a, r);
+  say(a, "hatch", n, "The eggs hatch.");
+  for (let i = 0; i < n; i++) comeIn(a.es, r.into);
 }
 
 export const HASP_DEEDS = {
   sharpens: { says: (n) => `${n} more on its next cut` },
   cleans: { says: () => "leaves you alone" },
   feelers: { says: () => "does nothing" },
-  lies_up: { says: (n) => (n > 1 ? `does nothing for ${n} turns` : "does nothing, then is hungry again"), now: (a) => a.mine.n },
+  lies_up: { says: (n) => (n > 1 ? `does nothing for ${n} turns` : "does nothing, then is hungry again"), now: (a) => (a.mine.n > 1 ? a.mine.n : 0) },
   // `n`: the Shell that keeps a grub out.
   lays: {
     says: (n) => (n > 0 ? "leaves a Grub in your deck" : "no Grub: you are thick enough"),
