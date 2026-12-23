@@ -119,7 +119,8 @@ export class Calling {
   private set({ to, turn, wide, n = 1 }: Extract<Deed, { takes: 'box' }>): Spot { const h = n * HIGH * wide; return { x: to.x + Math.sin(turn) * h, y: to.y - Math.cos(turn) * h }; }
   private end(deed: Deed): Spot { return deed.takes === 'box' ? this.set(deed) : deed.to; }
   private rest(i: number): Rest | null { return restsAt(i, this.row); }
-  private get row(): Row { return { many: this.many, mid: this.mid, long: this.long, /* the words over her stand close */ high: 0.6 }; }
+  /** They stand on her posts, however much room is under her: hung there they were cut off by the edge of the page and lay behind its last answer (2026-12-23). A phone has her other body, and the words over her stand close. */
+  private get row(): Row { return { many: this.many, mid: this.mid, long: this.long, high: 0.6, ...(innerHeight < 500 ? {} : { cranes: true as const }) }; }
   /** The free arm nearest to all of these places that does not grow out of her right under the first: it would have to bend back on itself. */
   private free(over: readonly number[], least = 0.16): number {
     const bad = (i: number): number => { const rest = this.rest(i), x = rest?.root.x ?? 0; return over.reduce((n, q) => n + Math.abs(x - q), 0) + 3 * Math.max(0, least * this.long - Math.abs(x - over[0]!)) + (this.works.includes(i) ? 1e6 : 0); };

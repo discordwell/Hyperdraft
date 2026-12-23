@@ -41,6 +41,10 @@ export const stillAt = (shuts: boolean, t: number, many: number): readonly numbe
 });
 /** How much light falls in under each leaf that has just risen: it is bright for a moment, and then as it always is. */
 export const lightAt = (shuts: boolean, t: number): readonly number[] => all(shuts, (i) => { if (shuts) return 0; const s = since(false, i, t); return s <= 0 ? 0 : smooth(s / 0.3) * (1 - smooth((s - 0.34) / 0.95)); });
+/** So long after the leaves beside it stand an arm over her back comes up, and it takes so long. */
+const COMES = { after: 0.1, runs: 0.42 } as const;
+/** How far an arm that stands there has come up, `t` seconds after they began to rise: not at all as long as a leaf beside it is on its way. */
+export const grownAt = (t: number, x: number, { flat }: Pick<Doors, 'flat'>): number => { const off = flat.map(({ hinge }) => Math.abs(hinge[0] - x)), near = Math.min(...off) + 30, last = off.reduce((a, d, i) => (d <= near ? i : a), 0); return smooth((t - last * OPENS.each - OPENS.runs - COMES.after) / COMES.runs); };
 /** The doors at one moment, `t` seconds after they began. */
 export type Now = { readonly shut: readonly number[]; readonly tremble: readonly number[]; readonly still: readonly number[]; readonly light: readonly number[] };
 export const nowAt = (shuts: boolean, t: number, { still }: Pick<Doors, 'still'>): Now => ({ shut: shutAt(shuts, t), tremble: trembleAt(shuts, t), still: stillAt(shuts, t, still.length), light: lightAt(shuts, t) });

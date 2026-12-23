@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cargoIn, cubiclesOf } from "../rules/cubicles.ts";
 import { picture } from "../look/art.ts";
-import { type Crane as Stands, cranes, EDGE, HER, stance } from "../look/cranes.ts";
+import { type Crane as Stands, cranes, EDGE, HER, JIBS, stance } from "../look/cranes.ts";
 import { lasts } from "../look/doors.ts";
 import { FLANK } from "../look/flank.ts";
 import { box as drawn } from "../look/stow.ts";
@@ -66,12 +66,12 @@ export function AtWork({ body, leaves }: { readonly body: Body; readonly leaves:
       const lands = falls.size === 0 || out >= DROPS; if (lands && works.elsewhere !== told) { told = works.elsewhere; void her()?.tell({ stands: works.elsewhere }); }
       if (did !== null) (did.what === "set" ? sound.rack : sound.leaves)({ gain: -12, rate: 0.92 });
       const at = near === null ? "" : `${Math.round((ox + near.x * k) / 3)} ${Math.round((oy + near.y * k) / 3)}`; if (at !== sees) { sees = at; void her()?.tell({ sees: near === null ? null : { near: { x: ox + near.x * k, y: oy + near.y * k } } }); }
-      // Those that only sway are drawn again when that can be seen.
-      const all = hands.map(({ post, hand, kind }): Stands => ({ ...stance(post, { x: Math.round(hand.x * 5) / 5, y: hand.y }), end: kind })), key = `${JSON.stringify(all.map((c) => [c.wrist.x, c.wrist.y, c.end]))}${out}`; if (key === shown) return; shown = key;
+      // One that only leans is laid once and drawn as it leans, and all of it only when that can be seen.
+      const all = hands.map(({ post, hand, kind }): Stands => ({ ...stance(post, hand), end: kind })), lean = hands.map((c) => Math.round(c.leans * 800) / 800), key = `${JSON.stringify([all.map((c) => [c.wrist.x, c.wrist.y, c.end]), lean])}${out}`; if (key === shown) return; shown = key;
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); if (out > DOWN && lands) { canvas.dataset["cranes"] = "gone"; return; }
       g.setTransform(k * d, 0, 0, k * d, ox * d, oy * d); g.imageSmoothingQuality = "high"; const sinks = Math.min(1, out / DOWN) ** 2 * DEEP;
       g.save(); if (sinks > 0) { g.clip(back); g.translate(0, sinks); }
-      make.draw(g, all, () => { if (left === null) hands.forEach(({ box }, i) => { if (box !== null) container(box, all[i]!.wrist.x, all[i]!.wrist.y + EDGE + HERS.box.high / 2); }); }); g.restore();
+      all.forEach((c, i) => { const { box, post } = hands[i]!, foot = JIBS[post]!.post.y; g.save(); g.transform(1, 0, -lean[i]!, 1, lean[i]! * foot, 0); make!.draw(g, [c], () => { if (left === null && box !== null) container(box, c.wrist.x, c.wrist.y + EDGE + HERS.box.high / 2); }); g.restore(); }); g.restore();
       if (!lands) hands.forEach(({ post, hand }) => { const f = falls.get(post); if (f === undefined) return; const u = out / DROPS, on = u * u, x = hand.x + (f.to.x - hand.x) * Math.min(1, u * 1.6), y = hand.y + (f.to.y - hand.y) * on; container(f.box, x, y + EDGE + HERS.box.high / 2); });
       canvas.dataset["cranes"] = "here"; if (flame !== null) flame.dataset["lit"] = "true";
     };
