@@ -25,7 +25,7 @@ export const CAPTAINS = [[
     asks: 'What you send out is lost one by one. Send few and strong, or use guns and torpedoes.',
     deck: [...n(3, 'fighters'), ...n(2, 'corvette', 'guard', 'lead', 'torpedo'), 'decoy'] },
   { id: 'heldfire', name: 'Held Fire', hull: 6, parts: ['telegraph'], temper: like('wall', { near: 8, pull: 2, guns: 4, stern: 12 }), far: 2, at: [18, -10, 2], rubble: [...rock(7, -5), ...rock(12, 3)],
-    asks: 'Hold Fire is seen a turn before: then his side reaches eight spaces, past armor. Be before or behind him by then.',
+    asks: 'Hold Fire is seen a turn before: then his side reaches eight spaces. Be before or behind him by then.',
     deck: [...n(4, 'gun'), ...n(2, 'hold', 'corvette', 'decoy'), ...n(1, 'grapple', 'guard')] },
   { id: 'sealed', name: 'Sealed', hull: 6, parts: ['crew'], temper: like('wall', { near: 6, care: 16, guns: 2, stern: 14 }), far: 2, at: [19, 8, 2], rubble: [...rock(8, -5), ...rock(9, 4)],
     asks: 'Behind five of armor nothing leaves his bays: save what is strong for the turn after.',

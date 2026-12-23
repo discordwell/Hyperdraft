@@ -3,8 +3,8 @@ import * as T from 'three'
 import { FLAT, INK, rgb, vec } from '../pieces/palette.js'
 import { GREAT, LIT_F, LIT_V, U } from './look.js'
 
-/** own: what a ship has of its own, ownU() of look.js; edge: the color of the edge of a slab; kind: '' the hull; 'PART' what moves, drawn as copies: each has its own place and `now`: [0, the seconds since it fired (-1: long ago), which bay it is of, 0] */
-export const steel = (own, { edge }, kind = '') => new T.ShaderMaterial({ lights: true, toneMapped: false, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide, defines: kind ? { [kind]: 1 } : {}, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.lights), ...U, ...own, uLine: { value: new T.Vector3(...rgb(edge)) } },
+/** own: what a ship has of its own, ownU() of look.js; edge: the color of the edge of a slab; kind: '' the hull; 'PART' what moves, drawn as copies: each has its own place and `now`: [1 when its bay is taken, the seconds since it fired (-1: long ago), which bay it is of, 0]; side: whose it is, for what is taken has the color of the others */
+export const steel = (own, { edge }, kind = '', side = 'you') => new T.ShaderMaterial({ lights: true, toneMapped: false, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide, defines: kind ? { [kind]: 1 } : {}, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.lights), ...U, ...own, uLine: { value: new T.Vector3(...rgb(edge)) } },
   vertexShader: /* glsl */`attribute vec4 aMat; varying vec3 vL, vN, vC; varying vec4 vNow; flat varying float vKind; ${LIT_V}
     #ifdef PART
       attribute vec4 now;
@@ -20,7 +20,7 @@ export const steel = (own, { edge }, kind = '') => new T.ShaderMaterial({ lights
     float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
     /** which piece of plate this is, when it breaks: pieces with straight sides, each with a number of its own */
     float piece(vec2 p){ vec2 i = floor(p); float d = 9.0, h = 0.0; for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ vec2 c = i + vec2(x, y); vec2 o = c + vec2(hash(c), hash(c + 7.3)) - p; float l = dot(o, o); if(l < d){ d = l; h = hash(c + 31.0); } } return h; }
-    void main(){ vec3 N = normalize(vN), c = back(vC); float k = vKind, up = dot(N, uSun), sun = up > 0.3 ? smoothstep(0.35, 0.65, sunOn(1)) : step(0.0, up) /* so flat to the sun a face throws a shadow on itself, in spots */, well = clamp(living(vL.xz), 0.0, 1.0);
+    void main(){ vec3 N = normalize(vN), c = back(vNow.x > 0.5 && vKind < 2.5 ? ${vec(side === 'you' ? INK.him : INK.hers)} : vC); float k = vKind, up = dot(N, uSun), sun = up > 0.3 ? smoothstep(0.35, 0.65, sunOn(1)) : step(0.0, up) /* so flat to the sun a face throws a shadow on itself, in spots */, well = clamp(living(vL.xz), 0.0, 1.0);
       if(k > 2.5 && k < 3.5) c = mix(c*0.3, ${vec(INK.lamp)}, step(0.5, well)); // the lamps of an open bay
       else if(k > 5.5 && k < 6.5) { float in1 = min(22.0 - abs(vL.x + 14.0 - 98.0*floor((vL.x + 63.0)/98.0)), abs(vL.z) - 24.0); c = well < 0.5 ? ${vec(INK.space)} : mix(c, ${vec(INK.lamp)}, in1 < 8.0 ? 0.40 : 0.0); } // its floor, and as far as their light goes on it
       else if(k > 3.5 && k < 4.5) c = N.y > 0.86 ? mix(c, uLine, 0.55*sun) : c; // a gun: dark, and one line of light along it
@@ -29,5 +29,5 @@ export const steel = (own, { edge }, kind = '') => new T.ShaderMaterial({ lights
       else if(k > 6.5) c = uRun > 0.02 ? ${vec(INK.fire)} : c; // the throat of an engine
       else if(k > 1.5) c = tone(c, N, uSun, sun); else c = lined(c, uLine, N, uSun, sun);
       if(k < 2.5) c *= full(vL, 26.0) > 0.22 ? 1.35 : 1.0; // when a gun fires, what lies about it is one tone lighter
-      if(well < 0.5 && (k < 2.5 || k > 3.5 && k < 5.0)){ float h = piece(vL.xz*0.062 + vL.y*0.03); c = h > 0.90 ? ${vec(INK.space)} : piece(vL.xz*0.42 + vL.y*0.2) > 0.985 ? ${vec(INK.fire)} : c*0.42; } // a part that is burnt out is dark from wall to wall; a few plates of it are gone, and somewhere it still burns
+      if(well < 0.5 && vNow.x < 0.5 && (k < 2.5 || k > 3.5 && k < 5.0)){ float h = piece(vL.xz*0.062 + vL.y*0.03); c = h > 0.90 ? ${vec(INK.space)} : piece(vL.xz*0.42 + vL.y*0.2) > 0.985 ? ${vec(INK.fire)} : c*0.42; } // a part that is burnt out is dark from wall to wall; a few plates of it are gone, and somewhere it still burns
       gl_FragColor = vec4(c*(1.0 - 0.22*uHush), 1.0); }` })
