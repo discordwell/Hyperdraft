@@ -167,6 +167,7 @@ export class Stage {
   private torpedoes: Torpedo[] = [];
   private specks: Speck[] = [];
   private shoal = new Shoal();
+  private afloat = false;
   private rings: Ring[] = [];
   private blasts = new Blasts();
   /** Air that leaks from a hull that is badly hurt. */
@@ -1087,6 +1088,11 @@ export class Stage {
         this.wreck(g, b, view);
       } else this.boat(g, b, lightOf(b), view);
     }
+    if (!this.afloat && (T > 1.5 || (this.lighted && order.every((b) => this.dresses.get(b.hull, b.long * this.scale))))) {
+      this.afloat = true;
+      delete this.live.dataset.arriving;
+      if (!this.still) for (const b of order) b.born = 0; // all of them at once, out of the dark
+    }
     this.waves(g, m);
     for (const p of this.leaks) {
       g.globalAlpha = Math.min(1, p.l) * 0.6;
@@ -1201,6 +1207,7 @@ export class Stage {
     const pose = view.poses.get(b.id);
     const px = b.long * this.scale;
     const dress = this.dresses.get(b.hull, px);
+    if (!this.afloat) return;
     const high = this.high(b);
     const an = this.anchor(b);
     const c = this.centre(b);

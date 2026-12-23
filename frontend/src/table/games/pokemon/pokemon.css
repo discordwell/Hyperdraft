@@ -20,7 +20,7 @@
 .pk-field { position: absolute; left: 50%; top: 0; width: calc(1728 * var(--u)); height: calc(894 * var(--u)); margin-left: calc(-864 * var(--u)); }
 
 /* ---- a card */
-.pk-scan { position: relative; width: 100%; aspect-ratio: 63 / 88; overflow: hidden; border-radius: 4.6% / 3.3%; background: linear-gradient(160deg, color-mix(in srgb, var(--kind) 45%, #fff), var(--kind)) center / cover; container-type: inline-size; }
+.pk-scan { position: relative; width: 100%; aspect-ratio: 63 / 88; overflow: hidden; border-radius: 4.6% / 3.3%; background: linear-gradient(160deg, color-mix(in srgb, var(--kind) 45%, #fff), var(--kind)) center / cover color-mix(in srgb, var(--kind) 70%, #fff); container-type: inline-size; }
 .pk-scan > .t-painting { position: absolute; inset: 0; }
 .pk-scan > .t-blank { background: none; }
 .pk-scan-plain { position: absolute; inset: 4cqw; display: grid; grid-template-rows: auto 1fr auto; gap: 4cqw; padding: 5cqw 6cqw; border-radius: 4cqw; background: linear-gradient(rgb(255 255 255 / .88), rgb(255 255 255 / .7)); color: var(--edge, #1b2b45); }
@@ -314,6 +314,7 @@
 .pk-lands { position: fixed; inset: 0; z-index: 41; pointer-events: none; }
 .pk-lands > i { position: absolute; pointer-events: none; }
 .pk-lands > .pk-bead-flies { display: grid; box-shadow: 0 0 0 2px #fff, 0 6px 14px rgb(20 35 60 / .4); }
+.pk-used { position: absolute; left: 0; top: 0; border-radius: 4.6% / 3.3%; box-shadow: 0 14px 30px rgb(20 35 60 / .45); }
 .pk-ring { box-sizing: border-box; border: 5px solid; border-radius: 50%; opacity: 0; }
 .pk-dust { aspect-ratio: 1; border-radius: 50%; background: rgb(255 250 235 / .9); opacity: 0; }
 .t-moving > .t-hand-card[data-kind=Energy][data-gone=leaves] { visibility: hidden; } /* it goes to its Pokémon as a bead */
