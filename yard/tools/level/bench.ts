@@ -4,6 +4,8 @@
 //
 //   node tools/level/bench.ts take ROW FROM N BOARDS   plays N whole runs from seed FROM; prints a line a fight and one a
 //                                                      run, and keeps in BOARDS the run as each fight starts
+//   node tools/level/bench.ts on ROW TAKEN BOARDS      plays on from the first fight of Act 2 that `take` kept in TAKEN, as `take`
+//                                                      does: Act 1 is as it was, so a change of Acts 2 and 3 needs no second one
 //   node tools/level/bench.ts play ROW BOARDS CASES N [K/OF]   plays each case on N boards of its own kind of fight and
 //                                                      act (all: every case of Acts 2 and 3; act2, act3), part K of OF
 //   node tools/level/bench.ts state BOARDS CASE K      the case as it begins on its K-th board, for the page to open
@@ -171,27 +173,33 @@ function boardsOf(all: readonly Board[], id: string): Board[] {
   return own.sort((a, b) => a.day - b.day || a.s - b.s);
 }
 
+/** Plays a run to its end, or past the last act asked for: a line a fight and one for the run, and its boards into `file`. */
+function onward(from: GameState, bot: Bot, row: string, s: number, file: string): void {
+  let state = from;
+  const t0 = Date.now();
+  for (let i = 0; i < 20000 && state.screen.screen !== "over" && state.run.act <= ACTS; i++) {
+    if (state.screen.screen === "encounter") {
+      const { act, day } = state.run; const c = state.screen.enc.caseId;
+      appendFileSync(file, JSON.stringify({ s, row, act, day, c, kind: kindOf(c), run: state.run } satisfies Board) + "\n");
+      const [after, line] = fight(state, bot, s);
+      print({ row, ...line }); state = after; continue;
+    }
+    const r = step(noir, state, legalAction(noir, state, bot.decide(observe(noir, state), publicModel(noir, state)).key)!.action, { events: false });
+    if (!r.ok) throw new Error("rejected");
+    state = r.state;
+  }
+  print({ row, s, end: state.run.act > ACTS ? "past" : state.run.hp > 0 && state.screen.screen === "over" ? "won" : "lost", act: state.run.act, day: state.run.day, hp: state.run.hp, seconds: Math.round((Date.now() - t0) / 1000) });
+}
+
 const [mode, ...rest] = process.argv.slice(2);
 if (mode === "take") {
   const [row, from, n, file] = rest as [string, string, string, string];
   const bot = player(row);
-  for (const s of seedsOf("dev", Number(n), Number(from))) {
-    let state = newRun(noir, { seed: seed(s), difficulty });
-    bot.reset();
-    const t0 = Date.now();
-    for (let i = 0; i < 20000 && state.screen.screen !== "over" && state.run.act <= ACTS; i++) {
-      if (state.screen.screen === "encounter") {
-        const { act, day } = state.run; const c = state.screen.enc.caseId;
-        appendFileSync(file, JSON.stringify({ s, row, act, day, c, kind: kindOf(c), run: state.run } satisfies Board) + "\n");
-        const [after, line] = fight(state, bot, s);
-        print({ row, ...line }); state = after; continue;
-      }
-      const r = step(noir, state, legalAction(noir, state, bot.decide(observe(noir, state), publicModel(noir, state)).key)!.action, { events: false });
-      if (!r.ok) throw new Error("rejected");
-      state = r.state;
-    }
-    print({ row, s, end: state.run.act > ACTS ? "past" : state.run.hp > 0 && state.screen.screen === "over" ? "won" : "lost", act: state.run.act, day: state.run.day, hp: state.run.hp, seconds: Math.round((Date.now() - t0) / 1000) });
-  }
+  for (const s of seedsOf("dev", Number(n), Number(from))) { bot.reset(); onward(newRun(noir, { seed: seed(s), difficulty }), bot, row, s, file); }
+} else if (mode === "on") {
+  const [row, taken, file] = rest as [string, string, string];
+  const bot = player(row); const all = boardsIn(taken).filter((b) => b.act === 2 && b.row === row);
+  for (const s of new Set(all.map((b) => b.s))) { const b = all.find((x) => x.s === s)!; bot.reset(); onward(begun(b, b.c), bot, row, s, file); }
 } else if (mode === "play") {
   const [row, file, what, n, part = "0/1"] = rest as [string, string, string, string, string?];
   const [k, of] = part.split("/").map(Number) as [number, number];
@@ -260,4 +268,4 @@ if (mode === "take") {
   console.log("| Fight | Act | Kind | Health before | Turns | Ends | Health now | Turns | Ends |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |");
   const cases = [...new Map([...before, ...after].map((l) => [id(l), l])).values()];
   for (const l of cases.sort((a, b) => cost(of(after, id(a))) - cost(of(after, id(b))))) console.log(`| ${id(l) === HOUSE ? "Ashworth House" : l.name} | ${l.act} | ${l.kind} | ${cell(before, id(l))} | ${cell(after, id(l))} |`);
-} else throw new Error("take, play, sum, first or page: see the head of this file");
+} else throw new Error("take, on, play, sum, first or page: see the head of this file");

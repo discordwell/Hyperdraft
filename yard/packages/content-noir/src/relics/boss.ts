@@ -26,8 +26,9 @@ export const bossRelics: readonly RelicDef[] = [
     passives: { triggers: [], statics: [{ mod: "energyPerTurn", delta: 1 }, { mod: "hideIntents" }] },
   },
   {
+    // Its price is in the keeping: Junk stays too, and a hand stops at 10.
     id: relicId("desk_drawer"), name: "Desk Drawer", rarity: "boss",
-    passives: { triggers: [], statics: [{ mod: "endOfTurnKeep", which: "all", to: "hand" }, { mod: "drawPerTurn", delta: -1 }] },
+    passives: { triggers: [], statics: [{ mod: "endOfTurnKeep", which: "all", to: "hand" }] },
   },
   {
     id: relicId("retainer"), name: "Retainer", rarity: "boss",

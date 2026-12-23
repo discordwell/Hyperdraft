@@ -554,6 +554,7 @@ describe("Act 3's rooms", () => {
     // A lens for the second of them.
     s = act(s, legalActions(game, s).find((l) => l.action.t === "answer" && l.action.enemy === seen(s).enemies[1]!.uid)!.key);
     expect(seen(s).hand.filter((c) => c.card === HEAVY.id).map((c) => c.cost)).toEqual([0]);
+    expect(seen(s).enemies[1]!.answer, "he has nothing more to give").toBeUndefined();
     s = act(s, "endTurn:");
     expect(s.run.hp).toBe(900);
     expect(swings(s)).toEqual([true, true, false, false, false]);
