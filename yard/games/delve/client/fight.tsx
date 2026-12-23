@@ -51,6 +51,7 @@ import { Peekable, nextFace } from "./peek.tsx";
 import { moving } from "./plate-moves.tsx";
 import { wholeSentence } from "./turn.tsx";
 import { MORE_COMES, MORE_CSS } from "./found.tsx";
+import { HEAVES_UP } from "./foe-looks.ts";
 import { ShakesBack, useMoves } from "./refused.tsx";
 import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure, guardKeptLine } from "./shape.tsx";
@@ -840,27 +841,29 @@ export function openingSky(l: FightLayout, o: Pick<Opening, "over" | "title">, f
  * takes no press, stands where no intent, plate or control is (`openingSky`, else `openingRoom`), and goes by itself (T7 r3
  * fixer, 2026-12-09, looker-rules 4, looker-first-timer F10). It is the slab the map's place stands on, let down and drawn up.
  */
-function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout; readonly line: boolean; readonly sky: ReturnType<typeof openingSky>; /** A phone's free places, the title's first (phone/ground.ts); none on a desk. */ readonly free: readonly Rect[]; readonly onGone?: (() => void) | undefined }) {
+function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout; readonly line: boolean; readonly sky: ReturnType<typeof openingSky>; /** A phone's free places, the title's first (phone/ground.ts); none on a desk. */ readonly free: readonly Rect[]; /** Who it names, where it waits until that one stands there (foe-looks.ts `HEAVES_UP`). */ readonly names?: FigureId | undefined; readonly onGone?: (() => void) | undefined }) {
   const [gone, setGone] = useState(false);
+  const stands = useArrived(props.names ?? HERO) || props.names === undefined;
   const motion = levelOf(useSnap().shell.settings.motion);
   const ref = useRef<HTMLDivElement>(null);
   const onGone = useRef(props.onGone);
   onGone.current = props.onGone;
   useEffect(() => {
-    const node = ref.current, stands = props.opening.over === null ? OPENING_MS.name : OPENING_MS.told, moves = 220 / stands;
+    if (!stands) return;
+    const node = ref.current, ms = props.opening.over === null ? OPENING_MS.name : OPENING_MS.told, moves = 220 / ms;
     const up = { opacity: 0, transform: "translateY(-18px)" }, down = { opacity: 1, transform: "none" };
     const over = () => {
       setGone(true);
       onGone.current?.();
     };
     if (motion !== "off" && node !== null && typeof node.animate === "function") {
-      const a = node.animate([{ ...up, easing: "cubic-bezier(.2, .8, .3, 1)" }, { ...down, offset: moves }, { ...down, offset: 1 - moves, easing: "ease-in" }, up], { duration: stands, fill: "both" });
+      const a = node.animate([{ ...up, easing: "cubic-bezier(.2, .8, .3, 1)" }, { ...down, offset: moves }, { ...down, offset: 1 - moves, easing: "ease-in" }, up], { duration: ms, fill: "both" });
       a.onfinish = over;
       return () => a.cancel();
     }
-    const t = setTimeout(over, stands);
+    const t = setTimeout(over, ms);
     return () => clearTimeout(t);
-  }, []);
+  }, [stands]);
   // Where it was let down it stays, whatever comes to stand under it meanwhile.
   const { on, b } = useMemo(() => {
     const on = props.free.flatMap((r) => openingOn(r, props.opening) ?? [])[0] ?? null;
@@ -870,7 +873,7 @@ function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout
   const over = on === null ? OPENING_OVER.px : ON_GROUND.over;
   const lead = on === null ? 1 : ON_GROUND.lead;
   return (
-    <div ref={ref} data-opening={props.opening.n} className="col display" style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: OPENING_OVER.gap, padding: on === null ? `${OPENING_PAD.y}px 0` : `${ON_GROUND.pad.y}px ${ON_GROUND.pad.x}px`, textAlign: "center", background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", pointerEvents: "none", zIndex: "var(--z-live)", whiteSpace: on === null ? "nowrap" : "normal" }}>
+    <div ref={ref} data-opening={props.opening.n} className="col display" style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: OPENING_OVER.gap, padding: on === null ? `${OPENING_PAD.y}px 0` : `${ON_GROUND.pad.y}px ${ON_GROUND.pad.x}px`, textAlign: "center", background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", pointerEvents: "none", zIndex: "var(--z-live)", whiteSpace: on === null ? "nowrap" : "normal", ...(stands ? {} : { visibility: "hidden" }) }}>
       {props.opening.over !== null && <span style={{ fontSize: over, lineHeight: lead }}>{props.opening.over}</span>}
       <span style={{ fontSize: b.px, lineHeight: lead }}>{props.opening.title}</span>
     </div>
@@ -1278,6 +1281,14 @@ function CutFace(props: { readonly place: Place; readonly l: FightLayout }) {
   );
 }
 
+/** The band the hand lies on, under the course: the place's last stratum. */
+const HandBand = (props: { readonly place: Place; readonly l: FightLayout }) => <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: props.l.bandTop, bottom: 0, background: `var(--game-${props.place}-under)` }} />;
+
+/** What is laid on the ground as the fight's start is folded in comes up on it; the ground is there from the first frame. */
+const COMES_CSS = `
+@keyframes delve-fight-comes { from { opacity: 0; } }
+[data-was-bare] > [data-region="course"], [data-was-bare] > [data-plate-of="hero"] { animation: delve-fight-comes var(--t-slow) ease-out backwards; }`;
+
 export function Fight(props: Props) {
   const { model: real, send, box } = props;
   // The newest model, for a drop that lands after the model it began on.
@@ -1316,10 +1327,22 @@ export function Fight(props: Props) {
   const l = layoutOfModel(m, box);
   const bar = <TopBar model={m} send={send} rect={l.bar} />;
   const v = m.view?.inner.encounter ?? null;
-  // Until the replay has folded the fight's start in, nothing of it is drawn: no foe, no card, no number.
-  if (o === null || enc === null || v === null) return <div data-region="fight" style={FIGHT}>{bar}</div>;
   const course = courseOf(o);
   const place = course?.place ?? "fell";
+  // Until the replay has folded the fight's start in, nothing of it is drawn but the ground: no foe, no card, no number.
+  const bare = useRef(false);
+  if (o === null || enc === null) return <div data-region="fight" style={FIGHT}>{bar}</div>;
+  if (v === null) {
+    bare.current = true;
+    // Regression (a film of an act's first fight, 2026-12-23): the page had no ground under the stage for 200 ms, only the bar's own flat slab, and then all of it in one frame.
+    return (
+      <div data-region="fight" style={FIGHT}>
+        <CutFace place={place} l={l} />
+        {bar}
+        <HandBand place={place} l={l} />
+      </div>
+    );
+  }
   const noise = noiseOf(o);
   const fired = m.view?.fired ?? 0;
   // The forecast: what the Work as laid would leave (the page's turn; a lay's replay keeps the page's until it settles).
@@ -1456,7 +1479,8 @@ export function Fight(props: Props) {
   const heroNext = after !== null && (after.hero.next !== hp || after.hero.block !== v.block || after.hero.kept > 0 || dark > 0) ? after : null;
   return (
     <SheetRoom.Provider value={phone?.phone.sheet ?? null}>
-    <div data-region="fight" style={FIGHT}>
+    <div data-region="fight" data-was-bare={bare.current ? "" : undefined} style={FIGHT}>
+      {bare.current && <style>{COMES_CSS}</style>}
       <UnderSheet phone={phone !== null} open={(m.aim ?? m.peek ?? null) !== null}>
       <CutFace place={place} l={l} />
       {bar}
@@ -1516,7 +1540,7 @@ export function Fight(props: Props) {
       })}
       <HeldCards at={foes.flatMap((e) => (HOLDS_CARDS.has(course?.foes.find((x) => x.uid === (e.uid as unknown as number))?.ask ?? "") ? [{ uid: e.uid as unknown as number, r: figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))) }] : []))} done={foesDid(m)} hand={new Set(v.hand.map((c) => c.uid as unknown as number))} />
       <Rim l={l} m={m} noise={noise} after={after} />
-      {m.opening !== null && <OpeningCard key={m.opening.n} opening={m.opening} l={l} line={shares} sky={sky} free={free === null ? [] : [free.between, free.past]} onGone={((n) => () => setOpeningGone(n))(m.opening.n)} />}
+      {m.opening !== null && <OpeningCard key={m.opening.n} opening={m.opening} l={l} line={shares} sky={sky} free={free === null ? [] : [free.between, free.past]} names={(o.foes ?? []).flatMap((x) => (HEAVES_UP.has(x.enemy) ? [foeFigure(x.uid)] : []))[0]} onGone={((n) => () => setOpeningGone(n))(m.opening.n)} />}
       {/* Where the stage is too short for both, a phone's always, the line waits while the opening stands (verify-r1: the
           boss's opening, "LAST FIGHT", lay under Wren's line). Its time starts once it shows, so it is still read. */}
       {stageLineOf(o) !== null && lineKeyOf(o) !== (m.linePassed ?? null) && (m.opening === null || shares || openingGone === m.opening.n) && <StageLine key={lineKeyOf(o)!} line={stageLineOf(o)!} l={l} figures={bodies} free={free === null ? [] : [free.past, free.between]} />}
@@ -1531,7 +1555,7 @@ export function Fight(props: Props) {
       {/* The hand's band meets the course's by its tone alone: a pale line across the whole screen was a double edge in
           the figures' band at 1280 and 1920 (T7 r7 fixer, 2026-12-10, looker-screen 1). It is the place's last stratum,
           flat, the ink under the hand (packet section 4; T7 r9 integrator, 2026-12-11). */}
-      <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: `var(--game-${place}-under)` }} />
+      <HandBand place={place} l={l} />
       {(m.more?.length ?? 0) > 0 && <style>{MORE_CSS}</style>}
       {phone !== null ? (
         <>

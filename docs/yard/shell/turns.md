@@ -22,7 +22,7 @@ turn: (from, to) => (from === "run" && to === "fight" ? { ms: 420 } : to === "en
 ```
 
 `null` is a cut, `undefined` the shell's own. The names: a page's kind (`title`, `newRun`, `run`, `fight`, `reward`, `rest`,
-`ending`), a service's own (`service:shop`), and what lies over a page (`intro`, `over:<panel>`, `drawer:<name>`).
+`ending`), a service's own (`service:shop`), and what lies over a page (`intro`, `lesson`, `over:<panel>`, `drawer:<name>`).
 
 A page that shows one thing after another, as a fight's card and then its trophy, turns between them once its route says
 which part stands there: `route: () => ({ view: "reward", part: "trophy" })` is the page `reward:trophy`.
@@ -47,3 +47,5 @@ html[data-turn-from="run"][data-turn-to="fight"] [data-region="app"] { animation
   One name stands on one element at a time, or the browser drops the whole turn. The piece takes no press on its way.
 - A page's sound (`GameAudio.page`, `over`) is asked for as the page that comes is drawn, so it falls with the first frame
   of the turn.
+- A test that stands in for the store and answers `getSnapshot` itself also answers `undefined` for `page`. The page is
+  drawn from `store.page`, which holds still while a turn runs, so it would draw the real store's page.

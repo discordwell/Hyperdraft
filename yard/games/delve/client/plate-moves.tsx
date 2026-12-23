@@ -3,78 +3,19 @@
 // the health beside it aside as it did; a blow took the shield and the health in the same one. Now the shield makes its
 // room and gives it back, a number runs, and health waits until the shield has answered.
 //
-// The number a page is read by (`data-value-of`) is the true one from the first frame: the one that runs is drawn in its
-// place. Nothing runs at Instant or with motion off (lively.ts), and Fast takes half as long.
+// The numbers are the shell's to count (packages/shell/src/ui/numbers.ts); what stands here is the order they go in and
+// the shield's own moves. Nothing moves at Instant or with motion off (lively.ts), and Fast takes half as long.
 
-import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { FigureId, PlateModel } from "../../../packages/shell/src/game.ts";
 import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { BLOCK_TIP } from "../../../packages/shell/src/ui/plate/Plate.tsx";
-import { BlockShield, shieldFontSize, usePlateText, valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { BlockShield, HpNumbers } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { usePace } from "./lively.ts";
 
-/** ms at Normal: how long a number runs, by how far it goes; how long health waits for the shield; how long the shield takes to come, to give under a blow, and to go; how long a status is seen to on its chip. */
-export const PLATE = { least: 140, each: 9, most: 300, waits: 130, comes: 180, gives: 150, goes: 230, stamped: 260 } as const;
-export const runsFor = (from: number, to: number): number => Math.min(PLATE.most, PLATE.least + PLATE.each * Math.abs(to - from));
-
-/** The number to show `t` ms after it set out from `from` for `to`: fast at first, and there in time. Pure. */
-export function numberAt(from: number, to: number, t: number, ms: number): number {
-  const u = ms <= 0 ? 1 : Math.max(0, Math.min(1, t / ms));
-  return Math.round(from + (to - from) * (1 - (1 - u) ** 2));
-}
-
-/** Runs the number in `over` to `n` whenever it changes, in the place of the true one, which `truth` finds. */
-function useRun(n: number, over: RefObject<HTMLSpanElement | null>, truth: () => HTMLElement | null, wait: () => number, flows: boolean): void {
-  const shown = useRef(n), pace = usePace(), now = useRef({ truth, wait });
-  now.current = { truth, wait };
-  useLayoutEffect(() => {
-    const from = shown.current, a = now.current.truth(), b = over.current;
-    if (from === n || a === null || b === null || pace === 0) {
-      shown.current = n;
-      return;
-    }
-    const began = performance.now() + now.current.wait() * pace, ms = runsFor(from, n) * pace;
-    let frame = 0;
-    const rest = () => {
-      b.style.visibility = "hidden";
-      if (flows) b.style.display = "none";
-      a.style.position = a.style.opacity = "";
-    };
-    const go = (t: number) => {
-      shown.current = numberAt(from, n, t - began, ms);
-      b.textContent = String(shown.current);
-      if (shown.current === n) rest();
-      else frame = requestAnimationFrame(go);
-    };
-    b.style.visibility = "visible";
-    if (flows) {
-      b.style.display = "inline";
-      a.style.position = "absolute";
-    }
-    a.style.opacity = "0";
-    go(performance.now());
-    return () => {
-      cancelAnimationFrame(frame);
-      rest();
-    };
-  }, [n, pace, over, flows]);
-}
-
-/** Health as the shell's plate writes it (packages/shell/src/ui/plate/PlateParts.tsx `HpNumbers`), its number running. */
-function Health(props: { readonly figure: FigureId; readonly hp: number; readonly max: number; readonly u: number; readonly wait: () => number }) {
-  const { u } = props, fs = usePlateText(), truth = useRef<HTMLSpanElement>(null), over = useRef<HTMLSpanElement>(null);
-  useRun(props.hp, over, () => truth.current, props.wait, true);
-  return (
-    <span className="display" style={{ position: "relative", fontSize: fs(22 * u), lineHeight: 1, whiteSpace: "nowrap", flex: "none", color: "var(--on-plate)", background: "var(--hp-back)", padding: `${1 * u}px ${4 * u}px`, borderRadius: 4 * u }}>
-      <span ref={truth} data-value-of={valueField.hp(props.figure)}>{props.hp}</span>
-      <span ref={over} aria-hidden="true" style={{ display: "none" }} />
-      <span data-value-of={valueField.maxHp(props.figure)} style={{ fontSize: Math.max(12, 14 * u) }}>
-        /{props.max}
-      </span>
-    </span>
-  );
-}
+/** ms at Normal: how long health waits for the shield; how long the shield takes to come, to give under a blow, and to go; how long a status is seen to on its chip. */
+const PLATE = { waits: 130, comes: 180, gives: 150, goes: 230, stamped: 260 } as const;
 
 const HELD = { position: "relative", flex: "none", display: "inline-flex", alignItems: "center" } as const;
 /** What the shield is taller than its row by, above and below, by the plate's `u`: it stands over it, so the plate is as tall with a shield as without. */
@@ -84,10 +25,8 @@ const GAP = 6;
 
 /** Guard's shield while there is any. `comes`: it was not there when the plate was drawn first. */
 function Shield(props: { readonly figure: FigureId; readonly n: number; readonly u: number; readonly comes: boolean }) {
-  const { n, u } = props, words = useStore().game.words.block, fs = usePlateText(), pace = usePace();
-  const box = useRef<HTMLSpanElement>(null), over = useRef<HTMLSpanElement>(null), was = useRef(props.comes ? 0 : n);
-  const most = Math.max(n, was.current);
-  useRun(n, over, () => box.current?.querySelector<HTMLElement>("[data-value-of]") ?? null, () => 0, false);
+  const { n, u } = props, words = useStore().game.words.block, pace = usePace();
+  const box = useRef<HTMLSpanElement>(null), was = useRef(props.comes ? 0 : n);
   useLayoutEffect(() => {
     const from = was.current, el = box.current;
     was.current = n;
@@ -98,7 +37,6 @@ function Shield(props: { readonly figure: FigureId; readonly n: number; readonly
   return (
     <span ref={box} style={{ ...HELD, marginBlock: -SPILLS * u }}>
       <BlockShield figure={props.figure} n={n} u={u} tip={BLOCK_TIP(n, words)} />
-      <span ref={over} aria-hidden="true" className="display" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", visibility: "hidden", fontSize: fs(shieldFontSize(most, u)), lineHeight: 1, color: "var(--on-chip)", paddingBottom: 2, pointerEvents: "none" }} />
     </span>
   );
 }
@@ -134,26 +72,36 @@ function useStamped({ figure, statuses }: PlateModel): void {
     for (const { glyph, n } of statuses) {
       const had = before.get(glyph);
       if (had !== undefined && n <= had) continue;
-      const chip = document.querySelector(`[data-status-of="${CSS.escape(figure)}"][data-status="${CSS.escape(glyph)}"]`);
-      chip?.animate([{ transform: "scale(1)", opacity: had === undefined ? 0 : 1 }, { transform: "scale(1.5)", opacity: 1, offset: 0.35 }, { transform: "scale(1)", opacity: 1 }], { duration: PLATE.stamped * pace, delay: glyph === "lamp" ? 0 : STAMP.land * pace, easing: "ease-out", fill: "backwards" });
+      const chip = document.querySelector<HTMLElement>(`[data-status-of="${CSS.escape(figure)}"][data-status="${CSS.escape(glyph)}"]`), row = chip?.closest("[data-status-row],[data-marks-of]");
+      if (chip == null || row == null) continue;
+      // One that comes makes its room as it does, like the shield: the marks beside it stepped aside before the stamp was down.
+      const none = had === undefined ? { width: "0px", marginRight: `-${getComputedStyle(row).columnGap}`, opacity: 0 } : {}, whole = had === undefined ? { width: `${chip.offsetWidth}px`, marginRight: "0px", opacity: 1 } : {};
+      chip.animate([{ ...none, transform: "scale(1)" }, { ...whole, transform: "scale(1.5)", offset: 0.35 }, { ...whole, transform: "scale(1)" }], { duration: PLATE.stamped * pace, delay: glyph === "lamp" ? 0 : STAMP.land * pace, easing: "ease-out", fill: "backwards" });
     }
   });
 }
 
 function PlateHealth(props: { readonly plate: PlateModel; readonly u: number }) {
   const { figure, hp, maxHp, block } = props.plate, { u } = props, pace = usePace();
-  const [gone, setGone] = useState(false), stood = useRef(false), had = useRef({ block, at: -Infinity });
-  if (had.current.block !== block) {
+  const [was, setWas] = useState(block), [gone, setGone] = useState(false), [answers, setAnswers] = useState(false), stood = useRef(false);
+  if (was !== block) {
+    setWas(block);
     // The blow that takes the last of it takes the shield off; the next Guard puts it on again.
-    if ((block === 0) !== gone) setGone(block === 0 && pace > 0);
-    had.current = { block, at: performance.now() };
+    setGone(block === 0 && pace > 0);
+    setAnswers(pace > 0);
   }
   useLayoutEffect(() => void (stood.current = true), []);
+  useEffect(() => {
+    const t = setTimeout(() => setAnswers(false), PLATE.waits * pace);
+    return () => clearTimeout(t);
+  }, [block, pace]);
   useStamped(props.plate);
   return (
     <>
       {block > 0 ? <Shield figure={figure} n={block} u={u} comes={stood.current} /> : gone ? <ShieldGone u={u} done={() => setGone(false)} /> : null}
-      <Health figure={figure} hp={hp} max={maxHp} u={u} wait={() => Math.max(0, PLATE.waits - (performance.now() - had.current.at))} />
+      <span data-value-waits={answers ? "" : undefined} style={{ display: "contents" }}>
+        <HpNumbers figure={figure} hp={hp} max={maxHp} u={u} />
+      </span>
     </>
   );
 }
