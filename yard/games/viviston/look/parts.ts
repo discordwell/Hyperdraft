@@ -5,7 +5,7 @@ import { has, url } from './art.ts';
 import { EMPTY } from './holds.ts';
 
 /** A hand of hers, or of a station, with a part in it. */
-export type Handed = Painted & { readonly like: number; readonly heel: number; readonly works: Spot & { readonly way: number }; readonly edge: 'below' | 'left' | 'right' | 'above'; readonly angle: number };
+export type Handed = Painted & { readonly like: number; /** how wide it is over its knuckles, in dots */ readonly knuckles?: number; readonly heel: number; readonly works: Spot & { readonly way: number }; readonly edge: 'below' | 'left' | 'right' | 'above'; readonly angle: number };
 const LIKE = 620;
 
 /** Which picture each part has, by what it does (asked for so, 2026-12-23). Some are named here before they are painted. */

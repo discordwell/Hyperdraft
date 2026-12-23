@@ -53,28 +53,8 @@ export function baysOf({ columns, roots, across, back }: Pick<Painted, "columns"
   return { at, box, roots, seats: beside, stem: Array.from({ length: STEM }, (_, n) => seat(first.x - first.wide / 2 - (n + 1) * wide, first.y, first.high)) };
 }
 
-/** How far beside the first a second arm on the same rib grows. */
-const BESIDE = 13;
-/** Where two hands hang over the same bay: so far from its middle each, for what lies between two ribs. */
-const SHARES = 0.2;
-/** Where an arm stands: its root, where along her its hand hangs, and whether it grows on a rib under her and reaches up. */
-export type Stand = Spot & { readonly hangs: number; readonly below: boolean };
-/** The two ribs under her that arms grow on: however many there are, the second from her stern and the second from her bow. */
-export const lowerOf = ({ below }: Roots): readonly Root[] => (below.length > 2 ? [below[1]!, below.at(-2)!] : below);
-/** THE TABLE OF HER ARMS. The first of them stand on the ribs of her upper storey, one on each, from her stern on, and each hangs straight down over the open bay beside its own rib. The sixth and the seventh grow on ribs of her lower storey and reach straight up. Those after them stand on the upper ribs again and hang over the bay on the other side. So one more moves none of the others off its rib. Fewer than there are ribs stand in her middle. Null: she has no such hand (asked for so, 2026-12-23). */
-export function standOf({ at: bays, roots }: Bays, i: number, many: number): Stand | null {
-  if (i < 0) return null; const { above } = roots, below = lowerOf(roots), apart = (above.at(-1)!.x - above[0]!.x) / (above.length - 1), mids = bays.map((b) => b.storeys[1].x), /* to which side its own bay is: past the last rib there is one, or there is none */ own = mids.some((x) => x > above.at(-1)!.x) ? 1 : -1;
-  const over = (x: number, way: number): number => mids.filter((m) => (m - x) * way > 0 && Math.abs(m - x) < apart).sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0] ?? x + (way * apart) / 2;
-  const all: readonly (Spot & { readonly bay: number; readonly below: boolean })[] = [...above.map(({ x, y }) => ({ x, y, bay: over(x, own), below: false })), ...below.map(({ x, y }) => ({ x, y, bay: over(x, own), below: true })), ...above.map(({ x, y }) => ({ x: x - own * BESIDE, y, bay: over(x, -own), below: false }))];
-  const first = Math.max(0, Math.floor((above.length - many) / 2)), has = Array.from({ length: Math.min(many, above.length) }, (_, n) => first + n), order = [...has, ...all.map((_, n) => n).filter((n) => !has.includes(n))], one = all[order[i % all.length]!]!, taken = order.slice(0, Math.max(many, i + 1)).map((n) => all[n]!);
-  return { x: one.x + BESIDE * Math.floor(i / all.length), y: one.y, below: one.below, hangs: one.bay + (taken.filter((q) => q.bay === one.bay && q.below === one.below).length > 1 ? Math.sign(one.x - one.bay) * SHARES * apart : 0) };
-}
-const nearest = (all: readonly Root[], x: number): Root => all.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
-/** The upright an arm at this place grows out of. */
-export const uprightAt = ({ roots }: Bays, x: number): Spot => { const u = nearest(roots.above, x); return { x: u.x + Math.max(-BESIDE, Math.min(BESIDE, 0.2 * (x - u.x))) / 2, y: u.y }; };
-
-/** What is held before a rib hangs before the open bay beside it, over its floor, and her wound at the foot of the rib stays free (asked for so, 2026-12-23). */
-export const frontOf = ({ at: bays }: Bays, rib: number): Spot => { const [, high] = bays[rib]!.storeys; return { x: high.x, y: high.y + 0.14 * high.high }; };
+/** What blocks for a rib stands over the open bay beside it, in a row of its own (`stand.ts`; asked for so, 2026-12-23). */
+export const frontOf = ({ at: bays }: Bays, rib: number): Spot => { const [, high] = bays[rib]!.storeys; return { x: high.x, y: high.y }; };
 
 /** Where the piece of the `n`-th part stands on her strip, 0 at her tail. The first that finds no seat stands on the stem of her tail, and those after it further out. */
 export const seatAt = ({ seats, stem }: Bays, n: number): Room => seats[n] ?? stem[Math.min(n - seats.length, stem.length - 1)]!;
