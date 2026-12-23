@@ -1,6 +1,6 @@
 /** Lets the match be heard: it watches what is shown and what the hand does, and draws nothing. */
 import { useEffect, useRef } from 'react';
-import { enter, leave, listen, say, saidSoFar, soundsOf, touched, type Cue, type Moment } from './audio';
+import { ahead, enter, leave, listen, say, saidSoFar, soundsOf, touched, type Cue, type Moment } from './audio';
 import { heardFirst, heardIn } from './heard';
 import { usePlay } from './here';
 import type { Lands } from './kit/motion';
@@ -9,8 +9,6 @@ import type { Beat, Board } from './types';
 
 /** What a move does is heard this long after the move, where both are shown at once. */
 const THEN = 0.18;
-/** The voice of the end is drawn to what moves on the last page, so it begins with that page's first picture (`say` counts from it, if it is not sooner than this). */
-const WITH_ITS_PICTURE = 0.06;
 /** The hand is dealt this long after the match begins. */
 const DEALT = 0.45;
 
@@ -63,9 +61,12 @@ export function Sounds({ covered = false, opens = false, ends = false }: { cover
   }, [step, coming, board, beat, lookingBack, game]);
 
   useEffect(() => {
-    if (!over || !ends || ended.current) return;
+    if (!over || ended.current) return;
+    const voice = over.won === null ? null : over.won ? 'win' : 'loss';
+    if (voice && !ends) ahead(voice);
+    if (!ends) return;
     ended.current = true;
-    if (over.won !== null) say(over.won ? 'win' : 'loss', { after: WITH_ITS_PICTURE });
+    if (voice) say(voice, { picture: true }); // it is drawn to what moves on the last page
   }, [over, ends]);
 
   useHandHeard();

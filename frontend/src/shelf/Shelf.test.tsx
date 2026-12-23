@@ -82,6 +82,34 @@ describe('the shelf', () => {
     expect(await screen.findByText('The docks are open.')).toBeInTheDocument();
   });
 
+  // The Mac asked for "polish:" in these lines and then, seeing them on the front page, for lines without it (2026-12-23).
+  it('leaves the workshop\'s word out of what is new', async () => {
+    const at = '2026-12-23T08:00:00Z';
+    localStorage.setItem('hyperdraft:shelf:opened', '{"cats":1}');
+    served[SHELF_URL] = { games: [{ ...NOIR, news: { said: 'polish: blows weigh, Augie falls', at } }, { ...DELVE, news: { said: 'Polish the lamp: it burns', at } }] };
+    open();
+    expect(await screen.findByText('Blows weigh, Augie falls')).toBeInTheDocument();
+    expect(box('delve').getByText('Polish the lamp: it burns')).toBeInTheDocument();
+  });
+
+  // The front page showed pictures of the day before under games that had changed since (2026-12-23).
+  it('shows the picture a roguelike\'s build brought, else the one of this site, else its cover, else its name', async () => {
+    const picture = { src: 'assets/shelf-0123456789ab.webp', small: 'assets/shelf-0123456789ab-small.webp', faint: 'data:image/webp;base64,AAAA' };
+    served[SHELF_URL] = { games: [{ ...NOIR, picture }, { ...DELVE, id: 'nobody-took-one', cover: 'cover.webp', picture }] };
+    open();
+    await screen.findByTestId('shelf-four-dollars');
+    const now = (id: string) => screen.getByTestId(`shelf-${id}`).querySelector('img');
+    expect(now('four-dollars')).toHaveAttribute('src', '/roguelike/four-dollars/assets/shelf-0123456789ab.webp');
+    expect(now('four-dollars')!.getAttribute('srcset')).toContain('/roguelike/four-dollars/assets/shelf-0123456789ab-small.webp 800w');
+    fireEvent.error(now('four-dollars')!);
+    expect(now('four-dollars')!.getAttribute('src')).toMatch(/pictures\/four-dollars\.webp/);
+    fireEvent.error(now('nobody-took-one')!);
+    expect(now('nobody-took-one')).toHaveAttribute('src', '/roguelike/nobody-took-one/cover.webp');
+    fireEvent.error(now('nobody-took-one')!);
+    expect(now('nobody-took-one')).toBeNull();
+    expect(screen.getByTestId('shelf-nobody-took-one').querySelector('.shelf-plate')).toHaveTextContent('Delve!');
+  });
+
   // The front page as a stranger has it, filmed 2026-12-23: every picture under a ribbon of news about games they had never seen.
   it('tells somebody who comes for the first time nothing of what is new, and which game to press', async () => {
     served[SHELF_URL] = { games: [NOIR, DELVE, { ...DELVE, id: 'third', title: 'Third' }].map((g) => ({ ...g, news: { said: 'The docks are open.', at: new Date(Date.now() - 1000).toISOString() } })) };
