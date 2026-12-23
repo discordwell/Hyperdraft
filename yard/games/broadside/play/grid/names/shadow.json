@@ -110,7 +110,7 @@
     "patrol": {"name": "Standing Patrol", "text": "Fighters are out when a fight begins. Every flight of yours has 1 more fuel.", "brief": "Fighters are out as a fight begins. Flights have 1 more fuel.", "his": "His Fighters are out as the match begins. His flights have 1 more fuel."},
     "escort": {"name": "Standing Escort", "text": "A Frigate is out beside her when a fight begins.", "brief": "A Frigate is out when a fight begins.", "his": "A Frigate of his is out when the match begins."},
     "rail": {"name": "Deck Guard", "text": "Every small foe right beside her takes 1 a turn. Nobody can hold a bay of hers shut.", "brief": "Small foes beside her take 1 a turn. No bay is held shut.", "his": "Small ships of yours beside him take 1 a turn. No bay of his is held shut."},
-    "bowTugs": {"name": "Bow Thrusters", "text": "Once a fight, for one order, she swings this turn and not the next.", "brief": "Once a fight she swings this turn and not the next.", "his": "Once in the match he swings this turn and not the next."},
+    "bowTugs": {"name": "Bow Thrusters", "text": "Once a fight she swings this turn and not the next, for no order.", "brief": "Once a fight she swings this turn and not the next.", "his": "Once in the match he swings this turn and not the next."},
     "telegraph": {"name": "Throttle", "text": "Once a turn she goes one space more or less, at once and for no order, from 1 to 4.", "brief": "Once a turn: one space more or less, for no order.", "his": "Once a turn he goes one space more or less, for no order."}
   },
   "foes": {

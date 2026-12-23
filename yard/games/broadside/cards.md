@@ -63,7 +63,7 @@ The owner, 23 December: each part is good by itself in most decks, and what it d
 | Launch Rail | What is laid on the bay it hangs at leaves at once | No gun lies there | 1 |
 | Ram | Whoever she pushes aside takes 7, a great ship she rams as well, and it costs her nothing (until 23 December her bow began a match with 2 armor, not 4: taken 0 of 7 times) | Nothing | 1 |
 | Magazine | Torpedoes bring 2 more, and each turns once toward him when that brings it there; with the turn of a Torpedo+ that makes two (until 23 December two lay ready in the bow bays and none turned) | Nothing | 1 |
-| Bow Thrusters | Once a fight she swings this turn | An order | 1 |
+| Bow Thrusters | Once a fight she swings this turn, for no order (one until 23 December) | Nothing | 1 |
 | Throttle | Once a turn she goes one more or one less, 1 to 4, for no order (an order until 23 December: taken 1 of 11 times) | Nothing | 1 |
 | Repair Crew | A hit shuts no bay and breaks nothing that lies in it, and a ship sent home goes out again that turn, whole and loaded, for no order (since 23 December: with the open bay alone it was taken 0 of 5 times, and 1 of 54 foundries of act 1 sold a small part) | A foundry costs more | 1 |
 | Gun Deck | Every loaded gun of hers goes off by itself, every turn, at the first foe within three spaces, and stays loaded. Fire is for whoever is further off, and empties a gun as always | Nothing | 1 |
