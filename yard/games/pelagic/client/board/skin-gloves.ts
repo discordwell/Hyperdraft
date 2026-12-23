@@ -15,10 +15,10 @@ import { homes, width } from "./stand.ts";
 
 const BLOOD = {
   /** A cloud, from its edge to its heart; what hangs in it; and all the water. */
-  shells: [["rgba(196,38,62,.34)", 1], ["rgba(178,20,50,.5)", 0.78], ["rgba(132,8,38,.62)", 0.52]] as const,
-  rim: "rgba(92,8,32,.5)",
-  thread: "#b3143a",
-  sea: (a: number): string => `rgba(142,14,38,${a})`,
+  shells: ["rgba(190,34,60,.6)", "rgba(156,14,46,.56)", "rgba(110,4,32,.55)"],
+  rim: "rgba(84,8,30,.62)",
+  curl: "rgba(190,34,60,.9)",
+  sea: (a: number): string => `rgba(150,10,44,${a})`,
   thick: (a: number): string => `rgba(84,2,22,${a})`,
   lit: (a: number): string => `rgba(236,72,88,${a})`,
   shadow: "#43121f",
@@ -31,46 +31,73 @@ const dice = (i: number, k: number): number => {
   return x - Math.floor(x);
 };
 
-/** A cloud of blood in still water: it billows, and threads of it curl out of the heart of it. */
+/** A cloud of blood in still water: one shape that billows, a darker one in it and its heart in that, and curls of it that wander off. */
 function cloud(g: G, at: Pt, rx: number, ry: number, k: number, clock: number, seed: number): void {
   if (k < 0.02) return;
   const full = clamp(k);
   const size = lerp(0.62, 1, smooth(0, 1, full)) + Math.max(0, k - 1);
-  g.save();
-  g.translate(at.x, at.y);
-  g.globalAlpha *= smooth(0, 0.75, full);
-  const lobes = (scale: number, turn: number): Path2D => {
+  const N = 9;
+  // Each billow swells and sinks as it hangs there; the shapes inside have the same billows, so they lie in it as the grain does in wood.
+  const billows = (scale: number, lag: number): Path2D => {
+    const at = Array.from({ length: N }, (_, i) => {
+      const a = ((i + 0.55 * (dice(i, seed) - 0.5)) / N) * TAU + 0.06 * Math.sin(clock * 0.45 + i - lag);
+      const r = scale * size * (0.9 + 0.16 * dice(i, seed + 1) + 0.035 * Math.sin(clock * 0.8 + i * 2.3 - lag));
+      return { x: Math.cos(a) * rx * r, y: Math.sin(a) * ry * r, a };
+    });
     const path = new Path2D();
-    path.ellipse(0, 0, rx * 0.72 * size * scale, ry * 0.72 * size * scale, 0, 0, TAU);
-    for (let i = 0; i < 11; i++) {
-      const a = (i / 11) * TAU + turn + 0.09 * Math.sin(clock * 0.5 + i * 1.7);
-      const r = (0.27 + 0.13 * dice(i, seed)) * ry * size * scale * (1 + 0.06 * Math.sin(clock * 0.8 + i * 2.3));
-      const [x, y] = [Math.cos(a) * rx * 0.74 * size * scale, Math.sin(a) * ry * 0.7 * size * scale];
-      path.moveTo(x + r, y);
-      path.arc(x, y, r, 0, TAU);
-    }
+    path.moveTo(at[0]!.x, at[0]!.y);
+    at.forEach((p, i) => {
+      const q = at[(i + 1) % N]!;
+      const out = 0.34 * scale * size;
+      path.bezierCurveTo(p.x + Math.cos(p.a - 0.25) * rx * out, p.y + Math.sin(p.a - 0.25) * ry * out, q.x + Math.cos(q.a + 0.1) * rx * out, q.y + Math.sin(q.a + 0.1) * ry * out, q.x, q.y);
+    });
+    path.closePath();
     return path;
   };
-  g.fillStyle = BLOOD.rim;
-  g.fill(lobes(1.035, 0));
-  BLOOD.shells.forEach(([ink, scale], i) => {
+  g.save();
+  g.translate(at.x, at.y);
+  g.globalAlpha *= smooth(0, 0.6, full);
+  // What wanders off, under the cloud it comes out of: a wisp that thins as it curls over.
+  const wisp = (i: number, more: number, ink: string): void => {
+    const a = ((i + 0.3 + 0.5 * dice(i, seed + 4)) / 6) * TAU + 0.05 * Math.sin(clock * 0.5 + i);
+    const [ux, uy] = [Math.cos(a), Math.sin(a)];
+    const from = { x: ux * rx * 0.84 * size, y: uy * ry * 0.84 * size };
+    const far = (46 + 26 * dice(i, seed + 3)) * size;
+    const way = dice(i, seed + 5) < 0.5 ? -1 : 1;
     g.fillStyle = ink;
-    g.fill(lobes(scale, i * 0.9 + 0.05 * clock * (i % 2 ? -1 : 1)));
-  });
-  g.strokeStyle = BLOOD.thread;
-  g.lineCap = "round";
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * TAU + 0.5 + 0.12 * Math.sin(clock * 0.4 + i);
-    const [r0, r1] = [0.34, 0.86 + 0.24 * dice(i, seed + 3)];
-    const pts = strand({ x: Math.cos(a) * rx * r0 * size, y: Math.sin(a) * ry * r0 * size }, { x: Math.cos(a + 0.4) * rx * r1 * size, y: Math.sin(a + 0.4) * ry * r1 * size }, { sag: 0, wave: 9, phase: clock * 0.9 + i, loops: 1.4 }, 16);
-    for (let j = 1; j < pts.length; j++) {
-      g.lineWidth = lerp(5.4, 0.8, j / pts.length);
-      g.beginPath();
-      g.moveTo(pts[j - 1]!.x, pts[j - 1]!.y);
-      g.lineTo(pts[j]!.x, pts[j]!.y);
-      g.stroke();
+    g.beginPath();
+    for (let j = 0; j <= 14; j++) {
+      const u = j / 14;
+      const bend = way * (0.2 + 2.1 * u * u);
+      const [dx, dy] = [Math.cos(a + bend), Math.sin(a + bend)];
+      from.x += (dx * far) / 14;
+      from.y += (dy * far) / 14;
+      const r = lerp(15, 2.2, u ** 0.7) + more;
+      g.moveTo(from.x + r, from.y);
+      g.arc(from.x, from.y, r, 0, TAU);
     }
-  }
+    g.fill();
+  };
+  for (let i = 0; i < 6; i++) wisp(i, 2, BLOOD.rim);
+  for (let i = 0; i < 6; i++) wisp(i, 0, BLOOD.curl);
+  const [outer, inner, heart] = [billows(1, 0), billows(0.76, 0.5), billows(0.5, 1)];
+  g.fillStyle = BLOOD.shells[0];
+  g.fill(outer);
+  g.strokeStyle = BLOOD.rim;
+  g.lineWidth = 3;
+  g.stroke(outer);
+  g.fillStyle = BLOOD.shells[1];
+  g.fill(inner);
+  g.fillStyle = BLOOD.shells[2];
+  g.fill(heart);
+  // The light lies on its upper billows.
+  g.save();
+  g.clip(outer);
+  g.translate(5, 9);
+  g.strokeStyle = BLOOD.lit(0.34);
+  g.lineWidth = 7;
+  g.stroke(outer);
+  g.restore();
   g.restore();
 }
 
@@ -91,7 +118,7 @@ function redWater(g: G, s: Scene, H: Actor, k: number): void {
   }
   front.closePath();
   g.save();
-  g.fillStyle = BLOOD.sea(0.66);
+  g.fillStyle = BLOOD.sea(0.72);
   g.fill(front);
   if (k < 0.96) {
     g.strokeStyle = BLOOD.lit(0.8 * (1 - k));
@@ -194,18 +221,25 @@ export function paintPackOver(g: G, s: Scene, H: Actor): void {
   const tip = s.tip;
   if (wet < 0.05 || tip === null) return;
   g.save();
-  g.lineCap = "round";
-  g.strokeStyle = GORE;
   for (const [i, from] of [{ x: tip.x, y: tip.y }, { x: tip.x + H.w * 0.1, y: tip.y + H.h * 0.03 }, { x: tip.x - H.w * 0.06, y: tip.y + H.h * 0.06 }].entries()) {
     const pts = strand(from, { x: from.x + 96 + 26 * i, y: from.y - 74 - 14 * i }, { sag: -12, wave: 9, phase: clock * 1.8 + i * 2, loops: 1.5 }, 18);
-    for (let j = 1; j < pts.length; j++) {
-      g.globalAlpha = wet * 0.85 * (1 - j / pts.length);
-      g.lineWidth = lerp(3, 11, j / pts.length);
-      g.beginPath();
-      g.moveTo(pts[j - 1]!.x, pts[j - 1]!.y);
-      g.lineTo(pts[j]!.x, pts[j]!.y);
-      g.stroke();
-    }
+    // One ribbon of it, thin at the wound, that comes apart as it drifts off.
+    const ribbon = new Path2D();
+    const side = (j: number, way: 1 | -1): Pt => {
+      const [p, q] = [pts[Math.max(0, j - 1)]!, pts[Math.min(pts.length - 1, j + 1)]!];
+      const d = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+      const w = 1.4 + 6.5 * Math.sin((Math.PI * 0.86 * j) / (pts.length - 1));
+      return { x: pts[j]!.x - (way * w * (q.y - p.y)) / d, y: pts[j]!.y + (way * w * (q.x - p.x)) / d };
+    };
+    pts.forEach((_, j) => { const p = side(j, 1); if (j === 0) ribbon.moveTo(p.x, p.y); else ribbon.lineTo(p.x, p.y); });
+    for (let j = pts.length - 1; j >= 0; j--) { const p = side(j, -1); ribbon.lineTo(p.x, p.y); }
+    ribbon.closePath();
+    const fade = g.createLinearGradient(from.x, from.y, pts.at(-1)!.x, pts.at(-1)!.y);
+    fade.addColorStop(0, "rgba(224,40,76,.95)");
+    fade.addColorStop(1, "rgba(224,40,76,0)");
+    g.globalAlpha = wet;
+    g.fillStyle = fade;
+    g.fill(ribbon);
   }
   g.restore();
 }

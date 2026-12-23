@@ -1023,7 +1023,7 @@ export class Scene {
         if (at === undefined) return;
         const q = this.boss.pack.noses.get(uid);
         const l = this.coming();
-        const end = q?.way?.pts.at(-1) ?? biteAt(at, 0);
+        const end = q?.way?.pts.at(-1) ?? biteAt(this.m, at);
         if (q !== undefined) q.surge = -1;
         this.wound(at, end.x, end.y - 26, n, false);
         this.burst(end.x, end.y, GORE, 12, 260);
@@ -1444,7 +1444,7 @@ export class Scene {
     tick();
   }
 
-  /** One of Gloves' own pack goes for him: it comes round, and is at his side with its mouth open. */
+  /** One of Gloves' own pack goes for him: it comes round, and is at his glove with its mouth open. */
   private turnsOn(a: Actor, uid: number, secs: number): void {
     const q = this.boss.pack.noses.get(uid);
     const end = q?.way?.pts.at(-1);
@@ -1454,7 +1454,7 @@ export class Scene {
     this.after(secs * 0.34, () => {
       a.play = { strike: 1, coil: 0, f: 1, tense: 0 };
       this.surges(q, q.way?.len ?? 0, secs * 0.6);
-      this.glide(a, { x: end.x - a.w * 0.36, y: end.y + a.h * 0.42, rot: -0.62 }, secs * 0.62, quick);
+      this.glide(a, { x: end.x - a.w * 0.16, y: end.y + a.w * 0.42, rot: -1.18 }, secs * 0.62, quick);
     });
   }
 
@@ -1990,6 +1990,9 @@ export class Scene {
         g.s = strikers > 3 && k.does === "strike" ? 0.72 : 0.94;
         g.beside = atItsSide(b, k);
         g.dead = 0;
+        // One of Gloves' pack leans to whoever bleeds, turned or not (gloves.ts).
+        const nose = strikes ? noseOf(this, k.uid, true) : null;
+        if (nose !== null) Object.assign(g, { x: g.x + nose.x, y: g.y + nose.y, f: nose.f, rot: nose.rot ?? g.rot, tense: nose.tense });
         if (spent) g.x += 20;
       } else if (holding !== undefined) {
         const f = this.actor(FIG.follower(holding));
@@ -2012,7 +2015,7 @@ export class Scene {
         g.beside = atItsSide(b, k);
         g.x += sway(3.1, 4);
         // One of Gloves' pack has its nose to whoever bleeds, and swims round where nobody does.
-        const nose = noseOf(this, k.uid);
+        const nose = noseOf(this, k.uid, false);
         if (nose !== null) Object.assign(g, { x: g.x + nose.x, y: g.y + nose.y, f: nose.f, rot: nose.rot ?? g.rot, tense: eaten ? 0 : nose.tense });
       } else if (k.does === "eat") g.rot = -0.5 - (this.calm ? 0 : 0.08 * Math.sin(this.clock * 4 + c.seed));
       else if (k.dazzled) g.rot = -0.12 + sway(2.4, 0.05);

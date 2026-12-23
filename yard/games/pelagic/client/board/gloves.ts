@@ -7,8 +7,8 @@
 
 import type { Board } from "./board.ts";
 import type { Fate, Goes } from "./fate.ts";
-import type { Pt, Way } from "./measure.ts";
-import { TAU, clamp, lerp, smooth, swimway } from "./measure.ts";
+import type { Measure, Pt, Way } from "./measure.ts";
+import { TAU, clamp, lerp, lifeBox, lifeLeft, smooth, swimway } from "./measure.ts";
 import type { Actor, Moving, Scene } from "./scene.ts";
 import { follow } from "./scene.ts";
 import { homes } from "./stand.ts";
@@ -46,13 +46,16 @@ const SOON = 0.62;
 /** The ring one swims while it smells nothing: how wide and how high, off its place. */
 export const RING = { x: 58, y: 23 } as const;
 
-/** Where the `i`th of his pack has its teeth in him: along his belly, each beside the one before it. */
-export const biteAt = (H: Pick<Actor, "x" | "y" | "w" | "h">, i: number): Pt => ({ x: H.x + H.w * (0.02 + 0.13 * ((i % 4) - 0.6)), y: H.y + H.h * (0.17 - 0.03 * (i % 2)) });
+/** Where his pack has its teeth in him: the end of the glove he holds out, over the open water between his strikes and what is written under his life. */
+export function biteAt(m: Measure, H: Pick<Actor, "goal" | "h">): Pt {
+  const left = lifeLeft(m, m.hunterBar.x, lifeBox(m, { moves: true, doubt: false, marks: 0 }), false) / m.k;
+  return { x: left - 25, y: H.goal.y + H.h * 0.44 };
+}
 
-/** The way one goes for him: up out of its place and round to his side. */
+/** The way one goes for him: along under his strikes, and up to his glove. */
 function wayTo(S: Pt, E: Pt): Way {
-  const d = Math.hypot(E.x - S.x, E.y - S.y);
-  return swimway(S, { x: S.x + 0.42 * d, y: S.y + 6 }, { x: E.x + 0.1 * d, y: E.y + 0.5 * d }, E, 24);
+  const [w, h] = [E.x - S.x, S.y - E.y];
+  return swimway(S, { x: S.x + 0.85 * w, y: S.y - 0.06 * h }, { x: E.x + 4, y: E.y + 0.62 * h }, E, 24);
 }
 
 /** With nothing being told, it is what the board says. */
@@ -90,27 +93,33 @@ export function stepPack(s: Scene, dt: number): void {
     follow(q, "ring", !goes.her && goes.him === null && !done ? 1 : 0, 7, dt);
     if (!s.calm) q.lap = (q.lap + dt * 1.15) % TAU;
     const home = at.get(k.uid);
-    if (home !== undefined && H !== undefined) q.way = wayTo({ x: home.x + 34, y: home.y - 22 }, biteAt({ x: H.goal.x, y: H.goal.y, w: H.w, h: H.h }, i));
+    if (home !== undefined && H !== undefined) q.way = wayTo({ x: home.x + 30, y: home.y - 18 }, biteAt(s.m, H));
     i++;
   }
   for (const uid of [...now.noses.keys()]) if (!b.kin.some((k) => k.uid === uid)) now.noses.delete(uid);
 }
 
-/** How one of his pack stands as it is about to go: which way its nose is, and where it swims while it goes for nobody. `half`: with both to go for, every other one of them faces him. */
-export function noseOf(s: Scene, uid: number): { readonly x: number; readonly y: number; readonly f: number; readonly rot: number | null; readonly tense: number } | null {
+/** How far one that lies turned leans from level: it stands on its tail as every turned kin does, but leans to whom it goes for. */
+const TURNED = { her: 0.92, him: 1.2, ring: 0.8 } as const;
+/** How one of his pack stands as it is about to go: which way its nose is, and where it swims while it goes for nobody. */
+export function noseOf(s: Scene, uid: number, turned: boolean): { readonly x: number; readonly y: number; readonly f: number; readonly rot: number | null; readonly tense: number } | null {
   const goes = goesFor(s.board, uid);
   const q = s.boss.pack.noses.get(uid);
   if (goes === null || q === undefined) return null;
   if (!goes.her && goes.him === null) {
     // It comes round toward the eye and away from it as it turns at each end.
     const on = s.calm ? 0 : 1;
-    return { x: on * RING.x * Math.cos(q.lap), y: on * RING.y * Math.sin(q.lap), f: s.calm ? -1 : clamp(-1.7 * Math.sin(q.lap), -1, 1), rot: 0, tense: 0 };
+    const f = s.calm ? -1 : clamp(-1.7 * Math.sin(q.lap), -1, 1);
+    return { x: on * RING.x * Math.cos(q.lap), y: on * RING.y * Math.sin(q.lap), f, rot: turned ? -f * TURNED.ring : 0, tense: 0 };
   }
+  // To him with all of it; with both to go for, from one to the other and back, and no two of them at the same time.
   const i = [...s.boss.pack.noses.keys()].indexOf(uid);
-  if (goes.him === null || (goes.her && i % 2 === 0)) return { x: 0, y: 0, f: -1, rot: null, tense: 1 };
+  const torn = s.calm ? (i % 2 === 0 ? -1 : 1) : clamp(3.4 * Math.sin((s.clock / 3.1 + i * 0.38) * TAU), -1, 1);
+  const f = goes.him === null ? -1 : goes.her ? torn : 1;
+  if (turned) return { x: 0, y: 0, f, rot: f < 0 ? -f * TURNED.her : -f * TURNED.him, tense: 1 };
   const to = q.way?.pts.at(-1);
   const from = q.way?.pts[0];
-  return { x: 0, y: 0, f: 1, rot: to === undefined || from === undefined ? -0.6 : clamp(Math.atan2(to.y - from.y, to.x - from.x), -0.9, 0.5) * 0.8, tense: 1 };
+  return { x: 0, y: 0, f, rot: f < 0 ? null : to === undefined || from === undefined ? -0.6 : clamp(Math.atan2(to.y - from.y, to.x - from.x), -0.9, 0.5) * 0.8, tense: 1 };
 }
 
 /** Those of his that are not here yet and have smelled it: where each is, how far round him, on a circle that closes as his health falls. */

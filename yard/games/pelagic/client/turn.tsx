@@ -390,6 +390,8 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
   const [then, s1] = [quiet(a.after), fallOf(quiet(a.after))!];
   const had = new Set(s.followers.flatMap((f) => [f.id, ...f.guests.map((g) => g.id)]));
   const comes = new Set(s1.followers.filter((f) => !had.has(f.id)).map((f) => f.id));
+  // One of a pack that goes for the hunter, or for nobody, does not come at her, whoever guards against it.
+  const others = new Set((end?.pack ?? []).filter((x) => !x.her).map((x) => x.foe));
   return {
     told: a.told,
     hunt: a.hunt,
@@ -398,7 +400,7 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
     joins: [...(comes.size === 0 ? [] : fallView(then, s1).followers.filter((f) => comes.has(f.id))), ...backOf(a)],
     strikes: strikesOn(es, s, draft.orders).flatMap((x) => (!unread.includes(x.foe) ? [x] : x.ref === "h" ? [{ ref: x.ref, foe: x.foe, amount: 0, flags: [] }] : [])).map((x): StrikeAhead => {
       const h = whole.hunt.find((q) => q.ref === x.ref);
-      return { ref: x.ref, foe: x.foe as number, amount: x.amount, flags: x.flags, comes: h !== undefined && h.lands > 0, lands: h?.lands ?? 0, reaches: h?.reaches ?? 0, bites: h?.bites ?? null, guards: h?.guards ?? [] };
+      return { ref: x.ref, foe: x.foe as number, amount: x.amount, flags: x.flags, comes: h !== undefined && h.lands > 0 && !others.has(x.foe as number), lands: others.has(x.foe as number) ? 0 : (h?.lands ?? 0), reaches: h?.reaches ?? 0, bites: h?.bites ?? null, guards: h?.guards ?? [] };
     }),
     strikers,
     stings: a.stings,

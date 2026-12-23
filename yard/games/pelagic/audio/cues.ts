@@ -31,8 +31,8 @@ export const ONES = [
   "hunt.winds", "hunt.eats", "hunt.grows", "kin.comes", "stage.circles", "stage.hunts", "stage.frenzy", "second", "flee",
   // A hunter's own rule: its quiet turn, one of its shoal gone, its ring drawn in, its tail, and it has had enough
   "hunt.rests", "hunt.fewer", "hunt.ring", "hunt.tail", "hunt.away",
-  // A boss's, each of which turns its fight but the last two: his sword breaks, her lamp goes out; her jaws shut on one, his arm brings him one
-  "boss.sword", "boss.dark", "boss.jaws", "boss.meal",
+  // A boss's, each of which turns its fight but the last two: his sword breaks, his pack goes mad, her lamp goes out; her jaws shut on one, his arm brings him one
+  "boss.sword", "boss.mad", "boss.dark", "boss.jaws", "boss.meal",
   // The Bottom's: they smell what lies there, its arms draw back, a strike goes into the mud, and it goes up to breathe
   "hunt.smells", "hunt.arms", "hunt.mud", "hunt.air",
   // The run
@@ -179,7 +179,7 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   // Blood in the water is heard as the wound that sheds it, and one of the pack that finds none strikes nobody.
   blood: "silent",
   circles: "silent",
-  mad: "stage.frenzy",
+  mad: "boss.mad",
   clasp: "hunt.ring",
   "lets-go": "hunt.arms",
 };

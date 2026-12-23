@@ -20,7 +20,7 @@ const BODY: Readonly<Record<Role, { readonly body: number; readonly w: number; r
 const OF_THEIR_OWN: Readonly<Record<string, Partial<Record<Role, (typeof BODY)[Role]>>>> = {
   broadbill: { boss: { body: 330, w: 560, h: 246 } },
   glim: { boss: { body: 330, w: 410, h: 276 } },
-  gloves: { boss: { body: 330, w: 430, h: 292 } },
+  gloves: { boss: { body: 316, w: 430, h: 288 } },
 };
 
 const known = new Map<string, Size>();
