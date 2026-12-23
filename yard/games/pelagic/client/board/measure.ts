@@ -80,6 +80,9 @@ const letterOf = (k: number, u: number, px: number): number => Math.max(u * k, p
 /** A size for words and numbers: `u` units, but never under `px` design pixels. */
 export const letter = (m: Measure, u: number, px: number): number => letterOf(m.k, u, px);
 
+/** The size of a rule written under a hunter's life: 14 px or more at the owner's window (2026-12-23), as in the hand. */
+export const ruleLetter = (m: Measure): number => letter(m, 15.2, 11);
+
 /**
  * How big a life stands, in design pixels: as wide as its numbers and its bar, and wider, toward the open water, by what a
  * small screen has no room for in that: a promise, what the dark hides, each status.
