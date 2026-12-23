@@ -455,6 +455,8 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
   if (cue.t === "event") {
     const e = cue.event, gold: readonly Ask[] = e.e === "hit" && seen.some((b) => b.beat === "hit" && b.by === "heavy") ? [{ sound: "flakes", after: 30 }] : [];
     if (gone(e, cue.within, at) || tradeIn(inside(cue.within, "day"), at) !== null) return [];
+    // The rest of a card stops in the shell it has broken (beats.tsx): of that nothing is seen.
+    if (e.e === "hit" && seen.length === 0) return [];
     const own = (move: string): boolean => seen.some((b) => b.beat === "own" && b.move === move);
     // The blow that ends her is the worst there is, however little she had left.
     const ends = own("dies"), told = ofEvent(e, cue.within, at);

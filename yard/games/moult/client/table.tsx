@@ -87,7 +87,7 @@ const MARKS: readonly MarkRule[] = [
   ...(game.statuses ?? []).map((s) => ({ find: new RegExp(`(\\d+) ${s.name}\\b`), glyph: s.id })),
 ];
 
-const PLATE_W = 230;
+const PLATE_W = 230, /** One that stands there alone has room for seven marks in a row: Loy in the last shell has six (2026-12-23). */ PLATE_ALONE = 300;
 /** The narrowest a foe's plate reads at, the one that has four marks in a row, and what is left between two and at the page's edge. */
 const PLATE_LEAST = 132, PLATE_FOUR = 200;
 const GAP = 10;
@@ -180,7 +180,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   const placed = new Map<number, Placed>();
   sized.forEach((e, i) => {
     const slot = slots[i]!, k = ks[i]!, feet = x + (slot - e.wide * k) / 2 + e.before * k;
-    placed.set(e.uid, place(enemyId(e.uid), feet, e.height * k, Math.min(PLATE_W, Math.max(PLATE_LEAST, slot - GAP)), -deep(i), [e.before * k, (e.wide - e.before) * k], [x, x + slot], risesOf(e.enemy), signOf(e.enemy)));
+    placed.set(e.uid, place(enemyId(e.uid), feet, e.height * k, Math.min(row.length === 1 ? PLATE_ALONE : PLATE_W, Math.max(PLATE_LEAST, slot - GAP)), -deep(i), [e.before * k, (e.wide - e.before) * k], [x, x + slot], risesOf(e.enemy), signOf(e.enemy)));
     x += slot + GAP;
   });
   // Nothing of them goes past the frame's outer edge: the row stands so much further to the left.

@@ -159,7 +159,7 @@ function useDrawn(on: RefObject<HTMLDivElement | null>, draws: boolean, goes: bo
       // From its end back to where it rests; until then the other one, which comes after it here, holds it.
       if (over - at0 > 1) going.push(still.animate([{ transform: `translateX(${at0 - over}px)` }, { transform: "translateX(0)" }], { duration: DRAWS.back * pace, delay: at + time.duration + DRAWS.ends * pace, easing: "cubic-bezier(.4, 0, .3, 1)", fill: "backwards" }));
       going.push(window.animate(moves((p) => p.x - w), { ...time, fill: "backwards" }), still.animate(moves((p) => w - p.x + at0 - p.gone), { ...time, fill: "backwards" }), quill.animate(moves((p) => p.x, { opacity: 1 }), time));
-      for (let s = 0; s < (goes ? 3 : 1); s++) says.push(setTimeout(() => sayTouch("back", { kind: "control", id: "run-drawn" }), at + (s * time.duration) / 3));
+      for (let s = 0; s < (goes ? 3 : 1); s++) says.push(setTimeout(() => sayTouch("back", { kind: "control", id: goes ? "run-goes-by" : "run-drawn" }), at + (s * time.duration) / 3));
       at += time.duration;
     });
     const stop = new AbortController(), end = (): void => { stop.abort(); says.forEach(clearTimeout); for (const a of going) a.cancel(); };
