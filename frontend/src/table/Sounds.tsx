@@ -1,5 +1,6 @@
 /** Lets the match be heard: it watches what is shown and what the hand does, and draws nothing. */
 import { useEffect, useRef } from 'react';
+import { isTurning } from '../turning';
 import { enter, leave, listen, say, saidSoFar, soundsOf, touched, type Cue, type Moment } from './audio';
 import { heardFirst, heardIn } from './heard';
 import { usePlay } from './here';
@@ -14,13 +15,13 @@ const DEALT = 0.45, TOLD = 0.6;
 
 const letHear = ({ voice, ...cue }: Cue, theirs = false): void => say(voice, { ...cue, theirs });
 
-/** `covered`: something lies over the board, and the match has not begun for the person. */
-export function Sounds({ covered = false }: { covered?: boolean }) {
+/** `covered`: something lies over the board, and the match has not begun for the person. `opens`: it begins now, though moves were made in it already. */
+export function Sounds({ covered = false, opens = false }: { covered?: boolean; opens?: boolean }) {
   const { table, board, game } = usePlay();
   const { step, steps, coming, beat, beatMs, lookingBack, over } = table;
   const was = useRef<{ n: number; board: Board; beat: Beat | null; lookingBack: boolean } | null>(null);
   const ended = useRef(over !== null); // one that was over when it was opened ends without a sound
-  const begun = useRef(step?.n !== 0); // gone on with, and not begun
+  const begun = useRef(step?.n !== 0 && !opens); // gone on with, and not begun
   useEffect(listen, []);
 
   useEffect(() => {
@@ -30,9 +31,15 @@ export function Sounds({ covered = false }: { covered?: boolean }) {
 
   useEffect(() => {
     if (covered || begun.current) return;
-    begun.current = true;
-    say('begin');
-    say('deal', { after: DEALT });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const begins = () => { // not under the page that is still there
+      if (isTurning()) return void (timer = setTimeout(begins, 30));
+      begun.current = true;
+      say('begin');
+      say('deal', { after: DEALT });
+    };
+    begins();
+    return () => clearTimeout(timer);
   }, [covered]);
 
   useEffect(() => {

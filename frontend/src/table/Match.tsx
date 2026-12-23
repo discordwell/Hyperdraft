@@ -99,6 +99,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   const page = table.page!;
   const [panel, setPanel] = useState<Panel>(() => (introSeen(game.id) ? null : 'intro'));
   const [lesson, setLesson] = useState(() => (game.lesson && !page.watch && lessonAt(game.id) === page.id ? game.lesson : null));
+  const [opens] = useState(() => !!lesson && table.steps.filter((s) => s.by === 'you').length <= (lesson.before?.length ?? 0)); // a lesson's first moves are made before the board is seen
   const [ended, setEnded] = useState<'no' | 'told' | 'aside' | 'again'>('no');
   const { busy, failed, open } = useOpening();
   const tell = useMemo(() => teller(game, page), [game, page]);
@@ -138,9 +139,9 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
         <>
           <Turns />
           <Motion />
-          <Sounds covered={covered} />
+          <Sounds covered={covered} opens={opens} />
           {page.guest?.name && <Said guest={page.guest} watch={page.watch} />}
-          {panel !== 'intro' && !empty && <YourTurn table={table} game={game} />}
+          {panel !== 'intro' && !empty && <YourTurn table={table} game={game} opens={opens} />}
           <Announce />
           <Held />
           <AskedChoice />
@@ -348,9 +349,9 @@ function PlaceInMenu({ game }: { game: string }) {
   );
 }
 
-function YourTurn({ table, game }: { table: Table; game: GameModule }) {
+function YourTurn({ table, game, opens }: { table: Table; game: GameModule; opens: boolean }) {
   const [words, setWords] = useState<string | null>(null);
-  const last = useRef<number | null>(null);
+  const last = useRef<number | null>(null), first = useRef(opens);
   const turn = table.board?.turn ?? 0;
   useEffect(() => {
     if (!table.yours || last.current === turn) return;
@@ -360,7 +361,8 @@ function YourTurn({ table, game }: { table: Table; game: GameModule }) {
     setWords(null);
     const timer = setTimeout(() => {
       setWords(say);
-      if (table.step?.n) hear('turn'); // the first of all begins with the match
+      if (table.step?.n && !first.current) hear('turn'); // the first of all begins with the match
+      first.current = false;
     }, 0);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
