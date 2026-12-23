@@ -10,7 +10,7 @@
 //   --game ID          the game, by its manifest's id; --commit SHA: the build
 //   --dir DIR          everything is written here as it is played: best.jsonl and simple.jsonl (whole runs, rows of
 //                      play-build.ts --acts), fights.jsonl, and page.md. A stopped command goes on where it was
-//   --best PLAYER      the strongest player, as play-build.ts takes one (default "strongest")
+//   --best PLAYER      the strongest player, as play-build.ts takes one (default: the one players/strongest.json has for the game)
 //   --simple PLAYER    the simple one (default "blind": a first evening's, that plays the hand as it lies)
 //   --runs N           runs of the strongest (default 24); --simple-runs N (default 24); --from K: the first seed
 //   --boards N         fights a thing is tried in, with it and with a blank (default 48): every thing in half as many, the
@@ -33,6 +33,7 @@ import { withActs } from "../src/acts-read.ts";
 import { mendBuild } from "../src/kit-mend.ts";
 import { readRows } from "../src/kit-row.ts";
 import { seedsOf } from "../src/seeds.ts";
+import { strongestOf } from "../src/strongest.ts";
 import type { ActsFight, ActsThing } from "./acts-fights.ts";
 import { BLANK, layFights } from "./acts-fights.ts";
 import type { CaseSeen, FightJob, Usual } from "./pairs-play.ts";
@@ -265,7 +266,7 @@ async function run(a: Args): Promise<void> {
   };
   if (a["only"] !== "fights") {
     await time("the simple player's runs", () => playRuns(a, { player: a["simple"] ?? "blind", out: join(dir, "simple.jsonl"), runs: count(a, "simple-runs", 24) }));
-    await time("the strongest player's runs", () => playRuns(a, { player: a["best"] ?? "strongest", out: join(dir, "best.jsonl"), runs: count(a, "runs", 24) }));
+    await time("the strongest player's runs", () => playRuns(a, { player: a["best"] ?? strongestOf(YARD, a["game"]!)?.player ?? "strongest", out: join(dir, "best.jsonl"), runs: count(a, "runs", 24) }));
   }
   if (a["only"] !== "runs") await time("fights with each thing and with a blank", () => playFights(a, file));
   console.log(readFileSync(join(dir, "page.md"), "utf8"));
