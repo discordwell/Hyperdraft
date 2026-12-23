@@ -49,7 +49,7 @@ export function grid(s, but = null) {
   if (s.him) {
     for (const f of s.mates) for (const [x, y] of cellsOf(f)) if (!g[y * W + x]) g[y * W + x] = 4
     for (let i = 0; i < s.him.ships.length; i++) { const p = s.him.ships[i], c = p.y * W + p.x; if (p.bay === null && g[c] !== 1 && !goesWith(p, but, 0)) g[c] = 55 + i }
-    const lies = lying(s.him).lies; for (let c = 0; c < g.length; c++) if (lies[c]) g[c] = 3
+    for (const c of lying(s.him).nums) g[c] = 3
   }
   return g
 }
@@ -246,8 +246,8 @@ export const none = new Uint8Array(W * H)
 const laid = new Map()
 export const lying = (s) => {
   const k = (s.y * W + s.x) * 4 + s.face; if (laid.has(k)) return laid.get(k)
-  const lies = new Uint8Array(W * H), cells = B.cells(her(s)), of = (i, f) => cells.reduce((m, c) => f(m, c[i]), cells[0][i]); for (const n of B.nums(her(s))) lies[n] = 1
-  const at = { x: s.x, y: s.y, face: s.face, swept: none, lies, box: [of(0, Math.min), of(1, Math.min), of(0, Math.max), of(1, Math.max)] }; laid.set(k, at); return at
+  const lies = new Uint8Array(W * H), cells = B.cells(her(s)), of = (i, f) => cells.reduce((m, c) => f(m, c[i]), cells[0][i]); const nums = B.nums(her(s)); for (const n of nums) lies[n] = 1
+  const at = { x: s.x, y: s.y, face: s.face, swept: none, lies, nums, box: [of(0, Math.min), of(1, Math.min), of(0, Math.max), of(1, Math.max)] }; laid.set(k, at); return at
 }
 
 /** What each of her bays brings as she sets out, and which side is a full one. Once they have fired, what the page says of her bays and of Fire is read here. */
