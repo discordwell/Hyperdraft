@@ -10,7 +10,6 @@ import { INK } from "../inks.ts";
 import { chips, mendGold } from "./chips.ts";
 import { Field } from "./Field.tsx";
 import type { FieldOf } from "./Field.tsx";
-import { MANNER } from "./manner.ts";
 import { GROUNDS, atKings, placed } from "./pictures.ts";
 import { Behind } from "./places.tsx";
 import { BORDER } from "./sheet.ts";
@@ -57,5 +56,5 @@ function Leaf(props: { readonly scene: StageProps["scene"] }) {
   );
 }
 
-/** The stage: on the leaf, in the book; as it is, without. */
-export const Stage: ShellTheatre = MANNER.book === null ? Theatre : (props) => <><Leaf scene={props.scene} /><Theatre {...props} /></>;
+/** The stage, on its leaf. */
+export const Stage: ShellTheatre = (props) => <><Leaf scene={props.scene} /><Theatre {...props} /></>;

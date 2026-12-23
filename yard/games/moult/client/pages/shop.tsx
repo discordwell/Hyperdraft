@@ -20,9 +20,8 @@ import { ThingTile } from "./offers.tsx";
 import { Out } from "./out.tsx";
 import { moreOf } from "./more.ts";
 import type { Props } from "./page.tsx";
-import { Figures, person } from "./figures.tsx";
+import { person } from "./figures.tsx";
 import { Beside, Heading, Page, Way, inAct, keyOf, onPhone, pageObs, unitOf } from "./page.tsx";
-import { PLATES } from "./pictures.ts";
 
 /**
  * Whether taking a card out leaves nothing here the player can pay for, so the visit ends with it (core run/fence.ts

@@ -20,7 +20,7 @@ import type { Props } from "./page.tsx";
 import { Border } from "../book/Border.tsx";
 import { Field } from "../book/Field.tsx";
 import { LEAVES } from "../stage/leaves.ts";
-import { Page, Said, fieldIn, figureOf, inAct, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
+import { Page, Said, fieldIn, figureOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
 import type { Span } from "./routes.ts";
 import type { Bough, Point } from "./tree.tsx";
 import { Boughs } from "./tree.tsx";

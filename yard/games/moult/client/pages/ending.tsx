@@ -25,10 +25,10 @@ import { useTipOn } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { Picture, onPhone, pageObs, sized, unitOf } from "./page.tsx";
 import type { Shown } from "./scene.tsx";
-import { Scene } from "./scene.tsx";
+import { Scene, tells } from "./scene.tsx";
 
 /** The engine's panels as the scene page draws them. */
-export const panelsOf = (panels: readonly EndingPanel[]): readonly Shown[] => panels.map((p) => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) }));
+export const panelsOf = (panels: readonly EndingPanel[]): readonly Shown[] => panels.map((p) => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) })).filter(tells);
 
 export function Ending(props: Props) {
   const store = useStore();

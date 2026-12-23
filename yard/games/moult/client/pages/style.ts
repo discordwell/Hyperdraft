@@ -82,6 +82,7 @@ const FRONT = `
 .m-front[data-small] .m-side { top: calc(300 * var(--u)); }
 .m-hook { font-size: max(15px, calc(26 * var(--u))); line-height: 1.32; text-wrap: pretty; }
 .m-side nav { display: flex; flex-direction: column; align-items: flex-start; margin-left: calc(-16 * var(--u)); }
+.m-side nav .m-main { margin: 0 0 calc(14 * var(--u)) calc(16 * var(--u)); }
 .m-before { display: flex; flex-direction: column; gap: calc(8 * var(--u)); font-size: max(14px, calc(20 * var(--u))); }
 .m-before p { text-align: left !important; }
 .m-picks { display: flex; flex-direction: column; gap: calc(14 * var(--u)); align-self: stretch; }

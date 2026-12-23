@@ -12,7 +12,6 @@ import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { game } from "../content/index.ts";
-import { MANNER } from "./book/manner.ts";
 import type { Count } from "./engine.tsx";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
 import { viewOf } from "../mechanics/moult.ts";
@@ -21,7 +20,6 @@ import { beastOf } from "./stage/beasts.ts";
 import { tallOf } from "./stage/outline.ts";
 import { reachOf } from "./stage/reach.ts";
 import { phoneLayout } from "./stage/phone.tsx";
-import { CAST_AT } from "./stage/told.ts";
 import { waitingOn, waitingOnFoe } from "./stage/waits.ts";
 
 export const HERO: FigureId = "player";
@@ -69,7 +67,6 @@ export function handSpots(n: number, room: number, phone: boolean): readonly Han
 }
 /** The hand's band, and what stands at its foot beside the cards (the counters, the jars, END TURN). */
 const BAND_H = HAND_LAY.h + 14;
-const SIDE_H = 190;
 
 /** What a card gives, as its words say it, for a hand too large for the words. Each status is found by the game's name for it. */
 const MARKS: readonly MarkRule[] = [
@@ -89,11 +86,10 @@ const SHADOW = 34;
 /** Her height, a share of the page's: the measure every beast is sized against (stage/pictures.ts `TALL`). */
 const HERO_TALL = 0.455;
 /**
- * How the band under the figures is shared out: on the page of today they stand behind it and their plates lie on the ground;
- * in the book the miniature ends under their feet, and its captions, her Shell and the jars lie on the vellum beside the hand.
+ * How the leaf under the figures is shared out: the miniature ends under their feet, and its captions, her Shell and the jars
+ * lie on the vellum beside the hand.
  */
-const BOOK = MANNER.book !== null;
-const UNDER = BOOK ? { ground: 98, plate: 45, top: 80, intent: 74 } : { ground: 82, plate: 10, top: 52, intent: 44 };
+const UNDER = { ground: 98, plate: 45, top: 80, intent: 74 };
 
 /** The run bar's height on a page with no dress. */
 export const BAR_H = 36;
@@ -128,7 +124,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     feet: { x: Math.round(x), y: ground + deep },
     height: Math.round(height),
     // Under the feet, and never out of its own slot: one that reaches far to the front has its feet at the slot's far end.
-    plate: { x: Math.round(Math.max(slot[0], Math.min(slot[1] - plateW, x - plateW / 2))), y: ground + UNDER.plate, w: Math.round(plateW), h: BOOK ? 50 : 74 },
+    plate: { x: Math.round(Math.max(slot[0], Math.min(slot[1] - plateW, x - plateW / 2))), y: ground + UNDER.plate, w: Math.round(plateW), h: 50 },
     intent: { x: Math.round(x), y: Math.max(win.y + UNDER.intent, ground + deep - height - 12) },
   });
   const at = (x: number): Rect => ({ x: Math.round(x - 46), y: ground + UNDER.plate, w: 92, h: 40 });
@@ -166,12 +162,11 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     stage: { x: win.x, y: win.y, w, h: win.h },
     bandTop,
     hand: { x: win.x + HAND_X, y: bandTop + 6, w: w - HAND_X - END_COLUMN, h: HAND_LAY.h },
-    ...(BOOK
-      ? { counters: { x: win.x + 22, y: win.y + win.h - 96, w: 218, h: 86 }, rack: { x: win.x + w - END_COLUMN + 14, y: ground + UNDER.plate + 6, w: 212, h: 178 } }
-      : { counters: { x: win.x + 12, y: win.y + win.h - SIDE_H - 10, w: 92, h: SIDE_H }, rack: { x: win.x + RACK_X, y: win.y + win.h - SIDE_H - 10, w: RACK_W, h: SIDE_H } }),
+    counters: { x: win.x + 22, y: win.y + win.h - 96, w: 218, h: 86 },
+    rack: { x: win.x + w - END_COLUMN + 14, y: ground + UNDER.plate + 6, w: 212, h: 178 },
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
     cast: { lies: { ...at(0), x: Math.round(win.x + w * 0.255 - PLATE_W / 2 - 96) }, stands: { ...at(0), x: Math.round(win.x + w * 0.255 + PLATE_W / 2 + 4) } },
-    shell: BOOK ? { x: win.x + 22, y: ground + UNDER.plate - 2, w: 218, h: 160 } : { x: win.x + 16, y: ground - 78, w: Math.min(200, w * 0.24 - PLATE_W / 2 - 24), h: 160 },
+    shell: { x: win.x + 22, y: ground + UNDER.plate - 2, w: 218, h: 160 },
     figures: [place(HERO, win.x + w * 0.255, she, PLATE_W), ...foes.map((e) => ((p: Placed): Placed => ((e.traits ?? []).some((t) => t.id === "shutIn") ? { ...p, intent: { ...p.intent, y: Math.min(p.intent.y, ground - she - 12) } } : p))(placed.get(e.uid as unknown as number)!))],
   };
 }

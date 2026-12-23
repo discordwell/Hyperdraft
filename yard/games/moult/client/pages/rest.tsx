@@ -9,9 +9,8 @@ import { cardFace } from "../pack.tsx";
 import { faceOf } from "../table.tsx";
 import { Pick, laidFor } from "./face.tsx";
 import type { Props } from "./page.tsx";
-import { Figures, painted } from "./figures.tsx";
+import { painted } from "./figures.tsx";
 import { Beside, Heading, Page, Way, inAct, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
-import { PLATES } from "./pictures.ts";
 import { Spread } from "./spread.tsx";
 
 /** Whether the run stands at a rest stop with its choice open. */

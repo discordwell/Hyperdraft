@@ -13,7 +13,7 @@ import { fieldOf } from "../book/Leaf.tsx";
 import type { Props } from "./page.tsx";
 import type { Stands } from "./figures.tsx";
 import { beast, painted, person } from "./figures.tsx";
-import { Picture, onPhone, sized, unitOf } from "./page.tsx";
+import { Picture, onPhone, pictureOf, sized, unitOf } from "./page.tsx";
 
 /** How long a picture has been up before a press goes on from it, in ms. A stranger's second press on Start took the opening's first picture away before it was read; a key held down went through all four. */
 const STANDS_MS = 450;
@@ -87,6 +87,9 @@ export const drawOpening = (one: boolean) => ({ screen, box, skip, dots, go }: I
 );
 
 export type Shown = { readonly picture: string | null; readonly lines: readonly { readonly by: string | null; readonly text: string }[] };
+
+/** Whether there is anything to see: a picture without a word that is not painted yet, with nobody in it but her, is passed over until it is. */
+export const tells = ({ picture, lines }: Shown): boolean => lines.length > 0 || pictureOf(picture ?? "") !== undefined || staged(picture ?? "", []).figures.some((f) => f.of !== "her");
 
 /** One picture of a scene the run plays, over the page it left; a press anywhere goes on, and one on Skip leaves the rest. */
 export function Scene(props: { readonly box: Props["box"]; readonly shown: Shown; readonly at: number; readonly of: number; readonly onGo: () => void; readonly onSkip: () => void }) {

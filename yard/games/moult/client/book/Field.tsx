@@ -4,7 +4,6 @@
 
 import { useEffect, useRef } from "react";
 import { chips } from "./chips.ts";
-import { MANNER } from "./manner.ts";
 
 export type FieldOf = "gold" | "blue" | "dark";
 
@@ -48,7 +47,7 @@ function useGleam(on: boolean) {
 
 /** `quiet`: one that words stand on, over which no light goes. `small`: one too small to be worn. */
 export function Field(props: { readonly of: FieldOf; readonly quiet?: boolean; readonly small?: boolean }) {
-  const lively = props.of === "gold" && props.quiet !== true && MANNER.book !== null, { field, patch, tooled } = useGleam(lively);
+  const lively = props.of === "gold" && props.quiet !== true, { field, patch, tooled } = useGleam(lively);
   return (
     <div ref={field} className="b-field" data-field={props.of}>
       {lively && <>{props.small !== true && <><i data-worn="1" /><i data-worn="2" /><i data-worn="3" /></>}<div ref={patch} className="b-gleam"><div ref={tooled} /></div></>}
