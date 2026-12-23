@@ -24,6 +24,11 @@ const ORDINARY = [
   ["A Dry Fountain", "King's Miner"], ["The King's Gate", "King's Miner"],
 ] as const;
 const ALL = [...ROOMS, ...ORDINARY];
+/** The new middle fights of Act 2: the two who come, front first. */
+const MIDDLE_ROOMS: readonly (readonly [string, readonly string[]])[] = [
+  ["The Flooded Stair", ["Lake Eel", "Crawler"]],
+  ["Shell and Climber", ["Ravine Climber", "Hod-carrier"]],
+];
 
 const caseOf = (name: string) => Object.values(game.content.cases).find((c) => c.name === name)!;
 const deck = (["pick", "pick", "pick", "mattock", "mattock"] as const).map((k) => ({ card: kindId(k), upgraded: true, tier: 4 }));
@@ -57,9 +62,9 @@ function felled(s: GameState): GameState {
 }
 
 describe("the one more foe on Hard", () => {
-  it("is in every fight of Acts 2 and 3 but the middle ones, the bosses', the two whose own second wave comes by a turn and Watch on the Shelf, and in none of Act 1", () => {
+  it("is in every fight of Acts 2 and 3 but two of the middle ones, the bosses', the two whose own second wave comes by a turn and Watch on the Shelf, and in none of Act 1", () => {
     const with_ = Object.values(game.content.cases).filter((c) => c.hardWaves !== undefined);
-    expect(with_.map((c) => c.name).sort()).toEqual(ALL.map(([name]) => name).sort());
+    expect(with_.map((c) => c.name).sort()).toEqual([...ALL, ...MIDDLE_ROOMS].map(([name]) => name).sort());
     const none = Object.values(game.content.cases).filter((c) => c.act > 1 && c.hardWaves === undefined);
     expect(none.map((c) => c.name).sort()).toEqual(["A Lamp on the Stair", "Miner, Hound and Mender", "Shell and Eel", "Stone Hounds", "The King", "The Mason", "Watch on the Shelf"].sort());
   });
@@ -101,5 +106,18 @@ describe("the one more foe on Hard", () => {
     const { hardWaves: _, ...foreman } = caseOf("The Foreman");
     const old: Game = { ...game, content: { ...game.content, cases: { ...game.content.cases, [foreman.id]: foreman } } };
     expect(felled(open("The Foreman", "hard", old)).run.lastEncounter?.result).toBe("victory");
+  });
+});
+
+describe("who joins a middle fight on Hard", () => {
+  it.each(MIDDLE_ROOMS)("%s on Hard: %j are named on turn one, and stand all of turn two with their moves in sight", (name, who) => {
+    const s = open(name, "hard"), first = fightOf(s)!.enemies.length;
+    expect(coming(s)).toEqual(who);
+    expect(fightOf(bareTurn(s))!.enemies.slice(first).map((e) => [e.name, e.justIn, e.intent !== null || e.intentHidden === true])).toEqual(who.map((w) => [w, false, true]));
+  });
+
+  it.each(MIDDLE_ROOMS)("%s on Regular: nobody joins them", (name) => {
+    const s = open(name, "regular");
+    expect([coming(s), fightOf(bareTurn(s))!.enemies.length]).toEqual([[], fightOf(s)!.enemies.length]);
   });
 });

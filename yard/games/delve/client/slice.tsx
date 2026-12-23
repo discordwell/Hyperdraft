@@ -98,24 +98,29 @@ export function wentStraightOn(step: Pick<Committed<Shape>, "before" | "after">)
   return !after.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss");
 }
 
+const leavesReward = (step: Pick<Committed<Shape>, "before" | "after">): boolean => step.before.inner.screen.view === "reward" && step.after.inner.screen.view !== "reward";
+
 /**
- * The health Wren got back as a fight ended (the heal after a fight won), kept while its reward stands, so the reward
- * can say it, or from the choice taken at an event, while its page stands (2026-12-23) (T7 r6 fixer, 2026-12-09, looker-first-timer F10: the heal was said only in the screen reader's line, and the
+ * The health Wren got back as a fight ended (the heal after a fight won), kept while its reward stands, and through the
+ * step that leaves it, whose page it still is while what she took flies (2026-12-23: the marks went as a card was
+ * pressed, and the line beside them jumped), so the reward can say it, or from the choice taken at an event, while its page stands (2026-12-23) (T7 r6 fixer, 2026-12-09, looker-first-timer F10: the heal was said only in the screen reader's line, and the
  * top bar's health changed with no word).
  */
 export function healedOf(step: Pick<Committed<Shape>, "before" | "after" | "shown">, local: Pick<Local, "healed">): number {
   const chose = (step.after.event?.chose ?? null) !== null;
+  if (leavesReward(step)) return local.healed ?? 0;
   if (step.after.inner.screen.view !== "reward" && !chose) return 0;
   if (chose ? step.before.event?.chose !== null : step.before.inner.screen.view !== "encounter") return local.healed ?? 0;
   return events(step.shown).reduce((n, e) => (e.e === "hp" && e.cause === "heal" && e.unit.unit === "player" && e.delta > 0 ? n + e.delta : n), 0);
 }
 
 /**
- * What a fight's end put in the run, kept while its reward stands, so the reward can draw it: the gold, and the ore by
+ * What a fight's end put in the run, kept while its reward stands and through the step that leaves it (`healedOf`), so the reward can draw it: the gold, and the ore by
  * metal, each the step's own change (G2 r1 p1, looker-rules 5, looker-first-timer F9: the reward said the heal, and the
  * fight's 15 gold and the ore it dug went into the bar with no word). Null off a reward, and when it put in nothing.
  */
 export function gainedOf(step: Pick<Committed<Shape>, "before" | "after">, local: Pick<Local, "gained">): Gained | null {
+  if (leavesReward(step)) return local.gained ?? null;
   if (step.after.inner.screen.view !== "reward") return null;
   if (step.before.inner.screen.view !== "encounter") return local.gained ?? null;
   const gold = Math.max(0, step.after.inner.run.gold - step.before.inner.run.gold);
@@ -205,6 +210,7 @@ export const slice: Slice<Shape> = {
     gained: i.local.gained ?? null,
     rested: i.local.rested,
     spent: i.local.spent ?? null,
+    passes: i.local.passes ?? null,
     night: i.local.night ?? null,
     nightPick: i.local.nightPick ?? null,
     peek: i.local.peek ?? null,
@@ -291,6 +297,7 @@ export const slice: Slice<Shape> = {
       gained: gainedOf(step, local),
       rested: night?.on === "sleep" ? night.heals : stays ? local.rested : 0,
       spent: night !== null && night.on !== "sleep" ? night : stays ? (local.spent ?? null) : null,
+      passes: night?.on ?? null,
       night: null,
       nightPick: null,
       peek: null,

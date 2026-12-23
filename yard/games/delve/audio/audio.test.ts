@@ -6,17 +6,20 @@ import { describe, expect, test } from "vitest";
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import { RATE } from "../../../packages/client/tools/audio/loudness.ts";
 import type { Beat, PageKind } from "../../../packages/shell/src/game.ts";
+import { cuesOf } from "../../../packages/shell/src/game.ts";
 import { PAGE_KINDS } from "../../../packages/shell/src/page.ts";
 import { engineEvents } from "../../../tools/audio/events.ts";
 import { auditCues } from "../../../tools/audio/report.ts";
 import { foeId } from "../content/foes.ts";
 import { RAVENOUS, RISE } from "../content/statuses.ts";
+import { nightBeats } from "../client/nights.ts";
+import type { DelveEvent } from "../client/shape.tsx";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, COURSE_EVENTS, NOISE, NOISE_EVENTS } from "../mechanics/types.ts";
 import { BEDS } from "./beds.ts";
 import { CREDITS, credits } from "./credits.ts";
 import type { DelveSound } from "./cues.ts";
-import { CUES, PAGE_BEDS, SOUNDS, beatSound, bedFor, fireSound, pageSound, soundOf, touchSound } from "./cues.ts";
+import { CUES, PAGE_BEDS, SOUNDS, TIMED, beatSound, bedFor, fireSound, pageSound, soundOf, touchSound } from "./cues.ts";
 import { PATCHES } from "./patches.ts";
 import { audio } from "./table.ts";
 
@@ -26,6 +29,13 @@ const FOE = { unit: "enemy", uid: 1 };
 const card = (from: string, to: string): Beat => ({ beat: "card", uid: 1, from, to });
 
 const sign = (kind: FoeSign["kind"]) => ev({ e: "mech", by: COURSE, ev: "sign", n: 1, about: { own: { foe: 1, kind, on: { block: 0 } } } });
+
+/** What a night at the bunk asks for by its own beats: asleep, at the forge, with a card on the fire. */
+const AT_NIGHT = ["hp", "cardUpgraded", "cardRemoved"].flatMap((given) =>
+  cuesOf([{ block: "day", label: "", children: [ev({ e: given, delta: 3 }), ev({ e: "day" })] as unknown as DelveEvent[] }])
+    .flatMap((cue) => nightBeats(cue, "lively") ?? [])
+    .flatMap((b) => (b.beat === "sound" ? [b.sound] : [])),
+);
 
 /** One event for every branch of `soundOf`, and one of every kind the table gives a list. */
 const EVENTS: readonly GameEvent[] = [
@@ -159,19 +169,20 @@ describe("the cue table", () => {
     }
   });
 
-  test("every patch is played by some event or beat, a page that turns, her walk, a press or a hand at the stall: none is left over", () => {
-    const played = new Set<DelveSound>();
+  test("every patch is played by some event or beat, a page that turns, her walk, a press, a hand at the stall or a night at the bunk: none is left over", () => {
+    // The beats' own (client/beats.tsx, client/nights.ts): a card taken out, and a night at the bunk.
+    const played = new Set<string>([...TIMED, "card.remove", ...AT_NIGHT]);
     for (const e of EVENTS) {
       const s = soundOf(e);
       if (s !== null) played.add(s);
     }
-    for (const b of [card("hand", "block:2"), card("block:2", "hand")]) {
+    for (const b of [card("hand", "block:2"), card("block:2", "hand"), { beat: "arrive", who: "foe:1", from: "right" }] as const) {
       const s = beatSound(b);
       if (s !== null) played.add(s);
     }
     for (const a of PAGE_KINDS) for (const b of PAGE_KINDS) if (a !== b) played.add(pageSound(a, b) ?? "ui.full");
     // Asked for by the client's own beats: her steps over the map (client/walk.tsx), what is taken at a reward (client/taken.tsx) and what the dark hears (client/heard.ts).
-    for (const s of ["walk.step", "card.take", "noise.heard", "noise.mark"] as const) played.add(s);
+    for (const s of ["walk.step", "card.take", "card.pass", "noise.heard", "noise.mark"] as const) played.add(s);
     // Asked for by the client's own beats, as what is paid at a stall gets where it goes (client/stall-times.ts).
     for (const s of ["stall.slot", "stall.coin", "stall.mill"] as const) played.add(s);
     for (const what of ["over", "press", "lift", "back", "refused"] as const) for (const kind of ["card", "control"] as const) played.add(touchSound(what, { kind, id: "settings" }) ?? "ui.full");

@@ -17,7 +17,7 @@ import { KINDS } from "../../mechanics/course/kinds.ts";
 import { KEEPSAKE_WORDS } from "../../mechanics/course/keepsakes.ts";
 import { EDGE_OPS, countedCard, edgeBarWords } from "../../mechanics/course/ops/edges.ts";
 import { SCALES } from "../../mechanics/course/scales.ts";
-import { temperTiers } from "../../mechanics/course/standing.ts";
+import { temperStep, temperTiers } from "../../mechanics/course/standing.ts";
 import { sizeAt } from "../../mechanics/course/tiers.ts";
 import { cardText, courseText } from "../../mechanics/course/words.ts";
 import { work } from "../../mechanics/course/work.ts";
@@ -41,7 +41,7 @@ const whole: Partial<CourseTuning> = { temperSet: "whole" };
 const every: Partial<CourseTuning> = { ...whole, temperBar: "every" };
 const raised: Partial<CourseTuning> = { ...whole, temperBar: "raised" };
 /** Temper's lift for `k` edges counted, in the Work it is set, at the unit fixture's step. */
-const lift = (k: number) => temperTiers({ ...COURSE_TUNING, ...whole }, k, true);
+const lift = (k: number) => temperTiers({ ...COURSE_TUNING, ...whole }, k, true, 0);
 
 describe("A4 r2: what Temper counts (LN456), with no mark on any edge", () => {
   it("under the bar 'every', Temper counts every edge to its right whatever its metal: two stone Picks lift each other", () => {
@@ -65,6 +65,28 @@ describe("A4 r2: what Temper counts (LN456), with no mark on any edge", () => {
     expect([at("pick", STONE, raised), at("heirloom", STONE, raised), at("pick", STONE + 1, raised)]).toEqual([false, false, true]);
     // Bar-by-place (a closed fork's arm): as hard as the seam, bluesilver here.
     expect([at("pick", STONE, { temperBar: "place" }), at("pick", STONE + 1, { temperBar: "place" })]).toEqual([false, true]);
+  });
+});
+
+describe("Temper lifts least in its first Work and more in every later one (2026-12-23)", () => {
+  const shipped: Partial<CourseTuning> = { temperBar: SHIPPED.temperBar, temperPer: SHIPPED.temperPer, temperShape: SHIPPED.temperShape, temperGrows: true };
+  const per = SHIPPED.temperPer;
+  const picks = (n: number) => Array.from({ length: n }, (_, i) => lay(2 + i, "pick", 1 + i));
+
+  it("a tier in the Work it is laid, however many edges are there, and its step for each of them once more in each Work after", () => {
+    const { f } = works([[lay(1, "temper", 0), ...picks(3)], picks(1), picks(2), picks(3)], shipped);
+    expect(tiersOf(f, 2)).toEqual([1, 1 + per, 1 + 2 * per * 2, 1 + 3 * per * 3].map((n) => STONE + n));
+  });
+
+  it("the Works it stood with no edge to lift count too, and a second Temper counts its own", () => {
+    const { f } = works([[lay(1, "temper", 0)], [], [lay(9, "temper", 1), lay(2, "pick", 2)], [lay(2, "pick", 2)]], shipped);
+    expect(tiersOf(f, 2)).toEqual([STONE + (1 + 2 * per) + 1, STONE + (1 + 3 * per) + (1 + per)]);
+  });
+
+  it("its words and its rule say both, the first Work's lift and each later one's", () => {
+    const said = courseText(KINDS.temper.course, STONE, { ...COURSE_TUNING, ...shipped });
+    expect(said).toBe(`Stays. Edges to its right gain a tier, then ${per} more per edge each Work. Noise 1 laid or lifting.`);
+    expect(said.split(" ").length).toBeLessThanOrEqual(20);
   });
 });
 

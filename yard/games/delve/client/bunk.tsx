@@ -30,14 +30,15 @@ import { NIGHT_ACT, burnsWith } from "../mechanics/course/bunk.ts";
 import { metalName } from "./bar.tsx";
 import { WaysOn, placeOfAct } from "./grid.tsx";
 import { Peekable, nextFace } from "./peek.tsx";
-import type { DelveObs, Model, Msg, NightWork, Shape } from "./shape.tsx";
+import type { DelveObs, Model, Msg, Night, NightWork, Shape, Spent } from "./shape.tsx";
 import { CONTROL, HERO, VALUE } from "./shape.tsx";
 import { ALIKE_H } from "./phone/pages.tsx";
 import type { NightRooms } from "./phone/pages.tsx";
 import { cardFrame } from "./skin.tsx";
 import { EAVES, roofsAt } from "./skin/bunkhouse.ts";
 import type { Rooms } from "./skin/bunkhouse.ts";
-import { Bunkhouse } from "./skin/theatre.tsx";
+import { Bunkhouse, useNightAhead } from "./skin/theatre.tsx";
+import { GOES, Morning, NightPasses, mended, raisedIn, rises, useNight } from "./nightfall.tsx";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { NEVER_RAISED, neverRaised, numberWord } from "../mechanics/course/words.ts";
 import { faceFor, faceOf, playedGame, raisedTier } from "./table.tsx";
@@ -154,16 +155,27 @@ export const phoneBack = (picked: boolean): Msg => (picked ? openNight("sit") : 
 
 // ---- its parts, the desk's and the phone's ----------------------------------------------------------------------------
 
-/** Wren's health now and after the sleep: the numbers, and the bar with the part she gets back drawn lighter. */
-export function HealthAfter(props: { readonly hp: number; readonly max: number; readonly heals: number; readonly height: number; readonly font: string }) {
-  const { hp, heals } = props;
+/** Wren's health now and after the sleep: the numbers, and the bar with the part she gets back drawn lighter. `runs`: she sleeps, and it goes up from the one to the other. */
+export function HealthAfter(props: { readonly hp: number; readonly max: number; readonly heals: number; readonly height: number; readonly font: string; readonly runs?: boolean }) {
+  const { hp, heals, runs = false } = props;
+  const count = useRef<HTMLSpanElement>(null);
+  const full = useRef<HTMLSpanElement>(null);
   const max = Math.max(1, props.max);
   const share = (n: number): string => `${(100 * n) / max}%`;
+  useNight(
+    runs
+      ? (t) => {
+          const n = hp + heals * mended(t);
+          count.current!.firstChild!.nodeValue = String(Math.round(n));
+          full.current!.style.width = share(n);
+        }
+      : null,
+  );
   return (
     <span className="col" data-health-after={String(hp + heals)} style={{ alignItems: "stretch", gap: 6, width: "100%" }}>
       <span className="display" style={{ display: "flex", justifyContent: "center", alignItems: "baseline", gap: 6, fontSize: props.font, lineHeight: 1.1, whiteSpace: "nowrap" }}>
-        <span data-value-of={valueField.hp(HERO)}>{hp}</span>
-        {heals > 0 && (
+        <span ref={count} {...(runs ? {} : { "data-value-of": valueField.hp(HERO) })}>{hp}</span>
+        {heals > 0 && !runs && (
           <>
             <span aria-hidden="true">→</span>
             <span data-value-of={VALUE.afterHp(HERO)} style={{ color: "var(--hp-hero)" }}>
@@ -176,7 +188,7 @@ export function HealthAfter(props: { readonly hp: number; readonly max: number; 
         </span>
       </span>
       <span role="img" aria-label={heals > 0 ? `Health ${hp}, ${hp + heals} after a night's sleep, of ${props.max}` : `Health ${hp} of ${props.max}`} style={{ position: "relative", display: "block", height: props.height, border: "1.5px solid var(--ink)", borderRadius: 3, background: "var(--hp-trough)", overflow: "hidden" }}>
-        <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: share(hp), background: "var(--hp-hero)" }} />
+        <span ref={full} style={{ position: "absolute", left: 0, top: 0, bottom: 0, zIndex: 1, width: share(hp), background: "var(--hp-hero)" }} />
         {heals > 0 && <span data-heals={String(heals)} style={{ position: "absolute", left: share(hp), top: 0, bottom: 0, width: share(heals), background: "repeating-linear-gradient(135deg, var(--hp-hero) 0 5px, var(--paper) 5px 9px)", boxShadow: "inset 2px 0 0 var(--ink)" }} />}
       </span>
     </span>
@@ -184,7 +196,7 @@ export function HealthAfter(props: { readonly hp: number; readonly max: number; 
 }
 
 /** One of the night's choices: its room in the bunk behind the page, and what it is and gives on a slab under it, the whole of it the button. Dark, its name dim and the reason in place of what it gives, where no card can take it. */
-function NightChoice(props: { readonly on: "sleep" | NightWork; readonly nights: Nights; readonly o: DelveObs; readonly rooms: NightRooms; readonly px: { readonly title: string; readonly line: string }; readonly send: Props["send"] }) {
+function NightChoice(props: { readonly on: "sleep" | NightWork; readonly nights: Nights; readonly o: DelveObs; readonly rooms: NightRooms; readonly px: { readonly title: string; readonly line: string }; readonly runs: boolean; readonly send: Props["send"] }) {
   const { on, nights, o, rooms } = props;
   const run = o.inner.run;
   const cards = on === "sleep" ? 1 : nights.cards[on].length;
@@ -196,11 +208,11 @@ function NightChoice(props: { readonly on: "sleep" | NightWork; readonly nights:
       <span className="display" style={{ fontSize: props.px.title, lineHeight: 1.1, ...(cards === 0 ? { opacity: 0.55 } : {}) }}>
         {words.title}
       </span>
-      {on === "sleep" ? (
-        <HealthAfter hp={run.hp} max={run.maxHp} heals={nights.heals} height={rooms.words > 100 ? 14 : 10} font={props.px.title} />
+      {on === "sleep" || words.line === null ? (
+        <HealthAfter hp={run.hp} max={run.maxHp} heals={nights.heals} height={rooms.words > 100 ? 14 : 10} font={props.px.title} runs={props.runs} />
       ) : (
         <span data-words="rules" style={{ fontSize: props.px.line, lineHeight: 1.32, textWrap: "balance" }}>
-          {cards === 0 ? workLine(on, o, 0) : words.line}
+          <Words text={cards === 0 ? workLine(on, o, 0) : words.line} />
         </span>
       )}
     </span>
@@ -228,19 +240,27 @@ const NIGHTS = ["sleep", "sit", "burn"] as const;
 /** The bunk behind a page `page` large, its rooms over the words of the choices (`Bunkhouse`'s shares). */
 export const roomsOn = (page: Size, r: NightRooms): Rooms => ({ left: r.x / page.w, pitch: (r.w + r.gap) / page.w, foot: (page.h - r.y - r.h + r.words + 4) / page.h });
 
-/** The bunk with its night still to spend, on the desk and on a phone: its three rooms, each its choice's button. One under the pointer or the keys burns up; one no card can use is dark. */
-export function NightsOpen(props: { readonly nights: Nights; readonly o: DelveObs; readonly page: Size; readonly rooms: NightRooms; readonly px: { readonly title: string; readonly line: string }; readonly send: Props["send"] }) {
-  const { nights, o, page, rooms } = props;
+/** The bunk with its night still to spend, on the desk and on a phone: its three rooms, each its choice's button. One under the pointer or the keys burns up; one no card can use is dark. Once the night is spent it passes here (`passes`), and `lands` is where the page after has the card it raised. */
+export function NightsOpen(props: { readonly nights: Nights; readonly model: Model; readonly o: DelveObs; readonly page: Size; readonly rooms: NightRooms; readonly lands: { readonly x: number; readonly y: number; readonly w: number }; readonly px: { readonly title: string; readonly line: string }; readonly send: Props["send"] }) {
+  const { nights, model: m, o, page, rooms } = props;
+  const passes = m.passes ?? null;
+  const place = placeOfAct(o.inner.run.act);
+  const shares = roomsOn(page, rooms);
   const [up, setUp] = useState<number | null>(null);
   const out = NIGHTS.flatMap((on, i) => (on !== "sleep" && nights.cards[on].length === 0 ? [i] : []));
+  // As the night begins, only the forge or the fire she sits up at goes on burning up, where it did.
+  const burning = up === null || out.includes(up) || (passes !== null && (passes === "sleep" || NIGHTS[up] !== passes)) ? null : up;
+  useNightAhead(passes ?? m.night ?? "sleep", place, shares, page.w, page.h);
+  const spent: Spent | null = m.spent ?? null;
   return (
     <>
-      <Bunkhouse place={placeOfAct(o.inner.run.act)} rooms={roomsOn(page, rooms)} out={out} up={up !== null && out.includes(up) ? null : up} />
+      <Bunkhouse place={place} rooms={shares} out={out} up={burning} />
+      {passes !== null && <NightPasses on={passes} place={place} page={page} rooms={shares} lands={props.lands} o={o} raises={raisedIn(nights.cards.sit, passes, spent?.on === "sit" ? spent.uid : null)} burns={spent?.on === "burn" ? spent : null} />}
       <div data-region="nights">
         {NIGHTS.map((on, i) => (
           // Only what rests on a room lights it, a mouse or the keys: a finger's press is over before the room is painted.
-          <div key={on} onPointerEnter={(e) => e.pointerType === "mouse" && setUp(i)} onPointerLeave={() => setUp(null)} onFocus={(e) => e.target.matches(":focus-visible") && setUp(i)} onBlur={() => setUp(null)} style={{ position: "absolute", left: rooms.x + i * (rooms.w + rooms.gap), top: rooms.y, width: rooms.w, height: rooms.h }}>
-            <NightChoice on={on} nights={nights} o={o} rooms={rooms} px={props.px} send={props.send} />
+          <div key={on} onPointerEnter={(e) => e.pointerType === "mouse" && setUp(i)} onPointerLeave={() => setUp(null)} onFocus={(e) => e.target.matches(":focus-visible") && setUp(i)} onBlur={() => setUp(null)} style={{ position: "absolute", left: rooms.x + i * (rooms.w + rooms.gap), top: rooms.y, width: rooms.w, height: rooms.h, ...(passes === null ? {} : on === passes && on === "sleep" ? { pointerEvents: "none" } : GOES) }}>
+            <NightChoice on={on} nights={nights} o={o} rooms={rooms} px={props.px} runs={passes === "sleep"} send={props.send} />
           </div>
         ))}
       </div>
@@ -366,34 +386,41 @@ export function Rest(props: Props) {
   const at = choicesAt(room, f.clear);
   const open = nights === null ? null : (m.night ?? null);
   const under = open !== null && nights!.cards[open].length > 0;
+  const passes = m.passes ?? null;
+  const place = placeOfAct(o.inner.run.act);
+  // The page's own things go as a night begins, and come up with the morning after it.
+  const comes = (k: number): CSSProperties => (passes === null ? {} : nights !== null ? GOES : rises(k));
   return (
     <Page {...props} region="rest" body={{ padding: 0, isolation: "isolate" }}>
-      {nights === null && <Bunkhouse place={placeOfAct(o.inner.run.act)} rooms={roomsOn(room, at)} />}
+      {nights === null && <Bunkhouse place={place} rooms={roomsOn(room, at)} day />}
+      {nights === null && <Morning on={passes} place={place} rooms={roomsOn(room, at)} />}
       <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
         {nights !== null ? (
           <>
-            <h2 className="display" style={{ ...ON_SLAB, position: "absolute", left: mid, top: PAD, transform: "translateX(-50%)", margin: 0, padding: `4px ${RUN_SLAB * 1.5}px`, fontSize: "var(--fs-xl)", lineHeight: 1.2, whiteSpace: "nowrap" }}>
+            <h2 className="display" style={{ ...ON_SLAB, position: "absolute", left: mid, top: PAD, transform: "translateX(-50%)", margin: 0, padding: `4px ${RUN_SLAB * 1.5}px`, fontSize: "var(--fs-xl)", lineHeight: 1.2, whiteSpace: "nowrap", ...comes(0) }}>
               {NIGHT_LINE}
             </h2>
-            <NightsOpen nights={nights} o={o} page={room} rooms={at} px={{ title: at.w < 240 ? "var(--fs-lg)" : "var(--fs-xl)", line: "var(--fs-md)" }} send={props.send} />
+            <NightsOpen nights={nights} model={m} o={o} page={room} rooms={at} lands={{ x: mid - CARD.w / 2, y: PAD + DONE.pad, w: CARD.w }} px={{ title: at.w < 240 ? "var(--fs-lg)" : "var(--fs-xl)", line: "var(--fs-md)" }} send={props.send} />
           </>
         ) : (
           <div className="col" style={{ position: "absolute", left: mid, top: PAD, bottom: CHOICE.under, transform: "translateX(-50%)", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
-            <NightDone model={m} o={o} />
+            <div style={passes === "sit" ? {} : comes(0)}>
+              <NightDone model={m} o={o} />
+            </div>
             {layer.map !== undefined && (
-              <div style={{ ...ON_SLAB, padding: `${RUN_SLAB}px ${RUN_SLAB * 2}px` }}>
+              <div style={{ ...ON_SLAB, padding: `${RUN_SLAB}px ${RUN_SLAB * 2}px`, ...comes(1) }}>
                 <WaysOn map={layer.map} open={stops} heads={o.heads} />
               </div>
             )}
           </div>
         )}
         <div style={{ position: "absolute", right: PAD, top: grid.grew, bottom: 0, display: "flex", alignItems: "center" }}>
-          <div style={ON_SLAB}>
+          <div style={{ ...ON_SLAB, ...comes(1) }}>
             <Forge grid={grid} o={o} short={forgeShort(o)} />
           </div>
         </div>
         {rest.length > 0 && (
-          <div style={{ position: "absolute", left: 0, right: 0, bottom: PAD }}>
+          <div style={{ position: "absolute", left: 0, right: 0, bottom: PAD, ...comes(1) }}>
             <Leftover legal={rest} />
           </div>
         )}
@@ -439,6 +466,9 @@ export function SpentFace(props: { readonly spent: SpentNight; readonly o: Delve
   );
 }
 
+/** The room over the card a night was spent on, inside its slab. */
+const DONE = { pad: 16 } as const;
+
 /** What the night did: the health it gave back, or the card it was spent on with a line that says it. */
 function NightDone(props: { readonly model: Model; readonly o: DelveObs }) {
   const { model: m, o } = props;
@@ -451,7 +481,7 @@ function NightDone(props: { readonly model: Model; readonly o: DelveObs }) {
     );
   if (spent === null) return null;
   return (
-    <div className="col" data-night-done={spent.on} style={{ ...ON_SLAB, alignItems: "center", gap: 14, padding: "16px 24px" }}>
+    <div className="col" data-night-done={spent.on} style={{ ...ON_SLAB, alignItems: "center", gap: 14, padding: `${DONE.pad}px 24px` }}>
       <SpentFace spent={spent} o={o} size={CARD} />
       <p className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", textAlign: "center", maxWidth: 320 }}>
         {spentWords(spent.on, spent.card, spent.n)}
