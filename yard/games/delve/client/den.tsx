@@ -12,6 +12,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { grownWords } from "../mechanics/noise/index.ts";
 import { look } from "./art.tsx";
 import { type HeardNow, RING, type Ringing, WAKE, heardBefore, heardNow } from "./heard.ts";
+import { keptAt } from "./keeps.tsx";
 import { useLively } from "./lively.ts";
 import { isPhone } from "./phone/fight.tsx";
 import type { DelveObs, Model, NoiseView, Place } from "./shape.tsx";
@@ -107,7 +108,7 @@ function Rings(props: { readonly l: FightLayout; readonly look: DenLook; readonl
   return props.rings.map((r) => {
     const at = r.hushed ?? r.lights, own = marks[Math.min(at ?? 0, marks.length - 1)]!, m = r.hushed === undefined ? whole(own) : own;
     const b = boxOf(m), w = b.w * u, h = b.h * u;
-    const block = r.from < 0 ? l.beside : blockAt(l.course, r.from), mid = { x: block.x + block.w / 2, y: block.y + block.h / 2 };
+    const block = r.from >= 0 ? blockAt(l.course, r.from) : ((r.relic === undefined ? null : keptAt(r.relic)) ?? l.beside), mid = { x: block.x + block.w / 2, y: block.y + block.h / 2 };
     const to = at === null ? { x: mid.x - w / 2, y: mid.y - h / 2 } : { x: l.den.x + b.x * u, y: foot - (b.y + b.h) * u };
     const goes = { ["--from-x" as never]: px(mid.x - to.x - w / 2), ["--from-y" as never]: px(mid.y - to.y - h / 2), animation: `${r.hushed !== undefined ? "delve-hushed" : at === null ? "delve-unheard" : "delve-rings"} ${played(RING.ms)} ${played(r.wait)} linear` } as CSSProperties;
     return <span key={r.key} data-ring={r.lights ?? "unheard"} data-ring-from={r.from} aria-hidden="true" style={{ ...place({ x: to.x, y: to.y, w, h }), display: "block", lineHeight: 0, opacity: 0, pointerEvents: "none", zIndex: 5, ...goes }} dangerouslySetInnerHTML={{ __html: heardMark(m).svg({ w, h }) }} />;

@@ -33,6 +33,7 @@ import { COURSE, NOISE } from "../mechanics/types.ts";
 import { BOSS_FALLS, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS } from "./foe-looks.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
+import { giftBeats, partBeats } from "./keeps.tsx";
 import { IN_HOLE, planOf, type LastBeat } from "./plan.ts";
 import { cardOf, herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
@@ -733,7 +734,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return walkBeats(at.level ?? "light");
     case "cardGained":
     case "relic":
-      return at.before?.inner.screen.view === "reward" ? gainBeats(e, at.before, at.level ?? "light") : handedBeats(e, at);
+      // What a keepsake makes as the next fight opens is no prize, though the step began on the page of prizes.
+      return at.before?.inner.screen.view === "reward" && at.view.inner.encounter == null ? gainBeats(e, at.before, at.level ?? "light") : handedBeats(e, at);
     case "cardRemoved":
     case "gold":
       return handedBeats(e, at);
@@ -750,6 +752,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return cue.within.at(-1)?.block === "reward" ? [] : [{ beat: "sound", sound: "ore.pay" }];
     case "hp":
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
+    case "triggered":
+      return e.by.src === "relic" && !("level" in at && at.level === "off") ? giftBeats(e.by.relic, placeOf(cue)) : [];
     case "arrived":
       // One a Mender got up stands up where it lay (skin/stage.ts); one called in walks in, though it too has its place in the line.
       if ((at.view.falls?.[e.enemy as unknown as number] ?? 0) > 0 || (at.before?.foes ?? []).some((f) => f.uid === (e.enemy as unknown as number))) return [{ beat: "own", move: GETS_UP, who: foeFigure(e.enemy), ms: HOLD.up }, { beat: "sound", sound: "foe.arrive" }];
@@ -835,7 +839,10 @@ export const cues: CueTable<Shape> = {
 
 /** What is seen of a cue. */
 function seenOf(cue: Cue<DelveEvent>, at: At): readonly Beat[] {
-  if (cue.t === "event") return "level" in at && at.level !== "off" && !cue.within.some((x) => x.block === "enemyAct") ? whereSheIs(eventBeats(cue, at)) : eventBeats(cue, at);
+  if (cue.t === "event") {
+    const home = cue.within.some((x) => x.block === "enemyAct"), all = [...eventBeats(cue, at), ...partBeats(cue.event, at, home)];
+    return "level" in at && at.level !== "off" && !home ? whereSheIs(all) : all;
+  }
   if (cue.t === "block" && cue.edge === "start" && cue.block.block === "enemyAct") return actBeats(cue.block, cue.within, at);
   return [];
 }

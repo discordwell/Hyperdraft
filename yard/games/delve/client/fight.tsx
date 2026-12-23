@@ -44,6 +44,7 @@ import { TopBar } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
 import { Chip, Course, rowFace, useDragged, workPressed } from "./course.tsx";
 import { whatIf } from "./engine.tsx";
+import { Gifts } from "./keeps.tsx";
 import type { LeftChip } from "./left.tsx";
 import { LIT_RISE, LeftChips, LitRing, handChips, leftShown, litDelay, orderIn, saidLeft, signChips } from "./left.tsx";
 import { Peekable, nextFace } from "./peek.tsx";
@@ -1531,6 +1532,7 @@ export function Fight(props: Props) {
           ))}
         </div>
       )}
+      <Gifts l={l} />
       <LiftedFromHand />
       <DragLayer faceOf={heldFace} sizeAt={heldSize} />
     </div>
