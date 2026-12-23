@@ -2,7 +2,7 @@
 // (fight.tsx, line.tsx, table.tsx) laid out by phone/table.ts `phoneLayoutOf`, every action by touch. The gesture table
 // on a phone (fight.tsx's on the desk):
 //
-// - a tap on a card that takes no foe plays it, and a drag onto the stage does too;
+// - a tap on a card that takes no foe picks it up, and a tap on the stage plays it, as a drag there does;
 // - a tap on a card that takes a foe picks it up, raised, every foe it can go to ringed; a tap on that foe (its plate or
 //   its figure) plays it there, a tap on the card again puts it back; a drag onto the foe plays it too;
 // - a hand card is drawn by its spine: its cost, its name where it has the room, and what it gives as icons, its
@@ -244,7 +244,7 @@ export function tapPick(plays: readonly { readonly key: ActionKey; readonly targ
   return aim === uid ? { t: "drop" } : { t: "aim", card: uid };
 }
 
-/** What a hand card's tap does, in its tooltip's words, after the card's own words (its face shows none at rest). */
+/** What a hand card's tap does, in its tooltip's words: the card's own stand under them (ui/Tip.tsx `CardSection`), as its face shows none at rest. */
 export const TAP_LINE = { play: "Tap it, then tap the stage. Or drag it up there.", up: "Now tap the stage to play it, or tap the card again to put it back.", aim: "Tap it, then tap the one it's for. Or drag it onto them.", aimed: "Now tap the one it's for, or tap the card again to put it back.", never: "Nothing plays it. It only takes a place in your hand.", not: "It can't be played now.", pick: "Tap it to pick it." } as const;
 
 /** One card of the phone's hand: the control its plays ask for, its face inside it. */
@@ -254,7 +254,7 @@ function HandControl(props: { readonly card: HandCard; readonly note: string | u
   const free = props.plays.find((p) => p.target === null) ?? null;
   const never = h.type === "junk";
   const how = props.choosing ? TAP_LINE.pick : free !== null ? (props.aimed ? TAP_LINE.up : TAP_LINE.play) : props.plays.length > 0 ? (props.aimed ? TAP_LINE.aimed : TAP_LINE.aim) : props.feeds ? FEED_LINE : never ? TAP_LINE.never : TAP_LINE.not;
-  const tip = useTip({ title: h.name, line: noted(props.note, h.text === "" ? how : `${h.text} ${how}`) });
+  const tip = useTip({ title: h.name, line: noted(props.note, how) });
   if (props.choosing)
     return (
       <ActionButton actionKey={props.chosen} tip={tip} style={props.style} attrs={fan}>
