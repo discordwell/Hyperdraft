@@ -262,16 +262,6 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       swimOut(es, s, { e: e.uid });
     },
   },
-  throat: {
-    now: ({ own }) => `A mouthful of ${own.from} power or more hurts it by its whole body; a smaller one makes each strike 1 stronger.`,
-    sank: ({ es, s, e, own }, f) => {
-      const was = lastOf(es, s, f);
-      if (was.power >= own.from) {
-        tell(es, s, FALL_EV.chokes, was.power + was.toughness, { who: { e: e.uid }, cause: ruleCause("own") });
-        foeTakes(es, s, e.uid, was.power + was.toughness, FALL_SOURCE, { stopped: false });
-      } else foeGrows(es, s, e.uid, 1);
-    },
-  },
   clasp: {
     count: ({ s, own }) => ({ n: heldArms(s) + (s.flags[NEW_ARMS] ?? 0), of: s.flags[TURNED] === undefined ? own.at : own.most, what: "arms" }),
     later: (own) => `With ${numberWord(own.at)} arms round you she lets go of Whisk, and squeezes: no guard stops it, and it is harder each turn.`,

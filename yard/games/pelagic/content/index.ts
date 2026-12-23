@@ -149,12 +149,12 @@ const actFights = (act: 1 | 2 | 3, tier: "normal" | "elite" | "boss"): CaseId[] 
 function actOf(act: 1 | 2 | 3): { readonly def: ActDef; readonly leads: readonly LeadDef[] } {
   const plain = actFights(act, "normal");
   const hard = actFights(act, "elite");
-  const [boss] = actFights(act, "boss");
+  const [boss, ...bosses] = actFights(act, "boss");
   const [first, ...more] = plain;
   if (first === undefined || hard[0] === undefined || boss === undefined) throw new Error(`content/index.ts: act ${act} lacks a plain fight, a hard fight or a boss (content/keys.ts FIGHTS)`);
   const leads = [boardLead(act, "midpoint", first), boardLead(act, "elite", hard[0]), boardLead(act, "street", first)];
   return {
-    def: { act, name: ACT_NAMES[act], coldOpens: [first, ...more], boss: { variants: [], fallback: boss }, midpoint: leads[0]!.id, elites: [leads[1]!.id], pool: [], street: [leads[2]!.id] },
+    def: { act, name: ACT_NAMES[act], coldOpens: [first, ...more], boss: { variants: [], fallback: boss }, midpoint: leads[0]!.id, elites: [leads[1]!.id], pool: [], street: [leads[2]!.id], ...(bosses.length === 0 ? {} : { others: { bosses: bosses.map((b) => ({ variants: [], fallback: b })) } }) },
     leads,
   };
 }
