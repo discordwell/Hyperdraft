@@ -33,20 +33,20 @@ export const ACROSS = [-1, -0.88, -0.7, -0.35, 0, 0.35, 0.7, 0.88, 1] as const;
 /** The way to the light. */
 const LIGHT = { x: -0.55, y: -0.835 };
 export type Drawn = {
-  readonly line: readonly Spot[]; /** At which place of it its bend is, and the first that is outside of her. */ readonly bend: number; readonly from: number; readonly unit: number; /** The line of her that it leaves, told at any place along her. */ readonly her: (x: number) => number;
+  readonly line: readonly Spot[]; /** At which place of it its bend is, and the first that is outside of her. */ readonly bend: number; readonly from: number; readonly unit: number; /** It stands on a bare post: as thick there as all along, and nothing of her goes over into it to its sides. */ readonly post: boolean; /** The line of her that it leaves, told at any place along her. */ readonly her: (x: number) => number;
   readonly tones: Tones; /** The colours of its hand where that begins, across it as `ACROSS` goes; null: they are not known yet. */ readonly hand: readonly Colour[] | null;
   /** 1 as it is, and how much of its strength is gone. */ readonly light: number; readonly spent: number;
 };
 /** Draws the places `from` to `to` of it. */
-export function jib(g: CanvasRenderingContext2D, d: number, { line, bend, from: leaves, unit, her, tones, hand, light, spent }: Drawn, from = 0, to = line.length - 1): void {
+export function jib(g: CanvasRenderingContext2D, d: number, { line, bend, from: leaves, unit, post, her, tones, hand, light, spent }: Drawn, from = 0, to = line.length - 1): void {
   if (to - from < 1) return; const n = line.length - 1, step = Math.max(0.5, away(line[0]!, line[1]!)), soon = Math.min(n * 0.4, (20 * unit) / step), first = Math.max(1, bend - leaves);
   const ways = line.map((_, i) => { const a = line[Math.max(0, i - 1)]!, b = line[Math.min(n, i + 1)]!, l = away(a, b) || 1; return { x: (b.x - a.x) / l, y: (b.y - a.y) / l }; });
-  const half = (i: number): number => /* it grows thinner to its bend, and is even from there on */ 0.5 * unit * mix(THICK.foot, THICK.wrist, smooth(((i - leaves) / first) * 0.9 + 0.05));
+  const half = (i: number): number => /* it grows thinner to its bend, and is even from there on */ 0.5 * unit * mix(post ? THICK.wrist : THICK.foot, THICK.wrist, smooth(((i - leaves) / first) * 0.9 + 0.05));
   const side = (i: number, k: number): Spot => ({ x: line[i]!.x - ways[i]!.y * k * half(i), y: line[i]!.y + ways[i]!.x * k * half(i) });
   const lit = (i: number, t: number): number => t * (-ways[i]!.y * LIGHT.x + ways[i]!.x * LIGHT.y), tone = (q: number, pale: number): readonly number[] => { const shade = 1 - mix(0.34, 0.2, pale) * smooth((-q - 0.05) / 0.6); return [0, 1, 2].map((j) => mix(tones.dark[j]! * 1.42, tones.pale[j]! * 0.985, pale) * shade); }, rgb = (c: readonly number[]): string => { const bright = light * (1 - 0.24 * spent), grey = 0.3 * c[0]! + 0.59 * c[1]! + 0.11 * c[2]!; return `rgb(${c.map((v) => Math.round(255 * Math.max(0, Math.min(1, mix(v, grey, 0.4 * spent) * bright)))).join(' ')})`; }, edge = (pale: number): readonly number[] => [0, 1, 2].map((j) => mix([0.80, 0.47, 0.62][j]!, [0.98, 0.72, 0.68][j]!, pale));
   g.save(); g.setTransform(d, 0, 0, d, 0, 0);
   // Her line goes over into it in a soft flare to both sides.
-  const up = Math.min(n, leaves + Math.ceil(Math.min((FLARE.over * unit) / step, 0.8 * first))); if (from < leaves && to >= up) for (const k of [-1, 1] as const) {
+  const up = Math.min(n, leaves + Math.ceil(Math.min((FLARE.over * unit) / step, 0.8 * first))); if (!post && from < leaves && to >= up) for (const k of [-1, 1] as const) {
     const m = line[leaves]!, c = side(leaves, k), out = Math.sign(c.x - m.x) || k, x = c.x + out * FLARE.more * unit, on = { x, y: her(x) }, inn = Math.sign(m.y - line[up]!.y) * 6 * unit, p = side(up, k), q = lit(Math.round((leaves + up) / 2), k);
     g.fillStyle = rgb(tone(q, 0)); g.beginPath(); g.moveTo(on.x, on.y + inn); g.lineTo(on.x, on.y); g.quadraticCurveTo(c.x + out * 2 * unit, c.y, p.x, p.y); g.lineTo(line[up]!.x, line[up]!.y); g.lineTo(m.x, m.y + inn); g.fill();
     if (q > 0.2) { g.strokeStyle = rgb(edge(0)); g.globalAlpha *= 0.6; g.lineWidth = 1.3 * unit; g.beginPath(); g.moveTo(on.x, on.y); g.quadraticCurveTo(c.x + out * 2 * unit, c.y, p.x, p.y); g.stroke(); g.globalAlpha /= 0.6; }

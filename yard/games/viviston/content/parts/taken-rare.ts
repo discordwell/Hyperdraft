@@ -14,7 +14,7 @@ const isWound = (id: string): boolean => id[0] === "w";
 /** The last fight of a run: nothing comes after it. */
 const isLast = (c: C): boolean => c.s.rank === "boss" && c.s.act === 3;
 const crates = (c: C): SeenThing[] => c.back().filter((x) => x.kind === "crate");
-/** The top container of her highest stack; of equal ones, the one furthest left. */
+/** The last container of her fullest bay; of equal ones, the one furthest left. */
 const topCrate = (c: C): SeenThing | undefined => {
   const all = crates(c);
   const tall = (x: SeenThing): number => all.filter((y) => y.home === x.home).length;
@@ -339,7 +339,7 @@ export const wisdomTooth = part({
 
 export const churchOrgan = part({
   id: "churchOrgan", name: "Full Rank", family: "taken", rarity: "rare", looks: "battery", grip: 4, places: 2, n: {},
-  text: "When it throws at a ship, every container on her back is thrown at that ship, too.",
+  text: "When it throws at a ship, every container in her bays is thrown at that ship, too.",
   job: "the whole delivery as one throw",
   on: {
     threw: (c, a, _n, t) => {
@@ -366,7 +366,7 @@ export const churchOrgan = part({
       }
     },
   },
-  own: { name: "Recall", grip: 5, text: "If that ship breaks, all those containers are on her back again." },
+  own: { name: "Recall", grip: 5, text: "If that ship breaks, all those containers are in her bays again." },
   metal: { name: "Every Hand", grip: 5, text: "Every container, wreck, missile and caught ship in her other hands is thrown at it as well." },
 });
 

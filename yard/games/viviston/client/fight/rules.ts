@@ -8,7 +8,7 @@ import { book, tongue } from "../../content/game.ts";
 import { PEOPLE } from "../../content/people.ts";
 import { shortOf } from "../../content/shorts.ts";
 import type { Asked, Door } from "../../fight/door.ts";
-import { Fight as Engine, RULES, STACKING, can, copy, forecast, guess, keys as legal, step } from "../../fight/engine.ts";
+import { Fight as Engine, RULES, can, copy, forecast, guess, keys as legal, racksIn, step } from "../../fight/engine.ts";
 import { type Arm, type Did, NEVER, type State } from "../../fight/types.ts";
 import { fill } from "../../rules/fill.ts";
 import { does, foretell } from "./foretell.ts";
@@ -60,7 +60,7 @@ function reach(f: Fight, id: string): Reach | null {
 
 const possible = new WeakMap<Fight, readonly string[]>();
 /** The keys of all that can be done now. */
-const may = (f: Fight): readonly string[] => { let it = possible.get(f); if (it === undefined) possible.set(f, (it = legal(door.known, state(f)))); return it; };
+const may = (f: Fight): readonly string[] => { let it = possible.get(f); if (it === undefined) possible.set(f, (it = legal(door.known, state(f), true))); return it; };
 /** Whether what is held cannot be thrown yet, and can be in the next turn if she still has it. */
 function flings(f: Fight, id: string): boolean {
   const throws = (s: Fight): boolean => may(s).some((key) => key.startsWith(`throw:${id}:`)), next = rules.ends(f).state;
@@ -131,7 +131,6 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   if (a !== undefined && handOf(f, to) !== undefined) return no(rules.tosses(a as unknown as Hand) ? "It throws another hand, if that one is empty." : "Pull it to a ship, a wound or a container.");
   const flies = e.foe(who), under = e.thing(to);
   if (flies !== undefined && foe !== undefined) return !e.caught(flies) ? no("Catch it first. Then it can be thrown.") : flies.tame ? null : no(foeOf(rules.ends(f).state, flies.id) === undefined ? "Caught this turn, and it breaks as the turn ends." : "Caught this turn. Hold on, and throw it next turn.");
-  if (under !== undefined && under.home !== null && a !== undefined) return no("Take the container on top first.");
   // Brought to nothing at all: to a rib ("r2"), or into the empty sky ("").
   if (to === "" || /^([rw]\d$|x)/.test(to)) {
     if (a !== undefined) return no("There is nothing to hold here.");
@@ -315,7 +314,7 @@ export const rules: Rules = {
   },
   cargo: book.numbers.start.containers,
   relights: book.numbers.relights,
-  dark: RULES.dark, crates: { n: RULES.crate, stacks: STACKING },
+  dark: RULES.dark, crates: { n: RULES.crate }, racks: (f) => racksIn(state(f)),
   dims: (f) => rules.ends(f).events.some((e) => e.t === "dark"),
   over(f) {
     const end = f.over === null ? rules.ends(f).state.over : null;
