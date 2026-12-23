@@ -32,8 +32,8 @@ const FIRST = (phone: boolean) => [
   ...[...STUFFS.map((s) => `stuff ${s}`), 'Torch', 'Wall', 'Iron Sword', 'Bed', 'figure miner', 'figure raider foe', 'Zombie', 'Creeper'].map(picture),
 ];
 
-/** Behind the door: a morning in this world. */
-function Morning() {
+/** Behind the door: a morning in this world. While a deck is being chosen, what its cards show is fetched. */
+function Morning({ you, foe }: { you: string; foe: string }) {
   const own = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const paint = () => {
@@ -47,6 +47,10 @@ function Morning() {
     window.addEventListener('resize', paint);
     return () => window.removeEventListener('resize', paint);
   }, []);
+  useEffect(() => {
+    const timer = setTimeout(() => ahead([you, foe].flatMap((deck) => (words.decks as Record<string, string[]>)[deck] ?? []).map(picture)), 600); // the door itself comes first
+    return () => clearTimeout(timer);
+  }, [you, foe]);
   return <canvas ref={own} className="mc-door" />;
 }
 
@@ -109,6 +113,7 @@ export default defineGame<McBoard>({
   // on a phone it lies where two squares of your base have their numbers: once something stands there, those are read
   reminder: (board) => (isPhone(window.innerWidth) && (board.you.base[5].piece || board.you.base[8].piece) ? null : 'Monsters come where it is dark and empty'),
   calmDeck: true,
+  ends: (steps) => (steps[steps.length - 1]?.label === 'conceded' ? 500 : 1000), // they fall and jump (`Stage.fell`)
   intro: [
     { title: 'You stand in it yourself', text: 'Once a turn, pick yourself up. Put down on the forest, you bring home wood. Put down on their wall, you strike it. Out there they can strike you too, until your next turn.', picture: <Day /> },
     { title: 'Then night falls', text: 'Monsters come where it is dark and empty, inside your base too. A torch keeps them out until somebody strikes it. They are after your Bed: it is your second life.', picture: <Night /> },

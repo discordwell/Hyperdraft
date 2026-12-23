@@ -6,7 +6,7 @@
 import type { MagicBoard } from '../../magic';
 import { hears } from '../../magic/hears';
 import type { Palette, Voice } from '../../audio';
-import { bell, creak, embers, flame, knock, MODES, note, paper, struck, thud, wood } from '../../audio/stuff';
+import { bell, creak, drone, embers, flame, knock, MODES, note, paper, struck, thud, wood } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 
 const v = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -28,8 +28,8 @@ const threads = (s: Synth, at: number, span: number, count: number, low: number,
 };
 /** The beater of the loom: a beam of oak that comes down on wool. */
 function beam(s: Synth, at: number, f: number, peak = 1): void {
-  thud(s, at, f, 0.17, 0.85 * peak);
-  wood(s, at + 0.002, f * 2.6, 0.75 * peak, 0.1);
+  thud(s, at, f, 0.2, peak);
+  wood(s, at + 0.002, f * 2.6, 0.75 * peak, 0.15);
   cloth(s, at, 0.13, 900, 260, 0.9 * peak);
 }
 
@@ -45,7 +45,7 @@ const voices: Record<string, Voice> = {
     threads(s, 0.01, 0.08, 4, 1500, 3000, 0.35);
   }),
   aim: v(260, -18, (s) => gut(s, 0, s.vary(note('A4'), 0.004), 0.2, 0.7)), // a thread drawn tight
-  drop: v(150, -13, (s) => cloth(s, 0, 0.11, 1600, 320)),
+  drop: v(150, -15, (s) => cloth(s, 0, 0.11, 1800, 600)),
   back: v(210, -15, (s) => {
     cloth(s, 0, 0.15, 1700, 700, 0.7);
     cloth(s, 0.12, 0.07, 700, 250, 0.6);
@@ -55,10 +55,14 @@ const voices: Record<string, Voice> = {
   }, 2),
 
   // a card is played, a picture is woven
-  play: v(260, -9, (s) => { // a cloth thrown open
-    cloth(s, 0, 0.12, 700, 2600, 0.8);
-    s.burst({ at: 0.09, dur: 0.05, type: 'bandpass', freq: s.vary(1500, 0.08), q: 0.6, attack: 0.001, peak: 1 });
-    cloth(s, 0.095, 0.14, 900, 260, 0.8);
+  play: v(260, -13, (s) => { // a cloth thrown open
+    cloth(s, 0, 0.14, 700, 2600, 0.8);
+    s.burst({ at: 0.09, dur: 0.05, type: 'bandpass', freq: s.vary(1500, 0.08), q: 0.6, attack: 0.004, peak: 0.6 });
+    cloth(s, 0.095, 0.12, 1400, 500, 0.6);
+  }),
+  laid: v(260, -9, (s) => { // a cloth comes to lie on wool: no edge at all
+    thud(s, 0, 128, 0.13, 0.7);
+    cloth(s, 0, 0.18, 1100, 240);
   }),
   draw: v(170, -13, (s) => {
     cloth(s, 0, 0.11, 2600, 900, 0.7);
@@ -71,7 +75,7 @@ const voices: Record<string, Voice> = {
       s.burst({ at: at + 0.006, dur: 0.055, type: 'bandpass', freq: i % 2 ? 2400 : 1500, to: i % 2 ? 1500 : 2400, q: 1.2, attack: 0.012, peak: 0.55 });
     }
   }),
-  beater: v(180, -6, (s) => beam(s, 0, s.vary(118, 0.05))),
+  beater: v(260, -6, (s) => beam(s, 0, s.vary(118, 0.05))),
   bloom: v(620, -11, (s) => { // a flower opens on the cloth
     threads(s, 0, 0.13, 9, 900, 2600, 0.5, 0.8);
     gut(s, 0.03, note('D4'), 0.5, 0.8);
@@ -93,7 +97,7 @@ const voices: Record<string, Voice> = {
     thud(s, 0.17, 150, 0.1, 0.55);
     cloth(s, 0.18, 0.16, 800, 240, 0.7);
   }),
-  block: v(180, -9, (s) => { // a beam is set across
+  block: v(230, -9, (s) => { // a beam is set across
     wood(s, 0, 233, 0.9, 0.12);
     wood(s, 0.055, 294, 0.75, 0.1);
     cloth(s, 0.05, 0.08, 700, 260, 0.5);
@@ -104,15 +108,15 @@ const voices: Record<string, Voice> = {
     s.burst({ at: 0, dur: 0.16, type: 'bandpass', freq: s.vary(480, 0.08), to: 1900, q: 1.1, attack: 0.1, peak: 1 });
     cloth(s, 0.01, 0.13, 400, 1200, 0.5);
   }),
-  graze: v(180, -8, (s) => {
-    thud(s, 0, 165, 0.09, 0.55);
-    cloth(s, 0, 0.09, 1700, 500);
+  graze: v(240, -7, (s) => {
+    thud(s, 0, 160, 0.12, 0.8);
+    cloth(s, 0, 0.12, 1500, 420);
     threads(s, 0.01, 0.06, 4, 1400, 3000, 0.5);
   }),
-  hit: v(300, -3, (s) => {
-    beam(s, 0, s.vary(126, 0.04));
-    cloth(s, 0.02, 0.26, 620, 180, 0.7);
-    s.burst({ at: 0, dur: 0.06, type: 'bandpass', freq: s.vary(1400, 0.08), q: 0.7, attack: 0.0006, peak: 1.1 });
+  hit: v(420, -3, (s) => {
+    beam(s, 0, s.vary(120, 0.04), 1.1);
+    cloth(s, 0.02, 0.36, 620, 170, 0.8);
+    s.burst({ at: 0, dur: 0.06, type: 'bandpass', freq: s.vary(1400, 0.08), q: 0.7, attack: 0.0006, peak: 0.9 });
     threads(s, 0.015, 0.2, 11, 1100, 3400, 0.6, 1.4);
   }),
   slam: v(820, 0, (s) => s.hall(0.8, 1500, -13, () => {
@@ -127,11 +131,11 @@ const voices: Record<string, Voice> = {
     cloth(s, 0.01, 0.24, 1200, 240, 0.9);
     for (const f of [110, 116.5]) gut(s, 0.006, f * 2, 0.4, 0.28); // the warp shakes
   }), 2),
-  blocked: v(140, -5, (s) => { // beam on beam
-    wood(s, 0, s.vary(330, 0.04), 1, 0.13);
-    wood(s, 0.012, 415, 0.7, 0.1);
-    s.burst({ at: 0, dur: 0.05, type: 'bandpass', freq: 2000, to: 1200, q: 0.8, attack: 0.0007, peak: 1 });
-    thud(s, 0, 146, 0.1, 0.5);
+  blocked: v(260, -5, (s) => { // beam on beam
+    wood(s, 0, s.vary(330, 0.04), 1, 0.2);
+    wood(s, 0.012, 415, 0.6, 0.16);
+    s.burst({ at: 0, dur: 0.05, type: 'bandpass', freq: 2000, to: 1200, q: 0.8, attack: 0.0007, peak: 0.8 });
+    thud(s, 0, 138, 0.13, 0.7);
   }),
   heal: v(760, -10, (s) => {
     for (const [i, name] of (['D4', 'A4', 'D5'] as const).entries()) {
@@ -224,21 +228,28 @@ const voices: Record<string, Voice> = {
 export default {
   voices,
   rooms: {
-    // A hall of stone with a fire on one side; the wind stands over the chimney.
-    hall: { seconds: 26, tail: 4, level: -19, draw(s) {
-      s.air({ type: 'lowpass', freq: 420, peak: 0.5, sways: { times: 3, by: 0.4, moves: 0.3 } });
-      s.from(-0.45, () => s.air({ type: 'bandpass', freq: 640, q: 2.4, peak: 0.22, sways: { times: 4, by: 0.7, moves: 0.35 } }));
+    // A hall of stone with a fire on one side; the wind goes over the chimney. A log settles, a door shuts far off, somebody crosses the stones.
+    hall: { seconds: 38, tail: 4, level: -18, draw(s) {
+      s.air({ type: 'lowpass', freq: 420, peak: 0.2, sways: { times: 3, by: 0.4, moves: 0.3 } });
+      s.from(-0.45, () => s.air({ type: 'bandpass', freq: 640, q: 2.4, peak: 0.088, sways: { times: 4, by: 0.7, moves: 0.35 } }));
       s.from(0.55, () => {
-        s.air({ type: 'bandpass', freq: 520, q: 0.6, peak: 0.2, sways: { times: 9, by: 0.5 } });
-        s.strew(60, (at) => embers(s, at, s.between(0.03, 0.2), 1 + Math.floor(s.between(0, 4)), s.between(0.12, 0.5)));
+        s.air({ type: 'bandpass', freq: 520, q: 0.6, peak: 0.08, sways: { times: 9, by: 0.5 } });
+        s.strew(84, (at) => embers(s, at, s.between(0.03, 0.2), 1 + Math.floor(s.between(0, 4)), s.between(0.12, 0.5)));
         s.strew(3, (at) => knock(s, at, 700, 0.6, 0.02));
+        thud(s, 16, 120, 0.2, 0.32); // the log
+        embers(s, 16.05, 0.9, 16, 0.6);
+      });
+      s.hall(2, 700, -4, () => {
+        s.from(-0.8, () => { thud(s, 27.5, 84, 0.4, 0.2); wood(s, 27.52, 150, 0.16, 0.3); });
+        s.from(0.2, () => { for (let i = 0; i < 6; i++) knock(s, 7 + i * 0.58 + s.between(0, 0.05), s.between(380, 520), 0.34 - 0.04 * i, 0.02); });
       });
       s.strew(3, (at, i) => s.from(i - 1, () => creak(s, at, s.between(0.25, 0.5), s.between(120, 170), 0.12)));
       s.strew(4, (at, i) => s.from(i % 2 ? -0.7 : 0.2, () => paper(s, at, 0.9, 500, 340, 0.12))); // the cloth moves
     } },
-    // Little life left: the warp hums.
-    warp: { seconds: 26, tail: 4, level: -22, draw(s) {
-      for (const [name, times] of [['D3', 3], ['A3', 5], ['Bb3', 2]] as const) s.hum({ type: 'sawtooth', freq: note(name), peak: name === 'Bb3' ? 0.12 : 0.3, lowpass: 520, sways: { times, by: 0.6 } });
+    // Little life left: the warp is drawn tight; it sounds of itself, creaks, and is still again.
+    warp: { seconds: 43, tail: 4, level: -23, draw(s) {
+      s.strew(3, (at, i) => drone(s, at, note((['D3', 'Bb2', 'A2'] as const)[i]), 5, 0.28, 520));
+      s.strew(5, (at, i) => s.from(i % 2 ? 0.5 : -0.5, () => creak(s, at, s.between(0.5, 0.9), s.between(80, 110), 0.3)));
       s.air({ type: 'bandpass', freq: 300, q: 1.2, peak: 0.4, sways: { times: 6, by: 0.6, moves: 0.2 } });
     } },
   },

@@ -2,6 +2,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
+import { played } from '../../beats';
 import { insideOf } from '../../Log';
 import MatchPage from '../../Match';
 import { markIntro } from '../../memory';
@@ -77,4 +78,17 @@ it('says of a thing that it is gone when it was destroyed, the Bed too, and not 
   const { t1: _, ...rest } = before.cards;
   const bedless = after({ lanes: before.lanes, you: { ...world.you, bed: null, base: world.you.base.map((q) => ({ ...q, piece: null })) }, cards: rest });
   expect(said(bedless, { is: 'die', id: 't1', name: 'Bed', side: 'you' })).toMatch(/gone: Bed/);
+});
+
+it('who is struck strikes back in the same moment, though the core tells it last', () => {
+  const mob = (side: 'you' | 'foe', health: number) => ({ name: side, kind: 'folk' as const, side, attack: 3, health, max_health: health, lane: 'hills', keywords: [], says: '', text: '' });
+  const stand = (l: Ground, mobs: string[]) => ({ ...l, mobs });
+  const before: McBoard = { ...world, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, you: stand(l.you, ['g', 'w']), foe: stand(l.foe, ['z']) } : l)), cards: { ...world.cards, g: mob('you', 3), w: mob('you', 2), z: mob('foe', 2) } };
+  const beats = [{ is: 'strike', id: 'g', target: 'z', n: 5 }, { is: 'hurt', id: 'z', n: 2, left: 0 }, { is: 'die', id: 'z' }, { is: 'hurt', id: 't2', n: 3, left: 3 }, { is: 'hurt', id: 'g', n: 3, left: 0 }, { is: 'die', id: 'g' }];
+  const [strike, met, fall, on, ...more] = played({ ...page.steps[0], n: 1, by: 'you', kind: 'strike', board: before, beats } as unknown as Step<McBoard>, before, minecraft.beat as never);
+  expect(strike.beat).toMatchObject({ kind: 'strike', source: 'g', targets: ['z'], back: 3 });
+  expect([met.board.cards.z.health, met.board.cards.g.health]).toEqual([0, 0]);
+  expect([(fall.board as McBoard).lanes[1].you.mobs, (fall.board as McBoard).lanes[1].foe.mobs]).toEqual([['w'], []]);
+  expect(on.beat).toMatchObject({ kind: 'hurt', targets: ['t2'] });
+  expect(more).toEqual([]);
 });

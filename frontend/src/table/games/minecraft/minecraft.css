@@ -14,12 +14,16 @@
 .mc-painted { position: absolute; max-width: none; pointer-events: none; transition: opacity .3s .5s; }
 .mc[data-time=night] .mc-painted { filter: brightness(.36) saturate(.8) hue-rotate(-12deg); }
 .mc[data-ready] .mc-painted { opacity: 0; }
+/* the last blow: everything comes a little closer to who falls */
+.mc :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform-origin: var(--last, 50% 50%); }
+@media (prefers-reduced-motion: no-preference) { .mc[data-last] :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform: scale(1.12); transition: transform 1.9s cubic-bezier(.12, .7, .2, 1) .17s; } }
 .mc-over-world { position: absolute; inset: 0; opacity: 0; transition: opacity .3s .3s; }
 .mc[data-standing] .mc-over-world { opacity: 1; }
 
 /* ---- what can be touched lies over the scene and is not seen: the scene marks the ground */
 .mc .mc-spot, .mc .mc-body { position: absolute; border-radius: 0; }
-.mc .mc-spot::after, .mc .mc-body::after { content: none !important; }
+.mc-spot::after, .mc-body::after { content: none !important; } /* a dead one's number lies outside the world (kit/motion.tsx) */
+.t-play:has(.mc) ~ .t-overlay:not(:has(.t-announce-card)) .t-line[data-sure]:not([data-quiet]) { display: none; } /* who strikes whom is seen: they go there */
 .mc .mc-body[data-acting] { scale: 1; }
 .mc .mc-body[data-ghost] { opacity: .85; }
 .mc .mc-body { z-index: 1; }
