@@ -645,8 +645,6 @@ const OTHERS_CLEAR = { "data-tip-clear": "others" } as const;
 
 /** The height of the reward's line that the fight was won. */
 const WON_H = 32;
-/** Dig on's height in that row, which is as tall while the face stands open (digon.tsx). */
-const DIG_ON_H = 56;
 /** The height of the reward's line that names the fight it opens. */
 const NEXT_H = 24;
 /** The height of a row of relics offered (the shell's `ThingOffer`: its picture, name and words). */
@@ -1073,8 +1071,8 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
         )}
       </div>
       {o.face !== undefined && pit !== null && (
-        <div data-pit="" data-tip-clear="" style={{ ...at(pit), display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <DigOnButton face={o.face} k={dig} h={DIG_ON_H} room />
+        <div data-pit="" data-tip-clear="" style={at(pit)}>
+          <DigOnButton face={o.face} k={dig} form="desk" r={{ x: 0, y: 0, w: pit.w, h: pit.h }} />
         </div>
       )}
       {cards.length > 0 && (

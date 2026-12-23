@@ -2,7 +2,7 @@
 // is true of each animal are in the notes. Numbers are Hard's.
 
 import type { ActionDef, CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
-import { aside, beast, cracks, does, fall, fight, grows, guards, leaks, move, numbs, over, past, plates, strikes, winds } from "./kit.ts";
+import { aside, beast, cracks, does, fall, fight, grows, guards, leaks, move, numbs, or, over, past, plates, strikes, winds } from "./kit.ts";
 import { PAST } from "../../mechanics/beasts.ts";
 
 const acts = [3] as const;
@@ -36,7 +36,7 @@ export const beasts3: EnemyDef[] = [
   beast("courser", "Courser", {
     acts, hp: 160,
     moves: [move("looks", "Stops and looks", "bite", does("looks"), aside(8)), move("runs", "Runs you down", "bite", strikes(9, 3)), move("runs_on", "Runs you down", "bite", strikes(9, 3))],
-    rules: [{ is: "courses", on: "looks", under: 15 }],
+    rules: [{ is: "courses", on: "looks", under: 15, least: 20 }],
   }),
   beast("doorhead", "Doorhead", {
     acts, hp: 165,
@@ -228,20 +228,24 @@ export const beasts3: EnemyDef[] = [
   beast("loy", "Perkin Loy", { acts, hp: 1, role: "boss", moves: [move("goes", "Gets up and goes", null, does("goes"))], put: [move("sits", "Sits there", null, does("sits"))], rules: [{ is: "sits" }, ...thing()] }),
 ];
 
-/** Coursers open on a blow, as Passage and Kennels do (act2.ts `fights2`). Vinegar, Corridor and Petitions opened so kill too many. */
+/**
+ * Coursers open on a blow, as Passage and Kennels do (act2.ts `fights2`). Vinegar, Corridor and Petitions opened so kill too many.
+ * The Seam and the Stall have one way to open, as their Gentlemen make one move; the Chair killed more both other ways.
+ * The Passage has one too: with its other opening, the tail lifted first, to moult on turn 2 was the rule.
+ */
 export const fights3: CaseDef[] = [
   fight(3, "a3_seam", "Three Gentlemen of the Seam", "normal", "seam_louse", "seam_louse", "seam_louse"),
-  fight(3, "a3_coursers", "Two Coursers", "normal", "courser@runs", "courser@runs_on"),
-  fight(3, "a3_vinegar", "Vinegaroon and Taster", "normal", "vinegaroon", "taster"),
+  or(fight(3, "a3_coursers", "Two Coursers", "normal", "courser@runs", "courser@runs_on"), "courser", "courser"),
+  or(fight(3, "a3_vinegar", "Vinegaroon and Taster", "normal", "vinegaroon", "taster"), "vinegaroon", "taster@forks"),
   fight(3, "a3_passage", "Doorhead and Vinegaroon", "normal", "doorhead", "vinegaroon@claws"),
-  fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead", "master_gunner"),
+  or(fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead", "master_gunner"), "doorhead", "master_gunner@0"),
   fight(3, "a3_chair", "Barber-Surgeon and Headsman", "normal", "barber_surgeon", "headsman"),
-  fight(3, "a3_corridor", "Petitioner and Headsman", "normal", "petitioner", "headsman"),
-  fight(3, "a3_battery", "Master Gunner and two Gentlemen", "normal", "master_gunner", "seam_louse", "seam_louse"),
+  or(fight(3, "a3_corridor", "Petitioner and Headsman", "normal", "petitioner", "headsman"), "petitioner", "headsman@holds"),
+  or(fight(3, "a3_battery", "Master Gunner and two Gentlemen", "normal", "master_gunner", "seam_louse", "seam_louse"), "master_gunner@0", "seam_louse", "seam_louse"),
   fight(3, "a3_stall", "Barber-Surgeon and two Gentlemen", "normal", "barber_surgeon", "seam_louse", "seam_louse"),
-  fight(3, "a3_table", "Taster and Headsman", "normal", "taster", "headsman"),
-  fight(3, "a3_petitions", "Petitioner and Courser", "normal", "petitioner", "courser"),
-  fight(3, "a3_kennels", "Courser and Vinegaroon", "normal", "courser", "vinegaroon@claws"),
+  or(fight(3, "a3_table", "Taster and Headsman", "normal", "taster", "headsman"), "taster@forks", "headsman"),
+  or(fight(3, "a3_petitions", "Petitioner and Courser", "normal", "petitioner", "courser"), "petitioner", "courser@runs_on"),
+  or(fight(3, "a3_kennels", "Courser and Vinegaroon", "normal", "courser", "vinegaroon@claws"), "courser", "vinegaroon"),
   fight(3, "a3_aubrey", "Sir Aubrey, Brooding", "elite", "sir_aubrey", "sac"),
   fight(3, "a3_boxer", "Bet Hannaway, the King's Boxer", "elite", "bet_hannaway", "stinger", "stinger"),
   fight(3, "a3_back", "The King Scratches", "elite", "lord_left", "lord_right", "lord_nape", "kings_leg@comes"),

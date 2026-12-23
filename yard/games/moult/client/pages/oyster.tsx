@@ -4,6 +4,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
+import { hasCome } from "../../../../packages/shell/src/art/coming.ts";
 import { imageOf } from "../stage/fetched.ts";
 import { PLATES } from "./pictures.ts";
 import { OPENS } from "./times.ts";
@@ -25,7 +26,7 @@ export const OYSTER_CSS = `
 @keyframes m-lands { from { translate: 0 7px; } to { translate: none; } }
 .m-oyster { overflow: hidden; }
 .m-oyster > span { position: absolute; bottom: 0; left: 50%; translate: -50% 0; aspect-ratio: 1; }
-.m-oyster img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
+.m-oyster img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .m-oyster img:nth-child(1) { animation: m-was ${FALLS_MS}ms both; clip-path: ${cut(SHEET)}; }
 .m-oyster img:nth-child(2) { animation: m-was ${FALLS_MS}ms both, m-lid ${FALLS_MS}ms cubic-bezier(.5, 0, .9, .6) both; clip-path: ${cut(0)}; transform-origin: ${pct(HINGE[0])} ${pct(HINGE[1])}; }
 .m-beside:has(.m-oyster) > .m-picture { visibility: hidden; } .m-beside:has(.m-oyster:not([data-opens])) > .m-picture { animation: m-was 1ms ${FALLS_MS}ms reverse both, m-lands .14s ${FALLS_MS}ms ease-out backwards; }
@@ -43,15 +44,15 @@ main:has([data-opens]) .m-thing-entry { animation: m-comes-out ${OPENS.comes}ms 
 .m-thing-entry:nth-child(2) { --nth: 1; } .m-thing-entry:nth-child(3) { --nth: 2; } .m-thing-entry:nth-child(4) { --nth: 3; }
 `;
 
-/** Fetched while the map is up: it has to lie there as its page comes, and in the moment she takes something. */
-let here = false;
-export const fetchOyster = (): void => void Promise.all([SHUT, OPEN].map((url) => imageOf(url).decode())).then(() => (here = true), () => undefined);
+/** Fetched while the map is up (coming.ts), and with its page at the latest: it has to lie there as that comes, and in the moment she takes something. */
+export const fetchOyster = (): void => [SHUT, OPEN].forEach((url) => void imageOf(url));
+const here = (): boolean => typeof document !== "undefined" && hasCome(SHUT) && hasCome(OPEN);
 
 /** The one that was opened last: she comes back to it from the map or her deck, and it stands open. */
 let opened = "";
 /** Whether the oyster `which` is being opened before her. A press opens it at once, and does what it is on; but while it is shut one on a thing that is in it takes nothing: she has not seen it. */
 export function useOpens(which: string | null): boolean {
-  const [opens, setOpens] = useState(() => which !== null && which !== opened && here);
+  const [opens, setOpens] = useState(() => which !== null && which !== opened && here());
   useEffect(() => {
     if (which !== null) opened = which;
     if (!opens) return;

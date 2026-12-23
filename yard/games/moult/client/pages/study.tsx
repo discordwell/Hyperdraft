@@ -7,14 +7,14 @@ import { WAY_BACK } from "../../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../inks.ts";
-import { cardFace } from "../pack.tsx";
+import { betterWith, cardFace, underRelics } from "../pack.tsx";
 import { faceOf } from "../table.tsx";
 import { seeBetter } from "./deck.tsx";
 import { EntryFace, Penwork } from "./entry.tsx";
 import { MARGIN } from "./hers.tsx";
 import { useTipOfWords } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
-import { Page, Way, keyOf, onPhone, pageObs, pictureOf, roomOf, unitOf } from "./page.tsx";
+import { Page, Way, keyOf, onPhone, pageObs, pictureOf, relicsOf, roomOf, unitOf } from "./page.tsx";
 import { Rewrite } from "./rewrite.tsx";
 import type { Written } from "./written.ts";
 import { highOf, sizes, titled } from "./written.ts";
@@ -26,15 +26,15 @@ function eachOnce<C extends { readonly name: string; readonly text: string }>(de
   return deck.filter((c, i) => deck.findIndex((x) => x.name === c.name && x.text === c.text) === i);
 }
 
-/** The card upgraded, what is new on it marked against the card as it is. */
-const betterOf = (c: Card): CardFace => {
-  const now = cardFace(c.card);
-  const face = faceOf(c);
-  return now === null ? face : { ...face, was: { text: now.text, cost: now.cost } };
-};
+type Relics = readonly string[];
+/** The card as it is, with her relics. */
+const plainOf = (c: Card, relics: Relics): CardFace => { const plain = cardFace(c.card); return plain === null ? faceOf(c) : underRelics(plain, relics).face; };
 
-/** The card as it is. */
-const plainOf = (c: Card): CardFace => cardFace(c.card) ?? faceOf(c);
+/** The card upgraded, with her relics too, what is new on it marked against the card as it is. */
+const betterOf = (c: Card, relics: Relics): CardFace => {
+  const plain = cardFace(c.card), up = plain === null ? undefined : betterWith(plain, relics), now = plainOf(c, relics);
+  return up === undefined ? faceOf(c) : { ...faceOf(c), text: up.text, cost: up.cost, was: { text: now.text, cost: now.cost } };
+};
 
 /** The one of these she has just made better, while the page is held for it to be seen. */
 const madeOf = <C extends { readonly uid: unknown }>(m: Props["model"], of: readonly C[]): C | null => {
@@ -92,7 +92,7 @@ export function Study(props: Props) {
   const phone = onPhone(box), u = unitOf(box), k = phone ? 0.46 : u, room = roomOf(box);
   const top = phone ? 4 : 44 * u, side = phone ? 12 : 30 * u, head = phone ? 44 : 84 * u, h = room.h - top - (phone ? 4 : 20 * u);
   const leaf: Room = { w: room.w - 2 * side - MARGIN * k - (phone ? 6 : 30 * u), h: h - head };
-  const cards = eachOnce(upgrades), laid = layAll(cards.map(betterOf), { w: leaf.w, h: leaf.h * fits.by }, u, phone);
+  const relics = relicsOf(model), cards = eachOnce(upgrades), laid = layAll(cards.map((c) => betterOf(c, relics)), { w: leaf.w, h: leaf.h * fits.by }, u, phone);
   return (
     <Page {...props} region="study" className="m-study">
       <section className="m-hers m-open" style={{ left: side, top, height: h, ["--h" as string]: `${k}px` }}>
@@ -106,12 +106,12 @@ export function Study(props: Props) {
           </header>
           {on !== null ? (
             <Rewrite
-              key={on.uid as unknown as number} old={plainOf(on)} next={betterOf(on)} going={made !== null} room={leaf} k={k} phone={phone}
+              key={on.uid as unknown as number} old={plainOf(on, relics)} next={betterOf(on, relics)} going={made !== null} room={leaf} k={k} phone={phone}
               ask={<div ref={ask}><ActionButton actionKey={keyOf(model.legal, (a) => a.t === "upgrade" && (a.card as unknown) === on.uid)} tip={null} className="m-way m-main">Upgrade</ActionButton></div>}
             />
           ) : (
             <div ref={every} className="m-every" onScroll={(e) => { lay.current = e.currentTarget.scrollTop; }} data-zone="study" data-runs={laid.runs ? "" : undefined} style={{ height: leaf.h, gridTemplateColumns: `repeat(${laid.cols}, ${laid.colW}px)`, columnGap: laid.gap, rowGap: laid.apart, ...sizes({ ...laid, apart: phone ? 8 : 20 * u }) }}>
-              {cards.map((c) => <One key={c.uid as unknown as number} name={c.name} uid={c.uid as unknown as number} face={betterOf(c)} laid={laid} k={Math.max(0.5, laid.e / 30)} onPick={() => setPicked(c.uid)} />)}
+              {cards.map((c) => <One key={c.uid as unknown as number} name={c.name} uid={c.uid as unknown as number} face={betterOf(c, relics)} laid={laid} k={Math.max(0.5, laid.e / 30)} onPick={() => setPicked(c.uid)} />)}
             </div>
           )}
         </div>

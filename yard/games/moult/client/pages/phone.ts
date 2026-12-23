@@ -16,8 +16,6 @@ ${P} .m-top { align-items: center; justify-content: flex-start; gap: 16px; min-h
 ${P} .m-top .m-foot { margin-left: auto; }
 ${P} .m-offer > .m-foot { position: absolute; right: 16px; top: 10px; bottom: auto !important; min-height: 0; }
 ${P} .m-offer .m-foot .m-way { min-height: 44px; }
-${P} .m-offer .m-things { gap: 14px; }
-${P} .m-offer .m-things .m-tile { width: 240px; min-height: 200px; }
 
 ${P} .m-event { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; justify-items: start; align-content: start; padding: 10px 16px 12px; gap: 10px 14px; }
 ${P} .m-event .m-head { grid-column: 1 / 3; width: 560px; padding: 2px 0 0; gap: 6px; }

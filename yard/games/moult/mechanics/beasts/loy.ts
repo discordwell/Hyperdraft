@@ -91,8 +91,8 @@ function dresses(a: At): void {
     s.under = 0;
     s.cast = 0;
   }
-  if (cast > 0) becomes(a.es, e, into, cast);
-  else becomes(a.es, e, into, e.hp, maxOf(a, into));
+  if (cast > 0) becomes(a.es, e, into, cast, null);
+  else becomes(a.es, e, into, e.hp, null, maxOf(a, into));
   e.cursor.taken = 0;
   say(a.anew(e), "pullsOn", loy.at, cast > 0 ? "Loy gets into the shell you left." : "Loy is in the next one.");
 }
@@ -112,9 +112,15 @@ function nextTurn(a: At): readonly FoeTrait[] {
     return is(blow("The shell comes down on you", each, times), each * times);
   }
   const cast = castFor(a) > 0;
-  if (falls === "tumbles_king") return is(cast ? blow("Boathook", a.opens(OPEN, "takes_cast").n, 1) : "Loy runs. No blow.");
+  if (falls === "tumbles_king") return cast ? is(blow("Boathook", a.opens(OPEN, "takes_cast").n, 1)) : [{ id: "next", name: "Runs next turn", says: "No blow." }];
   const into = (a.e.enemy as string) !== OPEN ? (a.e.enemy as string) : cast ? CAST : loy.shells[loy.at]!, { name, n, times } = a.opens(into);
   return is(blow(name, n, times));
+}
+
+/** What the shell he wears comes down for if she breaks it now: "Break the shell and it comes down on you", and nowhere for how much (a player, 2026-12-23). `as`: what he is then. */
+function downNow(a: At, as: string): readonly FoeTrait[] {
+  const { n, times } = a.turnsTo(as, comesDown({ ...a.s.beasts.loy!, falls: a.e.enemy as string })!), all = n * times;
+  return [{ id: "down", name: "Comes down for", n: all, says: `Broken now, it comes down for ${all}${times > 1 ? `, ${times} times ${n}` : ""}.` }];
 }
 
 /** The shells after the one he wears or runs for. */
@@ -130,7 +136,7 @@ export const LOY: Table<LoyRule> = {
     put: (a, r) => (r.last === true ? comesDown(a.s.beasts.loy) : null),
     takes: (a, _r, n) => (lost(a) ? 0 : n),
     acted: (a) => void delete a.s.beasts.loy!.falls,
-    marks: (a) => (comesDown(a.s.beasts.loy) === null ? [] : nextTurn(a)),
+    marks: (a, r) => (comesDown(a.s.beasts.loy) !== null ? nextTurn(a) : r.last === true || r.light === true ? [] : downNow(a, r.stops === true ? SHELLS.hers : OPEN)),
     gone: (a, r, was) => void (was.was.hp <= 0 && out(a, was, r.light === true)),
     toCome: (a) => ((a.e.enemy as string) === CAST ? [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: a.s.beasts.loy!.left }, ...rest(a)] : rest(a)),
   },
@@ -216,7 +222,7 @@ export const LOY_DEEDS = {
     does(a, now) {
       loseBlock(a.es, unit(a.e), a.e.block);
       say(a, "sheds", now, "Loy climbs out, the way you do.");
-      might(a.es, a.e, now);
+      might(a.es, a.e, now, "copies");
     },
   },
   runs: { says: () => "pulls on the next shell" },

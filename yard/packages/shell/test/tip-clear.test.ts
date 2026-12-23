@@ -2,10 +2,16 @@
 // at 1024 by 768 the hand's end cards' tooltips stood over the pen's count and the draw pile their own forecast changes).
 
 import { describe, expect, it } from "vitest";
-import { drawnAs, faceSizes, placeLevel, placeOver, placeSparing, placeTip } from "../src/ui/Tip.tsx";
+import { drawnAs, faceSizes, placeLevel, placeOver, placeSparing, placeTip, staysAt } from "../src/ui/Tip.tsx";
 
 const ROOM = { w: 1024, h: 768 };
 const TIP = { w: 240, h: 60 };
+
+type At = { readonly x: number; readonly y: number };
+type Size = { readonly w: number; readonly h: number };
+/** How much of some parts a tooltip lies over, the whole of one as 1, and how far it stands from its anchor. */
+const hidden = (at: At, tip: Size, parts: readonly (At & Size)[]): number => parts.reduce((n, c) => n + (Math.max(0, Math.min(at.x + tip.w, c.x + c.w) - Math.max(at.x, c.x)) * Math.max(0, Math.min(at.y + tip.h, c.y + c.h) - Math.max(at.y, c.y))) / (c.w * c.h), 0);
+const gapTo = (at: At, tip: Size, a: At & Size): number => Math.hypot(Math.max(0, a.x - at.x - tip.w, at.x - a.x - a.w), Math.max(0, a.y - at.y - tip.h, at.y - a.y - a.h));
 
 describe("a tooltip's place", () => {
   it("stands above its anchor, centred, where nothing is kept clear", () => {
@@ -25,6 +31,13 @@ describe("a tooltip's place", () => {
     expect(placeLevel({ ...card, x: 200, w: 700 }, tip, ROOM, 36)).toBeNull();
     // Whole in the box, whatever that costs the level.
     expect(placeLevel({ ...card, y: 460 }, tip, ROOM, 36)).toEqual({ x: 262, y: 420 });
+  });
+
+  it("stays where it is while another opens from a word in it, unless it is no longer whole there", () => {
+    const tip = { w: 300, h: 180 };
+    expect(staysAt({ x: 200, y: 300 }, tip, ROOM)).toEqual({ x: 200, y: 300 });
+    expect(staysAt(undefined, tip, ROOM)).toBeNull();
+    expect(staysAt({ x: 200, y: 300 }, { ...tip, h: 500 }, ROOM)).toBeNull();
   });
 
   it("leans away from a part kept clear, and covers none of it", () => {
@@ -124,14 +137,32 @@ describe("a tooltip's place", () => {
 
   // Regression (last-train's first fight, 2026-12-23): stepping past every part kept clear, the words of the lever's handle
   // and of a word on a card of the hand opened in the page's far corner, 1,124 and 383 px from what was pointed at.
-  it("stands by its anchor, over what is kept clear, where the nearest clear place is out of the same look", () => {
+  // Since then it hides the least of them it can there (a game's lead, 2026-12-23).
+  it("stays by its anchor where no place in the same look is clear, and hides no more of what is kept clear than it must", () => {
     const room = { w: 1728, h: 934 };
     const plates = [{ x: 284, y: 375, w: 239, h: 79 }, { x: 783, y: 633, w: 239, h: 79 }, { x: 1281, y: 633, w: 239, h: 79 }];
     const hand = { x: 364, y: 720, w: 908, h: 208 };
     const kept = [...plates, hand, { x: 1480, y: 716, w: 46, h: 42 }, { x: 989, y: 610, w: 27, h: 27 }, { x: 1480, y: 678, w: 236, h: 248 }];
     const handle = { x: 1480, y: 876, w: 236, h: 50 };
     const word = { x: 739, y: 892, w: 50, h: 19 };
-    for (const [anchor, tip] of [[handle, { w: 311, h: 80 }], [word, { w: 311, h: 140 }]] as const) expect(placeTip(anchor, tip, room, kept)).toEqual(placeTip(anchor, tip, room));
+    for (const [anchor, tip] of [[handle, { w: 311, h: 80 }], [word, { w: 311, h: 140 }]] as const) {
+      const at = placeTip(anchor, tip, room, kept);
+      expect(gapTo(at, tip, anchor)).toBeLessThanOrEqual(220);
+      expect(hidden(at, tip, kept)).toBeLessThanOrEqual(hidden(placeTip(anchor, tip, room), tip, kept));
+    }
+  });
+
+  // Regression (a game's lead, 2026-12-23): on a phone a kept tip of 300 px that found no clear place took its first, over the
+  // whole life of whoever plays, where a strip of the hand or of the foe's plate was all it had to cover.
+  it("on a phone lies over a strip of a large part before it lies over the whole of a small one", () => {
+    const room = { w: 750, h: 340 }, tip = { w: 300, h: 100 };
+    const life = { x: 250, y: 96, w: 170, h: 44 }, hand = { x: 60, y: 200, w: 560, h: 140 }, foe = { x: 560, y: 60, w: 180, h: 110 }, top = { x: 0, y: 0, w: 750, h: 34 };
+    const anchor = { x: 300, y: 170, w: 80, h: 28 }, kept = [top, life, foe, hand];
+    expect(hidden(placeTip(anchor, tip, room), tip, [life])).toBe(1);
+    const at = placeTip(anchor, tip, room, kept);
+    expect(hidden(at, tip, [anchor, life])).toBe(0);
+    expect(hidden(at, tip, kept)).toBeLessThan(0.5);
+    expect(gapTo(at, tip, anchor)).toBeLessThan(100);
   });
 });
 

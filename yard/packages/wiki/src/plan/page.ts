@@ -16,7 +16,7 @@ import type { PlanLook } from "./look.ts";
 import { metBy, metSays, onAverage, paidAlong, paidSays, said } from "./met.ts";
 import type { Met } from "./met.ts";
 import { Odds, isWare, laidAt } from "./odds.ts";
-import type { Act, Form, Hidden, Kind, Offer, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
+import type { Act, Draw, Form, Hidden, Kind, Offer, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
 import { usualRoute } from "./plan.ts";
 import { PLAN_WORDS as W, actWord, actsWord, besideLike, cap, count, foesSaid, luckSays, offerCount, partsOf, percent, span } from "./words.ts";
 
@@ -164,24 +164,44 @@ function offerHtml(plan: RunPlan, o: Offer, frame: PlanFrame, rich: (s: string) 
   const rests = o.draws.some((d) => plan.pools[d.pool]!.rests !== undefined) ? " One you were shown waits for the next act." : "";
   const left = once.includes("left");
   const again = left && !isWare(o) ? `One you have never comes again, and one you left only when the others run out.` : left || once.includes("owned") ? `One you have never comes again.${rests}` : once.includes("seen") ? `One you have seen does not come again${kinds.length === 1 ? ` until every ${plan.kinds.find((k) => k.id === kinds[0])!.one} has` : ""}.` : "";
-  const improved = (o.improved ?? []).flatMap((p, i) => (p > 0 && (o.acts?.includes(i + 1) ?? true) ? [`${actWord(plan, i)} ${percent(p)}`] : []));
+  const better = betterSays(plan, o);
   const price = Object.entries(o.price ?? {});
   const small = [
     ...(price.length === 0 ? [] : [`Costs: ${price.map(([r, n]) => `${r} ${n}`).join(", ")}.`]),
-    ...(improved.length === 0 ? [] : [`Comes upgraded: ${improved.join(", ")}.`]),
+    ...(better === "" ? [] : [better]),
     ...(again === "" ? [] : [again]),
   ];
   return `<div class="pl-offer" data-how="${o.how}"><p class="pl-what"><span class="pl-how">${W.how[o.how]}</span> <b>${esc(offerCount(plan, o))}</b>${when.length === 0 ? "" : ` <span class="pl-when">${esc(when.join(", "))}</span>`}</p>${parts.join("")}${small.map((l) => `<p class="pl-small">${esc(l)}</p>`).join("")}${o.note === undefined ? "" : `<p class="pl-small">${rich(o.note)}</p>`}</div>`;
 }
 
-/** The foes of a stop that carry things of their own: each with what it may bring, by name. */
+/** How often a thing of an offer comes improved: act by act, or in one word where that is so of all of them in every act. */
+function betterSays(plan: RunPlan, o: Offer): string {
+  const made = plan.acts.flatMap((_, i) => (o.acts?.includes(i + 1) ?? true ? [{ i, p: o.improved?.[i] ?? 0 }] : [])), comes = `Comes ${plan.better ?? "upgraded"}`;
+  if (made.length > 0 && made.every((m) => percent(m.p) === "100%")) return `${comes}.`;
+  const some = made.filter((m) => m.p > 0);
+  return some.length === 0 ? "" : `${comes}: ${some.map((m) => `${actWord(plan, m.i)} ${percent(m.p)}`).join(", ")}.`;
+}
+
+/** After what is said of an offer in one line: how rare it is, where that is always the same, and what it costs. */
+function oneSays(plan: RunPlan, o: Offer): string {
+  const rare = [...new Set(partsOf(plan, o).flatMap((p) => p.odds.map((x) => x.rarity)))];
+  const price = Object.entries(o.price ?? {}), asks = [...new Set(price.map(([, n]) => n))];
+  return [...(rare.length === 1 ? rare : []), ...(asks.length === 1 ? [`for ${asks[0]!}`] : price.map(([r, n]) => `${r} ${n}`))].map((s) => `, ${s}`).join("");
+}
+
+/** The foes of a stop that carry things of their own: each with what it may bring in its act, by name, of the rarities it may be. */
 function carriersOf(plan: RunPlan, s: Stop, frame: PlanFrame): string {
   const names = new Map(plan.things.map((t) => [t.id, t]));
-  const rows = plan.acts.flatMap((a) =>
+  const brings = (d: Draw, act: number): readonly Thing[] => {
+    const there = plan.pools[d.pool]!.holds.filter((h) => h.acts?.includes(act) ?? true).map((h) => names.get(h.id)!);
+    const rolled = there.filter((t) => d.odds === undefined || (d.odds[t.rarity ?? ""] ?? 0) > 0);
+    return rolled.length === 0 ? there : rolled;
+  };
+  const rows = plan.acts.flatMap((a, i) =>
     (a.who?.[s.id] ?? []).filter((w) => (w.offers ?? []).length > 0).map((w) => {
       const has = (w.offers ?? []).map((o) => {
-        const ids = [...new Set(o.draws.flatMap((d) => plan.pools[d.pool]!.holds.map((h) => h.id)))].filter((id) => names.get(id)!.hidden !== true);
-        return `<span class="pl-how">${W.how[o.how]}</span> ${esc(offerCount(plan, o))}${ids.length === 0 ? "" : ": "}${ids.map((id) => `<a href="#${esc(encodeURIComponent(id))}" data-go="${esc(id)}">${esc(names.get(id)!.name)}</a>`).join(", ")}`;
+        const all = [...new Set(o.draws.flatMap((d) => brings(d, i + 1)))].filter((t) => t.hidden !== true);
+        return `<span class="pl-how">${W.how[o.how]}</span> ${esc(offerCount(plan, o))}${esc(oneSays(plan, o))}${all.length === 0 ? "" : ": "}${all.map((t) => `<a href="#${esc(encodeURIComponent(t.id))}" data-go="${esc(t.id)}">${esc(t.name)}</a>`).join(", ")}`;
       });
       return `<li><b>${esc(w.name)}</b> <span class="pl-small">${esc(a.name)}, ${percent(w.chance)}</span><br>${has.join("<br>")}</li>`;
     }),
@@ -231,8 +251,8 @@ function sources(plan: RunPlan, from: Chance["from"]): string {
   return rows.length === 0 ? "" : `<table class="pl-src"><caption>${W.sources}</caption><thead><tr><th scope="col"></th><th scope="col"></th>${plan.acts.map((_, i) => `<th scope="col">${esc(actWord(plan, i))}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
 }
 
-/** Over a chance by the end of an act: the act, or the end of the run. */
-export const endWord = (plan: RunPlan, act: number): string => (act === plan.acts.length - 1 ? "End" : actWord(plan, act));
+/** Over a chance by the end of an act, in a narrow column: the act, without its article, or the end of the run. */
+export const endWord = (plan: RunPlan, act: number): string => (act === plan.acts.length - 1 ? "End" : actWord(plan, act).replace(/^(?:The|An?) (?=\S)/, ""));
 
 /**
  * Over a list, for all he has found in it: how many of them a run meets by the end of each act, and how often at least one

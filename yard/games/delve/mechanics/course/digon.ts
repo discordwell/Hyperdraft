@@ -32,7 +32,7 @@ import { tierName } from "./words.ts";
 export const DIG_ON = "dig";
 
 /** What digging on does now: the ore and its metal, the noise its price goes by (`loud`: this fight's, with her digs here and this one), who goes ahead for it and who then waits, how often she has dug on here and still may, and the health he who waits would have after each of those she may (`steps`). */
-export type DigOn = { readonly ore: number; readonly metal: number; readonly loud: number; readonly wait: Wait; readonly more: OneMore; readonly made: number; readonly left: number; readonly steps: readonly number[] };
+export type DigOn = { readonly ore: number; readonly metal: number; readonly loud: number; readonly wait: Wait; readonly more: OneMore; readonly made: number; readonly left: number; readonly steps: readonly number[]; /** The health of his kind with nothing added. */ readonly own: number };
 
 /** The stop the run stands on. A fight played with no map round it (an example's) is its own. */
 const standsAt = (run: RunState): string => run.map?.at ?? "";
@@ -73,7 +73,7 @@ export function digOnHere(game: Game, run: RunState, r: Json | null, at?: HubAt)
   // What each press to come would make of him, so the first is weighed with those after it.
   const steps: number[] = [];
   for (let n = made + 1; n <= t.digOnMost; n++) steps.push(n === made + 1 ? next.who.hp : steps.at(-1)! + priceAt(n));
-  return { ore, metal: caseData(game, won)?.seam?.metal ?? t.seamMetal[pi]!, loud: loudAt(made + 1), wait, more: next, made, left: steps.length, steps };
+  return { ore, metal: caseData(game, won)?.seam?.metal ?? t.seamMetal[pi]!, loud: loudAt(made + 1), wait, more: next, made, left: steps.length, steps, own: weightOf(game, run, next.who.kind, 1).hp };
 }
 
 /** Its ore as a person says it: "2 bluesilver ore". */
