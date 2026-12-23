@@ -33,7 +33,7 @@ export type Hull = {
   readonly lit: number;
   /** The Tether only: the ship it holds (its id; null: it runs off the picture), where it is made fast to her, how many lengths are still out and how many there were. */
   readonly rope?: { readonly from: string | null; readonly to: Spot; readonly left: number; readonly of: number };
-  /** How far on it is with what it does, 0 to 1, where that is seen on it: the line drawn back, the strands parted, the pressure in it. Which is which: shows.ts. */
+  /** How far on it is with what it does, 0 to 1, where that is seen on it. Which is which: shows.ts. */
   readonly how?: number;
   /** The places on its picture that show a state (`marks` in `art/index.json`), each from 0 dark or empty to 1. */
   readonly marks?: readonly number[];

@@ -9,7 +9,7 @@ test("the last ship stays behind its windows while a hand is held over it", () =
 });
 
 // A graphics card makes a program ready when it is drawn for the first time: the first "End the turn" of a fight stood still for three quarters of a second when the first gun fired (found on the owner's kind of machine, 2026-12-22).
-test("draws nothing for the first time when a gun fires, a hawser parts or a ship breaks", async () => {
+test("draws nothing for the first time when a gun fires, a line parts or a ship breaks", async () => {
   const met = new Set<unknown>(); let using: unknown = null;
   const does: Record<string, unknown> = { useProgram: (p: unknown) => { using = p; }, drawElements: () => void met.add(using), getParameter: () => [0, 0, 1, 1], getShaderParameter: () => true, getProgramParameter: () => true };
   const card = new Proxy({}, { get: (_, k) => does[String(k)] ?? (/^[A-Z]/.test(String(k)) ? k : String(k).startsWith("create") ? () => ({}) : () => null) });

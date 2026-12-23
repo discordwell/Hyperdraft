@@ -1664,9 +1664,14 @@ export class Stage {
         t.globalAlpha = faint; t.lineCap = "round"; t.globalCompositeOperation = "lighter";
         for (const [w, c] of [[5.5, "rgba(255,91,69,.22)"], [2.2, e.color], [0.8, "#fff"]] as const) { t.strokeStyle = c; t.lineWidth = w * (2 + e.n * 0.22) * z; t.beginPath(); t.moveTo(...at(a)); t.lineTo(...at(b)); t.stroke(); }
       } else if (e.k === "ray") { t.globalAlpha = faint; ray(t, e.a, e.b, e.r, q, z); }
-      else if (e.k === "bits") for (let i = 0; i < e.n; i++) {
-        const s = Math.sin(e.seed + i * 12.9898) * 43758.5453, u = s - Math.floor(s), d = Math.sin(e.seed * 3 + i * 78.233) * 12543.11, w = d - Math.floor(d), far = (30 + 150 * w) * z * (1 - (1 - q) ** 2), turn = u * 6.283;
-        t.globalAlpha = faint * (1 - q); t.fillStyle = e.color; t.save(); t.translate(e.x + Math.cos(turn) * far, e.y + Math.sin(turn) * far + 40 * q * q * z); t.rotate(u * 9 + q * 5); t.fillRect(-4 * z, -1.6 * z, (5 + 7 * w) * z, (2 + 3 * u) * z); t.restore();
+      // Fine stuff thrown off: most of it dust, drawn out while it is quick, and nothing falls out here.
+      else if (e.k === "bits") {
+        t.strokeStyle = e.color; t.lineCap = "round";
+        for (let i = 0; i < e.n * 2; i++) {
+          const s = Math.sin(e.seed + i * 12.9898) * 43758.5453, u = s - Math.floor(s), d = Math.sin(e.seed * 3 + i * 78.233) * 12543.11, w = d - Math.floor(d), way = u * 6.283, x = Math.cos(way), y = Math.sin(way);
+          const far = (14 + 150 * w * w) * z, now = far * (1 - (1 - q) ** 3), was = Math.max(0, now - far * 0.3 * (1 - q) ** 2), grain = (0.7 + 2.1 * ((u * 17.3) % 1) ** 3) * z;
+          t.globalAlpha = faint * (1 - q) * (0.35 + 0.65 * ((w * 9.7) % 1)); t.lineWidth = grain; t.beginPath(); t.moveTo(e.x + x * was, e.y + y * was); t.lineTo(e.x + x * now, e.y + y * now + 0.01); t.stroke();
+        }
       } else if (e.k === "drops") for (let i = 0; i < e.n; i++) { const s = Math.min(1, Math.max(0, q * 1.35 - i * 0.05)); if (s > 0 && s < 1) { t.globalAlpha = faint * (1 - s); drop(t, e.x + Math.sin(i * 7.3 + e.from) * 24 * z, e.y + 130 * s * s * z, 6 * z); } }
       else { t.globalAlpha = faint * (1 - q); t.strokeStyle = e.color; t.lineWidth = 7 * z * (1 - q) + 1; t.beginPath(); t.arc(e.x, e.y, e.r * (1.5 - 0.5 * ease(q)), 0, 7); t.stroke(); }
       t.restore();

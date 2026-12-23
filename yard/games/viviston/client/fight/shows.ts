@@ -13,29 +13,29 @@ const row = (n: number, of: number): readonly number[] => Array.from({ length: o
 const bleeding = (v: Fight): number => v.wounds.reduce((n, w, rib) => n + (v.arms.some((a) => a.on === `w${rib}`) ? 0 : w.n), 0);
 
 const SHOWS: Readonly<Record<string, (f: Foe, v: Fight) => Shows>> = {
-  // The line is drawn back in one turn and let go in the next.
+  // It makes ready in one turn and fires in the next.
   picket: (f) => ({ how: shots(f).some((a) => (a.in ?? 0) <= 0) ? 1 : 0.15 }),
-  // Strands part, more of them every turn until all of it goes.
+  // It comes nearer to going up by the turn.
   fireship: (f) => ({ how: clamp(1 - (first(f, "blast")?.in ?? 0) / 3) }),
-  // One leaf more on the heap for each wreck it has taken.
+  // It is stronger by each wreck it has taken.
   wrecker: (f) => ({ how: clamp(((shots(f)[0]?.n ?? 6) - 6) / 9) }),
-  // Its shot doubles: the cracks widen by the same step each time.
+  // Its shot doubles: one step more each time.
   kettle: (f) => ({ how: clamp(Math.log2(Math.max(1, (shots(f)[0]?.n ?? 6) / 6)) / 3) }),
   bosun: () => ({ how: 1 }),
-  // Six bladders. It drinks what our open wounds bleed.
+  // Six places that fill: it drinks what our open wounds bleed.
   tick: (_f, v) => ({ marks: row(bleeding(v) / 4, 6) }),
-  // A pore for every shot that is coming.
+  // A place for every shot that is coming.
   thankYouForWaiting: (f) => ({ marks: row(shots(f).length, 10) }),
-  // Its own dome is the last of the five.
+  // A light for each of its four guard ships that still stands, and the last is its own.
   knowYourStation: (_f, v) => ({ marks: [...["turretA", "turretB", "turretC", "turretD"].map((kind) => standing(v, kind)), 1] }),
   turretA: () => ({ marks: [1] }), turretB: () => ({ marks: [1] }), turretC: () => ({ marks: [1] }), turretD: () => ({ marks: [1] }),
   monitor: (f) => ({ how: clamp(1 - (first(f, "load")?.in ?? 0) / 3) }),
   // Open, or shut.
   oyster: (f) => ({ how: shots(f).length > 0 ? 1 : 0 }),
   ram: (f) => ({ how: clamp(1 - (shots(f)[0]?.in ?? 0) / 3) }),
-  // The leaf that is shut is what may not be done.
+  // The shutter that is down is what may not be done.
   weDontDoThatHere: (f) => ({ marks: ["noThrowing", "noHolding", "noSqueezing"].map((t) => (first(f, t) === undefined ? 0 : 1)) }),
-  // He is there, or comes next, or is not.
+  // He stands behind this shutter, or comes to it next, or is elsewhere.
   station: (f) => ({ how: shots(f).some((a) => (a.in ?? 0) <= 0) ? 1 : first(f, "load") !== undefined || shots(f).length > 0 ? 0.3 : 0 }),
 };
 export const shows = (f: Foe, v: Fight): Shows => SHOWS[f.kind]?.(f, v) ?? {};
