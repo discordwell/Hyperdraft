@@ -47,8 +47,8 @@ export type CountOf =
   | "lights" | "keeper" | "stayed" | "doubled" | "lines" | "watched"
   /** The other cards of the hand; the draw pile; 1 while it is empty; in the deck; how many the hand lacks to 6. */
   | "hand" | "pile" | "pileEmpty" | "deck" | "lacks"
-  /** The Bleeding of all foes; whole twelves of Block; the Flame that came; which of the turn's draws the card just drawn was; a Firefly's extra damage. */
-  | "allBleeding" | "twelves" | "came" | "drew" | "brighter"
+  /** The Bleeding of all foes; the Flame that came; which of the turn's draws the card just drawn was; a Firefly's extra damage. */
+  | "allBleeding" | "came" | "drew" | "brighter"
   /** Cards played that cost nothing this turn; cards played last turn; 1 for a Cocoon just played. */
   | "free" | "lastPlays" | "cocoon";
 

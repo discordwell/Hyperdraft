@@ -72,6 +72,7 @@ import { art } from "../art.tsx";
 import { TROPHY_SLOT, moreTrophiesTip, trophiesShown } from "../fight.tsx";
 import { script } from "../facts.tsx";
 import { faceOf } from "../table.tsx";
+import { nowOf } from "../study.tsx";
 import { thingName, trayName } from "../trays.tsx";
 import {
   aheadNow,
@@ -115,7 +116,6 @@ import {
   takeOutOfferTip,
   takenOutWords,
   viewsOf,
-  wasOf,
 } from "../views.tsx";
 
 const html2text = (x: string): string => x.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
@@ -176,7 +176,8 @@ type Seen = "board" | "card" | "opening" | "eliteRelic" | "prizeRelic" | "fence"
 /**
  * Seeds' runs played by the sim's expert on Regular, taking each kind of stop it has not taken yet where the plan
  * offers one, and Ruth's page at the first Rest room, until every page of `want` has been met: the first state of each. A
- * page a one-hand room paid is not hers: it makes one card better and has no way back.
+ * page a one-hand room paid is not hers: it makes one card better and has no way back. A Rest room's two are of a run
+ * without Reading Glasses, which make one card more better there.
  */
 function pagesOf(want: readonly Seen[]): ReadonlyMap<Seen, GameState> {
   const found = new Map<Seen, GameState>();
@@ -195,7 +196,8 @@ function pagesOf(want: readonly Seen[]): ReadonlyMap<Seen, GameState> {
       const ruths = o.screen.view === "study" && o.screen.back === true;
       const seen: Seen | null =
         v === "reward" ? (o.screen.opening === true ? "opening" : o.screen.choice.choice === "card" ? "card" : o.screen.choice.choice === "prizeRelic" ? "prizeRelic" : "eliteRelic") : choosing ? "choice" : v === "board" || v === "fence" ? v : ruths ? "study" : null;
-      if (seen !== null && !found.has(seen)) found.set(seen, s);
+      const glasses = (seen === "choice" || seen === "study") && s.run.relics.includes(trophyId("reading_glasses"));
+      if (seen !== null && !glasses && !found.has(seen)) found.set(seen, s);
       if (v === "board" && !found.has("walkedHard") && o.run.map?.stops.some((x) => x.kind === "hard" && x.been === "passed")) found.set("walkedHard", s);
       if (v === "board" && !found.has("cells") && !choosing && ((s.run.mech?.[CAGE] as { cells?: unknown[] } | undefined)?.cells?.length ?? 0) >= 3) found.set("cells", s);
       if (v === "encounter" && !found.has("boss") && o.run.map?.stops.some((x) => x.kind === LAST_STOP && x.been === "taken")) found.set("boss", s);
@@ -414,7 +416,7 @@ describe("the run on the Site's plan", () => {
     // as the range it is drawn from. Regression (A5): the plan said the range's middle as if it were the pay.
     const { min, max } = goldBounds(game.content.economy.gold.elite);
     expect(min).toBeLessThan(max);
-    for (const s of ahead("hard")) expect(s.says).toBe(`win a trophy, a card and ${min} to ${max} prize money`);
+    for (const s of ahead("hard")) expect(s.says).toBe(`win a trophy, a card and ${min} to ${max} prize money on top of what your cage pays`);
     for (const s of ahead("fight")) expect(s.says).toBe("win a card");
     for (const s of ahead(UNKNOWN_STOP)) expect(s.says).toBe(unknownSays());
     // A Rest room's heal and Ruth's cards are the core's own numbers (its words: "heal 21 at most, or make 1 card
@@ -1417,10 +1419,7 @@ describe("the pages between fights", () => {
     const study = PAGES.get("study")!;
     const o = page("study");
     const parts = studyParts(modelOf(o));
-    for (const c of parts.cards) {
-      const was = wasOf(o, c.uid)!;
-      expect(was.title, String(c.uid)).toBe(`Now: ${o.run.deck.find((d) => d.uid === c.uid)!.name}`);
-    }
+    for (const c of parts.cards) expect(nowOf(o, c.uid)!.title, String(c.uid)).toBe(o.run.deck.find((d) => d.uid === c.uid)!.name);
     const markup = renderPage(study);
     expect(markup).toContain(`>${studyHeading(game.content.economy.studyUpgrades, game.content.economy.studyUpgrades)}<`);
     expect(markup.split("data-was=").length - 1).toBe(parts.cards.length);

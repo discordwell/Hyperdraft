@@ -117,11 +117,13 @@ export const PLATE = { w: 1672, h: 941 } as const;
 /**
  * The paintings made before their people were recast (as large as the plates, `PLATE`), by the key the story shows
  * each under: the same painting with those people drawn again on it, as the fights show them. Regression (2026-12-22):
- * the opening told of the Doorman and The Grey Man over a picture of the Porter and the Counting Man.
+ * the opening told of the Doorman and The Grey Man over a picture of the Porter and the Counting Man. `top`: where the
+ * painting starts in a window too wide for the whole of it, which the page would trim at its head and its foot alike: at
+ * his desk that cut the Doorman's cap off.
  */
-const REDRAWN: Readonly<Record<string, { readonly painting: string; readonly on: (painting: string, size: Size) => string } | undefined>> = {
-  [ART.intro(2)]: { painting: "panel.intro_2", on: doormanAtHisDoor },
-  [ART.intro(3)]: { painting: "panel.intro_3", on: greyManLetOut },
+const REDRAWN: Readonly<Record<string, { readonly painting: string; readonly on: (painting: string, size: Size) => string; readonly top?: number } | undefined>> = {
+  [ART.intro(2)]: { painting: "panel.intro_2", on: doormanAtHisDoor, top: 0 },
+  [ART.intro(3)]: { painting: "panel.intro_3", on: greyManLetOut, top: 30 },
   [ART.close(1)]: { painting: "panel.act1_close", on: greyManShutIn },
 };
 
@@ -974,7 +976,13 @@ function panel(key: string): Drawn {
   if (key === ART.nan) return nanAtBars;
   const redrawn = REDRAWN[key];
   const painting = redrawn === undefined ? undefined : FINALS[redrawn.painting];
-  if (redrawn !== undefined && painting !== undefined) return () => svg(PLATE, redrawn.on(painting, PLATE));
+  if (redrawn !== undefined && painting !== undefined) {
+    return ({ w, h }) => {
+      // A tenth over the window's shape, which the page tells only nearly.
+      const tall = redrawn.top === undefined ? PLATE.h : Math.min(PLATE.h, Math.round(((PLATE.w * h) / w) * 1.1));
+      return svg({ w: PLATE.w, h: tall }, redrawn.on(painting, PLATE), `0 ${Math.min(redrawn.top ?? 0, PLATE.h - tall)} ${PLATE.w} ${tall}`);
+    };
+  }
   const scene = sceneOf(key);
   const id = scene?.key ?? "";
   const plate = groundOf(scene);

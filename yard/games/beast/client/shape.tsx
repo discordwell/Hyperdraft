@@ -164,6 +164,8 @@ export type PlayPreview = {
   /** The cards a won fight would give after the play, and the cell that wears them (`CageView.offer`). */
   readonly offer?: CageView["offer"];
   readonly door: DoorForecast;
+  /** Who sleeps in the cage after the play, and what they push with if it wakes them (`CageView.stored`). */
+  readonly stored?: CageView["stored"];
   readonly block: number;
   /** His health after the play: Final Round holds a short door for some of it (2026-12-22). */
   readonly hp: number;
@@ -272,8 +274,6 @@ export type BeastObs = Observation & {
   readonly cellHeads?: readonly number[];
   /** His Hype in a fight, as the cage holds it (`CageState.hype`), shown or not by the cage's view; absent off a fight. */
   readonly hype?: number;
-  /** On a reward page, the pages of cards still to come after it: a bonus that pays one more card (steps.ts `pay`). Absent with none. */
-  readonly cardsNext?: number;
   /** What the fight just won paid for its cells, on the reward pages after it (engine.tsx `paidOf`); absent elsewhere. */
   readonly paid?: Paid;
 };
