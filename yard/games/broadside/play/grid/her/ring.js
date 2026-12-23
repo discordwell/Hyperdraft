@@ -5,7 +5,7 @@ import * as T from 'three'
 import { calm } from './weight.js'
 
 const WIDE = 1536, MID = [900, 4200], NEAR = 900, STEP = 1.5, ROW = 4096 // the square of plates; the middle of the ring, its first band and the width of one number
-const HALF = 60, FAR = 160, N = 512, SEEN = 4096, LONG = 3400, STERN = 112 // half as wide as she is; how far from the lane the picture still knows it; its size, and how much of the board it shows; how long a lane she comes with; the middle of her stern
+const HALF = 60, FAR = 160, N = 512, SEEN = 4096, LONG = 3400, STERN = 112, BOW = 92 // half as wide as she is; how far from the lane the picture still knows it; its size, and how much of the board it shows; how long a lane she comes with; the middle of her stern; and how far her bow clears it when she swings
 const row = (() => { // how bright the ring is on each round of it
   const fr = (x) => x - Math.floor(x), h = (i, w) => fr(Math.sin(i * 12.9 + w) * 437.5), lane = (r, w) => { const i = Math.floor(r / w), e = 1 - Math.min(0.5, 4 / w), t = Math.min(1, Math.max(0, (fr(r / w) - e) / (1 - e))), k = t * t * (3 - 2 * t); return h(i, w) * (1 - k) + h(i + 1, w) * k - 0.5 }
   const d = new Uint8Array(ROW * 4); for (let i = 0; i < ROW; i++) { const r = NEAR + (i + 0.5) * STEP, a = 0.5 + 0.10 * Math.sin(r * 0.0105 + 0.9) + lane(r, 211) * 0.34 + lane(r + 60, 83) * 0.26 + lane(r + 9, 29) * 0.16 + lane(r, 11) * 0.10, dust = 0.5 + lane(r + 30, 157) * 0.7 + lane(r, 61) * 0.4; d.set([a, dust, 0, 1].map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255)), i * 4) }
@@ -69,7 +69,7 @@ class Lane {
   }
   lay(x, z, turn) { const c = Math.cos(turn), s = Math.sin(turn); this.way = turn; this.before = { a: [x - c * LONG, z - s * LONG], b: [x, z] }; this.runs = [{ a: [x - c * STERN, z - s * STERN], b: [x, z], turn }] }
   fresh(x, z, turn) { this.lay(x, z, turn); this.old = []; this.t = 99; this.still = 0; this.at = [x, z, turn]; this.mid = [x, z]; this.all = true }
-  add(x, z, turn, straight) { const l = this.runs.at(-1); if (straight && Math.abs(l.turn - turn) < 1e-3) l.b = [x, z]; else this.runs.push({ a: [x - Math.cos(turn) * STERN, z - Math.sin(turn) * STERN], b: [x, z], turn }); this.due.push(this.runs.at(-1)); if (Math.hypot(x - this.mid[0], z - this.mid[1]) > 800) { this.mid = [x, z]; this.all = true } }
+  add(x, z, turn, straight) { const l = this.runs.at(-1); if (straight && Math.abs(l.turn - turn) < 1e-3) l.b = [x, z]; else this.runs.push({ a: [x - Math.cos(turn) * STERN, z - Math.sin(turn) * STERN], b: straight ? [x, z] : [x + Math.cos(turn) * BOW, z + Math.sin(turn) * BOW], turn }); this.due.push(this.runs.at(-1)); if (Math.hypot(x - this.mid[0], z - this.mid[1]) > 800) { this.mid = [x, z]; this.all = true } }
   /** what is new is drawn into its picture, or all of it. The nearest run wins, so nothing has to be drawn in order */
   draw(R) {
     if (!this.at || (!this.all && !this.due.length)) return; const l = this.all ? [[this.before, this.told ? 2 : 0], ...this.runs.map((r) => [r, 0]), ...this.old.map((r) => [r, 1]), ...(this.told?.cells ?? []).map((c) => [{ a: c, b: c }, 3]), ...(this.told?.under ?? []).map((c) => [{ a: c, b: c }, 4])] : [...new Set(this.due)].map((r) => [r, 0]), wipe = this.all, [X, Z] = this.mid; this.all = false; this.due = []
