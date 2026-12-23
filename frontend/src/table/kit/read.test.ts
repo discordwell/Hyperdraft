@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amongOf, besideOf, makesWay } from './read';
+import { amongOf, besideOf, makesWay, roomsBeside } from './read';
 import { covered, type Box } from './clear';
 
 /** How much of each card of a hand is still seen beside the one that has come up: each lies over the one to its left. */
@@ -47,9 +47,14 @@ describe('what is told of a thing on the table', () => {
     expect(covered(to, [asks, at])).toBe(0);
     expect(['left', 'right']).toContain(to.side);
   });
-  it('is not under the finger that points', () => {
-    const phone = { left: 8, top: 50, width: 374, height: 780 }, at = { left: 150, top: 300, width: 90, height: 110 }, finger = { x: 195, y: 355 };
-    expect(covered(besideOf(at, { width: 320, height: 200 }, [], phone, finger), [{ left: 175, top: 335, width: 40, height: 70 }])).toBe(0);
+  it('leaves room beside a finger, and never under it', () => {
+    const phone = { left: 8, top: 50, width: 374, height: 780 };
+    for (const finger of [{ x: 195, y: 355 }, { x: 20, y: 700 }, { x: 370, y: 80 }]) {
+      const rooms = roomsBeside(finger, phone).filter((r) => r.width > 0 && r.height > 0), tip = { left: finger.x - 22, top: finger.y - 30, width: 44, height: 56 };
+      expect(rooms.length).toBeGreaterThan(1);
+      expect(covered(tip, rooms)).toBe(0);
+      expect(covered(phone, rooms)).toBeGreaterThan(0.7 * phone.width * phone.height);
+    }
   });
 });
 

@@ -15,13 +15,14 @@ import './cats.css';
 import './read.css';
 import './lesson.css';
 
-const PARTS: Record<string, string> = { power: 'its power', breed: 'leads', couch: 'your couch', house: 'the house', next: 'the last trick' };
+const PARTS: Record<string, string> = { power: 'its power', breed: 'leads', couch: 'couch', house: 'the house', next: 'the last trick' };
 
 /** What the number of a cat is made of now, where the board knows it. */
 function madeOf(id: string, { trick, marks }: CatsBoard): string | null {
   const [now, parts] = trick?.lead === id ? [trick.number, trick.parts] : trick?.answer === id ? [trick.answer_number, trick.answer_parts] : [marks[id]?.number, marks[id]?.parts];
   if (now == null || !parts || parts.length < 2) return null;
-  return `Now ${now}: ${parts.map(([what, n]: Part) => (what === 'number' ? n : `${n > 0 ? '+' : '−'}${Math.abs(n)} ${PARTS[what] ?? what}`)).join(', ')}.`;
+  const whose = trick && (trick.lead === id) === (trick.by === 'foe') && (trick.lead === id || trick.answer === id) ? 'their' : 'your';
+  return `Now ${now}: ${parts.map(([what, n]: Part) => (what === 'number' ? n : `${n > 0 ? '+' : '−'}${Math.abs(n)} ${what === 'couch' ? `${whose} ` : ''}${PARTS[what] ?? what}`)).join(', ')}.`;
 }
 
 /** How a cat of the hand would do as an answer, where that is known, and why. */

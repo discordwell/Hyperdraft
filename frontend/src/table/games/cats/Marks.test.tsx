@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { beatenBy } from './bets';
+import game from './index';
 import { comesTrue, marksIn, rowOf, rowsUnder, withSigns, type Fared } from './Marks';
 
 const met: Fared = { won: true, leads: true, place: 'couch', counts: false, by: false, hushed: false };
@@ -45,6 +46,15 @@ it('the signs beside a fight are lit by what comes true in it, and tell nothing 
   expect([comesTrue(near, met), comesTrue(near, { ...met, by: true })]).toEqual([false, true]); // he won by his number, or by being close
   expect(comesTrue(wins, { ...met, hushed: true })).toBe(false); // the Brigadier stops it
   expect(comesTrue('{torn}When she loses, {off:theirs}the cat that beat her runs off.', { ...met, won: false, hushed: true })).toBe(false);
+});
+
+it('what makes a cat stronger is said of the couch it comes from, theirs or yours', () => {
+  const card = { name: 'Pomf', kind: 'cat', key: 'pomf', breed: 'fluffy', says: '' }, parts = [['number', 8], ['couch', 22]];
+  const now = (trick: object, id: string) => game.about!(card as never, id, { trick, marks: { mine: { number: 30, parts } } } as never)?.now;
+  for (const [by, answers, leads] of [['foe', 'your', 'their'], ['you', 'their', 'your']]) {
+    const trick = { by, lead: 'lead', number: 30, parts, answer: 'answer', answer_number: 30, answer_parts: parts };
+    expect([now(trick, 'lead'), now(trick, 'answer'), now(trick, 'mine')]).toEqual([`Now 30: 8, +22 ${leads} couch.`, `Now 30: 8, +22 ${answers} couch.`, 'Now 30: 8, +22 your couch.']);
+  }
 });
 
 it('by how many of those it may meet a cat is beaten', () => {
