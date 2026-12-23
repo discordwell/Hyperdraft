@@ -5,7 +5,7 @@ import { BANK, IN, RATE, TAIL, tail } from './metal.js'
 import { ROUND, singer } from './sings.js'
 
 let A = null, told = null, on = false, made = {}, last = {} // told: the second it is, where the clock of the context does not say so (play/_bench/sound.mjs)
-let master, sets, bed, page, over, stage, acts, act = 0, set = [1, 1] // sets: before everything else, how loud whoever plays has made all that is heard but the bed, and the bed: `set`, 1 is as it was made. acts: two of them, so that what is cut off dies in the one while the next begins in the other
+let master, sets, bed, page, lifts, over, stage, acts, act = 0, set = [1, 1] // sets: before everything else, how loud whoever plays has made all that is heard but the bed, and the bed: `set`, 1 is as it was made. acts: two of them, so that what is cut off dies in the one while the next begins in the other
 const now = () => told ?? A?.currentTime ?? 0, r = Math.random, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const gain = (k, to) => { const g = A.createGain(); g.gain.value = k; if (to) g.connect(to); return g }
 
@@ -20,7 +20,7 @@ const LEVEL = {
   'lies gun': 8.4, 'lies again': 7.2, 'lies torpedo': 13.4, 'lies ship': 14.7, lid: 5.9, 'leaves flight': 6.6, 'leaves ship': 7, 'leaves torpedo': 2.5, home: 9.5, mends: 5.3,
   aims: 8.7, 'gun 1': 3.6, 'gun 2': 1, 'gun 3': -3.5,
   'knock shots': 10.6, 'knock gun': 18.2, 'knock torpedo': 6.3, 'knock torpedo into': -9.3, 'knock ice': -4.1, held: 3.2, 'out shots': 1.6, 'out gun': -1.9, 'out torpedo': -3.7, 'out torpedo into': -8.6, 'out ice': -4.1, 'out ram': -5.6,
-  'strip hers': 4.1, 'strip his': 14.4, ice: 4.2, crush: -0.5, comes: -1, board: 6.1, holds: -2.1, ram: -4.8, won: -2.2, lost: -6.5, 'bulkhead hers': 0, 'bulkhead his': -8, 'stalls hers': 0, 'stalls his': 0,
+  'strip hers': 4.1, 'strip his': 14.4, ice: 4.2, crush: -0.5, comes: -1, board: 6.1, holds: -2.1, ram: -5.3, won: -2.2, lost: -6.5, 'bulkhead hers': 0, 'bulkhead his': -8, 'stalls hers': 0, 'stalls his': 0,
   'thrown hers': 5, 'thrown his': -1, 'bites hers': 3.4, 'bites his': -0.5, 'taut hers': 1.2, 'taut his': -6, 'parted hers': 3, 'parted his': 1, 'drawnIn hers': 0, 'drawnIn his': 0, beam: -2.5, setsDown: 0, creaks: -11, empties: 0, rises: 6, sinks: 4.5, clears: 4,
 }
 const whose = (mine) => (mine ? 'hers' : 'his')
@@ -35,7 +35,7 @@ export function build(ctx, { at = null, work = slowly } = {}) {
   const press = A.createDynamicsCompressor(), wall = A.createWaveShaper(), N = 2049; press.threshold.value = -5; press.knee.value = 3; press.ratio.value = 20; press.attack.value = 0.002; press.release.value = 0.16
   wall.curve = Float32Array.from({ length: N }, (_, i) => { const v = (i / (N - 1) * 2 - 1) * 2, a = Math.abs(v); return Math.sign(v) * (a < 0.7 ? a : 0.7 + 0.14 * Math.tanh((a - 0.7) / 0.14)) }); const deep = A.createBiquadFilter(); deep.type = 'highpass'; deep.frequency.value = 36; deep.Q.value = 0.7; deep.connect(press); master = gain(0, deep); press.connect(gain(0.5 * UNDO, wall)); wall.connect(A.destination)
   sets = set.map((v) => gain(v, master)); stage = gain(1, sets[0]); acts = [0, 1].map(() => { const out = gain(1, stage), room = A.createConvolver(), steel = A.createBiquadFilter(); steel.type = 'highpass'; steel.frequency.value = 95; steel.Q.value = 0.5; steel.connect(room); room.normalize = false; room.connect(gain(0.42, out)); const act = { out, into: gain(1, out), steel, room, live: new Set() }, both = [gain(1, act.into), gain(1, steel)]; act.low = { into: both[0], steel: both[1], both, live: act.live }; return act })
-  bed = gain(1, sets[1]); page = { into: gain(1, sets[0]), live: new Set(), get steel() { return acts[act].steel } }; over = { into: gain(1, sets[0]), live: new Set(), get steel() { return acts[act].steel } }; if (told !== null) { on = true; master.gain.value = LOUD }
+  bed = gain(1, sets[1]); page = beside(true); lifts = beside(true); over = beside(); if (told !== null) { on = true; master.gain.value = LOUD }
   song = singer({ A, made, out: gain(times(LEVEL.sings), bed), lowest: TONE * (1 + 0.06 * (r() - 0.5)), now: () => now() + shift, ahead: told === null ? 4 : ROUND }); if (told === null) setInterval(song.fill, 1000)
   const t = tail(), jobs = BANK.map(({ name, make }) => { const all = make(), step = () => { const { done, value: x } = all.next(); if (!done) return void jobs.unshift(step); const b = A.createBuffer(1, x.length, RATE); b.copyToChannel(x, 0); (made[name] ??= []).push(b); if (LAYERS[name]) begins(name, b) }; return step })
   song.world(place); if (sung) voice.plays(...sung)
@@ -65,10 +65,13 @@ let song = null, sung = null // what is asked for before there is anything to pl
 /** How a captain's engines strike when he comes for her: how many strokes, how far apart, how deep. It is his own, and the same every time one meets him */
 const stroked = (who) => { const h = [...who].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7); return { n: 2 + h % 3, gap: 0.40 + 0.07 * ((h >>> 4) % 4), rate: 0.74 + 0.08 * ((h >>> 7) % 5) } }
 
+/** What goes beside the stage. light: it is of the page, and so it is heard whatever is hushed, and differs more from one time to the next */
+const beside = (light = false) => ({ light, into: gain(1, sets[0]), live: new Set(), get steel() { return acts[act].steel } })
+
 /** One thing is heard. at: in so many seconds; k: how loud; rate: larger or smaller than it was made; p: from the left (-1) to the right of the picture; wet: how much of it goes into the steel; low, high: only what is below or above. Never one of the last two, and never quite as it was: a little larger or smaller, a little brighter or duller, and what is heard every turn differs more than what is rare. */
 function play(name, { at = 0, k = 1, rate = 1, p = 0, wet = 0.5, low = 0, high = 0, exact = false, onto = lies ? acts?.[act].low : acts?.[act] } = {}) {
-  const all = made[name]; if (!on || !all || (onto !== page && now() + shift + at < hush)) return null
-  const had = (last[name] ??= []), often = onto === page || !wet, by = exact ? 0.006 : often ? 0.09 : 0.05; let i; do i = Math.floor(r() * all.length); while (had.includes(i)); had.push(i); if (had.length > Math.min(2, all.length - 1)) had.shift()
+  const all = made[name]; if (!on || !all || (!onto.light && now() + shift + at < hush)) return null
+  const had = (last[name] ??= []), often = onto.light || !wet, by = exact ? 0.006 : often ? 0.09 : 0.05; let i; do i = Math.floor(r() * all.length); while (had.includes(i)); had.push(i); if (had.length > Math.min(2, all.length - 1)) had.shift()
   const t = now() + Math.max(0, at) + shift + 0.004, s = A.createBufferSource(), g = gain(k * level * (0.9 + 0.2 * r())); s.buffer = all[i]; s.playbackRate.value = rate * (1 + by * (2 * r() - 1)); const tilt = A.createBiquadFilter(); tilt.type = 'highshelf'; tilt.frequency.value = 350 * 3.5 ** r(); tilt.gain.value = (often ? 5 : 2.5) * (2 * r() - 1); let n = s.connect(tilt)
   for (const [type, f] of [['lowpass', low], ['highpass', high]]) if (f) { const q = A.createBiquadFilter(); q.type = type; q.frequency.value = f; q.Q.value = 0.5; n = n.connect(q) }
   n.connect(g); if (wet) g.connect(gain(wet, onto.steel)); if (p) { const q = A.createStereoPanner(); q.pan.value = clamp(p, -1, 1) * 0.6; g.connect(q); q.connect(onto.into) } else g.connect(onto.into)
@@ -242,11 +245,13 @@ export const voice = {
   empties(p = 0) { play('clank', { k: 0.05, rate: 1.1, p, wet: 0.2 }); play('winch', { at: 0.1, k: 0.08, rate: 1.2, p, wet: 0.3 }); play('bolt', { at: 0.92, k: 0.05, rate: 0.9, p, wet: 0.3 }) },
   // Her cards lie on lifts in the edge of her deck. Heard every turn, a hundred times: light, and never the same twice
   /** The k-th of so many comes up. All that come up in a row are one thing: each a little higher than the one before, and the last one closes it */
-  rises(k = 0, of = 1, p = 0) { const u = of > 1 ? k / (of - 1) : 1; play('lift', { k: 0.10 + 0.03 * u, rate: 0.9 + 0.2 * u, p, wet: 0.08, onto: page }); if (u === 1) play('hatch', { at: 0.13, k: 0.10, rate: 1.25, p, wet: 0.2, onto: page }) },
+  rises(k = 0, of = 1, p = 0) { const u = of > 1 ? k / (of - 1) : 1; play('lift', { k: 0.10 + 0.03 * u, rate: 0.9 + 0.2 * u, p, wet: 0.08, onto: lifts }); if (u === 1) play('hatch', { at: 0.15, k: 0.10, rate: 1.25, p, wet: 0.2, onto: lifts }) },
   /** One goes down, for what lay on it is played, and its hatch shuts */
-  sinks(p = 0) { play('lower', { k: 0.12, p, wet: 0.1, onto: page }); play('hatch', { at: 0.2, k: 0.2, p, wet: 0.25, onto: page }) },
+  sinks(p = 0) { play('lower', { k: 0.12, p, wet: 0.1, onto: lifts }); play('hatch', { at: 0.23, k: 0.2, p, wet: 0.25, onto: lifts }) },
   /** The turn ends, and the n that are left go down together, and there is one hatch at the end of it */
-  clears(n = 1) { const m = Math.min(n, 6); if (!n) return; later(m, (i) => play('lower', { at: 0.04 * i, k: 0.09 * 0.86 ** i, rate: 1.05 - 0.04 * i, p: 0.5 * (m > 1 ? 2 * i / (m - 1) - 1 : 0), wet: 0.1, onto: page })); play('hatch', { at: 0.2 + 0.04 * m, k: 0.2, rate: 0.8, wet: 0.3, onto: page }) },
+  clears(n = 1) { const m = Math.min(n, 6); if (!n) return; later(m, (i) => play('lower', { at: 0.04 * i, k: 0.09 * 0.86 ** i, rate: 1.05 - 0.04 * i, p: 0.5 * (m > 1 ? 2 * i / (m - 1) - 1 : 0), wet: 0.1, onto: lifts })); play('hatch', { at: 0.2 + 0.04 * n, k: 0.2, rate: 0.8, wet: 0.3, onto: lifts }) },
+  /** A press brings every lift to where it goes, at once: what is still heard of them ends with it, and what has not begun does not begin */
+  rests() { if (!lifts?.live.size) return; const t = now(), { into, live } = lifts; lifts = beside(true); into.gain.setTargetAtTime(0, t, 0.012); for (const s of live) s.stop(t + 0.05) },
   /** Two bows touch in so many seconds: what still sounds of the turn is over, her engines are gone, and nothing begins any more. Then `ram`, and what it leaves in the steel is all one hears */
   nears(sec) { if (!on) return; const t = now() + shift, a = acts[act], b = acts[act = 1 - act]; a.out.gain.setTargetAtTime(0, t, 0.06); for (const s of a.live) s.stop(t + 0.6); a.live.clear(); b.out.gain.cancelScheduledValues(t); b.out.gain.setValueAtTime(1, t); falls(sec + 1.4); hush = t + sec + 0.25 },
   /** A bow goes into a side, or into a bow. mine: hers is the one that goes in; p: where it meets her */
@@ -299,9 +304,9 @@ export const voice = {
   pressed(since = Infinity) { if (said < since) play('pressed', { k: 0.12, wet: 0.08, onto: page }) },
   /** Something is pointed at. It is the softest thing there is, and softer still when the pointer runs over a row of them */
   tick() { play('pressed', { k: 0.05 * again('tick', 0.6, 0.8, 0.35), rate: 1.75, high: 480, wet: 0, onto: page }) },
-  /** A card is taken up; n cards come from the pile, one every `each` seconds; one goes to the other pile */
+  /** A card is taken up; one is put with her others; one goes to the other pile */
   lifted() { said = performance.now(); if (A) play('taken', { k: 0.10 * again('lifted', 8, 0.88, 0.6), rate: 1.2, wet: 0.08, onto: page }) },
-  drawn(n = 1, each = 0.11) { if (A) later(n, (i) => play('drawn', { at: each * i + 0.03 * r(), k: 0.12 * again('drawn', 0.5, 0.78, 0.35), rate: 0.96 + 0.03 * i, wet: 0.1, onto: page })) },
+  drawn() { play('drawn', { k: 0.12 * again('drawn', 0.5, 0.78, 0.35), rate: 0.96, wet: 0.1, onto: page }) },
   spent() { play('drawn', { k: 0.10, rate: 0.72, low: 1400, wet: 0.1, onto: page }) },
   /** Somebody wants to see the end: what still sounds of the turn is gone with it. The bed and the page stay */
   cut() { if (!on) return; hush = -9; const t = now(); for (const s of over.live) s.stop(t + 0.05); over.live.clear(); stage.gain.cancelScheduledValues(t); stage.gain.setTargetAtTime(1, t, 0.015); const a = acts[act], b = acts[act = 1 - act]; a.out.gain.setTargetAtTime(0, t, 0.015); for (const s of a.live) s.stop(t + 0.1); a.live.clear(); b.out.gain.cancelScheduledValues(t); b.out.gain.setValueAtTime(1, t); bed.gain.cancelScheduledValues(t); bed.gain.setTargetAtTime(1, t, 0.2); if (!loads) for (const l of [layers.loads, layers.strains]) { l?.g.gain.cancelScheduledValues(t); l?.g.gain.setTargetAtTime(0, t, 0.05) } },
