@@ -4,7 +4,7 @@
  * roguelikes' yard. Nothing here is funny: the jokes are the people's, never the monsters'.
  */
 import type { Cue, Moment, Palette, Voice } from '../../audio';
-import { MODES, chain, creak, embers, flame, glass, knock, scrape, slap, splash, struck, thud } from '../../audio/stuff';
+import { MODES, bubble, chain, creak, embers, flame, glass, knock, paper, scrape, slap, splash, struck, thud } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { known, sideOf, type Scp } from './types';
 
@@ -113,7 +113,7 @@ const voices: Record<string, Voice> = {
   lamp: v(420, -14, (s) => tube(s, 0, 0.9)),
   'lamp-set': v(420, -11, (s) => {
     lever(s, 0, 300, 0.8);
-    s.chain(s.osc('sawtooth', 90, 0, 0.4), s.filter('bandpass', 420, 0.9), s.env(0.01, 0.05, 0.36, 0.5));
+    for (const f of [180, 361]) s.chain(s.osc('triangle', f, 0, 0.4), s.env(0.01, 0.05, 0.36, 0.2));
   }),
   coin: v(250, -11, (s) => {
     for (let i = 0; i < 3; i++) {
@@ -123,11 +123,17 @@ const voices: Record<string, Voice> = {
     }
     slap(s, 0.02, 180, 0.4);
   }),
+  // a card goes out of the hand, and touches concrete; what it is, is heard then too (`useLandings`)
+  play: v(150, -13, (s) => paper(s, 0, 0.12, 1500, 2900)),
+  down: v(190, -9, (s) => {
+    slap(s, 0, 170, 0.8);
+    knock(s, 0, 900, 0.7, 0.02);
+  }),
   curtain: v(520, -9, (s) => curtain(s, 0, 0.44)),
   'door-set': v(430, -7, (s) => {
-    scrape(s, 0, 0.12, 900, 1300, 0.3);
-    thud(s, 0.13, 118, 0.16);
-    iron(s, 0.13, 270, 0.34, 0.8);
+    thud(s, 0, 118, 0.16);
+    iron(s, 0, 270, 0.34, 0.8);
+    bolt(s, 0.11, 480, 0.35);
   }, 2),
   splash: v(560, -9, (s) => {
     splash(s, 0, 0.34, 1500, 420);
@@ -136,7 +142,7 @@ const voices: Record<string, Voice> = {
   }),
   heat: v(640, -8, (s) => { // the lamps behind the curtain take
     flame(s, 0, 0.5, 105);
-    s.chain(s.osc('sawtooth', 110, 0.03, 0.55, 138), s.filter('bandpass', 520, 1.1), s.swell(0.03, 0.12, 0.08, 0.32, 0.5));
+    for (const f of [220, 332]) s.chain(s.osc('triangle', f, 0.03, 0.55, f * 1.26), s.swell(0.03, 0.14, 0.08, 0.32, 0.16));
   }),
   wreck: v(1000, -3, (s) => s.hall(0.6, 1400, -12, () => {
     creak(s, 0, 0.16, 90, 0.7);
@@ -259,10 +265,11 @@ const rooms = {
   drain: {
     seconds: 26, level: -18,
     draw(s: Synth) {
-      s.from(-0.35, () => s.air({ type: 'bandpass', freq: 540, q: 0.5, peak: 0.5, sways: { times: 5, by: 0.22, moves: 0.1 } }));
-      s.from(0.45, () => s.air({ type: 'bandpass', freq: 1250, q: 0.7, peak: 0.16, sways: { times: 8, by: 0.35, moves: 0.12 } }));
+      s.from(-0.35, () => s.air({ type: 'bandpass', freq: 480, q: 1.1, peak: 0.42, sways: { times: 5, by: 0.4, moves: 0.16 } }));
+      s.from(0.45, () => s.air({ type: 'bandpass', freq: 1150, q: 1.6, peak: 0.14, sways: { times: 9, by: 0.6, moves: 0.2 } }));
       s.hum({ type: 'sawtooth', freq: 120, lowpass: 620, peak: 0.05, sways: { times: 3, by: 0.3 } });
       s.hum({ type: 'triangle', freq: 241, peak: 0.018, sways: { times: 7, by: 0.5 } });
+      s.from(-0.2, () => s.strew(22, (at) => bubble(s, at, s.between(260, 620), s.between(0.02, 0.08))));
       s.hall(1.8, 1500, -4, () => s.strew(11, (at) => {
         const f = s.between(680, 1500);
         s.from(s.between(-0.8, 0.8), () => s.tone({ type: 'sine', freq: f, to: f * s.between(1.3, 1.7), at, dur: s.between(0.05, 0.1), attack: 0.003, peak: s.between(0.06, 0.2) }));
@@ -302,11 +309,9 @@ function ofMove({ step, before, after, usual, theirs }: Moment<Scp>): Cue[] {
     case 'heat': return [{ voice: 'heat', after: theirs ? 0 : 0.08 }];
     case 'run': return theirs ? [{ voice: 'strike' }] : [];
     case 'back': return [{ voice: 'away', pan: -0.3 }];
-    case 'play': {
-      if (known(card) && card.kind === 'crew') return [{ voice: 'splash', after: 0.12 }];
-      if (known(card) && card.kind !== 'door' && !step.placement) return usual;
-      return [{ voice: known(card) && card.kind !== 'door' ? 'curtain' : theirs && !known(card) ? (step.placement?.startsWith('door') ? 'door-set' : 'curtain') : 'door-set', after: 0.12 }];
-    }
+    case 'play': case 'lay': case 'door': // your own is heard when it lands
+      if (!theirs) return usual;
+      return [{ voice: step.kind === 'door' ? 'door-set' : step.kind === 'lay' ? 'curtain' : known(card) && card.kind === 'crew' ? 'splash' : 'play', after: 0.12 }];
     default: return SELF.has(step.kind) ? [] : usual;
   }
 }

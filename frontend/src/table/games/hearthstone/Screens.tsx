@@ -48,16 +48,19 @@ export function FightScreen() {
 }
 
 /** The door: the wall, in the light of an afternoon. The windows of the decks stand in it. */
-export function DoorWindow() {
+export function DoorWindow({ you, foe }: { you: string; foe: string }) {
   const own = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const table = own.current?.closest('.t-table');
-    if (table) makeAhead(parseFloat(getComputedStyle(table).getPropertyValue('--t-strip')) || 40);
-  }, []);
+    if (table) makeAhead(parseFloat(getComputedStyle(table).getPropertyValue('--t-strip')) || 40, { you: heroes.get(you), foe: heroes.get(foe) });
+  }, [you, foe]);
   const wall = useBaked({ what: 'room', w: 1728, h: 934, k: 1, openings: [], table: 934 * 0.86, phone: false });
-  return <span ref={own} className="hs-door"><Picture of={wall?.on} /></span>;
+  return <span ref={own} className="hs-door" data-ready={wall ? '' : undefined}><Picture of={wall?.on} /></span>;
 }
 
-export const DeckWindow = ({ deck }: { deck: Deck }) => (
-  <span className="hs-deck-window" data-lit="">{deck.art ? <Pane art={deck.art} shape="hero" size={[190, 283]} /> : deck.name}</span>
-);
+/** The paintings of the heroes, by their deck: what the door has shown, it can make ready for the table. */
+const heroes = new Map<string, string>();
+export function DeckWindow({ deck }: { deck: Deck }) {
+  if (deck.art) heroes.set(deck.id, deck.art);
+  return <span className="hs-deck-window" data-lit="">{deck.art ? <Pane art={deck.art} shape="hero" size={[190, 283]} /> : deck.name}</span>;
+}

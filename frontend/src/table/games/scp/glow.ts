@@ -192,13 +192,19 @@ export class Glow {
     this.wake();
   }
 
+  /** The picture stands: the numbers come with it, and the page is turned to it. */
+  private seen() {
+    this.canvas.setAttribute('data-lit', '');
+    this.canvas.removeAttribute('data-arriving');
+  }
+
   /** Without a graphics card: the plaster by daylight. */
   private plain(colour: HTMLImageElement) {
     const x = this.canvas.getContext('2d'), k = this.view, { size, bleed } = this.plan;
     if (!x) return;
     const w = size[0] + bleed[0] + bleed[2], h = size[1] + bleed[1] + bleed[3], tall = this.baked.tall.reduce((a, b) => a + b, 0), dpr = this.canvas.width / Math.max(1, this.canvas.clientWidth);
     x.drawImage(colour, 0, 0, colour.width, colour.height / tall, (k.x - bleed[0] * k.u) * dpr, (k.y - bleed[1] * k.u) * dpr, w * k.u * dpr, h * k.u * dpr);
-    this.canvas.setAttribute('data-lit', '');
+    this.seen();
     this.ready = true;
   }
 
@@ -358,7 +364,7 @@ export class Glow {
   };
 
   private draw(ms: number) {
-    if (!this.drawn) this.canvas.setAttribute('data-lit', '');
+    if (!this.drawn) this.seen();
     this.drawn = true;
     const g = this.gl!, { lit, now, canvas, view, fittings: f } = this, dpr = canvas.width / Math.max(1, canvas.clientWidth), t = (ms / 1000) % 1000;
     const v: Colour = [view.x * dpr, view.y * dpr, view.u * dpr];

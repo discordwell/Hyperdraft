@@ -34,6 +34,7 @@ export class Synth {
   readonly tail: number;
   private out: AudioNode;
   private hiss: AudioBuffer | null = null;
+  private readonly pieces: (() => void)[] = [];
 
   constructor(readonly ctx: BaseAudioContext, seed: number, seconds: number, tail = 0) {
     this.rng = seeded(seed);
@@ -179,7 +180,7 @@ export class Synth {
   hall(seconds: number, dark: number, wet: number, draw: () => void): void {
     const hall = this.ctx.createConvolver();
     hall.normalize = false;
-    hall.buffer = this.echo(seconds, dark);
+    this.piece(() => void (hall.buffer = this.echo(seconds, dark)));
     const dry = this.ctx.createGain(), send = this.ctx.createGain();
     send.gain.value = 10 ** (wet / 20);
     dry.connect(this.out);
@@ -196,39 +197,70 @@ export class Synth {
     const buffer = this.ctx.createBuffer(this.tail ? 2 : 1, Math.ceil(seconds * rate), rate);
     for (let c = 0; c < buffer.numberOfChannels; c++) {
       const data = buffer.getChannelData(c);
-      let low = 0, energy = 0, shut = 0;
+      const less = Math.exp(-6.9 / data.length), rise = 0.012 * rate;
+      let low = 0, energy = 0, shut = 0, loud = 1;
       for (let i = 0; i < data.length; i++) {
-        const t = i / data.length;
-        if (i % 64 === 0) shut = 1 - Math.exp((-2 * Math.PI * dark * (1 - 0.8 * t)) / rate);
+        if (i % 64 === 0) shut = 1 - Math.exp((-2 * Math.PI * dark * (1 - (0.8 * i) / data.length)) / rate);
         low += shut * (this.rng() * 2 - 1 - low);
-        data[i] = low * Math.exp(-6.9 * t) * Math.min(1, i / (0.012 * rate));
-        energy += data[i] ** 2;
+        loud *= less;
+        const x = low * loud * (i < rise ? i / rise : 1);
+        data[i] = x;
+        energy += x * x;
       }
-      for (let i = 0; i < data.length; i++) data[i] /= Math.sqrt(energy);
+      const even = 1 / Math.sqrt(energy);
+      for (let i = 0; i < data.length; i++) data[i] *= even;
     }
     return buffer;
   }
 
   // For a room.
 
+  /** A room is set up piece by piece, so that a page on which something moves does not stop for it: `finish` does it. A voice is
+   * set up at once. */
+  private piece(draw: () => void): void {
+    if (!this.tail) return draw();
+    const out = this.out;
+    this.pieces.push(() => {
+      const was = this.out;
+      this.out = out;
+      draw();
+      this.out = was;
+    });
+  }
+  /** Sets up what a room's `draw` has asked for; `rest` between the pieces. */
+  async finish(rest: () => Promise<void> | null): Promise<void> {
+    for (const piece of this.pieces) { // a piece may bring more
+      piece();
+      const wait = rest();
+      if (wait) await wait;
+    }
+  }
+
   /** `count` moments all over the round, never two at once: a drop, a creak, a far hammer. What rings past the end goes on at the beginning, as long as the tail. */
   strew(count: number, draw: (at: number, i: number) => void): void {
-    for (let i = 0; i < count; i++) draw((this.seconds * (i + this.between(0.1, 0.9))) / count, i);
+    for (let i = 0; i < count; i++) {
+      const at = (this.seconds * (i + this.between(0.1, 0.9))) / count;
+      this.piece(() => draw(at, i));
+    }
   }
 
   /** Noise that never stops: wind, water, a hall, the hum of a street. `sways`: how it swells, `times` in a round (whole), by
    * `by` of its loudness; `moves`: its band goes up and down by that part of itself as it does. */
   air(o: { type: Kind; freq: number; q?: number; peak?: number; sways?: { times: number; by: number; moves?: number } }): void {
-    const f = this.filter(o.type, o.freq, o.q);
-    if (o.sways?.moves) this.sway(f.frequency, o.sways.times, o.freq * o.sways.moves);
-    this.chain(this.noise(0, this.seconds + this.tail), f, this.swaying(o.sways), this.across(Math.sqrt, o.peak ?? 1));
+    this.piece(() => {
+      const f = this.filter(o.type, o.freq, o.q);
+      if (o.sways?.moves) this.sway(f.frequency, o.sways.times, o.freq * o.sways.moves);
+      this.chain(this.noise(0, this.seconds + this.tail), f, this.swaying(o.sways), this.across(Math.sqrt, o.peak ?? 1));
+    });
   }
 
   /** A tone that never stops: a pipe, a machine, a far choir. Its pitch is set to the nearest that goes round without a seam. */
   hum(o: { type: Shape; freq: number; peak?: number; lowpass?: number; sways?: { times: number; by: number } }): void {
     const freq = Math.max(1, Math.round(o.freq * this.seconds)) / this.seconds;
-    const tone = this.osc(o.type, freq, 0, this.seconds + this.tail);
-    this.chain(tone, ...(o.lowpass ? [this.filter('lowpass', o.lowpass)] : []), this.swaying(o.sways), this.across((x) => x, o.peak ?? 1));
+    this.piece(() => {
+      const tone = this.osc(o.type, freq, 0, this.seconds + this.tail);
+      this.chain(tone, ...(o.lowpass ? [this.filter('lowpass', o.lowpass)] : []), this.swaying(o.sways), this.across((x) => x, o.peak ?? 1));
+    });
   }
 
   /** In over the tail and out over it again: as the end is laid over the beginning, the two make one. */
