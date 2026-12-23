@@ -107,18 +107,12 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     [{ floor: ["sea-cucumber^3"], food: 4 }, (w) => w.end([["sea-cucumber", "g>h"]]), { food: 2 }],
     [{ floor: ["sea-cucumber"], food: 5 }, (w) => w.end([["sea-cucumber", "e"]]), { food: 1 }],
   ],
-  // A follower told to eat eats the whole fall. (An Ocean Sunfish of 8/8 makes three of each food.)
-  "sunken-log": [
-    [{ floor: ["goatfish", "rockfish"], food: 5 }, (w) => w.end([["goatfish", "e"], ["rockfish", "e"]]), { floor: ["goatfish 6/7", "rockfish 2/2"], food: 0 }],
-    [{ floor: ["ocean-sunfish"], food: 5 }, (w) => w.end([["ocean-sunfish", "e"]]), { floor: ["ocean-sunfish 23/23"], food: 0 }],
-  ],
+  // A follower told to eat takes up to 4 food, not 2.
+  "sunken-log": [[{ floor: ["goatfish"], food: 5 }, (w) => w.end([["goatfish", "e"]]), { floor: ["goatfish 5/6"], food: 1 }]],
   // All followers gain Gulp 2.
   "hollow-stone": [[{ floor: ["wreckfish"], food: 3 }, (w) => w.end([["wreckfish", "s"]]), { floor: ["wreckfish 6/6"], food: 1, dealt: 6 }]],
-  // When a follower grows, the hunter takes as much. (A Pelican Eel has them grow 2 for each food.)
-  "crossed-spines": [
-    [{ floor: ["rockfish", "goatfish"], food: 3 }, (w) => w.end([["rockfish", "e"], ["goatfish", "e"]]), { dealt: 2 + 1 }],
-    [{ floor: ["rockfish", "pelican-eel"], hand: ["gobble"], food: 6 }, (w) => w.cast("gobble", { name: ["rockfish"] }), { dealt: 12, floor: ["rockfish 14/14", "pelican-eel 1/4"] }],
-  ],
+  // The first time each follower grows in a turn, the hunter takes 1.
+  "crossed-spines": [[{ floor: ["rockfish", "goatfish"], food: 4 }, (w) => w.end([["rockfish", "e"], ["goatfish", "e"]]), { dealt: 2 }]],
 
   // ---- fire
   // As your turn ends, Vent the whole fall. (Those told to eat have eaten by then.)
@@ -216,8 +210,11 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   ],
 
   // ---- ink and tricks
-  // The first trick you play each fight costs nothing.
-  "message-in-a-bottle": [[{ hand: ["nip", "nip"] }, (w) => w.cast("nip", { at: "hunter" }).cast("nip", { at: "hunter" }), { paid: 1, dealt: 4 }]],
+  // The first trick you play each fight costs nothing and happens twice. (The second six of The Bloom find a full floor, and each fry that sinks is 1.)
+  "message-in-a-bottle": [
+    [{ hand: ["nip", "nip"] }, (w) => w.cast("nip", { at: "hunter" }).cast("nip", { at: "hunter" }), { paid: 1, dealt: 2 + 2 + 2 }],
+    [{ hand: ["the-bloom"] }, (w) => w.cast("the-bloom"), { paid: 0, floor: Array(6).fill("fry 1/1") as string[], dealt: 6, food: 6 }],
+  ],
   // When you ink, the dearest follower in your hand that costs 2 or less joins, free.
   "squid-pen": [[{ hand: ["scraps", "rockfish", "wreckfish"] }, (w) => w.ink("scraps:g"), { floor: ["rockfish 2/2"], hand: ["wreckfish"], paid: 0 }]],
   // When you ink, each foe takes 1 for each ink this fight.
@@ -377,10 +374,10 @@ describe("each keepsake is of use before she has found a card for it", () => {
 
 // The owner's rule, 2026-12-23: a pair that breaks the game keeps its strength, and its halves are met far apart. The other half
 // of each is a card of Act 1's first pages: Vampire Squid for the Inkwell, a swarm for the Hollow Stone, Orange Roughy for the
-// Lantern Shard, the Kettle for the Warm Stone, Nine Brains for the Ambergris, the Sunken Log for the Crossed Spines.
+// Lantern Shard, the Kettle for the Warm Stone, Nine Brains for the Ambergris.
 it("the second half of a pair that breaks the game is in no offer before Act 2", () => {
   const run = initialRun(game, { deck: [], seed: seed(1), difficulty: "regular", forced: {}, hp: 80, gold: 0, relics: [], flags: [] });
   const offered = (act: 1 | 2 | 3): readonly string[] => relicPool(game, Object.assign(run, { act }), ["common", "uncommon", "rare"]);
-  const late = ["ambergris", "crossed_spines", "hollow_stone", "inkwell", "lantern_shard", "warm_stone"];
+  const late = ["ambergris", "hollow_stone", "inkwell", "lantern_shard", "warm_stone"];
   expect([1, 2, 3].map((act) => late.filter((k) => offered(act as 1 | 2 | 3).includes(k)))).toEqual([[], late, late]);
 });

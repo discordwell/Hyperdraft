@@ -72,11 +72,11 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "crab-claw": keepsake("Crab Claw", "common", "When a kin sinks, your smallest follower grows 1.", "sinks kin: grow(small,1)"),
   jawbone: keepsake("Jawbone", "uncommon", "Your biggest follower gains Gulp 1. Every Gulp eats up to 1 more.", "static big_gulp: 1", "static gulp_more: 1"),
   "gizzard-stone": keepsake("Gizzard Stone", "uncommon", "Followers that guard or eat gulp too, at least 1 food each. Strikers gulp first.", "static gulp_any: 1"),
-  "sunken-log": keepsake("Sunken Log", "uncommon", "A follower told to eat eats the whole fall.", "static eat: all"),
+  "sunken-log": keepsake("Sunken Log", "uncommon", "A follower told to eat takes up to 4 food, not 2.", "static eat: 4"),
   // The owner, 2026-12-21: "All followers gain Gulp 2.", his whole sentence.
   "hollow-stone": fromActTwo(keepsake("Hollow Stone", "rare", "All followers gain Gulp 2.", "static all_gulp: 2")),
   "whale-tooth": waits(5, keepsake("Whale Tooth", "rare", "Your biggest follower keeps half of what it has grown for the next fight it joins.", "won: carry(big,0.5)")),
-  "crossed-spines": fromActTwo(keepsake("Crossed Spines", "rare", "When a follower grows, the hunter takes as much.", "grows yours: hit(hunter,n)")),
+  "crossed-spines": keepsake("Crossed Spines", "rare", "The first time each follower grows in a turn, the hunter takes 1.", "grows yours each: hit(hunter,1)"),
 
   // ---- fire ------------------------------------------------------------------------------------------------------
 
