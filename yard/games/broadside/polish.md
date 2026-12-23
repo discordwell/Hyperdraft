@@ -23,7 +23,7 @@ Shared by all: what is under the pointer answers within 0.1 s; nothing jumps tha
 | 11 | **Every press** | Some are heard and some are not. | Every button answers in picture and sound, all of one family; a refusal has its own. | page, sound |
 | 12 | **She waits** | Between orders the picture stands. | Hardly anything: engines breathe, small ships hold their place with short burns, rubble turns, dust goes by the way she goes. | look |
 
-Done, and stays (23 December): 1 her side fires (bay after bay, shells that cross, bays that go up and stay black; it plays in 3.2 s with three guns), 3 no dead second (a quiet turn 3 s), the end of a great ship, the swing, her pane on the ground.
+Done, and stays (23 December): 1 her side fires (bay after bay, shells that cross, bays that go up and stay black; it plays in 3.2 s with three guns), 2 the hull bar goes mark by mark, 3 no dead second (a quiet turn 3 s), 4 the hand, 5 the card under the pointer, 6 a card goes into a bay, 7 small ships are hit and lost, 9 what one takes, 10 the first page, the whole sound, the end of a great ship, the swing, her pane on the ground. In hand: a plate flies off a bow (the owner's rule, it comes first), 2 his guns, 8, 11, 12.
 
 Seen on the way, small, each with the hand that has the moment:
 

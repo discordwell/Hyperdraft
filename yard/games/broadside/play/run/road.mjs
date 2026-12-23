@@ -284,6 +284,7 @@ export function road(toy) {
       }
       if (s.v === 5) { const parts = s.parts.slice(0, PLACES); s = { ...s, v: 6, parts, sits: Array.from({ length: PLACES }, (_, b) => parts[b] ?? null), left: [...s.left, ...s.parts.slice(PLACES)] } } // she had no end of parts then
       if (s.v === 6) { s = { ...s, v: VERSION }; lays(s) } // nobody knew what lay in a wreck before she was there
+      if (s.fight && toy.whole(s.fight) !== s.fight) s = { ...s, fight: toy.whole(s.fight) }
       const rows = s.chart.rows.flat(), h = s.here ?? {}, f = s.fight ?? {}, ids = (...list) => list.flat().filter(Boolean).map((q) => q.id ?? q)
       if (s.v !== VERSION || !ids(s.deck, s.wrecked, s.taken, s.left.filter((id) => !PARTS[id]), h.offer ?? [], h.one?.cards ?? [], h.card, (h.finds ?? []).map((q) => q.card), rows.map((q) => q.card), [f, f.him ?? {}].flatMap((q) => [q.hand ?? [], q.deck ?? [], q.pile ?? []]).flat()).every((id) => toy.NAMES[id])) return null
       if (!ids(s.parts, f.him?.parts ?? [], h.part, h.one?.part, h.stock ?? [], (h.finds ?? []).map((q) => q.part), rows.map((q) => q.part)).every((id) => PARTS[id]) || !ids(rows.map((q) => q.id), s.chart.end, s.fighting).every(lineup) || !ids(rows.map((q) => q.signal), h.signal).every((id) => SIGNALS[id])) return null
