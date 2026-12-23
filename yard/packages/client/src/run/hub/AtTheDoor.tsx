@@ -61,7 +61,7 @@ export function DoorTag(props: { readonly door: DoorView; readonly at: Rect; rea
   const tip = useOffer(props.door, props.gold);
   const r = props.at;
   return (
-    <button type="button" {...tip} className="door-tag on-paper" data-control="door" data-pick-up={props.door.key ?? undefined} data-short={short > 0 ? "true" : undefined} aria-label={`${name}, at the door: ${gets}, for $${price}`} style={{ left: r.x + TAG.x * r.w, top: r.y + TAG.y * r.h, width: TAG.w * r.w, height: TAG.h * r.h }} onClick={props.onOpen}>
+    <button type="button" {...tip} className="door-tag on-paper" data-control="door" data-pick-up={props.door.key ?? undefined} data-short={short > 0 ? "true" : undefined} aria-label={`${name}, at the door: ${gets}, for $${price}`} style={{ left: r.x + TAG.x * r.w, top: r.y + TAG.y * r.h, ["--tag" as string]: `${TAG.w * r.w}px`, width: TAG.w * r.w, height: TAG.h * r.h }} onClick={props.onOpen}>
       <Thing door={props.door} act={props.act} />
       <span className="door-tag-price">
         <Sym name="coin" size={30} />
