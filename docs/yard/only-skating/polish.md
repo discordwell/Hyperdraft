@@ -142,7 +142,7 @@ Still to do: her plate jolts 4 for 60. Coin a foe takes (20): three to six coins
 Why: one must see who did it, with what, and what it cost.
 
 **12. RIDE ON (5 to 40, as he plays).** (`theirTurn` in `beats.tsx`, `skin/street.ts`)
-Her push is first and alone for 200, and the street runs back under her with it. Then the front one comes, once: his boot, and his blow from the same stand beside her, for which he only draws back again (90). Only then he goes home. With two or more of them the boot is the front one's alone and the others come after him.
+Her push is first and alone for 200, and the street runs back under her with it. Then the front one comes, once: his boot, and his blow from the same stand beside her, for which he only draws back again (90). Only then he goes home. With two or more of them the boot is the front one's alone and the others come after him. Where he has no blow of his own to follow it, he walks home at once and what comes next starts 60 after his boot, so her push costs the turn nothing. The Pay Wagon never leaves its track: it lurches at her from there.
 Still to do: for each ride since she last landed the row stands 16 nearer, four times at most (`table.tsx`, the figures only).
 Why: the other half of the one choice this game has.
 
