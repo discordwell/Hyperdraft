@@ -30,6 +30,7 @@
 //   machine shows a player late is there at once; so is a frame dropped. How fast the page is has to be measured elsewhere.
 // - The letters of the player's own machine: the game asks for the machine's faces, and this one has its own.
 // - What lies between two frames: a film has 30 pictures a second, a player's screen 60 to 120.
+// - When the light under a pointer begins, closer than a frame: two machines had it 1/60 s apart, and nothing else apart.
 // - A scroll the browser itself eases (a wheel, `behavior: smooth`): it runs on the machine's time.
 // - How long a finger's tap lasts: it lands and lifts at once, or Chrome would take it for a hold.
 // - What the fights tell a new player once, in a moment that starts from a frame or a state: only a run begun from the
