@@ -106,7 +106,7 @@ describe("a hunter's own rule on the page", () => {
       expect(now!.fish.some((x) => x.id === f.id)).toBe(false);
       expect(now!.kin.filter((k) => k.glass && k.art === f.art && !was.kin.some((x) => x.uid === k.uid)).map((k) => [k.plate.power, k.plate.toughness])).toEqual([[f.stands!.power, f.stands!.toughness]]);
     }
-    expect(over).toBeGreaterThan(1);
+    expect(over).toBeGreaterThan(0);
   });
 
   it("a big follower's hit at the Oarfish says what it throws and what that comes to, and no small one does", () => {

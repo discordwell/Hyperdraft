@@ -68,7 +68,8 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
     try {
       const now = store.replayer.progress();
       const p = now?.replay === d.replay ? now : null;
-      player.onCue(d, soundsOf(audio, d), p === null ? 0 : (p.t - d.at) / Math.max(p.factor, 0.01), p === null ? 1 : p.factor / (p.rate ?? 1));
+      const rate = p?.rate ?? 1;
+      player.onCue(d, soundsOf(audio, d), p === null ? 0 : (p.t - d.at) / rate, p === null ? 1 : p.factor / rate, d.dur / rate);
     } catch (e) {
       player.noteError(`cue ${d.seq}: ${String(e)}`);
     }
