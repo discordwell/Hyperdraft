@@ -404,6 +404,17 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     knock(s, 0.085, 250, 0.1, 0.9);
     s.tone({ type: "triangle", freq: s.vary(380, 0.04), to: 330, at: 0.085, dur: 0.07, peak: 0.4, attack: 0.002 });
   }),
+  // One coin through the slot: it rings on the iron of the lid, and drops on the wood under it.
+  "stall.coin": fx(260, -8, (s) => {
+    const f = s.vary(3100, 0.03);
+    s.modal(0, [
+      { f, decay: 0.11, amp: 0.5 },
+      { f: f * 1.62, decay: 0.07, amp: 0.3 },
+      { f: f * 2.4, decay: 0.04, amp: 0.15 },
+    ]);
+    s.burst({ at: 0, dur: 0.005, type: "highpass", freq: 5000, attack: 0.0004, peak: 0.35 });
+    knock(s, 0.055, 310, 0.06, 0.8);
+  }),
 
   // ---- The interface
   // The hand is full: a dull refusal.

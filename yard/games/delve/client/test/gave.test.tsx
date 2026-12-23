@@ -165,12 +165,13 @@ describe("what a step gave to keep", () => {
     }
   });
 
-  it("is paid for at the trader's with the card given, as the deck held it, which goes to the honesty box", () => {
-    const paid = (t: string, id = "trader") => stepsFrom(frame(id, { gold: 999 }), (a) => a.t === t).map(({ key, before, after, action }) => ({ key, was: before.inner.run.deck, is: after.inner.run.deck, paid: paidBy({ before, after, action }) }));
+  it("is paid for at the trader's with the card given, as the deck held it, and with gold, which go to the honesty box", () => {
+    const paid = (t: string, id = "trader") => stepsFrom(frame(id, { gold: 999 }), (a) => a.t === t).map(({ key, before, after, action }) => ({ key, was: before.inner.run, is: after.inner.run, paid: paidBy({ before, after, action }) }));
     const trades = paid("tradeCard");
     expect(trades.length).toBeGreaterThan(0);
-    for (const { key, was, is, paid } of trades) expect([paid?.card], key).toEqual(was.filter((c) => is.every((x) => x.uid !== c.uid)));
-    for (const { key, paid: p } of [...paid("buyCard"), ...paid("buyRelic")]) expect(p, key).toEqual({ card: null });
+    for (const { key, was, is, paid } of trades) expect([paid?.card], key).toEqual(was.deck.filter((c) => is.deck.every((x) => x.uid !== c.uid)));
+    expect(new Set(trades.map((x) => x.paid?.gold))).toEqual(new Set([0, 75]));
+    for (const { key, was, is, paid: p } of [...paid("buyCard"), ...paid("buyRelic"), ...paid("removeCard")]) expect(p, key).toEqual({ card: null, gold: was.gold - is.gold });
     // Leaving pays nothing, nor does a card taken anywhere else.
     for (const { key, paid: p } of [...paid("leaveFence"), ...paid("takeCard", "reward")]) expect(p, key).toBeNull();
   });

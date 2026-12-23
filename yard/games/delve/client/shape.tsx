@@ -542,8 +542,8 @@ export type Local = {
  * uids, one raised in the night among them. gave.tsx sends each from where the page shows it to where it is kept.
  */
 export type GivenNow = { readonly relics: readonly string[]; readonly cards: readonly number[] };
-/** What a step at the stall paid with: the card given for a ware, as the deck held it. stall-moves.tsx sends it from where the page showed it to the honesty box. */
-export type PaidNow = { readonly card: CardView | null };
+/** What a step at the stall paid with: the card given for a ware, as the deck held it, and gold. stall-moves.tsx sends each from where the page showed it to the honesty box. */
+export type PaidNow = { readonly card: CardView | null; readonly gold: number };
 /** A card of the pack by its uid, and one of hers by its id. */
 export type TradePick = { readonly mine: number | null; readonly hers: string | null };
 export type Refused = { readonly uid: number; readonly why: string | null; readonly n: number };

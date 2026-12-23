@@ -735,6 +735,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return cardBeats(e, cue, at);
     case "cardGained":
     case "cardRemoved":
+    case "gold":
     case "relic":
       return handedBeats(e, at);
     case "turnStarted":

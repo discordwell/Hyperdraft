@@ -7,16 +7,18 @@ import { Component, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CardView } from "../../../packages/core/src/index.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { Box } from "./gave.tsx";
 import { boxIn, wholePage } from "./gave.tsx";
 import { hurried } from "./hurry.ts";
 import { usePace } from "./lively.ts";
 import type { DelveObs, PaidNow } from "./shape.tsx";
+import { VALUE } from "./shape.tsx";
 import { ROWS } from "./skin/digs.ts";
 import type { CartAt } from "./skin/stall.ts";
 import { slotOf } from "./skin/stall.ts";
-import { GIVEN } from "./stall-times.ts";
+import { COINS, GIVEN, coinsFor } from "./stall-times.ts";
 import { faceFor, faceOf } from "./table.tsx";
 import { CARD, SMALL, SMALL_LAYOUT, SmallCard } from "./views.tsx";
 
@@ -96,64 +98,85 @@ function closeUp(was: Stood["pack"], boxOf: (el: Element) => Box, pace: number):
   }
 }
 
-type Given = { readonly card: CardView; readonly from: Box; readonly slot: Element; readonly to: Box };
+/** A thing paid, on its way to the slot: a card, or one of its coins. `w` and `h`: its size as it sets out. */
+type Going = { readonly key: string; readonly card: CardView | null; readonly from: { readonly x: number; readonly y: number }; readonly w: number; readonly h: number; readonly wait: number };
+type Paid = { readonly things: readonly Going[]; readonly slot: Element; readonly to: Box };
 
-/** What a step at the stall paid, on its way (2026-12-23, as asked: "the card given goes into the honesty box ..., the ware comes off its place to your pack, the empty place is left standing empty"); gave.tsx draws the ware's way. */
+const middle = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+/** How large a coin is drawn on the run bar, and how much of the slot's width a card and a coin take. */
+const COIN = 18, FILLS = { card: 0.8, coin: 0.5 } as const;
+
+/**
+ * What a step at the stall paid, on its way (2026-12-23, as asked: "the card given goes into the honesty box ..., the ware
+ * comes off its place to your pack, the empty place is left standing empty"; "gold paid: coins into the box, and the bar's
+ * gold runs down"). gave.tsx draws the ware's way, bar.tsx the gold's.
+ */
 export function HandedOver(props: { readonly paid: PaidNow | null; readonly o: DelveObs }) {
   const { paid, o } = props;
   const pace = usePace();
-  const [given, set] = useState<Given | null>(null);
+  const [going, set] = useState<Paid | null>(null);
   const then = (was: Stood): void => {
-    const host = wholePage(), slot = document.querySelector("[data-slot]");
-    if (host === null || pace === 0 || typeof host.animate !== "function") return;
-    const boxOf = boxIn(host);
+    const host = wholePage(), slot = document.querySelector("[data-slot]"), purse = document.querySelector(`[data-region="run-bar"] [data-value-of="${VALUE.gold}"]`);
+    if (host === null || slot === null || paid === null || pace === 0 || typeof host.animate !== "function") return;
+    const boxOf = boxIn(host), { card, gold } = paid;
     closeUp(was.pack, boxOf, pace);
-    set(paid === null || paid.card === null || was.gave === null || slot === null ? null : { card: paid.card, from: was.gave, slot, to: boxOf(slot) });
+    const things: Going[] = [];
+    if (card !== null && was.gave !== null) {
+      // A phone's tab goes as the card it stands for.
+      const w = was.gave.w > was.gave.h ? SMALL.w : was.gave.w;
+      things.push({ key: String(card.uid), card, from: middle(was.gave), w, h: (w * CARD.h) / CARD.w, wait: 0 });
+    }
+    if (purse !== null) things.push(...Array.from({ length: coinsFor(gold) }, (_, i): Going => ({ key: `coin ${i}`, card: null, from: middle(boxOf(purse)), w: COIN, h: COIN, wait: i * COINS.apart })));
+    set(things.length === 0 ? null : { things, slot, to: boxOf(slot) });
   };
-  const host = given === null ? null : wholePage();
+  const host = going === null ? null : wholePage();
+  const gone = (key: string): void => set((now) => (now === null || now.things.length <= 1 ? null : { ...now, things: now.things.filter((x) => x.key !== key) }));
   return (
     <>
       <AsItStood paid={paid} then={then} />
-      {given !== null && host !== null && createPortal(<IntoSlot key={String(given.card.uid)} {...given} o={o} pace={pace} over={() => set((now) => (now === given ? null : now))} />, host)}
+      {going !== null && host !== null && createPortal(going.things.map(({ key, ...x }) => <IntoSlot key={key} {...x} slot={going.slot} to={going.to} o={o} pace={pace} over={() => gone(key)} />), host)}
     </>
   );
 }
 
-/** A card on its way to the slot, and down through it, which lights as the card goes in. */
-function IntoSlot({ card, from, slot, to, o, pace, over }: Given & { readonly o: DelveObs; readonly pace: number; readonly over: () => void }) {
+/** A thing on its way to the slot, and down through it, which lights as it goes in. */
+function IntoSlot(props: Omit<Going, "key"> & { readonly slot: Element; readonly to: Box; readonly o: DelveObs; readonly pace: number; readonly over: () => void }) {
+  const { card, from, w, h, wait, slot, to, pace } = props;
   const at = useRef<HTMLDivElement | null>(null);
   const names = useSnap().shell.settings.labels;
-  // A phone's tab goes as the card it stands for.
-  const w = from.w > from.h ? SMALL.w : from.w, h = (w * CARD.h) / CARD.w;
-  const x = from.x + from.w / 2, y = from.y + from.h / 2;
   useLayoutEffect(() => {
     const el = at.current;
     if (el === null) return;
-    const all = GIVEN.goes + GIVEN.sinks, k = (0.8 * to.w) / w, top = to.y + to.h / 2;
-    const goes = (down: number): string => `translate(${to.x + to.w / 2 - x}px, ${top - (h * k) / 2 + down - y}px) scale(${k})`;
+    const { goes, sinks } = card === null ? COINS : GIVEN, all = goes + sinks, k = ((card === null ? FILLS.coin : FILLS.card) * to.w) / w;
+    const x = to.x + to.w / 2 - from.x, y = to.y + to.h / 2 - (h * k) / 2 - from.y, over = "inset(0 0 0 0)";
     const runs = [
       hurried(el.animate(
         [
-          { transform: "none", clipPath: "inset(0 0 0 0)", easing: "cubic-bezier(.2, .7, .4, 1)" },
-          { transform: "translateY(-12px) scale(1.05)", clipPath: "inset(0 0 0 0)", offset: 0.2, easing: "cubic-bezier(.5, 0, .7, .8)" },
-          { transform: goes(0), clipPath: "inset(0 0 0 0)", offset: GIVEN.goes / all },
-          { transform: goes(h * k), clipPath: "inset(0 0 100% 0)" },
+          { transform: "none", clipPath: over, easing: "cubic-bezier(.2, .7, .4, 1)" },
+          // A card is taken up; coins are thrown, and fall.
+          { transform: card === null ? `translate(${x * 0.2}px, 10px) scale(1.2)` : "translateY(-12px) scale(1.05)", clipPath: over, offset: 0.2, easing: "cubic-bezier(.5, 0, .7, .8)" },
+          { transform: `translate(${x}px, ${y}px) scale(${k})`, clipPath: over, offset: goes / all },
+          { transform: `translate(${x}px, ${y + h * k}px) scale(${k})`, clipPath: "inset(0 0 100% 0)" },
         ],
-        { duration: all * pace, fill: "both" },
+        { duration: all * pace, delay: wait * pace, fill: "both" },
       )),
-      hurried(slot.animate([{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], { duration: 240 * pace, delay: (GIVEN.goes - 20) * pace })),
+      hurried(slot.animate([{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], { duration: 240 * pace, delay: (wait + goes - 20) * pace })),
     ];
-    runs[0]!.onfinish = over;
+    runs[0]!.onfinish = props.over;
     return () => {
       for (const a of runs) a.cancel();
     };
   }, []);
-  const layout = w > SMALL_LAYOUT.w * 1.2 ? CARD : SMALL_LAYOUT, style: CSSProperties = { position: "absolute", left: x - w / 2, top: y - h / 2, width: w, height: h, zIndex: "calc(var(--z-dialog) + 1)", pointerEvents: "none" };
+  const layout = w > SMALL_LAYOUT.w * 1.2 ? CARD : SMALL_LAYOUT, style: CSSProperties = { position: "absolute", left: from.x - w / 2, top: from.y - h / 2, width: w, height: h, zIndex: "calc(var(--z-dialog) + 1)", pointerEvents: "none", lineHeight: 0 };
   return (
-    <div ref={at} aria-hidden="true" data-paid={String(card.uid)} style={style}>
-      <SmallCard layout={layout} size={{ w, h }}>
-        <Card face={faceFor(faceOf(card, card.uid as unknown as number, o.inner).face, names)} w={layout.w} h={layout.h} zone="paid" kindWord={false} />
-      </SmallCard>
+    <div ref={at} aria-hidden="true" {...(card === null ? { "data-coin": "" } : { "data-paid": String(card.uid) })} style={style}>
+      {card === null ? (
+        <Glyph name="gold" size={COIN} />
+      ) : (
+        <SmallCard layout={layout} size={{ w, h }}>
+          <Card face={faceFor(faceOf(card, card.uid as unknown as number, props.o.inner).face, names)} w={layout.w} h={layout.h} zone="paid" kindWord={false} />
+        </SmallCard>
+      )}
     </div>
   );
 }

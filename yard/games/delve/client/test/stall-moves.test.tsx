@@ -12,7 +12,7 @@ import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { hurried } from "../hurry.ts";
 import type { DelveState } from "../shape.tsx";
-import { GIVEN, WARE } from "../stall-times.ts";
+import { COINS, GIVEN, WARE, coinsFor, coinsIn, handedBeats } from "../stall-times.ts";
 import { eventAt, choiceKey } from "./event-at.ts";
 import { script } from "./scripted.ts";
 
@@ -47,9 +47,28 @@ describe("what is heard as things change hands", () => {
 
   it("a card given is heard as it goes into the box, and the ware as it lands in the pack", () => {
     const trade = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "tradeCard")!.key;
-    expect(heard(s, trade).filter(([id]) => id !== "ore.pay")).toEqual([["stall.slot", GIVEN.goes], ["card.gain", LANDS]]);
-    expect(heard(s, first(s, "buyCard")).filter(([id]) => id !== "ore.pay")).toEqual([["card.gain", LANDS]]);
-    expect(heard(s, first(s, "buyRelic")).filter(([id]) => id !== "ore.pay")).toEqual([["keepsake.take", LANDS]]);
+    const cards = (key: string) => heard(s, key).filter(([id]) => id !== "stall.coin");
+    expect(cards(trade)).toEqual([["stall.slot", GIVEN.goes], ["card.gain", LANDS]]);
+    expect(cards(first(s, "buyCard"))).toEqual([["card.gain", LANDS]]);
+    expect(cards(first(s, "buyRelic"))).toEqual([["keepsake.take", LANDS]]);
+  });
+
+  it("gold is heard as coins falling into the box one after another, each as it is seen to, the last as the bar's gold is run down", () => {
+    const o = engine.observe(s);
+    for (const l of o.legal) {
+      if (l.action.t !== "inner" || !["buyCard", "buyRelic", "removeCard"].includes(l.action.action.t)) continue;
+      const r = engine.step(s, l.key);
+      if (!r.ok) throw new Error(l.key);
+      const gold = o.inner.run.gold - engine.observe(r.state).inner.run.gold;
+      const coins = heard(s, l.key).filter(([id]) => id === "stall.coin").map(([, after]) => after);
+      expect(coins, l.key).toEqual(Array.from({ length: coinsFor(gold) }, (_, i) => COINS.goes + i * COINS.apart));
+      expect(coins.at(-1), l.key).toBe(coinsIn(gold));
+      expect(coinsIn(gold), l.key).toBeLessThanOrEqual(500);
+    }
+    expect([0, 1, 40, 75, 100, 400].map(coinsFor)).toEqual([0, 2, 2, 3, 4, 5]);
+    // Gold that comes in, anywhere, is heard as it was.
+    const won = { e: "gold", delta: 15, after: 90 } as GameEvent;
+    expect(handedBeats(won as Parameters<typeof handedBeats>[0], { obs: o, before: o })).toEqual([{ beat: "sound", sound: "ore.pay" }]);
   });
 
   it("the box has what pays for a ware before the ware is off its shelf, all of it within half a second", () => {
