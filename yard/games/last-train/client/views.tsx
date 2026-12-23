@@ -6,6 +6,7 @@
 import { createElement } from "react";
 import type { View, ViewProps, Views, Waiting } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { pageWaits } from "./arrive.ts";
 import { hasOwnCar } from "./art.tsx";
 import { RunPage, layerOf } from "./chart.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
@@ -13,6 +14,7 @@ import { giftOver } from "./gift.tsx";
 import { Offer, wayKeys } from "./offer.tsx";
 import { DeckDrawer, Ending, Rest, over, route } from "./pages.tsx";
 import { stageScene } from "./scene.tsx";
+import { behindIris } from "./iris.tsx";
 import { lineHold } from "./said.ts";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, FIG, pageObs } from "./shape.tsx";
@@ -76,19 +78,22 @@ export const views: Views<Shape> = {
   title: byForm(Title, PhoneTitle),
   // The new-run page on the title's poster (early slice, verifier r1 finding 6).
   newRun: byForm(NewRunPage, PhoneNewRun),
-  run: onStart(RunPage),
+  run: behindIris(onStart(RunPage)),
   layer: layerOf,
   fight: Fight,
   reward: Offer,
   rest: byForm(Rest, PhoneRest),
   // The services by the pack's screen names: the Cash Cow's shop (`fence`) and the engine shed (`study`).
-  services: { fence: Shop, study: Shed },
+  services: { fence: behindIris(Shop), study: behindIris(Shed) },
   ending: onStart(byForm(Ending, PhoneEnding)),
   drawers: { deck: DeckDrawer },
   route,
-  over: (m) => giftOver(m) ?? over(m),
+  over: (m) => {
+    const it = giftOver(m) ?? over(m);
+    return it === null ? null : { ...it, view: behindIris(it.view) };
+  },
   stage: stageScene,
   keys: (e, m, send) => fightKeys(e, m, send) || wayKeys(e, m, send),
-  waits: fightWaits,
+  waits: (m, at) => fightWaits(m, at) || pageWaits(m, at),
   soon: figuresAhead,
 };

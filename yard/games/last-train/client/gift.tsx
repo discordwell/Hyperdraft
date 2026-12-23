@@ -47,11 +47,12 @@ function aboard(): StoryPicture {
   return picturedOf(`scene/${ABOARD}`, (story.scenes.find((s) => s.key === ABOARD)?.lines ?? []).map((l) => ({ by: castName(l.by), text: l.text })));
 }
 
-const CAB = "panel/home_cab";
+export const CAB = "panel/home_cab";
 /** Where the chart hangs in the cab, in shares of its painting. */
 const WALL = { x: 0.655, y: 0.26, w: 0.205, h: 0.33 } as const;
 /** Everyone in it: the file of each, its size there, and where his mouth is in Buck's. */
 const FOLK = { stoker: { w: 207, h: 279 }, player: { w: 958, h: 485 }, ox: { w: 1180, h: 873 } } as const;
+export const IN_CAB = Object.keys(FOLK);
 const MOUTH = { x: 0.13, y: 0.32 } as const;
 
 export type GiftLay = Near & {

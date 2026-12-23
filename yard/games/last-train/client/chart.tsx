@@ -53,6 +53,7 @@ import { BILL, trainNow } from "./road.tsx";
 import { Standing, TrainAlone } from "./staged.tsx";
 import { StopPage, stopOf } from "./stop.tsx";
 import { useGoings, useOpens } from "./going.ts";
+import { pageLate } from "./arrive.ts";
 import { Sheet } from "./sheet/Sheet.tsx";
 import type { SheetProps, StopSaid } from "./sheet/Sheet.tsx";
 import { INK as INKS } from "./skin.tsx";
@@ -862,6 +863,7 @@ export function sheetOf(m: Model, o: Observation, map: MapFacts, parts: RunParts
     foesOf: (id) => foesOf(map.stops.find((s) => s.id === id)!),
     said: (id, state, plan) => stopSaid(said, act, id, state, plan),
     runTo: to !== map.at ? to : null,
+    late: () => pageLate(m),
     board: to !== null && to !== map.at ? null : boardOf(m, o, parts, phone, drink),
   };
 }

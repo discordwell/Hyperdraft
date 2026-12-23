@@ -78,6 +78,9 @@ export const hailOf = (stop: StopNow, key: RiderKey): readonly Said[] => stop.sc
 /** The stop's choices and its way past, which is always the last. */
 export const waysOf = (stop: StopNow): { readonly choices: readonly Way[]; readonly past: Way } => ({ choices: stop.ways.slice(0, -1), past: stop.ways.at(-1)! });
 
+/** The riders who wait at a stop. */
+export const ridersAt = (stop: StopNow): readonly RiderKey[] => stop.ways.map(choiceOf).filter(isRider);
+
 /** The key a choice is taken by. */
 export const wayKey = (w: Way): ActionKey => `mech:train:${w.payload}` as ActionKey;
 

@@ -8,9 +8,11 @@
 import type { CSSProperties } from "react";
 import { createContext, useContext } from "react";
 import type { Size } from "../../../packages/shell/src/game.ts";
+import { filesOf, standInUrl } from "../../../packages/shell/src/art/resolve.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { art as pictures, aspectOf } from "./art.tsx";
+import { Late } from "./iris.tsx";
 import { CAR, COUPLING } from "./layout.tsx";
 import type { Model } from "./shape.tsx";
 import { ART } from "./shape.tsx";
@@ -69,6 +71,9 @@ const GOING: Readonly<Record<Going, { readonly from: string; readonly s: number 
 const GOING_CSS = Object.entries(GOING).map(([k, g]) => `@keyframes lt-goes-${k} { from { transform: ${g.from}; } to { transform: none; } }`).join(" ");
 
 const pct = (n: number): string => `${Math.round(n * 1000) / 10}%`;
+
+/** The files a scene is drawn from: its picture, and each of who stands in it. */
+export const filesIn = (s: Staging): readonly string[] => [...filesOf(pictures, s.picture), ...s.stood.flatMap((f) => filesOf(pictures, drawnAs(f.art).key))];
 
 /** How wide a figure is for its height, its picture's empty edges left out. */
 export const aspectDrawn = (art: string): number => drawnAs(art).aspect;
@@ -160,9 +165,9 @@ export function Front(props: { readonly s: Staging }) {
       {goes && <style>{GOING_CSS}</style>}
       <div style={{ position: "absolute", left: pct(focus), top: pct(low), transform: `translate(${pct(-focus)}, ${pct(-low)})`, width: `max(100cqw, calc(100cqh * ${PLACE}))`, aspectRatio: String(PLACE) }}>
         {/* The picture again under the figures: they stand in it wherever it is cut. */}
-        <span style={{ position: "absolute", inset: 0 }}>
+        <Late url={pictures.picture(picture)} under={() => standInUrl(pictures, picture, { w: 400, h: 400 })}>
           <Art artKey={picture} w={400} h={400} fit="fill" alt="" />
-        </span>
+        </Late>
         {stood.map((f, i) => (
           <Figure key={i} f={f} ratio={PLACE} />
         ))}

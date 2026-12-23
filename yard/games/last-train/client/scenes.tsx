@@ -47,7 +47,7 @@ export const MOUTHS: Readonly<Record<string, Readonly<Record<string, Mouth>>>> =
 const mouthOf = (picture: string | null, by: string | null): Mouth | null => Object.entries(MOUTHS[picture ?? ""] ?? {}).find(([id]) => castName(id) === by)?.[1] ?? null;
 
 /** A scene's picture, and where a window wider than it cuts it (staged.tsx `Staging.low`). */
-export type StoryPicture = ScenePicture & { readonly low?: number };
+export type StoryPicture = ScenePicture & { readonly low?: number; /** The files of whoever stands in front of it. */ readonly files?: readonly string[] };
 
 /** The type's size in a plate as the page was drawn and the least it is, how wide a plate is at most, and its own edges: the room round its words and the corner drawn out to the mouth (kit.tsx `data-say`). */
 const PLATE = { desk: { px: 26, least: 16, w: 560, pad: { x: 36, y: 26 }, tail: { w: 26, h: 24 } }, phone: { px: 14, least: 14, w: 300, pad: { x: 20, y: 13 }, tail: { w: 14, h: 13 } } } as const;

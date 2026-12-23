@@ -21,7 +21,8 @@ import { breathes, comeTo, placed, useArrives } from "./near.tsx";
 import { TakenOut, takesOut } from "./outs.tsx";
 import type { LtObs, Model, Shape } from "./shape.tsx";
 import { ART, ZONE, faceOf, pageObs } from "./shape.tsx";
-import { Filled, aspectDrawn } from "./staged.tsx";
+import { Late } from "./iris.tsx";
+import { Filled, Moving, aspectDrawn, moves } from "./staged.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -76,7 +77,11 @@ function Inside(props: { readonly model: Model; readonly box: DesignBox }) {
       <div data-wall="" style={{ position: "absolute", left: -left, right: -right, top, bottom: 0, overflow: "hidden", ...(url === undefined ? { background: "var(--game-ink-plum-deep)" } : {}) }}>
         {url !== undefined && (
           <>
-            <Picture url={url} style={{ position: "absolute", left: 0, top: rail - top - INSIDE.rail * tall, width: wide, height: tall }} />
+            <Moving.Provider value={moves(props.model)}>
+              <Late url={url} style={{ inset: "auto", left: 0, top: rail - top - INSIDE.rail * tall, width: wide, height: tall }}>
+                <Picture url={url} style={{ position: "absolute", left: 0, top: 0, width: wide, height: tall }} />
+              </Late>
+            </Moving.Provider>
             {/* Under the picture's foot, behind the bench, the floor goes on. */}
             <span style={{ position: "absolute", left: 0, right: 0, top: rail - top + (1 - INSIDE.rail) * tall - 1, bottom: 0, background: "var(--game-ink-plum-deep)" }} />
           </>
