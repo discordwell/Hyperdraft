@@ -30,6 +30,9 @@ import { LINE, LINE_EV } from "../mechanics/types.ts";
 import { scenePictureKey } from "./slice.tsx";
 import { whole } from "./sum.tsx";
 import { keep, mostly, wheelsSays } from "./wheels.ts";
+import { Did } from "./did.tsx";
+import { BoardLies, boardLies } from "./skin/board-lies.tsx";
+import { paceOf, usePaceVars } from "./pace.ts";
 
 /** The run's biggest landing: what it dealt, and the foe it is told by with that foe's most health: the most of a foe it felled, or the one it was landed on. */
 export type Best = { readonly deals: number; readonly on: string; readonly of: number };
@@ -201,38 +204,99 @@ export function EndingPage(props: { readonly model: EndModel; readonly send: Sen
   if (o?.screen.view !== "over") return null;
   const won = o.screen.result === "won";
   if (offers) return <WonPage o={o} best={best} seen={seen} ending={ending} named={props.named} send={props.send} box={props.box} plate={props.plate} />;
+  if (!won) return <LostPage o={o} best={best} left={left} hindsight={props.model.hindsight ?? null} said={props.said} where={props.where} send={props.send} box={props.box} plate={props.plate} />;
   const w = Math.round(props.box.size.w * (phone ? 0.42 : 0.48));
   const gap = phone ? 6 : 14;
   return (
     <div data-region="ending-page" style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 16 : 56, width: "100%", minWidth: 0 }}>
-      <EndPicture art={ending === null ? props.plate : scenePictureKey(ending, KEPT[ending])} foe={!won} w={w} burns={markBurns(ending, seen)} />
+      <EndPicture art={ending === null ? props.plate : scenePictureKey(ending, KEPT[ending])} w={w} burns={markBurns(ending, seen)} />
       <div className="col" style={{ alignItems: "flex-start", gap, minWidth: 0, flex: "0 1 auto", maxWidth: Math.round(props.box.size.w * (phone ? 0.5 : 0.41)) }}>
-        <h1 style={{ margin: 0, fontSize: phone ? 34 : 64, lineHeight: 1 }}>{won ? "You won" : "You lost"}</h1>
+        <h1 style={{ margin: 0, fontSize: phone ? 34 : 64, lineHeight: 1 }}>You won</h1>
         {props.named !== null && ending !== null && <EndingTitle title={props.named} ending={ending} size={phone ? "var(--fs-lg)" : "var(--fs-xl)"} />}
+        <RunDid o={o} best={best} phone={phone} />
+        <EndLine style={{ ...P, fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }} />
+        <p style={{ ...P, fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }}>{ON_HARD}</p>
+        <div className="row" style={{ gap: phone ? 8 : 12, flexWrap: "wrap", marginTop: phone ? 2 : 12 }}>
+          <AgainButton label={AGAIN_WORDS} difficulty={o.run.difficulty} send={props.send} />
+          <ChooseButton send={props.send} />
+          <TitleButton send={props.send} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+type LostProps = { readonly o: SkateObs; readonly best: Best | null; readonly left: Left | null; readonly hindsight: string | null; readonly said: { readonly by: string; readonly text: string } | null; readonly where: string | null; readonly send: Send<Shape>; readonly box: DesignBox; readonly plate: string };
+
+/**
+ * A run lost. The place she fell in, from the page's top to its foot, whoever beat her standing in it and her board
+ * rolling in to lie before him; beside it how close it was, the one press to the next run, which stands from the first
+ * frame, and what the run was, small (did.tsx).
+ */
+function LostPage(props: LostProps) {
+  const { o, best } = props, phone = props.box.form === "phone", { w } = props.box.size;
+  const edge = phone ? 10 : 52, room = Math.round(w * (phone ? 0.56 : 0.39)) - edge;
+  const small: CSSProperties = { ...P, fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", color: "var(--game-pearl)" };
+  return (
+    <div data-region="ending-page" style={{ position: "absolute", inset: 0 }}>
+      <LostPicture art={props.plate} w={Math.round(w * (phone ? 0.42 : 0.58))} h={props.box.size.h} />
+      <div style={{ position: "absolute", right: edge, width: room, top: phone ? 8 : 64, bottom: phone ? 6 : 52, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: phone ? 4 : 12 }}>
+        <h1 style={{ ...P, fontSize: phone ? 44 : 110, lineHeight: 0.95 }}>You lost</h1>
+        <Close left={props.left} phone={phone} />
+        {props.hindsight !== null && (
+          <p data-region="hindsight" style={{ ...P, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", color: BRASS }}>
+            {props.hindsight}
+          </p>
+        )}
+        <div className="row" style={{ alignItems: "center", gap: phone ? 6 : 12, flexWrap: "wrap", marginBlock: phone ? 2 : 14 }}>
+          <AgainButton label={AGAIN_WORDS} difficulty={o.run.difficulty} send={props.send} style={{ width: phone ? 208 : 460, height: phone ? 44 : 84, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", background: "var(--game-bone)", color: "var(--game-ink)", border: "none", fontSize: phone ? 18 : 40, lineHeight: 1, whiteSpace: "nowrap" }} />
+          <ChooseButton send={props.send} style={QUIET} />
+          <TitleButton send={props.send} />
+        </div>
         {props.said !== null && (
           <div data-loss-act={o.run.act}>
             <Captions lines={[{ by: props.said.by, text: props.said.text }]} words="story" />
           </div>
         )}
-        {!won && <Close left={left} phone={phone} />}
-        {!won && props.model.hindsight != null && (
-          <p data-region="hindsight" style={{ ...P, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", color: BRASS }}>
-            {props.model.hindsight}
-          </p>
-        )}
         {props.where !== null && (
-          <p data-loss-where style={{ ...P, fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", color: "var(--game-pearl)" }}>
+          <p data-loss-where style={small}>
             {props.where}
           </p>
         )}
-        <RunDid o={o} best={best} phone={phone} />
-        <EndLine style={{ ...P, fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }} />
-        {won && <p style={{ ...P, fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }}>{ON_HARD}</p>}
-        <div className="row" style={{ gap: phone ? 8 : 12, flexWrap: "wrap", marginTop: phone ? 2 : 12 }}>
-          <AgainButton label={AGAIN_WORDS} difficulty={o.run.difficulty} send={props.send} style={won ? undefined : { fontSize: phone ? 22 : 40, padding: phone ? "8px 20px" : "16px 38px", ...(phone ? {} : { marginRight: 12 }) }} />
-          <ChooseButton send={props.send} />
-          <TitleButton send={props.send} />
+        {best !== null && best.deals > 0 && (
+          <p data-region="biggest-landing" style={small}>
+            Your biggest landing: <b className="display" style={{ fontSize: "1.5em", lineHeight: 1, color: BRASS }}>{whole(best.deals)}</b>
+            {best.on === "" ? "" : ` on ${inside(best.on)}`}
+          </p>
+        )}
+        <EndLine style={small} />
+        <div style={{ marginTop: "auto" }}>
+          <Did o={o} phone={phone} width={room} />
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** The place she fell in, running out into the page's dark: he who beat her, his shadow towards where she was, and her board. */
+function LostPicture(props: { readonly art: string; readonly w: number; readonly h: number }) {
+  const { w, h } = props, pace = paceOf(useSnap().shell.settings), store = useStore();
+  usePaceVars();
+  const by = store.ended()?.by?.foe ?? null, tall = Math.round(Math.min(h * 0.86, w * 0.8)), ground = Math.round(h * 0.07);
+  const out = "linear-gradient(90deg, var(--game-ink) 72%, transparent)";
+  return (
+    <div data-region="ending-picture" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden", pointerEvents: "none", maskImage: out, WebkitMaskImage: out }}>
+      <style>{boardLies(store.clock.frozen() ? 0 : pace)}</style>
+      <Art artKey={props.art} w={w} h={h} fit="cover" />
+      <span style={{ position: "absolute", inset: 0, background: "linear-gradient(0deg, var(--game-ink), transparent 60%)", opacity: 0.8 }} />
+      {by !== null && (
+        <div data-region="end-picture" style={{ position: "absolute", left: Math.round(w * 0.58 - tall / 2), bottom: ground - Math.round(tall * 0.09) }}>
+          <span style={{ position: "absolute", right: "38%", bottom: tall * 0.04, width: tall * 1.1, height: tall * 0.12, background: "radial-gradient(closest-side at 72% 50%, var(--game-ink), transparent)" }} />
+          <FoePicture foe={by} px={tall} />
+        </div>
+      )}
+      <div style={{ position: "absolute", left: w * 0.06, bottom: ground * 0.4 }}>
+        <BoardLies w={Math.round(w * 0.32)} />
       </div>
     </div>
   );
@@ -309,7 +373,7 @@ function WonPage(props: { readonly o: SkateObs; readonly best: Best | null; read
         </div>
       ) : (
         <div className="row" style={{ gap: 52, alignItems: "center", flexWrap: "nowrap" }}>
-          <EndPicture art={ending === null ? props.plate : scenePictureKey(ending, KEPT[ending])} foe={false} w={560} burns={markBurns(ending, seen)} />
+          <EndPicture art={ending === null ? props.plate : scenePictureKey(ending, KEPT[ending])} w={560} burns={markBurns(ending, seen)} />
           {/* A long name takes a second row beside the picture, and never the room under it: the boards lie there. */}
           <div className="col" style={{ alignItems: "flex-start", gap: 12, flex: "1 1 0", minWidth: 0 }}>
             {title}
@@ -338,11 +402,10 @@ function TitleButton(props: { readonly send: Send<Shape> }) {
 /** Where the Catch's sign stands in the picture the plain ending closes on, off the end of Velvet's empty hand (skin/endings.ts `rolling`), in shares of it. */
 const MARK = { x: 0.88, y: 0.615 } as const;
 
-/** The ending's picture in a frame; on a lost run what beat her stands in the place she fell in. */
-function EndPicture(props: { readonly art: string; readonly foe: boolean; readonly w: number; readonly burns?: boolean }) {
+/** A won ending's picture in a frame. */
+function EndPicture(props: { readonly art: string; readonly w: number; readonly burns?: boolean }) {
   const { shell } = useSnap();
   const store = useStore();
-  const by = store.ended()?.by?.foe ?? null;
   const moves = !store.clock.frozen() && levelOf(shell.settings.motion) !== "off";
   const { w } = props;
   const h = Math.round((w * 9) / 16);
@@ -351,11 +414,6 @@ function EndPicture(props: { readonly art: string; readonly foe: boolean; readon
       <Art artKey={props.art} w={w} h={h} fit="cover" />
       {props.burns === true && <span data-mark-burns="" className="end-mark" style={{ position: "absolute", left: w * MARK.x - h * 0.16, top: h * MARK.y - h * 0.16, width: h * 0.32, height: h * 0.32, background: "radial-gradient(closest-side, var(--game-uv), transparent)", mixBlendMode: "screen", opacity: 0.7, ...(moves ? { animation: "end-mark 1.9s ease-in-out infinite alternate" } : {}) }} />}
       {props.burns === true && moves && <style>{"@keyframes end-mark { from { opacity: .12; } to { opacity: .95; } }"}</style>}
-      {props.foe && by !== null && (
-        <div style={{ position: "absolute", left: Math.round(w * 0.5 - h * 0.46), top: Math.round(h * 0.05) }}>
-          <FoePicture foe={by} px={Math.round(h * 0.92)} />
-        </div>
-      )}
     </div>
   );
 }
