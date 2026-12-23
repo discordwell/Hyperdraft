@@ -34,7 +34,8 @@ const PLAYER = { unit: "player" } as const;
 /** What a reader pays now at a tier: its step times its count (`effects.ts` `COUNTS`), rounded down (Lean On It: half the Block of the grind tricks in the line). */
 export function readerPays(es: EncSim, s: LineState, by: CardUid, r: Reader, tier: number): number {
   const pays = Math.floor(r.per[tier > 0 ? 1 : 0] * COUNTS[r.count].read(atNow(es, s, by)) + 1e-9);
-  return r.pays === "block" ? pays : pays * countsTimes(es.game);
+  const at = dataOf(es, by);
+  return r.pays === "block" ? pays : pays * countsTimes(es.game, at !== null && barSize(symbolsHere(es, s, at.d, tier)) > 0);
 }
 
 /** A card's line data and tier by its uid, or null for a card that carries none. */
@@ -83,7 +84,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, now = true): vo
     if (d.reader.pays === "block") addBlock(es, PLAYER, pays);
     else read = pays;
   }
-  points *= countsTimes(es.game);
+  points *= countsTimes(es.game, isTrick);
   if (stale || no) points = read = 0;
   if (trick) s.trickPoints += points + read;
   else {

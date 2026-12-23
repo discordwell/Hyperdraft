@@ -45,5 +45,5 @@ export const wheelRule: RoomRule<Grab | null> = {
       if (es.enc.progress.optional?.filled === false) es.enc.progress.optional = null;
     },
   },
-  observe: (es) => (driven(es) ? null : { short: `Nobody's driving: ${dataOf(es).hurts} to everyone` }),
+  observe: (es) => (driven(es) ? null : { short: `Nobody's driving: ${dataOf(es).hurts} to all` }),
 };

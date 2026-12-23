@@ -86,8 +86,9 @@ export const own: OwnPlan = {
   pools: { blessings: pool(EVERY), ...(AT_PUMP.length === EVERY.length ? {} : { pump: pool(AT_PUMP) }) },
   // Whoever comes up with her is no offer's: the hole holds one of them, and the hard fight at its end gives it.
   from: Object.fromEntries(under!.holds!.map((h) => [String(h.relic), "Beat Old No, at the end of the undercity. He holds one of three, not the same one every run."])),
-  opens: [offer("blessings", { note: `After your first fight. ${note}` })],
   stops: {
+    // They offer after the first fight of Acts 1 to 3 alone (mechanics/debt/hub.ts `placeOf`), so it is a stop apart from the others.
+    first: { apart: true, name: "First fight", offers: [offer("blessings")] },
     rest: {
       offers: atRests,
       gives: [

@@ -105,21 +105,34 @@ export function readFreesound(html: string): PageFacts {
   return { licence: cc0 ? "CC0" : deeds.join(", ") || "none", title: decode(title), author: decode(author), url: preview, declaredBytes: null, declaredSeconds: dur === undefined ? null : Number(dur) };
 }
 
-/** What a site answers, whole; asked once more after three minutes. Regression (2026-12-23): a track that stopped coming held a build for good. */
-async function whole<T>(url: string, read: (r: Response) => Promise<T>): Promise<T> {
-  const once = async (): Promise<T> => {
-    const r = await fetch(url, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(180_000) });
-    if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-    return read(r);
+/** Longest wait for the next piece of an answer. How long all of it takes is the site's affair: one sends a track at 80 KB a second. */
+const NEXT_MS = 60_000;
+
+/** What a site answers, whole; an answer that stops coming is asked for once more. */
+async function whole(url: string): Promise<{ readonly body: Buffer; readonly declared: string | null }> {
+  const once = async (): Promise<{ readonly body: Buffer; readonly declared: string | null }> => {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(new Error(`${url}: nothing came for ${NEXT_MS / 1000} s`)), NEXT_MS);
+    try {
+      const r = await fetch(url, { headers: { "user-agent": UA }, signal: stop.signal });
+      if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+      const declared = r.headers.get("content-length");
+      if (Number(declared) > 5e6) console.log(`fetching ${url} (${Math.round(Number(declared) / 1e6)} MB)`);
+      const parts: Uint8Array[] = [];
+      for await (const part of r.body!) (parts.push(part), timer.refresh());
+      return { body: Buffer.concat(parts), declared };
+    } finally {
+      clearTimeout(timer);
+    }
   };
   return once().catch((e: unknown) => {
-    if (!(e instanceof Error) || e.name !== "TimeoutError") throw e;
-    console.log(`${url} stopped coming: asked once more`);
+    if (!(e instanceof Error) || !e.message.includes("nothing came")) throw e;
+    console.log(`${e.message}: asked once more`);
     return once();
   });
 }
 
-const fetchPage = (url: string): Promise<string> => whole(url, (r) => r.text());
+const fetchPage = async (url: string): Promise<string> => (await whole(url)).body.toString("utf8");
 
 /** Reads a bed's own page, where its licence is stated: an OpenGameArt page's licence field, a Freesound page's deeds. */
 export async function readPage(source: Source): Promise<PageFacts> {
@@ -137,7 +150,7 @@ const cachePath = (id: BedId, url: string): string => join(CACHE_DIR, `${id}--${
 const sha256 = (b: Buffer | Uint8Array): string => createHash("sha256").update(b).digest("hex");
 
 async function download(url: string, dest: string): Promise<Buffer> {
-  const { body, declared } = await whole(url, async (r) => ({ body: Buffer.from(await r.arrayBuffer()), declared: r.headers.get("content-length") }));
+  const { body, declared } = await whole(url);
   if (declared !== null && Number(declared) !== body.length) throw new Error(`${url}: got ${body.length} bytes, the server declared ${declared}`);
   mkdirSync(dirname(dest), { recursive: true });
   const tmp = `${dest}.part${process.pid}`;
