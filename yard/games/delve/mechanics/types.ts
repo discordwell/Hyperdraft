@@ -650,8 +650,8 @@ export type FoeSign = {
     | "nears"
     /** It strikes past this one wall of hers, from under it. */
     | "past"
-    /** The King sends the man he has called onto a block of hers, and nothing there does anything until that man is felled. */
-    | "sends"
+    /** A Hall Miner steps onto a block of hers as The King comes past a notch, and nothing there does anything until he is felled. */
+    | "steps"
     /** As it falls: it drops on her, its last shock runs along the blocks, or he goes over onto the foe behind him. */
     | "drops" | "runs" | "topples"
     /** What is in it is hers as it falls, for this card of hers; or it is lost. */
@@ -660,6 +660,8 @@ export type FoeSign = {
   readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
   /** The number that will happen. */
   readonly n?: number;
+  /** The card of hers that brought it about (`steps`). */
+  readonly by?: number;
 };
 
 /**

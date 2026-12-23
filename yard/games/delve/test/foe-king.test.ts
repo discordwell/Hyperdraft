@@ -135,7 +135,7 @@ describe("the King takes the card that hurt most, and its block", () => {
     describe("the man he calls steps onto her course", () => {
       /** Where the men stand, by their places in the line; null for one who stands in front of the King alone. */
       const blocks = (s: GameState): (number | null)[] => read(s, game).enc.enemies.filter((e) => e.enemy === "delve_hallminer").map((e) => stateOfFoe(s, e.uid)?.at ?? null);
-      const steps = (t: ReturnType<typeof press>): number[] => t.signs.flatMap((x) => (x.kind === "sends" && "block" in x.on ? [x.on.block] : []));
+      const steps = (t: ReturnType<typeof press>): number[] => t.signs.flatMap((x) => (x.kind === "steps" && "block" in x.on ? [x.on.block] : []));
       /** A Hall Miner on block `at` as her turn starts, with this health. */
       const on = (row: Row, at: number, hp: number, foes: readonly FoePut[] = [RANK[1]!, KING]) =>
         fight(row, { foes, before: (es, c) => {
@@ -150,7 +150,7 @@ describe("the King takes the card that hurt most, and its block", () => {
         const man = turn.signs[2]!.foe;
         expect(turn.signs.slice(0, 3)).toEqual([
           { foe: f.foes[0], kind: "calls", on: { foe: f.foes[0] } },
-          { foe: f.foes[0], kind: "sends", on: { block: 5 } },
+          { foe: man, kind: "steps", on: { block: 5 }, by: uid(f, 0) },
           { foe: man, kind: "stops", on: { card: uid(f, 5) }, n: 0 },
         ]);
         expect(turn.hits.map(([foe]) => foe)).toEqual([f.foes[0], man]);

@@ -210,6 +210,19 @@ describe("the Shield-bearer on the page", () => {
   });
 });
 
+// 2026-12-23, as asked: "what lies there plainly stilled, and said before the press: which blocks each notch of this Work will cost her".
+describe("a notch of The King's on the page before Work", () => {
+  it("dims the last block with its 0, stands a man on it faint, and says which card breaks the notch", () => {
+    const s = laid([{ key: "stowe" }], ["pick", "pick", null, "brace"], { len: 4, before: (es) => void Object.assign(es.enc.enemies[0]!, { hp: 301, maxHp: 400 }) }), brace = Object.keys(s.inner.run.deck).map(Number).at(-1);
+    for (const box of ["desk", "phone"] as const) {
+      const page = render(s, box);
+      expect([...page.matchAll(/data-sign-dim="(\d+)"/g)].map((x) => Number(x[1])), box).toEqual([brace]);
+      expect([...page.matchAll(/data-foe-thing="man" data-over="(\d+)"/g)].map((x) => Number(x[1])), box).toEqual([3]);
+      expect(page, box).toContain("Pick breaks a notch. Hall Miner steps onto block 4: nothing there fires until he is felled.");
+    }
+  });
+});
+
 describe("the Lamp-thief on the page", () => {
   it("wears the number one card must take from him, 40 and then 80, and none with an empty sack", () => {
     const asks = (more: object): readonly string[] => {
