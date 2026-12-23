@@ -67,6 +67,12 @@ export const THINGS = {
     s.modal(0.07, [{ f: hz("A5"), decay: 0.34, amp: 0.42 }, { f: hz("A5") * 2.76, decay: 0.12, amp: 0.2 }, { f: hz("D6"), decay: 0.4, amp: 0.3 }]);
     s.burst({ at: 0.07, dur: 0.008, type: "bandpass", freq: 3300, q: 0.9, attack: 0.0006, peak: 0.4 });
   }),
+  // A light comes in at a card the play has helped: a drop of glass, higher for each card of the turn.
+  "card.rise": fx("ui", 260, -9, 2, (s) => {
+    s.burst({ at: 0, dur: 0.01, type: "bandpass", freq: 3000, q: 0.9, attack: 0.0008, peak: 0.35 });
+    glass(s, 0.002, hz("G5"), 0.2, 0.7);
+    glass(s, 0.004, hz("D6"), 0.12, 0.2);
+  }),
   "card.drop": fx("ui", 120, -9, 3, (s) => paper(s, 0, 0.1, 1500, 800)),
   // Burned: the edge takes, and it is ash before it lands.
   "card.burn": fx("effects", 760, -9, 3, (s) => {
