@@ -407,7 +407,7 @@ describe("the number a count makes now is on the card's face in the hand", () =>
 
   it("Short Circuit's better face says what the room's Starstruck makes it, and lands that", () => {
     const s = fight("mixed", [["short_circuit", 1]], (es) => es.enc.enemies.forEach((e, i) => void ((e.statuses as unknown as Record<string, number>)[STARSTRUCK] = i)));
-    expect(words(s, "short_circuit")).toContain("and 6 more for each Starstruck on any loose thing, then take them all off (23 now).");
+    expect(words(s, "short_circuit")).toContain("+6 for each Starstruck on any loose thing, then take them off (23 now).");
     const eyes = thingAt(s, 0);
     expect(frightOf(cast(s, "short_circuit", eyes), eyes)).toBe(23 + 2);
   });

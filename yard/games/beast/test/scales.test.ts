@@ -204,7 +204,7 @@ describe("breaks of the cage's statement and words", () => {
   it("break: an adder worded \"for each Hype\" (The Crowd Goes Wild), caught by the agreement example and by mechanic.scales-said", async () => {
     const forEach: NonNullable<Mechanic["cardText"]> = (g, c, tier) => {
       const text = cageCardText(g, c, tier);
-      return c.id === kindId("crowd_wild") && text !== null ? text.replace(/Gain (\d+) Hype\./, "Gain $1 Hype, and 1 more for each Hype.") : text;
+      return c.id === kindId("crowd_wild") && text !== null ? text.replace(/Gain (\d+) Hype\./, "Gain $1 Hype, +1 for each Hype.") : text;
     };
     const worded = planted({ cardText: forEach });
     expect(disagreements(worded)).toEqual(["The Crowd Goes Wild at tier 0: says your Hype, states nothing", "The Crowd Goes Wild at tier 1: says your Hype, states nothing"]);

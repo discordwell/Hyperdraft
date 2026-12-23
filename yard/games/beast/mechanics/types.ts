@@ -341,7 +341,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   times as loud as the highest Loud number printed on a card played this turn, where that is more than its own: Encore's
  *   better face, 2026-12-22).
  * - dread: Creeped Out, Fright that lands again every turn (L122; synthesis 9.1): `creep` n on it, `creepLoose` n on
- *   every loose thing, `creepOthers` n on every other loose thing, `doubleCreep` (its stack doubles), `haunt` (power: each
+ *   every loose thing, `doubleCreep` (its stack doubles), `doubleCreepLoose` (every loose thing's does), `haunt` (power: each
  *   tick first adds n), `hauntTwo` (power: n with each of his first two cards each turn; the tick comes with the first), `tickNow` (every loose thing takes n percent of its stack now, then has none), `scareByCreep`
  *   (n percent of its stack as Fright, the stack stays), `creepByFright` (every loose thing gains n percent of its Fright
  *   as Creeped Out), `blockByCreep` (Block n percent of the room's stacks), `copyCreep` (n percent of its stack onto each
@@ -398,7 +398,7 @@ export const POOL_WORDS = {
   marks: ["jitter", "jitterLoose", "starLoose", "scareByStar", "unstar", "uncount", "spookLoose", "findAll", "weld", "hushNext", "drawMore"],
   show: ["onCamera", "onCameraLoose", "stream", "hypeByNoise", "hypeBlock", "hypeLoud", "premiere", "blockByHype", "hypeByLoose", "hypeByCamera", "hypeByPush", "hypeTurn", "hypeMore"],
   volume: ["mosh", "aimByNoise", "stack", "loudUp", "calmAfter", "loudAsTop"],
-  dread: ["creep", "creepLoose", "creepOthers", "doubleCreep", "haunt", "hauntTwo", "tickNow", "scareByCreep", "creepByFright", "blockByCreep", "copyCreep", "contagion", "creepGrows", "creepGrowsNow", "creepLeft", "doubleTick", "creepLooseByNoise", "barsOnOwnRun"],
+  dread: ["creep", "creepLoose", "doubleCreep", "doubleCreepLoose", "haunt", "hauntTwo", "tickNow", "scareByCreep", "creepByFright", "blockByCreep", "copyCreep", "contagion", "creepGrows", "creepGrowsNow", "creepLeft", "doubleTick", "creepLooseByNoise", "barsOnOwnRun"],
   crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareByHeads", "scareClass", "passOn", "passBoth", "runAll", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "creepByGuests", "scareByShut", "usedUpOn"],
   clean: ["stopAtNerve", "passOver", "softNoise", "barsByRun", "barsByClean", "blockByCalm", "soothe", "sootheRoom", "edge"],
   build: ["spareTurn", "spareHalf", "scaffoldMore", "cheapHold", "halfHold", "releaseOne", "releaseNear", "barsByOut", "blockToBars", "brawl", "brawlOn", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow"],
@@ -419,7 +419,7 @@ export const CAGE_CARD_EVS: readonly CageCardEv[] = [...BUILT_CARD_EVS, ...POOL_
 export const AIMED_EVS: readonly CageCardEv[] = [
   "aimed", "scare", "spook", "star", "prize", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright",
   "jitter", "scareByStar", "unstar", "uncount", "onCamera", "premiere", "aimByNoise",
-  "creep", "creepOthers", "doubleCreep", "scareByCreep", "copyCreep", "guest", "scareClass", "passOn", "passBoth", "scareByUsed",
+  "creep", "doubleCreep", "scareByCreep", "copyCreep", "guest", "scareClass", "passOn", "passBoth", "scareByUsed",
   "scareByHeads", "scareByGuests", "creepByGuests",
   "scareByTurns", "scareFirst", "scareByDrawn",
   "aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "scareByStars",

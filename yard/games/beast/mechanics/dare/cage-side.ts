@@ -41,7 +41,7 @@ const TROPHY_RULES: Readonly<Record<"poker_chip" | "prize_budget", TrophyRule>> 
   },
   // Its price is the dare's (index.ts `forfeitFor` adds it, `dareRelicWorth` prices it); its words are one trophy's.
   prize_budget: {
-    text: (game: Game) => `Each prize that takes a move draws you ${cardsWord(BUDGET_DRAWS)}. Price: every dare you take forfeits ${dareTuning(game).budgetPrice} more health.`,
+    text: (game: Game) => `Each prize that takes a move draws ${cardsWord(BUDGET_DRAWS)}. Price: each dare forfeits ${dareTuning(game).budgetPrice} more health.`,
     worth: () => BUDGET_DRAWS * SURPRISE * FOE_HP * PRIZES_A_FIGHT,
   },
 };
