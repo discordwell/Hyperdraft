@@ -312,12 +312,17 @@ const zeroed = (s: Sign): boolean => s.kind === "stops" || s.kind === "breaks";
 const numberOf = (s: Sign): number | string | null => (zeroed(s) ? 0 : s.n === undefined ? null : s.kind === "ring" || s.kind === "crumbles" ? `−${s.n}` : s.kind === "opens" ? `+${s.n}` : s.n);
 /** An Eel's shock along the row: its move's, or the last as it falls. */
 const isShock = (s: Sign): boolean => s.kind === "stretch" || s.kind === "runs";
-/** What a thing's mark shows where several blows of its kind land on it, two Hounds' bites on one wide card or two Eels' shock along one stretch: "2×16", as a foe's head writes it, or "16 + 18". */
+/** Two kinds of blow that land as one number and the next: an Eel's two shocks, and the bite of a Hound that goes in after a Miner's pick (2026-12-23). */
+const landTogether = (a: Sign, b: Sign): boolean => a.kind === b.kind || (isShock(a) && isShock(b)) || (a.kind === "pick" && b.kind === "bite");
+/** What a thing's mark shows where several blows land on it, two Hounds' bites on one wide card or two Eels' shock along one stretch: "2×16", as a foe's head writes it, or "16 + 18". */
 export function blowsOf(sign: Sign, on: readonly Sign[]): string | undefined {
-  const ns = lookOf(sign).blow === true ? on.flatMap((s) => ((s.kind === sign.kind || (isShock(s) && isShock(sign))) && s.n !== undefined ? [s.n] : [])) : [];
+  const ns = lookOf(sign).blow === true ? on.flatMap((s) => (landTogether(sign, s) && s.n !== undefined ? [s.n] : [])) : [];
   if (ns.length < 2) return undefined;
   return ns.every((n) => n === ns[0]) ? `${ns.length}×${ns[0]}` : ns.join(" + ");
 }
+
+/** Two numbers as a phone writes them, where the mark over one block reached over the next one's: "18+28". */
+const close = (n: string | undefined): string | undefined => n?.replaceAll(" ", "");
 
 /** The ore the foes will dig out of the seam this turn, on its face's block `last`; below 0 what they will shake loose into it. */
 export const seamTaken = (on: SignsOn, last: number): number => (on.block.get(last) ?? []).reduce((n, s) => n + (s.kind === "digs" ? (s.n ?? 0) : s.kind === "loosens" ? -(s.n ?? 0) : 0), 0);
@@ -338,7 +343,7 @@ export const SeamTaken = (props: { readonly n: number }) =>
 export function SignTag(props: { readonly sign: Sign; readonly n?: string | undefined; readonly phone: boolean; readonly k?: number; readonly style?: CSSProperties; /** Its number is struck out: that will not happen. */ readonly struck?: boolean }) {
   const { sign } = props;
   const s = lookOf(sign);
-  const n = props.n ?? numberOf(sign);
+  const n = (props.phone ? close(props.n) : props.n) ?? numberOf(sign);
   const t = TAG[props.phone ? "phone" : "desk"];
   const k = props.k ?? 1;
   return (
@@ -501,7 +506,7 @@ export function wornBy(on: SignsOn, b: Bearer): Worn | null {
 }
 /** How wide a phone's mark stands at scale 1. */
 export function wornWidth(w: Worn): number {
-  const n = w.n ?? numberOf(w.sign);
+  const n = close(w.n) ?? numberOf(w.sign);
   const t = TAG.phone;
   return Math.max(t.h, 2 * (1.5 + t.pad) + t.glyph + (n === null ? 0 : 3 + String(n).length * 0.62 * t.px));
 }

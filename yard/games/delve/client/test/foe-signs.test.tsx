@@ -127,7 +127,7 @@ describe("the King's Miner's pick under her wall, on the page before Work", () =
     const s = miner(2);
     for (const box of ["desk", "phone"] as const) for (const say of ['data-sign="pick" data-sign-n="18"', "His pick is under your Drystone Wall, which does not meet it."]) expect(render(s, box), box).toContain(say);
     expect(signsListed(engine.observe(s).turn!.after.signs, { foe: () => "The Miner", thing: () => "your wall" }).map((x) => [x.title, x.line])).toEqual([
-      ["Dug under", "The Miner's pick comes up from under your wall, which does not meet it."],
+      ["Dug under", "The Miner strikes from under your wall, which does not meet it."],
       ["Pick", "The Miner's pick fires on block 2 for 18."],
     ]);
   });
