@@ -928,7 +928,7 @@ export function rewardSize(n: number, room: { readonly w: number; readonly h: nu
 }
 
 function Reward(props: Dressed) {
-  const parts = rewardParts(props.model);
+  const parts = useStood(props.model, rewardParts(props.model)), stop = stopNow(props.model);
   const o = pageObs(props.model);
   const head = rewardHeading(o);
   const shut = shutInOf(o);
@@ -940,7 +940,7 @@ function Reward(props: Dressed) {
         const size = rewardSize(parts.cards.length, { w: room.w, h: room.h - cellH });
         return (
         <>
-          {o !== null && parts.trophies.length > 0 && <Storeroom things={parts.trophies} sign={lockerSign(o)} label={head?.words ?? ""} w={room.w} h={room.h - FOOT_H - GAP - (o.paid === undefined ? 0 : PAID_H + GAP) - (parts.bonus.length > 0 || taken !== null ? BONUS_H + GAP : 0)} form="desk" />}
+          {o !== null && parts.trophies.length > 0 && <Storeroom things={parts.trophies} stop={stop} sign={lockerSign(o)} label={head?.words ?? ""} w={room.w} h={room.h - FOOT_H - GAP - (o.paid === undefined ? 0 : PAID_H + GAP) - (parts.bonus.length > 0 || taken !== null ? BONUS_H + GAP : 0)} form="desk" />}
           {parts.trophies.length === 0 && head !== null && <Heading glyph={head.glyph} words={head.words} />}
           {o?.paid !== undefined && <CellsPaid paid={o.paid} />}
           {parts.cards.length > 0 && (

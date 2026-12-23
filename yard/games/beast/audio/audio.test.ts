@@ -183,7 +183,7 @@ describe("the cue table", () => {
     // His horn is on the contact of his scare, and what a fight pays is heard behind the win (client/beats.tsx).
     for (const s of ["beast.honk", "cash.register", "cash.double", "coins.in"] as const) played.add(s);
     // By their beats too, off a stop and at one (client/beats.tsx, client/stops.ts).
-    for (const s of ["coins.out", "card.remove", "card.better", "trophy.take", "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp"] as const) played.add(s);
+    for (const s of ["coins.out", "card.remove", "card.better", "trophy.take", "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts"] as const) played.add(s);
     for (const s of Object.values(SCRIPT_SOUND)) played.add(s);
     expect(SOUNDS.filter((s) => !played.has(s))).toEqual([]);
   });
@@ -258,7 +258,7 @@ describe("the mechanic's own sounds", () => {
     "a dare": ["dare.drumroll", "dare.won", "dare.lost", "dare.forfeit", "dare.mat", "cash.register", "cash.double", "coins.in", "fight.won", "cell.head"],
     "a thing's turn": ["thing.winds", "thing.lunge", "hit.beast", "hit.blocked", "block.up", "status.cornered", "status.counted", "fright.land"],
     "between fights": ["card.gain", "card.remove", "card.better", "trophy.take", "coins.in", "coins.out", "heal", "day.chalk", "act.up"],
-    "a stop": ["vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "card.gain", "card.remove", "trophy.take", "ui.press"],
+    "a stop": ["vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts", "card.gain", "card.remove", "trophy.take", "ui.press"],
     "the turns of a page": ["turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "day.chalk", "door.locked"],
   };
   for (const [group, ids] of Object.entries(NEIGHBOURS))

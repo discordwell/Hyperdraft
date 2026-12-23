@@ -376,7 +376,7 @@ function PhoneOffer(props: { readonly offer: Offer; readonly r: Rect; readonly o
 export function PhoneReward(props: Dressed) {
   const m = props.model;
   const o = pageObs(m);
-  const parts = rewardParts(m);
+  const parts = useStood(m, rewardParts(m)), stop = stopNow(m);
   const [sheet, setSheet] = useSheet<number>(m.obs);
   if (o === null)
     return (
@@ -396,7 +396,7 @@ export function PhoneReward(props: Dressed) {
       {o.paid !== undefined && rectOf(l, "paid") !== null && <PhonePaid paid={o.paid} r={rectOf(l, "paid")!} />}
       {parts.trophies.length > 0 && (
         <div style={box(rectOf(l, "offer")!)}>
-          <Storeroom things={parts.trophies} sign={lockerSign(o)} label={head?.words ?? ""} w={rectOf(l, "offer")!.w} h={rectOf(l, "offer")!.h} form="phone" />
+          <Storeroom things={parts.trophies} stop={stop} sign={lockerSign(o)} label={head?.words ?? ""} w={rectOf(l, "offer")!.w} h={rectOf(l, "offer")!.h} form="phone" />
         </div>
       )}
       {rectOf(l, "cell") !== null && <CardsCell shut={shut} cards={parts.cards.length} w={rectOf(l, "cell")!.w} h={rectOf(l, "cell")!.h} style={{ position: "absolute", left: rectOf(l, "cell")!.x, top: rectOf(l, "cell")!.y }} />}

@@ -48,7 +48,7 @@ export const SOUNDS = [
   "thing.arrive", "thing.arrive.boss", "fight.start", "fight.won", "card.gain", "card.remove", "card.better",
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
   // What is done at a stop, asked for by its own beats (client/stops.ts)
-  "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp",
+  "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts",
   // How one page becomes the next
   "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts",
   // The last room's lines: a word of his and of hers, the terminal's window, its keys and hers

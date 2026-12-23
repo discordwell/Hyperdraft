@@ -728,6 +728,13 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     s.modal(0.1, [{ f: 587.3, decay: 0.3, amp: 0.55 }, { f: 2308, decay: 0.1, amp: 0.12 }]);
     s.modal(0.2, [{ f: 880, decay: 0.32, amp: 0.55 }, { f: 3458, decay: 0.1, amp: 0.12 }]);
   }, 1),
+  // The shutters of the lockers he leaves: down on their sills, all together, and their slats after them.
+  "locker.shuts": fx(520, -4, (s) => {
+    thump(s, 0, 98, 0.16, 0.6);
+    steel(s, 0, s.vary(290, 0.03), 0.34, 1);
+    steel(s, 0.018, s.vary(352, 0.03), 0.28, 0.75);
+    s.grains({ at: 0.01, span: 0.2, count: 20, dur: [0.003, 0.008], freq: [700, 2600], q: 4, db: [-20, -7] });
+  }, 1),
 
   // ---- How one page becomes the next (client/turns.ts): what is heard is his camera
   // It swings round: the air past it, its head turning, and the stop.

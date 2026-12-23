@@ -1,8 +1,9 @@
 // What is done at a stop, as it is seen and heard (2026-12-23): SCP-261 takes a coin, turns its coils and drops what he
-// bought; the chute takes a card and its flap falls; Ruth reads a card and stamps it.
+// bought; the chute takes a card and its flap falls; Ruth reads a card and stamps it; a trophy comes out of its locker.
 // The step's own replay runs each, so it goes at the player's speed and one press goes past it. What draws them goes by
-// the same times (machine.tsx, study.tsx).
+// the same times (machine.tsx, study.tsx, storeroom.tsx).
 
+import { relicsOffered } from "../../../packages/core/src/index.ts";
 import type { Beat, Cue, MotionLevel } from "../../../packages/shell/src/game.ts";
 import type { BeastSound } from "../audio/cues.ts";
 import type { BeastEvent, BeastObs } from "./shape.tsx";
@@ -18,12 +19,15 @@ export const STOPS = {
   /** She reads two lines of it, and stamps it. */
   betters: { turned: 100, reads: [170, 320], stamps: 530, ends: 880 },
   tears: { at: 170, ends: 560 },
+  /** The others' shutters are down; the trophy is out of its locker; it is in the bar. */
+  chooses: { shuts: 260, out: 160, lands: 520, ends: 640 },
 } as const;
 
-/** What the step now told did at a stop: the tray bought, the card gone or made better. */
+/** What the step now told did at a stop: the tray bought, the card gone or made better, the trophy taken. */
 export type Stop =
   | { readonly on: "buys"; readonly tray: string }
-  | { readonly on: "takesOut" | "betters" | "tears"; readonly card: number };
+  | { readonly on: "takesOut" | "betters" | "tears"; readonly card: number }
+  | { readonly on: "chooses"; readonly relic: string; readonly others: number };
 
 /** What was done between two observations of a run: null for anything but these. */
 export function stopOf(was: BeastObs | null | undefined, now: BeastObs | null | undefined): Stop | null {
@@ -44,6 +48,10 @@ export function stopOf(was: BeastObs | null | undefined, now: BeastObs | null | 
       const better = before.find((c) => after.some((x) => x.uid === c.uid && x.tier !== c.tier));
       return better === undefined ? null : { on: "betters", card: better.uid };
     }
+    case "reward": {
+      const { choice } = was.screen, offered = choice === null || choice.choice === "card" ? [] : relicsOffered(choice);
+      return relic === undefined || offered.every((r) => r.relic !== relic) ? null : { on: "chooses", relic, others: offered.length - 1 };
+    }
     default:
       return null;
   }
@@ -58,7 +66,7 @@ export function stopBeats(cue: Cue<BeastEvent>, at: { readonly obs: BeastObs | n
   if (cue.t !== "event" || at.level === undefined || at.level === "off") return null;
   const stop = stopOf(at.before, at.obs), e = cue.event;
   if (stop === null) return null;
-  const { pays, buys, takesOut, betters, tears } = STOPS;
+  const { pays, buys, takesOut, betters, tears, chooses } = STOPS;
   switch (stop.on) {
     case "buys":
       if (e.e === "gold" && e.delta < 0) return [PRESS_ENDS, heard("vend.coin", pays.coin), heard("vend.coil", buys.turns), heard("vend.drops", buys.drops), hold(buys.lands)];
@@ -71,5 +79,7 @@ export function stopBeats(cue: Cue<BeastEvent>, at: { readonly obs: BeastObs | n
       return e.e !== "cardUpgraded" ? null : [PRESS_ENDS, heard("read.line", betters.reads[0]), heard("read.line", betters.reads[1], -2), heard("read.stamp", betters.stamps), hold(betters.ends)];
     case "tears":
       return e.e !== "cardRemoved" ? null : [PRESS_ENDS, heard("card.remove", tears.at), hold(tears.ends)];
+    case "chooses":
+      return e.e !== "relic" ? null : [PRESS_ENDS, ...(stop.others > 0 ? [heard("locker.shuts", chooses.shuts)] : []), heard("trophy.take", chooses.lands), hold(chooses.ends)];
   }
 }

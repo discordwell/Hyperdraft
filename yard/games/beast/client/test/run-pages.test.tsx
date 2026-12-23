@@ -869,7 +869,7 @@ describe("the storeroom and the machine", () => {
   });
 
   it("drops the shutters of the others as he takes one, and none before", () => {
-    const shutters = (taken: number | null): readonly string[] => [...renderToStaticMarkup(createElement(Lockers, { sign: "LOW SECURITY", w: 1000, h: 500, taken, still: true, children: [1, 2, 3].map((k) => createElement("i", { key: k })) })).matchAll(/data-shutter="([a-z]+)"/g)].map((m) => m[1]!);
+    const shutters = (taken: number | null): readonly string[] => [...renderToStaticMarkup(createElement(Lockers, { sign: "LOW SECURITY", w: 1000, h: 500, taken, children: [1, 2, 3].map((k) => createElement("i", { key: k })) })).matchAll(/data-shutter="([a-z]+)"/g)].map((m) => m[1]!);
     expect(shutters(null)).toEqual(["up", "up", "up"]);
     expect(shutters(1)).toEqual(["down", "up", "down"]);
   });
