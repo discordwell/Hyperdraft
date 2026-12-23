@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { dice } from './dice.mjs'
 import { on } from './chart.mjs'
 import { fresh, road } from './road.mjs'
+import { dull } from '../grid/shadow/captain.mjs'
 import { ACTS, CAPTAIN, END, FIGHT, HULL, JAM, QUIET, REFUSED, SIGNALS, START, TURNED, WRECK, YARD } from './table.mjs'
 
 const TOYS = ['shadow'], RUNS = 100, MOST = 9000
@@ -50,8 +51,9 @@ for (const { id, rules, words } of toys) {
     for (const c of new Set([...Object.keys(T.cards), ...Object.values(all.REFITTED)])) { const s = begin(fights[0], { deck: [...deck, c], taken: [c] }); assert.ok(rules.see(s).hand.some((q) => q.id === c), `${c} was taken and is not there`); rules.legal(s) }
   })
   test(`${id}: ${RUNS} runs by random keys: no dead end, and every one can be left and opened again`, () => {
-    const R = road(standIn(rules)), seen = new Set(), out = { won: 0, lost: 0 }
+    const R = road(standIn(rules)), seen = new Set(), out = { won: 0, lost: 0 }, thinks = rules.minds.captain
     for (let seed = 1; seed <= RUNS; seed++) {
+      rules.minds.captain = seed % 10 ? dull : thinks // the one who thinks takes a tenth of a second a turn: he sits in every tenth run (on 23 December he found a crash here)
       const die = dice(seed, 'hand'); let s = R.start(seed, seed % 2 ? 'hard' : 'regular'), n = 0
       while (!R.over(s)) {
         assert.ok(n++ < MOST, `${seed}: it never comes to an end`); seen.add(`${s.act} ${R.see(s).stop.kind}`)
@@ -63,6 +65,7 @@ for (const { id, rules, words } of toys) {
       }
       out[s.end]++
     }
+    rules.minds.captain = thinks
     for (const act of ACTS.keys()) for (const kind of [act ? 'gap' : 'start', 'fight', 'captain', 'signal', 'wreck', 'quiet', 'yard', 'end']) assert.ok(seen.has(`${act} ${kind}`), `nobody came to ${kind} in act ${act + 1}`)
     assert.ok(out.won > RUNS / 4, `all three acts were won ${out.won} times`)
   })

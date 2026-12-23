@@ -332,7 +332,7 @@ function look(s, b, n, full) {
   }
 }
 const atRim = (q, n) => q.x <= 0 || q.y <= 0 || q.x >= W - n || q.y >= H - n
-/** Whoever the rim has put on top of somebody lies beside them, as near as there is room. (22 December: far astern two Freighters lay in the same place.) */
+/** Whoever the rim has put on top of somebody lies beside them, as near as there is room, and so does whoever lies where a captain is pulled to. (22 December: far astern two Freighters lay in the same place. 23 December: The Salvo lay on his own Corvette.) */
 function apart(s) {
   const g = lying(s).lies.slice(), all = [...s.foes, ...[...s.ships, ...(s.him?.ships ?? [])].filter((p) => p.bay === null)]; if (s.him) lying(s.him).lies.forEach((n, c) => { if (n) g[c] = 1 })
   for (const q of all) {
@@ -343,12 +343,12 @@ function apart(s) {
 /** The window follows her. What is so far behind that it falls out of it is lost, a foe comes along at its rim, and so does a ship of hers. */
 export function follow(s) {
   const h = s.him, one = (a, mid, room) => (Math.abs(a - mid) > room ? mid - a : 0)
-  if (h) { h.x = Math.max(s.x - RULES.kept, Math.min(s.x + RULES.kept, h.x)); h.y = Math.max(s.y - RULES.kept, Math.min(s.y + RULES.kept, h.y)) } // only a captain who stays: with any other the match is over by then
-  const two = (a, b, n) => (Math.min(a, b) < 9 || Math.max(a, b) > n - 10 ? (n >> 1) - ((a + b) >> 1) : 0), dx = h ? two(s.x, h.x, W) : one(s.x, MIDDLE[0], ROOM[0]), dy = h ? two(s.y, h.y, H) : one(s.y, MIDDLE[1], ROOM[1]); if (!dx && !dy) return
+  let pulled = false; if (h) { const { x, y } = h; h.x = Math.max(s.x - RULES.kept, Math.min(s.x + RULES.kept, h.x)); h.y = Math.max(s.y - RULES.kept, Math.min(s.y + RULES.kept, h.y)); pulled = h.x !== x || h.y !== y } // only a captain who stays: with any other the match is over by then
+  const two = (a, b, n) => (Math.min(a, b) < 9 || Math.max(a, b) > n - 10 ? (n >> 1) - ((a + b) >> 1) : 0), dx = h ? two(s.x, h.x, W) : one(s.x, MIDDLE[0], ROOM[0]), dy = h ? two(s.y, h.y, H) : one(s.y, MIDDLE[1], ROOM[1]); if (!dx && !dy) { if (pulled) apart(s); return }
   const put = (q, n = 1) => ({ ...q, x: Math.max(0, Math.min(W - n, q.x + dx)), y: Math.max(0, Math.min(H - n, q.y + dy)) }), in1 = (q) => IN(q.x + dx, q.y + dy)
   s.ox -= dx; s.oy -= dy; s.x += dx; s.y += dy; s.foes = s.foes.map((f) => put(f, wideOf(f))); s.late = s.late.map((q) => (q.from ? q : put(q, FOES[q.kind].wide)))
   s.torps = s.torps.filter(in1).map((p) => put(p)); s.ships = s.ships.map((p) => ({ ...put(p), left: null })); if (h) { h.x += dx; h.y += dy; h.ships = h.ships.map((p) => ({ ...put(p), left: null })) } s.chains = s.chains.map((c) => ({ ...c, mid: [c.mid[0] + dx, c.mid[1] + dy], cells: c.cells.map(([x, y]) => [x + dx, y + dy]).filter(([x, y]) => IN(x, y)) }))
-  if (s.foes.some((f) => FOES[f.kind].go && atRim(f, wideOf(f))) || [...s.ships, ...(s.him?.ships ?? [])].some((p) => atRim(p, 1))) apart(s)
+  if (pulled || s.foes.some((f) => FOES[f.kind].go && atRim(f, wideOf(f))) || [...s.ships, ...(s.him?.ships ?? [])].some((p) => atRim(p, 1))) apart(s)
   const goes = (list) => list.map((n) => ({ x: n % W, y: Math.floor(n / W) })).filter(in1).map(({ x, y }) => (y + dy) * W + x + dx)
   s.wake = goes(s.wake); s.rubble = goes(s.rubble); if (s.rubble.length) for (const f of s.foes) for (const [x, y] of cellsOf(f)) s.rubble = s.rubble.filter((n) => n !== y * W + x) // whoever came along at the rim
   uncovered(s)

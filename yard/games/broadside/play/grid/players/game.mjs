@@ -21,8 +21,15 @@ function act(s, key) {
   }
   return false
 }
-/** The same keys as the door takes them: `new` by its name. */
-function real(from, keys) { const s = C.clone(from), out = []; for (const k of keys) { const q = k.startsWith('send:new:') ? `send:${sid(s.ships.at(-1))}:${k.slice(9)}` : k; if (!act(s, q)) throw new Error(`cannot ${q}`); out.push(q) } return out }
+/** The same keys as the door takes them: `new` by its name. Which Flights a Scramble brings nobody knows who plans, so after one what does not fit is left out; anything else that does not fit is a mistake in the plan. */
+function real(from, keys) {
+  const s = C.clone(from), out = []; let guessed = false
+  for (const k of keys) {
+    const q = k.startsWith('send:new:') ? `send:${sid(s.ships.at(-1) ?? { id: 0 })}:${k.slice(9)}` : k; if (k.startsWith('card:') && C.plain(s.hand.find((c) => c.uid === k.split(':')[1])?.id) === 'scramble') guessed = true
+    if (act(s, q)) out.push(q); else if (!guessed) throw new Error(`cannot ${q}`)
+  }
+  return out
+}
 const midway = (s, f) => (f.x - s.x) * -C.D[s.face][1] + (f.y - s.y) * C.D[s.face][0]
 /** Every way card c of the hand can be played now, each a list of keys: a flight that leaves at once is sent on in the same breath. */
 function lays(s, c) {
