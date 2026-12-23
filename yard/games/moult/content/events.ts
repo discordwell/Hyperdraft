@@ -46,8 +46,8 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "mantel", act: 1, name: "A Space over the Mantel", who: "walkelin", leave: "Leave him to it",
     says: [
-      "Sir Walkelin Fettiplace has lost his horse and the beast. He looks at your claw. “I’ve nine guests coming and a space over the mantel. Did I kill anything this morning, do you think?”",
-      "“You’d know. I put the spear in and it went on eating. Is that usual?” Sir Walkelin Fettiplace has a clean spear, and nine guests at six.",
+      "He has lost his horse and the beast. He looks at your claw. “I’ve nine guests coming and a space over the mantel. Did I kill anything this morning, do you think?”",
+      "“You’d know. I put the spear in and it went on eating. Is that usual?” He has a clean spear, and nine guests at six.",
     ],
     choices: [
       { label: "Sell him an arm for the wall", pays: [{ limb: 1, lasts: 5 }], gets: [{ gold: 110 }] },
@@ -57,8 +57,8 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "trestle", act: 1, name: "Plates Set, Limbs Off", who: "lugg", leave: "Stay as you are",
     says: [
-      "“I can set it or have it off,” says Ivo Lugg. “Off’s cheaper. You’ll grow another, you people always do.” He has a saw, and a boy to hold things.",
-      "“Does that hurt? That’s only where I’m holding it. Does that?” Ivo Lugg has set nine since breakfast, on a trestle by the road. You ask how they are. “They were all right when they left.”",
+      "“I can set it or have it off,” he says. “Off’s cheaper. You’ll grow another, you people always do.” He has a saw, and a boy to hold things.",
+      "“Does that hurt? That’s only where I’m holding it. Does that?” He has set nine since breakfast, on a trestle by the road. You ask how they are. “They were all right when they left.”",
     ],
     choices: [
       { label: "Lose it", pays: [{ limb: 1, lasts: 3 }], gets: [{ health: 22 }] },
@@ -130,7 +130,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "yard", act: 2, name: "The Yard", who: "cheale", leave: "Say good morning",
     says: [
       "“Good morning, Yard. Eleven’s complained. He can see you asleep from his window, and he says it isn’t decent, a person just lying there where people can get at them.”",
-      "“No guests, and nothing boiled after nine. That’s none of it you, you’re the yard.” Mrs Cheale looks up at the sky. “I do have to charge for the three days.”",
+      "“No guests, and nothing boiled after nine. That’s none of it you, you’re the yard.” She looks up at the sky. “I do have to charge for the three days.”",
     ],
     choices: [
       { label: "Stay the three days", pays: [{ gold: 50 }], gets: [{ health: 30 }] },
@@ -189,7 +189,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "cupboard", act: 2, name: "Left in the Rooms", who: "cheale", leave: "Shut the cupboard",
     says: [
       "“People leave them. I hold them a month, and after that it’s storage. That was a Four. That was a Twenty, and very clean he was. I could do you the Twenty.”",
-      "Mrs Cheale has nine people in a cupboard, standing up, with their backs open. “Not that one,” she says. “That’s Sixteen, he’s still in it. He’s behind with the rent.”",
+      "She has nine people in a cupboard, standing up, with their backs open. “Not that one,” she says. “That’s Sixteen, he’s still in it. He’s behind with the rent.”",
     ],
     choices: [
       { label: "Wear the Twenty over your own", pays: [{ gold: 80 }], gets: [{ wears: 8, lasts: 5 }] },
@@ -199,8 +199,8 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "acres", act: 2, name: "Eleven Acres, South Side", who: "walkelin", leave: "Say you’re only looking",
     says: [
-      "“Drains well. Faces south. My father shot over it.” Sir Walkelin Fettiplace is selling his eleven acres of the King, today if possible. “Why does everybody keep asking what happens Friday?”",
-      "“I’d like to be out by Thursday,” says Sir Walkelin Fettiplace. “No particular reason. It’s sound land. It’s never once moved in my lifetime.”",
+      "“Drains well. Faces south. My father shot over it.” He is selling his part of the King, today if possible. “Why does everybody keep asking what happens Friday?”",
+      "“I’d like to be out by Thursday,” he says. “No particular reason. It’s sound land. It’s never once moved in my lifetime.”",
     ],
     choices: [
       { label: "Buy a square yard, and have it cut out", pays: [{ gold: 95 }], gets: [{ wears: 4, lasts: "run" }] },
@@ -211,8 +211,8 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "left", act: 2, name: "A Left, Hardly Used", who: "lugg", leave: "Keep the one you have",
     says: [
-      "“I did nine in the wood, and eight have written to thank me.” And the ninth? “His wife wrote.” Ivo Lugg has an arm on the table, longer than yours. “It’s a left,” he says.",
-      "“It’s a left. One owner. He’d only just got it how he liked it.” Ivo Lugg holds it up against yours, and it is a foot too long. “You’d lean,” he says. “People lean.”",
+      "“I did nine in the wood, and eight have written to thank me.” And the ninth? “His wife wrote.” He has an arm on the table, longer than yours. “It’s a left,” he says.",
+      "“It’s a left. One owner. He’d only just got it how he liked it.” He holds it up against yours, and it is a foot too long. “You’d lean,” he says. “People lean.”",
     ],
     choices: [
       { label: "Have it put on", pays: [{ most: 8 }], gets: [{ might: 1, lasts: "run" }] },
@@ -223,8 +223,8 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "fourth", act: 2, name: "The Fourth Plate", who: "thrupp", leave: "You went in where you went in",
     says: [
-      "“Is this yours? You went in at the third plate.” Annis Thrupp has been taking it apart since six. “Everybody goes in at the third. Go in at the fourth and it comes off like a lid.”",
-      "“Lift,” says Annis Thrupp. She is inside a beetle to the shoulder. “Higher. They sent me a boy for this, and he’s gone home.” You lift. “You can stop on if you like,” she says.",
+      "“Is this yours? You went in at the third plate.” She has been taking it apart since six. “Everybody goes in at the third. Go in at the fourth and it comes off like a lid.”",
+      "“Lift.” She is inside a beetle to the shoulder. “Higher. They sent me a boy for this, and he’s gone home.” You lift. “You can stop on if you like,” she says.",
     ],
     choices: [
       { label: "Have her show you the fourth", pays: [{ gold: 55 }], gets: [{ better: 2 }] },
@@ -296,7 +296,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "neck", act: 3, name: "Spoken For", who: "pask", leave: "Leave him to his sums",
     says: [
       "“He’s spoken for, the King. Every yard of him. Dame Gunnora put her name down in August. She’s been up twice to measure the neck.”",
-      "“It’s the biggest there’s ever been, and I’ve nine carts.” Hamo Pask has paced the King from the collar to the hip. He has written it up one sleeve, and is on the other.",
+      "“It’s the biggest there’s ever been, and I’ve nine carts.” He has paced the King from the collar to the hip, written it up one sleeve, and started on the other.",
     ],
     choices: [
       { label: "Show him where it will split", pays: [{ health: 16 }], gets: [{ gold: 135 }] },
@@ -306,7 +306,7 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "stairs", act: 3, name: "Mind the Ninth Step", who: "walkelin", leave: "Wipe your feet",
     says: [
-      "“Mind the ninth step, that’s him. Up to there it’s the Crown’s. From the rug on, it’s me.” Sir Walkelin Fettiplace has asked you to use the edge.",
+      "“Up to the eighth it’s the Crown’s. From the rug on, it’s me.” He has asked you to use the edge.",
       "“If it all comes off on Friday, do I own it where it falls, or do I own what’s underneath? I’ve asked. They gave me a glass of sherry.”",
     ],
     choices: [
@@ -318,8 +318,8 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "saw", act: 3, name: "A Second Opinion", who: "lugg", leave: "Say you’d ask somebody else",
     says: [
-      "“They want a price for his left arm. They think he’d come out quicker.” Ivo Lugg looks along the ceiling, and then at the saw. “I’ve told them I’ve only the one.”",
-      "“I had a letter from a man’s wife. She was upset to begin with. She’s written again. She says it’s quieter.” Ivo Lugg is boiling things, in the King’s second-best kettle.",
+      "“They want a price for his left arm. They think he’d come out quicker.” He looks along the ceiling, and then at the saw. “I’ve told them I’ve only the one.”",
+      "“I had a letter from a man’s wife. She was upset to begin with. She’s written again. She says it’s quieter.” He is boiling things, in the King’s second-best kettle.",
     ],
     choices: [
       { label: "Lose the small one, and stop minding it", pays: [{ limb: 1, lasts: "run" }], gets: [{ might: 2, lasts: "run" }] },
@@ -329,7 +329,7 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "tape", act: 3, name: "Nothing That Size", who: "cheale", leave: "Wish her luck",
     says: [
-      "“He’ll want three days, and nobody’s thought where. I’ve said I’ve nothing that size.” Mrs Cheale has a tape measure, and has got as far as one ear. “I’ve said there’s the yard.”",
+      "“He’ll want three days, and nobody’s thought where. I’ve said I’ve nothing that size.” She has a tape measure, and has got as far as one ear. “I’ve said there’s the yard.”",
       "“I’ve let him the town. All four hundred, three days, in advance. He’s to have his feet in the river, and no visitors. I’ve come to go through the rules with him.”",
     ],
     choices: [
@@ -340,8 +340,8 @@ export const EVENTS: readonly EventDef[] = [
   {
     id: "price", act: 3, name: "What He Weighs", who: "thrupp", leave: "Say you never touched him",
     says: [
-      "“They want him priced. I said what’s he weigh, and they said it’s treason to know.” Annis Thrupp puts her pencil down. “You’d know,” she says.",
-      "“Fourth plate,” says Annis Thrupp, looking up at the King. “Same as anything. You’d want a ladder.”",
+      "“They want him priced. I said what’s he weigh, and they said it’s treason to know.” She puts her pencil down. “You’d know,” she says.",
+      "“Fourth plate,” she says, looking up at the King. “Same as anything. You’d want a ladder.”",
     ],
     choices: [
       { label: "Tell her, to the pound", pays: [{ foesMight: 1, lasts: 3 }], gets: [{ gold: 130 }] },

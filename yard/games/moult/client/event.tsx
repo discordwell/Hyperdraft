@@ -82,7 +82,7 @@ export function Event(props: Props) {
   return (
     <Page {...props} region="event" picture={`event/${at.id}`} className="m-event">
       {there !== undefined && <span className="m-person" aria-hidden="true"><img className="m-shade" src={there} alt="" draggable={false} /><img src={there} alt="" draggable={false} /></span>}
-      <Heading line={<>{person !== null && <b>{person.name}. {person.trade}.</b>}<span data-words="story">{at.says}</span></>}>{at.name}</Heading>
+      <Heading line={<>{person !== null && <b>{person.name}.{at.name.toLowerCase() === person.trade.toLowerCase() ? "" : ` ${person.trade}.`}</b>}<span data-words="story">{at.says}</span></>}>{at.name}</Heading>
       <div data-region="choices">
         {at.choices.map((c) => <Choice key={c.label} choice={c} scale={scale} />)}
       </div>

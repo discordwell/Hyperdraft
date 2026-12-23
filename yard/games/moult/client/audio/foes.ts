@@ -19,6 +19,8 @@ export type Foe = {
   readonly falls: "falls.small" | "falls.big" | "falls.boss";
   /** A man with nothing on: what strikes him makes hardly a sound, and nothing is played over it. */
   readonly bare?: true;
+  /** One man through many shells: his own events say what he does as one breaks and the next comes, and nothing else does. */
+  readonly oneMan?: true;
 };
 
 const small = { on: "on.thin", size: 1, voice: "pismire.voice", hit: "bite", hits: {}, falls: "falls.small" } as const satisfies Foe;
@@ -30,7 +32,7 @@ const lord = { on: "on.flesh", size: 0.9, voice: "louse.voice", hit: "bite", hit
 const dowager = { on: "on.plates", voice: "dowager.voice", hit: "dowager.stick", hits: { skirts: "dowager.skirts" }, moves: { draws_up: "dowager.voice" }, says: { climbsOut: "dowager.climbs" }, falls: "falls.big" } as const satisfies Omit<Foe, "size">;
 const lever = { on: "on.flesh", size: 0.95, voice: "levers.voice", hit: "levers.legs", hits: { pulls: "levers.kneels" }, falls: "falls.small" } as const satisfies Foe;
 /** He falls out of the last and runs for the next. */
-const LOY = { on: "on.plates", says: { shellBroken: "loy.runs", pullsOn: "loy.gets_in", undone: "loy.undoes", sheds: "moult.quick" }, falls: "falls.big" } as const satisfies Partial<Foe>;
+const LOY = { on: "on.plates", says: { shellBroken: "loy.runs", pullsOn: "loy.gets_in", sheds: "moult.quick" }, falls: "falls.big", oneMan: true } as const satisfies Partial<Foe>;
 
 const FOES: Readonly<Record<string, Foe>> = {
   // ---- Hanger Wood ----
@@ -101,7 +103,7 @@ const FOES: Readonly<Record<string, Foe>> = {
 };
 
 /** In the shell of a boss she broke he sounds as it did, and goes as he does. */
-const worn = (id: string): Foe | undefined => { const boss = id.startsWith("loy_") ? FOES[id.slice(4)] : undefined; return boss === undefined ? undefined : { ...boss, says: { ...boss.says, ...LOY.says }, falls: LOY.falls }; };
+const worn = (id: string): Foe | undefined => { const boss = id.startsWith("loy_") ? FOES[id.slice(4)] : undefined; return boss === undefined ? undefined : { ...boss, says: { ...boss.says, ...LOY.says }, falls: LOY.falls, oneMan: true }; };
 export const foeOf = (id: string | null): Foe => (id === null ? small : (FOES[id] ?? worn(id) ?? small));
 /** The beasts that have a line of their own here. */
 export const KNOWN: ReadonlySet<string> = new Set(Object.keys(FOES));

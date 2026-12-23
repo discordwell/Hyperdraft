@@ -170,6 +170,7 @@ function own(e: Event<"mech">, within: Within, at: At): Ask[] {
     case "decoy": return [{ sound: "cast.held" }];
     case "barely": return [{ sound: "shell.held", rate: 1.2, gain: -4 }];
     case "pinch": return [{ sound: "limb.pinch" }];
+    case "undone": return [{ sound: "loy.undoes", dip: 6 }, { sound: "loy.sits", after: 1300 }];
     default: {
       const said = foe?.says?.[e.ev];
       return said === undefined ? [] : [{ sound: said, rate: foe!.size }];
@@ -204,6 +205,9 @@ const tierOf = (at: At): string | null => {
   return roles.includes("boss") ? "boss" : roles.includes("elite") ? "elite" : null;
 };
 
+/** He sits on the floor with nothing on: nothing is played over what comes of it. */
+const overHim = (at: At): boolean => (fightOf(at.before)?.enemies ?? []).some((x) => foeOf(x.enemy).bare === true);
+
 function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
   switch (e.e) {
     case "hit": return e.target.unit === "enemy" ? blow(e, e.target.uid, within, at) : hurt(e, within, at);
@@ -218,10 +222,11 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     case "cardUpgraded": return [{ sound: "card.better" }];
     case "cardRemoved": return fightOf(at.before) === null ? [{ sound: "card.gone" }] : [];
     case "relic": return [{ sound: "relic" }];
-    case "gold": return e.delta === 0 ? [] : [{ sound: e.delta > 0 ? "gold.in" : "gold.out" }];
+    case "gold": return e.delta === 0 || overHim(at) ? [] : [{ sound: e.delta > 0 ? "gold.in" : "gold.out" }];
     case "mech": return own(e, within, at);
     case "arrived": {
       const foe = foeOf(e.def);
+      if (foe.oneMan === true) return [];
       const kin = within[0] === undefined ? [] : flat(within[0]).filter((x) => x.e === "arrived" && x.def === e.def);
       const k = kin.indexOf(e);
       return k > 1 ? [] : [{ sound: foe.voice, rate: foe.size * semitones(1.5 * k), gain: -1 - 3 * k, after: 130 * Math.max(0, k) }];
@@ -229,12 +234,12 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     case "defeated": {
       const foe = foeOf(foeAt(e.enemy, at)?.enemy ?? null);
       if (foe.bare === true) return [];
-      return foe.falls === "falls.boss" ? [{ sound: "falls.boss", dip: 12, alone: 4200 }] : [{ sound: foe.falls, rate: foe.size, dip: 3 }, { sound: foe.voice, rate: foe.size * 0.86, gain: -9 }];
+      return foe.falls === "falls.boss" ? [{ sound: "falls.boss", dip: 12, alone: 4200 }] : [{ sound: foe.falls, rate: foe.size, dip: 3 }, ...(foe.oneMan === true ? [] : [{ sound: foe.voice, rate: foe.size * 0.86, gain: -9 } as const])];
     }
     case "encounterStarted": return [{ sound: tierOf(at) === null ? "fight.begins" : "fight.hard", dip: 4 }];
     case "day": return [{ sound: "road" }];
     // The last of it is a man on a floor, and then pictures.
-    case "runEnded": return e.result === "won" && (fightOf(at.before)?.enemies ?? []).some((x) => foeOf(x.enemy).bare === true) ? [] : [e.result === "won" ? { sound: "run.won", after: 1200, dip: 12, alone: 4200 } : { sound: "run.lost", dip: 14, alone: 5200 }];
+    case "runEnded": return e.result === "won" && overHim(at) ? [] : [e.result === "won" ? { sound: "run.won", after: 1200, dip: 12, alone: 4200 } : { sound: "run.lost", dip: 14, alone: 5200 }];
     default: return [];
   }
 }
