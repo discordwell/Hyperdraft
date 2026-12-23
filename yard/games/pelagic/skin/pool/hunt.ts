@@ -408,14 +408,18 @@ function giantIsopod({ body, moves }: Rig) {
     leg.tube(s > 0 ? limb : skirt, plump([[0, 4, 0, s > 0 ? 4 : 1.9], [5 * k, -8 * k, s * 3, 3.6], [3 * k, -20 * k, s * 4, 3], [9 * k, -29 * k, s * 3, 2.1], [16 * k, -30 * k, s * 2, .2]], 7), 0, undefined, 1)
     return { leg, s, i, u: (i + .7) / plates }
   }))
-  moves.push(({ t, breath, strike, coil, recoil, sink, leave }) => {
+  moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = 0, then = n }) => {
     const live = 1 - sink, up = 1 - strike
-    // Reared like a wall. Struck, it does what they all do: it rolls up.
-    const way = (u: number) => lerp(.1 + .06 * breath + .5 * coil, -.62, strike) * (1 - ease(u, 0, .5)) + (1.22 + .03 * breath + .16 * coil) * up * ease(u, 0, .34) * (1 - .9 * ease(u, .62, 1))
+    // Reared like a wall. Struck, it does what they all do: it rolls up. `n` 1 is the whole ball, nothing of it but shell;
+    // on the turn that will curl it, it has begun to.
+    const soon = max(0, then - n) * live * (.4 + .07 * sin(t * 2.6)), ball = min(1, max(max(0, min(1, n)) * (1 - .8 * strike), soon)), out = 1 - ball
+    const loose = (u: number) => lerp(.1 + .06 * breath + .5 * coil, -.62, strike) * (1 - ease(u, 0, .5)) + (1.22 + .03 * breath + .16 * coil) * up * ease(u, 0, .34) * (1 - .9 * ease(u, .62, 1))
       + strike * .62 * ease(u, .1, .5) * (1 - ease(u, .6, 1)) + recoil * (-1.5 + 2.9 * u) + .6 * sink * (u - .5)
-    lie.turn(-46 + 22 * strike, -42, way, { hold: 1 })
+    const way = (u: number) => lerp(loose(u), -2.5 + 2 * PI * 1.02 * u + .03 * breath, ease(ball, 0, 1))
+    lie.turn(lerp(-46 + 22 * strike, -12, ball), lerp(-42, 6, ball), way, { hold: 1 - .5 * ball })
     const [hx, hy] = lie.at(0)
     head.position.set(hx, hy, 0)
+    head.scale.setScalar(max(.01, 1 - 1.4 * ease(ball, .4, .95)))
     head.rotation.z = way(0) - .22 + .03 * breath - .1 * strike - .4 * recoil
     horns.forEach((horn, k) => { horn.rotation.z = .05 * sin(t * 1.6 + k * 1.4) * live + .35 * strike - .2 * coil - .3 * recoil })
     for (const { leg, s, i, u } of legs) {
@@ -423,11 +427,11 @@ function giantIsopod({ body, moves }: Rig) {
       leg.position.set(x, y, z)
       // The front ones pluck at the water, the hind ones stand.
       leg.rotation.z = lie.ahead(u * long) * (i < 4 ? .9 : .55) + .16 * sin(t * 2.3 + i * 1.1 + s) * live * (i < 4 ? 1 : .3) + strike * (i < 4 ? .75 - .12 * i : -.2) + coil * .3 - recoil * (.8 - .1 * i)
-      leg.scale.setScalar(1 + .16 * strike * (i < 4 ? 1 : 0) - .3 * recoil)
+      leg.scale.setScalar(max(.01, (1 + .16 * strike * (i < 4 ? 1 : 0) - .3 * recoil) * (1 - 1.05 * ease(ball, .3, .9))))
     }
-    body.rotation.set(.08, -.34 + .1 * strike, .012 * breath + .1 * coil - .1 * strike + .16 * recoil - .5 * sink)
+    body.rotation.set(.08, -.34 * out + .1 * strike, .012 * breath + .1 * coil - .1 * strike + .16 * recoil - .5 * sink)
     body.position.set(6 * strike - 6 * coil - 60 * leave, -4 * recoil - 20 * sink, 0)
-    body.scale.set(1, 1, 1)
+    body.scale.setScalar(lerp(1, 1.36, ease(ball, .3, 1)))
   })
 }
 
@@ -447,20 +451,25 @@ function unfed({ body, moves }: Rig) {
   }
   // What is left of the tail fan.
   for (const [a, l] of [[.62, 25], [.2, 31], [-.24, 22], [-.66, 28]] as const) spine.tube(bone, [[-long + 6, 0, 0, 2.6], [-long - l * .5 * cos(a), l * .5 * sin(a), 0, 3], [-long - l * cos(a), l * sin(a), 0, .2]], 0, old, 3)
-  // The gut: a thread with nothing in it, until it has eaten. Then a paunch hangs out of the husk, with a pearl in it for each food.
+  // The gut: a thread with nothing in it, until it has eaten. Then a paunch hangs out of the husk, and whoever it ate is a
+  // lump in it, a small fish each. One the plan has it eat is there already, and is not still.
   const gut = body.joint(), hollow = limber(gut, 80, 16)
   gut.tube(p.wine, Array.from({ length: 17 }, (_, i): Knot => [-i * 5, 0, 0, 1.9 + (i === 5 || i === 6 ? 1.4 : 0) - i * .04]), 0, undefined, 1)
-  const meals = Array.from({ length: 12 }, () => {
+  const meals = Array.from({ length: 8 }, (_, i) => {
     const meal = body.joint()
-    meal.oval(p.pearl, 0, 0, 0, 5, 5, 4, 0, 0, p.belly)
+    meal.oval(p.pearl, 1, 0, 0, 7.6, 4.8, 4, 0, 0, p.belly)
+    meal.fin(p.belly, [[-5, 0], [-12, 4.6], [-10.4, 0], [-12, -4.6]], 0, 1.6)
+    meal.oval(p.pupil, 5, 1, 3.6, 1.2, 1.2, .8, 0, 1)
+    meal.rotation.z = [.2, -.35, .5, -.1, .3, -.5, .1, -.25][i]!
     return meal
   })
   const paunch = body.joint()
   paunch.oval(p.wine, 0, 0, 0, 33, 19, 15, 0, 0, blend(p.wine, dark, .45))
   // The middle of the heap first, then outward and up.
-  const heap = [[0, -6], [-11, -5], [11, -5], [-5, 4], [6, 4], [-21, -2], [21, -2], [-16, 6], [17, 6], [0, 13], [-11, 13], [11, 13]] as const
+  const heap = [[0, -5], [-14, -2], [14, -3], [-3, 7], [-18, 7], [15, 7], [24, 1], [2, 13]] as const
   const head = body.joint(), maw = head.joint(13, -16)
   // Funnel, dark, lip and teeth all widen together.
+  maw.name = 'tip'
   maw.tube(old, plump([[-26, 8, 0, 6, 8], [-14, 5, 0, 15, 14], [2, 1, 0, 24, 21], [12, 0, 0, 28, 25]], 9), 0, blend(old, p.plum, .4), 1)
   maw.oval(dark, 12, 0, 0, 2, 26.6, 24, 0, 1)
   maw.oval(p.wine, 13, -1, 0, 1.6, 6.9, 6.2, 0, 1)
@@ -484,8 +493,8 @@ function unfed({ body, moves }: Rig) {
     leg.tube(s! > 0 ? bone : old, plump([[-3, 4, 0, s! > 0 ? 2.4 : 1.9], [8 * k, -5 * k, s! * 5, 3], [4 * k, -24 * k, s! * 6, 1.9], [15 * k, -37 * k, s! * 4, 1.9], [24 * k, -35 * k, s! * 3, .1]], 8), 0, undefined, 1)
     return { leg, u: u!, s: s!, i }
   })
-  moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = 0 }) => {
-    const live = 1 - sink, pant = sin(t * 2.7) * live
+  moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = 0, then = n }) => {
+    const live = 1 - sink, pant = sin(t * 2.7) * live, soon = max(0, then - n) * live, will = .62 + .12 * sin(t * 3)
     // It bows over its own empty middle. In the leap all of it is let out to its full length behind the mouth.
     const way = (u: number) => lerp(-.42 + .05 * breath, .06, strike) + (1.02 + .3 * coil) * u * (1 - .7 * strike) + recoil * (1.5 * u - .9) + .4 * sink * u
     const x = 16 + 18 * strike - 14 * coil - 6 * recoil, y = 26 - 6 * strike + 3 * coil
@@ -498,13 +507,13 @@ function unfed({ body, moves }: Rig) {
     round.through(u => [13.4, 27.4 * cos(2 * PI * u), 24.6 * sin(2 * PI * u)])
     const within = (u: number) => lie.at(u * 92, -high(u) * (.7 + .16 * sin(t * 1.35 + 5 * u)) * sin(PI * min(1, .25 + .75 * u)))
     hollow.through(u => { const [gx, gy] = within(u); return [gx, gy, 0] })
-    const full = min(1, n / 10), wide = n > 0 ? .44 + .56 * full : .001, [bx, by] = within(.46), sag = by - 5 - 5 * full + .8 * pant
+    const held = n + will * soon, full = min(1, held / 5), wide = held > 0 ? .5 * min(1, 1.6 * held) + .56 * full : .001, [bx, by] = within(.46), sag = by - 5 - 5 * full + .8 * pant
     paunch.position.set(bx, sag, 2)
     paunch.scale.set(wide, wide * (1 + .03 * pant), wide)
     meals.forEach((meal, i) => {
       const [mx, my] = heap[i]!
       meal.position.set(bx + mx * wide, sag + my * wide, 22)
-      meal.scale.setScalar(max(.001, min(1, max(0, n - i))))
+      meal.scale.setScalar(max(.001, min(1, max(0, n - i, will * min(1, max(0, n + soon - i)))) * min(1.12, .5 + .62 * wide)))
     })
     feelers.forEach((feeler, k) => { feeler.rotation.z = .16 * sin(t * 2.1 + k * 1.9) * live + .5 * strike + .4 * recoil })
     for (const { leg, u, s, i } of legs) {

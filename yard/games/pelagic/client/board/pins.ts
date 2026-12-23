@@ -109,7 +109,8 @@ export function livePins(s: Scene): ReadonlyMap<string, Pin> {
     (id) => {
       const r = s.runs.get(id);
       if (r !== undefined && r.way !== null && r.free) {
-        const q = along(r.way, r.way.len - 62);
+        // Of one that loses some of itself on its way, before the first that takes from it.
+        const q = along(r.way, r.steps.length > 0 ? r.steps[0]!.s - 74 : r.way.len - 62);
         return { x: q.x, y: q.y };
       }
       const rope = [...s.ropes.values()].find((x) => x.fish === id && x.on);
