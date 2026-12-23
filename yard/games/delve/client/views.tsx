@@ -70,6 +70,7 @@ import { Taken, offerUid } from "./taken.tsx";
 import { WaitsAhead } from "./waits.tsx";
 import { comesUp } from "./stall-moves.tsx";
 import { useWalk } from "./walk.tsx";
+import { dugOre } from "./won.tsx";
 import { Stats } from "./stats.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
@@ -990,10 +991,7 @@ function Reward(props: Props) {
   const paid = kind === "fight" ? (o.paid ?? null) : null;
   // The gold and the ore the fight put in the run, a plain fight's pay drawn on its own mark (`paid`).
   const gained = kind === "fight" ? (props.model.gained ?? null) : null;
-  const dug = (gained?.ore ?? []).flatMap((x) => {
-    const n = x.n - (paid !== null && paid.metal === x.metal ? paid.n : 0);
-    return n > 0 ? [{ metal: x.metal, n }] : [];
-  });
+  const dug = dugOre(gained, paid);
   // The forge stands on every page after a fight won; before the first fight, with nothing to raise, it says nothing.
   const forged = kind !== "opening" || forge.length > 0;
   const wonH = o.face === undefined ? WON_H : DIG_ON_H;

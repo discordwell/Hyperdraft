@@ -224,7 +224,9 @@ describe("delve's cue table", () => {
     const hit = laid.find((c) => beatsOf(c, "hit").some((b) => b.who === HERO))!;
     expect(beatsOf(hit, "hit")).toMatchObject([{ who: HERO, blocked: true }]);
     const gives = laid.find((c) => (eventOf(c) as { ev?: string } | null)?.ev === "walled")!;
-    expect([rolls.at + rolls.dur <= hit.at, hit.at <= gives.at, laid.indexOf(hit) < laid.indexOf(gives)]).toEqual([true, true, true]);
+    expect([rolls.at + rolls.dur <= hit.at, laid.indexOf(hit) < laid.indexOf(gives)]).toEqual([true, true]);
+    // Seen in the strips of a Work, 2026-12-23: it cracked 314 ms after the blow it was cracked by.
+    expect(gives.at).toBe(hit.at);
   });
 
   // The template's `blocked` (amount 0 and Guard absorbing some) could never hold, so a hit the walls or Guard took whole

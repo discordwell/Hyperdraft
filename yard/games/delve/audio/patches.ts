@@ -89,6 +89,12 @@ function swish(s: Synth, at: number, dur: number, from: number, to: number, peak
 
 export const PATCHES: { readonly [K in DelveSound]: Patch } = {
   // ---- Cards: the shared library's, and the world's for what is gained and used up
+  // A card offered, dealt on the stone before her: it slides, and its edge taps.
+  "card.laid": fx(190, -9, (s) => {
+    swish(s, 0, 0.09, 3000, 1500, 0.7);
+    s.burst({ at: 0.075, dur: 0.012, type: "bandpass", freq: s.vary(1500, 0.06), q: 1, attack: 0.0006, peak: 0.8 });
+    knock(s, 0.076, 300, 0.03, 0.35);
+  }),
   "card.draw": SHARED["card.draw"],
   "card.discard": SHARED["card.discard"],
   "card.shuffle": SHARED["card.shuffle"],
@@ -270,6 +276,25 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
       ]);
       knock(s, at, s.between(260, 340), 0.05, 0.5);
     }
+  }),
+
+  // A piece of gold on the pile: thin metal, small and bright, and gone at once.
+  "gold.lands": fx(170, -9, (s) => {
+    const f = s.vary(2350, 0.02);
+    s.modal(0, [
+      { f, decay: 0.07, amp: 0.6 },
+      { f: f * 1.51, decay: 0.05, amp: 0.4 },
+      { f: f * 2.43, decay: 0.03, amp: 0.2 },
+    ]);
+    s.burst({ at: 0, dur: 0.005, type: "highpass", freq: 5200, attack: 0.0004, peak: 0.35 });
+  }),
+  // A lump of ore on the heap: stone with a little iron in it.
+  "ore.lands": fx(170, -7, (s) => {
+    knock(s, 0, 330, 0.05, 0.8);
+    s.modal(0, [
+      { f: s.vary(1150, 0.05), decay: 0.07, amp: 0.45 },
+      { f: s.vary(2480, 0.05), decay: 0.04, amp: 0.2 },
+    ]);
   }),
 
   // ---- The noise: what hears you below

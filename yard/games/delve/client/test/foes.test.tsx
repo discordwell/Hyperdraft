@@ -49,7 +49,7 @@ describe("the foes' blows", () => {
     expect(f.off("e1", 1400)).toEqual({ x: -300, y: 20 });
     expect(f.body("e1", 1400, 60)!.spin % 360).toBeCloseTo(0);
     // A blow struck back at it does not put it home at once.
-    f.struck("e1");
+    f.struck("e1", 1410, null);
     expect(f.off("e1", 1500).x).toBeLessThan(-200);
     expect(f.off("e1", 1800).x).toBeCloseTo(0);
     expect(f.body("e1", 1800, 0)).toBeNull();

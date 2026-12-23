@@ -13,7 +13,7 @@ import { HERO, HERO_OUT, foeFigure } from "../shape.tsx";
 import { INK as I, type Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
 import type { Stamp } from "./batch.ts";
-import { blowsOf, figure, figureAspect, modelOf, plain, tallOf } from "./cast.ts";
+import { blowsOf, figure, figureAspect, inksOf, modelOf, plain, tallOf } from "./cast.ts";
 import { BEHIND, BLOW, BOSS_BLOWS, FALLS, Foes, NEARER, OWN_MOVES, REELS, RING, STILL, fallsBy, passes, takesBlow, type Blow } from "./foes.ts";
 import { Boss, both, burst, clamp, type Hall, type Stands } from "./boss.ts";
 import { ARM, ARM_BACK, ARM_OUT, BOARD_FALLS, LOOKS_OUT, arm, hole, holeAt, type HoleLook } from "./hole.ts";
@@ -25,6 +25,7 @@ import { fallingAt, lastPieces, swimmingAt, overAt, type Her, type Last } from "
 import { buried, contact, drawFigure, shadow, surface } from "./paint.ts";
 import { clods, coldBreath, cracksOn, drawPieces, flungStone, looseOre, type Clods, type Cold, type Flung, type RunsOn, type Spilt, type View } from "./pieces.ts";
 import { room, unitOf } from "./rooms.ts";
+import { CONTACT, contactOn, hardOf, type Contact } from "./chips.ts";
 import { struckBody, throwsHer, type Struck } from "./struck.ts";
 import { Model, cached } from "./voxels.ts";
 import { wren, type Body, type Hands } from "./wren.ts";
@@ -123,6 +124,8 @@ export class FightStage {
   /** The last blow on Wren where she stands, and whether the next is The King's, who drove it up through the block at her. */
   private hurt: Struck | null = null;
   private heaved = false;
+  private contacts: Contact[] = [];
+  private struckNo = 0;
   private thuds: { readonly x: number; readonly y: number; readonly tall: number; readonly wide: number; readonly t0: number }[] = [];
   private reaches: { readonly from: number; readonly lands: number }[] = [];
   private scene: StageScene;
@@ -222,6 +225,7 @@ export class FightStage {
     this.flung = [];
     this.reaches = [];
     this.thuds = [];
+    this.contacts = [];
     this.hurt = null;
     this.heaved = false;
     if (this.hole !== null) this.hole = { ...this.hole, t0: -Infinity };
@@ -284,10 +288,11 @@ export class FightStage {
     for (const b of d.beats) {
       const plan = planOf(b);
       if (b.beat !== "pose" || plan === null) continue;
-      actor.begin(b.pose, plan, t, struck ? t+dur : null);
+      actor.begin(b.pose, plan, t, struck ? t+dur : null, landsOf(HERO));
       acts = true;
     }
     const out = hero !== undefined && actor.busy(t);
+    for (const b of d.beats) if (b.beat === "hit" && b.amount > 0) this.meets(b.who, b.amount, b.blocked, b.toward === 1 || b.who !== HERO ? 1 : -1, t);
     // A foe that strikes at her strikes where she is.
     const home = hero?.slot.final() ?? 0, away = out && d.beats.some(b => b.beat === "attack" && b.who !== HERO);
     if (away) hero!.slot.place(actor.x(t));
@@ -434,6 +439,17 @@ export class FightStage {
     if (rig !== undefined && x !== undefined) this.flung.push({ x, from: rowOf(this.scene), to: this.placeOf(rig)-rig.height*figureAspect(rig.art)*.12, y: rig.feetY-rig.height*.5, t0: t, t1: t+ms, gone: t+ms+SCATTERS });
   }
 
+  /** A blow of `amount` meets `who`: on the side it comes from, half way up. What her Guard or her walls take flies off those. */
+  private meets(who: string, amount: number, blocked: boolean, way: 1 | -1, t: number) {
+    const rig = this.driver.director.rigs.get(who);
+    if (rig === undefined) return;
+    const x = rig.who === HERO && this.actor.busy(t) ? this.actor.x(t) : rig.slot.final()+this.foes.off(rig.who, t).x;
+    this.contacts.push({
+      x: x-way*rig.height*figureAspect(rig.art)*.3, y: rig.feetY-rig.height*.56, floor: rig.feetY, way: blocked ? (way === 1 ? -1 : 1) : way,
+      inks: blocked ? [I.slateLight, I.guard, I.stone] : inksOf(rig.art), much: hardOf(amount)*(blocked ? .6 : 1), t0: t, seed: ++this.struckNo,
+    });
+  }
+
   /** The blow that lands at `t` throws `who` off its feet, and it lies still `ms` after. */
   private fells(who: string, t: number, ms: number) {
     const rig = this.driver.director.rigs.get(who);
@@ -473,7 +489,7 @@ export class FightStage {
   /** Whether anything on the stage moves, or may still. */
   moving(): boolean {
     const t = this.driver.time.now();
-    return [...this.below.values()].some(t0 => t < t0+CLIMBS) || this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || this.boss.moving(t) || this.ring.size > 0 || [...this.lasts.values()].some(l => t < overAt(l)) || [...this.spilt, ...this.cold, ...this.running].some(o => t < o.t1) || this.flung.some(o => t < o.gone) || [...this.digging.values()].some(o => t < o.t1+DUST) || (this.hole !== null && t < this.hole.t0+BOARD_FALLS+LOOKS_OUT) || this.reaches.some(o => t < o.lands+ARM_BACK) || this.thuds.some(o => t < o.t0+THUD) || (this.hurt !== null && t < this.hurt.t+this.hurt.ms) || [...this.rising.values()].some(r => t < r.t1);
+    return [...this.below.values()].some(t0 => t < t0+CLIMBS) || this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || this.boss.moving(t) || this.ring.size > 0 || [...this.lasts.values()].some(l => t < overAt(l)) || [...this.spilt, ...this.cold, ...this.running].some(o => t < o.t1) || this.flung.some(o => t < o.gone) || [...this.digging.values()].some(o => t < o.t1+DUST) || (this.hole !== null && t < this.hole.t0+BOARD_FALLS+LOOKS_OUT) || this.reaches.some(o => t < o.lands+ARM_BACK) || this.thuds.some(o => t < o.t0+THUD) || this.contacts.some(o => t < o.t0+CONTACT.ms) || (this.hurt !== null && t < this.hurt.t+this.hurt.ms) || [...this.rising.values()].some(r => t < r.t1);
   }
   /** One on his way down onto her course: how far (px) he still is over where the page has him, and how he goes; null for one who stands. */
   private climbing(rig: Rig, now: number): { readonly up: number; readonly body: Blow } | null {
@@ -615,6 +631,8 @@ export class FightStage {
       if (lively) drawPieces(view, actor, "front");
       contact(stamp, figures, acting ? director.fx.filter(f => f.kind !== "throw") : director.fx, now);
       if (lively) drawPieces(view, actor, "over");
+      this.contacts = this.contacts.filter(o => now < o.t0+CONTACT.ms);
+      for (const o of this.contacts) contactOn(view, o);
       this.thuds = this.thuds.filter(o => now < o.t0+THUD);
       for (const o of this.thuds) burst(view, (now-o.t0)/THUD, o.x, 14, o.x, o.y, o.wide*.9, o.tall*.16, DUSTS);
       for (const o of this.digging.values()) if (now < o.t1+DUST) clods(view, o);

@@ -17,6 +17,7 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { FoundSign, dealsInCards } from "./found.tsx";
 import { Flights } from "./gave.tsx";
+import { useWon } from "./won.tsx";
 import { hurried } from "./hurry.ts";
 import { usePace } from "./lively.ts";
 import { namedIn } from "./named.tsx";
@@ -244,9 +245,12 @@ export function onRestPage(model: Pick<Model, "rested" | "shown" | "obs">): bool
   return model.rested > 0 && view !== undefined && view !== "encounter" && view !== "reward" && view !== "fence" && view !== "over";
 }
 
-/** Wren's gold: what a stall is paid runs out of it as its coins fall into the honesty box (stall-moves.tsx; 2026-12-23, as asked: "the bar's gold runs down"). */
-function Gold(props: { readonly n: number; readonly paid: PaidNow | null }) {
-  const { n, paid } = props;
+/**
+ * Wren's gold: what a stall is paid runs out of it as its coins fall into the honesty box (stall-moves.tsx; 2026-12-23, as asked: "the bar's gold runs down"),
+ * and what a fight won pays comes in as its coins land (`short`: how much is still on its way).
+ */
+function Gold(props: { readonly n: number; readonly short: number; readonly paid: PaidNow | null }) {
+  const { n, short, paid } = props;
   const pace = usePace();
   const at = useRef<HTMLSpanElement | null>(null);
   const [shown, show] = useState<number | null>(null);
@@ -272,7 +276,7 @@ function Gold(props: { readonly n: number; readonly paid: PaidNow | null }) {
   }, [paid]);
   return (
     <span ref={at} style={{ display: "contents" }}>
-      <BarItem glyph="gold" n={shown ?? n} valueOf={VALUE.gold} label={`${n} gold`} tip={{ title: `${n} gold`, line: GOLD_LINE }} />
+      <BarItem glyph="gold" n={(shown ?? n) - short} valueOf={VALUE.gold} label={`${n} gold`} tip={{ title: `${n} gold`, line: GOLD_LINE }} />
     </span>
   );
 }
@@ -280,12 +284,13 @@ function Gold(props: { readonly n: number; readonly paid: PaidNow | null }) {
 export function TopBar(props: TopBarProps): ReactNode {
   const { model, send, rect } = props;
   const phone = useForm() === "phone";
+  const won = useWon(model);
   const o = model.shown ?? model.obs;
   if (o === null) return null;
   const run = o.inner.run;
-  const hp = model.view?.inner.hp ?? run.hp;
+  const heals = won.short("health"), hp = heals > 0 ? run.hp - heals : (model.view?.inner.hp ?? run.hp);
   const deck = run.deck.length;
-  const ore = oreItems(o, model.view?.ore);
+  const ore = oreItems(o, model.view?.ore).map((x) => ({ ...x, n: x.n - won.short(`ore:${x.metal}`) }));
   const kit = keepersHeld(o);
   const found = dealsInCards(o);
   const fold = phone ? phoneBar(rect, { found, rested: model.rested > 0 && !onRestPage(model), keepsakes: Math.min(1, run.relics.length), keepers: kit.length > 0, ore: ore.length, deal: run.tuning?.deal !== undefined }) : null;
@@ -297,7 +302,7 @@ export function TopBar(props: TopBarProps): ReactNode {
         <>
           {health}
           {model.rested > 0 && !onRestPage(model) && <Rested n={model.rested} />}
-          <Gold n={run.gold} paid={model.paid ?? null} />
+          <Gold n={run.gold} short={won.short("gold")} paid={model.paid ?? null} />
           {phone ? <PhoneKeepsakes relics={run.relics} /> : <Keepsakes relics={run.relics} />}
           {/* A4 r3 (2026-12-19; LN470, LN481): each keeper's thing as it is taken, its name and what it does; no count. */}
           {phone ? (
@@ -317,6 +322,7 @@ export function TopBar(props: TopBarProps): ReactNode {
           )}
           <style>{STILL_CSS}</style>
           <Flights model={model} />
+          {won.air}
           {phone && <style>{PHONE_BAR_CSS}</style>}
           {found && <FoundSign o={o} phone={phone} />}
           <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck, ${deck} cards`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: DRAWER.deck })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} />

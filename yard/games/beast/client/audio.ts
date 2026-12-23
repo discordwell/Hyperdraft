@@ -7,14 +7,14 @@
 // values, the two beats no event voices (his leap as a play's scare starts, a thing's lunge as its move does), and a bed
 // by the kind of page, the floor the run is on and whether the fight is a boss's.
 
-import type { AudioBed, AudioSound, BedAt, GameAudio } from "../../../packages/shell/src/game.ts";
+import type { AudioBed, AudioSound, BedAt, GameAudio, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
 import type { BedId } from "../audio/beds.ts";
 import type { BeastSound } from "../audio/cues.ts";
 import { PACK_BOSSES, SOUNDS, beatSoundOf, bedFor, busOf, soundOf, touchSound } from "../audio/cues.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { gameAt } from "./acts.ts";
-import type { BeastObs, Shape } from "./shape.tsx";
+import type { BeastObs, Heard, Model, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
 
 /** A take's seed, as `renderPatch` seeds it: the sound's id hashed, and a prime step for each take. */
@@ -55,6 +55,15 @@ export function bedAt(o: BeastObs): BedAt {
   return { act: o.run.act, boss };
 }
 
+/** Each of `Heard`'s, and how it sounds: a price counted, higher than the one before. */
+const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", counts: "price.counts", goes: "bars.taken", sits: "cell.sits" };
+
+/** What the page itself makes heard: `Heard`'s, and the card held as it comes over what it can be played on. */
+function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: BeastSound }) | null {
+  const heard = to.heard ?? null;
+  if (heard !== null && heard.n !== from.heard?.n) return { sound: HEARD[heard.what], ...(heard.step === undefined ? {} : { rate: 2 ** (Math.min(12, 2 * heard.step) / 12) }) };
+  return from.obs === to.obs && to.over != null && to.over !== from.over ? { sound: "card.over" } : null;
+}
 const asked = (sound: BeastSound | null) => (sound === null ? null : { sound });
 
 export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
@@ -64,7 +73,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     event: (e) => soundOf(e, BOSSES),
     beat: beatSoundOf(HERO),
     touch: (what, on) => asked(touchSound(what, on.kind)),
-    model: (from, to) => asked(from.obs === to.obs && to.over != null && to.over !== from.over ? "card.over" : null),
+    model: modelSound,
     at: bedAt,
     bed: (page, where) => {
       const id = bedFor(page, where);
