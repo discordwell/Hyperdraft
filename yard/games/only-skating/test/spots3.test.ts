@@ -127,7 +127,7 @@ describe("The Forewarned", () => {
 describe("The Ditch", () => {
   const S = unhurt(spotFight("a3-ditch"));
   const [a, b] = uids(S) as [number, number];
-  it("washes away everyone she has landed on as she rides on, before they act", () => {
+  it("washes away everyone she has landed on as she rides on, before they act, and hits her for 20, which Block stops", () => {
     expect(viewOf(lineFor(S, 40)).ride.trick, "nobody is wet yet").toBeUndefined();
     const wet = endTurn(game, lineFor(S, 40), `land:${b}`).state;
     const s = lineFor(wet, 5);
@@ -135,6 +135,13 @@ describe("The Ditch", () => {
     const after = endTurn(game, s, "ride").state;
     expect(uids(after)).toEqual([a]);
     expect(lineIn(game, after).cards).toHaveLength(1);
+    const guarded = endTurn(game, withBlock(s, 500), "ride").state;
+    expect(guarded.run.hp).toBe(s.run.hp);
+    // The Attendant hits as he would have; the rest of it is the water's.
+    const last = (from: GameState): GameState => edit(game, from, (es) => void (es.enc.enemies = es.enc.enemies.filter((e) => (e.uid as number) === a)));
+    const plain = s.run.hp - endTurn(game, last(s), "ride").state.run.hp;
+    expect(s.run.hp - after.run.hp - plain).toBe(20);
+    expect(viewOf(s).ride.takes).toBe(s.run.hp - after.run.hp);
   });
 });
 

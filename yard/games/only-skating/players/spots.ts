@@ -105,8 +105,8 @@ function fought(g: Game, bot: Bot, key: string, board: Board, keys: string[] = [
     turn = state.screen.enc.turn;
     const { key: pressed, action, state: to } = next(g, bot, state);
     keys.push(pressed);
-    // A trick is done by an end of her turn; what a place does by itself may come of a card.
-    if (doneAt === null && now !== null && (action.t === "endTurn" || rowOf(now.key)?.place === true)) {
+    // A trick is done by an end of her turn; what a place does by itself may come of a card, and so may a fall.
+    if (doneAt === null && now !== null && (action.t === "endTurn" || rowOf(now.key)?.place === true || rowOf(now.key)?.falls !== undefined)) {
       if (trickIn(g, state, action, rowOf(now.key)?.place === true)) (doneAt = turn), (door.state = state), (door.key = pressed), (door.at = keys.length - 1);
     }
     state = to;

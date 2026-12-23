@@ -14,7 +14,7 @@ import { polish } from "./foes.ts";
 import { carryOrder, landingOf } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { acts, callOff, goes, isHard, kindOf, leftUp, moved, theirs, waits, wakes, walkOff } from "./spot-verbs.ts";
+import { acts, callOff, goes, isHard, kindOf, leftUp, moved, placeHitsHer, theirs, waits, wakes, walkOff } from "./spot-verbs.ts";
 
 /** The tricks of the line, its plain cards left out. */
 const tricksOf = (s: LineState): readonly LineCard[] => s.cards.filter((c) => !c.plain);
@@ -43,6 +43,9 @@ export function begun(s: LineState, kinds: readonly Kind[]): number {
 const LEDGES = 6;
 /** The trick of a turn the Masks have seen coming. */
 const THIRD = 3;
+
+/** What comes down the Ditch hits her for so much, whoever it takes. */
+const flood = (hard: boolean): number => (hard ? 20 : 14);
 
 /** The first star, by what a landing is for; each after it takes twice as much. */
 const STAR = { hard: 250, regular: 170, coin: 20, shown: 5 } as const;
@@ -183,8 +186,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     note: ({ now }) => (now.n === THIRD - 1 ? "the third is next" : now.n === THIRD ? "one more, and it's doubled" : null),
   },
   "a3-ditch": {
-    says: "Ride on, and everyone you've landed on is washed away.",
-    rule: "The place does this by itself, all fight. Ride on with a line up, and everyone you have landed on in this fight and left standing is out of it, before they act.",
+    says: (h) => `Ride on: the flood hits you for ${flood(h)} and takes everyone you've landed on.`,
+    rule: (h) => `The place does this by itself, all fight. Ride on with a line up, and everyone you have landed on in this fight and left standing is out of it, before they act. The water hits you for ${flood(h)}, which Block stops. With nobody wet, it doesn't come.`,
     name: "In comes the water",
     thing: "water",
     pays: [],
@@ -195,6 +198,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     },
     did: (at) => {
       at.now.n = at.es.enc.turn;
+      placeHitsHer(at.es, flood(isHard(at.es)));
       for (const uid of wet(at)) goes(at.es, uid);
     },
     turnEnds: (at) => void (at.now.on = wet(at)),
@@ -291,7 +295,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       if (end.t !== "land" || s.landings > 0 || !now.on.includes(end.foe)) return null;
       const other = now.on.find((uid) => uid !== end.foe && leftUp(es, end).includes(uid));
       const pay = other === undefined ? undefined : BIDS[now.on.indexOf(other)];
-      return other === undefined || pay === undefined ? null : { n: 1, foe: other, says: `Sold: the other one ${pay.pays === "coin" ? `pays ${pay.n} coin` : "has a card Fixed for you"}, and goes.`, pays: [pay] };
+      return other === undefined || pay === undefined ? null : { n: 1, foe: other, name: `Sold: ${pay.pays === "coin" ? `${pay.n} coin` : "a Fixed card"}`, says: `Sold: the other one ${pay.pays === "coin" ? `pays ${pay.n} coin` : "has a card Fixed for you"}, and goes.`, pays: [pay] };
     },
     did: ({ es }, _, did) => goes(es, did.foe!),
     ended: ({ now }, end) => {

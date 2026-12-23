@@ -258,7 +258,7 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
   const row = rowOf(now.key);
   if (row === null) return null;
   const at: SpotAt = { es, s, now };
-  return { key: now.key, state: now.state, n: now.n, on: [...now.on], at: now.state === "done" ? 1 : (row.at?.(at) ?? 0), note: now.state === "open" ? (row.note?.(at) ?? null) : null, says: said(row.says, isHard(es)), rule: said(row.rule, isHard(es)), asks: now.state === "open" ? (row.asks?.(at) ?? []) : [], who: now.state === "open" ? (row.who?.(at) ?? null) : null, also: row.also?.(at) ?? [] };
+  return { key: now.key, state: now.state, n: now.n, on: [...now.on], at: now.state === "done" ? 1 : (row.at?.(at) ?? 0), note: now.state === "open" ? (row.note?.(at) ?? null) : null, says: said(row.says, isHard(es)), rule: said(row.rule, isHard(es)), chalked: now.state === "open" ? (row.chalked?.(isHard(es)) ?? []) : [], asks: now.state === "open" ? (row.asks?.(at) ?? []) : [], who: now.state === "open" ? (row.who?.(at) ?? null) : null, also: row.also?.(at) ?? [] };
 }
 
 /** A row's words and what it pays, at a difficulty: for the map and the wiki, where nobody is in the fight yet. */

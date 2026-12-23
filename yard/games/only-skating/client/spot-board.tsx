@@ -250,6 +250,31 @@ function ChalkMark(props: { readonly at: Point; readonly lit: boolean; readonly 
   );
 }
 
+/** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: at either lip of the Flyover's gap. */
+const CHALKED: Readonly<Record<string, readonly Share[]>> = {
+  "a2-gap": [
+    { x: 0.272, y: 0.585 },
+    { x: 0.447, y: 0.715 },
+  ],
+};
+
+/** The rule's own numbers, in chalk on the place, once its set is drawn. */
+function ChalkedNumbers(props: { readonly trick: SpotTrickView; readonly stage: Rect; readonly lit: boolean; readonly phone: boolean }) {
+  const { stage } = props;
+  return (
+    <>
+      {props.trick.chalked.map((n, i) => {
+        const to = CHALKED[props.trick.key]?.[i];
+        return to === undefined ? null : (
+          <span key={i} aria-hidden="true" data-chalked={n} className="display" style={{ position: "absolute", left: stage.x + to.x * stage.w, top: stage.y + to.y * stage.h, transform: "translate(-50%, -100%) rotate(-5deg)", fontSize: props.phone ? 17 : 40, lineHeight: 1, color: props.lit ? "var(--hot)" : "var(--paper)", opacity: props.lit ? 1 : 0.85, textShadow: "0 2px 6px var(--ink)", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+            {n}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
 /** What of the trick stands on the stage: the button on a thing she can land on, else chalk where the set has the thing. */
 export function SpotThing(props: { readonly line: LineView; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly live: boolean; readonly phone?: boolean }) {
   const trick = props.line.spot.trick;
@@ -261,7 +286,14 @@ export function SpotThing(props: { readonly line: LineView; readonly turn: LineT
   const p = props.phone === true ? { x: to.x, y: Math.max(to.y, UNDER_THE_LINE) } : to;
   const end = props.turn?.ends.find((e) => e.kind === "thing");
   if (end !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) return <ThingMark end={end} name={props.line.thing.name} at={p} foeName={props.name} hp={props.hp} ringed={props.ringed} ready={props.ready} {...(props.phone === true ? { phone: true } : {})} />;
-  return own && drawn ? <ChalkMark at={p} lit={props.live && wouldDo(props.turn)} size={props.phone === true ? 34 : 72} /> : null;
+  if (!own || !drawn) return null;
+  const lit = props.live && wouldDo(props.turn);
+  return (
+    <>
+      <ChalkedNumbers trick={trick} stage={props.l.stage} lit={lit} phone={props.phone === true} />
+      <ChalkMark at={p} lit={lit} size={props.phone === true ? 34 : 72} />
+    </>
+  );
 }
 
 const THING = { w: 156, h: 54 } as const;

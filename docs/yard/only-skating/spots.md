@@ -661,8 +661,11 @@ in the drain says nothing about them:
 - **On the stage:** she rides the crash barrier to the broken end of a road, a lorry hanging off it. Named first: the
   `gap`, with 90 chalked at one lip and 120 at the other. Her number runs out along it as she plays, and past it. Then
   she is over, and two men stand at the edge with their toes in the air.
-- **The rule:** once, until the first falls: a landing that deals 90 to 120 in all, 60 to 80 on Regular, whose foes have
-  two thirds of the health.
+- **The rule:** once, until the first falls: a landed line worth 90 to 120 by itself, 60 to 80 on Regular, whose foes
+  have two thirds of the health. What her parts and blessings add to the landing isn't counted, and the board has the
+  number that is.
+- **Changed:** it was what the landing dealt in all, and the Strongbox adds 179 to every landing of somebody with 600
+  coin: the gap was out of reach for good, and nothing said so (a first-time player, 2026-12-23).
 - **Why:** it's a gap. The two who were coming would have to jump it too, in boots.
 - **Pays:** 30 coin, and the two who were coming stay on their side.
 - **There:** three Front Troopers (72), then two, unless.
@@ -761,11 +764,12 @@ in the drain says nothing about them:
 - **Counted:** four tricks or more in 58 turns of 100.
 
 ### 6. The Ditch (`a3-ditch`, ramp)
-> **Ride on, and everyone you've landed on is washed away.**
+> **Ride on: the flood hits you for 20 and takes everyone you've landed on.**
 - **On the stage:** she rides the lip of a storm drain cut out whole and set on a plinth. Named first: the `water`.
   There is a gauge on the wall and a roar. It comes down brown, and an Attendant goes by holding on to a brass post.
 - **The rule:** the place's own, all fight: as she rides on with a line up, before they act, everyone she has landed on
-  in this fight and left standing is gone.
+  in this fight and left standing is gone. The water hits her for 20 (14 on Regular), which Block stops, and with nobody
+  wet it doesn't come.
 - **Why:** the lip she rides is the sluice's own: it opens under her wheels, and whoever she has knocked down is sitting on
   the floor of the drain.
 - **Pays:** whatever they had left.
@@ -777,6 +781,8 @@ in the drain says nothing about them:
 - **Clears on turn 1:** 372, and starts on the two Troopers with nothing on the line. Wet them, and it starts with
   everything.
 - **Tried:** 1.8 health today, 1.8 with it; 3.2 turns, then 3.0.
+- **Changed:** the water hits her too. Without that a ride with somebody wet had nothing against it, and the fight cost
+  a deck that got to Act 3 one health.
 
 ### 7. First Night (`a3-review`, floor)
 > **Your first landing is reviewed: a star at 250, one more each doubling.**
