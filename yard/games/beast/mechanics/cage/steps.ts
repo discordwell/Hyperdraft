@@ -225,7 +225,9 @@ export const stepHub = {
       if (screen.screen !== "reward") return;
       screen.later = [...screen.later, { choice: "card", key: rngKeys.prize(run.act, `${owed.stop ?? owed.case}/step`, "card"), tier: "normal" }];
     });
-    return { cells: r?.cells ?? [], extra: [...(r?.extra ?? []), { from: "step", n: stepMoney(sim, step) - back }] };
+    // Only the offer goes: what the fight left for the next one (`away`, `better`) and what its page counts by (`mixed`) stay.
+    const { owed: _owed, ...rest } = r ?? { cells: [] };
+    return { ...rest, extra: [...(rest.extra ?? []), { from: "step", n: stepMoney(sim, step) - back }] };
   },
   // The players weigh it against the prize money it gives back, never take it as the first listed (core `HubActs.leave`).
   leave: {
