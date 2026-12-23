@@ -469,7 +469,8 @@ export function App() {
   // controls alone.
   const under = inertUnder({ intro: intro !== null, panel: Over !== undefined, drawer: s.drawer !== null });
   // The game's wiki open over all of it leaves every layer under it inert (wiki/Layer.tsx).
-  const inert = { page: under.page || store.lessonOver() || wikiOpen, panel: under.panel || wikiOpen };
+  const lessonOver = s.lesson !== null && s.lesson.at >= (store.game.lesson?.steps.length ?? 0);
+  const inert = { page: under.page || lessonOver || wikiOpen, panel: under.panel || wikiOpen };
   // The box the page is drawn in, for the parts not handed it (app/box.ts: a phone's sizes).
   const layers: ReactNode = (
     <BoxContext.Provider value={f}>
