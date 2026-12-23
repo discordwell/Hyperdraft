@@ -397,7 +397,7 @@ The back stairs of the county jail, going down · a room of its own, `case/cuffe
 
 - **Says:** "You're cuffed. Play a card, and the card on its right is pitched with it. You can't pitch any other way."
 - **Who:** Sid Pomeroy, bookkeeper, on the other end of the cuffs. Two Goons, a Mugger on T2.
-- **Asks:** *Down the back stairs*, boot or key 4. *Where he threw the key*, lens or lips 3: the cuffs come off, and you pitch as you always do.
+- **Asks:** *Sid's testimony* (he signs at the bottom of the stairs), boot or key 4. *Where he threw the key*, lens or lips 3: the cuffs come off, and you pitch as you always do.
 - **Pays:** 12 to 18 gold and a card. Get him down the stairs and he signs what he knows: an exhibit.
 - **Breaks:** playing the hand in any old order. A one-card turn pitches one card, and the last card in the row drags nothing.
 - **Best:** look along the row first, and play the card to the left of the one you want to throw. **Wrong:** play the good hit and drag your Block away with it.
