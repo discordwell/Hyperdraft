@@ -122,6 +122,8 @@ function go(under: HTMLElement | null): void {
       }
       // A thing goes, and what was said of it stays behind.
       const words = piece.querySelector(".thing-words"), from = middle(piece.querySelector(".thing-picture") ?? thing!, copy), x = to.x - from.x, y = to.y - from.y;
+      // One card of a pile goes: those under it stay behind with the rest.
+      for (const more of piece.querySelectorAll(".under, .count")) if (moves(more)) ends.push(more.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 * pace, fill: "both" }));
       if (moves(words)) ends.push(words.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 * pace, fill: "both" }));
       piece.style.zIndex = "1";
       const way = fly(piece, x, y, TURNS.flies * pace);
