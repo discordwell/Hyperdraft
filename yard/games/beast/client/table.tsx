@@ -50,7 +50,7 @@ import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
 import type { BeastObs, CageThing, CageTurn, CageView, CardPick, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, LostBy, Model, Placed, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
-import { HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
+import { ART, HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenColumn, fallenFigures, fallenLaid, fallenPlaces, fallenShares } from "./fallen.tsx";
 import { HUDDLE, cagedSpots, lastRoom, rowRoom, sharesOf } from "./shares.ts";
@@ -849,12 +849,26 @@ export function sceneWith(dress: Dress | null): SceneOf {
       }
     }
     figures.push(...fallenFigures(fallenOf(m), l));
+    const stored = cageOf(o)?.stored;
+    if (stored !== undefined) figures.splice(1, 0, ...asleepInside(stored, { x: l.cage.x - l.stage.x, w: l.cage.w }, hero.feet.y - l.stage.y, hero.height));
     const aside = sceneAsideOf(g, enc.case.id as string);
     const at = l.stands.get(SCENE_FIGURE);
     // At the back, behind the things on the 2D stage, which draws in this order.
     if (aside !== null && at !== undefined) figures.splice(1, 0, { id: SCENE_FIGURE, art: aside.art, faces: "left", feet: local(at.feet), height: at.height, weight: "medium", kind: "bystander", dark: false });
     return { rect: l.stage, backdrop: look.backdrop(enc.case.id as string, cageOf(o)?.gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w } } satisfies CagedScene;
   };
+}
+
+/**
+ * Who sleeps in the cage under Shush Storage, behind whatever stands in it: those he shut in last fight side by side at
+ * its back, down on their feet, and the intern lying in front of them. Woken, they are up and shove.
+ */
+function asleepInside(stored: NonNullable<CageView["stored"]>, cage: { readonly x: number; readonly w: number }, ground: number, tall: number): StageFigure[] {
+  const still = { faces: "left", weight: "heavy", kind: "down", dark: false } as const;
+  // Inside the bars, clear of the gate that stands open at their right.
+  const each = (cage.w * 0.66) / stored.who.length;
+  const back = stored.who.map((enemy, k): StageFigure => ({ ...still, id: `asleep:${k}`, art: stanced(look.figureArt(enemy), stored.push > 0 ? "shoves" : "sleeps"), feet: { x: cage.x + cage.w * 0.1 + (k + 0.5) * each, y: ground - tall * 0.05 }, height: tall * 0.34 }));
+  return [...back, { ...still, id: "asleep:intern", art: ART.fallen("scientist"), feet: { x: cage.x + cage.w * 0.38, y: ground - tall * 0.04 }, height: tall * 0.17 }];
 }
 
 /** How far a thing that comes nearer goes with each step, in its own heights. */

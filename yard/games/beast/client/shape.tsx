@@ -164,6 +164,8 @@ export type PlayPreview = {
   /** The cards a won fight would give after the play, and the cell that wears them (`CageView.offer`). */
   readonly offer?: CageView["offer"];
   readonly door: DoorForecast;
+  /** Who sleeps in the cage after the play, and what they push with if it wakes them (`CageView.stored`). */
+  readonly stored?: CageView["stored"];
   readonly block: number;
   /** His health after the play: Final Round holds a short door for some of it (2026-12-22). */
   readonly hp: number;

@@ -684,6 +684,8 @@ export type CageState = {
   brought?: { readonly came: readonly string[]; readonly cells: number; readonly bars: number }[];
   /** Under Same Again Porridge: the starters still to be made better as he plays them, one for each card gone (cage/deals.ts). */
   better?: number;
+  /** Under Shush Storage: who sleeps in the cage all fight beside the intern, by enemy id, and whether a loud card has woken them this turn (cage/deals.ts). */
+  stored?: { readonly who: readonly string[]; awake: boolean };
   /** The pool's families' state (`FamStates`), each made fresh where it is missing. */
   fam?: Partial<FamStates>;
 };
@@ -715,6 +717,8 @@ export type CageRun = {
   away?: CardUid[];
   /** Under Same Again Porridge: the starters still to be made better by the cards gone (cage/deals.ts). Absent: none. */
   better?: number;
+  /** Under Shush Storage: the things shut in in the last fight, by enemy id (cage/deals.ts). */
+  last?: readonly string[];
 };
 export type PaidExtra = { readonly from: "trophy" | "step" | "rung"; readonly n: number };
 
@@ -894,7 +898,8 @@ export type CageEvent =
   // (`n` how much harder it makes his hits).
   | "keyHung" | "keyTurned"
   // The deals' (cage/deals.ts): what he has played is back in his hand (`n` cards), and a found card is out of the deck.
-  | "back" | "gone"
+  // And a loud card has woken the ones asleep in the cage (`n` of them).
+  | "back" | "gone" | "woken"
   // What a thing does by a rule of its own, whole in the event's `about.own` (`FoeSign`; `CagePort.sign` emits it).
   | "sign"
   // A3 r1 contract: a family's own event, "<family>:<name>" ("dread:ticked"), worded by its family's `line`.
@@ -907,7 +912,7 @@ export const CAGE_EVENTS: readonly CageEvent[] = [
   "taken", "paid", "paidMixed", "paidRungs", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
   "earplugs", "wildHype", "megaphoneHit", "spareKey", "step", "watched", "faced", "fell",
-  "unlocked", "entered", "script", "derealized", "field", "breaks", "swung", "allOne", "keyHung", "keyTurned", "back", "gone", "sign",
+  "unlocked", "entered", "script", "derealized", "field", "breaks", "swung", "allOne", "keyHung", "keyTurned", "back", "gone", "woken", "sign",
 ];
 
 /**
