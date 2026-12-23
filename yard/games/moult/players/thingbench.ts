@@ -4,6 +4,7 @@
 //
 //   node games/moult/players/thingbench.ts play [--things moss,jar_lime] [--seeds 1-6] [--pilots long,short] > a.jsonl
 //   node games/moult/players/thingbench.ts read a.jsonl
+//   node games/moult/players/thingbench.ts keep a.jsonl      the worths alone, as the RELICS of measured.ts
 //
 // It does not see what a thing is worth on the road: gold, upgrades, the rest given up for the Broken Bolt.
 
@@ -146,6 +147,11 @@ if (mode === "play" && flag("part", "") === "") {
   const off = (xs: readonly number[]): number => { const m = mean(xs); return Math.sqrt(mean(xs.map((x) => (x - m) ** 2)) / Math.max(1, xs.length)); };
   const f = (n: number): string => (n >= 0 ? "+" : "") + n.toFixed(1);
   const ways = [...new Set(rows.map((r) => r.pilot))];
+  if (mode === "keep") {
+    const worth = (t: string): string => mean(rows.filter((r) => r.thing === t).map((r) => r.d)).toFixed(1);
+    console.log([...new Set(rows.map((r) => r.thing))].filter((t) => !t.startsWith("jar_") && t !== "wedge").map((t) => `${t}: ${worth(t)}`).join(", "));
+    process.exit(0);
+  }
   console.log(`${"thing".padEnd(16)}${"how".padEnd(10)}  worth  (+-)   did something  normal  hard   boss   turns  gold  deaths  | ${ways.map((w) => w.padStart(6)).join(" ")}`);
   const things = [...new Set(rows.map((r) => r.thing))].map((t) => ({ t, rs: rows.filter((r) => r.thing === t) })).sort((a, b) => mean(b.rs.map((r) => r.d)) - mean(a.rs.map((r) => r.d)));
   for (const { t, rs } of things) {
