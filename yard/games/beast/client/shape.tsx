@@ -318,7 +318,7 @@ export type WasCut = { readonly card: number; readonly n: number };
  * is up against the cage's bars, one more of the prices a cell pays is counted, the `step`th, or a cell shut is carried off
  * to its place or is set down in it (door.tsx; 2026-12-23).
  */
-export type Heard = { readonly n: number; readonly what: "lands" | "counts" | "goes" | "sits" | ScriptHeard; readonly step?: number };
+export type Heard = { readonly n: number; readonly what: "lands" | "counts" | "goes" | "sits" | "rod" | ScriptHeard; readonly step?: number };
 /** The close of the last room's script: the room goes still, the machine asks, her finger is on ENTER, and it is down. */
 export type ClosePart = "still" | "asks" | "finger" | "down";
 /** What is heard of the last room's lines as they are drawn (script-stage.tsx): the window up and back, his line and hers, the machine's keys and hers, ENTER, and the ENTER that ends it. */
@@ -403,6 +403,8 @@ export type CageTold = {
    * first-timer 1, 2026-12-17): through the door's beat the plate kept its bars, push and short chip.
    */
   readonly shut?: number;
+  /** The bars told since the step began, those that went up less those that came down: they go up as his gate comes down, and not once the card is over (2026-12-23). */
+  readonly bars?: number;
   /** What came out of SCP-914 as the turn ended (mechanics/cage/foes/scp_914.ts; 2026-12-22): the card it worked on, and what it did to it. */
   readonly made?: { readonly foe: number; readonly card: number; readonly kind: MadeSign };
   /** The cards SCP-106 has taken since the step began (mechanics/cage/foes/scp_106.ts; 2026-12-23), and the things that have given back all they had. */
@@ -946,6 +948,8 @@ export type DareChipsProps = { readonly dare: DareView; readonly owed: readonly 
 
 /** How the open cage stands: how far its bars are bowed out by what is in it, 1 as they give, and its gate, 1 swung open, 0 to, null gone. */
 export type CageBent = { readonly bow: number; readonly gate: number | null };
+/** The bars he has put up, each a rod of the open cage: how many are `up`, how far off its place each is as it drops in or is drawn out (in the cage's heights, null for one not to be seen), and how many `more` a card held would put up. */
+export type Rods = { readonly up: number; readonly dropped?: (k: number) => number | null; readonly more?: number };
 
 /** The look's parts the fight, the map and the stage draw with: drawings made in code, and the art key of each figure and place. */
 export type Look = {
@@ -956,7 +960,7 @@ export type Look = {
   /** The corridor of an act's floor, by the act: what stands behind a stop with no place of its own. */
   corridor(act: number): string;
   /** The open cage (2.4: a frame and a few thick bars, packet 9), drawn over what is in it, at the cage's box. */
-  cage: (size: Size, bent?: CageBent) => string;
+  cage: (size: Size, bent?: CageBent, bars?: Rods) => string;
   /** The Doorman's own key in his glove, in the lock of the cell he was shut in, drawn at the cell's size: how far `into` it, and how far `turned`. */
   hisKey: (size: Size, o: { readonly into: number; readonly turned: number }) => string;
   /** That cell with its whole front swung out (`open`, 0 to 1), and as it gives way round what stands up in it, `apart` ms into his change, his livery flying. */

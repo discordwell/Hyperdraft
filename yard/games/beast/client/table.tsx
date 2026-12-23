@@ -55,7 +55,7 @@ import type { Cut } from "./script-shots.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
-import type { BeastObs, CageThing, CageTurn, CageView, CardPick, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, LostBy, Model, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
+import type { BeastObs, CageThing, CageTold, CageTurn, CageView, CardPick, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, LostBy, Model, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
 import { ART, HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenColumn, fallenFigures, fallenLaid, fallenPlaces, fallenShares } from "./fallen.tsx";
@@ -508,8 +508,15 @@ export function sizeOf(enemy: string, g: Game = game): FigureSize {
   return enemy === "beast_a3_scp_3125" || enemy === "beast_a3_gate_two" ? { ...size, place: "alone" } : size;
 }
 
-/** The front loose Night Guard, whose hand is on the cage's door (mechanics/cage/foes/guard.ts; asked for 2026-12-23, "seen, not read"), by uid; null with none. */
-export const atTheDoor = (cage: Pick<CageView, "things"> | null): number | null => cage?.things.find((x) => !x.inCage && x.foe?.ask === "guard")?.uid ?? null;
+/**
+ * The front loose Night Guard, whose hand is on the cage's door (mechanics/cage/foes/guard.ts; asked for 2026-12-23, "seen, not read"), by uid; null with none.
+ * `told`: what the replay has told since the step began. He takes his pole with him: he has let go once he goes to strike, or runs in, until the page has settled (2026-12-23).
+ */
+export const atTheDoor = (cage: Pick<CageView, "things"> | null, told: CageTold | null = null): number | null => {
+  const him = cage?.things.find((x) => !x.inCage && x.foe?.ask === "guard")?.uid ?? null;
+  if (him === null || told === null) return him;
+  return told.strikes === thingFigure(him) || told.struck?.includes(thingFigure(him)) === true || told.ran.includes(him) ? null : him;
+};
 /** How much nearer the cage he stands for it, in his own heights. */
 const DOOR_STEP = 0.4;
 

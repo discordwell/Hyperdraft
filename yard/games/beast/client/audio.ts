@@ -59,8 +59,8 @@ export function bedAt(o: BeastObs): BedAt {
   return { act: o.run.act, boss, ...(gate?.stage === "part" ? { who: FIELD } : {}) };
 }
 
-/** Each of `Heard`'s, and how it sounds: a price counted, higher than the one before. */
-const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", ...SCRIPT_SOUND };
+/** Each of `Heard`'s, and how it sounds: a price counted, and a rod come down in its place, higher than the one before. */
+const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", rod: "bars.rod", ...SCRIPT_SOUND };
 
 /** What the page itself makes heard: `Heard`'s, and the card held as it comes over what it can be played on. */
 function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: BeastSound }) | null {

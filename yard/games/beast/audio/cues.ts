@@ -34,7 +34,7 @@ export const SOUNDS = [
   "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.calms", "thing.found", "thing.prized", "thing.winds", "thing.lunge",
   "status.cornered", "status.star", "status.counted", "status.other",
   // The cage's bars
-  "cage.rattle", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
+  "cage.rattle", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut",
   // The door, and a thing caged
   "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head",
   // The show: Hype, the noise, and the trophies that change them

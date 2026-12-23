@@ -68,6 +68,8 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
     return { ...was, ran: [...was.ran, uid], ...(was.out === undefined ? {} : { out: was.out.filter((x) => x !== uid) }) };
   }
   if (e.ev === "burst") return { ...was, ran: [], burst: true };
+  if (e.ev === "barsUp") return { ...was, bars: (was.bars ?? 0) + e.n };
+  if (e.ev === "barsDown" || e.ev === "cut") return { ...was, bars: (was.bars ?? 0) - e.n };
   // A door shuts on everything in the cage (rules.ts `door`: `shut`, then the bars its cell `taken`).
   if (e.ev === "shut") return { ...was, shut: was.shut ?? 0 };
   if (e.ev === "taken" && was.shut !== undefined) return { ...was, shut: was.shut + e.n };

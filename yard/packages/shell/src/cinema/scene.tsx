@@ -50,6 +50,11 @@ export interface Cinema {
   titleHeight?:number;
   turn?:number;
   float?:number;
+  /**
+   * A canvas the page has laid over the stage, over drawings of its own that stand on it, or null while it has none:
+   * whoever goes out to strike is drawn on it too, and so passes before those. `not`: who never is, the hero's id.
+   */
+  front?:{ on():HTMLCanvasElement|null; not:string };
   /** How bright a blow's light is on the hero, 1 when not given: a hero who is much of the picture is lost in a whole one. */
   blow?:number;
 }
@@ -252,8 +257,10 @@ export function light(scene: THREE.Scene, style: Pick<Cinema, "rim" | "key">) {
 }
 
 export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, title=false) {
-  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:style.over === true, powerPreference:"high-performance"});
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:style.over === true || style.front !== undefined, powerPreference:"high-performance"});
   renderer.autoClear = false;
+  // See-through for the sake of `front` alone: over black it looks as it does with no way through.
+  if (style.over !== true && style.front !== undefined) canvas.style.background = "#000";
   const sky = new THREE.Scene();
   const scenery = style.makeWorld(backdrop,title);
   sky.add(scenery.root);
@@ -342,6 +349,28 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     cast.delete(was);
     cast.set(id,figure);
   }
+  let fronted = false;
+  /** Draws who has gone out to strike on the page's canvas over the stage, and wipes it once nobody is out. The stage's own picture is drawn after it, so this one is never seen there. */
+  function drawFront() {
+    const on = style.front?.on() ?? null;
+    if (on === null) return;
+    const out = [...cast].filter(([id,figure]) => id !== style.front!.not && figure.group.visible && figure.group.position.z > .02);
+    const paint = out.length > 0 || fronted ? on.getContext("2d") : null;
+    if (paint === null) return;
+    fronted = out.length > 0;
+    if (!fronted) { paint.clearRect(0,0,on.width,on.height); return; }
+    const wide = Math.max(1,Math.round(on.clientWidth * canvas.width / canvas.clientWidth)), high = Math.max(1,Math.round(on.clientHeight * canvas.height / canvas.clientHeight));
+    if (on.width !== wide || on.height !== high) { on.width = wide; on.height = high; }
+    else paint.clearRect(0,0,wide,high);
+    const hidden = [motes,...[...cast.values()].filter(figure => !out.some(([,one]) => one === figure)).map(figure => figure.group)].filter(one => one.visible);
+    for (const one of hidden) one.visible = false;
+    renderer.setClearAlpha(0);
+    renderer.clear();
+    drawFaint(renderer,actors,camera,out.filter(([,figure]) => figure.alpha < 1).map(([,{group,root,alpha}]) => ({group,body:root,alpha})));
+    paint.drawImage(canvas,0,0,wide,high);
+    renderer.setClearAlpha(1);
+    for (const one of hidden) one.visible = true;
+  }
   /** Draws the picture. `jolt`: how far it is pushed in for a blow, 0 to 1. */
   function draw(time:number, jolt=0) {
     const zoom = 1 + .045 * jolt;
@@ -361,6 +390,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
       positions.setXYZ(index, Math.sin(phase) * camera.right + .17*Math.sin(phase+time), ((index*.613 + time*(.05+index%5*.016))%5)-2.5, Math.cos(phase)*2);
     }
     positions.needsUpdate = true;
+    drawFront();
     renderer.clear();
     renderer.render(sky,seaCamera);
     renderer.clearDepth();
