@@ -1,7 +1,6 @@
-L={l.split()[0]:l.strip() for l in open('~/scp-balance-lab/cc/decks.txt') if l.strip()}
-def var(new,base,**d):
-    k,a,b,*r=L[base].split(); c=dict((x.split('=')[0],int(x.split('=')[1])) for x in r)
-    for q,n in d.items(): c[q]=c.get(q,0)+n
-    assert sum(c.values())==30; L[new]=' '.join([new,a,b]+[f'{q}={n}' for q,n in c.items() if n])
-var('rG','redrite',benefactor=-1,motorcade=1); var('rH','redrite',benefactor=-1,redstring=-1,motorcade=1,halokey=1)
-open('~/scp-balance-lab/cc/v18.txt','w').write('\n'.join(L.values())+'\n')
+import os
+h=os.path.expanduser
+s=open(h('~/lab/draft2/go.mjs')).read()
+i=s.index('const S = (mine'); j=s.index('const s = SCENES[scene]')
+sc=s[i:j]
+open(h('~/lab/m6/sc.mjs'),'w').write("// draft scenes (from draft2/go.mjs) and Magic ones: `d` lays a draft match, `lay` one of Magic\nconst N = (n, c) => Array(n).fill(c), D = ['golgari_midrange_netdeck', 'mono_red_netdeck'];\n"+sc+"export { SCENES, N, D };\n")

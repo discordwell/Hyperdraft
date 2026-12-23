@@ -25,7 +25,7 @@ if (size !== 'phone') {
       if (!p) continue
       await page.mouse.move(p.x + 30, p.y > 300 ? 60 : box[1] / 2); await wait(200); await page.mouse.move(p.x, p.y - 3); await page.mouse.move(p.x, p.y); await wait(320)
       const r = await read(); n++
-      if (!r) { say('no reader:', what, t.id); continue }
+      if (!r) { say('no reader:', what, t.id, JSON.stringify(p), await page.evaluate((p) => { const e = document.elementFromPoint(p.x, p.y); return [e?.closest('[data-thing]')?.dataset.thing, e?.className, document.querySelectorAll('[data-read]').length].join(' ') }, p)); await shot(`none-${t.id}`); continue }
       const faults = []
       if (r.x < 0 || r.y < 30 || r.x + r.w > box[0] + 1 || r.y + r.h > box[1] + 1) faults.push('outside')
       if (r.tall > 1 || r.cut > 1) faults.push(`cut ${r.tall} ${r.cut}`)

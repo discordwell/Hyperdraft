@@ -1,0 +1,14 @@
+clankers compiled
+depths compiled
+draft compiled
+finance compiled
+hearthstone compiled
+kindling compiled
+minecraft compiled
+mtg compiled
+pokemon compiled
+scp compiled
+yugioh compiled
+64 modules compiled
+hearthstone plays: 1
+yugioh plays: 0

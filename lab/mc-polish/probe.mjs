@@ -1,0 +1,16 @@
+// probe.mjs <port> <seed> <card> <place>: what of the card is to be seen for 700 ms after it has been let go
+import { open } from '~/tools/browse.mjs'
+const [, , port, seed, card, place] = process.argv, base = `http://127.0.0.1:${port}`, wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const post = async (u, b) => (await fetch(base + u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })).json()
+const { page, close } = await open({ size: 'desk', delay: 0 }); page.setDefaultTimeout(120000)
+const { id } = await post('/api/table', { game: 'minecraft', level: 'regular', seed: +seed, deck: 'raider', foe_deck: 'miner' })
+await page.goto(base + '/draft'); await page.evaluate(() => localStorage.setItem('hyperdraft:table:intro', '["minecraft"]'))
+await page.goto(`${base}/play/${id}`); await page.waitForSelector('.mc[data-ready]'); await wait(4000)
+const s = await (await fetch(`${base}/api/table/${id}`)).json(), B = s.steps[s.steps.length - 1].board, t = B.you.hand.find((i) => B.cards[i].name === card)
+const mid = (q) => page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }, q)
+const a = await mid(`[data-thing="${t}"]`), z = await mid(`[data-place="${place}"]`)
+await page.mouse.move(...a, { steps: 3 }); await wait(400); await page.mouse.down(); await page.mouse.move(...z, { steps: 14 }); await wait(900)
+await page.evaluate((t) => { window.seen = []; const t0 = performance.now(); const go = () => { const out = [...document.querySelectorAll(`[data-thing="${t}"], .t-held-card, .t-leaving, [data-gone]`)].map((e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return `${e.className.toString().slice(0, 60)} ${r.left | 0},${r.top | 0} ${r.width | 0}x${r.height | 0} o${c.opacity} ${e.getAnimations().map((a) => a.id || a.animationName || a.transitionProperty || 'waapi').join('/')}` }); const k = out.join(' || '); if (window.seen.at(-1)?.[1] !== k) window.seen.push([Math.round(performance.now() - t0), k]); if (performance.now() - t0 < 1500) requestAnimationFrame(go) }; go() }, t)
+await page.mouse.up(); await wait(1800)
+for (const [ms, k] of await page.evaluate(() => window.seen)) console.log(ms, k)
+await close()

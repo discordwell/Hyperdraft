@@ -1,0 +1,5 @@
+p='games/mtg/Board.tsx'; s=open(p).read()
+s=s.replace("""/** Where a question stands: in the middle of the cloth, unless a fight or a spell is there. Then""","""/** Where a question stands: in the middle of the cloth, unless a spell is there, or a fight that whoever lives still walks home from. Then""")
+s=s.replace("const askedAt = ({ stack, ask, you }: MagicBoard, fight: boolean) => (!fight && !stack.length ?","const askedAt = ({ stack, ask, you, combat }: MagicBoard) => (!combat?.lanes.length && !stack.length ?")
+s=s.replace("const asks = askedAt(board, !!fight), free","const asks = askedAt(board), free")
+open(p,'w').write(s)

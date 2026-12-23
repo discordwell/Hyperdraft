@@ -1,6 +1,0 @@
-FAILED tests/table/test_keep.py::test_a_card_that_is_gone_ends_the_match_and_shows_no_other_board
-853 tests dealt:
-214 passed in 154.43s (0:02:34)
-212 passed, 1 skipped in 156.80s (0:02:36)
-1 failed, 212 passed in 120.44s (0:02:00)
-213 passed in 186.88s (0:03:06)

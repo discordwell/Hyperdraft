@@ -1,0 +1,13 @@
+moved 736M /tmp/ygplay -> worker3
+moved 592M /tmp/d -> worker3
+moved 552M /tmp/mce-out -> worker3
+moved 529M /tmp/finb -> worker3
+moved 500M /tmp/db -> worker3
+moved 356M /tmp/depthsbal-out -> worker3
+moved 835M ~/lab/strong-hearthstone -> worker3
+in use: ~/lab/play-clankers-1
+moved 1567M ~/lab/polish-mtg -> worker3
+moved 2012M ~/lab/film/mend2-depths -> worker3
+moved 472M ~/lab/film/chair -> worker3
+moved 461M ~/lab/film/mend2-cats -> worker3
+moved 1129M /tmp/hand -> worker3
