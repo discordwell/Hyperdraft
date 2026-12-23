@@ -28,8 +28,8 @@ const FORM = {
   desk: { name: [18, 17, 16, 15, 14, 13, 12], signs: [22, 20, 18, 16, 14], disc: 28, takes: [18, 16, 14], strip: 46, gives: () => 62 },
   phone: { name: [14, 13, 12, 11, 10], signs: [18, 16, 14, 13], disc: 22, takes: [15, 13, 11], strip: 34, gives: (h: number) => Math.round(h * 0.28) },
 } as const;
-/** What it takes and what it gives where not even the smallest of those fits, set close. */
-const CLOSE = { takes: [11, 10, 9], signs: [12, 11, 10] } as const;
+/** Its name, what it takes and what it gives where not even the smallest of those fits, set close. */
+const CLOSE = { name: [9, 8], takes: [11, 10, 9], signs: [12, 11, 10] } as const;
 /** Between two of its signs, and between their rows. */
 const GAP = "2px .4em";
 const LINE = 1.08;
@@ -88,7 +88,10 @@ export function SlimFace(props: Slim) {
       n.style.fontSize = `${px}px`;
       return n.scrollWidth <= Math.ceil(room) && n.offsetHeight <= at.strip;
     };
-    if (!at.name.some(named) && !broken) return setBreaks({ id, on: true });
+    if (!at.name.some(named)) {
+      if (!broken) return setBreaks({ id, on: true });
+      CLOSE.name.some(named);
+    }
     const signs = g.firstElementChild as HTMLElement | null;
     if (signs === null) return;
     const given = (gap: string, air: number) => (px: number): boolean => {
