@@ -3,7 +3,7 @@
 
 import type { Artifact, Hands } from "../../../packages/run/src/index.ts";
 import { runVerbs, tongue, verb } from "../../../packages/run/src/index.ts";
-import type { Floor } from "../fight/cards.ts";
+import type { Piano } from "../fight/cards.ts";
 import { CARDS, FIGHT_VERBS } from "../fight/cards.ts";
 import { ARTIFACTS } from "./artifacts.ts";
 
@@ -19,17 +19,25 @@ const bends = (rule: string, says: (n: number) => string, each: number) => verb<
 
 export const VERBS = {
   ...RUN_VERBS, ...FIGHT_VERBS,
-  stride: bends("stride", (n) => `Cards that move you go ${n} square further`, 9),
-  might: bends("strike", (n) => `Your hits do ${n} more`, 14),
+  further: bends("far", (n) => `Every slide counts ${n} further`, 7),
   hand: bends("cards", (n) => `Draw ${n} more card each turn`, 16),
+  his: bends("his", (n) => `He has ${n} more strength each turn`, 16),
+  hers: bends("hers", (n) => `She has ${n} more strength each turn`, 16),
+  tied: bends("straps", (n) => `Both hold ${n} more, every turn`, 18),
+  lidHis: bends("lidHis", (n) => `His end weighs ${n} more`, -9),
+  lidHers: bends("lidHers", (n) => `Her end weighs ${n} more`, -9),
 };
 
 export const NAMES: Readonly<Record<string, string>> = {
-  broom: "Broom", feet: "Quick Feet", pot: "Thrown Pot", shove: "Shove", rake: "Rake", mop: "Wet Mop", aside: "Step Aside", skillet: "Skillet", barrel: "Rolling Barrel", stairs: "Down the Stairs", heave: "Great Heave", spin: "Spin Round", back: "Sore Back",
-  boots: "Nailed Boots", apron: "Thick Apron", lantern: "Storm Lantern", ladle: "Iron Ladle", ledger: "The Good Ledger",
-  crack: "A Crack in the Wall", peddler: "The Peddler", stool: "The Milking Stool",
+  heave: "Heave", brace: "Brace", shove: "Shove", hoist: "Hoist", startle: "Boo", foot: "Foot Against It",
+  seesaw: "Seesaw", backswing: "Backswing", toss: "Hup", shoulder: "Shoulder In", wax: "Floor Wax", rock: "To and Fro", bump: "Hip Bump",
+  toolbox: "Toolbox", upstairs: "For Upstairs", slam: "Set It Down Hard", round: "Round Again", straps: "Double Straps",
+  play: "Play Something", level: "Spirit Level", tune: "Tuned", encore: "Encore",
+  word: "A Quiet Word", breath: "Catch Your Breath", grip: "New Grip", three: "On Three", meeting: "Hear Me Out", second: "Second Wind", stuck: "Stuck Key",
+  oil: "Oil Tin", cage: "Birdcage", rice: "Sack of Rice", webbing: "Spare Webbing", gloves: "Rubber Gloves", watch: "A Lent Watch",
+  door: "The Narrow Door", tuner: "The Blind Tuner", soup: "Soup for Two",
 };
-export const GROUP_NAMES: Readonly<Record<string, string>> = { pair: "Two Rats", web: "A Web", nest: "The Nest", damp: "The Damp Corner", dark: "The Dark End", court: "The Rat King" };
+export const GROUP_NAMES: Readonly<Record<string, string>> = { lunch: "Lunch", school: "No School Today", recital: "She Used to Play", rules: "House Rules", moving: "Also Moving", party: "It Would Look So Nice Here", meeting: "The House Meeting", lift: "The Lift" };
 /** The kinds of stop on the map, and what each holds. */
 export const STOPS = {
   fight: { name: "Somebody", says: "Wants it put down." }, hard: { name: "The whole floor", says: "All of one mind. One of them has something for you to take up afterwards." }, shop: { name: "An open door", says: "Somebody who wants company. What is on the table takes as long as you sit there." },
@@ -40,22 +48,22 @@ export const RESTS: Readonly<Record<string, string>> = { sit: "Sit down", mend: 
 /** The map: its name, which way it runs (`up`, `down` or `across`), and the title of the page between two acts. */
 export const WAY = { name: "The building", runs: "up", seam: "Further up" } as const;
 /** The last page's title. */
-export const ENDINGS = { won: "The cellar is yours again", lost: "They have the inn too" };
+export const ENDINGS = { won: "Thirteen floors up", lost: "It stays here" };
 /** A card picked out of the deck: the question, what comes of it, and the button. */
 export const PICKS = {
-  remove: { ask: "Which one goes in the fire?", gone: "Gone for the rest of the run.", take: "Take it out" },
-  upgrade: { ask: "Which one gets better?", gone: "Better for the rest of the run.", take: "Upgrade it" },
+  remove: { ask: "Which key comes out?", gone: "Gone for the rest of the run.", take: "Take it out" },
+  upgrade: { ask: "Which key is tuned?", gone: "Better for the rest of the run.", take: "Tune it" },
   copy: { ask: "Which one do you want two of?", gone: "One more like it in your deck.", take: "Copy it" },
 };
 /** How each kind of card is played. */
-export const KINDS = { strike: "Played at a foe.", move: "Played at a square.", trick: "Played anywhere on the floor.", burden: "Takes a place in your hand and can't be played." };
+export const KINDS = { strike: "Played at one of them.", move: "Played anywhere.", trick: "Played anywhere.", burden: "Takes a place in your hand and can't be played." };
 /** Why a rest or a choice can't be taken, by the verb of it that can't be done now. */
 export const SHUT: Readonly<Record<string, string>> = {
   pay: "There is no time for it.", hurt: "You don't have the health for it.", healthMax: "You don't have the health for it.", heal: "You are not hurt.", mend: "You are not hurt.",
   remove: "You have no card to spare.", upgrade: "None of your cards gets better.", gain: "You have it already.",
 };
 
-export const words = tongue<Hands & Floor>({
+export const words = tongue<Hands & Piano>({
   verbs: VERBS, cards: CARDS, artifacts: ARTIFACTS as Readonly<Record<string, Artifact>>, names: NAMES,
   phrases: { when: { fightWon: () => "After each fight" }, rest: (says) => `At a rest you can also: ${says}`, unplayable: "It can't be played." },
   weigh: { often: { fightWon: 6 }, energy: 3, dead: 6, fit: 0.7, partners: 4, rest: 0.25 },

@@ -15,19 +15,22 @@ const dot = (x: number, y: number, r: number, ink: string): string => `<circle c
 
 /** Each in a box of 100 by 100. */
 const SHAPES: Readonly<Record<string, string>> = {
-  "person/you": line("M78 18V94", INK.brass, 4) + fill("M70 78h16l5 18H65Z", INK.lamp) + fill("M34 44h28l12 50H22Z", INK.slate) + fill("M38 56h20l6 38H32Z", INK.linen) + dot(48, 28, 15, INK.linen) + fill("M32 26a16 16 0 0 1 32 0l-6-5H38Z", INK.red) + line("M60 52l18 8", INK.linen),
-  "foe/rat": line("M80 74q16 0 12-22", INK.plum, 4) + fill("M10 72Q20 48 50 46Q84 46 84 82H22Z", INK.dust) + dot(38, 46, 8, INK.plum) + dot(24, 64, 3, INK.dark) + line("M30 84v8M46 84v8M70 84v8", INK.dust),
-  "foe/spider": line("M50 52L14 34L8 60M50 56L18 58L16 86M50 52L86 34L92 60M50 56L82 58L84 86", INK.slate) + dot(50, 58, 20, INK.slate) + dot(50, 36, 11, INK.slate) + dot(46, 35, 2.5, INK.red) + dot(54, 35, 2.5, INK.red),
-  "foe/toad": fill("M8 88Q8 44 50 42Q92 44 92 88Z", INK.moss) + dot(30, 42, 10, INK.moss) + dot(70, 42, 10, INK.moss) + dot(30, 41, 4, INK.dark) + dot(70, 41, 4, INK.dark) + line("M24 66Q50 80 76 66", INK.dark, 4),
-  "foe/king": line("M84 84q14-10 8-40", INK.plum, 5) + fill("M14 94Q12 40 50 38Q88 40 86 94Z", INK.plum) + dot(28, 42, 10, INK.dust) + dot(72, 42, 10, INK.dust) + fill("M30 32l-4-24 14 12L50 4l10 16 14-12-4 24Z", INK.lamp) + dot(40, 54, 4, INK.red) + dot(60, 54, 4, INK.red) + line("M44 72h12", INK.linen, 6),
-  "relic/boots": fill("M34 18h22v40l26 12v14H34Z", INK.red) + line("M36 90h44", INK.dust, 6),
-  "relic/apron": fill("M34 16h32v18l16 10-6 46H24l-6-46 16-10Z", INK.linen) + line("M36 60h28", INK.red, 4),
-  "relic/lantern": line("M36 24a14 14 0 0 1 28 0", INK.dust) + fill("M30 28h40l6 56H24Z", INK.stone) + dot(50, 58, 14, INK.lamp),
-  "relic/ladle": line("M66 10L44 62", INK.dust, 7) + fill("M14 60h46a23 23 0 0 1-46 0Z", INK.slate),
-  "relic/ledger": fill("M20 14h56v72H20Z", INK.red) + fill("M30 20h42v60H30Z", INK.linen) + line("M38 34h26M38 48h26M38 62h16", INK.dark, 3),
-  "stop/crack": fill("M0 0h100v100H0Z", INK.stone) + fill("M46 4l14 30-10 14 16 22-12 26-20-24 8-22-12-20Z", INK.hole) + dot(48, 58, 3, INK.lamp) + dot(56, 58, 3, INK.lamp),
-  "stop/peddler": fill("M0 0h100v100H0Z", INK.earth) + fill("M20 44h60v30H20Z", INK.brass) + dot(34, 80, 10, INK.stone) + dot(68, 80, 10, INK.stone) + fill("M14 44l12-22h48l12 22Z", INK.red),
-  "stop/stool": fill("M0 0h100v100H0Z", INK.earth) + fill("M24 46h52v10H24Z", INK.brass) + line("M32 56l-8 34M50 56v34M68 56l8 34", INK.brass, 6),
+  "foe/sitter": fill("M10 96Q4 60 34 54h32Q96 60 90 96Z", INK.shade) + fill("M26 62Q24 36 50 34Q76 36 74 62Q74 78 50 78Q26 78 26 62Z", INK.linen) + dot(50, 22, 17, INK.skin) + fill("M33 20q17-26 34 0Z", INK.lacquer) + fill("M36 60h28v14H36Z", INK.dust) + line("M28 56L42 66M72 56L58 66", INK.skin, 8),
+  "foe/aunt": fill("M30 96L36 48h28l8 48Z", INK.plum) + dot(50, 30, 14, INK.skin) + fill("M34 30q0-22 16-22t16 22q-8-10-32 0Z", INK.dust) + dot(64, 14, 7, INK.dust) + fill("M4 50h34v26H4Z", INK.ochre) + line("M4 62h34M21 50v26", INK.brass, 3) + line("M60 56L34 64", INK.skin, 8),
+  "foe/boy": fill("M34 96L36 72h28l4 24h-10l-4-14-6 14Z", INK.shade) + fill("M36 48h28v28H36Z", INK.linen) + dot(50, 34, 13, INK.skin) + fill("M36 32q14-24 28 0l-6-4-8 3-8-3Z", INK.lacquer) + line("M38 52L18 30M62 52L82 30", INK.skin, 7),
+  "foe/widow": fill("M26 98L42 40h16l16 58Z", INK.leaf) + dot(50, 26, 12, INK.skin) + fill("M36 26q2-20 14-20t14 20q-14-12-28 0Z", INK.bone) + line("M58 48L70 24", INK.skin, 7) + line("M66 20q14-6 10 10", INK.leaf, 4),
+  "foe/keeper": fill("M28 96L30 46h40l2 50H56l-6-30-6 30Z", INK.slate) + dot(50, 30, 14, INK.skin) + fill("M32 26h38v-6l-6-8H38l-6 8Z", INK.lacquer) + line("M36 54L20 78M64 54L78 78", INK.slate, 9) + dot(22, 82, 6, INK.brass),
+  "foe/lift": fill("M8 4h84v94H8Z", INK.seam) + fill("M16 12h68v80H16Z", INK.lamp) + fill("M16 12h20v80H16ZM64 12h20v80H64Z", INK.dust) + line("M50 12v80", INK.dark, 2) + dot(90, 52, 3, INK.red),
+  "foe/crate": fill("M16 44h68v54H16Z", INK.ochre) + line("M16 62h68M16 80h68M36 44v54M64 44v54", INK.brass, 4),
+  "relic/oil": fill("M30 40h40v54H30Z", INK.leaf) + line("M56 40L78 12", INK.dust, 6) + fill("M38 56h24v18H38Z", INK.linen),
+  "relic/cage": line("M22 90h56M26 90V46a24 24 0 0 1 48 0v44M42 90V26M58 90V26M50 22V8", INK.brass, 4) + dot(50, 66, 9, INK.lamp),
+  "relic/rice": fill("M22 34q28-16 56 0l6 58H16Z", INK.linen) + line("M26 34q24 12 48 0", INK.rust, 5),
+  "relic/webbing": line("M20 80Q10 30 50 30T80 80M30 84Q30 48 50 48t20 36", INK.bone, 9),
+  "relic/gloves": fill("M18 90V52l-6-22h10l6 16V18h8v26h4V14h8v30h4V20h8v30l4 40Z", INK.ochre),
+  "relic/watch": line("M50 4v20M50 78v18", INK.rust, 12) + dot(50, 50, 28, INK.brass) + dot(50, 50, 22, INK.ivory) + line("M50 36v14l10 6", INK.lacquer, 4),
+  "stop/door": fill("M0 0h100v100H0Z", INK.wall) + fill("M30 12h40v88H30Z", INK.rust) + dot(62, 58, 4, INK.brass),
+  "stop/tuner": fill("M0 0h100v100H0Z", INK.band) + line("M40 10v34q0 12 10 12t10-12V10M50 56v36", INK.lacquer, 8),
+  "stop/soup": fill("M0 0h100v100H0Z", INK.slab) + fill("M8 56h38q-2 24-19 24T8 56ZM54 56h38q-2 24-19 24T54 56Z", INK.ivory) + line("M20 46q-6-8 0-14M30 46q-6-8 0-14M66 46q-6-8 0-14M76 46q-6-8 0-14", INK.ivory, 3),
 };
 
 const svg = (w: number, h: number, box: string, body: string, fit = "xMidYMid meet"): string => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}" viewBox="${box}" preserveAspectRatio="${fit}">${body}</svg>`;
@@ -39,8 +42,8 @@ function empty(key: string): Drawn {
   return shape(`<path d="M8 8H92V92H8Z" fill="none" stroke="${INK.dust}" stroke-width="4" stroke-dasharray="10 8"/>`);
 }
 
-const GROUNDS: Readonly<Record<string, string>> = { starter: INK.stone, push: INK.slate, step: INK.moss, curse: INK.plum };
-const DRAWN_BY: Readonly<Record<string, string>> = { go: "go", strike: "hit", sweep: "hit", push: "push", shoo: "push", pull: "pull", draw: "draw" };
+const GROUNDS: Readonly<Record<string, string>> = { starter: INK.band2, rock: INK.tile, crates: INK.ochre, music: INK.leaf, any: INK.slab, curse: INK.plum };
+const DRAWN_BY: Readonly<Record<string, string>> = { up: "up", down: "down", swap: "swap", level: "level", hold: "hold", arms: "arms", shove: "push", startle: "startle", shut: "shut", crate: "crate", tell: "word", tellAll: "word", slam: "down", play: "note", far: "push", rock: "swap", straps: "hold", round: "crate", tune: "note", draw: "draw" };
 /** A card's: the first thing it does, on the ground of its build. */
 function card(id: string): Drawn {
   const c = CARDS[id];
@@ -50,8 +53,8 @@ function card(id: string): Drawn {
   return (size) => svg(size.w, size.h, "0 0 48 32", `<rect width="48" height="32" fill="${GROUNDS[c?.build ?? ""] ?? INK.stone}"/><g transform="translate(12 4)" color="${INK.linen}">${glyph}</g>`, "xMidYMid slice");
 }
 
-/** Behind a page: the cellar's wall, its arch and its floor. */
-const room: Drawn = (size) => svg(size.w, size.h, "0 0 160 90", `<rect width="160" height="90" fill="${INK.earth}"/>${fill("M20 72V40a28 28 0 0 1 56 0v32ZM84 72V40a28 28 0 0 1 56 0v32Z", INK.dark)}${fill("M0 72h160v18H0Z", INK.seam)}`, "xMidYMid slice");
+/** Behind a page: a landing's painted wall and its floor. */
+const room: Drawn = (size) => svg(size.w, size.h, "0 0 160 90", `<rect width="160" height="90" fill="${INK.wall}"/>${fill("M0 44h160v34H0Z", INK.band)}${fill("M0 42h160v2H0Z", INK.linen)}${fill("M0 76h160v14H0Z", INK.slab)}${fill("M118 0h42v76h-42Z", INK.sky)}${fill("M118 58q20-10 42-3v21h-42Z", INK.far)}${fill("M12 22h20v54H12Z", INK.rust)}`, "xMidYMid slice");
 
 export const art: ArtTable = {
   picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,

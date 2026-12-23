@@ -12,7 +12,7 @@ import { EVENTS } from "../content/events.ts";
 import { GROUP_NAMES, RESTS, STOPS, words } from "../content/words.ts";
 import type { Fight, Shown } from "../fight/door.ts";
 import { door } from "../fight/door.ts";
-import { FOES } from "../fight/foes.ts";
+import { KINDS } from "../fight/foes.ts";
 
 const run = game.rules;
 
@@ -48,10 +48,10 @@ export type Shape = {
 /** What the keys of a fight's acts start with; the rest is the fight's own key. */
 export const FIGHT = "f:";
 
-const CONTENT = printOf(book, run, FOES);
+const CONTENT = printOf(book, run, KINDS);
 
 function present(s: RunState<Mine>): View {
-  const moment = s.place.at === "fight" && s.asks.length === 0 ? { fight: door.see(s.place.fight as Fight) as Fight, hits: [], ms: 0 } : null;
+  const moment = s.place.at === "fight" && s.asks.length === 0 ? { fight: door.see(s.place.fight as Fight) as Fight, ev: null, ms: 0 } : null;
   return { health: moment === null ? s.health : door.health(moment.fight).you, healthMax: s.healthMax, gold: moment === null ? s.gold : Math.max(0, s.gold - (moment.fight.turn - 1) * TURN_MINUTES), moment };
 }
 

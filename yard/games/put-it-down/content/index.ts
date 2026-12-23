@@ -1,4 +1,4 @@
-// An innkeeper goes down to her cellar with a broom. The run is a Book for packages/run: what stands in it the game has,
+// Two movers, a grand piano, forty floors. The run is a Book for packages/run: what stands in it the game has,
 // and what does not it has not (packages/run/README.md lists the parts). The fight stands behind `door` (../fight).
 
 import type { Book } from "../../../packages/run/src/index.ts";
@@ -23,7 +23,7 @@ export const TURN_MINUTES = 5;
 
 export const book: Book<Mine> = {
   tongue: words, cards: CARDS, groups: GROUPS, door,
-  starter: ["broom", "broom", "broom", "feet", "feet", "feet", "feet", "pot", "pot", "pot"],
+  starter: ["heave", "heave", "brace", "brace", "shove", "hoist", "hoist", "hoist", "startle", "foot"],
   // Twelve floors and the boss on the thirteenth: every floor is somebody's, so every floor is a stop. An open door on every way,
   // a floor where nobody is home in the middle and one before the last.
   map: rows({
@@ -32,10 +32,10 @@ export const book: Book<Mine> = {
     promises: [{ kinds: ["fight"], least: 4, most: 6 }, { kinds: ["hard"], least: 0, most: 2, some: [0, 2] }, { kinds: ["unknown"], least: 2, most: 4 }], once: ["shop", "hard", "find", "rest"], running: 2, forks: "differ",
   }),
   numbers: {
-    acts: 1, health: 30,
+    acts: 1, health: 16,
     // `offer` is the run's. The rest is the fight's own (fight/door.ts), and an artifact may bend any of them.
-    rules: { offer: 3, energy: 3, cards: 5, stride: 0, strike: 0 },
-    foeHits: { regular: 1, hard: 2.2 },
+    rules: { offer: 3, cards: 5, his: 4, hers: 3, far: 0, straps: 0, lidHis: 0, lidHers: 0 },
+    foeHits: { regular: 0.75, hard: 1 },
   },
   gold: { start: MORNING, won: { fight: [0, 0], hard: [0, 0], boss: [0, 0] } },
   own: () => ({ late: false }),

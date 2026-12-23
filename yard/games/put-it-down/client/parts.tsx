@@ -26,8 +26,8 @@ export const uidOf = (uid: string): number => Number(uid.slice(1));
 
 /** What a card gives, for a face too narrow for its words. */
 const MARKS: readonly MarkRule[] = [
-  { find: /for (\d+)/i, glyph: "hit" }, { find: /Push \D*(\d+)/, glyph: "push" }, { find: /Pull it (\d+)/, glyph: "pull" }, { find: /Go \D*(\d+)/, glyph: "go" },
-  { find: /Draw (\d+)/, glyph: "draw" },
+  { find: /end up (\d+)/, glyph: "up" }, { find: /holds (\d+)/, glyph: "hold" }, { find: /goes (\d+) places/, glyph: "push" }, { find: /gets (\d+) strength/, glyph: "arms" },
+  { find: /it (\d+) less/, glyph: "word" }, { find: /Draw (\d+)/, glyph: "draw" },
 ];
 
 export function faceOf(id: string, level: number, uid = 0): CardFace {

@@ -8,28 +8,28 @@ import type { VERBS } from "./words.ts";
 type Story = Happening<UseOf<typeof VERBS>> & { readonly says: string; readonly named: Readonly<Record<string, string>> };
 
 export const EVENTS: Readonly<Record<string, Story>> = {
-  crack: {
-    says: "A cold draught comes through the wall. Coins are heaped behind it, and something is breathing.",
-    named: { reach: "Reach in to the shoulder", dig: "Pull the stones out" },
+  door: {
+    says: "The landing narrows to one door's width.",
+    named: { force: "Force it through", off: "Take the legs off" },
     choices: [
-      { id: "reach", price: [{ v: "hurt", n: 7 }], gain: [{ v: "gold", n: 45 }] },
-      { id: "dig", price: [{ v: "card", id: "back" }], gain: [{ v: "gain", id: "ladle" }] },
+      { id: "force", price: [{ v: "hurt", n: 3 }], gain: [{ v: "upgrade", n: 2 }] },
+      { id: "off", price: [{ v: "pay", n: 25 }], gain: [{ v: "remove", n: 1 }] },
     ],
   },
-  peddler: {
-    says: "He sells down here because nobody checks his prices. He is short of company.",
-    named: { talk: "Hear all of his troubles", trade: "Pay him to take something off you" },
+  tuner: {
+    says: "He hears it from two floors down and puts out his hand for it.",
+    named: { let: "Let him", hurry: "Take his gloves and go" },
     choices: [
-      { id: "talk", price: [{ v: "healthMax", n: -5 }], gain: [{ v: "gain", id: "ledger" }] },
-      { id: "trade", price: [{ v: "pay", n: 20 }], gain: [{ v: "remove", n: 1 }] },
+      { id: "let", price: [{ v: "pay", n: 20 }], gain: [{ v: "upgrade", n: 1 }] },
+      { id: "hurry", price: [{ v: "card", id: "stuck" }], gain: [{ v: "gain", id: "gloves" }] },
     ],
   },
-  stool: {
-    says: "Your grandmother's stool, dry as the day she lost it. Her tools are under it.",
-    named: { work: "Work through the night", sit: "Sit until your legs come back" },
+  soup: {
+    says: "Two bowls stand on the step.",
+    named: { eat: "Sit down and eat", watch: "Drink it standing" },
     choices: [
-      { id: "work", price: [{ v: "hurt", n: 5 }], gain: [{ v: "upgrade", n: 2 }] },
-      { id: "sit", price: [], gain: [{ v: "heal", n: 8 }] },
+      { id: "eat", price: [{ v: "pay", n: 15 }], gain: [{ v: "heal", n: 4 }] },
+      { id: "watch", price: [{ v: "healthMax", n: -2 }], gain: [{ v: "gain", id: "watch" }] },
     ],
   },
 };

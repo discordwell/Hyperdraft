@@ -5,8 +5,8 @@ import type { AskFile, AskKind, AskPage } from "../../../packages/wiki/src/regis
 import { ARTIFACTS } from "../content/artifacts.ts";
 import { NAMES, STOPS, WAY, words } from "../content/words.ts";
 import { CARDS } from "../fight/cards.ts";
-import type { Shape } from "../fight/foes.ts";
-import { FOES } from "../fight/foes.ts";
+import type { Way } from "../fight/foes.ts";
+import { KINDS } from "../fight/foes.ts";
 import { terms } from "./terms.ts";
 
 const page = (kind: AskKind, id: string, title: string, lines: readonly string[]): AskPage => {
@@ -15,20 +15,24 @@ const page = (kind: AskKind, id: string, title: string, lines: readonly string[]
   return { id, kind, title, text, links, ...(kind === "term" ? { short: lines[0] ?? "" } : {}) };
 };
 
-const HITS: Readonly<Record<Shape, string>> = { next: "the square before it", wide: "the square before it and both beside that one", round: "all eight squares about it", line: "the first body in a straight line" };
-const costs = (cost: number | null): string => (cost === null ? "" : `Costs ${cost} energy. `);
+const DOES: Readonly<Record<Way, string>> = {
+  settle: "Gets on, sits, and weighs 1 more each turn, twice.", put: "Stays on the floor and puts a crate on, at one end and then at the other.", climb: "Gets on and goes 3 places towards the higher end each turn.",
+  jump: "Gets on, runs to the other end, and jumps there: 2 more weight that turn.", tug: "Stays on the floor and pulls at whichever end is lower. While it is level he only stands there.",
+  lift: "Its floor comes up under her end, and it lets people out. What falls off her end falls into it, and its floor goes down by the weight.", none: "Wants nothing.",
+};
+const costs = (id: string, cost: number | null): string => (cost === null ? "" : `Costs ${cost === 0 ? "nothing" : `${cost} strength, ${{ his: "his", hers: "hers", both: "half his and half hers" }[CARDS[id]!.by]}`}. `);
 
 const pages: readonly AskPage[] = [
-  page("rule", "u:fight", "A fight", ["Each foe shows where it will go and the squares it will hit. It does just that when you end your turn, whatever you did in between.", "It hits whoever stands there, its own kind too.", "Your cards go back into the pile at the end of the turn and you draw new ones."]),
+  page("rule", "u:fight", "A fight", ["Everybody shows what he will do when you end your turn.", "It is won when nobody on this floor wants it put down any more, and lost when an end touches the floor.", "How high each end can still be lifted is all the health there is. Between two floors the two share it.", "Your keys go back into the stool at the end of the turn and you draw new ones."]),
   page("rule", "u:undo", "UNDO", ["Takes back what you did last, as often as you like, until something hidden is shown: a card drawn, a turn ended, a stop come to."]),
   page("rule", "u:map", WAY.name, Object.values(STOPS).map((s) => `${s.name}: ${s.says}`)),
   ...terms.terms.map((t) => page("term", `t:${t.id}`, t.name, t.page)),
   ...Object.keys(CARDS).map((id) => {
     const [now, up] = [words.card(id, 0), words.more(id, 0) ? words.card(id, 1) : null];
-    return page("card", `c:${id}`, now.name, [`${costs(now.cost)}${now.text}`, ...(up === null ? [] : [`Upgraded: ${costs(up.cost)}${up.text}`])]);
+    return page("card", `c:${id}`, now.name, [`${costs(id, now.cost)}${now.text}`, ...(up === null ? [] : [`Tuned: ${costs(id, up.cost)}${up.text}`])]);
   }),
   ...Object.keys(ARTIFACTS).map((id) => page("trophy", `r:${id}`, NAMES[id] ?? id, [words.artifactWords(id)])),
-  ...Object.entries(FOES).map(([id, foe]) => page("foe", `e:${id}`, foe.name, [`${foe.health} health.${foe.heavy ? " Too heavy to push." : ""}`, ...foe.moves.map((m) => `Goes up to ${m.steps}, then hits ${HITS[m.shape]} for ${m.n}.`)])),
+  ...Object.entries(KINDS).map(([id, k]) => page("foe", `e:${id}`, k.name, [`${k.thing ? "" : `Wants it ${k.want}. `}Weighs ${k.weight}.${k.grip < 9 ? ` Slides at a slope of ${k.grip}.` : ""}`, DOES[k.way]])),
 ];
 
 export const ask: AskFile = { v: 1, game: terms.game, title: "Put It Down", relic: ["artifact", "artifacts"], build: "1", pages };

@@ -1,19 +1,21 @@
 // The words RULES lists, each marked wherever a card or a page says it.
 
 import type { GameTerm, GameTerms } from "../../../packages/wiki/src/registry.ts";
-import { BUMP } from "../fight/door.ts";
+import { OWN, TIRE } from "../fight/beam.ts";
 
 const word = (id: string, name: string, forms: readonly string[], short: string, ...page: readonly string[]): GameTerm => ({ id, name, kind: "keyword", forms, short, page: [short, ...page], rules: [], makes: [], reads: [] });
 
 export const terms: GameTerms = {
   game: "put-it-down",
   terms: [
-    word("beside", "Beside you", ["beside you"], "On one of the four squares that touch yours.", "Corners do not count."),
-    word("push", "Push", ["[Pp]ush"], `Moves it that many squares away from you. Into a wall or a body it stops and takes ${BUMP}.`, `The body it is pushed into takes ${BUMP} too.`, "Into a hole it falls, and is gone.", "What it meant to do goes with it: it strikes from where it then stands."),
-    word("pull", "Pull", ["[Pp]ull"], "Moves it that many squares towards you.", "It stops beside you."),
-    word("hole", "Hole", ["[Hh]oles?"], "Nobody walks into one. What is pushed in is gone.", "A foe too heavy to push never falls."),
-    word("energy", "Energy", ["energy"], "Pays for the cards you play. It comes back each turn."),
-    word("upgrade", "Upgrade", ["[Uu]pgrades?"], "Makes one card better, for good. Its name gets a +."),
+    word("end", "End", ["end up", "end down", "[Bb]oth ends"], "He holds the left end, she the right one.", "Letting an end down costs nothing. Lifting it costs its holder 1 strength a step.", "An end that touches the floor is put down, and the run is over."),
+    word("strength", "Strength", ["strength"], "His pays for his keys and for lifting his end, hers for hers.", "What is left at the end of the turn holds the weight on that end. It comes back each turn."),
+    word("weight", "Weight", ["[Ww]eighs?", "[Hh]olds?"], "Each weight on an end needs one strength left to hold it. One that nobody holds sinks that end by 1, and it can't be lifted that high again.", `The piano itself weighs ${OWN} on each end, and 1 more every ${TIRE} turns.`),
+    word("slide", "Slide", ["[Ss]lides?"], "Whoever can't hold on at a slope slides to the low end, until somebody or nothing stops him.", "Each place he slides, he wants it 1 less. If he runs into somebody, so does that one, and lets go.", "Off the end he falls on whoever stands there."),
+    word("want", "Want", ["wants? it"], "How much one wants it put down. At 0 he goes home."),
+    word("level", "Level", ["level"], "Both ends hang equally high. Nothing slides."),
+    word("crate", "Crate", ["[Cc]rates?"], "Weighs 1 and slides at any slope. It wants nothing."),
+    word("upgrade", "Tune", ["[Uu]pgrades?", "[Tt]uned?"], "Makes one key better, for good. Its name gets a +."),
     word("artifact", "Artifact", ["[Aa]rtifacts?"], "Works from the moment you have it to the end of the run."),
   ],
 };

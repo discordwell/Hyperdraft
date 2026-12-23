@@ -1,191 +1,178 @@
-// The fight, behind the run's door (packages/run/src/fight-door.ts): you and the foes on the floor, a hand of cards, and
-// a plan for each foe that is fixed when the turn begins and kept as offsets, so that pushing a foe moves where it
-// strikes. What the end of a turn does is worked out in one place, `turnOver`: the plans the board draws, the health END
-// TURN says and the turn itself all come from it. The run never looks in here.
+// The fight, behind the run's door (packages/run/src/fight-door.ts): two people hold a piano (beam.ts), a hand of cards, and whoever wants it
+// put down shows what he will do when the turn ends. What an end of a turn does is worked out in one place, `turnOver`, and everything the
+// board shows beforehand comes from it. The run never looks in here.
 
-import { type CardInDeck, type Dice, type FightAct, type FightDoor, type Rules, type Use, die, loose, newDice, some } from "../../../packages/run/src/index.ts";
+import { type CardInDeck, type Dice, type FightAct, type FightDoor, die, loose, newDice, some } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
-import type { Floor } from "./cards.ts";
-import { DEEP, FLOOR, type Square, WAYS, WIDE, type Way, col, far, row, to, walk, wayTo } from "./floor.ts";
-import { FOES, type Move, hitsOf } from "./foes.ts";
+import { type Body, ENDS, type End, type Fight, type Log, START, type Shown, TOP, add, clone, go, health, isThing, leave, onIt, over, people, plan, put, slide, slope, tell, tip, turnOver } from "./beam.ts";
+import { CARDS, type Piano } from "./cards.ts";
+import { KINDS } from "./foes.ts";
 
-export type Foe = { readonly uid: string; readonly id: string; at: Square; health: number; /** Which of its moves comes next. */ move: number; /** How far off it means to go, and the way it will face there. */ goes: Way; faces: Way };
-export type Fight = {
-  readonly dice: Dice;
-  readonly rules: Rules;
-  readonly cards: readonly CardInDeck[];
-  readonly you: { at: Square; health: number; readonly max: number };
-  foes: Foe[];
-  holes: Square[];
-  turn: number; energy: number;
-  draw: string[]; hand: string[]; gone: string[];
-};
-/** A moment of a step, for the board to show: the fight then, the squares being hit, and how long it stands. */
-export type Shown = { readonly fight: Fight; readonly hits: readonly Square[]; readonly ms: number };
-/** What a foe will do as the turn ends, and the fight once it has. */
-export type Will = { readonly uid: string; readonly from: Square; readonly at: Square; readonly hits: readonly Square[]; readonly n: number; readonly then: Fight };
+export type { Fight, Shown } from "./beam.ts";
 
-/** What it costs to be pushed into a wall or a body, for both. */
-export const BUMP = 3;
 const END: FightAct = { key: "end", kind: "end", moves: false, text: "End your turn" };
 
-const foeAt = (f: Fight, s: Square): Foe | undefined => f.foes.find((x) => x.at === s);
-const body = (f: Fight, s: Square): boolean => f.you.at === s || foeAt(f, s) !== undefined;
-const free = (f: Fight, s: Square): boolean => !body(f, s) && !f.holes.includes(s);
-const moveOf = (foe: Foe): Move => FOES[foe.id]!.moves[foe.move % FOES[foe.id]!.moves.length]!;
 export const cardOf = (f: Fight, uid: string): CardInDeck => f.cards.find((c) => c.uid === uid)!;
 const faceOf = (f: Fight, uid: string) => words.face(cardOf(f, uid).id, cardOf(f, uid).level);
-const over = (f: Fight): "won" | "lost" | null => (f.you.health <= 0 ? "lost" : f.foes.length === 0 ? "won" : null);
+/** What a card costs him, and what it costs her; null for one that is never played. */
+export function costOf(id: string, level: number): readonly [number, number] | null {
+  const { cost } = words.face(id, level);
+  const { by } = CARDS[id]!;
+  return cost === null ? null : by === "his" ? [cost, 0] : by === "hers" ? [0, cost] : [cost / 2, cost / 2];
+}
 
 /** What a player may see of it. */
 const see = (f: Fight): Fight => ({ ...f, dice: newDice(0), draw: [...f.draw].sort() });
 
-function hurt(f: Fight, s: Square, n: number): void {
-  const foe = foeAt(f, s);
-  if (foe !== undefined) foe.health -= n;
-  if (f.you.at === s) f.you.health = Math.max(0, f.you.health - n);
-  f.foes = f.foes.filter((x) => x.health > 0);
-}
-
-function push(f: Fight, foe: Foe, [x, y]: Way, squares: number): void {
-  if (FOES[foe.id]!.heavy) return;
-  for (let left = squares; left > 0; left--) {
-    const next = to(foe.at, x, y);
-    if (next === f.you.at) return;
-    if (next === null || body(f, next)) return [...new Set([next ?? foe.at, foe.at])].forEach((s) => hurt(f, s, BUMP));
-    foe.at = next;
-    if (f.holes.includes(next)) return hurt(f, next, foe.health);
-  }
-}
-
-/** The foes' part of a turn, on a copy: each goes where it meant to, if that square is still free, and hits what stands where it strikes, foes too. */
-export function turnOver(was: Fight): { readonly end: Fight; readonly wills: readonly Will[] } {
-  const f = structuredClone(was);
-  const wills: Will[] = [];
-  for (const { uid } of was.foes) {
-    const foe = f.foes.find((x) => x.uid === uid);
-    if (foe === undefined) continue;
-    const from = foe.at;
-    const goes = to(from, ...foe.goes);
-    if (goes !== null && free(f, goes)) foe.at = goes;
-    const { shape, n: hard } = moveOf(foe);
-    const n = Math.max(1, Math.round(hard * f.rules.foeHits));
-    const hits = hitsOf(shape, foe.at, foe.faces, (s) => body(f, s));
-    foe.move++;
-    const at = foe.at;
-    for (const s of hits) hurt(f, s, n);
-    wills.push({ uid, from, at, hits, n, then: see(structuredClone(f)) });
-  }
-  return { end: f, wills };
-}
-
-/** How many steps each square is from you, round the holes and through the bodies. */
-const stepsTo = (f: Fight): ((s: Square) => number) => {
-  const steps = walk(f.you.at, Infinity, (s) => !f.holes.includes(s));
-  return (s) => steps.get(s) ?? WIDE * DEEP;
-};
-
-/** Each foe looks for a square to hit you from, and else comes nearer; those before it are taken to have gone. */
-export function plan(f: Fight): void {
-  const then = structuredClone(f);
-  const off = stepsTo(f);
-  for (const foe of f.foes) {
-    const { steps, shape } = moveOf(foe);
-    const others = then.foes.filter((x) => x.uid !== foe.uid);
-    let best = -Infinity;
-    for (const at of [foe.at, ...walk(foe.at, steps, (s) => free(then, s)).keys()])
-      for (const way of WAYS) {
-        const hits = hitsOf(shape, at, way, (s) => s === then.you.at || others.some((x) => x.at === s));
-        const worth = (hits.includes(f.you.at) ? 100 : 0) - 40 * others.filter((x) => hits.includes(x.at)).length - off(at) - far(hits[0] ?? at, f.you.at) / 10;
-        if (worth <= best) continue;
-        best = worth;
-        foe.goes = [col(at) - col(foe.at), row(at) - row(foe.at)];
-        foe.faces = way;
-      }
-    then.foes.find((x) => x.uid === foe.uid)!.at = to(foe.at, ...foe.goes)!;
-  }
-}
-
 function drawCards(f: Fight, n: number): void {
-  for (let i = 0; i < n; i++) {
-    if (f.draw.length === 0) f.draw = some(die(f.dice, "draw"), f.gone.splice(0), Infinity);
+  for (let i = 0; i < n && f.hand.length < 9; i++) {
+    if (f.draw.length === 0) f.draw = some(die(f.dice as Dice, "draw"), f.gone.splice(0), Infinity);
     f.hand.push(...f.draw.splice(-1));
   }
 }
 
 function begin(f: Fight): void {
   f.turn++;
-  f.energy = f.rules["energy"]!;
+  f.arms = [f.rules["his"]!, f.rules["hers"]!];
+  f.hold = [0, 0];
+  f.shut = [false, false];
+  for (const w of f.who) w.loose = false;
   drawCards(f, f.rules["cards"]!);
   plan(f);
 }
 
-/** The squares a card can be played at, or null for one that is played at none. */
-function aims(f: Fight, does: readonly Use[]): Square[] | null {
-  const u = does.find((x) => words.aims([x]) !== null);
-  if (u === undefined) return null;
-  const reach = (u["reach"] as number | undefined) ?? 1;
-  if (u.v === "go") return [...walk(f.you.at, (u["n"] as number) + f.rules["stride"]!, (s) => free(f, s)).keys()];
-  return WAYS.flatMap((way) => hitsOf("line", f.you.at, way, (s) => foeAt(f, s) !== undefined).slice(0, reach).filter((s) => foeAt(f, s) !== undefined));
-}
+const aimsAt = (f: Fight, uid: string): boolean => words.aims(faceOf(f, uid).does) !== null;
+/** Whom a card can be played at: a startled one stands on the piano, a word reaches everybody. */
+const targets = (f: Fight, uid: string): Body[] => people(f).filter((w) => w.place >= 0 || faceOf(f, uid).does.every((u) => u.v !== "startle"));
 
-function play(f: Fight, uid: string, at: Square): void {
-  const { cost, does } = faceOf(f, uid);
-  f.energy -= cost!;
-  f.gone.push(...f.hand.splice(f.hand.indexOf(uid), 1));
-  const of = (which: "aim" | "beside"): Foe[] => f.foes.filter((x) => (which === "aim" ? x.at === at : far(x.at, f.you.at) === 1));
-  const hands: Floor = {
-    go: () => void (f.you.at = at),
-    strike: (n, which) => of(which).forEach((foe) => hurt(f, foe.at, n + f.rules["strike"]!)),
-    push: (n, which) => of(which).forEach((foe) => push(f, foe, wayTo(f.you.at, foe.at)!.map((d) => d * Math.sign(n)) as [number, number], Math.abs(n))),
+function play(f: Fight, uid: string, aim: Body | undefined, log: Log): void {
+  const { id, level } = cardOf(f, uid);
+  const cost = costOf(id, level)!;
+  for (const e of ENDS) f.arms[e] -= cost[e];
+  f.hand.splice(f.hand.indexOf(uid), 1);
+  if (CARDS[id]!.stays !== true) f.gone.push(uid);
+  const tipped = (to: readonly [number, number]): void => {
+    const rock = tip(f, to, log);
+    if (rock === 0) return;
+    f.arms[0] += rock;
+    drawCards(f, rock);
+  };
+  const hands: Piano = {
+    lift: (e, n) => tipped(e === 0 ? [f.h[0] + n, f.h[1]] : [f.h[0], f.h[1] + n]),
+    swap: () => tipped([f.h[1], f.h[0]]),
+    level: () => ((m) => tipped([m, m]))(Math.max(Math.min(Math.ceil((f.h[0] + f.h[1]) / 2), ...f.reach), f.floor[0] + 1, f.floor[1] + 1)),
+    hold: (e, n) => void (f.hold[e] += n),
+    arms: (e, n) => void (f.arms[e] += n),
+    shove(e, n) {
+      const [w] = onIt(f).sort((a, b) => (e === 0 ? a.place - b.place : b.place - a.place));
+      if (w === undefined) return;
+      const let_ = new Set<string>();
+      go(f, w, e === 0 ? 1 : -1, n, let_, log);
+      slide(f, log, let_);
+      leave(f, log);
+    },
+    startle() {
+      if (aim === undefined) return;
+      aim.loose = true;
+      slide(f, log);
+      leave(f, log);
+    },
+    shut: (e) => void (f.shut[e] = true),
+    crate(e, n) {
+      for (let i = 0; i < n; i++) put(f, e, log);
+      slide(f, log);
+      leave(f, log);
+    },
+    tell: (n, who) => tell(f, who === "aim" ? (aim === undefined ? [] : [aim]) : who === "on" ? onIt(f) : people(f), n, log),
+    slam: (n) => tell(f, onIt(f), n * onIt(f).filter(isThing).length, log),
+    play: (n, level) => tell(f, onIt(f), slope(f) === 0 ? level : n, log, true),
+    stay: (what, n) => void (f.stay[what] += n),
     draw: (n) => drawCards(f, n),
   };
-  words.run(hands as Parameters<typeof words.run>[0], does);
+  words.run(hands as Parameters<typeof words.run>[0], faceOf(f, uid).does);
 }
 
+/** An act's key read back: an end to a height, or a card and whom it is played at. */
+export const readKey = (key: string): { readonly end: End; readonly to: number } | { readonly uid: string; readonly aim: string | null } | null => {
+  const [, e, to] = /^lift:([01])=(\d+)$/.exec(key) ?? [];
+  if (e !== undefined) return { end: Number(e) as End, to: Number(to) };
+  const [, uid, aim] = /^play:([^@]+)(?:@(\w+))?$/.exec(key) ?? [];
+  return uid === undefined ? null : { uid, aim: aim ?? null };
+};
+
 export const door: FightDoor<Fight> = {
-  start({ seed, foes, deck, health, healthMax, rules }) {
+  start({ seed, foes, deck, health: left, healthMax, rules }) {
     const dice = newDice(seed);
-    const d = die(dice, "floor");
-    const at = some(d, FLOOR.filter((s) => col(s) > 4), foes.length);
+    // What strength is left they share, he the odd one.
+    const reach: [number, number] = [Math.min(TOP, Math.ceil(left / 2)), Math.min(TOP, Math.floor(left / 2))];
     const f: Fight = {
-      dice, rules, cards: deck, you: { at: to(0, 1, Math.floor(DEEP / 2))!, health, max: healthMax },
-      foes: foes.map((id, i) => ({ uid: `e${i + 1}`, id, at: at[i]!, health: FOES[id]!.health, move: 0, goes: [0, 0], faces: [-1, 0] })),
-      holes: some(d, FLOOR.filter((s) => col(s) > 1 && col(s) < 5), 3), turn: 0, energy: 0, draw: some(die(dice, "draw"), deck.map((c) => c.uid), Infinity), hand: [], gone: [],
+      dice, rules, cards: deck, healthMax, turn: 0, h: [Math.min(START, reach[0]), Math.min(START, reach[1])], reach, floor: [0, 0], arms: [0, 0], hold: [0, 0], shut: [false, false],
+      lean: 0, stay: { far: rules["far"]!, rock: 0, straps: rules["straps"]!, round: 0, tune: 0 }, played: 0, who: [], next: 1, down: null,
+      draw: some(die(dice, "draw"), deck.map((c) => c.uid), Infinity), hand: [], gone: [],
     };
+    const first = die(dice, "sides")() < 0.5 ? 1 : 0;
+    foes.forEach((id, i) => add(f, id, id === "lift" ? 1 : (((first + i) % 2) as End), Math.round(KINDS[id]!.want * rules.foeHits)));
     begin(f);
     return f;
   },
   legal(f) {
-    const plays = f.hand.flatMap((uid): FightAct[] => {
-      const { cost, does } = faceOf(f, uid);
-      if (cost === null || cost > f.energy) return [];
-      const act = (key: string): FightAct => ({ key, kind: "play", moves: does.some((u) => u.v === "go"), text: words.name(cardOf(f, uid).id) });
-      return aims(f, does)?.map((s) => act(`play:${uid}@${s}`)) ?? [act(`play:${uid}`)];
+    const lifts = ENDS.flatMap((e) => {
+      const acts: FightAct[] = [];
+      for (let to = f.floor[e] + 1; to <= Math.min(f.reach[e], f.h[e] + f.arms[e]); to++)
+        if (to !== f.h[e]) acts.push({ key: `lift:${e}=${to}`, kind: "lift", moves: true, text: `${e === 0 ? "His" : "Her"} end to ${to}` });
+      return acts;
     });
-    return [...plays, END];
+    const plays = f.hand.flatMap((uid): FightAct[] => {
+      const { id, level } = cardOf(f, uid);
+      const cost = costOf(id, level);
+      if (cost === null || ENDS.some((e) => cost[e] > f.arms[e])) return [];
+      const a = (key: string): FightAct => ({ key, kind: "play", moves: true, text: words.name(id) });
+      return aimsAt(f, uid) ? targets(f, uid).map((w) => a(`play:${uid}@${w.uid}`)) : [a(`play:${uid}`)];
+    });
+    return [...plays, ...lifts, END];
   },
   read: (f, key) => door.legal(f).find((a) => a.key === key) ?? null,
   step(was, act) {
+    const f = clone({ ...was, dice: structuredClone(was.dice) });
+    const log: Shown[] = [];
     if (act.kind === "end") {
-      const { end: f, wills } = turnOver({ ...was, hand: [], gone: [...was.gone, ...was.hand] });
+      f.gone.push(...f.hand.splice(0));
+      turnOver(f, log);
       if (over(f) === null) begin(f);
-      return { state: f, events: wills.map((w): Shown => ({ fight: w.then, hits: w.hits, ms: 520 })), reveals: true };
+      return { state: f, events: log.map((m) => ({ ...m, fight: see(m.fight) })), reveals: true };
     }
-    const f = structuredClone(was);
-    const [, uid, at] = /^play:([^@]+)@?(\d*)$/.exec(act.key)!;
-    play(f, uid!, Number(at));
-    return { state: f, events: [{ fight: see(f), hits: [], ms: 180 }], reveals: f.hand.length >= was.hand.length };
+    const does = readKey(act.key)!;
+    if ("end" in does) {
+      f.arms[does.end] -= Math.max(0, does.to - f.h[does.end]);
+      const rock = tip(f, does.end === 0 ? [does.to, f.h[1]] : [f.h[0], does.to], log);
+      f.arms[0] += rock;
+      drawCards(f, rock);
+    } else play(f, does.uid, f.who.find((w) => w.uid === does.aim), log);
+    if (log.length === 0) log.push({ fight: clone(f), ev: { t: "stay" }, ms: 160 });
+    return { state: f, events: log.map((m) => ({ ...m, fight: see(m.fight) })), reveals: f.hand.length >= was.hand.length && "uid" in does };
   },
-  forecast: (f) => turnOver(f).end,
+  forecast(f) {
+    const then = clone(f);
+    turnOver(then, null);
+    return then;
+  },
   over,
-  health: (f) => ({ you: f.you.health, youMax: f.you.max, foes: f.foes.reduce((n, x) => n + x.health, 0), foesMax: f.foes.reduce((n, x) => n + FOES[x.id]!.health, 0) }),
-  // A foe is worth the hits it still has in it, and one far off is a turn away from being hit.
+  health: (f) => ({ you: health(f), youMax: f.healthMax, foes: people(f).reduce((n, w) => n + w.want, 0), foesMax: people(f).reduce((n, w) => n + w.max, 0) }),
   value(f) {
-    const off = stepsTo(f);
-    return f.you.health - f.foes.reduce((n, x) => n + 5 + x.health * 0.6 + off(x.at) * 0.3, 0);
+    if (f.down !== null) return -1000;
+    // Where the ends would hang a turn later if nobody lifted a finger is how near the floor they really are.
+    const later = clone(f);
+    later.arms = [f.rules["his"]!, f.rules["hers"]!];
+    later.hold = [0, 0];
+    for (const w of later.who) if (w.plan === null || w.place >= 0) w.plan = null;
+    turnOver(later, null);
+    const lies = (g: Fight): number => Math.min(g.h[0] - g.floor[0], g.h[1] - g.floor[1]);
+    let v = 5 * health(f) + 1.6 * lies(f) + 0.8 * (f.h[0] + f.h[1]) + (later.down !== null ? -14 : 3 * lies(later) + 2 * health(later));
+    v -= 2.5 * Math.abs(slope(f)) + 5 * (f.floor[0] + f.floor[1]);
+    for (const w of f.who) v -= isThing(w) ? 0.4 : 4 + w.want * 0.7;
+    return v + 6 * (f.stay.far / 2 + f.stay.rock + f.stay.straps + f.stay.round + f.stay.tune / 2);
   },
-  guess: (f, seed) => ({ ...structuredClone(f), dice: newDice(seed), draw: some(loose(seed), f.draw, Infinity) }),
+  guess: (f, seed) => ({ ...clone(f), dice: newDice(seed), draw: some(loose(seed), f.draw, Infinity) }),
   see,
-  result: (f) => ({ health: f.you.health, turns: f.turn }),
+  result: (f) => ({ health: health(f), turns: f.turn }),
 };

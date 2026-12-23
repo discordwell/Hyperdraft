@@ -52,7 +52,7 @@ export default defineGame<Shape>({
     keywords: {},
     terms,
     kinds: KINDS,
-    hard: "Every hit on you is harder.",
+    hard: "Everybody wants it more.",
   },
   engine,
   fillsWindow: true,
