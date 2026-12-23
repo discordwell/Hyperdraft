@@ -1,7 +1,7 @@
 // The match: a second great ship and whoever commands it, by the same rules (../../../duel.md). The state holds her side as it always did and his in `him`.
 // `them` changes the two over, does something in his chair and changes them back. So whatever is written for her in core.mjs and ships.mjs serves him too, and nothing about him stands twice.
 // Only the end of a turn knows both: each step is first looked at from both chairs, and only then is done what was seen. So nobody is first.
-import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, cell, chants, clone, course, deal, draw, drawn, follow, gunsOf, her, inMass, loses, lying, moved, pace, quick, say, scrapes, shoots, shuffle, torpedoes, under, wake } from './core.mjs'
+import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, cell, chants, clone, course, deal, draw, drawn, drives, follow, gunsOf, her, inMass, loses, lying, moved, pace, quick, say, scrapes, shoots, shuffle, torpedoes, under, wake } from './core.mjs'
 import { along, bays, budge, fights, hurt, lose, mayOut, mines, out, rails, rel, rounds, settled, shipIn } from './ships.mjs'
 import { come, settle, spot, theyAim, theyFire, theyGo, tight } from './foes.mjs'
 
@@ -101,16 +101,18 @@ function go(s) {
   const fire = () => { const all = chairs((_, i) => shoots(s, guns[i])); chairs((_, i) => { for (const shot of all[i]) shot() }) }
   const hit = (i, fn) => (i ? them(s, fn) : fn(s))
   fire()
+  const burns = chairs((_, i) => drives(s) && !by[i]); let pushes = 0
   for (let k = 0; k < Math.max(...far); k++) {
-    const w = chairs((_, i) => wants(s, k ? 0 : by[i], k < far[i] && !stands[i])); let ram = null
+    const w = chairs((_, i) => wants(s, k ? 0 : by[i], k < far[i] && !stands[i])); let ram = null, on = -1 // on: whose bow drives on
     chairs((_, i) => { if (w[i].halted) { stands[i] = true; say({ t: 'held', id: 'me', by: 'mass' }) } }) // the mass lets nobody past
     if (meet(w[0].covers, w[1].covers)) {
       const a = meet(w[0].bow, w[1].covers), b = meet(w[1].bow, w[0].covers)
       if (a && b) ram = 'both'; else if (a || b) ram = a ? 0 : 1
-      if (a || !b) { if (a || w[0].by) { stands[0] = true; w[0] = { ...w[0], covers: w[0].now, to: null } } }
-      if (b || !a) { if (b || w[1].by) { stands[1] = true; w[1] = { ...w[1], covers: w[1].now, to: null } } }
+      if (burns[0] !== burns[1]) on = ram === 'both' ? (w[burns[0] ? 1 : 0].by ? -1 : burns[0] ? 0 : 1) : ram !== null && burns[ram] ? ram : -1
+      if (a || !b) { if (a || w[0].by) { stands[0] = on !== 0; w[0] = { ...w[0], covers: w[0].now, to: null } } }
+      if (b || !a) { if (b || w[1].by) { stands[1] = on !== 1; w[1] = { ...w[1], covers: w[1].now, to: null } } }
       chairs((_, i) => { if (stands[i] && ram === null && w[i].by && !w[i].to) say({ t: 'held', id: 'me', by: 'him' }) }) // her stern finds no room: she does not swing
-      if (meet(w[0].covers, w[1].covers)) for (const i of [0, 1]) { stands[i] = true; w[i].to = null } // no room for the other either
+      if (meet(w[0].covers, w[1].covers)) for (const i of [0, 1]) { stands[i] = on !== i; w[i].to = null } // no room for the other either
     }
     const was = chairs((_, i) => {
       if (!w[i].to) return null
@@ -119,7 +121,8 @@ function go(s) {
     })
     chairs((_, i) => { if (by[i] && !k) s.helm = null; if (was[i]) w[i].by ? settled(s) : along(s, !!was[1 - i]) })
     chairs((_, i) => { if (was[i]) { under(s, w[i].by ? w[i].over : B.nums(her(s)), dark[i]); if (w[i].by) scrapes(s, w[i].over, w[i].by); wake(s, was[i]) } })
-    if (ram === 'both') { s.still = s.him.still = 2; const [mine, other] = chairs(() => loses(s, costs(s))); say({ t: 'ram', by: 'both', to: 'both', side: 'bow', dmg: mine, cost: other, swings: w.map((q) => q.by || 0) }) }
+    if (on >= 0) { if (!hit(1 - on, () => pushed(s, w[on].way, ram === 'both', pushes++))) stands[on] = true; else hit(on, () => { const was = B.nums(her(s)), { at } = B.goes(her(s)); if (meet(B.nums({ ...her(s), at }), B.nums(her(s.him)))) return; [s.x, s.y] = at; say({ t: 'go', id: 'me', at: [s.x, s.y] }); along(s); under(s, B.nums(her(s)), dark[on]); wake(s, was) }) }
+    else if (ram === 'both') { s.still = s.him.still = 2; const [mine, other] = chairs(() => loses(s, costs(s))); say({ t: 'ram', by: 'both', to: 'both', side: 'bow', dmg: mine, cost: other, swings: w.map((q) => q.by || 0) }) }
     else if (ram !== null) hit(1 - ram, () => rammed(s, w[ram].way, w[ram].by || 0))
     if (captainOf(s).lights <= 0) return
     fire()
@@ -132,6 +135,15 @@ function rammed(s, way, by) {
   const n = loses(s, s.him.parts.includes('ram') ? PARTS.ram.hits : RULES.ram), cost = them(s, () => loses(s, costs(s)))
   say({ t: 'ram', by: 'him', to: 'me', side: sideOf(s, way), dmg: n, cost, swings: [by] }); s.him.still = 2
   budge(s, D[way], 'him')
+}
+
+/** The other one's bow has gone into the ship in this chair under the upgraded Full Burn, and drives on: this ship is pushed before it, a space at a time. The first time it is a ram like any other, bow against bow excepted; every space after that takes its own. Whether there was room.
+ *  (The lead, 23 December 2026: "where a deck has no turn that makes one laugh, change ONE card so that it has". The deck of the ram had its bow in him once in four matches and won 21 of 100.) */
+function pushed(s, way, bow, had) {
+  const first = !bow && !had, n = loses(s, !first ? CARDS.ahead2.pushes : s.him.parts.includes('ram') ? PARTS.ram.hits : RULES.ram), cost = first ? them(s, () => loses(s, costs(s))) : 0
+  say({ t: 'ram', by: 'him', to: 'me', side: sideOf(s, way), dmg: n, cost, swings: [0] }); if (bow && !s.still) s.still = 2
+  if (budge(s, D[way], 'him')) return true
+  s.him.still = 2; return false
 }
 
 // ---------------------------------------------------------------- what is told of him
