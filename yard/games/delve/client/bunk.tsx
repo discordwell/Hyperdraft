@@ -184,7 +184,7 @@ export function HealthAfter(props: { readonly hp: number; readonly max: number; 
             </span>
           </>
         )}
-        <span data-value-of={valueField.maxHp(HERO)} style={{ fontSize: "0.62em" }}>
+        <span data-value-of={valueField.maxHp(HERO)} style={{ fontSize: "max(11.5px, 0.62em)" }}>
           /{props.max}
         </span>
       </span>

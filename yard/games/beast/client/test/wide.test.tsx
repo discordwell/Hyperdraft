@@ -3,6 +3,7 @@
 // hand of five was read by hovering each card. From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/wide.test.tsx
 
+import { keptNameSteps } from "../../../../packages/shell/src/ui/card/name.ts";
 import { describe, expect, it } from "vitest";
 import type { DesignBox } from "../../../../packages/shell/src/layout/screens.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -13,9 +14,11 @@ import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { bareMarks, packMarks } from "../fight.tsx";
+import { READ, readsAt } from "../skin.tsx";
 import { DECK_LEAST, deckFit } from "../views.tsx";
+import { cardFace } from "../wiki.tsx";
 import type { FightLayout } from "../table.tsx";
-import { HAND_WORDS, INTENT_REACH, INTENT_ROOM, SLOT, cardNumbers, layoutFrom, loudBesideTitle, slotOf } from "../table.tsx";
+import { INTENT_REACH, INTENT_ROOM, SLOT, cardNumbers, layoutFrom, slotOf } from "../table.tsx";
 
 const boxAt = (w: number, h: number): DesignBox => {
   const b = boxFor({ w, h }, "desk", client.fillsWindow);
@@ -54,26 +57,19 @@ describe("the hand in a wide window", () => {
     expect(l.ends.x + l.ends.w).toBeLessThanOrEqual(box.size.w - 10);
   });
 
-  it("draws its words no smaller than 14 px of the window", () => {
-    expect(HAND_WORDS * box.scale).toBeGreaterThanOrEqual(14);
+  // Asked for so, 2026-12-23: nothing one has to read stands under 16 px at 1728 wide, in the hand too.
+  it("draws its words no smaller than 16 px of the window, and a name of two words on two lines before it goes under that", () => {
+    expect(READ * box.scale).toBeGreaterThanOrEqual(16);
+    const face = cardFace(Object.keys(game.content.cards)[0]!)!, { w, h } = slotOf(box.size);
+    expect(readsAt(face, w, h)).toMatchObject({ name: READ, words: READ });
+    const steps = keptNameSteps(false, true, READ), under = steps.findIndex((s) => s.px < READ);
+    expect(steps.slice(0, under).some((s) => s.wrap)).toBe(true);
+    // A face too small to be read there keeps the shell's own sizes.
+    expect(readsAt(face, 50, 62)).toBeNull();
   });
 
   it("keeps every card at its size of before up to 1440 px wide", () => {
     for (const [w, h] of [[1024, 768], [1280, 800], [1440, 900]] as const) expect(slotOf(boxAt(w, h).size), `${w}x${h}`).toEqual(SLOT);
-  });
-
-  // At 1728 by 934 the Loud chip beside "Everybody Back In" and "Megaphone" stepped their names to 12 px over words of 14.
-  it("takes the Loud chip off a title that would go under its words' size beside it", () => {
-    const { w } = slotOf(box.size);
-    expect([loudBesideTitle("Bump", w), loudBesideTitle("Jump Scare", w)]).toEqual([true, true]);
-    expect([loudBesideTitle("Megaphone", w), loudBesideTitle("Everybody Back In", w)]).toEqual([false, false]);
-  });
-
-  // Regression (every card laid in the hand at 1280 by 800, 2026-12-22): The Crowd Goes Wild read "The Crowd Goes".
-  it("takes it off a title of more lines than a narrow card's top holds beside it", () => {
-    const { w } = slotOf(boxAt(1280, 800).size);
-    expect(w).toBeLessThanOrEqual(SLOT.w);
-    expect([loudBesideTitle("The Crowd Goes Wild", w), loudBesideTitle("Go Viral", w), loudBesideTitle("Go Viral", w, true)]).toEqual([false, true, true]);
   });
 });
 

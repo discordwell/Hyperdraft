@@ -43,12 +43,12 @@ describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
     // Act one is on Hard as Regular has it (content/hard.ts), so the line may not say otherwise.
     expect(said).toContain("Foes hit harder from Act two on.");
     // As asked, 2026-12-23, word for word (content/second.ts).
-    expect(said).toContain("Wounds heal slower. In Acts 2 and 3 more come in on turn two, and the wall behind you opens.");
+    expect(said).toContain("Wounds heal slower. In Acts 2 and 3 more come in, and the wall behind you opens.");
   });
 
   // 2026-12-23, as asked: "in a line of its own what Hard does ... without pointing at anything".
   it("says what Hard does in a line of its own, before Hard is picked", () => {
-    for (const [w, h] of SIZES) expect(page("newRun", w, h)).toMatch(/<p data-region="hard-says"><b>HARD<\/b> Wounds heal slower\. In Acts 2 and 3 more come in on turn two, and the wall behind you opens\.<\/p>/);
+    for (const [w, h] of SIZES) expect(page("newRun", w, h)).toMatch(/<p data-region="hard-says"><b>HARD<\/b> Wounds heal slower\. In Acts 2 and 3 more come in, and the wall behind you opens\.<\/p>/);
   });
 
   // Regression (a fresh player, 2026-12-22): six unknown marks in a panel, each "Not met yet", were the widest thing on the page.

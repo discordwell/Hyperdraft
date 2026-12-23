@@ -122,6 +122,8 @@ function Tab(props: { /** Its name with the places a word may break at. */ reado
 /** How large a held card's face stands. */
 const HELD = { w: 132, h: 185, window: { w: 124, h: 94 } } as const;
 
+/** Over the first fight's guide, whose ring round the first block was drawn across the words of the card held there (the shell's wiki/Tutorial.tsx `Ring`, at flight and 5; 2026-12-23). */
+const OVER_GUIDE = "calc(var(--z-flight) + 6)";
 /** Where it stands: over its tab, and beside the words of a hold where those would lie on it. */
 export function heldX(tab: { readonly x: number; readonly w: number }, words: { readonly x: number; readonly w: number } | null, wide: number): number {
   const mid = tab.x + tab.w / 2, x = mid - HELD.w / 2;
@@ -155,7 +157,7 @@ function UnderFinger(props: { readonly item: HandItem; readonly hand: Rect; read
   if (dragged === item.uid) return null;
   const x = heldX({ x: hand.x + tab.x, w: tab.w }, words, props.wide);
   return (
-    <div data-under-finger={item.uid} aria-hidden="true" style={{ position: "absolute", left: x, top: Math.max(4, hand.y - HELD.h - 8), width: HELD.w, height: HELD.h, zIndex: "var(--z-live)", pointerEvents: "none", borderRadius: "var(--radius-card)", boxShadow: "0 4px 0 var(--ink)", ...cardFrame(item.tier) }}>
+    <div data-under-finger={item.uid} aria-hidden="true" style={{ position: "absolute", left: x, top: Math.max(4, hand.y - HELD.h - 8), width: HELD.w, height: HELD.h, zIndex: OVER_GUIDE, pointerEvents: "none", borderRadius: "var(--radius-card)", boxShadow: "0 4px 0 var(--ink)", ...cardFrame(item.tier) }}>
       <Card face={faceFor(item.faced.face, names)} w={HELD.w} h={HELD.h} zone="held" kindWord={false} />
     </div>
   );

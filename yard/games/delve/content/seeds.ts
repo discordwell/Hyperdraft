@@ -59,7 +59,7 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   // the Niche and 4 with Waymark.
   lightroom: [
     { card: "glowworm", says: "With the jar and your Lampstone lit, every card gains." },
-    { card: "moonstone", says: "With the Room, three lights: every card after them gains." },
+    { card: "moonstone", says: "Lay it first, then the Room: every card after them gains." },
     { card: "niche", says: "A wall beside it holds a light, and the Room counts it." },
   ],
   burst: [

@@ -14,7 +14,7 @@ import type { PlanLook } from "../src/plan/look.ts";
 import { DEEP, PLAN_CSS, contrast, lookOf } from "../src/plan/look.ts";
 import { paidAlong, paidSays } from "../src/plan/met.ts";
 import { planPage, planScript } from "../src/plan/page.ts";
-import type { RunPlan, Stop } from "../src/plan/plan.ts";
+import type { Offer, RunPlan, Stop } from "../src/plan/plan.ts";
 import { planFaults } from "../src/plan/plan.ts";
 
 const count = (n: number) => ({ least: n, most: n, mean: n });
@@ -138,6 +138,19 @@ describe("the page a run is planned from", () => {
     expect(planFaults(of({ hard: [2, 3] }))).toEqual(["Hard fight offers something in act 3, where it never stands"]);
     const upgraded = (on?: readonly number[]): string | undefined => /Comes upgraded: ([^.]*)\./.exec(words(planPage(of({ ...(on === undefined ? {} : { fight: on }) }))))?.[1];
     expect([upgraded(), upgraded([1, 3]), upgraded([1])]).toEqual(["Act 2 25%, Act 3 50%", "Act 3 50%", undefined]);
+  });
+
+  // A game's lead (2026-12-23): "For sale 1 card" said neither the price nor how rare it was and named all ten of its pool
+  // where one rarity comes, and the page called refitted cards upgraded, act by act though it was always so.
+  it("says of what a stop's own foes sell its price and rarity, and names only what may come; and of what always comes better so in the game's word", () => {
+    const [act] = plan.acts, sold = { how: "buy" as const, draws: [{ pool: "cards", odds: { common: 0, rare: 100 } }] };
+    const of = (offer: Offer, more: Partial<RunPlan> = {}): string => words(planPage({ ...plan, ...more, acts: [{ ...act!, who: { event: [{ name: "A raft", chance: 1, offers: [offer] }] } }] }));
+    expect(of({ ...sold, price: { rare: "40 gold" } })).toMatch(/A raft Act 1, 100% For sale 1 card, rare, for 40 gold: Heave (?!,)/);
+    expect(of({ how: "buy", draws: [{ pool: "cards", odds: { common: 60, rare: 40 } }], price: { common: "20", rare: "40" } })).toContain("For sale 1 card, common 20, rare 40: Push , Heave");
+    const opens = (improved: readonly number[], more: Partial<RunPlan> = {}): string => words(planPage({ ...plan, ...more, opens: [{ how: "choose", draws: [{ pool: "cards" }], improved }] }));
+    expect(opens([1], { better: "refitted" })).toContain("Comes refitted.");
+    expect(opens([0.4], { better: "refitted" })).toContain("Comes refitted: Act 1 40%.");
+    expect(opens([1])).toContain("Comes upgraded.");
   });
 
   it("says where the hard fights stand", () => expect(words(html)).toContain("2 hard fights between stops 2 and 3."));
@@ -337,6 +350,29 @@ describe("the page in a game's own colours", () => {
   it("can be read in the wiki's own colours too", () => {
     const own = Object.fromEntries([...PLAN_CSS.slice(0, PLAN_CSS.indexOf("}")).matchAll(/--pl-(\w+): (#\w{6})/g)].map((m) => [m[1]!, m[2]!]));
     expect(leastRead(own)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("the page's letters and corners", () => {
+  /** Each selector of a sheet's rules with a size of letters, and that size. */
+  const sizes = (css: string): readonly (readonly [string, number])[] =>
+    [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, of, rule]) => {
+      const px = /font(?:-size)?:[^;]*?(\d+(?:\.\d+)?)px/.exec(rule!);
+      return px === null ? [] : of!.split(/,(?![^(]*\))/).map((s) => [s.trim(), Number(px[1])] as const);
+    });
+  // Asked for of every game's words on 2026-12-23: the desk's page wrote its grid, its presses and its notes at 12 to 15 px.
+  it("writes nothing on a desk under 16 px, whatever a phone's size of it is", () => {
+    const desk = new Map(sizes(/@media \(min-width: 641px\)[^{]*\{([\s\S]*?)\n\}/.exec(PLAN_CSS)![1]!));
+    const base = sizes(PLAN_CSS.slice(0, PLAN_CSS.indexOf("@media")));
+    expect(base.length).toBeGreaterThan(40);
+    expect(base.filter(([of, px]) => (desk.get(of) ?? px) < 16)).toEqual([]);
+  });
+
+  it("rounds its presses as far as the game says, and what holds lines or pictures no farther than looks well", () => {
+    expect(planPage(plan, { look: { round: "999px" } })).toContain("--pl-round:999px");
+    const rounded = [...PLAN_CSS.matchAll(/\n(\.pl-[^{]*)\{[^}]*border-radius: ([^;]*var\(--pl-round\)[^;]*);/g)].map((m) => [m[1]!.trim(), m[2]!]);
+    expect(rounded.filter(([, r]) => r === "var(--pl-round)").map(([of]) => of)).toEqual([".pl-press", ".pl-type", ".pl-find input, .pl-find select"]);
+    expect(rounded.length).toBeGreaterThan(6);
   });
 });
 
