@@ -78,7 +78,9 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   if (own.word === "curls" && wears === 0 && (out?.told ?? []).some((t) => t.ev === FALL_EV.curls)) return { ...says, now: "This curls it up: nothing hurts it in your next turn.", then: null, wears, will: 1 };
   if (heeds !== null) return { ...says, then: own.count === null || heeds === n ? null : heeds, wears: heeds, will: heeds };
   // Gone, it has all it counted up to, and none of what it counted down.
-  const then = ring?.places ?? (full && own.count!.what === "breaths" ? 0 : full || frees ? most : (end?.count?.n ?? n));
+  const by = end?.count?.n ?? n;
+  // More arms than turn her come round Maren in one turn: the five are full, and how many of the eight there are is said after it.
+  const then = ring?.places ?? (full && own.count!.what === "breaths" ? 0 : full || frees ? most : own.word === "clasp" ? Math.min(by, most!) : by);
   return { ...says, then: own.count === null || then === n ? null : then, wears, will: ring !== null ? wears + n - ring.places : full ? wears + then - n : wakes !== null ? 1 : (end?.figure ?? wears) };
 }
 

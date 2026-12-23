@@ -5,7 +5,7 @@
 // reads all of a striker's strikes, so one that strikes three times is weighed as three. A kin blocks once a turn, for a
 // strike made now as much as for one at the end.
 //
-// A strike of the hunt's meets its guards in the order they joined. Without Through it stops at the first; with it, what
+// A strike of the hunt's meets its guards in the order she put them there. Without Through it stops at the first; with it, what
 // the guard's toughness did not take goes on, and loses more at each guard. A guard hits a kin back, and never the hunter,
 // but for one whose own rule says so (own.ts).
 
@@ -306,11 +306,9 @@ const holdsStrike = (a: ActionDef): boolean => a.effect.some((op) => op.op === "
 export const canStillGuard = (es: EncSim, s: FallState, f: Follower): boolean => f.wake || (s.flags["turn.wake"] ?? 0) > 0 || staticOf(es, s, f, "host_wake") > 0;
 const canGuard = (es: EncSim, s: FallState, f: Follower): boolean => !f.tapped || canStillGuard(es, s, f);
 
-/** The followers standing against a strike, in the order they joined. */
-export function guardsOn(es: EncSim, s: FallState, ref: StrikeRef): readonly Follower[] {
-  const set = new Set(s.orders.filter((o) => o.guards === ref).map((o) => o.follower));
-  return s.followers.filter((f) => set.has(f.id) && canGuard(es, s, f)).sort((a, b) => a.joined - b.joined);
-}
+/** The followers standing against a strike, in the order she put them there. */
+export const guardsOn = (es: EncSim, s: FallState, ref: StrikeRef): readonly Follower[] =>
+  s.orders.filter((o) => o.guards === ref).flatMap((o) => s.followers.find((f) => f.id === o.follower && canGuard(es, s, f)) ?? []);
 
 /** Everyone with a strike to guard who still stands. */
 export function allGuards(s: FallState): readonly Follower[] {

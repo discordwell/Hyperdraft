@@ -309,7 +309,7 @@ describe("the Swallower", () => {
     const w = hungry(["grouper", "rockfish^2", "krill"]);
     const big = w.follower("rockfish").id;
     const end = endAhead(w.es, `${big}:g>h`)!;
-    expect([end.swallows, end.own!.count]).toEqual([[big], { n: 4, of: 18, what: "toughness" }]);
+    expect([end.swallows, end.own!.count]).toEqual([[big], { n: 4, of: 15, what: "toughness" }]);
     const food = w.food;
     const heard = saidAs(w, () => w.end([["rockfish", "g>h"]]));
     expect([heard.filter((x) => x.includes("swallows")).length, w.floor.map((f) => f.split(" ")[0]), w.food, w.spent, own(w).inside]).toEqual([1, ["grouper", "krill"], food, [], ["rockfish"]]);

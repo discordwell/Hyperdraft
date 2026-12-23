@@ -16,6 +16,7 @@ import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { render, tagsWith, testStore } from "../../../../packages/shell/test/helpers.ts";
 import { game } from "../../content/index.ts";
+import { Water } from "../../test/helpers/water.ts";
 import { TERM } from "../../content/term-ids.ts";
 import { KEEPSAKE_DRAWER, RunBar, keepsakesFit } from "../bar.tsx";
 import { layerOf, mapRows } from "../grid.tsx";
@@ -185,6 +186,14 @@ describe("the keepsakes held", () => {
     expect([...region.matchAll(/data-held="([^"]+)"/g)].map((x) => x[1])).toEqual(relics.map((r) => ART.relic(r.relic)));
     for (const r of relics) expect(tagsWith(region, { "data-thing": THING.relic(r.relic) })).toHaveLength(1);
     expect(region.replace(/<[^>]+>/g, "")).toBe("");
+  });
+
+  it("are faint once they do nothing more this turn", () => {
+    const w = new Water({ hunt: "a1-shark", hand: ["nip"], keepsakes: ["music-box", "jawbone"] });
+    const faint = (): readonly string[] => [...drawn(DESK, createElement(RunBar, { m: modelOf(w.state), box: DESK, send })).matchAll(/data-spent=.*?data-held="([^"]+)"/g)].map((x) => x[1]!);
+    expect(faint()).toEqual([]);
+    w.cast("nip", { at: "hunter" });
+    expect(faint()).toEqual([ART.relic("music_box" as RelicId)]);
   });
 
   // Every keepsake the content declares, held at once: more than the smallest phone's bar has room for.
