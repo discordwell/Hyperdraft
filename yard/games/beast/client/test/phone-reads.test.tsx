@@ -25,7 +25,7 @@ import { PHONE_CSS, PhoneSheet } from "../phone/parts.tsx";
 import { PHONE_SIZES, TAP } from "../phone/rect.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { DRAWER, VALUE, ZONE, thingFigure } from "../shape.tsx";
-import { cageOf, cardNumbers, encounterOf, presentedHand } from "../table.tsx";
+import { cageOf, cardNumbers, encounterOf, faceOf, presentedHand } from "../table.tsx";
 import { script } from "./scripted.ts";
 
 afterEach(() => setInputKind("mouse", undefined));
@@ -191,6 +191,16 @@ describe("the cards out this turn on a phone", () => {
     expect(played).toContain(PILE_TIPS.played.title);
     for (const c of out) expect(played, "the drawer's played cards").toContain(c.name);
     expect(between(markup, `data-pile-section="${ZONE.exhausted}"`, "</section>")).toContain(PILE_TIPS.exhausted.title);
+  });
+});
+
+describe("his deck opened at the Shop's take-out on a phone", () => {
+  // Regression (2026-12-23): two changes met without a conflict and left the list reading a style that was gone, so the
+  // page fell as it opened; no test drew it on a phone.
+  it("opens, each of his cards in it with its words", () => {
+    const store = framed("shop-take-out"), o = modelOf(store).obs!;
+    const deck = between(drawn(store, PHONE), 'data-region="take-out-deck"', "data-take-out-side").replace(/<[^>]*>/g, "").replaceAll("\u00a0", " ").replaceAll("&#x27;", "'");
+    for (const c of o.run.deck) expect(deck, c.name).toContain(faceOf(c, c.uid, o).text);
   });
 });
 

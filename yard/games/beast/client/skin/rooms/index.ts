@@ -2,7 +2,16 @@
 import type { RoomName } from "../brush.ts";
 import type { Room } from "../room.ts";
 import { boiler_room } from "./boiler.ts";
+import { crates } from "./crates.ts";
+import { cupboard } from "./cupboard.ts";
+import { fire_door } from "./fire_door.ts";
+import { gym } from "./gym.ts";
+import { isolation } from "./isolation.ts";
 import { laundry } from "./laundry.ts";
+import { lockers } from "./lockers.ts";
+import { nine } from "./nine.ts";
+import { old_wing } from "./old_wing.ts";
 import { padded } from "./padded.ts";
+import { showers } from "./showers.ts";
 
-export const ROOMS: Readonly<Record<RoomName, Room>> = { laundry, boiler: boiler_room, padded };
+export const ROOMS: Readonly<Record<RoomName, Room>> = { laundry, boiler: boiler_room, padded, showers, isolation, fire_door, crates, cupboard, gym, lockers, nine, old_wing };

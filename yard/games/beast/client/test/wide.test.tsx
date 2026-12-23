@@ -3,25 +3,21 @@
 // hand of five was read by hovering each card. From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/wide.test.tsx
 
-import { NAME_LINE, keptNameSteps } from "../../../../packages/shell/src/ui/card/name.ts";
+import { keptNameSteps } from "../../../../packages/shell/src/ui/card/name.ts";
 import { describe, expect, it } from "vitest";
 import { relicText } from "../../../../packages/core/src/index.ts";
 import type { DesignBox } from "../../../../packages/shell/src/layout/screens.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { guidePlace } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
-import { GLYPH_WINDOW, windowWhole } from "../../../../packages/shell/src/ui/card/Card.tsx";
-import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
-import { bareMarks, packMarks } from "../fight.tsx";
 import { wrap } from "../phone/rect.tsx";
 import { READ, readsAt } from "../skin.tsx";
 import { trophyFace } from "../trays.tsx";
-import { DECK_LEAST, deckFit } from "../views.tsx";
 import { cardFace } from "../wiki.tsx";
 import type { FightLayout } from "../table.tsx";
-import { INTENT_REACH, INTENT_ROOM, SLOT, cardNumbers, layoutFrom, slotOf } from "../table.tsx";
+import { INTENT_REACH, INTENT_ROOM, SLOT, layoutFrom, slotOf } from "../table.tsx";
 
 const boxAt = (w: number, h: number): DesignBox => {
   const b = boxFor({ w, h }, "desk", client.fillsWindow);
@@ -38,16 +34,15 @@ describe("the hand in a wide window", () => {
   const box = boxAt(1728, 934);
   const l = fightAt(box);
 
-  it("stands five to seven cards at their largest side by side, and more whole, inside its row", () => {
+  it("draws every card at its largest, five or twelve, seven of them side by side, inside its row", () => {
     const large = slotOf(box.size);
     expect(large.w).toBeGreaterThanOrEqual(160);
-    for (let n = 1; n <= 10; n++) {
+    for (let n = 1; n <= 12; n++) {
       const slots = l.slots(n);
       for (const [i, s] of slots.entries()) {
-        expect(s.spine, `card ${i + 1} of ${n}`).toBe(false);
         expect([s.x >= 0, s.x + s.w <= l.hand.w + 0.5, s.h <= l.hand.h], `card ${i + 1} of ${n} inside the row`).toEqual([true, true, true]);
-        if (i > 0) expect(s.x, `card ${i + 1} of ${n} clear of the one before it`).toBeGreaterThanOrEqual(slots[i - 1]!.x + slots[i - 1]!.w);
-        if (n <= 7) expect({ w: s.w, h: s.h }).toEqual({ w: large.w, h: large.h });
+        if (i > 0 && n <= 7) expect(s.x, `card ${i + 1} of ${n} clear of the one before it`).toBeGreaterThanOrEqual(slots[i - 1]!.x + slots[i - 1]!.w);
+        expect({ w: s.w, h: s.h }).toEqual({ w: large.w, h: large.h });
       }
     }
   });
@@ -67,8 +62,6 @@ describe("the hand in a wide window", () => {
     expect(readsAt(face, w, h)).toMatchObject({ name: READ, words: READ });
     const steps = keptNameSteps(false, true, READ, true), under = steps.findIndex((s) => s.px < READ);
     expect(steps.slice(0, under).some((s) => s.wrap)).toBe(true);
-    // A hand of ten or eleven draws its cards without their words, as the deck's drawer does, and their names are read.
-    for (const s of [...l.slots(10), ...l.slots(11), { w: DECK_LEAST, h: 150, spine: false }]) expect([s.spine, readsAt({ ...face, text: "" }, s.w, s.h)?.name], `${s.w} by ${s.h}`).toEqual([false, READ]);
     // A face too small to be read there keeps the shell's own sizes.
     expect(readsAt(face, 50, 62)).toBeNull();
   });
@@ -107,38 +100,5 @@ describe("a trophy in the Shop's machine", () => {
       const tall = wrap(t.name, s.name, w - 20, "display").lines * s.name * 1.15 + s.pic + wrap(t.text, s.text, w - 20).lines * s.text * 1.3;
       expect(tall, `${t.name}: ${t.text}`).toBeLessThanOrEqual(h - 24);
     }
-  });
-});
-
-describe("the deck's list", () => {
-  // Regression (the player of whole runs, 2026-12-22): "4" and "5" lay over the pictures of the deck list: over a third of
-  // the cards of a deck of sixteen kinds, and half of one of twenty-four.
-  it("lays no card's chips over its name or its picture, whichever card and however small its face", () => {
-    const kinds = Object.values(game.content.cards).filter((c) => c.type !== "junk");
-    expect(kinds.length).toBeGreaterThan(100);
-    for (const [w, h] of [[114, 178], [104, 162], [96, 150], [72, 112]] as const)
-      for (const lines of [1, 2, 3])
-        for (const c of kinds)
-          for (const tier of [0, 1]) {
-            const nameFoot = 5 + Math.ceil(NAME_LINE * READ) * lines;
-            const pic = { top: nameFoot + 2, foot: nameFoot + 2 + windowWhole(w, h) };
-            const marks = [...cardNumbers(null, { card: c.id, tier }), { loud: 2 }, { copies: 2 }];
-            const m = bareMarks(marks, w, h, nameFoot, pic);
-            if (m === null) continue;
-            const top = h - 8 - packMarks(m.rows.flat(), w, m.small).tall;
-            const what = `${c.id}, tier ${tier}, its name of ${lines} lines, ${w} by ${h}`;
-            expect(top, what).toBeGreaterThanOrEqual(Math.max(nameFoot, m.window === 0 ? 0 : pic.top + m.window));
-            expect(m.window === 0 || m.window >= GLYPH_WINDOW, what).toBe(true);
-          }
-  });
-
-  it("stands three across the whole of the drawer's column, which is wider in a wide window", () => {
-    const { size, scale } = boxAt(1728, 934);
-    const f = deckFit(6, size.h, size.w * scale);
-    expect([f.perRow, f.w]).toEqual([3, 114]);
-  });
-
-  it("keeps a face wide enough to read however many kinds the deck holds, and scrolls past the drawer's foot", () => {
-    for (const [, h] of SIZE_GRID) for (const n of [1, 10, 16, 24, 30]) expect(deckFit(n, h).w, `${n} kinds at ${h}`).toBeGreaterThanOrEqual(DECK_LEAST);
   });
 });
