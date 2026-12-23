@@ -24,6 +24,7 @@ import { BODIES, SETTLES, bodyKind, flinchOf } from './foe-bodies.ts';
 import { both } from './foe-pose.ts';
 import { NOTHING, type Sight } from '../../../../packages/shell/src/cinema/sight.ts';
 import { FIRST_NAMES } from './names.ts';
+import { coatOf, type MothCoat } from './moth-coats.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
 // (beast cast-3d, 2026-12-20: act1.ts, act2.ts, act3.ts) from its own builder, each figure of its own: a key the cast has
@@ -33,6 +34,51 @@ const { sin, cos, min, PI } = Math;
 
 /** Codex's eight of beast-v0.5 and the Beast, built in `makeCast` below. */
 const FIRST: ReadonlySet<string> = new Set(['hero', 'hall_moth', 'office_chair', 'rat_swarm', 'drain_hands', 'office_guard', 'hall_monitor', 'thousand_eyes', 'boss_1']);
+
+/**
+ * A Hall Moth's coats (asked for, 2026-12-23): its wings take after the room it lives in, by colour and pattern alone; its
+ * body, its outline and its name are the same in every one. The block's is yellow; the laundry's is linen with a hem, the
+ * store's wrapping paper with a printed mark, and the boiler room's is soot, its edge still burning and its eyes embers.
+ */
+type Coat = { readonly edge: number; readonly wing: number; readonly vein: number; readonly white: number; readonly iris: number; readonly pupil: number; readonly fur: readonly [number, number]; readonly over?: (wing: Piece, side: number, left: number, up: number, wide: number, slope: number, upper: boolean) => void };
+/** Small bars along the edge of a wing, `far` of the way out. */
+const sewn = (wing: Piece, color: number, left: number, up: number, wide: number, high: number, slope: number, many: number, long: number): void => {
+  for (let k = 0; k < many; k++) {
+    const a = k * 2 * PI / many, x = wide * cos(a), y = high * sin(a);
+    wing.box(color, left + x * cos(slope) - y * sin(slope), up + x * sin(slope) + y * cos(slope), 3.9, long, 1.3, 1, slope + Math.atan2(high * cos(a), -wide * sin(a)));
+  }
+};
+const COATS: Readonly<Record<MothCoat, () => Coat>> = {
+  block: () => ({ edge: navy, wing: 0xeee96b, vein: cream, white, iris: slate, pupil: coat(0x14202c, 0, 0), fur: [cream, white] }),
+  linen: () => ({
+    edge: coat(0x2d7f86, 0, .05), wing: coat(0xe9f3ee, 0, .12), vein: coat(0xbfd9d6, 0, .05), white, iris: coat(0x3fa3b5, 0, .1), pupil: coat(0x14202c, 0, 0), fur: [coat(0xe4efe8, 0, .08), white],
+    over: (wing, _side, left, up, wide, slope) => {
+      wing.ball(coat(0x59b3b8, 0, .08), left, up, 1.5, wide - 5.4, 13, 3, slope);
+      wing.ball(coat(0xe9f3ee, 0, .12), left, up, 1.9, wide - 7.6, 11, 3, slope);
+      sewn(wing, coat(0x2d7f86, 0, .05), left, up, wide - 3.6, 14.4, slope, 22, 2.6);
+    },
+  }),
+  paper: () => ({
+    edge: coat(0x4a2c16, 0, 0), wing: coat(0xc79458, 0, .06), vein: coat(0xe0b67c, 0, .06), white: coat(0xf0dcb4, 0, .1), iris: coat(0x5a3016, 0, 0), pupil: coat(0x24140a, 0, 0), fur: [coat(0xefd9ae, 0, .06), cream],
+    over: (wing, side, left, up, wide, slope, upper) => {
+      // The string it was tied with, and what is printed on every box of the store: this way up.
+      const print = coat(0x5a3016, 0, 0), string = coat(0xf4ead0, 0, .1);
+      if (upper) return void wing.cord(string, .8, [left - side * wide * .72 * cos(slope), up - Math.abs(wide * .72 * sin(slope)), 3.4], [left - side * 6, up - 2, 4.6], [left + side * 2, up + 15, 3]);
+      for (const dx of [-4.4, 4.4]) { wing.box(print, left - side * 5 + dx, up - 1.4, 4, 2.2, 8.4, 1); for (const lean of sides) wing.box(print, left - side * 5 + dx + lean * 1.5, up + 2.2, 4, 1.9, 5, 1, lean * .75); }
+    },
+  }),
+  soot: () => ({
+    edge: coat(0xff7a2c, 0, .75), wing: coat(0x4e4a55, 0, .03), vein: coat(0x2b2831, 0, 0), white: coat(0xffb347, 0, .8), iris: coat(0xff5a1e, 0, .9), pupil: coat(0x1a0c08, 0, 0), fur: [coat(0xb9b0ab, 0, .05), coat(0xd8d0c8, 0, .08)],
+    over: (wing, side, left, up, wide, slope) => {
+      // Two holes burnt in it, and sparks still going along its edge.
+      for (const [far, off, r] of [[-.12, 7.4, 3.4], [.14, -8.4, 2.7]] as const) {
+        const x = left + side * wide * far * cos(slope) - off * sin(slope), y = up + side * wide * far * sin(slope) + off * cos(slope);
+        wing.ball(coat(0xff7a2c, 0, .75), x, y, 3.4, r + 1, r * .8 + 1, 1); wing.ball(coat(0x1a0c08, 0, 0), x, y, 3.8, r, r * .8, 1);
+      }
+      sewn(wing, coat(0xffd27a, 0, 1), left, up, wide - 3, 15, slope, 9, 1.5);
+    },
+  }),
+};
 
 /** Every figure of the acts, by kind: the key behind `enemy/` and `beast_` (`a2_clerk`, `third_chair`). */
 const FIGURES: Readonly<Record<string, Build>> = {
@@ -234,11 +280,11 @@ export function makeCast(key: string, close = false): Figure {
     motions.push(hero.rest);
   } else if (kind === 'hall_moth') {
     turn = .28;
-    const lemon = 0xeee96b, dull = coat(0x14202c, 0, 0);
-    body.ball(cream, 0, -7, -3, 16, 26, 17);
-    body.ball(white, 0, 12, 5, 19, 17, 17);
+    const worn = COATS[coatOf(key)](), [fur, breast] = worn.fur, dull = coat(0x14202c, 0, 0);
+    body.ball(fur, 0, -7, -3, 16, 26, 17);
+    body.ball(breast, 0, 12, 5, 19, 17, 17);
     for (let index = -4; index <= 4; index++) {
-      body.tuft(index % 2 ? cream : white, index * 4, -4 + index ** 2 * .33, 14 - index ** 2 * .46, 6, 15, PI + index * .23);
+      body.tuft(index % 2 ? fur : breast, index * 4, -4 + index ** 2 * .33, 14 - index ** 2 * .46, 6, 15, PI + index * .23);
     }
     const eye = joint(body, 0, 13, 19), shut = joint(body, 0, 13, 19);
     lids(eye, shut);
@@ -247,16 +293,17 @@ export function makeCast(key: string, close = false): Figure {
       for (const upper of [false, true]) {
         const left = side * (upper ? 25 : 22), up = upper ? 14 : -13;
         const slope = side * (upper ? .63 : -.65), radius = upper ? 34 : 25;
-        wing.ball(navy, left, up, 0, radius, 18, 3, slope);
-        wing.ball(lemon, left, up, 1, radius - 2, 16, 3, slope);
+        wing.ball(worn.edge, left, up, 0, radius, 18, 3, slope);
+        wing.ball(worn.wing, left, up, 1, radius - 2, 16, 3, slope);
+        worn.over?.(wing, side, left, up, radius, slope, upper);
         for (let index = -2; index <= 2; index++) {
           const angle = slope * side + index * .21;
-          wing.ball(cream, left + side * 7 * cos(angle), up + 7 * sin(angle), 3.5, 15, .74, .6, angle * side);
+          wing.ball(worn.vein, left + side * 7 * cos(angle), up + 7 * sin(angle), 3.5, 15, .74, .6, angle * side);
         }
         const spot = left + side * 10, high = up + (upper ? 6 : -6);
-        wing.ball(white, spot, high, 4, upper ? 12 : 6, upper ? 12 : 6, 1);
-        wing.ball(slate, spot - 1, high, 5, upper ? 8.6 : 4.2, upper ? 8.6 : 4.2, 1);
-        wing.ball(dull, spot - (upper ? 1.8 : 1), high, 6, upper ? 5 : 2.2, upper ? 5.4 : 2.4, 1);
+        wing.ball(worn.white, spot, high, 4, upper ? 12 : 6, upper ? 12 : 6, 1);
+        wing.ball(worn.iris, spot - 1, high, 5, upper ? 8.6 : 4.2, upper ? 8.6 : 4.2, 1);
+        wing.ball(worn.pupil, spot - (upper ? 1.8 : 1), high, 6, upper ? 5 : 2.2, upper ? 5.4 : 2.4, 1);
       }
       const feeler = joint(body, side * 6, 25, 4);
       feeler.cord(navy, 1, [0, 0, 0], [side * 6, 16, 0], [side * 23, 25, 0]);
@@ -655,7 +702,7 @@ export function makeCast(key: string, close = false): Figure {
   measured = true;
   const becomes = (next: string): boolean => {
     const [figure, stances] = unstanced(next);
-    if (figure !== unstanced(key)[0]) return false;
+    if (figure !== unstanced(key)[0] || coatOf(next) !== coatOf(key)) return false;
     for (const so of new Set([...ways.keys(), ...stances])) {
       const way = ways.get(so), on = stances.includes(so);
       if (way?.on === on) continue;

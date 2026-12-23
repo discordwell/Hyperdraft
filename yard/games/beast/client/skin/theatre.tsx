@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { Group } from "three";
 import { makeTitle } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { makeStage } from "../../../../packages/shell/src/cinema/stage.tsx";
@@ -6,6 +6,7 @@ import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
 import type { Act, Told } from "../../../../packages/shell/src/stage/director.ts";
 import { figureOf, makeCast, makeFallen } from "./cast.ts";
 import { frontNow } from "./front.ts";
+import { dressedIn } from "./moth-coats.ts";
 import { PORTER, ROOM_DOOR_ART, SIDE_DOOR } from "./names.ts";
 import type { Rect, StageApi, StageProps, StageScene } from "../../../../packages/shell/src/game.ts";
 import { ROOM, type Body, type Room } from "./places.ts";
@@ -109,12 +110,14 @@ export function roomOf(scene: CagedScene): Room {
 export function Theatre(props: StageProps) {
   room = roomOf(props.scene);
   won = (props.scene as CagedScene).won ?? null;
+  // Its moths in the coat of its room.
+  const scene = useMemo(() => ({ ...props.scene, figures: props.scene.figures.map((f) => ({ ...f, art: dressedIn(props.scene.backdrop, f.art) })) }), [props.scene]);
   // A page held for a picture of it waits for its cards' pictures as well (stills.ts).
   const { onApi } = props;
   const told = useCallback((api: StageApi | null) => onApi(api === null ? null : { ...api, ready: async () => { await api.ready(); await quiet(); } }), [onApi]);
   return (
     <>
-      <Stage {...props} onApi={told} />
+      <Stage {...props} scene={scene} onApi={told} />
       <Field {...props} />
       <LastLights {...props} />
     </>
