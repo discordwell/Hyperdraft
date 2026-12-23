@@ -124,7 +124,7 @@ function holdOf(obs: Observation): People | null {
   return more.length > 0 ? null : one;
 }
 /** The mark of a kind of stop on its round badge, `size` across. The badge of a prison ship and of the ship at the end of an act has a rim in the colour of the people `whose` they are. */
-const Sign = ({ kind, size, whose = null }: { readonly kind: SeenStop["kind"]; readonly size: number; readonly whose?: People | null }) => <Node kind={kind} size={size} whose={whose ?? undefined} />;
+const Sign = ({ kind, size, whose = null }: { readonly kind: SeenStop["kind"]; readonly size: number; readonly whose?: People | null }) => <Node className="pl-sign" kind={kind} size={size} whose={whose ?? undefined} />;
 
 type StopProps = {
   readonly stop: SeenStop; readonly act: number; readonly at: At; readonly phone: boolean; readonly live: boolean; readonly touch: boolean;

@@ -39,14 +39,8 @@ const MARKS = {
   lamp: <><path d="M8 8H15V15H8ZM20.5 8H27.5V15H20.5ZM33 20.5H40V27.5H33ZM8 20.5H15V27.5H8ZM20.5 20.5H27.5V27.5H20.5ZM20.5 33H27.5V40H20.5ZM33 33H40V40H33Z" fill="currentColor" /><path d="M33 8H40V15H33ZM8 33H15V40H8Z" fill="currentColor" fillOpacity={0.28} /></>,
   day: <><circle cx={24} cy={24} r={17} {...S} /><path d="M24 7A17 17 0 0 1 24 41A24 24 0 0 0 24 7Z" fill="currentColor" stroke="currentColor" strokeWidth={2.6} strokeLinejoin="round" /></>,
   gate: <path d="M10 6V42M38 6V42M10 24H17M38 24H31" {...S} strokeWidth={4} />,
-  port: <><path d="M24 4V10M24 10L9 21M24 10L39 21" {...S} /><rect x={6} y={21} width={36} height={20} rx={1.6} fill="currentColor" fillOpacity={0.22} {...{ stroke: "currentColor", strokeWidth: 2.8 }} /><path d="M14 26V36M20.7 26V36M27.3 26V36M34 26V36" {...S} /></>,
-  quiet: <><path d="M29 7A17.4 17.4 0 1 0 41.6 30.6A14.6 14.6 0 0 1 29 7Z" fill="currentColor" fillOpacity={0.22} stroke="currentColor" strokeWidth={2.8} strokeLinejoin="round" />{dot(37.5, 14, 1.9)}{dot(42.5, 21, 1.3)}</>,
   lifeboat: <><rect x={3} y={13} width={42} height={22} rx={11} fill="currentColor" fillOpacity={0.18} stroke="currentColor" strokeWidth={2.8} />{dot(13.5, 24, 4)}{dot(24, 24, 4)}{dot(34.5, 24, 4)}</>,
   graveyard: <path d="M29.6 3.4L33.4 16.6L28.8 20.6L25.6 16.4L22.6 21.4L23.6 13.4ZM15.2 25.4L19.2 22.4L22.6 28.4L27 24L30.4 27.6L41 41.6L28.6 37.4L26.4 44L22 39.8L17 42.8L15.6 35.8L3.6 37.4Z" fill="currentColor" stroke="currentColor" strokeWidth={1.6} strokeLinejoin="round" />,
-  signal: <>{dot(24, 24, 4.6)}<path d="M15.4 15.4A12.2 12.2 0 0 0 15.4 32.6M32.6 15.4A12.2 12.2 0 0 1 32.6 32.6M9.2 9.2A21 21 0 0 0 9.2 38.8M38.8 9.2A21 21 0 0 1 38.8 38.8" {...S} strokeWidth={3.2} /></>,
-  fight: <path d="M24 3L28.4 20.4L43 37.4L30.4 34.6L28.6 41.4L24 37.6L19.4 41.4L17.6 34.6L5 37.4L19.6 20.4Z" fill="currentColor" stroke="currentColor" strokeWidth={1.6} strokeLinejoin="round" />,
-  hard: <>{dot(24, 20.4, 5, 0.5)}<path d="M13.6 40C13.6 26 34.4 26 34.4 40Z" fill="currentColor" fillOpacity={0.5} /><rect x={6.4} y={6.4} width={35.2} height={35.2} rx={3.4} {...S} strokeWidth={3.6} /><path d="M15.2 7V41M24 7V41M32.8 7V41" {...S} strokeWidth={3} /></>,
-  boss: <><path d="M5 5V43M43 5V43" {...S} strokeWidth={4} /><path d="M24 8L27.2 20.6L37.4 33L28.6 31L27.4 36L24 33.2L20.6 36L19.4 31L10.6 33L20.8 20.6Z" fill="currentColor" stroke="currentColor" strokeWidth={1.4} strokeLinejoin="round" /></>,
   undo: <path d="M17 9L7 18L17 27M8 18H28A12 12 0 0 1 28 42H20" {...S} strokeWidth={4} />,
   go: <path d="M8 24H38M27 12L39 24L27 36" {...S} strokeWidth={4} />,
   close: <path d="M12 12L36 36M36 12L12 36" {...S} strokeWidth={4} />,
@@ -65,20 +59,6 @@ const MARKS = {
 export type MarkName = keyof typeof MARKS;
 
 export const Mark = ({ name, size = 20 }: { readonly name: MarkName; readonly size?: number }) => <svg className="hf-mark" viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">{MARKS[name]}</svg>;
-/**
- * The mark of a kind of stop, in the same soft hand: a warship seen from above where they fight, somebody behind bars on a
- * prison ship, the same warship in two where wrecks lie and between two posts on the way out; a container on its hook at a
- * dock, a moon for the drift, a pod with three in it, a call that goes out both ways.
- */
-export const STOP_MARK: Readonly<Record<StopKind, MarkName>> = { gate: "gate", fight: "fight", hard: "hard", port: "port", quiet: "quiet", lifeboat: "lifeboat", graveyard: "graveyard", signal: "signal", boss: "boss" };
-const FOUGHT: ReadonlySet<StopKind> = new Set(["fight", "hard", "boss"]);
-/** That mark on its round badge, wine where they fight and sea-green elsewhere: on the chart, and wherever the wiki shows a stop. A page may set another `--rim` and `--ring` round it. */
-export function StopBadge({ kind, size, className, whose }: { readonly kind: StopKind; readonly size: number; readonly className?: string; readonly whose?: string | undefined }) {
-  const [ink, rim] = FOUGHT.has(kind) ? ["#992823", "rgb(153 40 35 / .8)"] : ["#562543", "rgb(86 37 67 / .75)"];
-  const style: CSSProperties = { display: "inline-grid", placeItems: "center", flex: "none", width: size, height: size, borderRadius: "50%", color: ink, background: "#fbefe3", boxShadow: `0 0 0 var(--ring, 1.6px) var(--rim, ${rim}), 0 4px 9px rgb(21 11 21 / .36)` };
-  return <span className={className} data-whose={whose} style={style}><Mark name={STOP_MARK[kind]} size={size * 0.62} /></span>;
-}
-
 // ---------------------------------------------------------------------------
 // People: the whole of them, or small, their face cut out of it. Whoever is not painted yet is a dark pod with the name on it
 // (asked for by the lead, 2026-12-23).

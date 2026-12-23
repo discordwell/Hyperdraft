@@ -65,7 +65,7 @@ export function PersonPage({ id }: { readonly id: string }) {
   const at = (kind: Made): number => strangersOn(book, [{ act: 1, kind, group: null, grow: 0 }], { held: 1, containers: 0 }, () => 1)[free ? "costless" : "dear"].seen[0] ?? 0;
   const cell = cellOf(id);
   const [from, after] = [false, true].map((later) => signalsWith(id).filter((s) => (book.signals[s]?.after !== undefined) === later)) as [string[], string[]];
-  const signalRows = (of: readonly string[]) => <ul>{of.map((s) => <li key={s}><To to={`u:${s}`} className="hb-from-stop"><Mark name="signal" size={30} /><b>{entryAt.get(`u:${s}`)?.title}</b></To><i /><span>{STOPS_SAY.acts((book.signals[s]?.acts ?? [1, 2, 3]).map((a) => ACT_NAMES[a - 1] ?? ""))}</span></li>)}</ul>;
+  const signalRows = (of: readonly string[]) => <ul>{of.map((s) => <li key={s}><To to={`u:${s}`} className="hb-from-stop"><StopSign kind="signal" size={34} /><b>{entryAt.get(`u:${s}`)?.title}</b></To><i /><span>{STOPS_SAY.acts((book.signals[s]?.acts ?? [1, 2, 3]).map((a) => ACT_NAMES[a - 1] ?? ""))}</span></li>)}</ul>;
   const rows = [
     { to: "t:lifeboat", p: at("lifeboat"), line: PEOPLE_SAY.at.lifeboat(numbers.lifeboat) },
     { to: "t:port", p: at("port"), line: PEOPLE_SAY.at.port(...numbers.port.person) },

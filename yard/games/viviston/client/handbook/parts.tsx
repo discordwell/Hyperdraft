@@ -139,8 +139,8 @@ function Sources({ id }: { readonly id: string }) {
           <li key={f}><To to={`e:${f}`} className="hb-from-foe"><Craft id={f} w={86} /><b>{nameOf(f)}</b></To><Chance p={p} /><span>{PARTS_SAY.perWreck}<small>{actsOf(f).map((a) => ACTS[a - 1]).join(", ")}{rankOf(f) === "fight" ? "" : `. ${PARTS_SAY.ranks[rankOf(f) as "hard" | "boss"]}`}</small></span></li>
         ))}
         {rows.map((r) => <li key={r.line}><To to={r.to} className="hb-from-stop"><StopSign kind={bare(r.to)} size={34} /><b>{entryAt.get(r.to)?.title}</b></To><Chance p={r.p} /><span>{r.line}</span></li>)}
-        {openSignals(id).map((s) => <li key={s}><To to={`u:${s}`} className="hb-from-stop"><Mark name="signal" size={30} /><b>{entryAt.get(`u:${s}`)?.title}</b></To><i /><span>{PARTS_SAY.bySignal}</span></li>)}
-        {bySome(id) && <li><To to="t:signal" className="hb-from-stop"><Mark name="signal" size={30} /><b>{entryAt.get("t:signal")?.title}</b></To><i /><span>{PARTS_SAY.bySome}</span></li>}
+        {openSignals(id).map((s) => <li key={s}><To to={`u:${s}`} className="hb-from-stop"><StopSign kind="signal" size={34} /><b>{entryAt.get(`u:${s}`)?.title}</b></To><i /><span>{PARTS_SAY.bySignal}</span></li>)}
+        {bySome(id) && <li><To to="t:signal" className="hb-from-stop"><StopSign kind="signal" size={34} /><b>{entryAt.get("t:signal")?.title}</b></To><i /><span>{PARTS_SAY.bySome}</span></li>}
       </ul>
       {starts === 0 && carriers.length === 0 && rows.length === 0 && openSignals(id).length === 0 && !bySome(id) && <p>{PARTS_SAY.signalOnly}</p>}
     </section>

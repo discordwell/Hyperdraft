@@ -17,7 +17,8 @@ import { Grain, Grip, Hide, Kin, TALL, picOf } from "../card.tsx";
 import { faceOf, lineOf } from "../face.ts";
 import { madeBy } from "../whose.ts";
 import type { MarkName } from "../marks.tsx";
-import { Face, Figure, Hand, Hands, Mark, STOP_MARK, StopBadge } from "../marks.tsx";
+import { Face, Figure, Hand, Hands, Mark } from "../marks.tsx";
+import { Node, isStop } from "../node.tsx";
 
 /** The bare id behind a page's. */
 export const bare = (page: string): string => page.slice(2);
@@ -140,7 +141,7 @@ const Drawn = ({ slot, children }: { readonly slot: string; readonly children: R
 export const PersonArt = ({ id, size }: { readonly id: string; readonly size: number }) => <span className="hb-face" style={{ width: size, height: size }}>{size < 80 ? <Face id={id} size={size} /> : <Figure id={id} w={size} h={size} />}</span>;
 
 /** The sign of a kind of stop, as on the chart; what is no stop is hers. */
-export const StopSign = ({ kind, size }: { readonly kind: string; readonly size: number }) => (kind in STOP_MARK ? <StopBadge kind={kind as StopKind} size={size} /> : <Mark name="her" size={size} />);
+export const StopSign = ({ kind, size }: { readonly kind: string; readonly size: number }) => (isStop(kind) ? <Node kind={kind} size={size} /> : <Mark name="her" size={size} />);
 
 export const ArmPic = ({ id }: { readonly id: string }) => <Drawn slot={`arm/${id}`}><Hand size={64} /></Drawn>;
 
@@ -151,7 +152,7 @@ export function Picture({ e, size }: { readonly e: Entry; readonly size: number 
     case "person": return <PersonArt id={id} size={size} />;
     case "arm": return <span className="hb-art" style={{ width: size, height: size }}><ArmPic id={id} /></span>;
     case "foe": return holdsBack(id) === "all" ? <Mark name="gate" size={size * 0.7} /> : <Craft id={id} w={size} />;
-    case "signal": return <Mark name="signal" size={size * 0.6} />;
+    case "signal": return <Node kind="signal" size={size * 0.8} />;
     case "stop": return <StopSign kind={id} size={size * 0.8} />;
     case "rule": return <RuleMark id={id} size={size * 0.6} />;
   }
