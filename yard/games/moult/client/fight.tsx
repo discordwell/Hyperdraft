@@ -13,16 +13,12 @@ import type { ActionKey, FigureId, Intent, Legal, PlateModel, Rect, ViewProps } 
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
-import { inputKind } from "../../../packages/shell/src/app/input.ts";
-import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import type { CardState } from "../../../packages/shell/src/ui/hand/Hand.tsx";
-import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
-import { tooDear } from "../../../packages/shell/src/ui/hand/words.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
@@ -53,10 +49,10 @@ import { HurdleSays } from "./stage/Hurdle.tsx";
 import { groundOf, hurdleIn } from "./stage/scene.ts";
 import { Dragged, OVER_A_FOE } from "./hand/Dragged.tsx";
 import { Entry, EntrySlip, HAND_CSS, Inked, phoneNeeds, sumOf, useMeasure } from "./hand/Entry.tsx";
-import type { Form, Measure } from "./hand/lay.ts";
-import { layEntries, lifted, slipLies } from "./hand/lay.ts";
+import type { EntrySpot, Measure } from "./hand/lay.ts";
+import { AGAIN, AT_A_FOE, TIGHT, layEntries, namedTo, slipIn, tooDear } from "./hand/lay.ts";
+import { MEANS, meansBeside, raisedTo, withComing } from "./hand/raised.ts";
 import { INK } from "./inks.ts";
-import { useStanding, withComing } from "./stand.ts";
 import { Slip } from "./stage/Slip.tsx";
 import { SUIT } from "./stage/suit.ts";
 import { Tags, tagsTo } from "./tags.tsx";
@@ -68,14 +64,14 @@ import type { Going, Question } from "./stage/Give.tsx";
 import { GIVE_CSS, GIVEN, GiveButton, Given, askOf, goes, useMarked } from "./stage/Give.tsx";
 import type { Climb } from "./stage/Moult.tsx";
 import { BIG, CastPlate, Shelled } from "./stage/Moult.tsx";
-import { OnEndTurn } from "./ends.tsx";
+import { EndButton, OnEndTurn } from "./ends.tsx";
 import { MOULT_KEY } from "./stage/keys.ts";
 import { AtFeet, FEET_CSS } from "./stage/AtFeet.tsx";
 import type { Needs } from "./stage/phone.tsx";
 import { PhoneCard, PhoneLook, PhoneSheet, phoneJars, phoneSpots, tagsAt } from "./stage/phone.tsx";
 import { CORNER, CORNER_CSS, Corner, cornerHigh } from "./stage/Corner.tsx";
-import { AGAIN, AT_A_FOE, EmptyPlaces, JAR_CSS, JarFace, JarSays, LIFTS_CSS, Lifts, jarCard, rackPlaces, rowWith, spotIn } from "./stage/Rack.tsx";
-import { BAR_H, HERO, allOf, countField, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, landing, layoutOf, meansAt, presentedHand, signOfRule, standing, wordOf, withSigns } from "./table.tsx";
+import { EmptyPlaces, JAR_CSS, JarFace, JarSays, LIFTS_CSS, Lifts, jarCard, rackPlaces, rowWith, spotIn } from "./stage/Rack.tsx";
+import { BAR_H, COUNTERS, HERO, allOf, countField, encounterOf, enemyId, enemyPlate, faceOf, foeShown, heroPlate, intentOf, landing, layoutOf, meansAt, presentedHand, signOfRule, standing, toldOf, withSigns } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -298,11 +294,12 @@ function AimLine(props: { readonly names: string; readonly over: string | null }
 }
 
 /** What the rules' words on a card mean, while it is pointed at: not for a pointer only passing over. */
-function Meanings(props: { readonly text: string; /** From the slip's left edge, and from its foot. */ readonly x: number; readonly foot: number; readonly w: number }) {
-  const means = useMeanings(props.text);
+function Meanings(props: { readonly text: string; /** The card raised. */ readonly by: Rect; readonly hand: Rect; /** How far down the hand the names go. */ readonly under: number | null; /** Where it stands over the hand, where there is no room in it. */ readonly over: { readonly x: number; readonly w: number; readonly foot: number }; readonly measure: Measure }) {
+  const { by } = props, means = useMeanings(props.text);
   if (means === undefined) return null;
+  const { x, w, foot } = props.under === null ? props.over : (meansBeside(by, props.hand, props.under, means.said, props.measure) ?? props.over);
   return (
-    <span className="tip" style={{ position: "absolute", bottom: props.foot, left: props.x, width: props.w, boxSizing: "border-box", padding: "6px 13px 11px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--line)", animation: "comes-late .16s .4s both", ["--fs-sm" as string]: "16px", lineHeight: 1.25 }}>
+    <span className="tip" style={{ position: "absolute", bottom: by.y + by.h - foot, left: x - by.x, width: w, boxSizing: "border-box", padding: MEANS.pad, background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--line)", animation: "comes-late .16s .4s both", ["--fs-sm" as string]: `${MEANS.px}px`, lineHeight: 1.25 }}>
       {means.node}
     </span>
   );
@@ -323,14 +320,14 @@ function Glue(props: { readonly w: number; readonly h: number }) {
   );
 }
 
-function InHand(props: { /** It is marked, to be given: what it says so. */ readonly goes?: string | null; /** A foe has glued it into her hand. */ readonly glued?: boolean; readonly peek: "more" | "less" | null; readonly card: HandCard; readonly spot: HandSpot; readonly state: CardState; /** Its place is bare: it is cut out, or a slip lies over it. */ readonly bare?: boolean; readonly written: Form; readonly measure: Measure }) {
+function InHand(props: { /** It is marked, to be given: what it says so. */ readonly goes?: string | null; /** A foe has glued it into her hand. */ readonly glued?: boolean; readonly peek: "more" | "less" | null; readonly card: HandCard; readonly spot: EntrySpot; readonly state: CardState; /** Its place is bare: it is in the air. */ readonly bare?: boolean; readonly measure: Measure }) {
   const { card, spot, state } = props, goes = props.goes ?? null;
   if (useForm() === "phone") return <PhoneCard {...props} />;
   // Held, it is cut out of the leaf, and its place is bare.
   return (
     <Lifts up={goes !== null} by={[0, -14]}>
     <span data-then={props.peek ?? undefined} data-goes={goes ?? undefined} style={{ position: "absolute", inset: 0, display: "block", visibility: props.bare === true ? "hidden" : undefined }}>
-      <Entry face={card.face} w={spot.w} h={spot.h} written={props.written} paint={state.playable} says={card.says} cut={goes !== null} measure={props.measure} />
+      <Entry face={card.face} w={spot.w} h={spot.h} written={spot.as} paint={state.playable} says={card.says} cut={goes !== null} measure={props.measure} />
       {props.glued === true && <Glue w={spot.w} h={spot.h} />}
       {goes !== null && <span data-region="waits" className="display" style={{ position: "absolute", left: 0, right: 0, top: spot.h * 0.33, padding: "5px 4px", background: "var(--focus)", color: "var(--ink)", fontSize: 17, lineHeight: 1.1, textAlign: "center" }}>{goes}</span>}
     </span>
@@ -344,21 +341,16 @@ export function framedOf(dress: Dress | null, box: Props["box"], o: Parameters<D
   return { window: dress.frame.window(box), bar: BAR_H + (dress.bar(o).progress === undefined ? 0 : PROGRESS_H) };
 }
 
-/** The page draws the card that is read itself, in one place for all that read it. */
-const NO_LOOK = (): null => null;
-
 export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const { model: m, send, box } = props;
   // The card held now, by a drag or picked up: what it would do is said over each foe while it is.
   const inHand = useHandNow((n) => (n === null ? undefined : n.by === "read" ? null : n.uid));
   const heldUid = inHand === undefined ? m.aim : inHand;
-  const dragged = useHandNow((n) => (n?.by === "drag" ? n.uid : null)), keyed = useHandNow((n) => (n?.by === "read" && inputKind() !== "mouse" ? n.uid : null));
+  const dragged = useHandNow((n) => (n?.by === "drag" ? n.uid : null)), read = useHandNow((n) => (n?.by === "read" ? n.uid : null));
   // The foe the hand would send it to, and no reckoning of our own: where two figures overlap, the one that is lit is the one that is hit.
   const over = useHandNow((n) => (n === null || n.by === "read" ? null : n.over));
   // The moult's control pointed at: the plates and the intents show the fight as it would stand after it.
   const [peeking, setPeek] = useState(false);
-  // The card the mouse is on.
-  const [read, setRead] = useState<number | null>(null);
   // The cards marked to be given to a card that asks for them, and those just given, on their way.
   const pending = encounterOf(m.obs)?.pending ?? null;
   const picks = useMarked(m.shell.revision, pending !== null && pending.choice !== "scryPlace" ? pending.remaining : 0);
@@ -379,7 +371,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const heard = useSyncExternalStore(spoken.subscribe, spoken.get, spoken.get);
   const deeds = useSyncExternalStore(did.subscribe, did.get, did.get), stood = useRef(new Map<string, Placed>()), broken = useRef(new Set<number>());
   // The hand and its piles as the replay folds them: the turn's discards leave and its draws come in on their cues.
-  const dealt = presentedHand(m), dealing = (dealt?.hand ?? []).map((c) => c.uid), stands = useStanding(dealing, heldUid !== null), whole = encounterOf(m.obs)?.hand ?? [], places = withComing(stands, dealing, whole.map((h) => h.uid as unknown as number));
+  const dealt = presentedHand(m);
   const letters = useMeasure(), pace = usePace(), page = useStore();
   useEffect(() => meets(page), [page]);
   const dress = props.dress ?? null;
@@ -398,10 +390,17 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   if (o === m.obs) broken.current.clear();
   else for (const x of v?.enemies ?? []) if (x.hp <= 0) broken.current.add(x.uid);
   const climbs = (e: EnemyView): boolean => broken.current.has(e.uid) && (v?.enemies.find((x) => x.uid === e.uid)?.hp ?? 0) > 0;
+  // At the feet of one that has got into another shell stands what is so of that one, and as wide as for that one, though the step is still told.
+  const later = o !== m.obs && signed.into.length > 0 ? encounterOf(m.obs) : null;
+  const nowIn = (e: EnemyView): { readonly e: EnemyView; readonly enc: EncounterView } => {
+    const is = signed.into.includes(enemyId(e.uid)) ? later?.enemies.find((x) => x.uid === e.uid) : undefined;
+    return later === null || is === undefined ? { e, enc } : { e: { ...is, intent: e.intent }, enc: later };
+  };
   const caption = dress?.caption?.(m) ?? null;
   const hp = m.view?.hp ?? o.run.hp;
-  const plain = layoutOf(box, enc, enemies, framedOf(dress, box, o));
-  const l = withSigns(plain, new Map<FigureId, Told>([[HERO, { plate: { ...heroPlate(o, then ?? enc, then === null ? v : null, hp), ...(shell === null ? {} : { block: 0 }) }, name: "Dame Gunnora Tull" }], ...enemies.filter((e) => !climbs(e) && (e.enemy as string) !== MAN).map((e) => [enemyId(e.uid), { plate: enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, enc), name: e.name, foe: true }] as const)]), letters, phone);
+  const framed = framedOf(dress, box, o), as = layoutOf(box, enc, enemies, framed), to = later === null ? null : layoutOf(box, later, later.enemies, framed);
+  const plain = to === null ? as : { ...as, figures: as.figures.map((f) => (signed.into.includes(f.id) ? to.figures.find((x) => x.id === f.id) : undefined) ?? f) };
+  const l = withSigns(plain, new Map<FigureId, Told>([[HERO, { plate: { ...heroPlate(o, then ?? enc, then === null ? v : null, hp), ...(shell === null ? {} : { block: 0 }) }, name: "Dame Gunnora Tull" }], ...enemies.filter((e) => !climbs(e) && (e.enemy as string) !== MAN).map((x) => ((now) => [enemyId(x.uid), { plate: enemyPlate(now.e, v, enc.intentsHidden, (o as Tried).counts, now.enc), name: now.e.name, foe: true }] as const)(nowIn(x)))]), letters, phone);
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   for (const f of l.figures) stood.current.set(f.id, f);
   const end = endTurnKey(m.legal);
@@ -431,12 +430,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const kept = encounterOf(m.obs)?.rack ?? [];
   const rack = (enc.rack ?? []).filter((r) => m.obs === o || kept.some((k) => k.card.uid === r.card.uid));
   const jars = phone ? phoneJars(l.rack) : rackPlaces(l.rack);
-  const jarred = new Map(rack.map((r) => [r.card.uid as unknown as number, r.favor as unknown as string]));
+  const filled = rack.map((_, i) => jars[i] ?? jars[jars.length - 1]!), jarred = new Map(rack.map((r) => [r.card.uid as unknown as number, r.favor as unknown as string]));
   // A hand that is being dealt stands from its first card on as it will with its last.
-  const known = (places === stands ? held.hand : whole).map((h) => faceOf(h as Parameters<typeof faceOf>[0])), faces = places.map((u) => known.find((f) => f.uid === u));
-  const needs: Needs = (h) => faces.map((f) => (f === undefined ? 0 : phoneNeeds(f, h, letters)));
-  const written = phone ? { whole: false, at: phoneSpots(places.length, l.hand, needs).map((spot) => ({ spot, as: { form: "phone" } as const })) } : layEntries(faces.map((f) => f && { title: nameOf(f), text: f.text, sum: sumOf(f) }), l.hand.w, l.hand.h, letters);
-  const entries = written.at.filter((_, i) => places[i] !== null), spots = entries.map((e) => e.spot);
+  const laidOut = withComing(held.hand, (encounterOf(m.obs)?.hand ?? []) as unknown as typeof held.hand), faces = laidOut.map((h) => faceOf(h));
+  const needs: Needs = (h) => faces.map((f) => phoneNeeds(f, h, letters));
+  const written = phone ? { whole: false, tight: TIGHT, at: phoneSpots(faces.length, l.hand, needs).map((spot): EntrySpot => ({ ...spot, as: { form: "phone" } })) } : layEntries(faces.map((f, i) => ({ title: nameOf(f), text: f.text, sum: sumOf(f), why: (laidOut[i] as { readonly why?: string | null }).why ?? undefined })), { ...l.hand, high: raisedTo(l) }, letters);
+  // Whole entries can be read as they stand, and while cards are marked to be given a slip over them would hide which are.
+  const inPlace = choice !== null && written.whole;
+  const spots = held.hand.map((h) => written.at[laidOut.findIndex((x) => x.uid === h.uid)]!).map((s) => (inPlace ? { ...s, lifted: { w: s.w, h: s.h } } : s));
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
   // Over one foe, what it does is what that play does, to each of them; else each says what it would do to him.
   const aimed = heldWays.find((w) => w.at === over);
@@ -451,7 +452,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const inIt = (e: EnemyView): EnemyView => encounterOf(asked)?.enemies.find((x) => x.uid === e.uid) ?? e;
   const endsOf: NonNullable<Tried["ends"]> = (about) => asked.ends?.(about) ?? null;
   /** What the turn's end costs her: now, or after what she points at, a card read, held or aimed, or the moult. */
-  const asks = then !== null ? [MOULT_KEY as ActionKey] : (aimed !== undefined ? [aimed] : heldWays.length > 0 ? heldWays : ((uid) => (uid === null ? [] : waysOf(m.legal, uid)))(read ?? keyed)).map((w) => w.key);
+  const asks = then !== null ? [MOULT_KEY as ActionKey] : (aimed !== undefined ? [aimed] : heldWays.length > 0 ? heldWays : ((uid) => (uid === null ? [] : waysOf(m.legal, uid)))(read)).map((w) => w.key);
   const ends = choice !== null || end === null ? null : (asks.length === 0 ? null : endsOf(asks)) ?? endsOf(null);
   const mine: PlateModel = { ...heroPlate(o, then ?? enc, then === null ? v : null, hp, ends), ...(shell === null ? {} : { block: 0 }) };
   /** What is coming would kill her: every hit's label says so. */
@@ -466,45 +467,34 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const beasts = (enc.mech?.["moult"] as { readonly beasts?: BeastsView } | undefined)?.beasts;
   const isGlued = (uid: number): boolean => beasts?.glued.some((u) => (u as unknown as number) === uid) === true;
   const jarCards = rack.map((r) => jarCard(r, choice === null ? waysOf(m.legal, r.card.uid as unknown as number) : [])).map(again);
+  const inReach = [...cards.map(again), ...jarCards], picked = inReach.find((c) => c.uid === m.aim);
   /** Nothing is left that she could do but end her turn. */
-  const spent = choice === null && ![...cards, ...jarCards].some((c) => c.why === undefined && c.ways.length > 0) && !m.legal.some((l) => l.key === MOULT_KEY);
+  const spent = choice === null && !inReach.some((c) => c.why === undefined && c.ways.length > 0) && !m.legal.some((l) => l.key === MOULT_KEY);
   /** The way on is the leaf's own corner; on a phone it is a button, under the thumb and clear of Undo. */
   const turns = !phone && choice === null && dress === null, theirs = o !== m.obs && (encounterOf(m.obs)?.turn ?? enc.turn) !== enc.turn;
   /** The marked cards as they stand in the row, to be drawn on their way out of it. */
   const goingOf = (): readonly Going[] => marked.flatMap((uid) => {
     const i = cards.findIndex((c) => c.uid === uid), card = cards[i], s = spots[i];
-    return card === undefined || s === undefined ? [] : [{ uid, rect: { x: l.hand.x + s.x, y: l.hand.y + s.y - 14, w: s.w, h: s.h }, draw: <InHand card={{ ...card, face: { ...card.face, uid: -1 }, says: null }} spot={s} state={{ playable: true, up: false, picked: false }} peek={null} written={entries[i]!.as} measure={letters} /> }];
+    return card === undefined || s === undefined ? [] : [{ uid, rect: { x: l.hand.x + s.x, y: l.hand.y + s.y - 14, w: s.w, h: s.h }, draw: <InHand card={{ ...card, face: { ...card.face, uid: -1 }, says: null }} spot={s} state={{ playable: true, up: false, picked: false }} peek={null} measure={letters} /> }];
   });
-  // A card pointed at, or gone to by the keys or a finger: the hand's own face again, larger.
-  const large = (card: HandCard, state: CardState) => {
-    const jar = rack.findIndex((r) => (r.card.uid as unknown as number) === card.uid);
+  // A card pointed at, gone to by the keys or a finger, or taken up: the hand's own face again, larger, in the place (`r`) the hand gives it beside the others.
+  const large = (card: HandCard, state: CardState, _: unknown, r: Rect | null) => {
+    const jar = rack.findIndex((x) => (x.card.uid as unknown as number) === card.uid);
     if (phone) return <PhoneLook key={card.uid} measure={letters} box={box} card={card} state={state} jar={jar >= 0} onDrop={() => send({ kind: "local", msg: { t: "drop" } })} />;
-    if (jar >= 0 && card.tip !== undefined && m.aim !== card.uid) return <JarSays wide={l.window.x + l.window.w} says={card.face.text} tip={card.tip} by={jars[jar] ?? jars[jars.length - 1]!} foot={l.rack.y + l.rack.h} />;
-    const i = cards.findIndex((c) => c.uid === card.uid), spot = spots[i];
-    if (spot === undefined) return null;
-    const { up, foot, rect: r, laid } = slipAt(card, entries[i]!), means = meansAt(l, r.x + r.w / 2, overs.map((o) => boxOf(o, heads.get(o.id)!)));
+    if (jar >= 0) return card.tip === undefined || state.up ? null : <JarSays wide={l.window.x + l.window.w} says={card.face.text} tip={card.tip} by={filled[jar]!} foot={l.rack.y + l.rack.h} />;
+    if (r === null || inPlace) return null;
+    const { as } = spots[cards.findIndex((c) => c.uid === card.uid)]!, foot = state.up ? (card.answer === undefined ? AT_A_FOE : AGAIN) : card.why;
     return (
-      <span key={`${card.uid}${up ? "up" : ""}`} data-peek="" data-peek-of={card.uid} data-slip={up ? "held" : "read"} data-tip-clear="" data-then={grown.get(card.uid)?.is} aria-hidden="true" style={{ ...at(r), pointerEvents: "none", zIndex: "calc(var(--z-live) + 2)" }}>
-        <EntrySlip face={{ ...card.face, uid: -1 }} laid={laid} paint={state.playable} foot={foot} />
-        {isGlued(card.uid) && <Glue w={laid.w} h={laid.h} />}
-        {!up && <Meanings text={card.face.text} x={means.x - r.x} w={means.w} foot={r.y + r.h - l.feet.y + 6} />}
+      <span data-slip={state.up ? "held" : "read"} data-then={grown.get(card.uid)?.is}>
+        <EntrySlip face={{ ...card.face, uid: -1 }} laid={slipIn({ title: nameOf(card.face), text: card.face.text }, r, as.form !== "long", foot, letters)} paint={state.playable} foot={foot} tips />
+        {isGlued(card.uid) && <Glue w={r.w} h={r.h} />}
+        {!state.up && <Meanings text={card.face.text} by={r} hand={l.hand} under={namedTo(as)} over={{ ...meansAt(l, r.x + r.w / 2, overs.map((o) => boxOf(o, heads.get(o.id)!))), foot: l.feet.y - 6 }} measure={letters} />}
       </span>
     );
   };
-  /** Where the slip of a card lies (hand/lay.ts `slipLies`): little wider than its entry, or as wide as its words need. It lies over a foe's health only if there is no foe to choose for it. */
-  const slipAt = (card: HandCard, place: (typeof entries)[number]) => {
-    const up = m.aim === card.uid, says = up ? (card.answer === undefined ? AT_A_FOE : AGAIN) : (card.why ?? undefined), words = { title: nameOf(card.face), text: card.face.text }, { w, as } = lifted(words, place, up, letters);
-    const clear = card.why === undefined ? l.figures.filter((f) => f.face === undefined).map((f) => f.plate) : [];
-    return { up, foot: says, ...slipLies(words, w, as, says, { hand: l.hand, mid: l.hand.x + place.spot.x + place.spot.w / 2, plates: clear }, letters) };
-  };
-  // One whole card at a time: the one held, or the one the mouse, the keys or a finger is on. Whole entries can be read as
-  // they stand, and while cards are marked to be given a slip over them would hide which are.
-  const shown = dragged !== null || (choice !== null && written.whole) ? null : m.aim ?? read ?? keyed, slipped = shown === null ? null : [...cards.map(again), ...jarCards].find((c) => c.uid === shown) ?? null;
-  /** Its place in the row is bare: it is in the air, or its slip lies over it. */
-  const isBare = (uid: number): boolean => uid === dragged || (!phone && uid === shown);
   /** What stands over a foe. One with two blows shows both, the one that comes as things stand and small beside it the other; they change places as she does. */
   const signsOf = (e: EnemyView) => {
-    const next = then?.enemies.find((x) => x.uid === e.uid) ?? e, turned = next !== e && shell?.moult.smells.includes(e.uid) === true;
+    const next = foeShown(e, then), turned = next !== e && shell?.moult.smells.includes(e.uid) === true;
     // Its sign as the turn is told: the one it comes with goes as it is done, and her turn begins with the next.
     const told = o !== m.obs, comes = told && signed.next, page = comes ? m.obs! : o, on = comes ? encounterOf(m.obs) : enc, does = !comes ? e : on?.enemies.find((x) => x.uid === e.uid);
     const goes = !told ? null : does === undefined || signed.over || signed.done.includes(enemyId(e.uid)) ? "gone" as const : signed.at === enemyId(e.uid) ? "lit" as const : null;
@@ -513,9 +503,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     // While the moult is pointed at, what comes after it is all there is to see; and of several foes each shows only that and what comes as things stand.
     const across = !two || then !== null || enemies.length > 1 ? null : ((x) => (x === undefined ? null : landing(intentOf(x.intent, false), x, either.enc)))(either.enc.enemies.find((x) => x.uid === e.uid));
     const bare = (v?.block ?? enc.block) === 0;
-    const plate = enemyPlate(turned || flips ? next : e, v, enc.intentsHidden, (o as Tried).counts, then ?? enc, phone);
+    const now = nowIn(e), plate = enemyPlate(foeShown(now.e, then), v, enc.intentsHidden, (o as Tried).counts, then ?? now.enc, phone);
     const sign = comes && does !== undefined && on !== null ? enemyPlate(does, null, on.intentsHidden, [], on, phone).intent : goes === "lit" ? fewer(plate.intent, signed.left) : plate.intent;
-    return { turned: turned || flips, goes, across, bare, plate, sign };
+    return { turned: turned || flips, goes, across, bare, plate, sign, name: now.e.name };
   };
   const signs = new Map(enemies.filter((e) => !climbs(e) && (e.enemy as string) !== MAN).map((e) => [e.uid, signsOf(e)]));
   const pic = miniatureOn(l.stage, l.floor - l.stage.y), rim = phone ? 0 : 28;
@@ -548,7 +538,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             </div>
           );
         }
-        const { goes, turned, across, bare, plate, sign } = signs.get(e.uid)!, stands = heads.get(f.id), most = stands?.most ?? SWELLS;
+        const { goes, turned, across, bare, plate, sign, name } = signs.get(e.uid)!, stands = heads.get(f.id), most = stands?.most ?? SWELLS;
         const plays = heldWays.flatMap((w) => {
           const after = tries?.[w.key as string]?.[e.uid];
           const was = inIt(e), shellLeft = asked.shells?.[w.key as string]?.[e.uid] ?? was.block;
@@ -563,14 +553,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const atOnce = about === undefined ? undefined : asked.answers?.[about]?.[e.uid];
         return (
           <div key={e.uid}>
-            <FigureTip name={e.name} line={plate.tip ?? ""} own={plate.statuses.map((c) => ({ ...c, title: wordOf(c) }))} rect={bodyRect(f)} />
+            <FigureTip name={e.name} line={plate.tip ?? ""} own={toldOf(plate)} rect={bodyRect(f)} />
             <Slip f={f} rows={l.written!.get(f.id)!.rows ?? 0} phone={phone} still={o === m.obs} />
             <div data-tip-clear="" data-goes-with={enemyId(e.uid)} data-over={stands === undefined ? undefined : ""} style={{ position: "absolute", left: stands?.x ?? f.intent.x, top: stands?.foot ?? f.intent.y, transform: `scale(${stands?.scale ?? 1}) translate(-50%, -100%)`, transformOrigin: "0 0", zIndex: "var(--z-live)", display: (e.enemy as string) === SUIT ? "none" : "flex", ...(goes === null ? SIGN.stands : goes === "lit" ? { ...SIGN.lit, scale: String(most) } : SIGN.gone) }}>
               <Means plate={plate} intent={sign} name={e.name} style={{ transformOrigin: "50% 100%", ...(turned ? { scale: String(enemies.length > 1 ? Math.min(1.2, most) : 1.7), outline: "3px solid var(--focus)", outlineOffset: 3, borderRadius: 6, boxShadow: `0 0 0 ${enemies.length > 1 ? 6 : 9}px var(--paper)` } : {}) }} />
               {/* Out of the row, so that the blow that comes stands over its beast. */}
               {across !== null && goes === null && <span style={{ position: "absolute", display: "flex", ...(stands?.other === "over" ? { left: 0, bottom: stands.second } : { left: `calc(100% + ${BESIDE}px)`, bottom: 0 }), whiteSpace: "nowrap" }}><OtherBlow intent={across} soft={!bare} phone={phone} /></span>}
             </div>
-            <AtFeet plate={plate} name={e.name} rect={f.plate} written={l.written!.get(f.id)!} />
+            <AtFeet plate={plate} name={name} rect={f.plate} written={l.written!.get(f.id)!} />
             {plays.length > 0 ? plays : atOnce !== undefined && <AtOnce n={atOnce} style={{ left: f.feet.x, top: f.plate.y - 44, translate: "-50% 0", zIndex: "var(--z-live)" }} />}
           </div>
         );
@@ -594,9 +584,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       >
         <div className="col plate" style={{ position: "absolute", left: l.counters.x, top: l.counters.y - l.bandTop, width: l.counters.w, height: l.counters.h, boxSizing: "border-box", padding: "8px 6px", justifyContent: "space-between", pointerEvents: "auto" }}>
           {/* X4b: a game with no energy pool shows none (core chassis.ts unusedParts, the observation's `unused`). */}
-          {enc.unused?.includes("energy") === true ? null : <Counter glyph="energy" n={v === null || v.turn === 0 ? null : v.energy} of={enc.energyPerTurn} title="Energy" line="Pays for the cards you play this turn." valueOf="energy" big then={then?.energy} />}
-          <Counter glyph="draw" n={held.draw} title="Draw pile" line="Cards still to draw." valueOf="draw" zone="draw" onOpen={() => send({ kind: "drawer", open: "draw" })} />
-          <Counter glyph="discard" n={held.discard} title="Discard pile" line="Played and spent cards." valueOf="discard" zone="discard" onOpen={() => send({ kind: "drawer", open: "discard" })} />
+          {enc.unused?.includes("energy") === true ? null : <Counter glyph="energy" n={v === null || v.turn === 0 ? null : v.energy} of={enc.energyPerTurn} {...COUNTERS.energy} valueOf="energy" big then={then?.energy} />}
+          <Counter glyph="draw" n={held.draw} {...COUNTERS.draw} valueOf="draw" zone="draw" onOpen={() => send({ kind: "drawer", open: "draw" })} />
+          <Counter glyph="discard" n={held.discard} {...COUNTERS.discard} valueOf="discard" zone="discard" onOpen={() => send({ kind: "drawer", open: "discard" })} />
         </div>
         {turns && <Corner end={end} cost={theirs ? null : ends} spent={spent} flat={theirs} right={box.size.w - l.window.x - l.window.w} h={cornerHigh(box)} />}
         <div className="row" style={{ position: "absolute", right: box.size.w - l.window.x - l.window.w + (turns ? CORNER.w + CORNER.gap : 20), bottom: 24, alignItems: "center", gap: 10, pointerEvents: "auto" }}>
@@ -604,7 +594,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           {choice !== null ? (
             <GiveButton q={choice} keys={marked.map((u) => keyFor(u)!)} inHand={cards.length} shell={(o as Tried).given ?? null} send={(key) => send({ kind: "act", key })} onGive={() => setGoing(goingOf())} />
           ) : !turns && (
-            <ActionButton actionKey={end} moveOn="end-turn" control="end-turn" attrs={{ ...(spent ? { "data-spent": "" } : {}), ...(deadly ? { "data-dies": "" } : {}) }} style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
+            <EndButton cost={theirs ? null : ends} actionKey={end} attrs={{ ...(spent ? { "data-spent": "" } : {}), ...(deadly ? { "data-dies": "" } : {}) }} style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
               {dress?.endTurn === undefined ? (
                 <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 3, lineHeight: 1, textTransform: "none" }}>{!theirs && <OnEndTurn cost={ends} />}<span>End turn</span></span>
               ) : (
@@ -614,38 +604,37 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   <span>END TURN</span>
                 </span>
               )}
-            </ActionButton>
+            </EndButton>
           )}
         </div>
       </div>
       <AimLine names={canGo} over={heldWays.some((w) => w.at === TABLE) ? ALL : over} />
-      {/* A tooltip stands off the hand wherever it can. */}
+      {/* A tooltip stands off her and off the hand wherever it can: a foe's lay over all of her (a stranger, 2026-12-23). */}
+      <span data-tip-spare="her" aria-hidden="true" style={{ ...at(bodyRect(hero)), pointerEvents: "none" }} />
       <span data-tip-spare="" aria-hidden="true" style={{ ...at({ ...l.hand, h: l.hand.h }), pointerEvents: "none" }} />
       {/* Every card is told to the hand as a narrow one, so that pointing at it brings it up whole and large (`look`). */}
       <EmptyPlaces rack={l.rack} places={jars} full={rack.length} />
       <Hand
-        cards={[...cards.map(again), ...jarCards]}
+        cards={inReach}
         ring={painted || heldWays.some((w) => w.at === TABLE) ? noRing : FOE_RING}
         up={m.aim}
         onUp={(card) => choice !== null ? card !== null && picks.press(card) : send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
         onGive={(card) => !marked.includes(card) && picks.press(card)}
-        row={rowWith(l.hand, jars)}
-        spots={[...spots, ...rack.map((_, i) => spotIn(jars[i] ?? jars[jars.length - 1]!, l.hand))]}
-        draw={(card, spot, state) => (
-          <span onPointerEnter={(e) => { if (e.pointerType === "mouse") setRead(card.uid); }} onPointerLeave={() => setRead((r) => (r === card.uid ? null : r))} style={{ position: "absolute", inset: 0 }}>
-            {jarred.has(card.uid) ? <JarFace card={card} id={jarred.get(card.uid)!} spot={spot} up={state.up} can={state.playable} /> : <InHand card={card} spot={spot} state={state} glued={isGlued(card.uid)} peek={grown.get(card.uid)?.is ?? null} written={entries[cards.findIndex((c) => c.uid === card.uid)]!.as} measure={letters} bare={isBare(card.uid)} goes={choice !== null && marked.includes(card.uid) ? goes(choice) : null} />}
-          </span>
-        )}
-        look={NO_LOOK}
-        table={{ rect: l.ground, says: "the table" }}
-        places={choice !== null ? [{ name: GIVEN, says: "the table", rect: l.ground }] : enemies.map((e) => ({ name: enemyId(e.uid), says: e.name, rect: foeRect(placed(enemyId(e.uid))) }))}
+        row={rowWith(l.hand, filled)}
+        tight={written.tight}
+        until={l.hand.w}
+        spots={[...spots, ...filled.map((place) => spotIn(place, l.hand))]}
+        draw={(card, spot, state) => jarred.has(card.uid) ? <JarFace card={card} id={jarred.get(card.uid)!} spot={spot} up={state.up} can={state.playable} /> : <InHand card={card} spot={spot as EntrySpot} state={state} glued={isGlued(card.uid)} peek={grown.get(card.uid)?.is ?? null} measure={letters} bare={card.uid === dragged} goes={choice !== null && marked.includes(card.uid) ? goes(choice) : null} />}
+        look={large}
+        // The page is a book: it has no table for a slip to name (a stranger, 2026-12-23).
+        table={{ rect: l.ground, says: "the field", ...(picked === undefined ? {} : { line: `Press to play ${picked.face.title}.` }) }}
+        places={choice !== null ? [{ name: GIVEN, says: "the field", rect: l.ground }] : enemies.map((e) => ({ name: enemyId(e.uid), says: e.name, rect: foeRect(placed(enemyId(e.uid))) }))}
         heldOver={(place) => (/^e\d+$/.test(place) ? OVER_A_FOE : null)}
       />
       {/* The question stands over the button that answers it, clear of every plate. */}
       {choice !== null && <p role="status" data-region="choice" data-words="prompt" className="plate" style={{ position: "absolute", right: box.size.w - l.window.x - l.window.w + 20, width: 210, boxSizing: "border-box", bottom: box.size.h - l.hand.y - l.hand.h + 92, margin: 0, padding: "9px 12px 11px", fontSize: 18, lineHeight: 1.25, textAlign: "center", textWrap: "balance", borderColor: "var(--focus)", pointerEvents: "none" }}>{askOf(choice)}</p>}
       {going.length > 0 && <Given cards={going} to={{ x: hero.feet.x, y: hero.feet.y - hero.height * 0.55 }} onGone={() => setGoing([])} />}
-      {slipped !== null && large(slipped, { playable: slipped.answer !== undefined ? slipped.answer !== null : slipped.ways.length > 0, up: m.aim === slipped.uid, picked: false })}
-      <Dragged cards={cards} phone={phone} measure={letters} />
+      <Dragged cards={cards} spots={spots} phone={phone} measure={letters} />
     </div>
   );
 }

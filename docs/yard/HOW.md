@@ -146,6 +146,10 @@ A lane lands on `yard-trunk` once a day: merge the trunk in, `pnpm typecheck`, `
 **A built page is looked at as it goes up:** `pnpm yard film games <its address> <the last build's>` lays the two side by
 side, page by page. Moult's gold was gone for six minutes and no test saw it.
 
+**A hand and a list of cards keep their manners:** `pnpm yard hand --game X` lays 5, 8, 10 and 12 cards, opens every list the
+game has, points along them, and says in about ten lines what is covered, cut, too small or jumps, with one sheet of pictures.
+It is advice and holds nothing back.
+
 What was taken out is at a tag made just before (`git tag -l 'yard-before-*'`).
 
 **A remark of his is about the game he was talking of,** until he says otherwise or his reason holds elsewhere too. What
