@@ -1157,10 +1157,10 @@ export const runSaid: NonNullable<GameClient<Shape>["runSaid"]> = (o) => {
   return { where: howFar(o.inner, { one: "row", many: "rows" }), by: took === null ? null : { name: took.by?.name ?? took.name, foe: took.by?.enemy ?? null } };
 };
 
-/** Where a run stands, under the title's CONTINUE (2026-12-23, as asked: "Act 1, stop 3"). */
+/** Where a run stands, under the title's CONTINUE (2026-12-23, as asked: "Act 1, stop 3, 41 health"). */
 export const goesOn: NonNullable<GameClient<Shape>["goesOn"]> = (o) => {
-  const { act, map } = o.inner.run, row = map?.stops.find((s) => s.id === map.at)?.row;
-  return row === undefined ? `Act ${act}` : `Act ${act}, stop ${row + 1}`;
+  const { act, hp, map } = o.inner.run, row = map?.stops.find((s) => s.id === map.at)?.row;
+  return `Act ${act}${row === undefined ? "" : `, stop ${row + 1}`}, ${hp} health`;
 };
 
 /** A picture filling the page under the bar, behind what the page draws on it. */

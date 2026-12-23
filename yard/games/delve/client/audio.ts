@@ -8,7 +8,7 @@
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
-import type { AudioBed, AudioSound, GameAudio, SoundAsk } from "../../../packages/shell/src/game.ts";
+import type { AudioBed, AudioMix, AudioSound, GameAudio, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
 import { bedAt } from "../../../harness/scaffold/client/audio.ts";
 import { game } from "../content/index.ts";
@@ -74,6 +74,13 @@ const lastStop = (id: string): boolean => typeof document !== "undefined" && doc
 
 const asked = (sound: DelveSound | null): SoundAsk | null => (sound === null ? null : { sound });
 
+/**
+ * How loud the whole of it is: a session at -20 LUFS, as every game's (2026-12-23, as asked: "One loudness for all games: a
+ * whole session at -20 LUFS, give or take 1.5, its peak under -1 dB"). It was -21.7 at the shell's own 2. Held by
+ * test/loudness.test.tsx.
+ */
+const MIX = { gain: { master: 3.7 } } as const satisfies AudioMix;
+
 export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
   const at = bedAt(game);
   let far = 0;
@@ -92,6 +99,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       const { screen } = o.inner;
       return { ...at(o.inner), hard: screen.view === "encounter" && game.content.cases[screen.case.id]?.tier === "elite", event: o.event !== undefined };
     },
+    mix: MIX,
     bedHand: takeBeds,
     far: { every: FAR_EVERY, sound: (page, where) => asked(farSound(page, where, far++)) },
     bed: (page, where) => {

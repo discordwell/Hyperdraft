@@ -178,7 +178,7 @@ export const sortWords = ({ word, marked, place }: LetGo) =>
     /** What a card of the panel says to a screen reader: how it moves. */
     cardHow: "Drag it to a new place, or press it and then the card whose place it takes; the arrow keys move it too.",
     /** A card's tooltip, under its name. */
-    cardLine: "Drag it to a new place, or tap it and then the card whose place it takes.",
+    cardLine: "Drag it to a new place, or press it and then the card whose place it takes.",
     discardTip: { title: said(word), line: `It goes to ${place} when you press Done.` },
     discardedTip: { title: said(marked), line: `It goes to ${place} when you press Done. Press again to keep it.` },
     /** The control that hides the panel to show what it covers, and brings it back. */

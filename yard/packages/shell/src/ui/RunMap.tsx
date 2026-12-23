@@ -164,7 +164,8 @@ const plotted = new Map<string, readonly string[]>();
 const listeners = new Set<() => void>();
 const signature = (map: MapFacts): string => map.stops.map((s) => `${s.id}:${s.kind}`).join(" ");
 
-function useCourse(map: MapFacts): readonly [readonly string[], (id: string) => void] {
+/** The stops of the course plotted on `map`, and what plots one or takes it off: for a map a game draws itself too, along ways of its own. */
+export function useCourse(map: MapFacts): readonly [course: readonly string[], toggle: (id: string) => void] {
   const key = signature(map);
   const course = useSyncExternalStore(
     (fn) => {

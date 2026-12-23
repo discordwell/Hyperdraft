@@ -397,7 +397,9 @@ function expectPlay(html: string, control: "new-run" | "continue") {
   expect(button).toContain(markup(play));
   expect(button).toContain("<polygon");
   expect(button).not.toContain("<rect");
-  expect(textOf(button!)).toBe(control === "new-run" ? "NEW RUN" : "CONTINUE");
+  const stands = /<small data-region="goes-on"[^>]*>(.*?)<\/small>/;
+  expect(textOf(button!.replace(stands, ""))).toBe(control === "new-run" ? "NEW RUN" : "CONTINUE");
+  if (control === "continue") expect(stands.exec(button!)?.[1]).toMatch(/^\d+ rooms? into act one, \d+ health$/);
 }
 
 describe("the cover", () => {
