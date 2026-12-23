@@ -54,7 +54,7 @@ export const SPOTS = {
   // ---- Act 1, Holy Ground.
 
   // The foot of the longest stair in the city, straight up out of the picture; a pram left at the bottom of it.
-  stair: { in: "holy-ground", fights: ["a1-new-boots", "a1-first-boots"], rides: "the two planks laid down it for prams' wheels", hour: "rain-before-day", ...LEVELS["holy-ground"], sign: { x: 0.4, y: 0.36 }, near: { x: 0.385, y: 0.37 }, moves: ["helmets"] },
+  stair: { in: "holy-ground", fights: ["a1-new-boots", "a1-first-boots"], rides: "the two planks laid down it for prams' wheels", hour: "rain-before-day", ...LEVELS["holy-ground"], sign: { x: 0.4, y: 0.36 }, near: { x: 0.385, y: 0.37 }, moves: ["helmets", "pram"] },
   // A handbell on every tenth step.
   "stair-dawn": { in: "holy-ground", set: "stair", fights: ["a1-first-bell"], rides: "the two planks laid down it for prams' wheels", hour: "first-light", ...LEVELS["holy-ground"], sign: { x: 0.413, y: 0.2 }, near: { x: 0.385, y: 0.37 }, moves: ["bell"] },
   // The Wrights have leaned a row of cart wheels against it.
