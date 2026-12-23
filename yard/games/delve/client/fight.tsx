@@ -1434,9 +1434,8 @@ export function Fight(props: Props) {
   const takes = hand.map((h) => widths[h.uid] ?? 1), slots = isPhone(l) ? phoneHandSlots(l, hand.map((h) => h.faced.face.title), takes).slots : handSlots(l, takes);
   // Each block of a card has its foot in the ground.
   const feet = slots.flatMap((r, i) => Array.from({ length: takes[i]! }, (_, k): Feet[number] => [l.hand.x + r.x + (k * (r.w + 6)) / takes[i]! + 2, l.hand.x + r.x + ((k + 1) * (r.w + 6)) / takes[i]! - 6]));
-  // What is still to be dealt has its pictures by the time it comes (card.tsx), and then every other card there is: the
-  // wiki's faces, which the shell draws, wear the last one made. Each is drawn for the first card in the hand as wide as it.
-  const inDeck = [...new Set<string>([...(m.obs ?? o).inner.run.deck.map((c) => c.card), ...Object.keys(playedGame(o.inner).content.cards)])], ahead = (i: number) => (takes.indexOf(takes[i]!) === i ? inDeck.filter((id) => wideAs(id) === takes[i]).join(" ") : undefined);
+  // What is still to be dealt has its pictures at a hand's own size by the time it comes (card.tsx), each drawn for the first card in the hand as wide as it.
+  const inDeck = [...new Set<string>((m.obs ?? o).inner.run.deck.map((c) => c.card))], ahead = (i: number) => (takes.indexOf(takes[i]!) === i ? inDeck.filter((id) => wideAs(id) === takes[i]).join(" ") : undefined);
   const dealt = v.turn > 0;
   const blocked = () => latest.current.shell.replayKind === "other";
   const dropped = dropper(() => latest.current.obs?.turn ?? null, drop, say);

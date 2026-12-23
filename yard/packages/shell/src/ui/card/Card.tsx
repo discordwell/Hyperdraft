@@ -37,6 +37,7 @@ import { RARITY_WORDS, RarityCorner, marked, rarityCornerRoom, rarityFrame } fro
 import type { NameStep } from "./name.ts";
 import { NAME_INK, NAME_LINE, keptNameSteps, nameBox, nameSteps, phoneNameSteps, syllables } from "./name.ts";
 import { installCardCss } from "./style.ts";
+import { TALL_STEPS } from "./tall.ts";
 
 installCardCss();
 
@@ -494,14 +495,6 @@ export function windowHeight(artW: number, h: number, pad: number, step: number,
 /** The width a picture window's height is read from: its own, and no more than a 3 by 4 face's of this height. */
 const windowAcross = (artW: number, h: number, pad: number): number => Math.min(artW, h * FACE_ASPECT - 2 * pad);
 
-/**
- * The heights a whole picture window is drawn at, as shares of its width: half of it, and taller by these few steps into
- * the height a short text leaves free under it, so the cards of a hand stand at a few heights and never each at its own.
- * A card's height is its own, never its row's least: one long text would hold the whole hand down, and the pictures would
- * jump when it is played. A painting is drawn round its middle, and past 0.78 some of a game's 105 lost their subject.
- * (2026-12-22, that game's lead: its hand's pictures were 112 by 56 at the desk, over as much as 70 px of blank.)
- */
-export const TALL_STEPS = [0.5, 0.57, 0.64, 0.71, 0.78] as const;
 /** The blank a taller window leaves the words, over and under them together, in px. */
 export const WORDS_AIR = 8;
 /**
