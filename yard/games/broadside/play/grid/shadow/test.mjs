@@ -218,7 +218,7 @@ test('where a torpedo in a bay is told to meet him is where it meets him, for ea
     let u = press(s, rules.legal(rules.turned(s)).some((k) => k.key === `wheel:${by}`) ? `his:wheel:${by}` : 'his:')
     for (let n = 0; n < 3; n++) { const keys = rules.legal(u).filter((k) => k.kind === 'card'); if (keys.length) u = press(u, keys[(seed * 3 + t + n) % keys.length].key) }
     const says = rules.see(u).me.bays.filter((b) => b.windows), way = u.him.helm?.in === 2 ? by : 0, first = rules.step(u, 'end'), hits = new Map(); let q = first
-    for (let i = 1; i <= 3; i++) { for (const e of q.events) if (e.t === 'hit' && e.to === 'him' && !hits.has(e.by)) hits.set(e.by, i); if (rules.over(q.state)) break; if (i < 3) q = next(q.state) }
+    for (let i = 1; i <= 4 /* the turn it leaves, and three of its way */; i++) { for (const e of q.events) if (e.t === 'hit' && e.to === 'him' && !hits.has(e.by)) hits.set(e.by, i); if (rules.over(q.state)) break; if (i < 4) q = next(q.state) }
     for (const { bay, windows } of says) { const w = windows.find((k) => k.by === way), torp = first.events.find((e) => e.t === 'new' && e.bay === bay)?.piece.id; if (!w) continue; assert.equal(w.in, hits.get(torp) ?? null, `${id} ${seed}, turn ${u.turn}, bay ${bay}, he swings ${way}`); if (w.in) met++ }
     s = first.state
   }
