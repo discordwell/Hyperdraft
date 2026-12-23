@@ -110,12 +110,12 @@ export const HEAT: Cards = {
     name: "Spout", rarity: "common", step: 3, builds: ["vent", "ink"],
     cost: cost(0, "heat"),
     plain: {
-      text: "Drop 1 food, then Vent 2. If that was the last of the food, draw a card.",
-      rule: ["cast: drop(1); vent(2); draw(1 if food==0 and lastvent else 0)"],
+      text: "Drop 1 food, then Vent 2. Draw a card.",
+      rule: ["cast: drop(1); vent(2); draw(1)"],
     },
     practised: {
-      text: "Drop 1 food, then Vent 2, and 2 more for each time you Vented before it this turn. If that was the last of the food, draw a card.",
-      rule: ["cast: drop(1); vent(2+2*vented); draw(1 if food==0 and lastvent else 0)"],
+      text: "Drop 1 food, then Vent 2, and 2 more for each time you Vented before it this turn. Draw a card.",
+      rule: ["cast: drop(1); vent(2+2*vented); draw(1)"],
     },
   }),
 
@@ -225,12 +225,12 @@ export const HEAT: Cards = {
     name: "Vent Skate", animal: "vent skate", rarity: "uncommon", step: 2, builds: ["vent", "rise", "shoal"], starts: true,
     cost: cost(2, "heat"), body: [1, 4],
     plain: {
-      text: "When you Vent 2 or more at once, a 2/2 pup joins.",
-      rule: ["vents if n>=2: pup(2)"],
+      text: "When you Vent, a 2/2 pup joins.",
+      rule: ["vents: pup(2)"],
     },
     practised: {
-      text: "When you Vent 2 or more at once, a pup joins, as big as the food burned.",
-      rule: ["vents if n>=2: pup(n)"],
+      text: "When you Vent, a pup joins, as big as the food burned, at least 2/2.",
+      rule: ["vents: pup(max(2,n))"],
     },
     fact: "Lays its eggs beside hot vents, so that they hatch years sooner.",
   }),
