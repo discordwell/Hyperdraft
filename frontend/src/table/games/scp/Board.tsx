@@ -51,7 +51,7 @@ function Asks() {
         <span data-look={q.card}><Face id={q.card} card={card} size="tiny" /></span>
         <div>
           <p><b>{card?.name}</b>{answers.length ? 'What do they get?' : card?.text}</p>
-          {answers.length > 0 && <div className="scp-answers">{answers.map((m) => <MoveButton key={m.id} move={m} twice className="scp-tape"><Sign is={m.placement ? 'eye' : 'coin'} />{m.label}</MoveButton>)}</div>}
+          {answers.length > 0 && <div className="scp-answers">{answers.map((m) => <span key={m.id} className="scp-way"><MoveButton move={m} twice className="scp-tape"><Sign is={m.placement ? 'eye' : 'coin'} />{m.label}</MoveButton></span>)}</div>}
         </div>
       </div>
     );

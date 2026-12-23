@@ -39,6 +39,8 @@ export const beside = (row: readonly (string | null)[], id: string) => {
 
 export interface Court {
   phone: boolean;
+  /** A phone on its side: laid out like a desk, and touched with a finger. */
+  short: boolean;
   W: number;
   H: number;
   /** Pixels in a unit, in the middle of the court. */
@@ -90,7 +92,7 @@ function desk(W: number, H: number): Court {
     return { x: xAt(cx + (x - 864) * s, z), y: 0, z, w, h: 0, d };
   };
   return {
-    phone: false, W, H, s, project, zAt, xAt,
+    phone: false, short: H < 440, W, H, s, project, zAt, xAt,
     floor: { name: 'court', ...floorAt('court', cx, cy, s) },
     monster: (side, slot, _row, stands, atk) => ({ x: col(slot), y: 0, z: ROW[side], w: stands === 'atk' ? 186 : 220, d: stands === 'atk' ? 198 : 152, h: height(stands, atk) }),
     back: (side, slot, _row, live) => ({ x: col(slot), y: live ? -6 : 0, z: BACK[side], w: 150, d: 106, h: live ? 12 : 22 }),
@@ -134,7 +136,7 @@ function phone(W: number, H: number): Court {
     return { x: xAt(px, z), y: 0, z, w: w / s, h: 0, d: d / s };
   };
   return {
-    phone: true, W, H, s, project, zAt, xAt,
+    phone: true, short: false, W, H, s, project, zAt, xAt,
     floor: { name: 'court-phone', ...floorAt('court-phone', W / 2, cy, s) },
     monster: (side, slot, row, stands, atk) => {
       const { z, d } = ROW[side], { at, n } = order(row, slot), { x, w } = cell(n, at, z), low = stands !== 'atk', h = height(stands, atk);
