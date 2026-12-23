@@ -90,7 +90,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   const hit = open(f, rules), crate = f.things.find((x) => x.kind === "crate" && x.home !== null), often = again(COVER, f);
   say(often.what, hit !== null && crate !== undefined && free && often.due && (often.first || hit.n >= 7) ? `w${hit.rib}` : undefined, `This rib is struck for ${hit?.n ?? 0}. A container held in front of it takes ${(crate?.n ?? 0) >= (hit?.n ?? 0) ? "all" : crate?.n} of it.`);
   // Both asked for so by the lead (2026-12-23): "wait a turn" said nothing of whose turn or of what, and "their blows +1" stood in the bar with no reason.
-  say("late", f.foes.find((x) => x.kind === "usualChannels"), "Until it is caught, what our first two hands do comes a turn late. Only hits come at once.");
+  say("late", f.foes.find((x) => x.kind === "usualChannels" && !rules.caught(f, x)), "Until it is caught, what our first two hands do comes a turn late. Only hits come at once.");
   const more = harderAt(f.lights ?? Infinity);
   say("harder", more > 0 ? f.foes.find((x) => !rules.caught(f, x) && x.acts.some((a) => a.n !== undefined && (a.in ?? 0) === 0)) : undefined, BAR.harder(more));
   // A ship that fires or goes off though it is caught speaks for itself, and of one that breaks as the turn ends this is the smaller thing.

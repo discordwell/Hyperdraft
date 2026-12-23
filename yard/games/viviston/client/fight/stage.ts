@@ -942,7 +942,7 @@ export class Stage {
     // A container on her back lies where the one in this hand can be put: only on the box itself is it the box that is meant.
     const box = verb === "move" ? (thingOf(v, to)?.home ?? null) : null, covers = box !== null && this.legalFor(this.grab?.by ?? m.who).some((q) => q.verb === "put" && q.to === `r${box}`);
     const up = handOf(v, this.grab?.by ?? m.who), gives = up !== undefined && this.o.rules.forHand(up);
-    const its = handOf(v, to), ship = its === undefined || !this.trial ? undefined : this.grasped(its.on), small = its !== undefined && ship !== undefined && this.takesHold(ship) !== undefined, p = small ? (this.onWrist(its) ?? this.p(to)) : this.p(to), r = covers ? 40 * z : isWound(to) ? 78 * z : small && !gives ? ON_NUMBER * z : handOf(v, to) !== undefined ? 48 * z : this.radius(to) + 26 * z, twin = this.legalFor(this.grab?.by ?? m.who).filter((q) => q.to === to);
+    const its = handOf(v, to), ship = its === undefined || !this.trial ? undefined : this.grasped(its.on), small = its !== undefined && ship !== undefined && this.takesHold(ship) !== undefined, at = this.p(to), wrist = small ? (this.onWrist(its) ?? at) : at, p = small && gives ? { x: (at.x + wrist.x) / 2, y: (at.y + wrist.y) / 2 } : wrist, r = covers ? 40 * z : isWound(to) ? 78 * z : small ? (gives ? 44 * z + Math.hypot(at.x - wrist.x, at.y - wrist.y) / 2 : ON_NUMBER * z) : handOf(v, to) !== undefined ? 48 * z : this.radius(to) + 26 * z, twin = this.legalFor(this.grab?.by ?? m.who).filter((q) => q.to === to);
     // The middle of a ship always means to hold it, and the middle of a hand to take over what that one holds; whatever else can be done has a place of its own beside it (asked for so by the lead, 2026-12-22).
     // Of a hand whose gift is for a hand it is the middle that holds: put on that hand, as its sentence says, it took over what was in it (asked for so, 2026-12-23).
     const order = (q: Move): number => (gives && q.verb === "pass" ? FIRST.length : FIRST.indexOf(q.verb));
@@ -964,8 +964,9 @@ export class Stage {
     for (const [key, q] of this.calls) if (Math.abs(this.mouse.x - q.x) < q.w && Math.abs(this.mouse.y - q.y) < q.h) { const its = this.legalFor(grab.by).find((m) => m.key === key); if (its !== undefined) return its; }
     let top: Move | null = null, near = 1; const met = this.brought();
     // A shot that can be taken comes before whatever lies behind its number (asked for so by the lead, 2026-12-22).
-    const all = this.legalFor(grab.by), shots = all.filter((m) => m.to !== null && m.to[0] === "x");
-    for (const some of [shots, all]) if (top === null) for (const m of some) {
+    // And a hand at work, from its fingers to its wrist, comes before the ship it is on for a part whose gift is for a hand (asked for so, 2026-12-23).
+    const all = this.legalFor(grab.by), shots = all.filter((m) => m.to !== null && m.to[0] === "x"), up = handOf(this.view as Fight, grab.by), hands = up !== undefined && this.o.rules.forHand(up) ? all.filter((m) => m.verb !== "pass" && handOf(this.view as Fight, m.to) !== undefined) : [];
+    for (const some of [shots, hands, all]) if (top === null) for (const m of some) {
       const s = this.spot(m);
       if (s === null) continue;
       const ship = m.to === null ? undefined : foeOf(this.view as Fight, m.to), p = ship === undefined ? null : this.p(ship.id);
@@ -1395,7 +1396,9 @@ export class Stage {
     for (const f of seen) {
       const free = next?.free.get(f.id), key = `${f.id} next`;
       if (free === undefined) continue;
-      const at = sign(t, f, `Free next turn${free.grip === null || free.pull === null ? "" : `: ${free.grip}\u00a0of\u00a0${free.pull}`}`, this.phone, eye, read, { top: this.bar, right: this.w }, this.grab === null ? null : (had.get(key) ?? null), WARN, others(f));
+      // One that tears itself out of all hands says that, and not "0 of 11" (2026-12-23).
+      const torn = end?.events.some((e) => e.t === "letgo" && e.from === f.id && e.why === "made") === true, says = torn ? "Tears loose as the turn ends." : `Free next turn${free.grip === null || free.pull === null ? "" : `: ${free.grip}\u00a0of\u00a0${free.pull}`}`;
+      const at = sign(t, f, says, this.phone, eye, read, { top: this.bar, right: this.w }, this.grab === null ? null : (had.get(key) ?? null), WARN, others(f));
       this.signs.set(key, at); read.push(...this.boards(at));
     }
   }

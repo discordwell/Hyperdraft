@@ -88,12 +88,14 @@ let astray = 0;
 /** Whether her hands rest on her back, and how bright each of her ribs was lit last. */
 /** Whether it is known where her back is. */
 let backed = false;
+/** Where the wrist of a hand on a ship is drawn, if that is not where the hand is. */
+let heel: ((id: string) => Spot | null) | null = null;
 let rests = false, glows: Readonly<Record<string, number>> = {};
 function up(w = 1728, h = 934, phone = false, calm = true): Stage {
   const k = w / 1728;
   const stage = new Made({ dataset: {}, style: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null, querySelectorAll: () => [] } as unknown as HTMLElement, {
     rules, calm, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: (what: ({ readonly told: { readonly title: string } } & NonNullable<typeof asks>) | null) => { card = what?.told.title ?? null; asks = what; }, city: null, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
-    her: { place: (id: string) => (cargo.get(id) ?? (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: (x: number) => (backed ? { x, y: 0.53 * h, nx: 0, ny: -1, tone: 0 } : null), canvas: () => null, grasps: whole, arms: (host: HTMLElement) => (whole ? { ...makeArms(host, () => null), draw: (arms: readonly Reach[]) => { reached = arms; } } : makeArms(host, () => null)), get rests() { return rests; }, tell: (what: { readonly lights?: typeof glows }) => { glows = what.lights ?? glows; }, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
+    her: { place: (id: string) => (cargo.get(id) ?? (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: (x: number) => (backed ? { x, y: 0.53 * h, nx: 0, ny: -1, tone: 0 } : null), canvas: () => null, grasps: whole, arms: (host: HTMLElement) => (whole ? { ...makeArms(host, () => null), ...(heel === null ? {} : { heel }), draw: (arms: readonly Reach[]) => { reached = arms; } } : makeArms(host, () => null)), get rests() { return rests; }, tell: (what: { readonly lights?: typeof glows }) => { glows = what.lights ?? glows; }, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
   stage.size(w, h, phone ? 34 : 54, phone);
   return stage;
@@ -879,6 +881,17 @@ test("why nothing came of a drop is read first: the card of the same ship does n
   stage.dispose();
 });
 
+test("a ship that will tear itself out of our hands says so while it is still caught, and one that slips from them says how much is left", async () => {
+  for (const [hull, says] of [[30, /Tears loose as the turn ends\./], [50, /Free next turn: 10 of 11/]] as const) {
+    const s = board({ hand: ["palm:6", "palm:6"], foes: ["usualChannels"], on: { a0: "f1", a1: "f1" }, turn: 3 }), stage = up(); s.foes[0]!.hull = hull;
+    await lies(stage, s);
+    const next = step(K, s, "end").state, all = written.map((q) => q.s).join(" ").replaceAll("\u00a0", " ");
+    expect(next.arms.some((a) => a.on === "f1"), `hull ${hull}`).toBe(hull === 50);
+    expect(all).toMatch(says); expect(/Tears loose/.test(all) && /Free next/.test(all)).toBe(false);
+    stage.dispose();
+  }
+});
+
 test("two ships that are caught and come free next turn say so at once, and the end of the turn says how many hands come", async () => {
   // Every hand holds on: the turn that broke a player's run (2026-12-22).
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
@@ -1164,6 +1177,23 @@ test("brought to the middle of a hand at work, a part whose gift is for a hand h
     stage.up(on); expect(done, card).toEqual([expect.stringMatching(does)]);
     stage.dispose();
   }
+});
+
+test("on the new page the whole of a hand at work takes such a part, and the ship it is on takes it by its stern", async () => {
+  whole = backed = rests = true; let seen!: { p(id: string): Spot; keel(f: unknown): Spot };
+  // Its number is on its wrist, a little way from its fingers.
+  heel = (id) => { const p = seen.p(id); return { x: p.x, y: p.y + 70 }; };
+  try {
+    for (const [where, wants] of [["fingers", ["grab:a0:a1"]], ["wrist", ["grab:a0:a1"]], ["stern", ["grab:a0:f1"]]] as const) {
+      const s = board({ hand: ["goodBoots", "palm"], foes: ["picket"], on: { a1: "f1" }, turn: 2 }), stage = up(); seen = stage as unknown as typeof seen;
+      await lies(stage, s); done = [];
+      const from = { ...seen.p("a0") }, hand = seen.p("a1"), ship = seen.p("f1"), bow = seen.keel(stage.view?.foes[0]), to = { fingers: { x: hand.x, y: hand.y - 10 }, wrist: { x: hand.x, y: hand.y + 70 }, stern: { x: ship.x - 1.2 * bow.x, y: ship.y - 1.2 * bow.y } }[where];
+      stage.down(from); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); stage.move(to);
+      for (let i = 1; i < 6; i++) frame?.(50000 + 100 * i);
+      stage.up(to); expect(done, where).toEqual(wants);
+      stage.dispose();
+    }
+  } finally { whole = backed = rests = false; heel = null; }
 });
 
 test("while a part whose gift is for a hand is up, the hands she can put it on light up, and the ship does not", async () => {
