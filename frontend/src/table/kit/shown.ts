@@ -17,7 +17,7 @@ export interface From {
   w: number;
   /** It was hidden there: it comes with its back up. */
   hidden: boolean;
-  /** One card of theirs was seen to hang there (`data-leaves`): it goes from there, it does not come out of nothing. */
+  /** A card was seen there, though not which (`data-leaves` in their hand, a deck): it goes from there, it does not come out of nothing. */
   seen?: boolean;
 }
 
@@ -26,7 +26,7 @@ export function comesFrom(play: Pick<Play, 'el' | 'landed' | 'board'>, id: strin
   const seen = (r: DOMRect | undefined): r is DOMRect => !!r?.width;
   const middle = (r: DOMRect, size: number, hidden: boolean): From => ({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: size, hidden });
   const letGo = play.landed.current;
-  if (letGo?.id === id && seen(letGo.rect)) return middle(letGo.rect, letGo.rect.width, false);
+  if (letGo?.id === id && seen(letGo.rect)) return { ...middle(letGo.rect, letGo.rect.width, !!letGo.hidden), ...(letGo.hidden && { seen: true }) };
   const lies = play.el(thing(id))?.getBoundingClientRect();
   if (seen(lies)) return middle(lies, lies.width, false);
   const zone = zonesOf(play.board).get(id), pile = zone === undefined || !GONE.test(zone) ? undefined : play.el(`zone:${zone}`)?.getBoundingClientRect(); // it was laid by, and is played from there

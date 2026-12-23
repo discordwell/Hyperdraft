@@ -15,6 +15,7 @@ it('a card held up comes from where it was let go, else from where it lies, else
   at(bunch, 0, 0, 0, 0); // a bunch without a size of its own is where its first card is
   at(bunch.children[0], 600, 0, 40, 60);
   expect(comesFrom(play({ 'thing:a': lies }, { id: 'a', rect: new DOMRect(300, 400, 100, 140) }), 'a', 'foe', 250)).toEqual({ x: 350, y: 470, w: 100, hidden: false });
+  expect(comesFrom(play({ 'thing:a': lies }, { id: 'a', rect: new DOMRect(300, 400, 100, 140), hidden: true }), 'a', 'foe', 250)).toEqual({ x: 350, y: 470, w: 100, hidden: true, seen: true }); // out of a deck
   expect(comesFrom(play({ 'thing:a': lies }), 'a', 'foe', 250)).toEqual({ x: 140, y: 160, w: 80, hidden: false });
   expect(comesFrom(play({}), 'a', 'foe', 250)).toEqual({ x: 620, y: 30, w: 40, hidden: true });
   bunch.children[0].insertAdjacentHTML('afterend', '<b data-leaves></b>');
