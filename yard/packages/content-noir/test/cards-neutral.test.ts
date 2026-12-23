@@ -118,7 +118,7 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Walk It Off", "Gain 7 Block. Shake off your Exposed, Shaken and Bleeding.", "Gain 9 Block. Put your Exposed, Shaken and Bleeding on every enemy."],
     ["Brass Tacks", "Deal 10 damage. If this defeats the target, draw 1 card.", "Deal 10 damage. If there is only one enemy, deal 10 damage again. If this defeats the target, draw 1 card."],
     ["Off the Books", "Fill 1 on the optional step. Exhaust.", "Fill 1 on the optional step."],
-    ["Fire Escape", "Gain 5 Block. The cards left in your hand stay when this turn ends.", "Costs 0. Gain 5 Block. The cards left in your hand stay when this turn ends."],
+    ["Fire Escape", "Gain 5 Block. The cards left in your hand stay when this turn ends. Next turn, your spend limit is 1 higher.", "Costs 0. Gain 5 Block. The cards left in your hand stay when this turn ends. Next turn, your spend limit is 1 higher."],
     ["Sacramental Wine", "Gain 1 energy. Fill 2. Drink. Exhaust.", "Gain 1 energy. Fill 2, plus 1 for each Drunk you have. Drink. Exhaust."],
     ["Absinthe", "Draw 3 cards. Drink 2.", "Draw until your hand is full. Drink 2."],
     [
@@ -329,6 +329,8 @@ describe("commons", () => {
   it.each([["fire_escape", 2], [up("fire_escape"), 3]] as const)("Fire Escape gains 5 Block, keeps the cards left in the hand and leaves %#: %i energy", (card, energy) => {
     const s = play(game, begin("n_post", [card]), 1);
     expect([e(s).player.block, e(s).player.energy, handSize(end(game, s))]).toEqual([5, energy, 4 + 5]);
+    const room = (x: typeof s): number => { const v = observe(game, x).screen; return v.view === "encounter" ? v.spendLimit : -1; };
+    expect([room(end(game, s)), room(end(game, end(game, s)))]).toEqual([room(s) + 1, room(s)]);
   });
 });
 

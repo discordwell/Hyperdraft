@@ -82,7 +82,7 @@ export const act3Look: ActLook = {
   },
   paintedAs: {
     man_at_the_fire: "guest_from_below",
-    dummy_in_the_door: "window_dummy",
+    dummy_in_the_door: "window_dummy_1",
     // Graves is Act 1's butler, the same man; Ashworth's Reflection is Ashworth's own poses, silvered by the stage
     // (stage/figure-shade.ts; Her Mark 4c, rulings 11 and 12).
     graves: "butler",

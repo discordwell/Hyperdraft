@@ -28,6 +28,8 @@ export type Here = {
   readonly leads: readonly string[];
   /** The lead whose card is turned up over the map, or null. */
   readonly reading: string | null;
+  /** The painting whoever calls tomorrow is met in; absent when nobody does (core run/callers.ts `callerTomorrow`). */
+  readonly tomorrow?: string;
 };
 
 /**
@@ -162,6 +164,7 @@ export function nextFrom(game: Game, here: Here): Next {
       far: [...opening(), ...later, ...home(1)],
     };
   }
+  const evening = here.tomorrow === undefined ? [] : [here.tomorrow];
   if (here.encounter !== null) {
     const scene = sceneKeys(content, here.encounter.case.id);
     const intro = here.prologue === null ? [] : opening();
@@ -171,7 +174,7 @@ export function nextFrom(game: Game, here: Here): Next {
       const then = first.view === "encounter" ? [placeOf(first), ...whoStands(first).who] : [];
       return { now: who, near: [...inHand(here.deck), ...light], soon: [], far: [...scene.later, ...then, ...opening()] };
     }
-    return { now: who, near: [...inHand(here.deck), ...light], soon: [], far: [...intro, ...scene.later, ...actEnd(content, here.act, here.encounter.case.id), ...home(here.act), ...cards(here.deck)] };
+    return { now: who, near: [...inHand(here.deck), ...light], soon: [], far: [...intro, ...scene.later, ...evening, ...actEnd(content, here.act, here.encounter.case.id), ...home(here.act), ...cards(here.deck)] };
   }
   const leads = here.leads.map((l) => ({ id: l, ...leadKeys(content, l) }));
   // Each lead's fight, the one he is reading about first: its place and whoever stands in it are here before he goes.
@@ -181,7 +184,7 @@ export function nextFrom(game: Game, here: Here): Next {
     now: [],
     near: [...home(here.act), ...leads.flatMap((l) => l.card)],
     soon: scenes.flatMap((s) => s.opens),
-    far: [...shop, "duty/study", ...scenes.flatMap((s) => s.later), ...inHand(here.deck), ...cards(here.deck)],
+    far: [...evening, ...shop, "duty/study", ...scenes.flatMap((s) => s.later), ...inHand(here.deck), ...cards(here.deck)],
   };
 }
 

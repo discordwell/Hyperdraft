@@ -88,6 +88,9 @@ export function callerNow(game: Game, run: RunState): CallerDef | null {
   return [...mine].sort((a, b) => place(a) - place(b))[0] ?? null;
 }
 
+/** Who will be in the chair tomorrow if today passes as it stands: for a page that fetches his picture the evening before. */
+export const callerTomorrow = (game: Game, run: RunState): CallerDef | null => callerNow(game, { ...run, day: run.day + 1 });
+
 /** Nobody else comes in this run: everybody who might has been. For an example that is about the board itself. */
 export function nobodyCalls(game: Game, run: RunState): void {
   run.called = (game.content.callers?.list ?? []).map((c) => ({ id: c.id, way: "", act: c.act, day: 0 }));
