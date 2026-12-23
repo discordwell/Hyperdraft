@@ -154,7 +154,9 @@ describe("rules 166-168: a card's marks on the screen are its marks in play", ()
         const shown = v.hand[i]!;
         const wantMiss = h.miss !== true ? null : relics.includes("iron_liver") ? "paid" : "misses";
         if (shown.miss !== wantMiss) bad.push(`${where}: ${shown.name} shown miss ${shown.miss}, marked ${h.miss === true}`);
-        if ((shown.deadSymbols.length > 0) !== (h.dead === true)) bad.push(`${where}: ${shown.name} shown dead ${shown.deadSymbols.join(",")}`);
+        // A card with no symbols of its own has none to lose (a Loaf of Bread): its mark shows nothing.
+        const bare = shown.symbols.length + shown.deadSymbols.length === 0;
+        if (!bare && (shown.deadSymbols.length > 0) !== (h.dead === true)) bad.push(`${where}: ${shown.name} shown dead ${shown.deadSymbols.join(",")}`);
         if (h.dead === true) {
           deads++;
           if (shown.symbols.length > 0) bad.push(`${where}: dead ${shown.name} shows symbols ${shown.symbols.join(",")}`);
