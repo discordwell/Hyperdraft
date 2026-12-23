@@ -3,15 +3,12 @@
 // thing is taken the shutters of the others drop. On a phone the wall has no room for the stool: the cap lies on the
 // lockers. The picture says all of it; the sign is its only words.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Brush, Pen } from "./skin/brush.ts";
 import { DEEP_CELLS, randomSource } from "./skin/brush.ts";
 import { Painted } from "./skin/painted.tsx";
 
 type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
-
-/** How long the other lockers' shutters take to drop. */
-export const SHUTTER_MS = 420;
 
 const { deep, steel, light } = DEEP_CELLS;
 const TALL = 1.9;
@@ -56,8 +53,8 @@ export function lockersInside(w: number, h: number, n: number): readonly Rect[] 
   return plan(w, h, n).inside;
 }
 
-/** The wall of lockers under its sign, one for each child, each child inside its own. `still`: his motion is off. */
-export function Lockers(props: { readonly sign: string; readonly w: number; readonly h: number; readonly taken: number | null; readonly children: readonly ReactNode[]; readonly still?: boolean }) {
+/** The wall of lockers under its sign, one for each child, each child inside its own. `taken`: whose thing he took, which shuts the others. */
+export function Lockers(props: { readonly sign: string; readonly w: number; readonly h: number; readonly taken: number | null; readonly children: readonly ReactNode[] }) {
   const { w, h, taken } = props;
   const n = props.children.length;
   const p = plan(w, h, n);
@@ -67,19 +64,18 @@ export function Lockers(props: { readonly sign: string; readonly w: number; read
       {p.inside.map((r, i) => (
         <div key={i} data-locker={i} style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }}>
           {props.children[i]}
-          <Shutter w={r.w} h={r.h} u={p.u} down={taken !== null && taken !== i} still={props.still === true} />
+          <Shutter w={r.w} h={r.h} u={p.u} down={taken !== null && taken !== i} />
         </div>
       ))}
     </div>
   );
 }
 
-function Shutter(props: { readonly w: number; readonly h: number; readonly u: number; readonly down: boolean; readonly still: boolean }) {
+function Shutter(props: { readonly w: number; readonly h: number; readonly u: number; readonly down: boolean }) {
   const { w, h, u, down } = props;
-  const falls: CSSProperties = { position: "absolute", inset: 0, transform: `translateY(${down ? 0 : -h - 2}px)`, transition: props.still ? "none" : `transform ${SHUTTER_MS}ms cubic-bezier(.5, 0, .8, .7)` };
   return (
     <div aria-hidden="true" data-shutter={down ? "down" : "up"} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
-      <div style={falls}>
+      <div style={{ position: "absolute", inset: 0, transform: `translateY(${down ? 0 : -h - 2}px)` }}>
         <Painted w={w} h={h} of={`shutter ${u}`} draw={(b) => shutter(b, w, h, u)} />
       </div>
     </div>
