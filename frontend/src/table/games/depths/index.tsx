@@ -7,8 +7,10 @@ import { DEPTH_NAMES, canFire, isBoat, sideOf, type Card, type DepthsBoard } fro
 import { Face } from './Face';
 import { DoorSea, Hidden, Path } from './Screens';
 import { Eye, Plate, Price } from './signs';
+import lesson from './lesson.json';
 import TERMS from './terms.json';
 import './depths.css';
+import './lesson.css';
 
 /** What stands by the button that ends the turn: how many boats could still fire. */
 function reminder({ you, cards }: DepthsBoard): string | null {
@@ -48,6 +50,7 @@ export default defineGame<DepthsBoard>({
     { title: 'You cannot shoot what you cannot see', text: 'A boat in the dark is only a shadow. Pay Sonar to look at it, then fire. A boat that fires is seen; a boat that dives is gone again.', picture: <Hidden /> },
     { title: 'Every depth between takes one off', text: 'A torpedo hits hardest at its own depth, and a loaded boat on its way can take the blow and fire back. Sink their Flagship.', picture: <Path /> },
   ],
+  lesson,
   terms: TERMS,
   wiki: true,
   signs: (text) => {

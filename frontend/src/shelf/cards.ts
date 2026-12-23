@@ -22,7 +22,7 @@ export interface CardGame {
 const GAMES: readonly CardGame[] = [
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'Polish: your first hand is let down card by card', at: '2026-12-23T07:46:00Z' } },
+    news: { said: 'Polish: gold runs round a minion that grows', at: '2026-12-23T08:16:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'Polish: hear the loom, the shears and the fire.', at: '2026-12-23T07:45:00Z' } },
@@ -42,7 +42,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Polish: the losing house goes dark. Five have new cats', at: '2026-12-23T07:45:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'Polish: hear the torpedo leave; fish flee where it lands', at: '2026-12-23T07:45:00Z' } },
+    news: { said: 'New: a first lesson on the table; fish flee a torpedo', at: '2026-12-23T08:10:00Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.', old: true,
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'Polish: what is won flies to the loot box', at: '2026-12-23T08:15:03Z' } },
