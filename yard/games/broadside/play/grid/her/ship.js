@@ -96,14 +96,13 @@ export function plates(p, { of = SLABS, left = of } = {}) {
 /** The blow at this place costs its bow a plate: the nearest one holds it, tears at one corner, swings out and is gone for good */
 export function strip(p, at) {
   const [x, z] = own(p, at), far = (v) => Math.hypot(v.x - x, v.z - z), i = p.slots.filter((k) => p.slabs[k].on).sort((a, b) => far(p.bow[a].mid) - far(p.bow[b].mid))[0]; if (i == null) return
-  const { ends, mid } = p.bow[i]; Object.assign(p.slabs[i], { on: false, t0: clock, to: far(ends[1]) < far(ends[0]) ? 1 : 0, torn: false }); return { x: mid.x, z: mid.z, y: mid.y + 6 }
+  const { ends, mid } = p.bow[i]; Object.assign(p.slabs[i], { on: false, t0: clock, to: far(ends[1]) < far(ends[0]) ? 1 : 0 }); return { x: mid.x, z: mid.z, y: mid.y + 6 }
 }
 const FREE = new T.Matrix4(), NIL = new T.Matrix4().makeScale(0, 0, 0), HERE = new T.Matrix4()
 function plating(p) {
   p.slabs.forEach((q, i) => {
-    const m = p.moves[`slab${i}`], t = q.t0 == null ? 99 : clock - q.t0; m.now.setXYZW(0, 0, -1, 0, 1); m.setMatrixAt(0, q.on && p.slots.includes(i) ? HERE.identity() : t < HOLDS + SWINGS ? hangs(p.bow[i], q.to, t) : NIL); if (q.t0 == null) return
-    if (!q.torn && t >= HOLDS) { q.torn = true; voice.strip?.(aside(p, p.bow[i].mid.x, p.bow[i].mid.z), p.kind !== 'her') }
-    if (t < HOLDS + SWINGS) return; q.t0 = null; const f = new T.InstancedMesh(m.geometry.clone(), p.part, 1); f.geometry.setAttribute('now', new T.InstancedBufferAttribute(new Float32Array([0, -1, 0, 1]), 4)); f.castShadow = f.receiveShadow = true; f.frustumCulled = false; space.scene.add(f)
+    const m = p.moves[`slab${i}`], t = q.t0 == null ? 99 : clock - q.t0; m.now.setXYZW(0, 0, -1, 0, 1); m.setMatrixAt(0, q.on && p.slots.includes(i) ? HERE.identity() : t < HOLDS + SWINGS ? hangs(p.bow[i], q.to, t) : NIL); if (q.t0 == null || t < HOLDS + SWINGS) return
+    q.t0 = null; const f = new T.InstancedMesh(m.geometry.clone(), p.part, 1); f.geometry.setAttribute('now', new T.InstancedBufferAttribute(new Float32Array([0, -1, 0, 1]), 4)); f.castShadow = f.receiveShadow = true; f.frustumCulled = false; space.scene.add(f)
     adrift.add({ p, p0: p.position.clone(), m: f, slab: p.bow[i], seed: i + p.position.x + p.position.z, t0: clock, from: hangs(p.bow[i], q.to, HOLDS + SWINGS).premultiply(FREE.copy(p.sway.matrixWorld)) })
   })
   for (const k of [0, 1]) { const m = p.moves[`bare${k}`]; m.now.setXYZW(0, 0, -1, 0, 1); m.setMatrixAt(0, p.slots.includes(k ? 0 : 1) ? HERE.identity() : NIL) }
