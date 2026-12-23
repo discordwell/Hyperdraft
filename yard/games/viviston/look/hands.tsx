@@ -8,13 +8,12 @@ import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import type { Cuff, Reach, Spot } from "../client/fight/arms-types.ts";
 import { bear, calm, her, under } from "../client/her-layer.tsx";
 import type { Painted, Pose } from "../client/hold-hand.ts";
-import { laidOn, onPage, otherHand, takenBy, turned } from "../client/hold-hand.ts";
+import { highOf, laidOn, onPage, otherHand, takenBy, turned } from "../client/hold-hand.ts";
 import { pace } from "../client/move/pace.ts";
 import { body } from "../client/ship.ts";
 import { between, elbowOf, growsAt, hangs, pointsTo, sideOf } from "./crane.ts";
 import { STRIP, wristIn } from "./cuff.ts";
 import { HOLD, PALM, SHUT, holds as handPicture } from "./holds.ts";
-import type { partIn } from "./parts.ts";
 import type { Sized } from "./row.ts";
 import { rootAt } from "./row.ts";
 
@@ -26,7 +25,7 @@ export type InHand = {
   /** The arm that has it, counted from her stern; null: she has not that many. */
   readonly arm: number | null;
   /** The picture of her hand with this very thing in it (`parts.ts`). Null: `looks` lies between the thumb and the fingers of a hand. */
-  readonly whole: ReturnType<typeof partIn>;
+  readonly whole: { readonly hand: Painted; readonly src: string } | null;
   readonly looks: ReactNode;
   /** The find it is, if it is one: some have a place where a hand takes them. */
   readonly find: string | null;
@@ -85,7 +84,7 @@ const holdsOf = (things: readonly InHand[], arms: number): readonly Hold[] => [
   ...things.filter((t) => t.arm === null).map((t): Hold => ({ arm: -1, has: [t] })),
 ];
 /** How large the picture of a hand is for how high the thing in it is. */
-const sizeOf = (t: InHand, hand: Painted): number => (t.palm === true ? (t.size ?? 1) : t.whole !== null ? (t.thing.h * 1.5) / hand.h : t.thing.h * (t.waits === true ? 0.0025 : 0.0019));
+const sizeOf = (t: InHand, hand: Painted): number => (t.palm === true ? (t.size ?? 1) : t.whole !== null ? (t.thing.h * 1.5) / highOf(hand) : t.thing.h * (t.waits === true ? 0.0025 : 0.0019));
 /** What is long in its picture stands lower, clear of the words over it. */
 const sinksBy = (t: InHand): number => (t.whole === null ? 0 : Math.max(0, t.whole.hand.pinch.y * sizeOf(t, t.whole.hand) - 0.57 * t.thing.h));
 /** How an arm stood in the last picture. */
