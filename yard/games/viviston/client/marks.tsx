@@ -44,7 +44,7 @@ const MARKS = {
   graveyard: <path d="M21 6L5 23L13 32L18 25L14 19L23 11ZM28 9L43 26L26 44L20 37L29 28L25 20Z" {...S} strokeWidth={3.4} strokeLinejoin="miter" />,
   signal: <path d="M2 36H13L16 29L19 36H21L26 4L31 36H35L38 30L41 36H46" {...S} strokeWidth={3.6} />,
   fight: <path d="M24 4L42 24L24 44L6 24Z" fill="currentColor" />,
-  hard: <><path d="M24 4.5L43.5 24L24 43.5L4.5 24Z" {...S} strokeWidth={5} strokeLinejoin="miter" /><circle cx={24} cy={24} r={6.6} fill="currentColor" /></>,
+  hard: <><path d="M24 4.5L43.5 24L24 43.5L4.5 24Z" {...S} strokeWidth={5} strokeLinejoin="miter" /><path d="M17.5 11.5V36.5M30.5 11.5V36.5" {...S} strokeWidth={4.4} strokeLinecap="butt" /></>,
   boss: <><path d="M4 9V39M44 9V39M4 24H44" {...S} strokeWidth={4.6} strokeLinecap="butt" /><path d="M24 9L38 24L24 39L10 24Z" fill="currentColor" /></>,
   undo: <path d="M17 9L7 18L17 27M8 18H28A12 12 0 0 1 28 42H20" {...S} strokeWidth={4} />,
   go: <path d="M8 24H38M27 12L39 24L27 36" {...S} strokeWidth={4} />,
@@ -63,9 +63,9 @@ export type MarkName = keyof typeof MARKS;
 export const Mark = ({ name, size = 20 }: { readonly name: MarkName; readonly size?: number }) => <svg className="hf-mark" viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">{MARKS[name]}</svg>;
 /**
  * The mark of a kind of stop, as a plot has them, each another shape: theirs are diamonds, whole where they fight, hollow
- * with somebody in it where they hold one, broken where they are wrecks; a dock is two arms round a berth, the drift a ring
- * that is hardly there, pods are three, a signal is a spike out of the noise, and the way in two posts with a gap. The way out has a bar
- * and a ship across it.
+ * and barred where they hold somebody, broken where they are wrecks; a dock is two arms round a berth, the drift a ring that
+ * is hardly there, pods are three, a signal is a spike out of the noise, and the way in two posts with a gap. The way out
+ * has a bar and a ship across it.
  */
 export const STOP_MARK: Readonly<Record<StopKind, MarkName>> = { gate: "gate", fight: "fight", hard: "hard", port: "port", quiet: "quiet", lifeboat: "lifeboat", graveyard: "graveyard", signal: "signal", boss: "boss" };
 
