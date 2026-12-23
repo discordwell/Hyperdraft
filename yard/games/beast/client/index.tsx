@@ -49,7 +49,6 @@ import { cardFace, tipPage, tutorial, upgradesFor, why } from "./wiki.tsx";
 import { terms } from "../wiki/terms.ts";
 import { turn } from "./turns.ts";
 import { wearTurns } from "./skin/turns.ts";
-import { wearWords } from "./skin/words.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of. A test outside a build has no env, and reads beast's id for both the id and the title. */
@@ -239,10 +238,9 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
  */
 export const LOOK_LINE = (n: number): string => (n === 1 ? "If you keep it, it waits for your next hand." : "The cards you keep wait for your next hand, the left one first.");
 
-// The page's own sheets, for how one page becomes the next and for the words that matter; a test draws no page.
+// The page's own sheet, for how one page becomes the next; a test draws no page.
 if (typeof document !== "undefined") {
   wearTurns(document);
-  wearWords(document);
 }
 
 export default defineGame<Shape>(clientWith(DRESS));
