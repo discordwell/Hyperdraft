@@ -40,7 +40,7 @@ export function TicketFace({ face, w, h, ink, seam }: CardShape) {
   return (
     <>
       <path d={edge} style={{ fill: "none", stroke: "var(--game-ink-plum-deep)", strokeWidth: LINE + 2 * ROUND, strokeLinejoin: "round" }} />
-      <path d={edge} style={{ fill: "var(--card)", stroke: ink, strokeWidth: LINE, strokeLinejoin: "round" }} />
+      <path data-frame="" d={edge} style={{ fill: "var(--card)", stroke: ink, strokeWidth: LINE, strokeLinejoin: "round" }} />
       {seam !== null && <path data-tear="" d={`M${(w - holes * HOLES.apart) / 2} ${seam}h${holes * HOLES.apart + 0.1}`} style={{ fill: "none", stroke: "var(--game-ink-plum-light)", strokeWidth: HOLES.wide, strokeLinecap: "round", strokeDasharray: `0 ${HOLES.apart}` }} />}
       {face.upgraded && [[at, at, 45], [w - at, at, -45], [w - at, h - at, 45], [at, h - at, -45]].map(([x, y, turn], i) => <Bolt key={i} x={x!} y={y!} r={corner * 0.68} turn={turn!} />)}
     </>

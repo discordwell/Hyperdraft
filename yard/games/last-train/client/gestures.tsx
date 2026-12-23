@@ -26,7 +26,7 @@ import type { Gestures } from "../../../packages/shell/src/game.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { Shape } from "./shape.tsx";
 import { CONTROL, DROP, SEL } from "./shape.tsx";
-import { SELL_OPEN } from "./pages.tsx";
+import { SELL_OPEN } from "./shop.tsx";
 import { givenUid } from "./stop.tsx";
 
 /** The payloads of a card sold and of what a stop is given (mechanics/road/shop.ts, stops.ts). */

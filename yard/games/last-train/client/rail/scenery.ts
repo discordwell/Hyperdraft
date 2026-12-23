@@ -131,6 +131,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       view = v;
       running = s.scenery as unknown as Running;
       travel.load(running.flatcars + 1);
+      travel.stand(running.stands === 1, now);
       const ms = Math.abs(was.rail - running.rail) > 1 ? MOVE_MS : SHUNT_MS;
       rail.aim(running.rail, travel.clock, now, ms);
       scale.aim(running.engine / FULL_ENGINE, travel.clock, now, ms);

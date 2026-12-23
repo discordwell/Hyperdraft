@@ -25,7 +25,7 @@ import { ComesTable, comesFit } from "../ahead.tsx";
 import type { NotchFace } from "../lever.tsx";
 import { CONTROL, VALUE, ZONE, faceOf } from "../shape.tsx";
 import { Standing } from "../staged.tsx";
-import { BILL_IS_ON } from "../stop.tsx";
+import { BILL_IS_ON } from "../marks.tsx";
 import type { HandCard } from "../table.tsx";
 import type { PhoneTrainLayout } from "./fight.tsx";
 import { SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_MARK, TAB_PAD, phoneCardSheet, sheetHolds, sheetRoom, tabMarks } from "./fight.tsx";

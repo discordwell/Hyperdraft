@@ -13,15 +13,13 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
-import type { ActionKey, DesignBox, Send, Size } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, DesignBox, Send, Size } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import type { TakeOutAt, TakeOutCard } from "../../../packages/shell/src/ui/TakeOut.tsx";
-import { TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { game } from "../content/index.ts";
@@ -31,7 +29,11 @@ import { STOP_SCENES } from "../content/seams.ts";
 import type { StopNow, Way } from "../mechanics/road/stops.ts";
 import { ROAD_ACT } from "../mechanics/road/stops.ts";
 import { art } from "./art.tsx";
+import type { Laid } from "./bench.tsx";
+import { Bench, berthOfCard, deckFace, kindsOf } from "./bench.tsx";
 import { SHOP_CARD } from "./faces.ts";
+import { Tag } from "./kit.tsx";
+import { BillOn } from "./marks.tsx";
 import { BILL, RIDER_TALL, drawnTrain, trainNow } from "./road.tsx";
 import { castName } from "./said.ts";
 import { BAR_H, nameOfStop } from "./chart.tsx";
@@ -319,23 +321,6 @@ const LIT = `
 
 // ---- his bill on a card -----------------------------------------------------------------------------------------------------
 
-/** What his bill of sale on a card says. */
-export const BILL_WORDS = { title: "The Devil's bill of sale", line: "He takes this card and a carriage as Act 3 starts." } as const;
-export const BILL_IS_ON = `${BILL_WORDS.title} is on this card`;
-/**
- * One of his bills of sale nailed on a card, over the corner of its picture, clear of its name and words. `h`: the card's
- * height; `low`: a phone's small card, whose name takes the row under its cost. Regression (a player's run, 2026-12-23): it hung below the picture of a card with many words, over the first two
- * lines of them.
- */
-export function BillOn(props: { readonly h: number; readonly tips?: false; readonly low?: boolean }) {
-  const tip = useTip(BILL_WORDS);
-  return (
-    <span {...(props.tips === false ? {} : tip)} data-bill="" role="img" aria-label={BILL_IS_ON} style={{ position: "absolute", right: "4%", top: props.low === true ? "42%" : "16%", display: "block", transform: "rotate(7deg)", zIndex: 1 }}>
-      <Standing art={BILL} h={Math.round(props.h * 0.2)} />
-    </span>
-  );
-}
-
 /** The cards a bill would go on, whole, each with the bill on it. */
 export function BilledCards(props: { readonly o: Observation; readonly cards: readonly number[]; readonly w: number; readonly h: number }) {
   return (
@@ -388,7 +373,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
     return (
       <>
         <div style={{ position: "absolute", left: 0, right: 0, top, bottom: 0 }}>{place}</div>
-        <WhichOne model={props.model} box={props.box} top={top} send={props.send} />
+        <WhichOne model={props.model} box={props.box} />
       </>
     );
   const { choices, past } = waysOf(stop);
@@ -496,14 +481,13 @@ export const riderTall = (key: RiderKey): number => 0.36 + 0.8 * RIDER_TALL[key]
 
 // ---- which one -----------------------------------------------------------------------------------------------------------------
 
-/** What the page asks for, by what the stop waits to be told, and its button's word while nothing is picked. */
-export function whichWords(stop: Pick<StopNow, "ways">): { readonly ask: string; readonly take: string } {
+/** What the page asks for, by what the stop waits to be told. */
+export function whichWords(stop: Pick<StopNow, "ways">): string {
   const verb = /^(Leave|Give up|Sell|Give him) /.exec(stop.ways[0]?.name ?? "")?.[1];
-  if (verb === "Leave") return { ask: "Which card do you leave?", take: "Leave it" };
-  if (verb === "Give up") return { ask: "Which card do you give up?", take: "Give it up" };
-  return verb === "Sell" ? SELL_WORDS : { ask: "What do you give him?", take: "Give it to him" };
+  if (verb === "Leave") return "Which card do you leave?";
+  if (verb === "Give up") return "Which card do you give up?";
+  return verb === "Sell" ? "What do you sell?" : "What do you give him?";
 }
-export const SELL_WORDS = { ask: "What do you sell?", take: "Sell it" } as const;
 
 /** One thing a stop or a shop may be given: a card of the deck by its uid, or a fitting by its id. */
 export type Given = { readonly way: Pick<Way, "name" | "asks" | "gives" | "bill">; readonly key: ActionKey; readonly it: string };
@@ -514,94 +498,54 @@ export const givenUid = (it: string): number => (/^\d+$/.test(it) ? Number(it) :
 /** Said of a card with one of his bills on it, as it is about to leave the deck. */
 export const HIS_BILL = "The Devil's bill of sale goes on another card.";
 
-/** The deck's own cards and the fittings bolted on, for a page that asks which one: each with what comes of giving it, said under it once it is picked. */
-export function givenCards(o: Observation, given: readonly Given[], bills: readonly number[]): readonly TakeOutCard[] {
-  // A bill whose card leaves the deck goes on another (mechanics/road/bills.ts `rehang`).
-  const goes = (it: string): string => (bills.includes(Number(it)) ? HIS_BILL : "");
-  return given.flatMap(({ way, key, it }): TakeOutCard[] => {
-    const { marks, text } = givenMarks(way.gives);
-    const asked = askedMark(way.asks);
-    const says = {
-      take: way.name,
-      gone: [text, goes(it)].filter((x) => x !== "").join(" "),
-      price: [...(asked === null ? [] : [asked]), ...marks].map((m) => <MarkSaid key={m.glyph + m.text} mark={m} px={18} />),
+/** What a stop or the shop may be given, laid out (bench.tsx): each kind once with how many she has of it and what giving it pays on its foot, what comes of it once it is picked. */
+export function givenLaid(o: LtObs, given: readonly Given[]): readonly Laid[] {
+  const bills = o.billed ?? [];
+  const of = (it: string): Given => given.find((g) => g.it === it)!;
+  const laid = (g: Given, uid: number, n: number, face: CardFace, berth?: number): Laid => {
+    const { marks, text } = givenMarks(g.way.gives);
+    const asked = askedMark(g.way.asks);
+    const pays = marks.find((m) => m.glyph === "gold")?.text;
+    const billed = bills.includes(uid);
+    return {
+      uid,
+      n,
+      face,
+      key: g.key,
+      berth,
+      billed,
+      ...(pays === undefined ? {} : { foot: <PaysTag text={pays} /> }),
+      // A bill whose card leaves the deck goes on another (mechanics/road/bills.ts `rehang`).
+      take: { word: g.way.name, gone: [text, billed ? HIS_BILL : ""].filter((x) => x !== "").join(" "), price: [...(asked === null ? [] : [asked]), ...marks].map((m) => <MarkSaid key={m.glyph + m.text} mark={m} px={18} />) },
     };
-    const uid = givenUid(it);
-    if (uid >= 0) {
-      const c = o.run.deck.find((x) => (x.uid as unknown as number) === uid);
-      return c === undefined ? [] : [{ uid, face: faceOf(c), key, says, ...(bills.includes(uid) ? { copy: "billed" } : {}) }];
-    }
-    const r = o.run.relics.find((x) => x.relic === it);
-    if (r === undefined) return [];
-    return [{ uid, key, says, face: { uid, title: r.name, text: r.text, kind: "relic", rarity: "common", art: `relic/${it}`, glyph: "relic", cost: null, upgraded: false } }];
+  };
+  const deck = o.inner.run.deck.map((c) => c.uid as unknown as number);
+  const has = kindsOf(o, deck);
+  // A stop names one card for all there are like it, the shop each of them: how many she has is the deck's to say.
+  const cards = kindsOf(o, given.flatMap((g) => (/^\d+$/.test(g.it) ? [Number(g.it)] : []))).map((k) => laid(of(String(k.at(-1)!)), k.at(-1)!, has.find((x) => x.includes(k[0]!))!.length, deckFace(o, k.at(-1)!)!, berthOfCard(o, k.at(-1)!)));
+  const fittings = given.flatMap((g): Laid[] => {
+    const r = /^\d+$/.test(g.it) ? undefined : o.inner.run.relics.find((x) => x.relic === g.it);
+    const uid = givenUid(g.it);
+    return r === undefined ? [] : [laid(g, uid, 1, { uid, title: r.name, text: r.text, kind: "relic", rarity: "common", art: `relic/${g.it}`, glyph: "relic", cost: null, upgraded: false })];
   });
+  return [...cards, ...fittings];
 }
 
-/**
- * What a thing of that page has on its foot before it is picked: how many of it she has, where the page shows one for them
- * all, and what giving it pays. Regression (a player's run, 2026-12-23): one Brace stood for five, and no price for anything.
- */
-export function footOf(o: Observation, given: readonly Given[], card: TakeOutCard): string {
-  const its = given.find((g) => givenUid(g.it) === card.uid);
-  const pays = its === undefined ? undefined : givenMarks(its.way.gives).marks.find((m) => m.glyph === "gold")?.text;
-  const of = o.run.deck.find((c) => (c.uid as unknown as number) === card.uid);
-  const n = of === undefined ? 1 : o.run.deck.filter((c) => c.card === of.card && c.tier === of.tier).length;
-  return [...(n > 1 ? [`×${n}`] : []), ...(pays === undefined ? [] : [pays])].join("  ");
-}
-/** The room it has under a desk's card, whose words it leaves whole; the card's place is as much taller, since a list whose last row hangs out of it scrolls by that. */
-const FOOT_UNDER = 24;
-const FOOT: CSSProperties = { position: "absolute", left: "50%", bottom: -FOOT_UNDER + 2, transform: "translateX(-50%)", padding: "1px 8px", borderRadius: 9, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "1px solid var(--game-ink-plum)", fontSize: 14, lineHeight: "18px", whiteSpace: "pre", pointerEvents: "none", zIndex: 1 };
+/** What a thing pays, on its foot. */
+const PaysTag = (props: { readonly text: string }) => (
+  <Tag>
+    <Glyph name="gold" style={{ width: ".85em", height: ".85em" }} />
+    {props.text}
+  </Tag>
+);
 
-/** A card or a fitting of the page that asks which one: a card as the deck draws it, his bill on it where it has one, a fitting its picture and name, and its `foot`. */
-export function GivenThing(props: { readonly card: TakeOutCard; readonly at: TakeOutAt; readonly billed: boolean; readonly phone: boolean; readonly foot: string }) {
-  const { card, at } = props;
-  const { face } = card;
-  const tip = useTip({ title: face.title, line: face.text }, { focusable: false });
-  const foot = at.large || props.foot === "" ? null : <span className="display" data-given-foot={props.foot} style={props.phone ? { ...FOOT, bottom: 3 } : FOOT}>{props.foot}</span>;
-  const under = foot === null || props.phone ? 0 : FOOT_UNDER;
-  if (card.uid < 0) {
-    const px = at.large ? { name: props.phone ? 15 : 18, words: props.phone ? 12 : 13, picture: Math.round(at.h * 0.44) } : { name: props.phone ? 12 : 14, words: 0, picture: Math.round(at.w * 0.6) };
-    return (
-      <span {...(at.large ? {} : tip)} style={{ position: "relative", marginBottom: under, width: at.w, height: at.h, boxSizing: "border-box", padding: 6, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: props.phone ? 3 : 6, borderRadius: 8, background: "var(--game-ink-plum)", border: `2px solid ${at.selected ? "var(--focus)" : "var(--game-ink-steel)"}`, color: "var(--game-ink-bone)", textAlign: "center" }}>
-        <span style={{ flex: "none", width: px.picture, height: px.picture }}>
-          <Art artKey={face.art!} w={px.picture} h={px.picture} fit="contain" alt="" />
-        </span>
-        <span className="display" style={{ fontSize: px.name, lineHeight: 1.1 }}>{face.title}</span>
-        {at.large && <span style={{ fontSize: px.words, lineHeight: 1.25 }}>{face.text}</span>}
-        {foot}
-      </span>
-    );
-  }
-  const bare = props.phone && !at.large;
-  return (
-    <span {...(at.large ? {} : tip)} style={{ position: "relative", display: "block", marginBottom: under }}>
-      <Card face={bare ? { ...face, text: "\u200b" } : face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} pick tips kindWord={false} />
-      {props.billed && <BillOn h={at.h} tips={false} low={bare} />}
-      {foot}
-    </span>
-  );
-}
-
-/** A stop that asks which one: her own cards, one picked, read large with what comes of it, and only then given. */
-export function WhichOne(props: { readonly model: Model; readonly box: DesignBox; readonly top: number; readonly send: Send<Shape> }) {
+/** A stop that asks which one: her own cards laid out on a flatcar beside the train, one picked, what comes of it said, and only then given. */
+export function WhichOne(props: { readonly model: Model; readonly box: DesignBox }) {
   const lt = pageObs(props.model)!;
   const stop = stopOf(props.model)!;
   const { choices, past } = waysOf(stop);
   const given = choices.map((w) => ({ way: w, key: wayKey(w), it: choiceOf(w).replace(/^it\//, "") }));
-  const bills = lt.billed ?? [];
-  const phone = props.box.form === "phone";
-  return (
-    <TakeOut
-      top={props.top}
-      zone="which"
-      wide
-      cards={givenCards(lt.inner, given, bills)}
-      words={{ ...whichWords(stop), gone: "" }}
-      price={null}
-      back={{ key: wayKey(past), word: past.name, tip: { title: past.name, line: past.name === "Go back" ? "Back to his other offers." : "And roll on." } }}
-      // A press beside the deck, or Escape, goes back only while nothing is given: after that it would end what she is at.
-      onBack={() => (past.name === "Go back" ? props.send({ kind: "act", key: wayKey(past) }) : undefined)}
-      draw={(card, at) => <GivenThing card={card} at={at} billed={bills.includes(card.uid)} phone={phone} foot={footOf(lt.inner, given, card)} />}
-    />
-  );
+  const back = past.name === "Go back";
+  // Going back is a step of the run's own; after something is given it would end what she is at, so only BACK's own press does it.
+  return <Bench model={props.model} box={props.box} what="shop" zone="which" title={whichWords(stop)} things={givenLaid(lt, given)} back={{ word: past.name, tip: { title: past.name, line: back ? "Back to his other offers." : "And roll on." }, key: wayKey(past), ...(back ? {} : { onward: true as const }) }} />;
 }
