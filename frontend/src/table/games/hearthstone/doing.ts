@@ -1,0 +1,140 @@
+/**
+ * What is being shown between two boards, and when each part of it is seen: a blow takes its time to arrive, a stone
+ * comes out of the fire before its mana is there. Numbers, pictures and sounds all go by this one list.
+ */
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
+import { usePlay } from '../../kit';
+import { still } from '../../kit/motion';
+import { readPace } from '../../memory';
+import type { Beat, Step } from '../../types';
+import { HIT_MS, type Look } from './paint/blow';
+import { known, type Card, type Hearthstone } from './types';
+
+/** A blow: it draws back, drives, is held for a moment where it lands, and goes home. In ms. */
+export const BLOW = { back: 150, drive: 90, held: 65, home: 260 };
+/** A pane is set into the window; a card goes into the fire and its stone into the bed; a round of glass is held to the sun. */
+export const SET = 200, SWALLOWED = 170, BORN = 430, THEIRS_BORN = 380, CAST = 130;
+/** One after another, where a deed strikes several. */
+const NEXT = 45;
+
+export interface Hit {
+  /** How much it lost; below 0, how much it got back. */
+  much: number;
+  /** Ms from the board's coming until it lands. */
+  at: number;
+}
+export interface Doing {
+  before: Hearthstone;
+  board: Hearthstone;
+  kind: string;
+  source: string | null;
+  targets: readonly string[];
+  by: 'you' | 'foe';
+  beat: Beat | null;
+  /** A step's end after its beats have shown it, and the end of stones that were thrown. */
+  rest: boolean;
+  threw: boolean;
+  /** 1 as it is meant; less is faster. */
+  slow: number;
+  /** The ones that are struck or healed. */
+  hits: ReadonlyMap<string, Hit>;
+  /** By the path of a number on the board, or the id of a card: how long what it was is still to be seen. */
+  late: ReadonlyMap<string, number>;
+  /** Minions that stand there now and did not: the one that was played out of a hand is set, the others are called. */
+  set: string | null;
+  called: readonly string[];
+  /** What went into a hearth now. */
+  born: string | null;
+}
+
+export const lookOf = (card: Card): Look => (card.tribe === 'Beast' ? 'Beast' : card.class === 'Neutral' && card.name.includes('Dragon') ? 'Dragon' : (card.class as Look));
+export const cardIn = (d: Pick<Doing, 'board' | 'before'>, id: string | null): Card | undefined => {
+  const c = id === null ? undefined : d.board.cards[id] ?? d.before.cards[id];
+  return known(c) ? c : undefined;
+};
+
+/** Who lost something between two boards, and how much; below 0, who got it back. */
+export function changed(was: Hearthstone, now: Hearthstone): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const who of ['you', 'foe'] as const) {
+    const lost = was[who].life + was[who].armor - now[who].life - now[who].armor;
+    if (lost > 0 || now[who].life > was[who].life) out.set(now[who].hero, lost || -1);
+    for (const id of was[who].minions) {
+      const a = was.cards[id], b = now.cards[id], stands = now.you.minions.includes(id) || now.foe.minions.includes(id);
+      if (!known(a)) continue;
+      if (!stands) {
+        if ((a.health ?? 1) > 0 && (now[who].graveyard.includes(id) || !b)) out.set(id, a.health ?? 1); // at 0 it was hit before
+      } else if (known(b)) {
+        const less = (a.health ?? 0) - (b.health ?? 0), broke = a.keywords?.includes('Shield') && !b.keywords?.includes('Shield');
+        if (less > 0 || broke) out.set(id, Math.max(1, less));
+        else if (less < 0 && a.max_health === b.max_health) out.set(id, less);
+      }
+    }
+  }
+  return out;
+}
+
+const SLOW = { fast: 0.62, normal: 0.92, slow: 1.15 };
+
+/** Pure: what is to be seen of a step, or of one beat in it. */
+export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step, 'kind' | 'source' | 'targets' | 'by'>, beat: Beat | null, rest: boolean, threw: boolean, slow: number): Doing {
+  const { source } = what, kind = rest ? 'end' : what.kind, targets = what.targets ?? [], hits = new Map<string, Hit>(), late = new Map<string, number>();
+  const by = (['you', 'foe'] as const).find((w) => [before[w].hero, before[w].power, before[w].weapon, ...before[w].hearth, ...before[w].minions].includes(source ?? '')) ?? (what.by === 'foe' ? 'foe' : 'you');
+  const stood = new Set([...before.you.minions, ...before.foe.minions]), new_ = [...board.you.minions, ...board.foe.minions].filter((id) => !stood.has(id));
+  const set = !rest && kind !== 'power' && source !== null && new_.includes(source) && !before[by].hearth.includes(source) ? source : null;
+  const born = (['you', 'foe'] as const).flatMap((w) => board[w].hearth.filter((id) => !before[w].hearth.includes(id) && !before[w === 'you' ? 'foe' : 'you'].hearth.includes(id)))[0] ?? null;
+  const all = changed(before, board), out: Doing = { before, board, kind, source, targets, by, beat, rest, threw, slow, hits, late, set, called: new_.filter((id) => id !== set), born };
+
+  const land = kind === 'attack' ? (BLOW.back + BLOW.drive) * slow
+    : (kind === 'burn' ? SWALLOWED + 30 : set !== null ? SET : cardIn(out, source)?.kind === 'spell' && !rest && kind !== 'hit' ? CAST : 0) * slow + HIT_MS;
+  const thrown = beat?.kind === 'stone' || threw; // the stones say themselves when they land
+  let nth = 0;
+  const first = kind === 'attack' ? [targets[0], source] : [];
+  for (const id of [...first.filter((id): id is string => !!id && all.has(id)), ...[...all.keys()].filter((id) => !first.includes(id))]) {
+    const at = thrown ? 0 : first.includes(id) ? land : land + NEXT * nth++;
+    hits.set(id, { much: all.get(id)!, at });
+    late.set(id, at).set(`${id}.health`, at);
+    for (const who of ['you', 'foe'] as const) if (board[who].hero === id) late.set(`${who}.life`, at).set(`${who}.armor`, at);
+  }
+  if (kind === 'attack' && source) late.set(`lit:${source}`, (BLOW.back + BLOW.drive + BLOW.held + BLOW.home) * slow);
+  if (born) late.set(`${by}.mana`, (by === 'you' ? BORN : THEIRS_BORN) * slow).set(`${by}.mana_next_turn`, (by === 'you' ? BORN : THEIRS_BORN) * slow);
+  return out;
+}
+
+interface Was { board: Hearthstone; n: number; beat: Beat | null }
+
+/** What is shown now that was not on the board before this one; null where nothing follows from what was on the screen. */
+export function useDoing(): Doing | null {
+  const { board, table: { step, coming, beat, lookingBack } } = usePlay<Hearthstone>(), was = useRef<Was | null>(null);
+  const doing = useMemo(() => {
+    const before = was.current;
+    if (!before || !step || lookingBack || still() || (before.board === board && before.beat === beat)) return null;
+    const threw = before.beat?.kind === 'stone', own = (coming ?? step).by !== 'foe', pace = readPace(), slow = own ? (pace === 'fast' ? 0.8 : 1) : SLOW[pace];
+    // A step whose inside is shown in beats has its blow in one of them; what is left for its end is thrown as any other.
+    if (beat) return beat === before.beat ? null : doingOf(before.board, board, { kind: beat.kind, source: beat.source ?? null, targets: beat.targets ?? [], by: coming?.by ?? null }, beat, false, threw, slow);
+    return step.n === before.n + 1 && step.undoes === null ? doingOf(before.board, board, step, null, before.beat !== null, threw, slow) : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [board, step, beat]);
+  useLayoutEffect(() => {
+    if (step) was.current = { board, n: step.n, beat };
+  }, [board, step, beat]);
+  return doing;
+}
+
+export const Now = createContext<Doing | null>(null);
+
+/** How long what was there is still to be seen: until the blow, the stone or the light has arrived. */
+export const useLate = (key: string | undefined): number => useContext(Now)?.late.get(key ?? '') ?? 0;
+
+/** A value as it is to be seen: the last one, until `late` ms after it changed. */
+export function useSettled<T>(value: T, late: number): T {
+  const [, look] = useReducer((n: number) => n + 1, 0), held = useRef({ value, old: value, until: 0 });
+  if (held.current.value !== value) held.current = { value, old: held.current.value, until: late ? performance.now() + late : 0 };
+  const waits = held.current.until - performance.now();
+  useEffect(() => {
+    if (held.current.until <= performance.now()) return;
+    const timer = setTimeout(look, held.current.until - performance.now() + 1);
+    return () => clearTimeout(timer);
+  }, [value]);
+  return waits > 0 ? held.current.old : value;
+}

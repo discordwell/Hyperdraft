@@ -4,13 +4,13 @@ import { createPortal } from 'react-dom';
 import type { BoardProps } from '../../module';
 import { Choice, Controls, Hand, MoveButton, Place, Thing, usePlay } from '../../kit';
 import { Blows } from './Blows';
+import { Now, useDoing } from './doing';
 import { Held } from './Face';
 import { Gem } from './Gem';
 import { Kiln, Stones, at } from './Hearth';
 import { layout, type Layout } from './layout';
 import { Wall } from './Light';
 import { Lit, Pane, Scale, useScale } from './Pane';
-import { Shards } from './Shards';
 import { Effects, Mark } from './signs';
 import { disc, field, scaleOf } from './stage';
 import { Hero, Minion, Piles } from './Units';
@@ -26,7 +26,7 @@ function HandCard({ id }: { id: string }) {
   const could = typeof cost === 'number' && typeof mana === 'number' && card.trap === null && then!.active === 'you' && then!.you.hand.includes?.(id) ? cost <= mana : null;
   return (
     <span
-      className="hs-held" data-lit={could ?? plays ? '' : undefined} data-wakes={could && !plays ? '' : undefined}
+      className="hs-held" data-own={id} data-lit={could ?? plays ? '' : undefined} data-wakes={could && !plays ? '' : undefined}
       data-far={!plays && board.active === 'you' && card.trap === null && card.cost > board.you.mana ? '' : undefined}
     >
       <Held id={id} card={card} />
@@ -101,12 +101,13 @@ function hidden({ cards, you: { hand: _drawn, ...you }, foe }: Hearthstone, now:
 /** Everything on the board, once it is known how large the board is. */
 function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
   const { zone, preview } = usePlay<Hearthstone>();
+  const doing = useDoing();
   const { window: w, half, pane } = l, k = scaleOf(l), mulligan = board.phase === 'mulligan';
   const then = preview?.board as Hearthstone | undefined;
   const mana = (who: 'you' | 'foe') => `${who}.${board.active === who ? 'mana' : 'mana_next_turn'}`;
   const inner = (whose: 'you' | 'foe'): CSSProperties => ({ top: `${((half[whose].y - w.y) / w.h) * 100}%`, height: `${(half[whose].h / w.h) * 100}%` });
   return (
-    <Scale.Provider value={k}>
+    <Now.Provider value={doing}><Scale.Provider value={k}>
       <Wall l={l} board={board} />
       {(['foe', 'you'] as const).map((who) => <Hero key={who} who={who} side={board[who]} layout={l} />)}
       <Place name="table" exact asks className="hs-window" style={at(w)} label="The window">
@@ -133,11 +134,10 @@ function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
       )}
       <div className="hs-controls" style={at(l.controls)} data-nothing={table.yours && !table.moves.some((m) => m.source !== null && m.why_not === null) ? '' : undefined}><End board={board} l={l} /><Controls /></div>
       <Ask board={board} />
-      <Shards />
       <Blows l={l} />
       {then?.answers && <Springs answers={then.answers} phone={l.phone} />}
       {preview && !preview.sure && !then?.answers && hidden(preview.board as Hearthstone, board) && <span className="hs-unsure">Something hidden could change this</span>}
-    </Scale.Provider>
+    </Scale.Provider></Now.Provider>
   );
 }
 

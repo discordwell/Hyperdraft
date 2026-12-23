@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { Pile, Thing, usePlay } from '../../kit';
 import { useBaked } from './bake';
+import { useLate, useSettled } from './doing';
 import { Back, Held } from './Face';
 import { Fall } from './Fall';
 import { Gem } from './Gem';
@@ -29,18 +30,19 @@ const Iron = () => (
 
 export function Minion({ id, ghost, who, size }: { id: string; ghost: boolean; who: Who; size: [number, number] }) {
   const { card: find, preview, board } = usePlay<Hearthstone>();
-  const found = find(id);
+  const found = find(id), late = useLate(id), acts = useLate(`lit:${id}`);
+  const hurt = useSettled(known(found) ? (found.max_health ?? 0) - (found.health ?? 0) : 0, late);
+  const light = ghost || (known(found) && board.active === who && (who === 'you' ? !!found.can_attack : found.can_attack || !found.new)), lit = useSettled(light, acts);
   if (!known(found)) return <Thing id={id} ghost={ghost} className="hs-minion"><Back edge={edgeOf(who)} /></Thing>;
   const card = found, words = card.keywords ?? [], seed = [...id].reduce((n, c) => n + c.charCodeAt(0), 0);
   const fate = ghost ? null : preview?.fate(id)?.kind, then = ghost ? undefined : (preview?.board.cards[id] as typeof card | undefined);
-  const lost = (c: typeof card) => (c.max_health ?? 0) - (c.health ?? 0), deep = (c: typeof card) => (lost(c) * 2 >= (c.max_health ?? 1) ? 2 : lost(c) > 0 ? 1 : 0);
-  const cracked = deep(card), will = fate === 'dies' ? 3 : then && typeof then.health === 'number' && lost(then) > lost(card) ? Math.max(1, deep(then)) : 0;
-  const lit = ghost || (board.active === who && (who === 'you' ? !!card.can_attack : card.can_attack || !card.new));
+  const lost = (c: typeof card) => (c.max_health ?? 0) - (c.health ?? 0), deep = (c: typeof card, gone = lost(c)) => (gone * 2 >= (c.max_health ?? 1) ? 2 : gone > 0 ? 1 : 0);
+  const cracked = deep(card, hurt), will = fate === 'dies' ? 3 : then && typeof then.health === 'number' && lost(then) > lost(card) ? Math.max(1, deep(then)) : 0;
   const life = lasting(card), jewels = words.filter((w) => JEWELS[w] && !((w === 'Rush' || w === 'Charge') && !card.new));
   const has = (w: string) => (words.includes(w) ? (then && Array.isArray(then.keywords) && !then.keywords.includes(w) ? 'goes' : '') : undefined);
   return (
     <Thing
-      id={id} ghost={ghost} className="hs-minion" data-who={who} data-lit={lit ? '' : undefined} data-taunt={has('Taunt')} data-shield={has('Shield')}
+      id={id} ghost={ghost} className="hs-minion" data-own={id} data-who={who} data-lit={lit ? '' : undefined} data-taunt={has('Taunt')} data-shield={has('Shield')}
       data-stealth={has('Stealth')} data-frozen={card.frozen ? '' : undefined}
     >
       {words.includes('Taunt') && <Iron />}
@@ -87,6 +89,7 @@ export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layo
   const { card, table, preview, board } = usePlay<Hearthstone>();
   const hero = card(side.hero), power = card(side.power), weapon = side.weapon ? card(side.weapon) : undefined, box = layout.hero[who];
   const can = (id: string) => table.moves.some((m) => m.source === id && m.why_not === null), now = board.active === who;
+  const lands = useLate(side.hero);
   const arms = preview?.board[who] as Side | undefined, coming = arms && typeof arms.weapon === 'string' && arms.weapon !== side.weapon ? arms.weapon : null;
   const comes = coming ? card(coming) : undefined;
   // A window that is about to go: by the stones on their way to it, by the move being weighed, or because he has fallen.
@@ -104,7 +107,7 @@ export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layo
       <Thing id={side.hero} className="hs-hero" data-who={who} data-lit={now ? '' : undefined} data-frozen={hero.frozen ? '' : undefined} data-falls={broken ? '' : undefined} style={{ ...at(box), '--rise': box.rise / box.h } as React.CSSProperties}>
         <Pane art={hero.art} shape="hero" edge={edgeOf(who)} size={[box.w, box.h]} />
         {hero.frozen && !broken && <Over what="frost" seed={3} size={[box.w, box.h]} />}
-        {(broken || cracked > 0) && <Fall who={who} l={layout} art={hero.art} cracked={cracked} broken={broken} stood={stood} landed={threw.current} />}
+        {(broken || cracked > 0) && <Fall who={who} l={layout} art={hero.art} cracked={cracked} broken={broken} stood={stood} late={threw.current ? 0 : lands} />}
         <Gem kind="attack" of={`${side.hero}.attack`} className="hs-attack" quiet label="Attack" floats={false} />
         <Gem kind="armor" of={`${who}.armor`} className="hs-armor" quiet label="Armor" floats={false} />
         <Gem kind="health" of={`${who}.life`} className="hs-health" label="Life" most={hero.max_health} floats={false} by={arms?.life === 0 && hits > side.life ? -hits : undefined} />
