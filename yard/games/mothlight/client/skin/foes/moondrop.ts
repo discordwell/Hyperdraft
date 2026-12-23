@@ -7,7 +7,7 @@ import { TAU, clamp, fade, gold, ivory, max, mix, ramp, times } from "./kit.ts";
 
 const { sin, cos, sqrt, exp, min, PI } = Math;
 /** Where it hangs from; how many arms it has; the pieces their thread bends between, each so long. */
-const HOOK = 47, ARMS = 6, PIECES = 4, PIECE = 10;
+const HOOK = 47, ARMS = 6, PIECES = 4, PIECE = 8;
 /** The drop's outline from the hook down: how wide, how far below. */
 const OUTLINE: readonly P2[] = [[1.7, 0], [2.4, 5], [4.8, 11.4], [10, 18.4], [18.4, 25.6], [27, 33.2], [33.2, 41.4], [35.4, 50], [33, 58.4], [25.6, 65.6], [14.6, 70.2], [4, 72], [0.1, 72.2]];
 const MOON = 21, FOOT = 72;
@@ -24,6 +24,7 @@ export const moonDrop: Build = (kit) => {
   const { body, joint, three } = kit;
   kit.rest = { health: 1, next0: 1 };
   kit.wades = true;
+  kit.tall = 1.06;
   kit.float = -0.07;
   const line = new three.CatmullRomCurve3(OUTLINE.map(([r, y]) => new three.Vector3(r, -y, 0))), at = (v: number): P2 => { const p = line.getPoint(clamp(v)); return [max(0.05, p.x), p.y]; };
   const horn = joint(body, 0, HOOK, 0), drop = joint(body, 0, HOOK, 0);
