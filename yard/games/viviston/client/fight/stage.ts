@@ -23,7 +23,7 @@ import { BOX, PLAIN, box, boxSeen, crushed, picture, plate, ship, torn, wreck } 
 import { type Metal, metalOf } from "./metal.ts";
 import type { Hull, Hulls } from "./hulls-types.ts";
 import { makeHulls, piece } from "./hulls.ts";
-import { columnsOf, type Free, type Stood } from "./blow-column.ts";
+import { columnsOf, type Free, SIGN, type Stood } from "./blow-column.ts";
 import { fine, fromUnder, hidden, inRing, noted as notes } from "./finger.ts";
 import { C, dark, type Face, NAMES, NAMES_PHONE, UNDER, drop, even, fold, font, grounded, named, palm, pitch, plated, quote, speech, standing, under, wiped, write } from "./ink.ts";
 import { city, ray } from "./city.ts";
@@ -1932,7 +1932,7 @@ export class Stage {
       if (ship !== null && p !== there) this.settled.set(id, { x: p.x - ship.x, y: p.y - ship.y, over: over(p), turn: v.turn });
       this.incoming.set(id, p); read.push({ ...p, r: 25 * z });
       t.globalAlpha = (note === undefined || px < 31 || this.phone ? alpha : 0.75) * this.legible * this.bares(`#${id}`, p, null); this.then(t, text, was, parseInt(text), false, p.x, p.y, px * z, color); if (note !== undefined) notes(t, note, p, px * z, z, this.phone, stands === true);
-      if (weapon !== undefined) { const high = (px / 31) * z; mark(t, weapon, p.x, p.y - 32 * high, (this.phone ? 17 : 25) * high, color); read.push({ x: p.x, y: p.y - 32 * high, r: 10 * z }); }
+      if (weapon !== undefined) { const [up, high] = this.columns.has(id) ? [SIGN.up * px * z, SIGN.high * px * z] : [32 * z, (this.phone ? 17 : 25) * z]; mark(t, weapon, p.x, p.y - up, high, color); read.push({ x: p.x, y: p.y - up, r: 10 * z }); }
       t.globalAlpha = 1;
     }
     if (!busy) this.warned = fresh.map((w) => ({ ...w, at: this.incoming.get(w.id) ?? w.to }));

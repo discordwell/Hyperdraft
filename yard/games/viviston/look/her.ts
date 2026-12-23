@@ -20,6 +20,8 @@ import { type Cargo, cargoOn } from './cargo.ts';
 
 /** At the foot of a rib a blow ends so far over her strip, and the number of its wound stands so far below the middle of that: one under the other, clear of the pieces to both sides (asked for so, 2026-12-23). */
 const ENDS = 22, BLEEDS = 10;
+/** A hatch is round at its corners and has a rim: so much of it beside a post is free too. */
+const RIM = 6;
 /** Seconds until the picture of a part that joins her is where it stands. */
 const COMES = 0.5;
 /** A container that is lit so brightly is the one that is meant. */
@@ -154,7 +156,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   function inside(b: CanvasRenderingContext2D, bays: Bays): void {
     const all = boxesIn(bays, stowed(true)), lit = (id: string): number => parts.find((q) => q.id === id)?.lit ?? 0, those = seated();
     lamped(b);
-    b.save(); b.clip(outline); /* in her last bay a wall ran past her belly */ for (let n = 0; n < BAYS - laden(); n++) { const trio = those.slice(n * SEATS, (n + 1) * SEATS); if (trio.some(away)) continue; const three = trio.map((q) => q.what ?? ''), names = paintedOf(machineOf(three), n), own = names.every(has), [x, y] = own ? names.map((name) => drawn(url(name))) : seenIn(three).map(pieceOf), bay = bays.at[besideOf(n * SEATS)!]!; if (x == null || y == null) continue; if (own) painted(b, bay, [x, y]); else machine(b, { bay, pictures: [x, y], hides }); } b.restore();
+    b.save(); b.clip(outline); /* in her last bay a wall ran past her belly */ for (let n = 0; n < BAYS - laden(); n++) { const trio = those.slice(n * SEATS, (n + 1) * SEATS); if (trio.some(away)) continue; const three = trio.map((q) => q.what ?? ''), own = paintedOf(machineOf(three), n, has), [x, y] = own !== null ? own.pictures.map((name) => drawn(url(name))) : seenIn(three).map(pieceOf), bay = bays.at[besideOf(n * SEATS)!]!; if (x == null || y == null) continue; if (own !== null) painted(b, bay, [x, y], own.mirrored); else machine(b, { bay, pictures: [x, y], hides }); } b.restore();
     stow(b, stowed().map((rack): Stowed => { const id = `box:${rack}`, paint = boxPaint(rack, racks), far = golden[id]; return { at: all.get(rack)!, picture: boxes[paintNumber(paint)] ?? boxes[0]!, paint, lit: lit(id), ...(far === undefined ? {} : { gold: far }) }; }));
   }
   /** What her parts have left on her strip. What is only thought of stands there faintly. */
@@ -218,7 +220,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** The free hide over that place: between the two hatches beside it, from her strip up to the eye over it, or to her back. */
   const blows = (rib: number): Place | undefined => {
     if (F.bays === undefined) return undefined; const { x, y, high } = F.wounds[rib]!, [left, right] = postOf(F.bays, x), eyes = (F.eyes?.watch ?? []).filter((pane) => pane.some(([at]) => at > left && at < right)).flat().map(([, at]) => at).filter((at) => at < y - high / 2);
-    const top = Math.max((line[Math.round(x)] ?? 0) + 6, ...eyes.map((at) => at + 4)), foot = y - high / 2 - 3; return { x: (left + right) / 2, y: (top + foot) / 2, r: 30, half: [(right - left) / 2, (foot - top) / 2] };
+    const top = Math.max((line[Math.round(x)] ?? 0) + 6, ...eyes.map((at) => at + 4)), foot = y - high / 2 - 3; return { x: (left + right) / 2, y: (top + foot) / 2, r: 30, half: [(right - left) / 2 + RIM, (foot - top) / 2] };
   };
   /** In an open hold the place of a rack that is empty is where a container would stand that came into it. */
   const rackOf = (id: string): Place => { const n = Math.max(0, Number(id.slice(5))); return F.bays !== undefined ? took(boxesIn(F.bays, [...new Set([...stowed(true), n])].sort((a, b) => a - b)).get(n)!) : ribRack(n); };

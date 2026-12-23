@@ -80,10 +80,14 @@ export function machine(g: CanvasRenderingContext2D, { bay: { storeys: [low, hig
   });
 }
 
-/** The two pictures of a painted machine, over her strip and under it. Each people has two of them: the first is for every other bay from her tail on, the second for those between (asked for so, 2026-12-23). */
-export const paintedOf = (whose: People, nth: number): readonly [string, string] => { const name = `machine-${whose}-${(nth % 2) + 1}`; return [`${name}-above`, `${name}-below`]; };
-/** Each is the whole opening of its storey, whatever its size, and goes on so many dots behind her walls. */
+/** The two pictures of a painted machine, over her strip and under it. */
+export type Pair = { readonly pictures: readonly [string, string]; readonly mirrored: boolean };
+/** Each people has two machines: the first is for every other bay from her tail on, the second for those between. While only one of them is painted it stands in both, mirrored in the bays of the other. Null: none is. A new file needs no more than its name (asked for so, 2026-12-23). */
+export function paintedOf(whose: People, nth: number, has: (picture: string) => boolean): Pair | null {
+  for (const other of [0, 1]) { const name = `machine-${whose}-${((nth + other) % 2) + 1}`, pictures = [`${name}-above`, `${name}-below`] as const; if (pictures.every(has)) return { pictures, mirrored: other === 1 }; } return null;
+}
+/** Each is the whole opening of its storey, from wall to wall and from floor to ceiling, and goes on so many dots behind her walls. */
 const ROUND = 3;
-export function painted(g: CanvasRenderingContext2D, { storeys: [low, high] }: Bay, [above, below]: readonly [HTMLImageElement, HTMLImageElement]): void {
-  for (const [{ x, y, wide, high: h }, im] of [[high, above], [low, below]] as const) g.drawImage(im, x - wide / 2 - ROUND, y - h / 2 - ROUND, wide + 2 * ROUND, h + 2 * ROUND);
+export function painted(g: CanvasRenderingContext2D, { storeys: [low, high] }: Bay, [above, below]: readonly [HTMLImageElement, HTMLImageElement], mirrored: boolean): void {
+  for (const [{ x, y, wide, high: h }, im] of [[high, above], [low, below]] as const) { g.save(); g.translate(x, y); if (mirrored) g.scale(-1, 1); g.drawImage(im, -wide / 2 - ROUND, -h / 2 - ROUND, wide + 2 * ROUND, h + 2 * ROUND); g.restore(); }
 }
