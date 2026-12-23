@@ -3,6 +3,7 @@ import given from '../names/shadow.json' with { type: 'json' }
 import { CARDS, plain } from './cards.mjs'
 import { RULES } from './core.mjs'
 import { INK } from '../pieces/palette.js'
+import { TAKEN } from '../../run/table.mjs'
 
 const toneOf = (K) => (K.order ? INK.order : !K.ship ? INK.ordnance : K.fly ? INK.craft : INK.escort)
 const foe = (id, more = {}) => { const { name, who, text, piece, falls, acts } = given.foes[id]; return { name, who, text, piece, falls, acts, ...more } }
@@ -15,7 +16,7 @@ export const DRILLED = Object.fromEntries(Object.keys(CARDS).filter((id) => CARD
 const cards = Object.fromEntries(Object.entries(CARDS).map(([id, K]) => {
   if (id === 'jammed') return [id, { name: 'Jammed', text: 'Does nothing. Cover clears it.', brief: 'Does nothing. Cover clears it.', goes: 'It lies in your hand', tone: '#66708a', cost: 0 }]
   if (id === 'claw') return [id, { name: given.cards.grapple.name, text: 'From the turn after it closes, it holds the great ship it hangs on for two turns. Any hit breaks it.', brief: 'It holds the great ship it hangs on from the next turn.', goes: 'On a great ship', tone: toneOf(CARDS.grapple), pic: 'grapple', cost: 0 }] // no card: what a Grapple is while it hangs there
-  const { name, text, drilled, brief, beside = brief, drilledBrief, goes, short } = given.cards[plain(id)]
+  const { name, text: says, drilled, brief, beside = brief, drilledBrief, goes, short } = given.cards[plain(id)], text = says.replace('{taken}', TAKEN.steel)
   return [id, { name, text: K.of ? drilled : text, brief: K.of ? drilledBrief : brief, goes, tone: toneOf(K), pic: plain(id), cost: K.cost, ...(short && { short }), ...(K.of && { was: { text, brief: beside, cost: CARDS[K.of].cost } /* what it said before it was refitted, with today's number where a number changes (the lead, 2026-12-23): ../board/weld.js */ }) }]
 }))
 export const WORDS = {

@@ -25,7 +25,10 @@ export function swap(s) {
 const LATER = { guns: () => Array(6).fill(null), worn: () => 0, grip: () => 0, tube: () => null }
 /** Until 2026-12-23 a ship came aboard when the turn ended and lay in a bay till then: in such a save it is aboard. */
 const docked = (q) => { const all = q.ships.filter((p) => p.bay != null); return all.length ? { ships: q.ships.filter((p) => p.bay == null), bays: q.bays.map((c, b) => (all.some((p) => p.bay === b) ? null : c)), hand: [...q.hand, ...all.map((p) => ({ uid: `h${p.id}.h0`, id: p.card, home: 1, free: 0 }))] } : {} }
-export function whole(s) { const lacks = (q) => ({ ...Object.fromEntries(Object.entries(LATER).flatMap(([k, v]) => (q[k] === undefined ? [[k, v()]] : []))), ...docked(q) }), a = lacks(s), b = s.him ? lacks(s.him) : {}; return Object.keys({ ...a, ...b }).length ? { ...s, ...a, ...(s.him && { him: { ...s.him, ...b } }) } : s }
+export function whole(s) {
+  if (s.launch !== undefined) { const { launch, ...q } = s; return whole({ ...q, works: { catapult: launch } }) } // for some hours of 2026-12-23 the Launch Rail alone worked on the bay it hung at
+  const lacks = (q) => ({ ...Object.fromEntries(Object.entries(LATER).flatMap(([k, v]) => (q[k] === undefined ? [[k, v()]] : []))), ...docked(q) }), a = lacks(s), b = s.him ? lacks(s.him) : {}; return Object.keys({ ...a, ...b }).length ? { ...s, ...a, ...(s.him && { him: { ...s.him, ...b } }) } : s
+}
 /** Do this from the other chair. What is told meanwhile is told in the words of this one. */
 export function them(s, fn) { if (!s.him) return undefined; swap(s); chants(); const out = fn(s); chants(); swap(s); return out }
 const both = (s, fn) => { fn(s); them(s, fn) }

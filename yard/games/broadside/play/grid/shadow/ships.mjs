@@ -33,12 +33,12 @@ export const out = (s) => Math.min(mayOut(s), outside(s) + s.bays.reduce((n, c) 
 const boarded = (s, b) => !has(s, 'rail') && ((s.him?.ships ?? []).some((p) => CARDS[p.card].boards && !p.rests && partOf(s, p.x, p.y) === b) || s.foes.some((f) => FOES[f.kind].shuts && ROWS[b % 3].some((t) => { const [x, y] = cell(s, t, b < 3 ? -2 : 2); return cellsOf(f).some(([a, c]) => a === x && c === y) })))
 export const shutBy = (s, b) => s.shut[b] ?? (boarded(s, b) ? 'boarded' : null)
 export const open = (s, b) => !s.bays[b] && !shutBy(s, b)
-/** The bay a Launch Rail works on, or -1: the one it hangs at. A captain's is his port bow bay always, and so is hers in a match that began before 23 December 2026. (The lead, that day: "a place she chooses for a part must mean something".) */
-export const launches = (s) => (has(s, 'catapult') ? (s.chair ? 0 : s.launch ?? 0) : -1)
+/** The bay a part works on that works on one (PARTS, `bay`), or -1: the one it hangs at. A captain's is the bay the table names, always, and so is hers in a match that began before 23 December 2026. One rule for the Launch Rail, the Standing Patrol and the Standing Escort. (The lead, that day: "a place she chooses for a part must mean something".) */
+export const worksOn = (s, id) => (!has(s, id) ? -1 : s.chair ? PARTS[id].bay : s.works?.[id] ?? PARTS[id].bay)
 /** Can this card go on bay b? Orders are not asked. */
 export function fits(s, id, b) {
   const K = CARDS[id]; if (K.order || !open(s, b)) return false
-  return !(K.gun && b === launches(s))
+  return !(K.gun && b === worksOn(s, 'catapult'))
 }
 /** Her bow has a tube, and his has one. It takes a torpedo and nothing else, and it is no bay: no Pod holds it, no blow reaches what lies in it, no full side counts it. (The lead, 2026-12-23: bow against bow, three Torpedoes in the hand could only leave sideways, and nobody passed the guns.) */
 export const inTube = (s, id) => !!CARDS[id].torp && !s.tube
@@ -49,7 +49,7 @@ export const hullOf = (id) => (CARDS[id].ship ? CARDS[id].hull : 1)
 export function load(s, id, b, part = 0, far = 1) {
   const K = CARDS[id], c = { card: id, what: whatOf(K), hull: hullOf(id), ...(part && { part }), ...(far > 1 && { far }) }
   if (s.guns[b]) { s.pile.push(s.guns[b]); s.guns[b] = null } // an empty gun makes room for any card
-  const k = (b + 3) % 6, rail = launches(s), both = K.both && open(s, k) && !s.guns[k]; if (both) s.bays[k] = { ...c, part: 1 } // from the bay across as well; the card itself lies on the bay that was pressed
+  const k = (b + 3) % 6, rail = worksOn(s, 'catapult'), both = K.both && open(s, k) && !s.guns[k]; if (both) s.bays[k] = { ...c, part: 1 } // from the bay across as well; the card itself lies on the bay that was pressed
   s.bays[b] = c; if (K.at === 'once' || b === rail) leaves(s, b); if (both && k === rail) leaves(s, k)
 }
 const fuelOf = (s, K) => (K.fuel ? K.fuel + (has(s, 'patrol') ? PARTS.patrol.fuel : 0) : null)

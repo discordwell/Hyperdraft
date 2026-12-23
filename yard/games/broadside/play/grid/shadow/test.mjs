@@ -597,10 +597,20 @@ test('the Launch Rail works on the bay it hangs at and says which one, his on hi
   const at = (s, b) => { const { uid } = s.hand.find((c) => !c.part), key = `card:${uid}:${b}`; return rules.legal(s).some((k) => k.key === key) ? rules.step(s, key).state : null }
   const works = (s) => [0, 1, 2, 3, 4, 5].filter((b) => at(s, b)?.ships.length > s.ships.length), barred = (s) => [0, 1, 2, 3, 4, 5].filter((b) => !at(s, b))
   for (let bay = 0; bay < 6; bay++) {
-    const s = begin('corvette', bay), { launch, ...old } = s, [hung] = rules.see(s).me.parts, says = (b) => WORDS.hung('catapult', b).text; assert.deepEqual([works(s), barred(begin('gun', bay)), works(old)], [[bay], [bay], [0]])
-    assert.deepEqual([hung.bay, hung.works, rules.see(old).me.parts[0].works], [bay, bay, 0]); assert.match(says(bay), new RegExp(`her ${rules.ROAD.bays[bay]} bay`)); const both = at(begin('spread2', bay), (bay + 3) % 6); assert.deepEqual(both.bays.flatMap((c, b) => (c ? [b] : [])), [(bay + 3) % 6], 'what comes to it from the bay across leaves as well')
+    const s = begin('corvette', bay), { works: own, ...old } = s, [hung] = rules.see(s).me.parts, says = (b) => WORDS.hung('catapult', b).text; assert.deepEqual([works(s), barred(begin('gun', bay)), works(old)], [[bay], [bay], [0]])
+    assert.deepEqual([hung.bay, hung.works, rules.see(old).me.parts[0].works], [bay, bay, 0]); assert.deepEqual(rules.whole({ ...old, launch: bay }), s) /* a match saved in the hours when only this part had a bay of its own */; assert.match(says(bay), new RegExp(`her ${rules.ROAD.bays[bay]} bay`)); const both = at(begin('spread2', bay), (bay + 3) % 6); assert.deepEqual(both.bays.flatMap((c, b) => (c ? [b] : [])), [(bay + 3) % 6], 'what comes to it from the bay across leaves as well')
   }
   const his = rules.now(begin('corvette', 4)); his.him.parts = ['deck2', 'catapult']; his.him.hand = [{ uid: 'x', id: 'corvette' }]; const t = rules.turned(his); assert.deepEqual([0, 1, 4].map((b) => rules.step(t, `card:x:${b}`).state.ships.length - t.ships.length), [1, 0, 0])
+})
+test('Standing Patrol and Standing Escort have their ship out beside the bay they hang at and say which one; his lies where it always did', () => {
+  const side = (s, p) => { const [t, o] = rel(s, p.x, p.y); return [o < 0 ? 0 : 3, t] }
+  for (const [part, card] of [['patrol', 'fighters'], ['escort', 'frigate']]) {
+    const begin = (sits) => rules.start(3, 'match.interceptor', 'hard', { deck: rules.DECKS.first, parts: [part], sits }), ahead = []
+    for (let bay = 0; bay < 6; bay++) { const s = begin(Array(6).fill(null).with(bay, part)), [p] = s.ships, [hung] = rules.see(s).me.parts, [at, t] = side(s, p); assert.deepEqual([s.ships.length, p.card, at, hung.bay, hung.works], [1, card, bay - (bay % 3), bay, bay]); ahead.push(t); assert.match(WORDS.hung(part, bay).text, new RegExp(`her ${rules.ROAD.bays[bay]} bay`)); assert.match(WORDS.hung(part, bay).brief, /her .* bay/) }
+    for (const b of [0, 3]) assert.ok(ahead[b] > ahead[b + 1] && ahead[b + 1] > ahead[b + 2], `${part}: ${ahead}`)
+    const { works, ...old } = begin(Array(6).fill(null).with(5, part)); assert.equal(rules.see(old).me.parts[0].works, PARTS[part].bay) // a match that began before that says where its ship did come out
+    const [a, b] = [0, 5].map((bay) => begin(Array(6).fill(null).with(bay, part)).him.ships.map((q) => [q.card, q.x, q.y])); assert.deepEqual(a, b); assert.equal(a.length, 1); if (part === 'patrol') { const h = rules.turned(begin(Array(6).fill(null).with(5, part))); assert.deepEqual(side(h, h.ships[0]), [0, ahead[1]], 'his, at his port middle bay') }
+  }
 })
 test('Side Plates, Mine Rack and Deck Guard do what they say', () => {
   const has = (part) => rules.start(3, rules.LINEUPS[0].id, 'regular', { deck: [], parts: [part] }); assert.deepEqual(['port', 'starboard', 'bow', 'stern'].map((q) => rules.see(has('plates')).me.armor[q].armor), [1, 1, 0, 0])
