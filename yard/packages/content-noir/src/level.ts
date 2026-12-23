@@ -45,8 +45,11 @@ const MEANWHILE: Readonly<Record<2 | 3, number>> = { 2: 6, 3: 12 };
 /** Times what a room does to you by itself: cold water, a fall. Nobody stands in those rooms, so it is all there is. */
 const ROOM = 1.3;
 
+type Own = Partial<Pick<Level, "hp" | "hit">> & { readonly meanwhile?: number };
+const held = (ids: readonly string[], own: Own): Record<string, Own> => Object.fromEntries(ids.map((id) => [id, own]));
+
 /** People with a level of their own, over their row's. */
-export const MEN: Readonly<Record<string, Partial<Pick<Level, "hp" | "hit">> & { readonly meanwhile?: number }>> = {
+export const MEN: Readonly<Record<string, Own>> = {
   // The line that is read before the first card says what he hits for, 8 for each you owe.
   mr_pope: { hit: 1 },
   // To be kept alive, or not to be hit at all.
@@ -65,8 +68,10 @@ export const MEN: Readonly<Record<string, Partial<Pick<Level, "hp" | "hit">> & {
   benny_lusk: { hp: 1.5, hit: 1.2 }, gus: { hp: 1.4, hit: 1.2 }, mayor_hale: { hp: 1.25, hit: 1.25 }, graves: { hit: 1.3 },
   // Each piece you carried in turns one of his moves into a small one, so the small ones have to count, and so does what he does behind the glass.
   ashworth: { hit: 1.5, meanwhile: 10 },
-  // Who stands beside a boss, and people whose rooms are dear already.
-  ...Object.fromEntries(["caspar_lund_masked", "big_sal_masked", "the_conductor", "gallery_guest", "nell_asleep", "doc_asleep", "rosa_asleep", "tuesday_asleep", "ida_asleep", "dedrick_loom", "night_sorter", "guest_on_the_stairs", "mrs_van_alst", "mr_thorne"].map((id) => [id, { hit: 1.4 }])),
+  // Who stands beside a boss: the boss is the fight.
+  ...held(["caspar_lund_masked", "big_sal_masked", "the_conductor", "gallery_guest", "nell_asleep", "doc_asleep", "rosa_asleep", "tuesday_asleep", "ida_asleep"], { hp: 1.1, hit: 1.4 }),
+  // People whose rooms are dear already.
+  ...held(["dedrick_loom", "night_sorter", "guest_on_the_stairs", "mrs_van_alst", "mr_thorne"], { hit: 1.4 }),
   // The windows mend him, so more health is only more turns: he is sharper instead, and so is the man at the top of the Incline.
   ashworth_in_court: { hp: 1.1, hit: 1.5 }, ashworth_at_the_top: { hit: 1.4 },
 };
