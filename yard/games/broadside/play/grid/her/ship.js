@@ -208,7 +208,7 @@ export const seat = (i) => [BAYS[i].x / S, BAYS[i].s * 22 / S]
 /** Whose sky it is: 0 to 2, the act of a run (sky.js). */
 export const heavens = (act) => { voice.world(act); return sky.world(act) }
 /** What belongs to the great ships and is not in their groups: what burns and shines. Whoever shows them alone on another stage keeps it (../board/title.js, chart.js) */
-export const stays = () => [light, ...lives.stays()], lit = lives.lit
+export const stays = () => [light, ...lives.stays()], lit = lives.lit, walled = lives.walled
 export function drop(p) { mends(p); fit(p, []); for (const q of [...adrift]) if (q.p === p) ends1(q); ships.delete(p); p.removeFromParent(); for (const m of Object.values(p.moves)) { m.geometry.dispose(); m.dispose() } }
 function put(p, o = {}) { const a = p.at0; p.position.set(o.x ?? a.x, 0, o.z ?? a.z); p.rotation.y = -(o.turn ?? a.turn); p.sway.position.set(0, 0, 0); p.sway.rotation.set(o.roll ?? 0, 0, 0); p.hush = o.hush ?? 0; return p }
 const world = (p, x, z) => { const c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn); return [p.at0.x + (x * c - z * n) * p.u, p.at0.z + (x * n + z * c) * p.u] }

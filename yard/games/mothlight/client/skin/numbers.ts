@@ -17,11 +17,11 @@ const LOOKS: Readonly<Record<Kind, { readonly ink: string; readonly glyph: strin
 };
 /** The ink round a number, and round one that is Pip's own loss. */
 const EDGE = "#04101e", WOUND = "#a11428";
-/** How far down a figure its numbers stand: on a foe's body, under what it means to do; over Pip's head, for whoever strikes stands before the rest. */
-export const DOWN = { foe: 0.4, pip: 0.02 } as const;
+/** How far down a figure its numbers stand: on a foe's body, under what it means to do, and what Bleeding takes at its feet, by its plate, for it leaves its place to strike right after; over Pip's head, for whoever strikes stands before the rest. */
+export const DOWN = { foe: 0.4, bleeds: 0.84, pip: 0.02 } as const;
 
 /** How long it slams in, stands and goes, in ms. */
-export const STANDS = { in: 120, all: 1100, goes: 180 } as const;
+export const STANDS = { in: 100, all: 1100, goes: 180 } as const;
 
 /** How large a number is drawn on a screen of the desk's size: 36 px for a 5, 90 for a 36. */
 export const sizeOf = (n: number): number => Math.min(104, Math.max(30, 36 + ((n - 5) * (90 - 36)) / (36 - 5)));
@@ -52,7 +52,7 @@ export function makeNumbers(host: HTMLElement, now: () => number) {
       const look = LOOKS[kind], size = sizeOf(n) * look.size * k, says = `${look.sign}${n}`, drop = look.glyph === null ? 0 : size * 0.86;
       const t = now();
       live = live.filter((x) => x.until > t);
-      const box = placeFor(over, own ? DOWN.pip : DOWN.foe, size * 0.6 * says.length + drop, size, live.map((x) => x.box), stage);
+      const box = placeFor(over, own ? DOWN.pip : kind === "bleeds" ? DOWN.bleeds : DOWN.foe, size * 0.6 * says.length + drop, size, live.map((x) => x.box), stage);
       // At a faster speed it stands less long, and still long enough to be read.
       const all = STANDS.all * Math.max(0.6, pace), el = document.createElement("div");
       el.dataset["says"] = kind;
@@ -68,7 +68,8 @@ export function makeNumbers(host: HTMLElement, now: () => number) {
       live.push(it);
       const slam = STANDS.in / all;
       const going = el.animate([
-        { transform: "scale(2.2)", opacity: 0, easing: "cubic-bezier(.5,0,.9,.4)" },
+        { transform: "scale(1.9)", opacity: 0.3, easing: "cubic-bezier(.5,0,.9,.4)" },
+        { opacity: 1, offset: slam * 0.4 },
         { transform: "scale(0.9)", opacity: 1, offset: slam },
         { transform: "scale(1)", opacity: 1, offset: slam * 1.8 },
         { transform: "scale(1)", opacity: 1, offset: 1 - STANDS.goes / all, easing: "ease-in" },

@@ -122,7 +122,7 @@ describe("the dares' words (synthesis 5.10, 10; judge-true-text 6): each opens w
       for (const tier of TIERS) {
         const text = cardTextAt({ game: pack, combat: null }, pack.content.cards[kindId(k)]!, tier);
         const { bet, as, pays } = face(k, tier);
-        const door = as === "betTight" ? `${bet} or fewer bars spare` : as === "betClean" ? "shut without panic" : `catch ${bet} or more`;
+        const door = as === "betTight" ? `${bet} or fewer bars spare` : as === "betClean" ? "shut with no extra push" : `catch ${bet} or more`;
         
         const more = as === "betAhead" ? `, +${T.aheadBars} bars next fight` : as === "betClean" && bet > 0 ? `, +${bet} a head past the first` : "";
         expect(text.startsWith(`Dare ${T.forfeit} health for ${pays} prize money${more}: ${door}.`), text).toBe(true);

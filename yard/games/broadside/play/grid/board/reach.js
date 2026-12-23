@@ -1,7 +1,7 @@
 // reach.js: where a hand goes next for an order, told to whoever plays this page from outside with a real mouse (../../../client/window.ts `handAt`; the shell calls it `HandHook`).
 // It says places and gives no order, and it says them by the page's own word: a button where it can be hit, a card where it lies now, and of the board only a point of which `under` says that this order is there. What it cannot find by that a player cannot find either.
 
-const wait = (ms) => new Promise((go) => setTimeout(go, ms)), PATIENCE = 20000
+const wait = (ms) => new Promise((go) => setTimeout(go, ms)), PATIENCE = 20000, COMES = 1500 // milliseconds: until she has come to rest, and until what comes up then is there
 
 /** A point of it that a press meets, its middle first, or null. */
 function met(e) {
@@ -9,7 +9,7 @@ function met(e) {
   for (const v of at) for (const u of at) { const p = [r.x + r.width * u, r.y + r.height * v]; if (e.contains(document.elementFromPoint(...p))) return p } return null
 }
 
-/** t: what table.js knows of itself. Gives reach(key): what a hand does next for this order, in the page's pixels, once all has come to rest: { press: [x, y] }, or { drag: [from, to] }; null where there is nothing. A card or a ship is taken up with one press and put down with the next, so whoever asks asks again until the order is given. A space behind the hand of cards is out of a press's way, and a thing that is carried is let go there all the same. */
+/** t: what table.js knows of itself. Gives reach(key): what a hand does next for this order, in the page's pixels, once all has come to rest: { press: [x, y] }, or { drag: [from, to] }; null where there is nothing. A card or a ship is taken up with one press and put down with the next, so whoever asks asks again until the order is given. A space behind the hand of cards, or behind anything else, is out of a press's way, and a thing that is carried is let go there all the same. */
 export function reach(t) {
   const { root, canvas, scene: sc } = t, rings = [[0, 0], ...[8, 16, 28, 42].flatMap((r) => Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4) * r, Math.sin(i * Math.PI / 4) * r]))]
   const button = (...of) => { for (const sel of of) for (const e of root.querySelectorAll(sel)) { const p = !e.disabled && !e.matches('.early') && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && met(e); if (p) return p } return null }
@@ -24,22 +24,25 @@ export function reach(t) {
   const nobody = (x, y) => !t.held || !t.under(x, y), empty = () => point([], (x, y) => !t.who(x, y) && nobody(x, y))
   function board(key) {
     const [what, id] = key.split(':'), given = button(key === 'end' ? '.tb-end' : `[data-key="${key}"]`); if (given || !['card', 'send'].includes(what)) return press(given)
-    const way = t.ways(id).find((q) => q.key === key), to = way && middles(way)[0], up = (p) => p && to && !t.held && document.elementFromPoint(...to)?.closest('.tb-hand') ? { drag: [p, to] } : press(p)
+    const way = t.ways(id).find((q) => q.key === key), to = way && middles(way)[0], over = to && document.elementFromPoint(...to), up = (p) => (p && over && over !== canvas && !t.held ? { drag: [p, to] } : press(p))
     if (t.held === id) return way ? press(point(middles(way), (x, y) => { const q = t.under(x, y); return q?.key === key || (!!q?.pick && q.pick === way.of) })) : null
     if (what === 'card') { const e = root.querySelector(`.tb-hand .card[data-uid="${id}"]`); return e && up(met(e)) }
     // while something else is in the hand, a press on her ship may send that there: then it is put down first
     const q = t.ship(id); return q ? up(point([sc.px(sc.flat(q.cell))], (x, y) => t.takes(x, y) === id && !(t.held && t.under(x, y)?.key))) ?? (t.held ? press(empty()) : null) : null
   }
-  /** The pages of the run: what is not on this one is on the other, the chart or what lies at the stop, or in one of its lists. */
-  async function page(key) {
-    const [what] = key.split(':'), at = (k) => `[data-road="${k}"]`; for (let i = 0; i < 40 && root.querySelector(at(key)) && !button(at(key)); i++) await wait(50) // it is still coming up
-    return press(button(at(key), at(/^(next|after|sail)$/.test(what) ? 'side:chart' : 'side:stop'), at(`list:${what}`), at('list:'), at('view:')))
+  /** The pages of the run: what is not on this one is on the other, the chart or what lies at the stop, or in one of its lists. late: what is there and not yet seen is no longer waited for. */
+  function page(key, late) {
+    const [what] = key.split(':'), at = (k) => `[data-road="${k}"]`, own = button(at(key)); if (!own && !late && root.querySelector(at(key))) return null
+    return press(own ?? button(at(/^(next|after|sail)$/.test(what) ? 'side:chart' : 'side:stop'), at(`list:${what}`), at('list:'), at('view:')))
+  }
+  function next(key, late) {
+    if (t.asks) return press(button('.tb-panel [data-do=on]', '.tb-panel [data-do=close]'))
+    if (t.road?.on && t.road.state.place !== 'fight') return page(key, late)
+    if (t.guided) return press(button('.tb-guide .skip')) // the lessons lie before the first fight, and are no part of the run; the table is guided until the next fight begins on it
+    return key === 'his' ? press(empty()) /* he gives them himself */ : board(key)
   }
   return async (key) => {
     for (const from = performance.now(); t.moves; await wait(50)) if (performance.now() - from > PATIENCE) return null
-    if (t.asks) return press(button('.tb-panel [data-do=on]', '.tb-panel [data-do=close]'))
-    if (t.road?.on && t.road.state.place !== 'fight') return page(key)
-    if (t.guided) return press(button('.tb-guide .skip')) // the lessons lie before the first fight, and are no part of the run; the table is guided until the next fight begins on it
-    return key === 'his' ? press(empty()) /* he gives them himself */ : board(key)
+    for (const from = performance.now(); ; await wait(100)) { const late = performance.now() - from > COMES, does = next(key, late); if (does || late) return does } // a page or a card may still be coming up
   }
 }

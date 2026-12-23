@@ -23,11 +23,9 @@ export const lessonStyle = `
 [data-region="lesson"] p { font-family: var(--font-display); font-size: ${u(40, 21)}; line-height: 1.15; text-align: center; text-shadow: 0 0 ${u(24, 12)} rgba(${NIGHT}, 0.9); animation: lesson-asks 420ms ease-out both; }
 [data-region="lesson"][data-good="true"] p { color: rgb(${LAMP}); animation-name: lesson-right; }
 [data-region="lesson"][data-good="false"] p { animation-name: lesson-helps; }
-[data-region="lesson"] button { pointer-events: auto; box-sizing: border-box; min-height: ${u(48, 44)}; padding: 0 ${u(28, 18)}; border-radius: 999px; line-height: 1; text-transform: none; font-size: ${u(22, 15)}; }
-[data-region="lesson"] button[data-is="on"] { margin-top: ${u(8, 4)}; background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; box-shadow: 0 0 ${u(34, 14)} rgba(${LAMP}, 0.32); animation: lesson-right 420ms ease-out 160ms both; }
-[data-region="lesson"] button[data-is="on"]:hover { background: #ffe0a4; }
-[data-region="lesson"] button[data-is="skip"] { position: absolute; right: ${u(24, 10)}; top: ${u(20, 6)}; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); }
-[data-region="lesson"] button[data-is="skip"]:hover { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
+[data-region="lesson"] button { pointer-events: auto; box-sizing: border-box; min-height: ${u(48, 44)}; padding: 0 ${u(28, 20)}; line-height: 1; text-transform: none; font-size: ${u(22, 15)}; }
+[data-region="lesson"] button[data-is="on"] { margin-top: ${u(8, 4)}; animation: lesson-right 420ms ease-out 160ms both; }
+[data-region="lesson"] button[data-is="skip"] { position: absolute; right: ${u(24, 10)}; top: ${u(20, 6)}; }
 /* After a wrong move the lantern is lit again by itself, with nothing to press; and after the last water Done and Skip are one. */
 [data-region="lesson"][data-good="false"] button:not([data-is="skip"]), [data-region="lesson"]:has([data-control="lesson-done"][data-is="on"]) [data-is="skip"] { display: none; }
 /* A water that is over takes no more cards, and none of them goes under for it. */

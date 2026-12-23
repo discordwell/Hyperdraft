@@ -19,6 +19,7 @@ import { aboard } from "../phone/aboard.tsx";
 import { berthOf } from "../berth.ts";
 import { topOf } from "../table.tsx";
 import { CLOTHS, HOLDS, PEGS, RAIL } from "../road/lighter.ts";
+import { buttons } from "../../content/economy.ts";
 
 /** A shop of the scripted frames, with a purse and the lights sold on the run. */
 function shop(gold: number, sold = 0): GameState {
@@ -47,7 +48,9 @@ describe.each(Object.entries(SIZES))("on a %s", (_, size) => {
     expect(count(draw(shop(9999), size), /data-out=""/g)).toBe(0);
     const dark = draw(shop(0), size);
     expect(count(dark, /data-out=""/g)).toBe(all.filter((x) => !x.sold).length);
-    for (const x of all) expect(dark, String(x.price)).toMatch(new RegExp(`>${x.price}<`));
+    for (const x of all) expect(dark, x.price + " in words").toContain(`>${buttons(x.price)}<`);
+    // A stranger, 2026-12-23: "'Remove a card' shows no price."
+    expect(dark).toMatch(new RegExp(`Remove a card(: |<span>)${buttons(screen.removalPrice)}<`));
   });
 
   it("hangs each light she has bought on her rail, as many as there is room for", () => {

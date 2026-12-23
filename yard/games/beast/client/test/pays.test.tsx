@@ -20,7 +20,7 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import { numberWord } from "../../mechanics/cage/words.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";
-import { engine } from "../engine.tsx";
+import { counted, engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { OfferFan, cellRow, cellsRow, shutInOf } from "../offer.tsx";
 import { Leaving, Mores, rungTip } from "../one-hand.tsx";
@@ -33,7 +33,16 @@ const DECK: readonly KindKey[] = [...Array.from({ length: 6 }, () => "surprise" 
 const start = (key: string, seed: number, trophies: readonly TrophyKey[] = [], deck: readonly KindKey[] = DECK): GameState =>
   encounterState(game, { caseId: pieceCaseId({ key }), difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: trophies.map(trophyId), flags: [], hp: game.content.economy.maxHp }, seed);
 
-const seen = (s: GameState): BeastObs => engine.observe(s as unknown as BeastState);
+// Each state's page is made once, and what each play would do from it, the most of the work, only where a test reads that:
+// `seen` has it, and `tally` the counts alone (2026-12-23).
+const pages = new WeakMap<GameState, BeastObs>(), counts = new WeakMap<GameState, BeastObs>();
+const kept = (of: WeakMap<GameState, BeastObs>, s: GameState, make: (s: BeastState) => BeastObs): BeastObs => {
+  const o = of.get(s) ?? make(s as unknown as BeastState);
+  of.set(s, o);
+  return o;
+};
+const seen = (s: GameState): BeastObs => kept(pages, s, engine.observe);
+const tally = (s: GameState): BeastObs => pages.get(s) ?? kept(counts, s, counted);
 const pays = (o: BeastObs): CageView["pays"] => o.turn!.cage.pays;
 const after = (s: GameState, l: LegalAction): GameState => {
   const r = step(game, s, l.action);
@@ -46,7 +55,7 @@ function played(s0: GameState): readonly GameState[] {
   const out = [s0];
   let s = s0;
   for (let i = 0; i < 200 && s.screen.screen === "encounter"; i++) {
-    const o = seen(s);
+    const o = tally(s);
     s = after({ ...s, run: { ...s.run, hp: s.run.maxHp } }, o.legal.find((l) => l.action.t === "play") ?? o.legal.find((l) => l.key === "endTurn:hold") ?? o.legal.find((l) => l.action.t === "endTurn") ?? o.legal[0]!);
     out.push(s);
   }
@@ -74,9 +83,9 @@ describe("what the cage pays", () => {
         for (let seed = 1; seed <= 4; seed++) {
           const states = played(start(room, seed, trophies));
           const last = states.at(-1)!;
-          const o = seen(last);
+          const o = tally(last);
           if (o.paid === undefined) continue;
-          const p = pays(seen(states.at(-2)!));
+          const p = pays(tally(states.at(-2)!));
           const promised = p.shut.reduce((a, b) => a + b, 0) + (p.at === 0 ? 0 : p.rungs[p.at - 1]!.least);
           expect([room, seed, promised]).toEqual([room, seed, o.paid.pay]);
           won++;
@@ -92,7 +101,7 @@ describe("what the cage pays", () => {
       for (const l of o.legal.filter((x) => x.action.t === "play")) {
         const then = o.turn!.previews[l.key as string]!;
         const next = after(s, l);
-        if (next.screen.screen === "encounter") expect(then.pays).toEqual(pays(seen(next)));
+        if (next.screen.screen === "encounter") expect(then.pays).toEqual(pays(tally(next)));
         if (then.pays.at <= pays(o).at) continue;
         rang++;
         expect(tag(pays(o), then)).toMatch(new RegExp(`data-rung="${then.pays.at}" data-preview=""`));
@@ -148,19 +157,20 @@ describe("what the cage pays", () => {
             return next;
           };
           const near = holding(s0, [scare as unknown as number], 3);
-          const run = seen(near).legal.find((l) => l.action.t === "play");
+          const run = tally(near).legal.find((l) => l.action.t === "play");
           const one = run === undefined ? null : after(near, run);
           for (const s of [holding(s0, [mine as unknown as number], null), holding(s0, [mine as unknown as number], 2), ...(one === null || one.screen.screen !== "encounter" ? [] : [holding(one, [mine as unknown as number], null)])]) {
             const o = seen(s);
+            const stood = read(tag(pays(o)), "data-lit");
             for (const l of o.legal) {
               if (l.action.t !== "play") continue;
               const next = after(s, l);
-              const then = next.screen.screen === "encounter" ? seen(next).turn : null;
+              const then = next.screen.screen === "encounter" ? tally(next).turn : null;
               const preview = o.turn!.previews[l.key as string];
               if (then === null || preview === undefined) continue;
               const before = tag(pays(o), preview);
               const lit = read(tag(then.cage.pays), "data-lit");
-              if (lit !== read(tag(pays(o)), "data-lit")) moved++;
+              if (lit !== stood) moved++;
               const ringed = read(before, "data-preview") || read(before, "data-lit");
               if (ringed !== lit) wrong.push(`${kind}${upgraded ? "+" : ""} ${trophies.join()} ${l.key}: ringed ${ringed || "none"}, lit ${lit || "none"}`);
             }
@@ -191,7 +201,7 @@ describe("a room one hand long, before he ends the turn", () => {
     for (const key of ["feeding", "lost", "more"])
       for (let seed = 1; seed <= 3; seed++)
         for (const s of played(start(key, seed))) {
-          const cage = s.screen.screen === "encounter" ? seen(s).turn?.cage : undefined;
+          const cage = s.screen.screen === "encounter" ? tally(s).turn?.cage : undefined;
           const room = cage?.oneHand;
           if (cage === undefined || room === undefined) continue;
           const at = drawn(createElement(Mores, { cage, turn: null, plays: [], feetOf: () => ({ x: 0, y: 0, beside: 0 }) }));
@@ -281,11 +291,11 @@ describe("the cards a won fight gives", () => {
     for (const room of ["moths", "chairs", "gym", "a2_lab"])
       for (let seed = 1; seed <= 4; seed++) {
         const states = played(start(room, seed));
-        const o = seen(states.at(-1)!);
+        const o = tally(states.at(-1)!);
         if (o.paid === undefined || cardsOf(o) === 0) continue;
         const heads = Math.max(...o.paid.cells.map((c) => c.heads));
         expect([room, seed, cardsOf(o)]).toEqual([room, seed, Math.min(5, heads + 1)]);
-        expect([room, seed, offer(seen(states.at(-2)!)).cards]).toEqual([room, seed, cardsOf(o)]);
+        expect([room, seed, offer(tally(states.at(-2)!)).cards]).toEqual([room, seed, cardsOf(o)]);
         // Regression (a first-time player, 2026-12-22): the fullest cell's alone were drawn, so a guard shut in too was missing.
         expect(shutInOf(o).map((c) => c.length)).toEqual(o.paid.cells.map((c) => c.heads));
         if (o.paid.cells.length > 1) several++;
@@ -296,7 +306,7 @@ describe("the cards a won fight gives", () => {
   });
 
   it("are three after a Hard fight and a boss, whatever the cells hold", () => {
-    for (const room of ["room_173", "monitor", "boss"]) for (const s of played(start(room, 1)).slice(0, 6)) if (s.screen.screen === "encounter") expect([room, offer(seen(s)).cards]).toEqual([room, 3]);
+    for (const room of ["room_173", "monitor", "boss"]) for (const s of played(start(room, 1)).slice(0, 6)) if (s.screen.screen === "encounter") expect([room, offer(tally(s)).cards]).toEqual([room, 3]);
   });
 
   it("show on the open cage before the first card, two of them, and one more dashed for a card that would send a second thing in", () => {

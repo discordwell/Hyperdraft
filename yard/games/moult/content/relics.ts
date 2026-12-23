@@ -77,7 +77,9 @@ export const relics: readonly RelicDef[] = [
 
   // ---- a boss's: strong, and most with a price. The first five from any of them, the others from the one that had it ----------
   relic("bolt", "Broken Bolt", "boss", "Every card you have is upgraded, and every card you get. You have 35 less max health.", [thing("awake"), thing("frail", 35)]),
-  relic("key", "The Key to Your Room", "boss", "You can moult 3 times each turn, for no energy. You walk into every fight having just moulted.", [rule("moults", 2), rule("freeMoult"), thing("left")], { emptiedBy: ["grease"], ways: ["quick", "suits"] }),
+  // Its moults cost nothing once, and two of five hand players who held it weighed nothing any more. The lead asked for a price
+  // (2026-12-23): for energy, as any moult, they were worth nothing.
+  relic("key", "The Key to Your Room", "boss", "You can moult 3 times each turn. Each costs 1 health and no energy. You walk into every fight having just moulted.", [rule("moults", 2), rule("freeMoult"), rule("strained", 1), thing("left")], { emptiedBy: ["grease"], ways: ["quick", "suits"] }),
   // Its price is on the moult, for that is the choice it took away: with every attack doubled four hand players of four moulted
   // and ended the fight on turn 1 (2026-12-23).
   relic("trap", "Gin Trap", "boss", "Your attacks hit twice. After a moult they hit once for the rest of that turn.", [thing("trap")], { ways: ["long", "short"] }),

@@ -11,6 +11,7 @@ import { glowCards } from "../../content/cards/glow.ts";
 import { guardCards } from "../../content/cards/guard.ts";
 import { tideCards } from "../../content/cards/tide.ts";
 import { wingCards } from "../../content/cards/wing.ts";
+import { DASH_MS } from "./sway.ts";
 
 /** Lamplight, sea glass, fire, brine, the tide, wings. */
 export type Plan = "glow" | "guard" | "ash" | "brine" | "tide" | "wing";
@@ -26,6 +27,8 @@ export type Blow = {
   readonly plan: Plan;
   readonly form: Form;
   readonly marks: ReadonlySet<Mark>;
+  /** What its damage grows by that is seen somewhere on the page. */
+  readonly counts: readonly ("block" | "energy" | "bleeding")[];
   /** It is every foe's to take. */
   readonly all: boolean;
   /** 0 to 1: how great a blow it is. */
@@ -84,6 +87,8 @@ function shape(id: string, name: Plan | undefined, effect: Effect, triggered: Ef
     if (o.op === "delay") marks.add("next");
     if (o.op === "damage" && counts(o.amount, "block")) marks.add("block");
   }
+  const dealt = whole.filter((o) => o.op === "damage");
+  const grows: Blow["counts"] = [...(dealt.some((o) => counts(o, "block")) ? ["block" as const] : []), ...(dealt.some((o) => counts(o, "energy")) ? ["energy" as const] : []), ...(dealt.some((o) => counts(o, "statusStacks") && JSON.stringify(o).includes('"status":"bleeding"')) ? ["bleeding" as const] : [])];
   const hit = effect.find((o) => o.op === "damage"), foes = effect.find((o) => o.op === "applyStatus" || o.op === "changeIntent");
   const form: Form = hit?.op === "damage"
     ? hit.target.sel === "allEnemies" ? "sweep" : typeof hit.times !== "number" || hit.times > 1 ? "flurry" : "bolt"
@@ -93,7 +98,7 @@ function shape(id: string, name: Plan | undefined, effect: Effect, triggered: Ef
   const lead = own !== null ? OWN[own]! : form === "ward" ? 0 : form === "gift" || form === "omen" ? 60 : form === "bolt" ? 170 + 120 * power : form === "hex" ? 180 : 210;
   // A single blow of the wing plan is Pip's own: Pip flies it home. The rest are thrown from where Pip stands.
   const all = ops.some((o) => "target" in o && o.target?.sel === "allEnemies");
-  return { plan, form, marks, all, power, own, lead: Math.round(lead), swing: plan === "wing" && form === "bolt" ? "blow" : "shot" };
+  return { plan, form, marks, counts: grows, all, power, own, lead: Math.round(lead), swing: plan === "wing" && form === "bolt" ? "blow" : "shot" };
 }
 
 const known = new Map<string, Blow>();
@@ -120,7 +125,11 @@ export function blowOfDef(def: CardDef | undefined): Blow {
 export type Move = "claw" | "dive" | "slam" | "lash" | "ring" | "wave" | "stars" | "burn" | "shadow" | "wreck" | "brace" | "swell" | "call" | "maw" | "dark" | "launch" | "tacks" | "jet" | "arms" | "beak" | "keys" | "doors" | "bolts" | "snuff" | "topple" | "ribs" | "moths"
   | "hold" | "low" | "notes" | "high" | "breath" | "crook" | "beads" | "kneel" | "penance"
   | "whisk" | "roll" | "mud" | "barb";
-export type FoeBlow = { readonly move: Move; readonly act: number; readonly power: number; readonly lead: number; readonly swing: Swing };
+export type FoeBlow = {
+  readonly move: Move; readonly act: number; readonly power: number; readonly swing: Swing;
+  /** Ms from the foe's beginning to draw back to the frame its first blow lands on, and how much of that what it sends is on its way. */
+  readonly lead: number; readonly flies: number;
+};
 
 /** Moves told by their name rather than by what they do. */
 const NAMED: Readonly<Record<string, Move>> = {
@@ -137,7 +146,12 @@ const NAMED: Readonly<Record<string, Move>> = {
 };
 /** The heaviest blow each act deals, in damage. */
 const HEAVIEST = [16, 21, 32] as const;
-const LEADS: Readonly<Partial<Record<Move, number>>> = { ring: 240, wave: 280, stars: 240, burn: 260, shadow: 220, wreck: 240, maw: 280, dark: 520, lash: 200, tacks: 190, jet: 260, arms: 180, keys: 200, doors: 360, bolts: 220, snuff: 300, hold: 340, low: 300, notes: 200, high: 340, breath: 300, crook: 420, beads: 210, kneel: 380, penance: 460, whisk: 180, roll: 340, mud: 300, barb: 200, topple: 420, ribs: 240, moths: 220 };
+/** How long a foe draws back for a blow, in ms, and the least of it that is left to one whose blow is long on its way. */
+const DRAWS_MS = 300, DRAWS_LEAST = 150;
+/** How long a move that strikes nothing takes to get to Pip, in ms. */
+export const REACHES_MS = 240;
+/** How long what a move sends takes to come, in ms. */
+const FLIES: Readonly<Partial<Record<Move, number>>> = { ring: 240, wave: 280, stars: 240, burn: 260, shadow: 220, wreck: 240, maw: 280, dark: 520, lash: 200, tacks: 190, jet: 260, arms: 180, keys: 200, doors: 360, bolts: 220, snuff: 300, hold: 340, low: 300, notes: 200, high: 340, breath: 300, crook: 420, beads: 210, kneel: 380, penance: 460, whisk: 180, roll: 340, mud: 300, barb: 200, topple: 420, ribs: 240, moths: 220 };
 
 export function foeBlowOf(action: Pick<ActionDef, "name" | "effect">, act: number, body = ""): FoeBlow {
   const ops = action.effect, hit = ops.find((o) => o.op === "attack");
@@ -148,7 +162,8 @@ export function foeBlowOf(action: Pick<ActionDef, "name" | "effect">, act: numbe
     ? has("summon") ? "call" : has("addJunk") ? "shadow" : has("applyStatus") || !has("gainBlock") ? "swell" : "brace"
     : poisons ? "lash" : has("addJunk") ? "shadow" : has("gainBlock") ? "slam" : /crab/.test(body) || times > 1 ? "claw" : "slam");
   const near = move === "claw" || move === "dive" || move === "slam" || move === "launch" || move === "beak";
-  return { move, act, power: Math.min(1, 0.15 + (amount * Math.min(4, Math.max(1, times))) / HEAVIEST[Math.min(2, Math.max(0, act - 1))]!), lead: near || hit === undefined ? 0 : (LEADS[move] ?? 200), swing: near ? "blow" : "shot" };
+  const flies = near || hit === undefined ? 0 : FLIES[move] ?? 200;
+  return { move, act, power: Math.min(1, 0.15 + (amount * Math.min(4, Math.max(1, times))) / HEAVIEST[Math.min(2, Math.max(0, act - 1))]!), lead: hit === undefined ? 0 : near ? DRAWS_MS + DASH_MS : Math.max(DRAWS_MS + DASH_MS, flies + DRAWS_LEAST), flies, swing: near ? "blow" : "shot" };
 }
 
 const moves = new Map(Object.entries(game.content.enemies).flatMap(([id, e]) => e.pattern.actions.map((a) => [a.id as string, { a, act: Number(/_(\d)_/.exec(id)?.[1] ?? 1), id }] as const)));

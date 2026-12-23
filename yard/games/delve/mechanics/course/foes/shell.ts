@@ -25,7 +25,7 @@ const shutBy = ({ es, me }: FoeCtx) => (es.enc.phase === "player" && me.own?.["t
 export const shell: Foe = {
   says: (hard) => `Only the first card laid to strike it each Work gets in. Every other breaks a ring: ${RING[hard ? 1 : 0]} off its blow.`,
   more: [
-    "That card gets in with all its hits, however often it fires, and also if a hit only strikes off its Guard. It shuts the shell until the foes act.",
+    "That card gets in with all its hits, however often it activates, and also if a hit only strikes off its Guard. It shuts the shell until the foes act.",
     "A thing that stands from an earlier Work strikes it freely until the shell is shut, and never shuts it. So does a card that strikes from your hand.",
     "Once it is shut every other hit on it is stopped: it takes no health and no Guard, and what comes with the hit is lost. The card still counts as laid. Burst the Vein strikes after the Work, so any laid striker before it shuts it out.",
     `As its move is made it grows ${GROWS === 2 ? "two" : GROWS} rings, up to ${MOST === 6 ? "six" : MOST}. Each card or thing the shut shell stops breaks one, once each Work.`,
