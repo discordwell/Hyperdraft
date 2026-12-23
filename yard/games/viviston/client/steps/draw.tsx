@@ -14,15 +14,16 @@ const text = (x: number, y: number, size: number, fill: string, says: ReactNode,
   <text x={x} y={y + size * 0.36} textAnchor={more.from ? "start" : "middle"} fill={fill} {...(more.halo ? { stroke: ink("panel"), strokeWidth: 4, paintOrder: "stroke", strokeLinejoin: "round" as const } : {})} style={{ font: `600 ${size}px var(--font-body)`, fontVariantNumeric: "tabular-nums" }}>{says}</text>
 );
 
-/** A ship, what is on it of the grip that catches it, and under it the blow it will strike as the turn ends. */
-function Ship({ body: b, at: { x, y } }: { readonly body: Body; readonly at: Spot }) {
-  const { r } = SHIP, { n, ring } = written(b), round = 2 * Math.PI * r, share = b.caught === true ? 1 : Math.min(1, (b.grip ?? 0) / Math.max(1, b.pull ?? 1)), blows = b.blows ?? [];
+/** A ship, what is on it of the grip that catches it, and under it the blow it will strike as the turn ends. `room`: nothing stands beside its ring's words. */
+function Ship({ body: b, at: { x, y }, room }: { readonly body: Body; readonly at: Spot; readonly room: boolean }) {
+  // It says what it is a number of, as in the fight, and is there without that where two rings stand side by side (asked for so, 2026-12-23).
+  const { r } = SHIP, { n, ring: count } = written(b), ring = count !== null && b.caught !== true && room ? `${count} to catch` : count, wide = 6 + 5.6 * (ring?.length ?? 0), round = 2 * Math.PI * r, share = b.caught === true ? 1 : Math.min(1, (b.grip ?? 0) / Math.max(1, b.pull ?? 1)), blows = b.blows ?? [];
   return (
     <g>
       <path d={`M${x - 19} ${y - 13}H${x + 19}L${x} ${y + 21}Z`} fill={ink("steel")} stroke={ink("sheen")} strokeWidth={1.6} strokeLinejoin="round" />
       {text(x, y - 3, 14, b.changed ? ink("hurt") : ink("chalk"), n)}
       {ring !== null && <><circle cx={x} cy={y} r={r} fill="none" stroke={ink("gun")} strokeWidth={1.6} strokeDasharray="3 4" /><circle cx={x} cy={y} r={r} fill="none" stroke={ink("flesh")} strokeWidth={2.4} strokeDasharray={`${round * share} ${round}`} transform={`rotate(-90 ${x} ${y})`} />
-        <rect x={x - 19} y={y - r - 6} width={38} height={12} fill={ink("panel")} />{text(x, y - r, 11.5, ink("flesh"), ring)}</>}
+        <rect x={x - wide / 2} y={y - r - 6} width={wide} height={12} fill={ink("panel")} />{text(x, y - r, 11.5, ink("flesh"), ring)}</>}
       {blows.length > 0 && <g><path d={`M${x + 11} ${y + 22}V${y + 36}M${x + 6.5} ${y + 31.5}L${x + 11} ${y + 36}L${x + 15.5} ${y + 31.5}`} fill="none" stroke={ink("hurt")} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />{text(x + 19, y + 29.5, 13, ink("hurt"), blows.join(" "), { from: true })}</g>}
     </g>
   );
@@ -87,7 +88,7 @@ function Drawing({ frame, of: most, middle, top }: { readonly frame: Frame; read
         const r2 = held.is === "ship" ? SHIP.r + 2 : 14;
         return <path key={`${b.role}${r}`} d={up(held) ? `M${p.x} ${p.y - 16}L${q.x + (p.x - q.x) * 0.4} ${q.y + r2}` : `M${p.x + 15 * Math.sign(q.x - p.x)} ${p.y}L${q.x - 15 * Math.sign(q.x - p.x)} ${q.y}`} stroke={ink("ash")} strokeWidth={1.6} strokeLinecap="round" />;
       }))}
-      {bodies.map((b) => { const p = spot(b.role); return b.is === "ship" ? <Ship key={b.role} body={b.hits.length > 0 || from === b ? { ...b, blows: [] } : b} at={p} /> : b.is === "hand" ? <Palm key={b.role} body={b} at={p} /> : b.is === "wreck" ? <Wreck key={b.role} body={b} at={p} /> : b.is === "box" ? <Crate key={b.role} body={b} at={p} held={b.back === true || b.over !== undefined || bodies.some((h) => h.on.includes(b.role))} /> : b.is === "person" ? <Person key={b.role} at={p} /> : <Rib key={b.role} body={b} at={p} />; })}
+      {bodies.map((b) => { const p = spot(b.role); return b.is === "ship" ? <Ship key={b.role} body={b.hits.length > 0 || from === b ? { ...b, blows: [] } : b} at={p} room={most < 3 && bodies.filter((o) => written(o).ring !== null).length < 2} /> : b.is === "hand" ? <Palm key={b.role} body={b} at={p} /> : b.is === "wreck" ? <Wreck key={b.role} body={b} at={p} /> : b.is === "box" ? <Crate key={b.role} body={b} at={p} held={b.back === true || b.over !== undefined || bodies.some((h) => h.on.includes(b.role))} /> : b.is === "person" ? <Person key={b.role} at={p} /> : <Rib key={b.role} body={b} at={p} />; })}
       {from !== undefined && to !== undefined && <Arrow from={end(from)} to={to} a={spot(end(from).role)} b={spot(to.role)} tone={ink(!struck ? "heat" : from.is === "person" && gains(to, to.hits[0] ?? 0) ? "gain" : "hurt")} />}
       {bodies.flatMap((b) => {
         const p = beside(b, at, most, arrow === null || arrow[1] !== b.role ? null : spot(arrow[0])), all = new Set(b.hits).size === 1 && b.hits.length > 2 ? [`${change(b.hits[0] ?? 0)} ×${b.hits.length}`] : b.hits.map(change);
