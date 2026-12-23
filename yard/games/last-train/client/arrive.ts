@@ -23,6 +23,7 @@ import { panelKey, seamPictures } from "./pages.tsx";
 import { backdropOf, inShed } from "./scene.tsx";
 import type { LtObs, Model } from "./shape.tsx";
 import { ART, atStation, pageObs } from "./shape.tsx";
+import { FIELD, fieldArts } from "./last-field.ts";
 import { filesIn } from "./staged.tsx";
 import { STOP_LOW, stopStaging } from "./stop.tsx";
 import { ridersAt } from "./stopnow.ts";
@@ -115,6 +116,8 @@ function pageOpens(o: LtObs): readonly Picture[] {
   if (view === "study") return inShed(o) ? shed() : lineOf(act);
   // A station is drawn in code: what stands behind it is the line.
   if (atStation(o)) return lineOf(act);
+  // The last field, and whoever comes down into it.
+  if (view === "over" && o.inner.screen.result === "won") return [...pictured(FIELD), ...fieldArts(o.aboard ?? []).map(idle)];
   const stop = view === "board" ? (o.road?.stop ?? null) : null;
   if (stop === null) return [];
   // Which figures and which picture, not where they stand: any window's do.

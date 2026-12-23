@@ -33,7 +33,7 @@ function figureFilter(f: StageFigure, tokens: StageTokens): string | undefined {
   if (f.dark) parts.push(`brightness(${(1 - DARK_K).toFixed(2)})`);
   else if (value < 1) parts.push(`brightness(${value})`);
   if (f.dark) parts.push(outline(tokens.rim));
-  else if (tokens.keyline !== null) parts.push(outline(tokens.keyline));
+  else if (tokens.keyline !== null && f.bare !== true) parts.push(outline(tokens.keyline));
   return parts.length === 0 ? undefined : parts.join(" ");
 }
 
