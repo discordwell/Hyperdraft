@@ -12,7 +12,7 @@ import { bailiffFor } from "./bailiff.ts";
 import { MANNER } from "./manner.ts";
 
 /** A debt's price in the act it is taken in. */
-export type DebtPrice = { readonly god: Kind; readonly act: number; readonly ways: readonly Way[]; readonly asks: string; readonly bailiff: { readonly hp: number; readonly hit: number } };
+export type DebtPrice = { readonly god: Kind; readonly act: number; readonly ways: readonly Way[]; readonly asks: string; readonly bailiff: { readonly hp: number; readonly hit: number; readonly most: number } };
 
 /** The price of one more debt to `god` in `act`, for a skater holding `held` blessings whose feats the gods have `seen`. */
 export function debtPrice(game: Game, god: Kind, act: number, held: number, seen: readonly Seen[]): DebtPrice {
@@ -20,7 +20,7 @@ export function debtPrice(game: Game, god: Kind, act: number, held: number, seen
 }
 
 /** How much more a Bailiff hits for with each blessing she held as she took his: "as much again", or a share of it. */
-export const moreEach = (t: DebtTuning): string => (t.bailiff.perBlessing === 1 ? "as much again" : `${Math.round(t.bailiff.perBlessing * 100)} per cent more`);
+export const moreEach = (t: DebtTuning): string => (t.bailiff.perBlessing === 1 ? "as much again" : t.bailiff.perBlessing === 1 / 4 ? "a quarter more" : `${Math.round(t.bailiff.perBlessing * 100)} per cent more`);
 
 /**
  * That a way to pay is spent once it has paid (Act 1's seen rule, LN569), said before the debt is taken.
@@ -33,9 +33,9 @@ export const ONE_EACH = "That pays one debt. With two debts you have to land it 
 const onceWords = (ways: readonly Way[]): string => (ways.some((w) => w.feat === "fourByFour" || w.feat === "groove") ? ` ${ONE_EACH}` : ways.filter((w) => !w.seen).length > 1 ? ` ${EACH_ONCE}` : "");
 
 /** What his Bailiff does that his numbers do not show: how his hit grows, and his manner (the Carver's is the size of his hit). */
-export const hisWords = (god: Kind): string => (god === "spin" ? "His hit is half as hard again as another god's, and doubles every turn." : `His hit doubles every turn. ${MANNER[god]}`);
+export const hisWords = ({ god, bailiff }: Pick<DebtPrice, "god" | "bailiff">): string => (god === "spin" ? `His hit is half as hard again as another god's, and doubles every turn, up to ${bailiff.most}.` : `His hit doubles every turn, up to ${bailiff.most}. ${MANNER[god]}`);
 
 /** The price as words: what pays it (and that it pays one debt, for whoever `owes` one already), who comes until then and in what manner. */
 export function priceWords(p: DebtPrice, owes = 0): string {
-  return `${p.asks}${owes === 0 ? "" : onceWords(p.ways)} Until then his Bailiff is in every fight: ${p.bailiff.hp} health, a hit of ${p.bailiff.hit}. ${hisWords(p.god)}`;
+  return `${p.asks}${owes === 0 ? "" : onceWords(p.ways)} Until then his Bailiff is in every fight: ${p.bailiff.hp} health, a hit of ${p.bailiff.hit}. ${hisWords(p)}`;
 }

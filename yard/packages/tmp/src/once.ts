@@ -2,19 +2,14 @@
 // and read by the others. 21 files each made the scripted frames, most of a minute apiece on a busy machine
 // (2026-12-22). It is kept as JSON, so each file reads a copy of its own, and what one does to it no other sees.
 //
-// The default export is vitest's globalSetup (../vitest.config.ts): the run's folder for them, gone when the run ends.
+// The run's folder for them is made by global.ts, and gone when the run ends. Beast!'s page tests read it too since
+// 2026-12-23: 19 of its files each played the frames' run through three acts.
 
 import { closeSync, existsSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { makeDir, removeDir } from "../../../../packages/tmp/src/index.ts";
 
-const DIR_ENV = "DELVE_TEST_ONCE";
-
-export default function setup(): () => void {
-  const dir = makeDir("delve-once-");
-  process.env[DIR_ENV] = dir;
-  return () => removeDir(dir);
-}
+/** The run's folder, set by global.ts. */
+export const ONCE_ENV = "YARD_TEST_ONCE";
 
 /** How long a file waits for another that is making it, before it makes its own: one stopped as it made it never ends. */
 const WAIT_MS = 240_000;
@@ -33,7 +28,7 @@ function takes(lock: string): boolean {
 
 /** `make()`, plain JSON, under a name of its own. */
 export function once<T>(name: string, make: () => T): T {
-  const dir = process.env[DIR_ENV];
+  const dir = process.env[ONCE_ENV];
   if (dir === undefined) return make();
   const file = join(dir, `${name}.json`);
   const lock = `${file}.lock`;

@@ -10,9 +10,9 @@
 // day off shut today shows a padlock and says why under the pointer. An act's day 1 has no office (W3).
 
 import { useTapPad } from "../../shared/ui/TapPad.tsx";
-import type { ActNo, BoardView, KitPieceView, LeadId, Observation } from "@yard/core";
+import type { ActNo, BoardView, KitPieceView, LeadId, Observation, RunView } from "@yard/core";
 import type { ArrivalShow, CityThing, OfficeDay, OfficeProp, Passage } from "@yard/content-noir";
-import { arrivalShow, leadCorners, nameOf, noirCity, noirStory } from "@yard/content-noir";
+import { arrivalShow, leadCorners, nameOf, noirCity, noirStory, witnessOf } from "@yard/content-noir";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { sound } from "../../audio/door.ts";
@@ -27,7 +27,8 @@ import type { ShareBox } from "../../shared/assets/catalog.ts";
 import { isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { Calls } from "../../shared/ui/Calls.tsx";
-import { DAYS_PER_ACT, RunBar } from "../../shared/ui/RunBar.tsx";
+import { DAYS_PER_ACT } from "../../shared/ui/RunBar.tsx";
+import { DeckSlip, HisThings, Kept, LeafSays, Owed, TellerPhoto, useHis } from "../../shared/ui/His.tsx";
 import { behindPictures } from "../../shared/app/store.ts";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
@@ -38,6 +39,7 @@ import { Fact } from "../parts.tsx";
 import { SetWords } from "../SetWords.tsx";
 import { SET_WORDS, dayWords, leadWords, wordsOf } from "../set-words.ts";
 import { MAP_GOES } from "./Carry.tsx";
+import { DAWN, Dawn, FirstLight, useDawn } from "./Dawn.tsx";
 import { LampBreath, ShakingPhone, Shifting, WindowView } from "./Alive.tsx";
 import { useDayOff } from "./dayoff.tsx";
 import { AtTheDoor, DoorTag, doorKey } from "./AtTheDoor.tsx";
@@ -171,9 +173,9 @@ export function floorSeen(layout: OfficeLayout, pic: Rect, screenH: number): Off
  * or the keyboard's focus (first-run.new.md 18: "nothing carries a plaque: each thing names itself when the pointer
  * rests on it").
  */
-function Hot(props: { readonly thing: CityThing; readonly pic: Rect; readonly label: ReactNode; readonly aria: string; readonly onClick: () => void; readonly lit?: boolean; readonly children?: ReactNode }) {
+function Hot(props: { readonly thing: CityThing; readonly pic: Rect; readonly label: ReactNode; readonly aria: string; readonly onClick: () => void; readonly lit?: boolean; /** What it is the page's only way to, by its name. */ readonly control?: string | undefined; readonly children?: ReactNode }) {
   return (
-    <button type="button" className="hot" data-thing={props.thing} data-move-on={props.thing === "door" ? "go-out" : undefined} data-lit={props.lit === true ? "true" : undefined} aria-label={props.aria} style={pos(thingRect(props.pic, props.thing))} onClick={props.onClick}>
+    <button type="button" className="hot" data-thing={props.thing} data-control={props.control} data-move-on={props.thing === "door" ? "go-out" : undefined} data-lit={props.lit === true ? "true" : undefined} aria-label={props.aria} style={pos(thingRect(props.pic, props.thing))} onClick={props.onClick}>
       {props.children}
       <span className="hot-label">{props.label}</span>
     </button>
@@ -261,21 +263,45 @@ function CalendarLeaf(props: { readonly day: number; readonly at: number; readon
   );
 }
 
+/** Where on the painted office the calendar's paper hangs, and how high the sill of its window lies, in shares of the picture; and what a px of the drawing is there. */
+const PAPER = { x: 0.6085, y: 0.1535, w: 0.0905, h: 0.214 } as const;
+const SILL = { x: 0.742, y: 0.571, w: 0.236, size: 0.0345 } as const;
+const DRAWN_W = 1799;
+
+/** Today's leaf on the wall's own calendar, what he keeps on the window sill, and the cards of those who owe him one under the calendar. */
+function OnTheWall(props: { readonly pic: Rect; readonly run: RunView; readonly act: number; readonly phone: boolean }) {
+  const { pic, run } = props;
+  const size = Math.min(SILL.size, SILL.w / Math.max(1, run.relics.length)) * pic.w;
+  const teller = witnessOf(run.tuning?.name);
+  return (
+    <>
+      <span className="wall-owes" style={{ left: PAPER.x * pic.w, top: (PAPER.y + PAPER.h) * pic.h }}>
+        <Owed run={run} />
+      </span>
+      <span className="his-leaf wall-leaf" style={{ ...pos({ x: PAPER.x * pic.w, y: PAPER.y * pic.h, w: PAPER.w * pic.w, h: PAPER.h * pic.h }), ["--his-k" as string]: pic.w / DRAWN_W }}>
+        <LeafSays wall />
+        {teller !== null && <TellerPhoto teller={teller} rule={run.tuning?.deal ?? ""} act={props.act} />}
+      </span>
+      <Kept run={run} size={size} style={{ position: "absolute", left: SILL.x * pic.w, bottom: (1 - SILL.y) * pic.h, flexWrap: "nowrap", alignItems: "flex-end", gap: 0, minHeight: props.phone ? 44 : size }} />
+    </>
+  );
+}
+
 /** The day the office was last seen on in the run on show, by store. */
 const lastSeen = new WeakMap<object, { readonly session: number; readonly act: number; readonly day: number }>();
 
 /**
- * A morning the office has not been seen on: the day whose leaf still hangs, and how long the map takes to go up on the
- * wall first; null on any other visit, on a run opened again, and while pictures lie over the office.
+ * A morning the office has not been seen on: the day whose leaf still hangs, and how long (`after`) the map takes to go up
+ * on the wall first, or the light to come; null on any other visit, on a run opened again, and while pictures lie over the office.
  */
-function useMorning(session: number, act: number, day: number, under: boolean, behind: boolean): { readonly was: number; readonly from: number } | null {
+function useMorning(session: number, act: number, day: number, after: number, behind: boolean): { readonly was: number; readonly from: number } | null {
   const store = useStore();
   const look = () => {
     if (behind) return { act, day, behind, morning: null };
     const last = lastSeen.get(store);
     const was = last?.session === session ? last : null;
-    const fresh = was === null ? under : was.act !== act || was.day !== day;
-    return { act, day, behind, morning: fresh ? { was: was?.day ?? (day > 1 ? day - 1 : DAYS_PER_ACT), from: under ? MAP_GOES : 0 } : null };
+    const fresh = was === null ? after > 0 : was.act !== act || was.day !== day;
+    return { act, day, behind, morning: fresh ? { was: was?.day ?? (day > 1 ? day - 1 : DAYS_PER_ACT), from: after } : null };
   };
   const [now, setNow] = useState(look);
   const seen = now.act === act && now.day === day && now.behind === behind ? now : look();
@@ -341,6 +367,7 @@ const PHONE_CARD_W = 390;
 function CaseFile(props: { readonly obs: Observation; readonly board: BoardView; readonly frame: Frame; readonly arrived: ReadonlySet<string>; readonly onClose: () => void }) {
   const store = useStore();
   const snap = useSnap();
+  const his = useHis();
   const [following, setFollowing] = useState<string | null>(null);
   const n = Math.max(1, props.board.leads.length);
   const W = props.frame.size.w;
@@ -351,17 +378,17 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
   const on = dayWayOn(props.obs, store.game.content, snap.dayCase);
   // A lead that is the day's one way on is followed from its own card.
   const way = on?.to === "case" ? null : on;
-  // On a phone the cards stand from under the run bar down to the foot's row (or the day's way on over it), and the
+  // On a phone the cards stand from under his tabs down to the foot's row (or the day's way on over it), and the
   // folder joins the foot's row, so a card's facts and FOLLOW stay on the screen (unit hermark-phone, verify r1).
   const phone = isPhone(props.frame);
-  const w = Math.min(phone ? PHONE_CARD_W : 250 * (1 + wide), (W - 48 - (n - 1) * 12) / n);
+  const w = Math.min(phone ? PHONE_CARD_W : 250 * (1 + wide), (W - his.column - 16 - (n - 1) * 12) / n);
   const deskH = Math.min(430 * (1 + wide), H - 180);
-  const top = phone ? 52 : wide > 0 ? Math.max(96, (H - deskH) * 0.42) : 96;
+  const top = phone ? 56 : wide > 0 ? Math.max(96, (H - deskH) * 0.42) : 96;
   const h = phone ? H - top - (way === null ? 20 + 44 + 8 : 84 + 48 + 8) : deskH;
-  const x0 = (W - (n * w + (n - 1) * 12)) / 2;
+  const x0 = Math.max(his.column, (W - (n * w + (n - 1) * 12)) / 2);
   return (
     <div data-region="case-file" data-way-on={way?.to} role="dialog" aria-label="Today's leads" className="hub" style={{ background: "color-mix(in srgb, var(--ink) 92%, transparent)", zIndex: 4 }}>
-      <div className="kicker" style={phone ? { position: "absolute", left: 144, bottom: 20, height: 44, fontSize: "var(--fs-md)", display: "flex", alignItems: "center", gap: 14 } : { position: "absolute", left: 24, top: 52, fontSize: "var(--fs-md)", display: "flex", alignItems: "center", gap: 14 }}>
+      <div className="kicker" style={phone ? { position: "absolute", left: his.column + 130, bottom: 20, height: 44, fontSize: "var(--fs-md)", display: "flex", alignItems: "center", gap: 14 } : { position: "absolute", left: his.column, top: 24, fontSize: "var(--fs-md)", display: "flex", alignItems: "center", gap: 14 }}>
         <Fact sym="folder" tone="paper" size={22} tip={{ page: "t:lead", title: "Today's leads", line: way === null ? "Follow one, or go out to the map." : "" }} />
       </div>
       <div data-region="leads" data-goes={following !== null && snap.busy ? "true" : undefined} style={{ position: "absolute", left: 0, top, width: W, height: h }}>
@@ -381,7 +408,7 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
           />
         ))}
       </div>
-      <button type="button" className="back" data-control="close-file" data-move-on="back" style={{ left: 24, bottom: 20 }} onClick={props.onClose}>
+      <button type="button" className="back" data-control="close-file" data-move-on="back" style={{ left: his.column, bottom: 20 }} onClick={props.onClose}>
         THE OFFICE
       </button>
       {/* The day's one way on, from the file as from the door (the Her Mark 4c look, finding 6): the file read, its forced
@@ -392,7 +419,7 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
           <span data-file-way-on={way.to}>{wayLabel(way)}</span>
         </WayPress>
       )}
-      <Scenes left={200} bottom={20} />
+      <Scenes left={his.column + 176} bottom={20} />
     </div>
   );
 }
@@ -484,13 +511,15 @@ function arrivalRect(layout: OfficeLayout, pic: Rect, show: ArrivalShow): Rect |
   return show.prop === undefined ? null : propRect(layout, pic, show.prop);
 }
 
-/** `under`: the map is on its way up to the wall as the office comes. */
-export function Office(props: { readonly frame: Frame; readonly file: boolean; readonly under?: boolean }) {
+/** `under`: the map is on its way up to the wall as the office comes. `dawn`: he comes to it out of a night. */
+export function Office(props: { readonly frame: Frame; readonly file: boolean; readonly under?: boolean; readonly dawn?: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const pace = usePace();
   const run = snap.shown?.run;
-  const newDay = useMorning(snap.session, run?.act ?? 0, run?.day ?? 0, props.under === true, behindPictures(snap));
+  const [fromNight] = useState(props.dawn === true);
+  const dawn = useDawn(fromNight);
+  const newDay = useMorning(snap.session, run?.act ?? 0, run?.day ?? 0, fromNight ? DAWN.leaf : props.under === true ? MAP_GOES : 0, behindPictures(snap));
   const [calendar, setCalendar] = useState(false);
   // How often the telephone has rung.
   const [rings, setRings] = useState(0);
@@ -520,7 +549,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   return (
     <div data-region="office" data-hub="office" data-act={act} data-way-on-day={way?.to} className="hub">
       {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.office.picture} act={act} />}
-      <RunBar style={{ height: 36 }} />
+      <HisThings home={!props.file} />
       <Picture
         assetKey={noirCity.office.picture}
         act={act}
@@ -529,7 +558,12 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         grade={OFFICE_GRADE[act]}
         // Under the case file or the calendar opened large (Her Mark 4b) the room is behind a screen: no press, no Tab.
         inert={props.file || calendar || atDoor}
-        behind={<WindowView view={today.window} act={act} rect={inPic(pic, layout.window)} />}
+        behind={
+          <>
+            <WindowView view={today.window} act={act} rect={inPic(pic, layout.window)} />
+            {dawn && <FirstLight window={inPic(pic, layout.window)} />}
+          </>
+        }
       >
         <span style={{ position: "absolute", inset: 0, filter: OFFICE_GRADE[act], pointerEvents: "none" }}>
           <ShakingPhone ring={telephone ? rings : 0} act={act} />
@@ -569,15 +603,16 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         )}
         {door !== undefined && <DoorTag door={door} at={thingRect(pic, "door")} gold={obs.run.gold} act={act} onOpen={() => store.pickUp(doorKey(door))} />}
         <Hot thing="calendar" pic={pic} label="CALENDAR" aria={`Day ${obs.run.day} of ${DAYS_PER_ACT}`} onClick={() => setCalendar((c) => !c)}>
-          <CalendarPad day={obs.run.day} />
+          {props.file && <CalendarPad day={obs.run.day} />}
         </Hot>
+        {!props.file && <OnTheWall pic={pic} run={obs.run} act={act} phone={isPhone(props.frame)} />}
         {newDay !== null && visited && <Calls key={`knock.${obs.run.day}`} by="knock" after={(newDay.from + NEW_DAY.knocks) * pace} />}
         {newDay !== null && <CalendarLeaf key={obs.run.day} day={newDay.was} at={newDay.from + NEW_DAY.leaf} pic={pic} />}
         {city.rest === "cot" && <DayOffHot off="rest" thing="cot" pic={pic} label="REST" />}
         {city.study === "desk" && <DayOffHot off="study" thing="lamp_books" pic={pic} label="STUDY" />}
-        <Hot thing="deck" pic={pic} label="DECK" aria="Deck" onClick={() => store.openDrawer("deck")} />
-        {/* The notebook keeps the story told so far, to read again (hub look, defect 4); the action log stays on L. */}
-        <Hot thing="notebook" pic={pic} label="NOTEBOOK" aria="Notebook" onClick={() => store.openDrawer("notebook")} />
+        <Hot thing="deck" pic={pic} label="DECK" aria="Deck" control={props.file ? undefined : "deck"} onClick={() => store.openDrawer("deck")} />
+        {!props.file && <DeckSlip className="desk-slip" />}
+        <Hot thing="notebook" pic={pic} label="CASEBOOK" aria="Casebook" control={props.file ? undefined : "casebook"} onClick={() => store.openDrawer("casebook")} />
         <Hot thing="case_file" pic={pic} label="TODAY'S LEADS" aria="Today's leads" onClick={() => store.goHub({ at: "file" })} />
         {(act === 1 || act === 2) && <IdasPaper pic={pic} act={act} />}
         {obs.run.kit !== undefined && <BlotterKit kit={obs.run.kit} pic={pic} act={act} />}
@@ -602,6 +637,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
             return [{ r, lead: a.lead, title: lead.title }];
           }),
         )}
+        {dawn && <Dawn pic={pic} window={inPic(pic, layout.window)} />}
       </Picture>
       {today.says !== null && !props.file && <AtTheGlass says={today.says} pic={pic} act={act} />}
       {calendar && !props.file && (

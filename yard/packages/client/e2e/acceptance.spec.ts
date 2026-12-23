@@ -209,9 +209,9 @@ for (const size of [WIDE, NARROW]) {
       const bar = await text(page, "[data-region=run-bar]");
       // The words build (BUILD-WORDS W10, 2026-12-09): the bar shows no act and no HARD; the act card names the act.
       // Screen R4 (2026-12-05): gold and the deck are a coin and the deck's glyph with their numbers, their words the tooltips.
-      const goldShown = await page.locator("[data-region=run-bar] [data-gold]").innerText();
-      const deckShown = await page.locator("[data-region=run-bar] [data-control=deck]").innerText();
-      check(id, "The run bar shows no act and no HARD, day 1 lit, the gold and the deck equal to the observation's", !/\bACT\b/.test(bar) && !bar.includes("HARD") && goldShown.trim() === String(o.run.gold) && deckShown.trim() === String(o.run.deck.length) && (await page.locator("[data-region=run-bar] [data-today=true]").count()) === 1, `${bar} | ${goldShown} | ${deckShown}`);
+      // The frame (2026-12-23): in a fight the corner is the case's; his purse lies by the tabs, seen only while it is asked for.
+      const purse = await page.locator("[data-region=run-bar] [data-gold]").getAttribute("data-gold");
+      check(id, "What lies at the top right shows no act and no HARD, and holds the observation's gold", !/\bACT\b/.test(bar) && !bar.includes("HARD") && purse === String(o.run.gold), `${bar} | ${purse}`);
       // Audit 5.3 C2 (the owner, 2026-12-04: "way too many words", "I don't want a timer"): the band is the case's beats
       // as tiles; its title, turn track and fuse are gone, the case's name is the band's tooltip and accessible name.
       const band = page.locator("[data-band]");
@@ -577,11 +577,10 @@ test("S15 boss-relic, S17 study, S18 room9, S19 over-lost", async ({ page }) =>
     const line = await text(page, '[data-region=room9] [data-room9-line]');
     check("S18 1440", "Room 9 shows no heading, Strand's face and the From the Top scene's line on a new profile", (await page.locator("body").getAttribute("data-screen")) === "room9" && (await page.locator("[data-region=room9] h2").count()) === 0 && (await page.locator('[data-region=room9] [data-face="strand"]').count()) === 1 && /drinking my coffee/i.test(line), line);
     await shoot(page, "S18-room9");
-    await page.locator("[data-control=statement]").click();
-    const over = await text(page, "[data-region=over], .run-screen");
+    const over = await text(page, "[data-region=room9]");
     // Read by eye (screen R4): the run is a row of days, each case its picture and its cost in HP.
     // The words build (BUILD-WORDS W10): no seed and no COPY; the struck tile says where he died, under the pointer.
-    check("S19 1440", "The summary shows each case worked as a day, the lost one struck, no seed or COPY, and AGAIN, FROM THE TOP", (await page.locator("[data-region=account] [data-day-tile]").count()) > 0 && (await page.locator('[data-region=account] [data-fatal="true"]').count()) === 1 && !/SEED/i.test(over) && !over.includes("COPY") && /AGAIN, FROM THE TOP/i.test(over), over.slice(0, 200));
+    check("S19 1440", "It shows each case worked as a day, the lost one stamped, no seed or COPY, and AGAIN, FROM THE TOP", (await page.locator("[data-region=account] [data-day-tile]").count()) > 0 && (await page.locator('[data-region=account] [data-fatal="true"]').count()) === 1 && !/SEED/i.test(over) && !over.includes("COPY") && /AGAIN, FROM THE TOP/i.test(over), over.slice(0, 200));
     await shoot(page, "S19-over-lost");
     check("console", "No console error", errors.length === 0, errors.join("; "));
   }),

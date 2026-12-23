@@ -376,6 +376,23 @@ describe("the sight", () => {
   });
 });
 
+describe("the lever while the turn plays", () => {
+  // Regression (the shell's finger tests, 2026-12-23): no notch takes a press then, and the iron under them named nothing,
+  // so a finger's tap on END TURN only hurried the foes' turn, where a tap on any other control ends it.
+  it("goes by the key it was pulled with, so END TURN tapped again ends the foes' turn", () => {
+    const s = start("a1_heelers", ["headbutt", "headbutt", "brace", "brace", "headbutt", "rivet_gun"]);
+    const store = storeOf(s);
+    const iron = (change: (m: Model) => Model = (m) => m) => {
+      const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model: change(store.getSnapshot().model as Model) } as Parameters<typeof Fight>[0])));
+      return /<span[^>]*data-lever-takes=""(?![^>]*data-lever-grip)[^>]*>/.exec(markup)![0];
+    };
+    expect(iron()).not.toContain("data-action-key");
+    const key = endsOf(legalOf(s)).endTurn!;
+    expect(store.send({ kind: "act", key })).toBeNull();
+    expect(iron((m) => ({ ...m, ending: "end" }))).toContain(`data-action-key="${key}"`);
+  });
+});
+
 describe("a card laid over a loaded carriage", () => {
   // Regression: with Swing Coupling the card that was coupled there was not shown back in the hand.
   it("puts the old one back in the hand", () => {
