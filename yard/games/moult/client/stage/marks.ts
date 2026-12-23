@@ -156,6 +156,8 @@ const STATES: GlyphSet = {
   // Its tail up, and nothing out of it yet; and what has come out at the root of it.
   unhit: { svg: line(TAIL, 2.2), title: "Not hit yet" },
   sprayed: { svg: line("M15.4 16C19 12.6 20.6 8 18.6 2", 2.4) + cut("M9.4 22.8C9.8 18 12.4 14.6 16.2 14.6C20 14.6 22.6 18 22.8 22.8ZM10.6 6.2C11.8 8.2 12.4 9 12.4 10A2 2 0 0 1 8.4 10C8.4 9 9.2 8.2 10.6 6.2ZM4 3C5.2 5 5.8 5.8 5.8 6.8A2 2 0 0 1 1.8 6.8C1.8 5.8 2.8 5 4 3ZM4.2 12.2C5.4 14.2 6 15 6 16A2 2 0 0 1 2 16C2 15 3 14.2 4.2 12.2Z"), title: "Has sprayed" },
+  // The tail up, and a shell under it.
+  tailUp: { svg: `<g transform="translate(-9 0) scale(.9)">${line(TAIL, 2.2)}</g>` + cut("M17.8 9.4C21 9.8 23.2 12.4 23.2 16S21 22.6 17.8 23C14.6 22.6 12.4 19.6 12.4 16S14.6 9.8 17.8 9.4ZM17.8 12C16.8 13.6 15.8 14.8 15.8 16.4A2 2 0 0 0 19.8 16.4C19.8 14.8 18.8 13.6 17.8 12Z"), title: "Its tail is up" },
   sees: { svg: cut("M0.8 12C4.6 6 8.2 3.6 12 3.6S19.4 6 23.2 12C19.4 18 15.8 20.4 12 20.4S4.6 18 0.8 12ZM12 7.4A4.6 4.6 0 1 0 12.01 7.4ZM12 9.8A2.2 2.2 0 1 1 11.99 9.8Z"), title: "Sees you" },
   shutDoor: { svg: cut("M3.2 22.6V11.4C3.2 5.8 7.2 1.8 12 1.8S20.8 5.8 20.8 11.4V22.6ZM12 8.4A2.6 2.6 0 0 0 10.8 13.3L10 18H14L13.2 13.3A2.6 2.6 0 0 0 12 8.4Z"), title: "Shut" },
   openDoor: { svg: line(ARCH, 2.6) + cut("M12 7.4L17.2 13.4H14V22.6H10V13.4H6.8Z"), title: "Open" },
