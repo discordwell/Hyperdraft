@@ -5,6 +5,8 @@ import type { People } from "../peoples.ts";
 import { peopleOf } from "../peoples.ts";
 import type { How } from "../sound/mouth.ts";
 import { sound } from "../sound/mouth.ts";
+import { weighs } from "../../ship/struck.ts";
+import { KNOCKS } from "./quill.ts";
 import type { Weapon } from "../weapons.ts";
 import { takesOf, weaponOf } from "../weapons.ts";
 import type { Ev, Fight, Thing } from "./seam.ts";
@@ -63,6 +65,8 @@ export function voice(): Voice {
       case "caught": return sound.caught(whose(id));
       case "strike": return sound.arm({ gain: 3 });
       case "slip": return sound.letGo();
+      // Struck aside before it could do it.
+      case "putoff": return sound.knocks({ after: 1000 * KNOCKS });
       // A hand that slipped has been heard, and one that throws, passes on, or loses what it held is heard by that.
       case "letgo": return e.why === "drop" ? sound.letGo() : undefined;
       case "put": case "stow": return id[0] === "c" ? sound.rack() : sound.lay();
@@ -101,7 +105,7 @@ export function voice(): Voice {
       }
       case "gold": return sound.rack({ gain: -6 - 0.4 * n, rate: 0.9 + 0.035 * n });
       // Her wounds.
-      case "wound": strikes(e.by, n); return sound.wound(n, { after: 80 });
+      case "wound": strikes(e.by, n); sound.wound(n, { after: 80 }); return weighs(n).stop > 0 ? sound.deep(n, { after: 1000 * weighs(n).stop }) : undefined;
       case "knit": return e.left === 0 ? sound.seal() : sound.shut({ gain: -4 });
       // They are about to strike: she holds her breath.
       case "ends": return n > 0 ? sound.brace({ gain: -4 }) : undefined;

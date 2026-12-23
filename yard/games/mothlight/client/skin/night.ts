@@ -26,6 +26,15 @@ export type Skies = {
   readonly shore: readonly [x: number, size: number];
 };
 
+/** The night as an act's first stop sees it: the beacon far off, before a moon that is low and large. By its keeper all is as in `NIGHTS`. */
+type Afar = { readonly z: number; readonly x: number; /** How far round it the coast is seen from. */ readonly turn: number; readonly at: readonly [x: number, y: number]; readonly size: number };
+const AFAR: readonly Afar[] = [
+  { z: -27, x: -0.66, turn: -0.5, at: [-0.78, 0.92], size: 0.74 },
+  { z: -26, x: -0.6, turn: 0.45, at: [-0.7, 1.05], size: 0.52 },
+  { z: -27, x: -0.62, turn: -0.4, at: [-0.72, 1.0], size: 0.74 },
+];
+const between = (from: number, to: number, u: number): number => from + (to - from) * u;
+
 const NIGHTS: readonly Skies[] = [
   // A glass harbour: still water, a clear moon.
   { zenith: "#050b1e", upper: "#0f2a48", haze: "#2f7580", moon: "#f3f4dd", at: [-1.28, 1.32], size: 0.6, shine: 1, deep: "#03101c", swell: 0.055, stars: 0.75, band: 0, cloud: [0.52, 0.86], fog: 0.55, shore: [0.02, 1] },
@@ -54,6 +63,8 @@ export type Frame = {
   beacon: ReturnType<typeof beaconAt>;
   /** How much of the moon is covered. */
   cover: number;
+  /** How near the beacon is, 0 to 1. */
+  near: number;
   /** 0 to 1 each: the sea held still, the moon turned to blood, morning coming up behind it all, every light but the last put out. */
   calm: number; blood: number; dawn: number; dark: number;
   /** Where the fight goes on, if not under this sky (places.ts). */
@@ -274,7 +285,7 @@ export type NightWorld = ReturnType<typeof makeNight>;
 
 /** `beacons`: how many burn already, far off. The others of the three stand out there with no light in them. */
 export function makeNight(act: number, beacons: number) {
-  const night = NIGHTS[act - 1] ?? NIGHTS[0]!;
+  const night = NIGHTS[act - 1] ?? NIGHTS[0]!, afar = AFAR[act - 1] ?? AFAR[0]!;
   const maps = makePictures(night.band > 0);
   const scene = new THREE.Scene();
   const haze = hue(night.haze), lampColor = hue("#ffdc95");
@@ -321,25 +332,20 @@ export function makeNight(act: number, beacons: number) {
   sea.renderOrder = 10;
   scene.add(sky, sea);
 
+  const way = new THREE.Vector3();
   // The shore, and the lights that fall on it: mirrored whole for the water's picture of them.
   const land = new THREE.Group(), coast = new THREE.Group();
   scene.add(land);
   land.add(coast);
   const shore = makeShore(act, dice(1031 + act * 77));
-  shore.root.position.set((night.shore[0] * (EYE - SHORE_Z)) / EYE, 0, SHORE_Z);
   shore.root.scale.setScalar(night.shore[1]);
   coast.add(shore.root);
   const moonlight = new THREE.DirectionalLight(hue(night.moon), 2.2);
-  moonlight.position.set(night.at[0] * 5, night.at[1] * 4.4, -9);
   const skylight = new THREE.HemisphereLight(hue(night.upper).lerp(new THREE.Color("#a9c8ff"), 0.35), hue(night.deep), 0.9);
   const warmth = new THREE.DirectionalLight("#ffc978", 0);
   warmth.position.set(-3, 1.2, 9);
   const lamplight = new THREE.PointLight("#ffd48a", 0, 16, 1.3);
-  lamplight.position.copy(shore.lamp).multiplyScalar(night.shore[1]).add(shore.root.position);
-  lamplight.position.z += 0.9;
-  lamplight.position.y -= 0.35;
   coast.add(moonlight, moonlight.target, skylight, warmth, warmth.target, lamplight);
-  warmth.target.position.set(0, 1, SHORE_Z);
 
   // Cut into many lengths: a beam widens as it goes, and one long quad would be lit on one side of its diagonal only.
   const reach = () => new THREE.PlaneGeometry(1, 1, 48, 2);
@@ -349,14 +355,37 @@ export function makeNight(act: number, beacons: number) {
       ...BEAM, ...LIGHT, side: THREE.DoubleSide,
     }));
     mesh.frustumCulled = false;
-    mesh.position.copy(shore.lamp).multiplyScalar(night.shore[1]).add(shore.root.position);
     mesh.renderOrder = 40;
     coast.add(mesh);
     return { mesh, turn };
   });
   const flare = (color: string) => new THREE.Sprite(new THREE.SpriteMaterial({ map: maps.dot, color, fog: false, opacity: 0, ...LIGHT }));
   const halo = flare("#ffcf7d"), core = flare("#fff3d0");
-  for (const s of [halo, core]) { s.position.copy(beams[0]!.mesh.position); s.position.z += 0.5; s.renderOrder = 41; coast.add(s); }
+  for (const s of [halo, core]) { s.renderOrder = 41; coast.add(s); }
+
+  const lampPoint = new THREE.Vector3(), moonNow = { x: 0 };
+  let stands = -1;
+  /** The coast and the moon as they are seen `near` the beacon, and all that is lit from its lamp with them. */
+  function stand(near: number) {
+    if (near === stands) return;
+    stands = near;
+    // Even steps on the glass, not over the water: the last stops would else bring all of it.
+    const z = EYE - 1 / between(1 / (EYE - afar.z), 1 / (EYE - SHORE_Z), near);
+    shore.root.position.set((between(afar.x, night.shore[0], near) * (EYE - z)) / EYE, 0, z);
+    shore.root.rotation.y = afar.turn * (1 - near);
+    shore.root.updateMatrix();
+    lampPoint.copy(shore.lamp).applyMatrix4(shore.root.matrix);
+    lamplight.position.copy(lampPoint).add(way.set(0, -0.35, 0.9));
+    warmth.target.position.set(0, 1, z);
+    for (const { mesh } of beams) mesh.position.copy(lampPoint);
+    for (const s of [halo, core]) s.position.copy(lampPoint).add(way.set(0, 0, 0.5));
+    const [x, y, size] = [between(afar.at[0], night.at[0], near), between(afar.at[1], night.at[1], near), between(afar.size, night.size, near)];
+    moonNow.x = x;
+    heaven.moon.value.set(x / EYE, (y - HORIZON) / EYE, size / EYE, 0);
+    moonlight.position.set(x * 5, y * 4.4, -9);
+  }
+
+  stand(1);
 
   // Beacons behind you, an act away each: low on the horizon, turning, in the gaps of the shore: clear of Pip's wings, the needles and the bell tower.
   const places = act === 1 ? ([[-3.15, -62], [3.5, -78]] as const) : act === 2 ? ([[-0.4, -58], [0.68, -74]] as const) : ([[-0.6, -58], [0.68, -74]] as const);
@@ -365,6 +394,8 @@ export function makeNight(act: number, beacons: number) {
     const wx = (x * (EYE - z)) / EYE;
     tower.position.set(wx, 0, z);
     tower.scale.setScalar(1.55);
+    // A dark one is only a cap that floats over the hills.
+    tower.visible = burning;
     (tower.material as THREE.MeshStandardMaterial).fog = false;
     const glow = flare("#ffd58c"), star = flare("#fff4d4");
     for (const s of [glow, star]) { s.position.set(wx, 5.3, z + 1); s.renderOrder = 39; coast.add(s); }
@@ -423,9 +454,9 @@ export function makeNight(act: number, beacons: number) {
     [(scene.fog as THREE.Fog).near, (scene.fog as THREE.Fog).far] = next === null ? [9, 74] : [7, 44];
   }
 
-  const way = new THREE.Vector3();
   function set(f: Frame) {
     go(f.place);
+    stand(f.near);
     const within = here === null ? null : build(here), cover = within === null ? f.cover : 0;
     heaven.clock.value = f.time;
     heaven.cover.value = cover;
@@ -536,7 +567,7 @@ export function makeNight(act: number, beacons: number) {
 
   /** Where the beacon's lamp is seen on the glass, `half` wide to each side, as the last frame was drawn. */
   function lampAt(half: number): readonly [x: number, y: number] {
-    way.copy(shore.lamp).multiplyScalar(night.shore[1]).add(shore.root.position).setY(way.y + land.position.y).project(camera);
+    way.copy(lampPoint).setY(lampPoint.y + land.position.y).project(camera);
     return [way.x * half, way.y * 2.5];
   }
 
@@ -544,6 +575,8 @@ export function makeNight(act: number, beacons: number) {
     scene, camera, maps, size, set, reflect, lampAt, build, go,
     /** The sky over where the fight now is. */
     skies: () => skies,
+    /** Where the moon is on the glass, across. */
+    moonAt: () => moonNow.x,
     place: () => here,
     draw: (renderer: THREE.WebGLRenderer) => renderer.render(scene, camera),
     destroy: () => mirror.dispose(),

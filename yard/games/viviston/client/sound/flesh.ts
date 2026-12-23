@@ -222,6 +222,18 @@ export const FLESH = {
       some(b, t + 0.14, [[0, 57 - take * 2, 1], [1, 52 - take * 2, 1.2]], 0.24, { unit: 0.3, vowel: "oh", singers: 10, loose: 0.06, breath: 2 }, out);
     },
   },
+  /** The flat of an iron plate on her wrist: one dull knock, the bone that takes it, and the arm that swings back. Nothing rings. */
+  knocks: {
+    bus: "effects", takes: 3, ms: 900, level: -3,
+    draw: (b, take, out) => {
+      thud(b, 0, 168 - take * 11, 74, 0.15, 1, out);
+      strike(b, 0.001, 0.4, { freq: 205 + take * 17, ratios: BAR, ring: 0.05, secs: 0.1, hard: 0.15 }, b.filter("lowpass", 900, 0.6, out));
+      gust(b, [[0, 0], [0.004, 0.6], [0.06, 0]], "lowpass", 620, 0.7, out);
+      stretch(b, 0.05, 0.3, [[0, 240 + take * 14], [0.3, 170]], [[0, 60], [0.3, 6]], 0.3, out);
+      gust(b, [[0.05, 0], [0.18, 0.3], [0.5, 0]], "bandpass", [[0.05, 300], [0.5, 130]], 1, out);
+      thud(b, 0.34, 92, 56, 0.16, 0.3, out);
+    },
+  },
   /** A wound opens: a blow in the bone, and then her blood, which is suddenly all there is to hear. */
   wound: {
     bus: "effects", takes: 3, ms: 1900, level: -2,
@@ -237,6 +249,23 @@ export const FLESH = {
       wet(b, 0.05, 0.5, 240, 1000, 0.55, g);
       rush(b, [[0.1, 0], [0.42, 0.72], [1.1, 0.5], [1.85, 0]], 0.62 - take * 0.04, g);
       some(b, 0.5, [[0, 62 - take, 1], [1, 57 - take, 1.5]], 0.3, { unit: 0.28, vowel: "oh", singers: 12, loose: 0.05, low: 0.5, rough: 0.3, breath: 1.4 }, g);
+    },
+  },
+  /** A blow that drives all of her down: the longest bone she has, struck once. It leans on its own note as it sinks, two notes of it that do not quite agree, and rings until it has died of itself; her ribs work, and what stands on them knocks as it comes after. */
+  deep: {
+    bus: "effects", takes: 3, ms: 2900, level: 0,
+    draw: (b, take, out) => {
+      const g = b.gain(1, out), low = [41, 38.5, 43.6][take]!;
+      g.connect(inside(b, 0.7, out));
+      thud(b, 0, 96, low, 0.5, 1, g);
+      // What rings: low, and its octave and twelfth for whoever hears nothing so low.
+      for (const [r, l, secs] of [[1, 0.95, 2.3], [2.02, 0.5, 2.1], [2.98, 0.3, 1.7], [4.6, 0.12, 1.1]] as const) for (const off of [-0.011, 0.012]) {
+        const at = b.gain(0, g); line(at.gain, [[0, 0], [0.03, l * 0.5], [0.25, l * 0.4], [secs * 0.5, l * 0.17], [secs, 0]]);
+        fall(b.osc("sine", low * r * 1.35, 0, secs + 0.02, at).frequency, 0, low * r * 1.35, low * r * (1 + off), 0.12);
+      }
+      gust(b, [[0, 0], [0.05, 0.5], [0.4, 0.2], [1.5, 0]], "bandpass", [[0, 210], [0.3, 110], [1.5, 70]], 0.9, g);
+      stretch(b, 0.12, 1.3, [[0, 128 + take * 9], [0.5, 176], [1.3, 104]], [[0, 60], [0.35, 34], [1.3, 5]], 0.42, g);
+      for (let i = 0, t = 0.1; i < 4; i++) { thud(b, t, 150 + b.between(-18, 22), 84, 0.09, 0.3 - i * 0.05, g); strike(b, t, 0.16 - i * 0.03, { freq: b.between(180, 250), ratios: BAR, ring: 0.1, secs: 0.18, hard: 0.25 }, g); t += b.between(0.07, 0.15); }
     },
   },
   /** Held shut with a hand: the rush is under it, and goes further and further away, and is gone. */
