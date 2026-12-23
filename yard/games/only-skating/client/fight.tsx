@@ -67,7 +67,7 @@ import { Companion } from "./quits.tsx";
 import { TurnedUp } from "./trace.tsx";
 import { LiftFlight } from "./lifted.tsx";
 import { PayFlight, PaysHere, SpotBoard, SpotMoves, SpotThing, guardOf, wakes, wouldDo } from "./spot-board.tsx";
-import { FallenWords, FoePlate } from "./fallen.tsx";
+import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "./sum.tsx";
 import { LINE_UID, LandComes, LandMark, Line, NextIn, SEEN_LINE, SkateMark, Sticker, bibleWord, blockThen, featTerm, landRect, landings, lineFace, offWords, skateEnd, written } from "./line.tsx";
 import type { Stamp } from "./line.tsx";
@@ -760,8 +760,8 @@ export function Fight(props: Props) {
             {k !== null && <AimAt card={aimName} foe={name(uid)} actionKey={k} rect={dropRect} />}
             {/* LN503: where a card held can go, a target ring at the foe's feet beside its plate's. */}
             {aimedAt && <span data-aim-ring={DROP.foe(uid)} aria-hidden="true" style={{ position: "absolute", left: f.land.x - AIM_RING / 2, top: f.land.y + LAND_OVER_FEET - AIM_RING / 4, width: AIM_RING, height: AIM_RING / 2, borderRadius: "50%", border: "3px dashed var(--hot)", boxSizing: "border-box", pointerEvents: "none", zIndex: "var(--z-live)" }} />}
-            {/* What he meant to do is over on the frame that fells him. */}
-            {plate.hp > 0 && (
+            {/* What he meant to do is over on the frame that fells him, or pays him. */}
+            {plate.hp > 0 && !walksOff(m.said, uid) && (
               <span data-goes="" style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
                 {mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} />}
                 <LosesTurn on={stopped.has(uid)} size={30}>
@@ -771,7 +771,7 @@ export function Fight(props: Props) {
                 <FallsMark falls={fallsWith(would, uid)} size={24} />
               </span>
             )}
-            <FoePlate fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} plate={aimed} name={name(uid)} rect={f.plate} clear actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
+            <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} plate={aimed} name={name(uid)} rect={f.plate} clear actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
             {/* Not while their turn replays: the next turn's marks stood at a foe's place as he lunged at her (T7 r2, looker-screen 7). */}
             {end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} nth={nth} then={then === undefined ? undefined : then.then} rect={landRect(f)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} />}
             {end === undefined && <LandComes then={landsWith(would, `endTurn:land:${uid}`)} rect={landRect(f)} foeHp={e.hp} hp={m.obs?.run.hp ?? null} />}

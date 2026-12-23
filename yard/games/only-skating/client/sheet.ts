@@ -104,6 +104,11 @@ ${PLAIN}:active { translate: 0 2px; filter: brightness(0.8); transition-duration
 button[data-selected="true"]:focus-visible { outline: 3px solid var(--focus); }
 `;
 
+/** The plate of a Bailiff who has been paid goes as he does (fallen.tsx `PLATE_GOES`). */
+const leaves = `
+@keyframes skate-plate-goes { to { opacity: 0; } }
+`;
+
 /**
  * What is not to be had does what a board does with its wheels locked (ui/refused.ts of the shell says when): it rolls
  * off, the wheels lock and its nose goes down as they drag, the tail drops, and it rolls back. `ui.no` is its sound.
@@ -120,4 +125,4 @@ const refused = `
 [data-refused] { animation: yard-refused var(--roll, 380ms) linear; }
 `;
 
-export const SHEET = [letters, STICKERS, refused, buttons, title, newRun, picture, story, TURNS].join("\n");
+export const SHEET = [letters, STICKERS, leaves, refused, buttons, title, newRun, picture, story, TURNS].join("\n");
