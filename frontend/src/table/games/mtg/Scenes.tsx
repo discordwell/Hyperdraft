@@ -65,7 +65,7 @@ export function FightScene() {
 }
 
 /** Both pictures, woven while the door is looked at: whoever has not seen them yet gets them with the first match. */
-const ahead = () => Promise.all([LAND, FIGHT, ...[ELVES, CURATOR, CUB].flatMap((card) => [figureOf(card, 2), tuftOf(card, GREEN, 2)])].map((job) => job && bake(job)).concat(plant(290, GREEN, 31) as Promise<null>));
+const ahead = () => Promise.all([LAND, FIGHT, ...[ELVES, CURATOR, CUB].flatMap((card) => [figureOf(card, GREEN, 2), tuftOf(card, GREEN, 2)])].map((job) => job && bake(job)).concat(plant(290, GREEN, 31) as Promise<null>));
 
 /** The bar over the board of a match. */
 const bar = () => (innerWidth < 700 ? 44 : 40);

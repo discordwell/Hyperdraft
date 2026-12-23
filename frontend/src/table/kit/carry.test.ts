@@ -55,6 +55,20 @@ it('what goes down begins where it was let go, ends where it stands, and touches
   }
 });
 
+it('what a board puts in place by transform keeps to its way as it comes down', () => {
+  const off = { x: 1400, y: 470 }; // a land on the right tree of Magic, let go three times as large as it stands
+  const middles = goesDown(-500, 200, 3, 0.1, off).frames.map(({ translate, scale }) => {
+    const [x, y = 0] = String(translate).split(' ').map(parseFloat), [wide, tall = wide] = String(scale).split(' ').map(Number);
+    return [x + (wide - 1) * off.x, y + (tall - 1) * off.y];
+  });
+  expect(middles[0]).toEqual([-500, 200]);
+  for (const [x, y] of middles) {
+    expect(x).toBeGreaterThanOrEqual(-500);
+    expect(x).toBeLessThan(5);
+    expect(Math.abs(y)).toBeLessThanOrEqual(200);
+  }
+});
+
 it('a drawn card shows its back until it stands on edge, and its face from there on', () => {
   const { face, back } = drawn(500, -200, 0.6);
   expect(back[back.length - 1].rotate).toBe('0 1 0 90deg');
