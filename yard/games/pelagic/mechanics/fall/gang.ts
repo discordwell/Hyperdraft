@@ -30,11 +30,11 @@ import { chart, choices } from "../../bible/story.ts";
 import { NEW_RUN, fallRunOf } from "../state.ts";
 import type { Colour, FallRun, FallTuning, Met, Pending } from "../types.ts";
 import { followDeck, gainCard, loseCard } from "./button.ts";
-import { cardOf } from "./data.ts";
+import { cardOf, faceAt, idOf } from "./data.ts";
 import { homeMenu, practicePrice, setHome } from "./home.ts";
 import { cardWeight, colourLean } from "./lean.ts";
 import type { KitPiece } from "./run.ts";
-import { fallSettle, withPiece } from "./run.ts";
+import { fallSettle, kitName, withPiece } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
 import { fallCardHead, fallCardText } from "./words.ts";
 
@@ -314,12 +314,17 @@ export function gainWords(game: Game, piece: string, i: number, w: UnknownWay): 
   return choices[piece]?.[i]?.gives ?? "";
 }
 
-/** What a way gives at this stop: the very keepsake or the very cards, told whole, so that she knows what she pays for. */
+/** What a way gives at this stop: the very keepsake, cards or friend, told whole, so that she knows what she pays for. */
 function givesHere(game: Game, run: RunState, stop: string, piece: string, i: number, w: UnknownWay): string {
   const relic = w.gain.get === "keepsake" ? keepsakeAt(game, run, stop) : null;
   if (relic !== null) {
     const def = relicDef(game.content, relic);
     return `a keepsake, ${def.name}. ${relicText({ game, combat: null }, def)}`;
+  }
+  const friend = w.gain.get === "kit" ? cardOf(game, idOf(w.gain.piece)) : null;
+  if (w.gain.get === "kit" && friend !== null) {
+    const { body, text } = faceAt(friend, 0);
+    return `${kitName(game, w.gain.piece)}, ${body?.power}/${body?.toughness}, beside you in the last fight, at the whale. ${text}`;
   }
   if (w.gain.get !== "pick") return gainWords(game, piece, i, w);
   const told = pickThree(game, run, stop, w.gain.colour, w.gain.kind).map((c) => `${cardDef(game.content, c as CardId).name}, ${faceWords(game, c as CardId, foundTier(game))}`);
