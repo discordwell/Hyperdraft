@@ -165,9 +165,9 @@ export function ChartPage(props: Props) {
     const spots = new Map(stops.map((s) => [s.id, { x: l.x + s.x * l.w, y: l.y + s.y * l.h }]));
     const between = stops.flatMap((s) => s.lanes.filter((x) => s.id < x.to).map((x) => ({ a: s.id, b: x.to, days: x.days })));
     const ways = lay(place.view, spots, between, ROOM[l.phone ? "phone" : "desk"]);
-    // Where ships hang under a stop, no moon stands among them.
+    // Where ships hang under a stop, no moon stands among them, and none behind Undo.
     const hang = l.phone ? 0.56 : 1;
-    const drawn = [...ways.flatMap((x) => x.fall.points), ...[...spots.values()].flatMap((p) => [p, ...[-50, 0, 50].flatMap((x) => [46, 84].map((y) => ({ x: p.x + x * hang, y: p.y + y * hang })))])];
+    const drawn = [{ x: 40, y: box.size.h - 20 }, ...ways.flatMap((x) => x.fall.points), ...[...spots.values()].flatMap((p) => [p, ...[-50, 0, 50].flatMap((x) => [46, 84].map((y) => ({ x: p.x + x * hang, y: p.y + y * hang })))])];
     return { place: kept(place, drawn, l.phone ? 14 : 24), spots, ways };
   }, [seed, l.x, l.y, l.w, l.h]);
   const spot = (id: string): At => spots.get(id) ?? { x: 0, y: 0 };
@@ -254,7 +254,7 @@ export function ChartPage(props: Props) {
   // Its name stands over a stop, or beside it where the way there comes in from above.
   const last = ways.find((x) => x.b === to?.id ? x.a === way.at(-2) : x.a === to?.id && x.b === way.at(-2));
   const came = last?.fall.at(last.b === to?.id ? 0.8 : 0.2).p;
-  const beside = goal === null || came === undefined || came.y > goal.y - 12 || to?.kind === "boss" ? 0 : came.x > goal.x ? -1 : 1;
+  const beside = goal === null || came === undefined || came.y > goal.y - 5 || to?.kind === "boss" ? 0 : came.x > goal.x ? -1 : 1;
   const off = to === null ? 0 : markWide(to.kind) * 0.61 + 9;
   const says = headOf(obs.act, stops, local.says);
   const strip = box.size.h - l.strip;
