@@ -1,2 +1,2 @@
 // dots.js: what a card costs, in what one pays with: the white dots that stand beside Orders, and an empty ring for nothing. (The lead, 2026-12-23: a stranger took the number behind the name for a count or a strength.)
-export const dots = (n) => (n == null ? '' : `<b class="costs" title="${n ? `Costs ${n} ${n === 1 ? 'order' : 'orders'}` : 'Costs no order'}">${n ? '<i></i>'.repeat(n) : '<i class="no"></i>'}</b>`)
+export const dots = (n) => (n == null ? '' : `<b class="toll" title="${n ? `Costs ${n} ${n === 1 ? 'order' : 'orders'}` : 'Costs no order'}">${n ? '<i></i>'.repeat(n) : '<i class="no"></i>'}</b>`)

@@ -10,6 +10,17 @@ What is drawn
 - A label never lies on another and never on a small ship; `apart` in page.js is the last to move them. A name whose ship is out of the picture stands at the rim with an arrow.
 - No word under 16 px from 1600 px of width on.
 
+The hand (`lift.js`, `lift.css`, `hand.js`)
+- The bottom edge is the edge of her deck; a card is a lift that has come up through its hatch, and its outline says what it is: a long deck with its line (ship), a high narrow tube (torpedo, mine, decoy), a round mount (gun), a flat plate with a cut corner and a painted sign (order). `form` in page.js says which.
+- An empty place is a shut hatch, and the places of what was laid stay: nothing under the pointer slides.
+- What cannot be laid is dark and lower. It is sunk by its platform and by the line that says where it goes, never by its sentence.
+- What it costs is white dots, as beside Orders (`dots.js`), on every page that shows a card. When it is pointed at, the dots it takes go out there.
+- A key is one small outlined cap, wherever one is told (`.tb kbd`).
+- A bettered card has a second plate under its name, welded on. In the hand its sentence is whole; on the pages the new words stand on plates of their own (`weld.js`).
+- Words get smaller only below 1400 px of width. From 16 px down nothing is read on a desk (`--least`).
+- Eight cards fit at every size. On a phone where they and the orders would meet, the orders lie side by side under the bar for the rest of that turn (`strip`).
+- A thing that is laid flies from its platform, or from where it was let go, to its place; only the empty platform goes down.
+
 What answers
 - What is drawn answers: a ray into the picture says whose body is under the pointer (`bodyUnder` in scene.js), and then the middles are asked. Any point of a lit space takes what is held; a foe drawn over it takes it first; on her hull the nearer of bay and space is meant.
 - While something is held no label and no panel takes a press. held.check.mjs has a net of points over all of it.
@@ -20,14 +31,14 @@ What answers
 - A ship that will not go, or a card that will not leave its bay, says why at the first press, in one or two words at the ship (`bars`, `stands`). A press out of reach says what a drop there says.
 - A button in a mark is the whole mark, and nothing in it changes its width when it is pointed at.
 - A card that lies in a bay is what is pointed at there; an empty bay is the great ship.
-- Pointing lights the edge within 80 ms and ticks (`press.js`); pressing runs a light off the rim; a refusal shakes.
+- Pointing lights the edge within 80 ms and ticks (`press.js`); pressing runs a light off the rim; what does not go gives three points, stops against its lock with a clunk and settles back, once (`LOCK`): she is heavy.
 - Escape and the other mouse button put down what is held, also while it is carried, and never open anything.
 
 What moves
 - The eye moves only while a turn plays; it stands while one gives orders, and when she swings.
 - Whatever the page moves goes by the Web Animations API, so that `_bench/film.mjs` can step it.
 - A fight begins in this order: the board, the names and orders, the cards out of their pile. Any press shows all of it. Names are placed when the eye has come, for before that they are reckoned wrong.
-- What was not played sinks to its pile, what is drawn comes out of the other (`hand.js`). A card that missed goes home and stays one card.
+- What was not played sinks into her deck, what is drawn comes up out of it (`hand.js`). What missed flies back to its platform, and its lift can be pressed at once.
 - The end of a match has its own way: the picture holds on it, a wreck stays broken, and then the page comes. Skip and a second press always show the end.
 
 What is told
