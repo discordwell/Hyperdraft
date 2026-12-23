@@ -10,6 +10,7 @@
 // - `run`: the first stash draws its three from these; later they are found as any other part is;
 // - `shop`: one of a shop's three is always one of these, and nothing else gives them (core's rarity `fence`);
 // - a fight: a hard foe's or a boss's own part is always one of those he offers, and nobody else has it (`too`: anybody);
+// - a spot's trick (mechanics/line/spots.ts): what it pays, and nothing else has it;
 // - `road`: the undercity holds one of these a run, past Old No (map.ts `detours`): somebody who quits and comes up with her;
 // - none of these: any shop or hard fight, or any boss for a boss's.
 
@@ -18,7 +19,7 @@ import type { PartKey } from "./keys.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
 import { PART_KEYS, fight, part } from "./keys.ts";
 
-export type PartFrom = "run" | "shop" | "road" | { readonly fight: string; readonly too?: true };
+export type PartFrom = "run" | "shop" | "road" | { readonly fight: string; readonly too?: true } | { readonly trick: string };
 export type PartSpec = {
   readonly name: string;
   readonly rarity: Exclude<RelicRarity, "fence">;
@@ -72,7 +73,7 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   swellbow: { name: "Swellbow", rarity: "common" },
   no_skating_sign: { name: "No Skating Sign", rarity: "common", from: { fight: "a1-under-last" } },
   // The rope round the bitten stair (line/spots2.ts, Acquired), and nowhere else.
-  velvet_rope: { name: "Velvet Rope", rarity: "uncommon", from: { fight: "a2-rubble" } },
+  velvet_rope: { name: "Velvet Rope", rarity: "uncommon", from: { trick: "a2-rubble" } },
   heavy_wheels: { name: "Heavy Wheels", rarity: "common", from: "run" },
   kicker: { name: "Kicker", rarity: "common" },
   sawdust: { name: "Sawdust", rarity: "common" },
@@ -96,6 +97,7 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
 function placeOf(from: PartFrom | undefined): RelicPlace | undefined {
   if (from === undefined || from === "shop" || from === "run") return undefined;
   if (from === "road") return { at: "road" };
+  if ("trick" in from) return { at: "case", cases: [fight(from.trick)] };
   return { at: "case", cases: [fight(from.fight)], ...(from.too === true ? { too: true as const } : {}) };
 }
 

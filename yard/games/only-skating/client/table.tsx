@@ -970,6 +970,10 @@ function chipOf(p: PartView, i: IntentView, party: PartyId | null, traits = "", 
   }
 }
 
+/** What a place has standing on a foe (mechanics/line/spots.ts `stands`) that she plays by, by its trait's name, as its chip before his move. */
+const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = { reading: "waits", his_spin: "spin", his_grind: "grind", his_hands: "hands", his_flip: "flip" };
+const standsChips = (e: Pick<EnemyView, "traits">): IntentChip[] => (e.traits ?? []).flatMap((t) => (STANDS[t.id] === undefined ? [] : [{ glyph: STANDS[t.id]!, n: t.n ?? null, times: 1, tip: `${t.name}. ${t.says}` }]));
+
 /** Beside a hit that grows by itself: what it will be the next time, unless something is done about it. */
 const growsChip = (g: FightMech["line"]["grows"][number], times: number): IntentChip => ({
   glyph: "grows",
@@ -992,7 +996,7 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
   const spare = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.collected ?? 0;
   const grows = (enc.mech as Partial<FightMech> | undefined)?.line?.grows?.find((g) => g.uid === (e.uid as number));
   const first = i.parts.findIndex((p) => p.part === "hit");
-  const chips = i.parts.flatMap((p, k) => [chipOf(p, i, party, traits, spare), ...(grows !== undefined && p.part === "hit" && k === first ? [growsChip(grows, p.hits)] : [])]);
+  const chips = [...standsChips(e), ...i.parts.flatMap((p, k) => [chipOf(p, i, party, traits, spare), ...(grows !== undefined && p.part === "hit" && k === first ? [growsChip(grows, p.hits)] : [])])];
   // A foe just in sits out the coming turn (core rule 54): its move shown is the one after. A waiting mark stands first
   // and each chip says so, so it is not read as this turn's hit (T7 r1 p1 fixer, 2026-12-15; the first-timer's found 10).
   if (!e.justIn) return { chips, unread: false };
