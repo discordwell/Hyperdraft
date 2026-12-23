@@ -102,7 +102,7 @@ describe("T5 r8: the defects this round's lookers found", () => {
     expect(pile).not.toContain("Exhausted");
   });
 
-  // Looker-screen S2: the pack stated no intro, so the text game opened on the first fight and Nan and Ruth spoke of the
+  // Looker-screen S2: the pack stated no intro, so the text game opened on the first fight and spoke of the
   // Porter and Ruth cold.
   // A4 r3: the first boss is the Grey Man (LN701).
   // A4 r3: the villain is the Doorman, in the Porter's place (LN696).

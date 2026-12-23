@@ -54,8 +54,10 @@ import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, 
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure, guardKeptLine } from "./shape.tsx";
 import type { Came, Faced, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
-import { aheadWords, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, bothSides, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
+import { AtNotch } from "./waits.tsx";
+import { aheadWords, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, PEEK_LINE, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, bothSides, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
+import { peekToldBy } from "./hints.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, PhonePiles, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
 import type { HeadMark, HeadRow } from "./phone/fight.tsx";
@@ -637,6 +639,7 @@ const upperFirst = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 // 2026-12-22 (Brace the Door): `held`, the Work as laid puts a told arrival off a turn.
 // `ahead`: the boss that what this fight leaves behind it waits with (2026-12-22, noise/waits.ts); `joins`: what it makes of one who waits there already.
 export function waitingWords(t: Waiting, won: boolean, clears = false, came: Came | null = null, held = false, ahead: string | null = null, joins: Heavier | null = null): string {
+  if (won && t.from === "noise" && came !== null) return `This Work takes the boss down to ${t.low?.hp ?? 0} health or less, so it steps in front of him then, and the fight ends as he falls.`;
   if (won && t.from === "noise" && ahead !== null) return `The course as laid ends the fight first, so it goes on ahead${aheadWords(ahead, joins, `, with ${t.hp} health${t.rise > 0 ? `, each hit ${t.rise} harder` : ""}`)}`;
   if (won) return "The course as laid ends the fight, so it never comes in.";
   if (t.second !== undefined) return `${t.hp} health.${t.second.opens === null ? "" : ` It opens with ${t.second.opens}.`}`;
@@ -652,7 +655,12 @@ export function waitingWords(t: Waiting, won: boolean, clears = false, came: Cam
     if (came.flees === true) return FLEES_LINE;
     return came.down ? `${then}, and the rest of the Work fells it too.` : `${then}, and the rest of the Work hits it for ${came.struck}: ${came.hp} health left.`;
   }
-  return `${held ? "Held back a turn, it" : "It has waited here for you, and it"} ${t.waited === "boss" ? "steps in front of him" : "comes in"} ${t.turns <= 1 ? "next turn" : `in ${t.turns} turns`}, with ${t.hp} health${t.rise > 0 ? `, each hit ${t.rise} harder` : ""}.`;
+  // The Work as laid brings the boss down to his notch (2026-12-23, as asked: "in the forecast he steps in where he will").
+  if (came !== null) {
+    const then = `This Work takes the boss down to ${t.low?.hp ?? 0} health or less, so it steps in front of him then, with ${t.hp} health`;
+    return came.struck === 0 ? `${then}. It does not act this turn.` : came.down ? `${then}, and the rest of the Work fells it too.` : `${then}, and the rest of the Work hits it for ${came.struck}: ${came.hp} health left.`;
+  }
+  return `${held ? "Held back a turn, it" : "It has waited here for you, and it"} ${t.waited === "boss" ? "steps in front of him" : "comes in"} ${t.turns <= 1 ? "next turn" : `in ${t.turns} turns`}${t.low === undefined ? "" : `, or as soon as he is down to ${t.low.hp} health`}, with ${t.hp} health${t.rise > 0 ? `, each hit ${t.rise} harder` : ""}.`;
 }
 
 /** A chip on the stage with Names on: its name on a plate in the tooltip's inks, read on any ground the stage has. */
@@ -678,17 +686,21 @@ function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; re
       </span>
       {/* As a foe standing shows it (ADDENDUM 10 item 4). */}
       {came !== null && came.struck > 0 && <AfterTag figure={t.id} after={{ hp: came.hp, block: came.block, down: came.down, ...(came.flees === true ? { flees: true as const } : {}), lost: false, hit: null, back: [] }} won={false} justIn />}
-      {(t.from !== "cleared" || props.held) && (
+      {((t.from !== "cleared" && t.second === undefined) || props.held) && (
         // Over the health and not beside it: the rim is the screen's edge on a phone, and cut the number off (2026-12-22).
-        // 2026-12-23, as asked: the one on its way has "the count of turns", since the one asleep in the rock may have the same health.
+        // 2026-12-23, as asked: the one on its way has "the count of turns", since the one asleep in the rock may have the same health. One whose
+        // sign says its turn needs none, and the count lay over the sign of who waits beside him.
         <div {...(props.held ? { "data-held-back": t.id } : {})} style={{ position: "absolute", left: "50%", bottom: "100%", transform: "translateX(-50%)", marginBottom: 2, display: "flex", gap: 2, whiteSpace: "nowrap" }}>
-          {t.from !== "cleared" && <span data-turns={Math.max(1, t.turns)} aria-hidden="true" className="display" style={{ padding: "1px 5px", borderRadius: 4, fontSize: 13, lineHeight: 1.15, background: "var(--game-ink-coal)", color: "var(--paper)" }}>{t.turns <= 1 ? "1 turn" : `${t.turns} turns`}</span>}
+          {t.from !== "cleared" && t.second === undefined && <span data-turns={Math.max(1, t.turns)} aria-hidden="true" className="display" style={{ padding: "1px 5px", borderRadius: 4, fontSize: 13, lineHeight: 1.15, background: "var(--game-ink-coal)", color: "var(--paper)" }}>{t.turns <= 1 ? "1 turn" : `${t.turns} turns`}</span>}
           {props.held && <Chip glyph="waits" lead={<span aria-hidden="true">+</span>} n={1} tip={toldWords(t, props.line)} u={0.7} {...(names ? { style: NAMED_ON_STAGE } : {})} />}
         </div>
       )}
     </div>
   );
 }
+
+/** He who waits with the boss, at his notch on the boss's bar. */
+const waitsHere = (t: Waiting): { readonly title: string; readonly line: string } => ({ title: `${upperFirst(an(t.name))} waits with him`, line: waitingWords(t, false) });
 
 /** A waiting figure's chip's words: what is coming, and when. */
 const toldWords = (t: Waiting, line: string): TipWords => ({ title: t.second === undefined ? `${upperFirst(an(t.name))} is coming` : t.name, line });
@@ -707,7 +719,7 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
   const won = props.after?.won === true;
   const clears = clearsRoom(props.after);
   const enc = encounterOf(page?.inner ?? null);
-  const cameIn = enc === null ? new Map<FigureId, Came>() : wavesCameIn(enc, props.after);
+  const cameIn = page === null || enc === null ? new Map<FigureId, Came>() : wavesCameIn(page.inner, enc, props.after);
   // With Names on, the chip's name stands on a plate of its own: at the rim's top it lay half on the Fell's pale sky band
   // and half on the heather, white, and could be read on neither (T7 r5 fixer, 2026-12-09, looker-first-timer F6).
   const names = useSnap().shell.settings.labels;
@@ -946,6 +958,8 @@ function Pile(props: { readonly glyph: string; readonly n: number | null; readon
 
 /** How far a hand card rises when picked up, and the layer a card under the pointer or picked up stands on over the fan. */
 const LIFT = 12;
+/** How far it stirs under the pointer (2026-12-23, as asked: "the card in the hand"), its place left where it was. */
+const STIRS = 7;
 const OVER_FAN = 100;
 
 /**
@@ -1020,6 +1034,8 @@ function HandCard(props: { /** Whether it is a card more than the last fight dea
       {...(props.more ? { "data-hand-more": "" } : {})}
       style={{ ...handCardBox(props.r, props.z, props.aimed || props.firing, over, props.full, props.order), ...(props.more && moves ? { animation: MORE_COMES } : {}) }}
     >
+      {/* The card stirs under the pointer; the place that answers it stands, so it never slides out from under it. */}
+      <div data-hand-stirs="" style={{ position: "relative", width: "100%", height: "100%", borderRadius: 9, transition: "transform var(--t-fast) ease-out, box-shadow var(--t-fast) ease-out", ...(over && moves && !props.aimed ? { transform: `translateY(${-STIRS}px)`, boxShadow: `0 ${STIRS}px 0 -1px rgb(0 0 0 / 0.28)` } : {}) }}>
       {props.order !== null && <LitRing order={props.order} radius={9} />}
       {props.chips.length > 0 && (
         <span className="row" style={{ position: "absolute", left: 2, bottom: "calc(100% - 4px)", alignItems: "flex-end", gap: 3, zIndex: 1, pointerEvents: "none" }}>
@@ -1029,6 +1045,7 @@ function HandCard(props: { /** Whether it is a card more than the last fight dea
       <Peekable card={props.card} uid={props.faced.face.uid} o={props.o} w={props.full.w} h={props.full.h} side="above">
         <Card face={props.faced.face} {...(props.ahead === undefined ? {} : { ahead: props.ahead })} w={props.full.w} h={props.full.h} zone={ZONE.hand} kindWord={false} playable={props.can} selected={props.aimed || props.firing} textLeast={props.full.w > HAND_WIDEST ? HAND_WORDS : undefined} onPointerDown={props.onDown} onClick={props.onPick} />
       </Peekable>
+      </div>
     </div>
   );
 }
@@ -1148,9 +1165,10 @@ function useDropKey(m: Model): ActionKey | null {
   return useSyncExternalStore(drags.subscribe, read, () => null);
 }
 
-/** A hand card dragged is under the pointer: its place in the hand is kept, faint, so the card is seen in one place. A phone's tab writes its own opacity. */
+/** A hand card dragged is under the pointer, and one nothing took is on its way home: its place in the hand is kept, faint, until it lies there, so the card is seen in one place. A phone's tab writes its own opacity. */
 export function LiftedFromHand() {
-  const uid = useDragged();
+  const away = () => (drags.get() ?? drags.getBack())?.uid ?? null;
+  const uid = useSyncExternalStore(drags.subscribe, away, away);
   return uid === null ? null : <style>{`[data-zone="${ZONE.hand}"] [data-card-uid="${uid}"] { opacity: 0.3 !important; }`}</style>;
 }
 
@@ -1298,13 +1316,15 @@ export function Fight(props: Props) {
   // What this Work makes of each foe, what each will do to another, and what one will take from the hand (signs.tsx).
   const signs = signsOn(signsOf(m));
   const signNames = namesOn(m);
+  const tells = peekToldBy(v.hand.flatMap((h) => deck.get(h.uid as unknown as number) ?? []), o.inner);
   const hand = v.hand.flatMap((h) => {
     const uid = h.uid as unknown as number;
     const c = deck.get(uid);
     if (onCourse.has(uid) || c === undefined) return [];
     const f = faceOf(c, uid, o.inner, widths[uid], undefined, (turn ?? o.turn)?.counted[uid]);
     const chips = [...(left === null ? [] : handChips(left, uid)), ...signChips(signs.card.get(uid), signNames)];
-    return [{ uid, card: c, chips, faced: { said: { title: f.said.title, line: saidLeft(f.said.line, chips) }, face: faceFor(f.face, names) } }];
+    const line = saidLeft(c === tells ? `${f.said.line} ${PEEK_LINE}` : f.said.line, chips);
+    return [{ uid, card: c, chips, faced: { said: { title: f.said.title, line }, face: faceFor(f.face, names) } }];
   });
   const slots = handSlots(l, hand.length);
   // What is still to be dealt has its pictures by the time it comes (card.tsx), and then every other card there is: the
@@ -1431,9 +1451,10 @@ export function Fight(props: Props) {
         // What a desk's plate has no readable room for is listed in its figure's hover (2026-12-22). A phone's line leaves
         // out the sign its foe's move wears over it: a rock of Bluesilver's five covered the rock (2026-12-23).
         const lined = phone === null ? foeLineHeld(plate.statuses, marks, foeAfter, statusLine(f.plate), names, (g) => named.get(g) === uid) : { shown: marks.filter((k) => k.glyph !== "reach" || plate.intent?.chips.some((c) => c.glyph === "reach") !== true), folded: [] };
-        const rows = phone === null ? [...told, ...chipsListed(null, [], lined.folded)] : [...told, ...chipsListed(plate.intent, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn))];
+        const waits = waitingOf(m).find((t) => t.low?.foe === uid);
+        const rows = phone === null ? [...told, ...chipsListed(null, [], lined.folded)] : [...told, ...(waits === undefined ? [] : [{ glyph: "arrive", n: waits.low!.hp, ...waitsHere(waits) }]), ...chipsListed(plate.intent, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn))];
         const own = course?.foes.find((x) => x.uid === uid);
-        const cut = cutOf(own, plate.maxHp);
+        const cut = cutOf(own, plate.maxHp, waits?.low!.hp);
         const drawn = <Plate plate={{ ...plate, statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}), ...cut }} name={called} rect={f.plate} clear u={plateScale(f.plate.w, plate.maxHp, plate.maxHp)} style={PLATE_INKS} />;
         return (
           <FoeParts key={uid} figure={fig} plate={f.plate}>
@@ -1444,6 +1465,7 @@ export function Fight(props: Props) {
             )}
             {phone === null && <FoeHead figure={fig} intent={plate.intent} p={f.intent} place={place} row={headRow[i]} sign={sign} />}
             {cut.part === undefined || own?.ask !== "serpent" ? drawn : <Coiled hp={plate.hp} max={plate.maxHp} coil={cut.part}>{drawn}</Coiled>}
+            {waits !== undefined && <AtNotch kind={waits.enemy} share={waits.low!.hp / plate.maxHp} h={phone === null ? 28 : 16} words={waitsHere(waits)} under={phone !== null} />}
             {/* On a phone the after tag stands over the plate's corner, as Wren's does, inside the foe's column: in the line
                 it wrapped under the plate, past the column and over the course's marks (verify-r1). The intent stands in
                 the line's room, over its rows (verify-r2). */}

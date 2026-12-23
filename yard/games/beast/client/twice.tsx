@@ -4,12 +4,12 @@
 
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { Card } from "./pictured.tsx";
+import { WHOLE } from "./one-hand.tsx";
 import { PALETTE } from "./skin.tsx";
 import { faceOf } from "./table.tsx";
 import { small } from "./views.tsx";
 
-/** How wide it stands, and how far the second one looks out. */
-const W = 104, H = 148, OUT = 9;
+const { w: W, h: H, out: OUT } = WHOLE;
 
 export function Twice(props: { readonly uid: number; readonly o: Observation }) {
   const card = props.o.run.deck.find((c) => c.uid === props.uid);

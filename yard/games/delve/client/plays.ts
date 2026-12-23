@@ -57,7 +57,7 @@ function firesOf(list: Log<DelveEvent>): { readonly fired: Mech; readonly does: 
 }
 
 /** The card of a uid, by its id, or null where no page knows it (a log made by hand). */
-function cardOf(uid: number | undefined, at: At): string | null {
+export function cardOf(uid: number | undefined, at: At): string | null {
   if (uid === undefined) return null;
   for (const o of [at.before, at.obs]) {
     const card = o?.inner.run.deck?.find((c) => (c.uid as unknown as number) === uid)?.card;

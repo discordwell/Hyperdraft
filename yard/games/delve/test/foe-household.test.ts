@@ -30,7 +30,7 @@ describe("the King's Miner lays his pick on her course", () => {
     for (const [turn, block] of [[1, 4], [2, 3], [3, 5]] as const) {
       expect(stateOfFoe(f.s, f.foes[0]!)?.at, `turn ${turn}`).toBe(block - 1);
       expect(rowView(read(f.s, game), courseIn(f.s, game)).free.map((free, b) => (free ? 0 : b + 1)).filter(Boolean)).toEqual([block]);
-      expect(headOf(f, f.foes[0]!, "")).toMatchObject({ name: "Pick", nothing: null, text: turn < 3 ? "Pick 18" : "Pick 18 (half of it from behind)" });
+      expect(headOf(f, f.foes[0]!, "")).toMatchObject({ name: "Pick", nothing: null, text: turn < 2 ? "Pick 18" : "Pick 18 (half of it from behind)" });
       const t = asShown({ ...f, payload: "" });
       expect([picks(t), t.lost]).toEqual([[[block, 18]], 18]);
       f = { ...f, s: t.next, payload: "" };
@@ -166,7 +166,7 @@ describe("the King's Miner lays his pick on her course", () => {
 
     it("felled before the Work comes to it, he strikes nothing; and in the caves he digs under none", () => {
       expect(picks(asShown(hall(["pick", null, thick], 2, [{ ...MINER, hp: 1 }, { key: "tender", stilled: true }])))).toEqual([]);
-      expect(asShown(foeFight([MINER], [null, thick], { hard: true, len: 6, before: (es) => void (es.enc.turn = 2) })).lost).toBe(0);
+      expect(asShown(foeFight([MINER], [null, thick], { hard: true, len: 6, before: (es) => void (es.enc.turn = 2) })).lost, "what comes from behind her, and nothing from under the wall").toBe(9);
     });
   });
 
@@ -185,6 +185,7 @@ describe("the King's Miner lays his pick on her course", () => {
     };
     expect(line(s)).toEqual([["Pick", "Pick", undefined], [null, null, 2], [null, null, 0]]);
     const lit = press({ ...fight(["lamp"], { foes: [MINER, MINER, { key: "tender" }] }), s }).next;
-    expect(line(lit)).toEqual([["Two Blows", null, 1], ["Strike", null, 0], ["Hammer", null, 1]]);
+    // Then one more of them comes in, as Hard has it (content/second.ts).
+    expect(line(lit)).toEqual([["Two Blows", null, 1], ["Strike", null, 0], ["Hammer", null, 1], ["Strike", null, 0]]);
   });
 });

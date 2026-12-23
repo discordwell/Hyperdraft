@@ -31,8 +31,9 @@ export const COURSE_TUNING: CourseTuning = {
   batter: 2,
   // 2026-12-23, as asked: "make the share A NUMBER PER ACT, from the fight's third turn, Hard only. Build Act 3 at a half
   // and Act 2 at a half." A third in Act 2 added 1.5 health a fight there, too little to be felt; from the fourth turn is
-  // too late, for most fights are over by then.
-  behindFrom: [0, 3, 3],
+  // too late, for most fights are over by then. From turn two since later that day, with one more foe in each room
+  // (content/second.ts): the strongest decks had felled an ordinary room by turn three or four, and half of them cost nothing.
+  behindFrom: [0, 2, 2],
   behindPart: [0, 1 / 2, 1 / 2],
   spikeWidth: 1,
   seamMetal: [2, 3, 4],

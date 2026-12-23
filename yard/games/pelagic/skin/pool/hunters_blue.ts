@@ -9,18 +9,18 @@ import type { Made } from './make.ts'
 const { sin, cos, tan, PI, max, min, floor, abs } = Math
 const { lerp, clamp, smoothstep: ease } = T.MathUtils
 /** The count a hunt's rule goes by comes in with the motion; it may be a fraction, so that a change of it can be played. */
-type Told = Motion & { readonly n?: number }
+export type Told = Motion & { readonly n?: number }
 /** From 0 at `a` to 1 at `b`, evenly. */
 const ramp = (u: number, a: number, b: number) => clamp((u - a) / (b - a), 0, 1)
 /** A shade between two of the palette's colours. */
-const blend = (a: string, b: string, t: number) => '#' + new T.Color(a).lerp(new T.Color(b), t).getHexString()
+export const blend = (a: string, b: string, t: number) => '#' + new T.Color(a).lerp(new T.Color(b), t).getHexString()
 /** A fin's outline drawn as one soft curve through its points. */
-const soft = (points: XY[], n = 3) => new T.CatmullRomCurve3(points.map(([x, y]) => new T.Vector3(x, y, 0)), true, 'centripetal')
+export const soft = (points: XY[], n = 3) => new T.CatmullRomCurve3(points.map(([x, y]) => new T.Vector3(x, y, 0)), true, 'centripetal')
   .getPoints(points.length * n).slice(0, -1).map((v): XY => [v.x, v.y])
 const mirror = (points: XY[], s: number) => points.map(([x, y]): XY => [x, y * s])
 
 /** A few knots drawn out into many, the girth as soft a line as the middle. */
-function plump(knots: Knot[], n = 14): Knot[] {
+export function plump(knots: Knot[], n = 14): Knot[] {
   const mid = new T.CatmullRomCurve3(knots.map(([x, y, z]) => new T.Vector3(x, y, z)))
   const girth = new T.CatmullRomCurve3(knots.map(([, , , r, deep], i) => new T.Vector3(i, r, deep ?? r)))
   return Array.from({ length: n + 1 }, (_, i): Knot => {
@@ -29,16 +29,16 @@ function plump(knots: Knot[], n = 14): Knot[] {
   })
 }
 /** The flat drawing (profile.ts) has no depth within a part: there, what lies on a skin is lifted off it by `z` to be seen. */
-const lift = (j: Joint, z: number) => 'parts' in j ? z : 0
-const flesh = (j: Joint, color: string, knots: Knot[], belly?: string, n = 14) => j.tube(color, plump(knots, n), 0, belly, 1)
+export const lift = (j: Joint, z: number) => 'parts' in j ? z : 0
+export const flesh = (j: Joint, color: string, knots: Knot[], belly?: string, n = 14) => j.tube(color, plump(knots, n), 0, belly, 1)
 
 /** A tooth: its root, its point, and how thick it stands. */
-function tooth(j: Joint, [x, y, z]: V, [tx, ty, tz]: V, r: number, color: string = p.foam, bow = 0) {
+export function tooth(j: Joint, [x, y, z]: V, [tx, ty, tz]: V, r: number, color: string = p.foam, bow = 0) {
   j.tube(color, [[x, y, z, r], [lerp(x, tx, .5) + bow, lerp(y, ty, .5), lerp(z, tz, .5), r * .7], [tx, ty, tz, .05]], 0, undefined, 2)
 }
 
 /** The inside of a mouth: a wedge of dark hung at the corner of the jaws, opened as far as they part. */
-function maw(j: Joint, x: number, y: number, long: number, thick: number, color: string, dark: string) {
+export function maw(j: Joint, x: number, y: number, long: number, thick: number, color: string, dark: string) {
   const inside = j.joint(x, y), d = thick / 1.92
   inside.fin(color, [[0, 0], [long, long], [long * .76, long * .4], [long * .68, 0], [long * .76, -long * .4], [long, -long]], 0, d, 1)
   inside.fin(dark, [[0, 0], [long * .56, long * .5], [long * .4, 0], [long * .56, -long * .5]], .8, d, 1)
@@ -52,7 +52,7 @@ function maw(j: Joint, x: number, y: number, long: number, thick: number, color:
  * One unbroken skin that bends (hunt.ts has the same). It is drawn straight, from its front at x = 0 back to x = -long, and
  * laid anew in every frame by the way it heads all along (`turn`). `at` finds a place on it once it lies.
  */
-function limber(j: Joint, long: number, n = 44) {
+export function limber(j: Joint, long: number, n = 44) {
   // Twelve numbers a step: where it is, and which way is ahead, up and near.
   const lie = new Float64Array(12 * (n + 1)), step = long / n
   let mesh: T.Mesh | undefined, laid = false

@@ -67,7 +67,7 @@ describe("a trophy offered and left", () => {
     }
   });
 
-  it("leaves Nan's shop full: three trophies, whatever was left", () => {
+  it("leaves the Shop full: three trophies, whatever was left", () => {
     for (const n of SEEDS) expect(rollFenceStock(game, leavesAll(n, 40).state.run).relics, `seed ${n}`).toHaveLength(3);
   });
 });

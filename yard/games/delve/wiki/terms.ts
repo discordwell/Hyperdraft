@@ -18,7 +18,8 @@ import type { RoleOf, RoleReading, Side, Unseen, Way } from "../../../packages/w
 import { makerLines, rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { game } from "../content/index.ts";
 import { wakingWords } from "../mechanics/noise/index.ts";
-import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
+import { NOISE_TUNING, noiseTuning } from "../mechanics/noise/tuning.ts";
+import { stepsInWords } from "../mechanics/noise/waits.ts";
 import { CRACKS, RAVENOUS, RISE, STATUS_ID, UNDERMINED, BLINDED } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import { KEEP } from "../mechanics/course/keepsakes.ts";
@@ -951,7 +952,7 @@ export const terms: GameTerms = {
         "Keld's Old Apron, carried, lets a raise go past that metal, at twice the price. Keld's Commission, laid in a fight, makes the next raise cost no ore.",
         "A night at a Rest can raise one card for no ore, as high as the metal of that act's seams.",
         "A card whose words say it rises two tiers a raise rises both for one raise's price, past the metal of that ore.",
-        "A card that has the same numbers at every tier says the forge can't raise it, and a night at the forge can't either.",
+        "The forge can't raise a card that has the same numbers at every tier, and a night at the forge can't either.",
       ],
       rules: ["course.forge", "course.forge-more"],
     }),
@@ -986,7 +987,7 @@ export const terms: GameTerms = {
       short: "Each time the fight's noise comes to a multiple of 3, the dark hears you. It stirs what sleeps by the seam, or wakes it.",
       page: [
         `Each multiple of 3 is a mark. One mark of a fight wakes what sleeps there: ${wakingWords(NOISE_TUNING.wakesAt)}. Each before it stirs it.`,
-        "Between the seam and the one asleep stands a wave for each mark it takes, and the noise fills them.",
+        "Noise fills the waves between the seam and the one asleep, and the last wakes it. Where the first mark wakes it, each noise fills a wave. Later, three do.",
         "One Work wakes one thing, however many times the dark heard you in it.",
         "Once it is up, a mark wakes nothing more in that fight.",
       ],
@@ -1003,8 +1004,9 @@ export const terms: GameTerms = {
         "While only foes the noise woke stand, a mark wakes nothing, and each of them gains Rise at the start of each turn.",
         "What the winning Work wakes goes on ahead and waits with the act's boss.",
         "One waits with him: the first to go ahead, from a fight won or a dig on. Each after makes that one heavier instead: by a level for a fight won, by health for a dig on.",
-        "In the boss's fight it steps in front of him at the start of turn 2.",
-        "Brace the Door keeps what its own Work wakes out until the next turn starts.",
+        `In the boss's fight it steps in front of him ${stepsInWords(noiseTuning(game))}. What is left of that Work lands on it, and it does not act that turn.`,
+        "A notch on the boss's bar shows where, with its figure over it. A single hit that takes all he has left still wins the fight, and it never comes.",
+        "Brace the Door keeps what its own Work wakes out until the next turn starts, and holds who waits with the boss for a turn if it fires first.",
       ],
       rules: ["noise.bill", "noise.one-a-work", "noise.level", "noise.won", "noise.waits", "noise.held-back"],
     }),
@@ -1050,7 +1052,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["[Ww]agers?"],
       short: "A deal you can take as you start a run on Hard: a gift with a catch, and both last the whole run.",
-      page: ["Win a run on Hard, and wagers are laid out each time you start one on Hard. You take one or none.", "A wager is a gift with a catch, and both last the whole run.", ...dealsOf(game).map((d) => `${d.name}: ${d.face}`)],
+      page: [`Win a run on Hard, and three wagers are laid out each time you start one there. Until then, each run on Hard you lose in Act ${game.tunings!.asks!.lostIn} adds one, up to three. You take one or none.`, "A wager is a gift with a catch, and both last the whole run.", ...dealsOf(game).map((d) => `${d.name}: ${d.face}`)],
       rules: [],
     }),
     row({
