@@ -63,6 +63,7 @@ export const glyphs: GlyphSet = {
   "foe-shoal": { svg: line("M3 7c3-3 6-3 8 0-2 3-5 3-8 0ZM11 7l3-2v4ZM9 17c3-3 6-3 8 0-2 3-5 3-8 0ZM17 17l3-2v4Z"), title: "Shoal" },
   "foe-cornered": { svg: line("M4 20L13 4M11 20L20 4M3 9l4 2M17 13l4 2"), title: "Cornered" },
   "foe-asleep": { svg: line("M4 4h8l-8 9h8M14 12h6l-6 7h6"), title: "Asleep" },
+  "foe-baits": { svg: line("M5 20.5C4.5 9 9 3.5 14.5 3.5c2.6 0 4 1.6 4 4.5M3 20.5h4.5") + fill("M18.5 8.8a3.1 3.1 0 1 1 0 6.2 3.1 3.1 0 0 1 0-6.2Z"), title: "Bait" },
   "foe-mends": { svg: line("M12 20C6 15 3 12 3 8.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9 1.5c0 3.5-3 6.5-9 11.5ZM12 10v5M9.5 12.5h5"), title: "Mends" },
   "foe-last": { svg: line("M4 21h16M8 21v-5l5-1 1-5M13 15l4 2v4M14 10L9 7M14 10l6-7M17 2.500l3 .500-.500 3") + fill("M11.500 3.500a2.200 2.200 0 1 0 .01 0Z"), title: "Last stand" },
   "foe-down": { svg: line("M3 21h18M5 21l3-5 5 1 4-3M13 17l2 4M4 6l4 4M8 6l-4 4") + fill("M18.500 10.200a2.200 2.200 0 1 0 .01 0Z"), title: "Down" },
