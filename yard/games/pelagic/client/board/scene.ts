@@ -1077,7 +1077,7 @@ export class Scene {
       }
       case "on":
         // The strike of `who` that lands next goes on past whoever it meets, to `to`.
-        this.blows.on = b.to as FigureId;
+        this.blows.on = { id: b.to as FigureId, after: n };
         return;
       case "struck": {
         // `who` takes `n` of the strike `to` throws: a guard before her, or Maren herself.
@@ -1200,7 +1200,7 @@ export class Scene {
           this.counted = null;
           this.after(this.calm ? 0 : 0.2, () => this.muddy(a.goal.x, a.goal.y + a.h * 0.2, 1.5));
         }
-        this.blows.row = null;
+        Object.assign(this.blows, { row: null, past: null });
         if (!a.gone) this.glide(a, { x: a.goal.x, y: a.goal.y, rot: a.goal.rot }, Math.max(0.34, secs), late);
         return;
       }

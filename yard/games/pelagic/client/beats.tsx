@@ -140,10 +140,10 @@ const winds = (level: MotionLevel | undefined, foe: number, s: { readonly ref: S
   return [own(level, "wind", FIG.foe(foe), { ...(s.ref === null ? {} : { to: String(s.ref) }), n: s.n }, (waits + ms) / MS.wind.on), ...(level === "off" ? [] : [{ beat: "sound", ...heardComing(s.n, nth, ms), ...(waits > 0 ? { after: Math.round(waits) } : {}) } as const])];
 };
 /** `n` of a strike lands on `who`; `on`: it goes on past him, to land on another. */
-const struck = (level: MotionLevel | undefined, who: FigureId, foe: number, n: number, on: { readonly who: FigureId; readonly n: number } | null): readonly Beat[] => {
+const struck = (level: MotionLevel | undefined, who: FigureId, foe: number, n: number, on: { readonly who: FigureId } | null): readonly Beat[] => {
   if (level === "off") return [own(level, "struck", who, { to: FIG.foe(foe), n })];
   const ms = on === null ? feltMs(n) : throughMs(n);
-  return [...(on === null ? [] : [own(level, "on", FIG.foe(foe), { to: on.who, n: on.n })]), own(level, "struck", who, { to: FIG.foe(foe), n }, ms / MS.struck.on)];
+  return [...(on === null ? [] : [own(level, "on", FIG.foe(foe), { to: on.who })]), own(level, "struck", who, { to: FIG.foe(foe), n }, ms / MS.struck.on)];
 };
 /** One of hers draws back and sets out. */
 const sets = (level: MotionLevel | undefined, who: FigureId, foe: number, n: number, k: number): readonly Beat[] => [own(level, "lunge", who, { to: FIG.foe(foe) }, k), ...(level === "off" ? [] : [{ beat: "sound", ...heardGoing(n, RUSH * k) } as const])];
@@ -719,7 +719,19 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     if ([start, ...plan.values()].some((q) => q.some((x) => x.beat === "own" && x.move === "wind"))) end.push(own(lv, "home", FIG.foe(actor)));
     else if (kids.some((x) => isEv(x, FALL_EV.huntEats))) end.push(own(lv, "over", FIG.foe(actor)));
   }
-  return { start, at: last(plan), end };
+  return { start, at: waits(last(plan)), end };
+}
+
+/** A strike that goes on past a guard is told what the guard still does before it lands on the next (`n`, in ms at Normal: it answers, it sinks). */
+function waits(plan: Map<number, Beat[]>): Map<number, Beat[]> {
+  const row = [...plan].sort(([a], [b]) => a - b);
+  const lasts = (beats: readonly Beat[]): number => Math.max(0, ...beats.map((b) => (b.beat === "own" ? b.ms : b.beat === "card" ? 90 : 0)));
+  row.forEach(([, beats], i) => beats.forEach((b, j) => {
+    if (b.beat !== "own" || b.move !== "on") return;
+    const next = row.findIndex(([, x], m) => m > i && x.some((y) => y.beat === "own" && y.move === "struck"));
+    beats[j] = { ...b, n: row.slice(i + 1, next).reduce((sum, [, x]) => sum + lasts(x), 0) };
+  }));
+  return plan;
 }
 
 /** The blow that fells the hunter holds nothing of its own: its end begins as it lands. */
