@@ -15,6 +15,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import type { Model, Shape } from "../engine.ts";
 import { engine } from "../engine.ts";
 import { HandsPage } from "../hold.tsx";
+import { HeldPage } from "../../look/hold.tsx";
 import { fresh, letGo, update } from "../local.ts";
 import { WrecksPage } from "../pages.tsx";
 import type { Props } from "../parts.tsx";
@@ -63,10 +64,10 @@ describe.each([["desk", 1728, 934], ["phone", 844, 390]] as const)("after a figh
     expect([...drawn(WrecksPage, form, w, h).keys].sort()).toEqual([...model().legal].sort());
   });
 
-  it("her hands offer all of one wreck, and the next when that is dealt with", () => {
+  it.each([["as they are", HandsPage], ["in the new look", HeldPage]] as const)("her hands, %s, offer all of one wreck, and the next when that is dealt with", (_, Hands) => {
     const { model, drawn, act } = opened();
     for (let wrecks = new Set([...model().legal].map(wreckOf)).size; wrecks > 0; wrecks--) {
-      const legal = [...model().legal], { keys, others } = drawn(HandsPage, form, w, h), up = wreckOf(keys[0] as string);
+      const legal = [...model().legal], { keys, others } = drawn(Hands, form, w, h), up = wreckOf(keys[0] as string);
       expect([...keys].sort()).toEqual(legal.filter((k) => wreckOf(k) === up).sort());
       expect(others).toBe(wrecks - 1);
       act(`eat:${up}`);

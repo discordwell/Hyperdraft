@@ -8,7 +8,7 @@ export type Shade = { readonly x: number; readonly mid: number; readonly half: n
 /** A straight from `a` on its way `x`, `y`, or a bend round `a` with this radius from this angle on, to the one side or the other. `long` along it. */
 type Piece = { readonly a: Spot; readonly long: number } & ({ readonly x: number; readonly y: number } | { readonly round: number; readonly from: number; readonly side: 1 | -1 });
 export type Way = { readonly pieces: readonly Piece[]; /** how far along it each piece begins */ readonly begins: readonly number[]; readonly long: number };
-export type Limbs = { draw(g: CanvasRenderingContext2D, way: Way, here: (far: number) => Here, up: number, hand: HTMLImageElement, shade: Shade, skin: readonly [number, number, number], d: number): void };
+export type Limbs = { draw(g: CanvasRenderingContext2D, way: Way, here: (far: number) => Here, up: number, hand: HTMLImageElement | HTMLCanvasElement, shade: Shade, skin: readonly [number, number, number], d: number): void };
 
 const away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
 /** The way through these corners, round at each with the radius wanted there, or as round as there is room for: `room` is how much of the piece before it and after it a bend may take. */
@@ -48,8 +48,8 @@ void main() {
 /** `ends`: the middle and half of the painted arm where the hand begins, in dots. */
 export function limbsOn(arm: HTMLImageElement, ends: { readonly mid: number; readonly half: number }): Limbs {
   const c = document.createElement('canvas'), found = c.getContext('webgl2', { premultipliedAlpha: true, antialias: false }); if (found === null) throw new Error('No arm can be drawn here: this browser has no WebGL 2.'); const gl = found;
-  let pictures = new Map<HTMLImageElement, WebGLTexture>(), at: (name: string) => WebGLUniformLocation | null = () => null;
-  const picture = (im: HTMLImageElement): WebGLTexture => {
+  let pictures = new Map<HTMLImageElement | HTMLCanvasElement, WebGLTexture>(), at: (name: string) => WebGLUniformLocation | null = () => null;
+  const picture = (im: HTMLImageElement | HTMLCanvasElement): WebGLTexture => {
     const had = pictures.get(im); if (had !== undefined) return had; const t = gl.createTexture()!; pictures.set(im, t); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v); return t;
   };
