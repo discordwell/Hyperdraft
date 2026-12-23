@@ -566,7 +566,7 @@ function Spot(props: { readonly line: LineView }) {
       <Glyph name={spotGlyph(s.shape)} size={24} />
       {s.counts && s.kinds.slice(0, 4).map((k) => <Glyph key={k} name={kindGlyph(k)} size={13} />)}
       {s.ultimate && <Glyph name="ultimate" size={13} />}
-      {eaten && <span aria-hidden="true" style={{ position: "absolute", left: -2, right: -2, top: "50%", borderTop: "var(--stroke-base) solid currentColor", transform: "rotate(-30deg)" }} />}
+      {eaten && <span aria-hidden="true" style={{ position: "absolute", left: -2, right: -2, top: "50%", borderTop: "var(--stroke) solid currentColor", transform: "rotate(-30deg)" }} />}
     </span>
   );
 }
@@ -595,7 +595,7 @@ function KindOf(props: { readonly line: LineView; readonly part: KindPart; reado
  * 1 and 6: "the interface is dark iron and slate"). T7 r6 (looker-screen 5): it was a bone band, the brightest thing on
  * the fight, and the kinds' pale inks were faint on it.
  */
-export const LINE_LOOK: CSSProperties = { background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke-base) solid var(--game-iron-edge)" };
+export const LINE_LOOK: CSSProperties = { background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke) solid var(--game-iron-edge)" };
 
 /** The row's height and the counter's under it. */
 export const LINE_ROW_H = 40;
@@ -1347,7 +1347,7 @@ export function Sticker(props: { readonly turn: LineTurn | null; /** They have h
   // What it took until now steps aside to the left, where the bolts are.
   const moves = priced === null ? {} : harmMoves(harmOf(priced.after, hp, priced.own), thenAfter === undefined ? null : harmOf(thenAfter, hp, thenOwn), 15, 18, STICKER_W - 20);
   const lit = off === null && !quiet && !fatal && props.ready !== false;
-  const look: CSSProperties = { position: "relative", boxSizing: "border-box", width: STICKER_W, minWidth: STICKER_W, minHeight: 64, padding: "0 8px 0 24px", display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", borderRadius: "34px 10px 10px 34px", ...(off !== null ? { background: "var(--ink)", color: "var(--hot)", border: "var(--stroke-base) dashed var(--hot)" } : lit ? { background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-base) solid var(--ink)" } : { background: "var(--game-iron)", color: "var(--paper)", border: fatal && !quiet ? `2px solid ${WORSE_INK}` : "var(--stroke-base) solid var(--game-iron-edge)" }) };
+  const look: CSSProperties = { position: "relative", boxSizing: "border-box", width: STICKER_W, minWidth: STICKER_W, minHeight: 64, padding: "0 8px 0 24px", display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", borderRadius: "34px 10px 10px 34px", ...(off !== null ? { background: "var(--ink)", color: "var(--hot)", border: "var(--stroke) dashed var(--hot)" } : lit ? { background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke) solid var(--ink)" } : { background: "var(--game-iron)", color: "var(--paper)", border: fatal && !quiet ? `2px solid ${WORSE_INK}` : "var(--stroke) solid var(--game-iron-edge)" }) };
   const body = (
     <>
       {/* The kicktail's two truck bolts. */}
@@ -1383,7 +1383,7 @@ export function Sticker(props: { readonly turn: LineTurn | null; /** They have h
   return (
     <span style={{ position: "relative", display: "inline-flex" }}>
       {button}
-      <span id={whyId} style={{ position: "absolute", ...(props.noteBeside === undefined ? { right: 0, bottom: "calc(100% + 8px)", whiteSpace: "nowrap", padding: "2px 8px", fontSize: "var(--fs-md)" } : { right: props.noteBeside.right, bottom: `calc(100% + ${props.noteBeside.gap}px)`, width: "max-content", maxWidth: props.noteBeside.room, whiteSpace: "normal", padding: "2px 6px", fontSize: props.noteBeside.font, lineHeight: 1.15, textAlign: "right" }), background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-base) solid var(--ink)", borderRadius: 6 }}>
+      <span id={whyId} style={{ position: "absolute", ...(props.noteBeside === undefined ? { right: 0, bottom: "calc(100% + 8px)", whiteSpace: "nowrap", padding: "2px 8px", fontSize: "var(--fs-md)" } : { right: props.noteBeside.right, bottom: `calc(100% + ${props.noteBeside.gap}px)`, width: "max-content", maxWidth: props.noteBeside.room, whiteSpace: "normal", padding: "2px 6px", fontSize: props.noteBeside.font, lineHeight: 1.15, textAlign: "right" }), background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 6 }}>
         {props.offWords ?? "Can't ride: land the line"}
       </span>
     </span>

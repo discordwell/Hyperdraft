@@ -68,14 +68,18 @@ const TAKE_GLYPH: Readonly<Record<TakeOf, GlyphName>> = { health: "health", coin
 /** What comes to her with the card: she has more of it, so no minus stands before it. */
 const COMES: ReadonlySet<TakeOf> = new Set(["debt", "junk"]);
 
-/** What a card takes, a plate each: "−3" and a heart, a minus and her Block where it is all of it, and what comes to her by its picture alone, more than one with how many. */
-export function TakeMarks(props: { readonly takes: readonly Take[]; readonly px: number }) {
-  const { px } = props;
+/**
+ * What a card takes, a plate each: "−3" and a heart, a minus and her Block where it is all of it, and what comes to her by
+ * its picture alone, more than one with how many. As large as the words round them; inside `[data-bare]`, where no number
+ * has room, each says only what it is that goes (stickers.ts).
+ */
+export function TakeMarks(props: { readonly takes: readonly Take[] }) {
   return props.takes.map(({ of, n }) => (
-    <span key={of} aria-hidden="true" data-takes={`${of}:${n ?? "all"}`} className="display" style={{ ...PLATE, position: "static", gap: 1, padding: "1px 3px", fontSize: px, color: WORSE_INK, whiteSpace: "nowrap" }}>
-      {!COMES.has(of) && `\u2212${n ?? ""}`}
-      <Glyph name={TAKE_GLYPH[of]} size={Math.round(px * 0.95)} />
-      {COMES.has(of) && n !== null && n > 1 && `\u00d7${n}`}
+    <span key={of} aria-hidden="true" data-takes={`${of}:${n ?? "all"}`} className="display" style={{ ...PLATE, position: "static", gap: 1, padding: "1px 3px", color: WORSE_INK, whiteSpace: "nowrap" }}>
+      {!COMES.has(of) && "\u2212"}
+      {!COMES.has(of) && n !== null && <span data-much="">{n}</span>}
+      <Glyph name={TAKE_GLYPH[of]} size={14} style={{ width: "0.95em", height: "0.95em" }} />
+      {COMES.has(of) && n !== null && n > 1 && <span data-much="">{`\u00d7${n}`}</span>}
     </span>
   ));
 }
@@ -90,7 +94,7 @@ export function CardSigns(props: { readonly pinned: string; readonly h: number; 
   const plate = useRef<HTMLSpanElement>(null);
   const price = useRef<HTMLSpanElement>(null);
   const number = useRef<HTMLSpanElement>(null);
-  // Before the plate: the name is fitted to the room the number leaves it (stickers.ts `--points`).
+  // Before the plate: the name is fitted to the room the number leaves it (stickers.ts `--points`), and the strip of a card with no words to its height.
   useLayoutEffect(() => {
     const el = number.current;
     if (el == null) return;
@@ -98,6 +102,7 @@ export function CardSigns(props: { readonly pinned: string; readonly h: number; 
     el.style.visibility = bar == null ? "hidden" : "";
     if (bar == null) return;
     bar.style.setProperty("--points", `${el.offsetWidth}px`);
+    bar.style.setProperty("--points-high", `${el.offsetHeight}px`);
     el.style.top = `${bar.offsetTop + ((bar.offsetParent as HTMLElement | null)?.offsetTop ?? 0) + (bar.offsetHeight - el.offsetHeight) / 2}px`;
   });
   // The card fits itself as it is laid out, and is drawn again for each step: its picture is found after each.
@@ -123,8 +128,8 @@ export function CardSigns(props: { readonly pinned: string; readonly h: number; 
         </span>
       )}
       {takes.length > 0 && props.cutOnly !== true && (
-        <span ref={price} data-card-takes="" style={{ position: "absolute", left: 5, top: 0, alignItems: "flex-end", gap: 2, pointerEvents: "none" }}>
-          <TakeMarks takes={takes} px={15} />
+        <span ref={price} data-card-takes="" style={{ position: "absolute", left: 5, top: 0, alignItems: "flex-end", gap: 2, fontSize: 15, pointerEvents: "none" }}>
+          <TakeMarks takes={takes} />
         </span>
       )}
       {all.length > 1 && props.cutOnly !== true && (

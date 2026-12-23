@@ -18,15 +18,15 @@ import { cardTop, standsAt } from "./hand-face.tsx";
 import { Scuffed } from "./scuffed.tsx";
 import { CardSigns, TakeMarks, pinnedOf } from "./signs.tsx";
 
-/** The sizes its name and its signs are tried at, the largest first, and how much of it is picture. */
+/** The sizes its name, its signs and what it takes are tried at, the largest first, and how much of it is picture. */
 const FORM = {
-  desk: { name: [18, 17, 16, 15, 14, 13, 12], signs: [22, 20, 18, 16], disc: 28, takes: 18 },
-  phone: { name: [14, 13, 12, 11], signs: [18, 16, 14, 13], disc: 22, takes: 15 },
+  desk: { name: [18, 17, 16, 15, 14, 13, 12], signs: [22, 20, 18, 16], disc: 28, takes: [18, 16, 14] },
+  phone: { name: [14, 13, 12, 11, 10], signs: [18, 16, 14, 13], disc: 22, takes: [15, 13, 11] },
 } as const;
 const PICTURE = [0.5, 0.44, 0.38, 0.32, 0.26] as const;
 const LINE = 1.08;
-/** What is kept free at each side of its words. */
-const SIDE = 4;
+/** What is kept free at each side of its words, and of one with hardly any room for them. */
+const SIDE = 4, NARROW = { under: 40, side: 2 } as const;
 /** One this narrow for its height has its name on three lines sooner than smaller on two. */
 const LINES = 3;
 
@@ -39,7 +39,7 @@ type Slim = CardProps & { readonly inSight: number; readonly counts?: number | u
 
 /** One of a desk's hand: as high as the others of its cost stand, on the place's foot, and straight, so what the next one covers of each is the same. */
 export function HandSlim(props: Slim) {
-  return <SlimFace {...props} h={standsAt(props.h, props.face.cost)} style={{ top: cardTop(props.h, props.face.cost), "--askew": "0deg" } as CSSProperties} />;
+  return <SlimFace {...props} h={standsAt(props.h, props.face.cost)} style={{ flex: "none", top: cardTop(props.h, props.face.cost), "--askew": "0deg" } as CSSProperties} />;
 }
 
 export function SlimFace(props: Slim) {
@@ -47,51 +47,68 @@ export function SlimFace(props: Slim) {
   const form = useForm() === "phone" ? "phone" : "desk", at = FORM[form];
   const flying = useFlying(f.uid);
   const fonts = useFontsIn();
-  const sight = Math.min(w, props.inSight), room = Math.max(0, sight - 2 * SIDE);
+  const sight = Math.min(w, props.inSight), side = sight < NARROW.under ? NARROW.side : SIDE, room = Math.max(0, sight - 2 * side);
   const id = `${f.title}|${f.upgraded}|${sight}|${h}`;
   /** Whether a word of its name is wider than its line at every size, and is broken at a syllable. */
   const [breaks, setBreaks] = useState({ id, on: false });
   const broken = breaks.id === id && breaks.on;
-  const el = useRef<HTMLDivElement>(null), bar = useRef<HTMLDivElement>(null), name = useRef<HTMLSpanElement>(null), pic = useRef<HTMLDivElement>(null), gives = useRef<HTMLDivElement>(null);
+  const el = useRef<HTMLDivElement>(null), bar = useRef<HTMLDivElement>(null), name = useRef<HTMLSpanElement>(null), pic = useRef<HTMLDivElement>(null), gives = useRef<HTMLDivElement>(null), price = useRef<HTMLSpanElement>(null);
   const rows = (f.marks ?? (f.glyph === null ? [] : [[{ glyph: f.glyph }]])) as readonly (readonly CardMark[])[];
+  const { takes } = pinnedOf(f.pinned ?? "");
   const says = props.says === null || props.says === undefined ? {} : saysAttrs(props.says);
   useLayoutEffect(() => {
     if (el.current !== null) setCardFace(el.current, f);
   });
-  // Fitted on the drawn card, before it is painted: its name first, then as much picture as leaves its signs whole.
+  // Fitted on the drawn card, before it is painted: what it takes first, which is always said; then its name; then as much
+  // picture as leaves its signs whole and holds its price, with its name a step smaller where that is what it needs.
   useLayoutEffect(() => {
-    const [n, b, p, g] = [name.current, bar.current, pic.current, gives.current];
+    const [n, b, p, g, q] = [name.current, bar.current, pic.current, gives.current, price.current];
     if (n === null || b === null || p === null || g === null || n.offsetHeight === 0) return;
-    const fits = at.name.some((px) => {
+    let paid = 0;
+    if (q !== null) {
+      const marks = [...q.querySelectorAll<HTMLElement>("[data-takes]")];
+      delete q.dataset["bare"];
+      const whole = at.takes.some((px) => {
+        q.style.fontSize = `${px}px`;
+        return marks.every((m) => m.offsetWidth <= sight - side);
+      });
+      if (!whole) q.dataset["bare"] = "";
+      paid = q.offsetHeight + 2;
+    }
+    const named = (px: number): boolean => {
       n.style.fontSize = `${px}px`;
       return n.scrollWidth <= Math.ceil(room) && n.offsetHeight <= Math.ceil(px * LINE * LINES) + 1;
-    });
-    if (!fits && !broken) return setBreaks({ id, on: true });
-    const inside = p.parentElement!.clientHeight, free = inside - b.offsetHeight;
-    for (const share of PICTURE)
-      for (const px of at.signs) {
-        g.style.fontSize = `${px}px`;
-        const high = Math.round(h * share);
-        if (g.firstElementChild === null || (free - high >= (g.firstElementChild as HTMLElement).offsetHeight + 4 && g.scrollWidth <= Math.ceil(sight))) {
-          p.style.height = `${high}px`;
-          g.style.visibility = "";
-          return;
+    };
+    const first = at.name.findIndex(named);
+    if (first < 0 && !broken) return setBreaks({ id, on: true });
+    const inside = p.parentElement!.clientHeight, sizes = first < 0 ? at.name.slice(-1) : at.name.slice(first);
+    for (const size of sizes) {
+      named(size);
+      const free = inside - b.offsetHeight;
+      for (const share of PICTURE)
+        for (const px of at.signs) {
+          g.style.fontSize = `${px}px`;
+          const high = Math.max(paid, Math.round(h * share));
+          if (g.firstElementChild === null ? free >= high : free - high >= (g.firstElementChild as HTMLElement).offsetHeight + 4 && g.scrollWidth <= Math.ceil(sight)) {
+            p.style.height = `${high}px`;
+            g.style.visibility = "";
+            return;
+          }
         }
-      }
+    }
     // No room for its signs whole: they are not there.
-    p.style.height = `${Math.max(0, free)}px`;
+    p.style.height = `${Math.max(0, inside - b.offsetHeight)}px`;
     g.style.visibility = "hidden";
-  }, [id, broken, fonts, JSON.stringify(rows)]);
-  const { takes } = pinnedOf(f.pinned ?? "");
+  }, [id, broken, fonts, JSON.stringify([rows, takes])]);
   // The price: the wheel, and what else it takes beside it, or over it where what is in sight of the card holds no more.
   const cost = f.cost === null && takes.length === 0 ? null : (
-    <span style={{ position: "absolute", left: SIDE - 1, bottom: 1, maxWidth: room, display: "flex", flexWrap: "wrap-reverse", alignItems: "center", gap: 2 }}>
+    <span ref={price} style={{ position: "absolute", left: side - 1, bottom: 1, maxWidth: sight - side, fontSize: at.takes[0], display: "flex", flexWrap: "wrap-reverse", alignItems: "center", gap: 2 }}>
       {f.cost !== null && (
         <span className="card-cost display" {...says} data-playable={props.playable === false ? "false" : "true"} aria-label={`costs ${f.cost}${props.playable === false ? ", cannot be played now" : ""}`} style={{ width: at.disc, height: at.disc, fontSize: Math.round(at.disc * 0.76) }}>
           {f.cost}
         </span>
       )}
-      <TakeMarks takes={takes} px={at.takes} />
+      <TakeMarks takes={takes} />
     </span>
   );
   const card = (
@@ -123,7 +140,7 @@ export function SlimFace(props: Slim) {
             <TitleWords title={broken ? halved(f.title) : f.title} step={{ px: 12, wrap: true, ...(broken ? { syllables: true } : {}) }} plus={f.upgraded} />
           </span>
         </div>
-        <div ref={gives} data-card-marks="" aria-hidden="true" className="display" style={{ order: 2, flex: 1, minHeight: 0, width: sight, display: "grid", placeItems: "center", overflow: "hidden", lineHeight: 1 }}>
+        <div ref={gives} data-card-marks="" aria-hidden="true" className="display" style={{ order: 2, flex: 1, minHeight: 0, width: sight, background: "var(--card)", display: "grid", placeItems: "center", overflow: "hidden", lineHeight: 1 }}>
           {rows.length > 0 && (
             <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: "2px .4em", maxWidth: room }}>
               {rows.flat().map((m, i) => (

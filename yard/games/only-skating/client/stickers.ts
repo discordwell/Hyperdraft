@@ -108,6 +108,8 @@ ${CARD} > [data-card-points] { right: 5cqw; z-index: 2; }
 ${CARD}[data-upgraded] > [data-card-points] { right: 7cqw; }
 /* One with no words is its picture down to its name. */
 ${CARD}:not(:has(> [data-card-marks])) .card-window:has(~ .card-text > div:empty) { flex: 1 1 0 !important; height: auto !important; }
+/* Its strip is the card's foot, and holds the number whole: one that hangs over it stands cut on the card's edge. */
+${CARD}:not(:has(> [data-card-marks])) .card-bar:has(~ .card-text > div:empty) { min-height: calc(var(--points-high, 0px) + 1.5cqw); }
 ${CARD} .card-text:has(> div:empty) { flex: none !important; padding: 0 0 2cqw !important; }
 ${CARD} .card-text { order: 2; padding: 1.5cqw 4.5cqw 2cqw !important; margin: 0 !important; }
 ${CARD} .card-text > div { text-wrap: balance; font-size: calc(1em * var(--words-grow, 1)); }
@@ -128,6 +130,7 @@ ${SPINE} > :is([data-spine-picture], [data-card-signs], [data-card-points]) { di
 /* What it takes is in its words, where it has them. */
 ${CARD} > [data-card-takes] { display: none; z-index: 2; }
 ${SPINE} > [data-card-takes] { display: flex; }
+[data-bare] [data-much] { display: none !important; }
 ${SPINE} > [data-card-marks] { left: 3cqw !important; top: calc(46% + 28px) !important; bottom: 2cqw !important; z-index: 2; flex-flow: row wrap !important; place-content: center !important; gap: 1px 7px !important; color: var(--on-card); }
 /* One whose name is in sight is seen whole, and what it gives stands across it. A phone's is lower, and so is its picture. */
 [data-named] > ${SPINE} > [data-card-marks] { width: auto !important; right: 3cqw !important; }

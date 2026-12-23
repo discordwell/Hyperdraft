@@ -51,6 +51,22 @@ describe("a stamp on a card in hand", () => {
   });
 });
 
+describe("a card in its place in the hand", () => {
+  // Regression (2026-12-23): its button lays its face out in a column no taller than the place, and squeezed each card of
+  // cost 2 or more to that: drawn from its own top, it hung a finger's width over the others' foot.
+  it("stands on the hand's foot whatever it costs, no taller than the others only while it is looked at", () => {
+    const view = cards[0]!.view, h = 200;
+    for (const cost of [0, 1, 2, 3])
+      for (const up of [false, true]) {
+        const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(HandFace, { face: faceOf({ ...view, cost } as CardFaceView), w: 166, h, zone: "hand", kindWord: false, upright: up })));
+        const style = /class="card"[^>]*style="([^"]*)"/.exec(html)?.[1] ?? "", px = (name: string): number => Number(new RegExp(`(?:^|;)${name}:(-?[\\d.]+)`).exec(style)?.[1] ?? 0);
+        expect(px("top") + px("height"), `cost ${cost}`).toBe(h);
+        expect(style, `cost ${cost}`).toMatch(/(?:^|;)flex:none/);
+        if (up) expect(px("height"), `cost ${cost}`).toBeLessThanOrEqual(h);
+      }
+  });
+});
+
 describe("a card's kinds by their signs", () => {
   it("cut every card out by what it lays on the line, and stand on its picture where that is more than one", () => {
     for (const { k, symbols, view } of cards) {
@@ -100,7 +116,7 @@ describe("a card's price where its words have no room", () => {
         const { takes } = glanceOf(game, def, tier);
         for (const html of small(view)) {
           expect([...html.matchAll(/data-takes="([^"]*)"/g)].map((m) => m[1]), `${k} at ${tier}`).toEqual(takes.map((t) => `${t.of}:${t.n ?? "all"}`));
-          for (const t of takes) if (t.n !== null && t.of !== "debt" && t.of !== "junk") expect(html, `${k} at ${tier}`).toContain(`\u2212${t.n}<svg`);
+          for (const t of takes) if (t.n !== null && t.of !== "debt" && t.of !== "junk") expect(html.replace(/<svg[\s\S]*?<\/svg>/g, "#").replace(/<[^>]+>/g, ""), `${k} at ${tier}`).toContain(`\u2212${t.n}#`);
         }
         marked += takes.length;
       }
