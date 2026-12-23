@@ -448,13 +448,13 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   },
   "a3-lost": {
     says: (h) => `Leave one up and ride on: it is over. Else each to come takes ${longWay(h)} coin.`,
-    rule: (h) => `While the first three are here: end your turn on a ride, with a line up and exactly one of them left standing. He goes home, and those still to come go with him. With nobody to turn them round they have come all this way, and each of them takes ${longWay(h)} coin as he steps in.`,
+    rule: (h) => `While the first three are here: end your turn on a ride with exactly one of them left standing. He goes home, and those still to come go with him. With nobody to turn them round they have come all this way, and each of them takes ${longWay(h)} coin as he steps in.`,
     name: "He goes home",
     thing: "bag",
     alone: true,
     pays: [{ pays: "coin", n: 30 }],
     allFight: true,
-    does: ({ es, s }, end) => (end.t === "ride" && s.cards.length > 0 && firstRoom(es) && theirs(es).length === 1 ? { n: 1, foe: theirs(es)[0]!, ends: true, says: "He goes home and takes the others with him: the fight is over." } : null),
+    does: ({ es }, end) => (end.t === "ride" && firstRoom(es) && theirs(es).length === 1 ? { n: 1, foe: theirs(es)[0]!, ends: true, says: "He goes home and takes the others with him: the fight is over." } : null),
     did: ({ es }) => walkOff(es),
     arrives: ({ es }) => takesCoin(longWay(isHard(es))),
     came: ({ es, now }) => {

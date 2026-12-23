@@ -1075,15 +1075,15 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
 > **Leave one up and ride on: it is over. Else the next two: 5 health each.**
 - **On the stage:** the plinths again with the lights off, and one lamp on a `bag` a long way away. The last man gets up
   with his boots in his hand, picks it up and goes, and at the far end he meets two others and turns them round.
-- **The rule:** all fight, in the first room: exactly one is left up, and she ends the turn on a ride with a line up.
-  The fight is over there and then.
+- **The rule:** all fight, in the first room: exactly one is left up, and she ends the turn on a ride, her line up or
+  empty. The fight is over there and then.
 - **It asks:** 5 health for each of the two who have come all this way, where nobody was sent home to turn them round.
 - **Why:** he was only ever told to fetch the bag, and with nobody in his way and nobody beside him he fetches it, and
   meets the others on the way back.
 - **Pays:** 30 coin, and the two who never come.
 - **There:** three Footsore Troopers (161), then two, unless.
 - **The turn:** *a grind deck* has 812, which clears three (483) and brings two more. Keep it from 322 to 482, and next
-  turn play one card and ride. *A deck that rides* fells one a turn with 140 and something over, and its line is up for
+  turn ride. *A deck that rides* fells one a turn with 140 and something over, and its line is up for
   the last one anyway.
 - **Clears on turn 1:** 483, and then 322 more. Holding back is quicker, and only here.
 - **Rows:** 6 without, 6 with; 3.7 turns and then 2.8. The last man is sent home in five of twelve.
