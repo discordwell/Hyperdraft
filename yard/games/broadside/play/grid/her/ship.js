@@ -31,12 +31,12 @@ export const there = () => [...ships].sort((a, b) => (a.kind === 'her' ? -1 : b.
 export const SEA = ICE + 0.5
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), S = 50, UP = V(0, 1, 0)
 const slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10) }
-let space, light, clock = 0; const ships = new Set()
+let space, light, sky, clock = 0; const ships = new Set()
 
 /** one sun, and what is behind everything: sky.js */
 export function begin(s) {
   space = s; s.covered = true /* sky.js brings the stars */; s.dir.copy(SUN); s.sun.color.set('#ffd9b0'); s.sun.intensity = 3.6; s.scene.children.find((c) => c.isHemisphereLight).color.set('#7d8fc4')
-  s.sun.shadow.autoUpdate = false; light = new Light({ glows: 900, streaks: 600, marks: 60, bits: 1 }); s.scene.add(makeSky(), light, ready())
+  s.sun.shadow.autoUpdate = false; light = new Light({ glows: 900, streaks: 600, marks: 60, bits: 1 }); s.scene.add(sky = makeSky(), light, ready())
 }
 /** The seconds of a side. rows: for each line of fire the bay it comes from. first: before anything of it leaves her; lands: when the shells of each line are there, counted from then, for one bay is one blow; span: when the last are; rest: the quiet after it.
  *  One bay is a short breath; all of them are the hush, the roll and the quiet. both: the other great ship fires as well. Then all the guns of both go off in one breath, before the first shell is there, and what they hit goes up after it: nothing fires out of a bay that is gone. (The lead, 2026-12-23.) */
@@ -120,7 +120,7 @@ export function bays(p, list, { quiet = false } = {}) {
   }); if (quiet) for (const b of p.bays) { b.lid = b.shut; b.rise = b.gun || b.empty; b.bars = b.rails; b.lit = 0; b.out = b.gun * (b.dead ? 0.3 : 1); b.soot = b.dead; b.hot = 0; b.held = -9; b.torn = false }
 }
 /** the card that is held lies over the bay at this place, or over none: the light in it goes up before the card is let go */
-export const over = (p, at) => { const q = at && own(p, at); p.over = q ? p.bays.filter((b) => b.s === Math.sign(q[1])).sort((a, b) => Math.abs(a.x - q[0]) - Math.abs(b.x - q[0]))[0].i : null }
+export const over = (p, at) => { const q = at && own(p, at); p.over = q && Math.abs(q[1]) > 10 /* else it goes to the whole of her */ ? p.bays.filter((b) => b.s === Math.sign(q[1])).sort((a, b) => Math.abs(a.x - q[0]) - Math.abs(b.x - q[0]))[0].i : null }
 /** how long until one sees what was laid in bay i, in seconds: whoever writes its name waits for that. While the card is held over it no name stands there: the card has it */
 export const until = (p, i) => Math.max(0, 0.5 - (clock - (p?.bays[i]?.came ?? -9)))
 /** What lay in bay i has left it: from now on it is a ship like any other. kind: what it is; none when it was lost in there */
@@ -146,6 +146,8 @@ export function pose(p, o = {}) { Object.assign(p.at0, o); if (o.hurt != null) b
 export function fit(p, list) { const key = list.map((q) => `${q.id}${q.bay}`).join(); if (key === (p.has ?? '')) return; p.has = key; const old = p.hull.geometry; p.hull.geometry = list.length ? fitted(p.bare, list) : p.bare; if (old !== p.bare) old.dispose(); p.more = burning(list) }
 /** where a part sits at bay i, in cells from her middle: ahead, and to starboard */
 export const seat = (i) => [BAYS[i].x / S, BAYS[i].s * 22 / S]
+/** Whose sky it is: 0 to 2, the act of a run (sky.js). */
+export const heavens = (act) => sky.world(act)
 export function drop(p) { mends(p); fit(p, []); for (const q of [...adrift]) if (q.p === p) ends1(q); ships.delete(p); p.removeFromParent(); for (const m of Object.values(p.moves)) { m.geometry.dispose(); m.dispose() } }
 function put(p, o = {}) { const a = p.at0; p.position.set(o.x ?? a.x, 0, o.z ?? a.z); p.rotation.y = -(o.turn ?? a.turn); p.sway.position.set(0, 0, 0); p.sway.rotation.set(o.roll ?? 0, 0, 0); p.hush = o.hush ?? 0; return p }
 const world = (p, x, z) => { const c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn); return [p.at0.x + (x * c - z * n) * p.u, p.at0.z + (x * n + z * c) * p.u] }

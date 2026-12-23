@@ -16,7 +16,7 @@ import CSS from './road.css?inline'
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`, times = (list, one) => list.filter((q) => q === one).length
 const RARE = { plain: '', seldom: 'uncommon', old: 'rare' }, STOPS = { fight: 'Fight', captain: 'Captain', signal: 'Signal', wreck: 'Wreck', quiet: 'Cover', yard: 'Foundry' }
-const HOLD = 320, SAILS = 2.1, calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches // milliseconds a finger is held on a card before it says all it has; seconds she takes to the next stop
+const HOLD = 320, SAILS = 1.5, INTO = 2, OUT = 1.2, OPENS = 1.7, calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches // milliseconds a finger is held on a card before it says all it has; seconds she takes to the next stop, and into a fight, where the eye comes down on her; seconds the eye draws back from her after one, and when an act begins
 
 /** table: what mountTable gives. toy, words: the toy's. begin(fight): the table plays it. */
 export function makeRoad(table, toy, words) {
@@ -24,7 +24,7 @@ export function makeRoad(table, toy, words) {
   const R = road(toy), T = toy.ROAD, KEY = `broadside.run.${words.title ?? ''}`, { root } = table, phone = root.classList.contains('phone')
   document.head.append(Object.assign(document.createElement('style'), { textContent: tokens().replace(':root', ':is(.road,.ends)') + CSS }))
   const sheet = document.createElement('div'); sheet.className = 'road'; sheet.hidden = true; root.append(sheet)
-  let s = null, on = false, begins = false, shut = false /* a saved run could not be opened */, over = null /* what the pointer is on: 'at.lane' */, view = null /* a page over the chart: 'deck' */, sailing = null, draws = false /* the eye has still to draw back from her */, side = 'stop' /* on a phone: the stop, or the chart */
+  let s = null, on = false, begins = false, shut = false /* a saved run could not be opened */, over = null /* what the pointer is on: 'at.lane' */, view = null /* a page over the chart: 'deck' */, sailing = null, draws = false /* the act begins: the eye has still to draw back from her */, fought = false /* a fight is still on the stage, and the map comes out of it */, side = 'stop' /* on a phone: the stop, or the chart */
 
   // ------------------------------------------------ kept in the browser
   const keep = () => { if (!host) try { localStorage.setItem(KEY, JSON.stringify({ s, on })) } catch {} }
@@ -99,6 +99,12 @@ export function makeRoad(table, toy, words) {
   const room = () => (phone ? [4, 47, innerWidth - 4, innerHeight - 124] : [10, 98, innerWidth - 10, innerHeight - 336])
   /** The map has the stage. True when it has just come there. */
   function floats() { const own = `${s.seed}.${s.act}`; if (W && !W.gone && of === own) return false; of = own; table.scene.lend((stage) => (W = space(stage, { rows: rows(), abreast: abreast(), act: s.act, calm, phone, shows: () => sheet.classList.remove('unseen') }))); W.fit(room()); return true }
+  /** The picture that was there melts into the one that is there now. */
+  function melts(shot, seconds = 0.4) { shot.style.pointerEvents = 'none'; root.querySelector('canvas').after(shot); shot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: seconds * 1000, easing: 'ease-in-out', fill: 'forwards' }).finished.finally(() => shot.remove()) }
+  /** How the fight that waits will show her, and him from her: there the eye comes down to (chart.js, sails). Where on the page a fight has her is not known before it stands, and the eye makes that up when it is there. */
+  const waits = (fight) => { const v = toy.see(fight); return { ...(phone ? { x: innerWidth * 0.46, y: innerHeight * 0.28, far: 2000 } : { x: innerWidth * 0.46, y: innerHeight * 0.27, far: 2100 }), ...table.scene.lies(v.me, v.him) } }
+  /** The eye is as close to her as a fight has it. The fight begins, and the eye goes the last of the way there. */
+  function into() { const from = W.near, shot = table.scene.shot(); enter(); melts(shot); table.scene.arrive(from, 0.9) }
   const laneOf = (at) => (at < 1 || at > rows() ? null : s.way[at - 1])
   /** Where a stop stands on the page, in pixels. */
   const spot = (at, lane = null) => W.px(at, at < 1 || at > rows() ? null : lane).map(Math.round)
@@ -223,18 +229,23 @@ export function makeRoad(table, toy, words) {
   const hide = () => { W?.stops(); sailing = null; sheet.hidden = true; root.classList.remove('on-road') }
   function draw() {
     if (!on || s.place === 'fight') return hide()
-    const comes = floats(), v = R.see(s), { course: c } = v
+    const last = fought && { near: table.scene.seen(), shot: table.scene.shot() }, comes = floats(), v = R.see(s), { course: c } = v
     // That she swings one stop late no sentence says: the two next stops lie in her wake ahead with 1 and 2 on them, the one she can no longer change is solid, the one that is being chosen blinks, and at most four words stand under it. (The lead, 2026-12-23.)
     const odd = s.place === 'stop' && c.next === null && c.nexts.length ? '<p class="odd">Order the first stop</p>' : s.place === 'stop' && c.after === null && c.afters.length ? '<p class="odd">Order the stop after</p>' : c.back ? `<p class="odd">She is turned off her way: ${TURNED.hull} hull.</p>` : ''
     const place = [s.seed, s.act, s.at].join(), was = sheet.dataset.place === place ? [...sheet.querySelectorAll('.tale,.has')].map((e) => e.scrollTop) : [] // a list stays where he has scrolled it
     const [left, middle] = PAGES[v.stop.kind](v), g = go(v), there = phone && !g.key && v.asks && (v.asks === 'course') !== (side === 'chart') && (v.asks === 'course' ? 'chart' : 'stop'); if (there) { g.key = `side:${there}`; g.big = there === 'chart' ? 'The map' : 'This stop' } // a phone shows one of the two at a time, and the button leads to the one where something is still to be said
-    sheet.style.setProperty('--fit', phone ? 1 : Math.min(1, Math.max(0.7, innerWidth / 1728))); sheet.className = `road at-${v.stop.kind} see-${side} wide${abreast()}${W.seen ? '' : ' unseen'}`; sheet.innerHTML = `${head(v)}${chart(v)}${odd}<section class="here"><div class="tale">${left}</div><div class="has">${middle}</div><div class="on">${berths(v)}<button class="sail${g.key ? '' : ' early'}" data-road="${g.key ?? 'early'}"${g.key ? '' : ' aria-disabled="true"'}><b>${g.big}</b><span>${g.small}</span></button></div></section><div class="beside" hidden></div>${view ? deck(v) : ''}`
+    sheet.style.setProperty('--fit', phone ? 1 : Math.min(1, Math.max(0.7, innerWidth / 1728))); sheet.className = `road at-${v.stop.kind} see-${side} wide${abreast()}${W.seen || last ? '' : ' unseen'}`; sheet.innerHTML = `${head(v)}${chart(v)}${odd}<section class="here"><div class="tale">${left}</div><div class="has">${middle}</div><div class="on">${berths(v)}<button class="sail${g.key ? '' : ' early'}" data-road="${g.key ?? 'early'}"${g.key ? '' : ' aria-disabled="true"'}><b>${g.big}</b><span>${g.small}</span></button></div></section><div class="beside" hidden></div>${view ? deck(v) : ''}`; if (!W.whole) sheet.classList.add('backs')
     table.faces?.now([...[...sheet.querySelectorAll('.has [data-pic]')].map((e) => e.dataset.pic), ...[s.here.part && part(s.here.part), s.here.card && card(s.here.card)].flatMap((q, i) => (q ? [q.pic ?? s.here[['part', 'card'][i]]] : [])) /* what a signal has, when it comes out */]) // no offer opens before the pictures of all its cards are there (the lead, 2026-12-23)
-    sheet.hidden = false; root.classList.add('on-road'); sheet.dataset.place = place; herself(v.seats.sits); for (const [i, e] of sheet.querySelectorAll('.tale,.has').entries()) if (was[i]) e.scrollTop = was[i]; if (v.asks !== asked) { asked = v.asks; const e = sheet.querySelector({ refit: '.has .refits', strike: '.has .chips', keep: '.has .yes:not(:has(.on))' }[asked] ?? 'none'); if (e) brings(e) } more(); marked(); tip(); beside(); guess(); if (comes && s.at === 0 && !s.want.next && draws) { draws = false; W.draws(); if (!calm) comesIn() }
+    sheet.hidden = false; root.classList.add('on-road'); sheet.dataset.place = place; herself(v.seats.sits); for (const [i, e] of sheet.querySelectorAll('.tale,.has').entries()) if (was[i]) e.scrollTop = was[i]; if (v.asks !== asked) { asked = v.asks; const e = sheet.querySelector({ refit: '.has .refits', strike: '.has .chips', keep: '.has .yes:not(:has(.on))' }[asked] ?? 'none'); if (e) brings(e) } more(); marked(); tip(); beside(); guess(); fought = false; if (last) melts(last.shot)
+    const opens = comes && s.at === 0 && !s.want.next && draws, news = place !== stood; stood = place; if (calm) return; if (news && !opens) rises(last); if (!comes) return
+    if (opens) { draws = false; W.draws(0, null, OPENS, last?.near ?? { x: innerWidth * 0.4, y: innerHeight * 0.4, far: 1300 }); goes(OPENS, 'coming', {}, () => { W.now(); if (phone) { enter(); rises() } }) } else if (last) { W.draws(s.at, laneOf(s.at), OUT, last.near, () => sheet.classList.remove('backs')); sheet.classList.add('backs') }
   }
+  /** What is at a new stop comes up. On a phone it lies over the whole map: out of a fight it waits there until one has seen her go. */
+  function rises(waits = false) { sheet.querySelector('section.here').animate(phone ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, translate: '0 28px' }, { opacity: 1, translate: '0 0' }], { duration: 380, delay: phone && waits ? 600 : 0, fill: 'backwards', easing: 'cubic-bezier(.2,.7,.3,1)' }) }
+  let stood = null // the stop the page showed last
   let asked = null // what was asked for when the page was drawn last
   /** What is asked for now is never out of sight: its list comes up, with the line above it. */
-  const brings = (e) => { const has = e.closest('.has'), h = e.previousElementSibling?.matches('h3') ? e.previousElementSibling : e, top = h.getBoundingClientRect().top - has.getBoundingClientRect().top, over = e.getBoundingClientRect().bottom - has.getBoundingClientRect().bottom; if (over > 0) has.scrollTop += Math.min(top, over) / (sheet.querySelector('.here').currentCSSZoom ?? 1) }
+  const brings = (e) => { const has = e.closest('.has'), h = e.previousElementSibling?.matches('h3') ? e.previousElementSibling : e, top = h.getBoundingClientRect().top - has.getBoundingClientRect().top, over = e.getBoundingClientRect().bottom - has.getBoundingClientRect().bottom; if (over > 0) has.scrollTop += Math.min(top, over) / (sheet.querySelector('section.here').currentCSSZoom ?? 1) }
   /** A text that is longer than its place shows that it goes on. */
   const more = () => { for (const e of sheet.querySelectorAll('.tale,.has,.over>.deck')) e.classList.toggle('more', e.scrollTop + e.clientHeight < e.scrollHeight - 2) }
   /** What the stop under the pointer is and gives. */
@@ -262,7 +273,8 @@ export function makeRoad(table, toy, words) {
   function sails(then) {
     const was = s, off = () => {
       if (phone && side !== 'chart') { const top = sheet.querySelector('.rd-top'); s = was; side = 'chart'; draw(); s = then; sheet.querySelector('.rd-top').replaceWith(top) }
-      W.sails([then.at - 1, laneOf(then.at - 1)], [then.at, laneOf(then.at)], SAILS); goes(SAILS, 'sailing')
+      const fights = !calm && then.place === 'fight', seconds = fights ? INTO : SAILS
+      W.sails([then.at - 1, laneOf(then.at - 1)], [then.at, laneOf(then.at)], seconds, fights ? waits(then.fight) : null); if (fights) goes(seconds + 0.02 /* the last picture of it is drawn */, 'sailing dives', {}, into); else goes(seconds, 'sailing')
     }
     const took = calm ? null : takes(); s = then; keep(); if (took) goes(took.len, 'taking', took, off); else off()
   }
@@ -281,10 +293,9 @@ export function makeRoad(table, toy, words) {
   }
   /** Something is seen for so many seconds by the clock of the map; then, or at any press, the end of it stands there. how: 'taking' goes on to `next`, and a press leaves that out as well. */
   function goes(seconds, how, { at, end } = {}, next = enter) {
-    const over = (then) => { sailing = null; W.stops(); end?.(); sheet.classList.remove(...cls); then() }, cls = how === 'taking' ? ['sailing', how] : [how]
+    const over = (then) => { sailing = null; W.stops(); end?.(); sheet.classList.remove(...cls); then() }, cls = how === 'taking' ? ['sailing', how] : how.split(' ')
     sheet.classList.add(...cls); for (const e of sheet.querySelectorAll('.tip,.beside')) e.hidden = true; sailing = { done: () => over(() => { W.now(); enter() }) }; W.plays(seconds, at, () => over(next === enter ? () => { W.now(); enter() } : next))
   }
-  const comesIn = () => goes(1.8, 'coming')
   function act(key) {
     const [what, arg] = key.split(':')
     if (what === 'view') { view = arg || null; return draw() }
@@ -364,7 +375,7 @@ export function makeRoad(table, toy, words) {
     tape: () => { const m = s?.log.at(-1)?.match; return m?.keys?.length ? R.replay(m) : null },
     /** The end of a fight has been seen. */
     landed: () => { if (!on) return false; if (s.place !== 'fight') { if (s.end) ends(); return true } // the menu was closed at a stop, or after the last page
-      s = host ? host.run() : R.stands(s, table.state, true); draws = s.at === 0; keep(); enter(); return true },
+      s = host ? host.run() : R.stands(s, table.state, true); draws = s.at === 0; fought = !calm && !s.end; keep(); enter(); return true },
     /** Where he left off, when the page is opened again. */
     open: () => { if (on) enter() },
     get state() { return s }, set state(q) { s = q; on = true; keep(); enter() }, get on() { return on }, act, rules: R,

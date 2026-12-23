@@ -50,6 +50,7 @@ export function fight(s, who, how, tell = null) {
   const before = s.lights, went = {}, laid = {}, did = {}, lost = {}, acts = [], idle = new Map(), take = (o, k, n = 1) => { o[k] = (o[k] ?? 0) + n }, play = player(who, how); let ms = 0, still = 0, longest = 0, most = 0, turns = 0, first = 0
   const econ = [] // a match, turn by turn: [her orders spent, her ships that did something, her torpedoes and mines that ran or struck, and the same three of his]: what each side got done, and most of it without an order
   const wear = { off: [0, 0], bare: [null, null], stood: [0, 0], by: [{}, {}] } // by: for hers and his, by the plates it had: [turns, turns in which it lay toward the other, what small ships brought to the bow, to a long side, to the stern]; the plates gone from her bow and from his, the turn from which it had none, and in how many turns it was hit
+  let beaten = false // he broke off after the twelfth turn with half his hull gone or more. white: so much hull he had over that half at the end
   const empty = [] // the turns in which nobody was hit, by nothing, on either side: ship, torpedo or great ship
   while (!s.over && turns < LONG) {
     if (s.waits) s = R.step(s, 'his').state // a captain orders first
@@ -60,6 +61,7 @@ export function fight(s, who, how, tell = null) {
       const fleet = new Set([...(s.ships ?? []), ...(s.him?.ships ?? [])].map((p) => `s${p.id}`)), kinds = new Map((s.ships ?? []).map((p) => [`s${p.id}`, p.card ?? p.kind])), size = new Map(s.foes.map((f) => [G.fid(f), FOES[f.kind].size])), hits = {}, { state, events } = R.step(s, key)
       if (s.him) { for (const p of state.ships) mine.add(`s${p.id}`); if (key !== 'end') spent = s.crew - state.orders; for (const e of events) { const by = e.t === 'work' ? e.id : e.t === 'hit' && /^s\d/.test(e.by ?? '') ? e.by : null; if (by) did2[mine.has(by) ? 0 : 1].add(by) } if (key === 'end') for (const t of s.torps) if (t.kind === 'torpedo' || !state.torps.some((q) => q.id === t.id)) ran[t.mine ? 0 : 1].add(t.id) }
       for (const p of state.ships ?? []) kinds.set(`s${p.id}`, p.card ?? p.kind)
+      if (events.some((e) => e.t === 'away' && e.beaten)) beaten = true
       if (s.him) for (const e of events) if (e.t === 'hit' && e.side && fleet.has(e.by)) struck[e.to === 'me' ? 0 : 1].push([{ bow: 2, port: 3, starboard: 3, stern: 4 }[e.side], e.n])
       for (const e of events) {
         if (['hit', 'ram', 'work', 'taken', 'crash'].includes(e.t) || (e.t === 'gone' && e.why === 'destroyed')) met = true
@@ -78,7 +80,7 @@ export function fight(s, who, how, tell = null) {
     if (turns === 1) first = before - s.lights; if (!met) empty.push(turns)
   }
   const stands = s.over === 'won' || s.over === 'away'; if (s.him) went[s.over === 'away' ? 'away' : 'match'] = 1
-  return { won: stands, away: s.over === 'away', empty, econ, wear: s.him && wear, his: s.him && Math.max(0, s.him.lights), stalled: !s.over, before, left: stands ? s.lights : 0, turns, went, laid, did, lost, acts, still, ms, longest, most, first, state: s }
+  return { won: stands, away: s.over === 'away', beaten, white: s.him && s.him.lights - Math.floor(s.him.lightsMax / 2), empty, econ, wear: s.him && wear, his: s.him && Math.max(0, s.him.lights), stalled: !s.over, before, left: stands ? s.lights : 0, turns, went, laid, did, lost, acts, still, ms, longest, most, first, state: s }
 }
 const slim = ({ state, ...r }) => r
 
