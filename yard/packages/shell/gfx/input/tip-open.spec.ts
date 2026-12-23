@@ -8,6 +8,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { ShellHooks } from "../../src/page.ts";
+import { pressable } from "./finger.ts";
 
 type Win = { __yard: ShellHooks };
 
@@ -31,7 +32,9 @@ async function runLayer(page: Page): Promise<{ readonly save: unknown; readonly 
     // A run page under a panel (a scene the run plays) is not one a player acts on until they go on from it.
     if ((await page.evaluate(() => document.body.getAttribute("data-page-kind"))) !== "run" || (await page.evaluate(() => document.body.getAttribute("data-page-over"))) !== null) continue;
     const key = (await page.evaluate(() => (window as unknown as Win).__yard.ahead())).find((a) => a.page === "fight")?.key;
-    if (key !== undefined) return { save, key };
+    if (key === undefined) continue;
+    await pressable(page);
+    return { save, key };
   }
   throw new Error("no scripted frame draws a run page with an action that opens a fight");
 }

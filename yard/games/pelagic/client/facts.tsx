@@ -45,7 +45,7 @@ const FLAG_GLYPH: Readonly<Record<string, string>> = { through: "through", becko
  * The fall's words to an intent (a mech part's `ev`) as their glyphs; an Eat and a Grow carry their number. A kin's
  * Wait is a follower's wait (LN2088).
  */
-const MECH_GLYPH: Readonly<Record<string, { readonly glyph: string; readonly counted: boolean }>> = { eat: { glyph: "eat", counted: true }, grow: { glyph: "grow", counted: true }, wait: { glyph: "wait", counted: false }, rest: { glyph: "wait", counted: false }, air: { glyph: "air", counted: false }, tail: { glyph: "tail", counted: false }, swallow: { glyph: "swallow", counted: false } };
+const MECH_GLYPH: Readonly<Record<string, { readonly glyph: string; readonly counted: boolean }>> = { eat: { glyph: "eat", counted: true }, grow: { glyph: "grow", counted: true }, wait: { glyph: "wait", counted: false }, rest: { glyph: "wait", counted: false }, air: { glyph: "air", counted: false }, tail: { glyph: "tail", counted: false }, swallow: { glyph: "swallow", counted: false }, stir: { glyph: "fall", counted: true } };
 
 /**
  * One part of a foe's intent as the state holds it, by the glyphs the fight draws it with (LN74: a symbol and a number):
@@ -77,7 +77,7 @@ export function heldChips(p: PartView): { readonly glyph: string; readonly n: nu
 }
 
 /** What of a hunter's move the water writes beside its strike's lane. */
-const BESIDE: ReadonlySet<string> = new Set(["eat", "grow", "tail", "swallow", "air", "call", "wait", "hidden"]);
+const BESIDE: ReadonlySet<string> = new Set(["eat", "grow", "tail", "swallow", "air", "call", "wait", "fall", "hidden"]);
 
 /** A status table with only the statuses held (a count of 0 is not held). */
 const held = (s: Readonly<Record<string, number>>): Record<string, number> => Object.fromEntries(Object.entries(s).filter(([, n]) => n !== 0));
@@ -162,12 +162,14 @@ export const facts: FactsTable<Shape> = {
     if (sc.view !== "encounter") return [];
     const kin = new Set((mechOf(o)?.fall.kin ?? []).map((k) => k.uid));
     const told = o.plan?.outcome?.told ?? [];
+    const hunger = mechOf(o)?.fall.hunter?.own?.word === "hungry";
     return [
       { figure: FIG.hero, statuses: held(sc.statuses), intent: null },
       ...sc.enemies.map((x) => {
         // A hunter's strike is its lane in the water, and a kin's move is where it stands: only the rest of a hunter's move is a chip.
         const seen = kin.has(x.uid as number) || x.intentHidden === true || x.intent === null || x.intent.hesitate ? [] : x.intent.parts;
-        const chips = seen.flatMap(heldChips).filter((c) => BESIDE.has(c.glyph));
+        // The hungry one's meal hangs on her orders, and is said by the plan (board/water.tsx Meal).
+        const chips = seen.flatMap(heldChips).filter((c) => BESIDE.has(c.glyph) && !(c.glyph === "eat" && hunger));
         const stung = stingTaken(told, x.uid as number);
         return { figure: FIG.foe(x.uid as number), statuses: held({ ...x.statuses, ...(kin.has(x.uid as number) ? { grown: 0 } : {}), ...(stung === null ? {} : { stung }) }), intent: chips.length === 0 ? null : { unread: false, chips } };
       }),

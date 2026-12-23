@@ -135,6 +135,17 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     expect(play("none.jsonl", ...random, "--route", "priced", "--route-numbers", others).said).toContain("numbers are another's");
   }, 120_000);
 
+  it("plays the bold road with no numbers, and says so in its rows", () => {
+    const random = ["--player", "--bot random", "--runs", "30"];
+    expect(play("not-bold.jsonl", ...random).code).toBe(0);
+    expect(play("bold.jsonl", ...random, "--route", "bold:0.4,0.5").code).toBe(0);
+    const rows = same(rowsOf("bold.jsonl"));
+    expect(rows[0]).toMatchObject({ player: "--bot random --route bold:0.4,0.5" });
+    expect(rows.map((r) => r.fights)).not.toEqual(same(rowsOf("not-bold.jsonl")).map((r) => r.fights));
+    expect(play("none.jsonl", ...random, "--route", "bold", "--route-numbers", join(dir, "bold.jsonl")).said).toContain("goes with --route priced");
+    expect(play("none.jsonl", ...random, "--route", "bolder").said).toContain("--route takes bold");
+  }, 60_000);
+
   it("refuses a file whose runs under that name were another player's, and flags that are no player's", () => {
     expect(play("e.jsonl", "--player", "strongest", "--runs", "1")).toMatchObject({ code: 0 });
     const row = rowsOf("e.jsonl")[0]!;

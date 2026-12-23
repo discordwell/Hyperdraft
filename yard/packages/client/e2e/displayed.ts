@@ -22,7 +22,7 @@ export type Shown = {
     readonly energy: number;
     readonly drunk: number;
     readonly block: number;
-    /** The heart tag's number with nothing staged (rule 154's afterBlock), or null when it is not drawn. */
+    /** The heart tag's number with nothing staged (the health ending the turn takes), or null when it is not drawn. */
     readonly heart: number | null;
     /** Each enemy's chips that it draws, as "symbol:number:hits", and whether its row is marked just in (rule 54). */
     readonly intents: readonly { readonly uid: number; readonly justIn: boolean; readonly chips: readonly string[] }[];
@@ -111,7 +111,7 @@ export function expected(o: Observation, room9: boolean): Shown {
           energy: s.energy,
           drunk: s.drunk,
           block: s.block,
-          heart: s.incoming.total === 0 && s.incoming.unknown.length === 0 ? null : s.incoming.afterBlock,
+          heart: s.incoming.total === 0 && s.incoming.early === undefined && s.incoming.lost <= 0 && s.incoming.unknown.length === 0 ? null : Math.max(0, s.incoming.lost),
           intents: s.enemies.flatMap((e) => {
             const chips: readonly Chip[] = s.intentsHidden ? [HIDDEN_CHIP] : e.intent === null ? [] : intentChips(e.intent, { actor: e.statuses, you: s.statuses, meter: s.meter, steps: s.beats.flatMap((b) => b.steps) });
             return chips.length === 0 ? [] : [{ uid: e.uid, justIn: e.justIn, chips: chips.map((c) => `${c.sym}:${c.n ?? ""}:${c.hit?.hits ?? ""}`) }];

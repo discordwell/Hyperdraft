@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { CardDef, GameState } from "../../../packages/core/src/index.ts";
-import { cardTextAt, cardUid, loopsIn, needsTarget, rewardCards, triggerFeedsItself } from "../../../packages/core/src/index.ts";
+import { cardTextAt, cardUid, endTurnPlan, loopsIn, needsTarget, rewardCards, triggerFeedsItself } from "../../../packages/core/src/index.ts";
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import { cocoon, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says } from "./table.ts";
@@ -66,6 +66,21 @@ it("says in the hand what a card then does: its damage, its Block, its cost", ()
   }
 });
 
+// Sootfall said 21 and took 11 from the foe behind a shell; Low Flight never said how often it hits (two guests, 2026-12-23).
+it("says each number a card for every foe deals, and how often Low Flight lands", () => {
+  const s = fight(["sootfall", "fold", ...["fold", "fold", "fold"]], { room: "1_pier" });
+  expect(says(s, "Sootfall")).toMatch(/Deal \d+ damage to every foe/);
+  enc(s).enemies[1]!.statuses.exposed = 2;
+  const [one, two] = lost(play(s, "play:1")) as [number, number];
+  expect(two).toBeGreaterThan(one);
+  expect(says(s, "Sootfall")).toContain(`Deal ${one} or ${two} damage to every foe`);
+  const low = play(fight(["swoop+", "fold", "fold", "fold", "fold"], { room: "1_beacon" }), "play:2", "play:3");
+  const [blow] = nums("swoop+") as [number];
+  expect(says(low, "Low Flight")).toBe(`Deal ${blow} damage. With 0 energy left, hit 2 more times.`);
+  expect(lost(play(low, "play:1:e1"))).toEqual([3 * blow]);
+  expect(says(fight(["swoop+", "fold", "fold", "fold", "fold"]), "Low Flight")).toBe(`Deal ${blow} damage. With 0 energy left, hit again for each other card you played this turn.`);
+});
+
 it("reads energy after payment and applies the wick's Flame through Anchor Light before the enemy strikes", () => {
   const open = fight(["anchor", "pilot", "fold"], { relics: ["jar", "star"] });
   expect(flame(play(open, "play:2:e1"))).toBe(0);
@@ -79,7 +94,7 @@ it("reads energy after payment and applies the wick's Flame through Anchor Light
 
 it("a lit Night Watch pays on the following turn only, in addition to Oil Jar", () => {
   const open = fight(["vigil", "fold", "wake", "beam", "beam", "fold", "beam", "fold", "wake", "fold"], { relics: ["jar"] });
-  for (const [plays, energy, cards] of [[0, 5, 5], [1, 5, 8], [2, 3, 5]] as const) {
+  for (const [plays, energy, cards] of [[0, 5, 5], [1, 5, 7], [2, 3, 5]] as const) {
     const next = page(play(open, "play:1", ...["play:2", "play:3:e1"].slice(0, plays), "endTurn:"));
     expect([next.energy, next.hand.length]).toEqual([energy, cards]);
     expect(next.nextTurn).toEqual([]);
@@ -94,11 +109,14 @@ it("uses Block already built and the Block on Breakwater itself, without consumi
   expect([page(struck).block, lost(struck)]).toEqual([cocoon() + more, [cocoon() + more]]);
 });
 
-it("Sea Wall reads the Block a Wick trigger just granted, then lets it absorb the hit", () => {
-  const open = fight(["anchor", "wall", "fold"], { relics: ["clock", "star"] });
-  const next = play(open, "play:1", "play:2", "play:3", "endTurn:");
-  // From two cards, and from Flame twice.
-  expect(lost(next)).toEqual([cocoon() + nums("wall")[0]! + 2 * nums("anchor")[0]!]);
+it("Sea Wall throws the Block a Wick trigger granted too, once it has absorbed the hit", () => {
+  const open = fight(["anchor", "wall", "fold"], { relics: ["clock", "star"], room: "1_steps", foes: [400] });
+  enc(open).player.energy -= 1;
+  const set = play(open, "play:1", "play:2", "play:3");
+  const next = play(set, "endTurn:");
+  // From two cards, and from Flame twice, the second as the turn ends.
+  const has = cocoon() + nums("wall")[0]! + 2 * nums("anchor")[0]!;
+  expect(lost(next)).toEqual([has - endTurnPlan(game, set, "")!.total]);
   expect(next.run.hp).toBe(open.run.hp);
 });
 

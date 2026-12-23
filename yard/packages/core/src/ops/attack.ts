@@ -53,7 +53,7 @@ export function hitWordsText(tc: TextCtx, op: { readonly flags?: readonly string
 export function attackNow(es: EncSim, op: AttackOp, ctx: EffectCtx): AttackOp {
   if (ctx.source.src !== "enemy" || op.sized === true) return op;
   const now = mechFoeAttack(es, ctx.source.enemy, { amount: evalAmount(es, op.amount, ctx), times: evalAmount(es, op.times, ctx), flags: op.flags ?? [] });
-  return now === null ? op : { ...op, amount: now.amount, times: now.times, sized: true };
+  return now === null ? op : { ...op, ...now, sized: true };
 }
 
 /** Rule 47: the hit as it would land now on the player, before Block; the printed number outside combat. */

@@ -155,8 +155,9 @@ function shapeShoe(shoe: ReturnType<Kit['joint']>, style: ShoeStyle, color: numb
   }
 }
 
-/** Left Shoes — five large side-on shoes with gaps between their silhouettes.
- * Idle passes one hop from shoe to shoe; attack lifts two or three while the heel and boot stay readable.
+/** Left Shoes — five large side-on shoes in a row, evenly apart, every toe to him, as if five people stood in them.
+ * They stand still, and once in a while one bends at the toe as a foot in it would; attack lifts two or three while the
+ * heel and boot stay readable (2026-12-22).
  * `air` (2026-12-22): the whole heap is off the floor, while his next card misses it; it leaps up there and hangs. */
 const shoesOf = (air: number): Build => kit => {
   kit.turn(.16);
@@ -181,20 +182,17 @@ const shoesOf = (air: number): Build => kit => {
     shapeShoe(shoe, styles[index]!, colours[index]!, soles[index]!);
     shoe.scale.x = .9;
     kit.move((time, attack, hit) => {
-      const cycle = (time * 1.05 + .1) % 1;
-      const hopOrder = [0, 1, 2, 3, 4] as const;
-      const slot = Math.floor(cycle * hopOrder.length);
-      const hopIndex = hopOrder[slot]!;
-      const hop = index === hopIndex ? sin(cycle * hopOrder.length * PI - slot * PI) * 12 * (1 - attack) : 0;
+      // Its heel comes off the floor and goes down again, one shoe's and then, a while on, another's.
+      const bend = Math.max(0, sin(time * .8 - index * 2.5)) ** 14 * (1 - attack) * (1 - hit);
       const attackLift = index === 2 ? 10 : index === 3 ? 0 : index === 4 ? 8 : index === 0 ? -8 : 0;
       const kick = index === 2 ? 2 : index === 3 ? 2 : index === 4 ? 1 : 0;
       // Every one of them back on its heel, its toe up at him.
       const heel = kit.stands('heels', time);
       shoe.position.x = left - attack * kick + hit * (index % 2 ? 2 : -2) + 4 * heel;
-      shoe.position.y = up + hop * (1 - heel) + attack * attackLift + hit * (16 + index % 2 * 3) + 7 * heel;
-      shoe.position.z = depth + sin(time * 3.1 + index) * .8;
-      shoe.rotation.z = (air > 0 ? (index % 2 ? .16 : -.2) : 0) + .035 * sin(time * 4 + index) + attack * (index % 2 ? .09 : -.07) + hit * (index % 2 ? .18 : -.16) - .72 * heel;
-      shoe.rotation.y = .03 * cos(time * 3 + index) + attack * .05 + hit * (index % 2 ? -.16 : .14);
+      shoe.position.y = up + 1.6 * bend * (1 - heel) + attack * attackLift + hit * (16 + index % 2 * 3) + 7 * heel;
+      shoe.position.z = depth;
+      shoe.rotation.z = (air > 0 ? (index % 2 ? .16 : -.2) : 0) + .16 * bend * (1 - heel) + attack * (index % 2 ? .09 : -.07) + hit * (index % 2 ? .18 : -.16) - .72 * heel;
+      shoe.rotation.y = attack * .05 + hit * (index % 2 ? -.16 : .14);
       shoe.rotation.x = hit * (index % 2 ? .28 : -.25);
     });
   });

@@ -33,8 +33,6 @@ export type Does =
   | "give" | "giveAll" | "spread" | "sting"
   /** Your next n cards happen twice; what is set for next turn happens now; this card comes back to the hand. */
   | "twice" | "spring" | "back"
-  /** Night Watch has paid once more. */
-  | "watch"
   /** The rules' own steps, which no card says. */
   | "react" | "burned" | "again" | "copy";
 
@@ -44,7 +42,9 @@ export type CountOf =
   /** 1 while a win now would light the lantern by its energy. */
   | "wins"
   | "caught" | "nth" | "spent" | "burnt" | "burnedBy3" | "out" | "dropped"
-  | "lights" | "keeper" | "stayed" | "doubled" | "lines" | "watched"
+  | "lights" | "keeper" | "stayed" | "doubled" | "lines"
+  /** The cards burned this turn; the Block you have left once the foes have moved. */
+  | "ashes" | "kept"
   /** The other cards of the hand; the draw pile; 1 while it is empty; in the deck; how many the hand lacks to 6. */
   | "hand" | "pile" | "pileEmpty" | "deck" | "lacks"
   /** The Bleeding of all foes; the Flame that came; 1 for a card drawn once a card had been played this turn; a Firefly's extra damage. */
@@ -66,7 +66,11 @@ export type Rule =
   /** Hits do n more for each Bleeding on the foe. What is set for next turn happens n times. */
   | "red" | "waves"
   /** The rest are relics, by name. */
-  | "lens" | "neverLit" | "fee" | "stone" | "ashpan" | "gaff" | "porch" | "whale" | "reading" | "dial" | "star" | "chart" | "candle";
+  | "lens" | "neverLit" | "fee" | "stone" | "ashpan" | "gaff" | "porch" | "whale" | "reading" | "dial" | "star" | "chart" | "candle"
+  /** A cost of 0 comes up to 1. What the turn's end throws away burns, for Flame. Half your Flame goes as a turn starts. */
+  | "ballast" | "grate" | "glass"
+  /** Foes come with a fifth of their health gone. Your Block stays. */
+  | "wreck" | "chain";
 
 /** What a card's cost comes down by: an amount, or all of it while something holds. */
 export type Less = { readonly by: Amount } | { readonly free: Condition };

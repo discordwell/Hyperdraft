@@ -117,6 +117,7 @@ const HOLDS: Readonly<Partial<Record<Rule, readonly RoleOf[]>>> = {
   neverLit: reads(T.lantern), fee: makes(T.light), stone: makes(T.light), star: reads(T.light), reading: reads(T.light), porch: [...reads(T.light), ...makes(T.free)],
   ashpan: [...makes(T.burn), ...reads(T.soot, T.shadow)], gaff: [...reads(T.mark), ...makes(...MARKS)], dial: reads(T.later), chart: makes(T.soot), candle: makes(T.twice),
   whale: [{ term: T.flame, role: "makes", on: "you", way: "puts" }, { term: T.block, role: "reads" }],
+  ballast: reads(T.free), grate: [...makes(T.burn, T.flame), ...reads(T.hand)], glass: reads(T.flame), chain: makes(T.block),
 };
 
 /** What an effect, a count or a passive says of the terms core does not know. */
@@ -349,7 +350,7 @@ export const terms: GameTerms = {
         `Win at a beacon with exactly 1 energy left and gain ${WICK_TUNING.beacon} max health for each light, the new one too. Then all but one go out.`,
         `${card("cover")} keeps it lit after any win.`,
         ...each(RELICS.fee, (it, n) => `${it} keeps it lit too, for ${n} gold.`),
-        ...each(RELICS.neverLit, (it) => `The ${it} never lets it stay lit, and the dark costs you nothing.`),
+        ...each(RELICS.neverLit, (it) => `The ${it} never lets it stay lit, but in a fight the dark costs you nothing.`),
         `The ${word(lanterns.length)} relics you choose from as you set out are called lanterns too: ${and(lanterns.map((l) => l.name))}. They are other things, and work whether your own lantern is lit or dark.`,
       ],
       rules: ["wick.carry", "wick.dark"],
@@ -678,7 +679,7 @@ export const terms: GameTerms = {
       short: "The card does all it says two times. You pay for it once.",
       page: [
         "It is one card played, and it burns once. What it does when it burns happens twice.",
-        ...each(RELICS.candle, (it) => `The ${it} passes over a card whose words spend your energy, and waits for the next.`),
+        ...each(RELICS.candle, (it) => `The ${it} passes over a Power, and over a card whose words spend your energy, and waits for the next.`),
         `Twice is the most, however many things ask for it. ${card("twins")} waits for a card that wouldn't happen twice without it.`,
         "The second time goes to the same foe. If that one has fallen, it goes to the foe with the most health.",
         "“With 1 energy left” is read again the second time.",

@@ -63,7 +63,8 @@ export * from "./engine/public-sample.ts";
 export * from "./engine/staging.ts";
 export { callWave } from "./engine/waves.ts";
 export { forecastTurn, payloadForecast } from "./engine/forecast.ts";
-export type { ForecastOpts, TurnForecast } from "./engine/forecast.ts";
+export type { FoeThen, ForecastOpts, PlanUnknown, TurnForecast } from "./engine/forecast.ts";
+export { UNHURT, realHp } from "./engine/unhurt.ts";
 
 export { coreOps } from "./ops/index.ts";
 export { hesitate, resume, showAgain, showMove } from "./ops/changeIntent.ts";

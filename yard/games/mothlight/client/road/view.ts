@@ -10,7 +10,7 @@ import { heldRule, lanternOf } from "../../mechanics/wick.ts";
 /** An answer's line with the card or the relic it names, whole, so the page can show it. */
 export type LineView = Omit<Told, "card" | "relic"> & { readonly card?: CardFaceView; readonly relic?: { readonly relic: RelicId; readonly name: string; readonly text: string } };
 export type AnswerView = Omit<Answers, "lines"> & { readonly lines: readonly LineView[] };
-export type ChoiceView = { readonly stop: string; readonly kind: "dark" | "wreck"; readonly id: string; readonly name: string; readonly lines: readonly string[]; readonly answers: readonly AnswerView[] };
+export type ChoiceView = { readonly stop: string; readonly kind: "dark" | "wreck"; readonly id: string; readonly name: string; readonly line: string; readonly answers: readonly AnswerView[] };
 export type WayView = { readonly act: number; readonly stops: readonly Passed[]; /** Its beacon is lit. */ readonly lit: boolean };
 export type RoadView = {
   /** The farthest row the lantern has shown on this act's chart, and how many rows ahead it shows now. */
@@ -50,7 +50,7 @@ export function roadView(game: Game, state: GameState): RoadView {
   return {
     row: lightRow(run, r), reach: reachOf(lanternOf(run).lit), never: heldRule(game, run, "neverLit") !== null, drawn: chartDrawn(run), omens: carriedWords(r, state.screen.screen !== "encounter" ? null : here?.kind === LAST_STOP ? "beacon" : "before"),
     choice: choosing === null || here === null ? null : {
-      stop: here.id, kind: here.kind === "wreck" ? "wreck" : "dark", id: choosing.choice.id, name: choosing.choice.name, lines: choosing.choice.lines,
+      stop: here.id, kind: here.kind === "wreck" ? "wreck" : "dark", id: choosing.choice.id, name: choosing.choice.name, line: choosing.choice.line,
       answers: answersAt(game, run, r, here, choosing.choice).map(answer => ({ ...answer, lines: answer.lines.map(({ card, relic, ...line }): LineView => ({
         ...line,
         ...(card === undefined ? {} : { card: offerView(game, { card: card.id as CardId, tier: card.tier }, new Set(), run) }),

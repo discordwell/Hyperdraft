@@ -1,7 +1,7 @@
 // Everything a player of a game reads, by the thing that says it, as the engine renders it: each card's words at every
 // tier (0 to the game's top, as the wiki prints them), each trophy's, each foe's moves, each status's note, each
 // module rule, and the lines the content tells (its acts', fights', leads' and people's words). The ask file's pages
-// (ask.ts) and the wiki's checks of the registry (harness/checks/wiki/*) read the same sentences. Pure; core's text.
+// (ask.ts) and the word checks (words.ts) read the same sentences. Pure; core's text.
 
 import type { CardDef, EnemyDef, Game, TextCtx } from "@yard/core";
 import { actionText, cardLabel, cardTextAt, hasEnergyPool, mechCardHead, modulesOf, relicText, rulesOf, statusTableOf, tierMark, topTier, withVoice, wordsOf } from "@yard/core";

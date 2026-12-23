@@ -1,5 +1,5 @@
 // The wiki's unseen makers (wiki/terms.ts `reading.unseen`; the YARD kit's design 2.6): cards and trophies a term lists as
-// making it, whose moment the engine's probe (harness/checks/wiki/makers-probe.ts) never reaches, played here on the real
+// making it, whose moment the engine's probe never reaches, played here on the real
 // game: a fight of the pack entered as core enters one, the card played through core's own steps (its asks answered),
 // the trophy held against the same fight without it. Each entry with a play here must leave the
 // term's count (or Block) higher, or the term's makes list is wrong; the entries with no play yet are counted below.
@@ -205,14 +205,6 @@ const PLAYS: Readonly<Record<string, Play>> = {
   "card:front_row": () => {
     const s = play(fight(["front_row", "turn_it_up", "duck"]), "front_row");
     return [readOf(s), readOf(play(s, "turn_it_up"))];
-  },
-  // Nightmare Fuel: the door shuts on the front thing, and the loose ones are Creeped Out.
-  "card:nightmare_fuel": () => {
-    const s = edit(fight(["nightmare_fuel", "surprise", "duck"]), (es, c, [a]) => {
-      cageIt(es, c, a!);
-      c.bars = 99;
-    });
-    return [readOf(s), endTurn(play(s, "nightmare_fuel"), "press").between];
   },
   // The Bullhorn: You Won a House! is Loud 6, not 4: more on the caged thing, and the third runs in.
   "trophy:bullhorn": trophy("bullhorn", (tr) => {

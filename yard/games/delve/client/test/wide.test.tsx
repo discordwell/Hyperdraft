@@ -49,7 +49,7 @@ describe("the hand in a wide window", () => {
   // block, drew its words at two thirds of their size.
   it("leaves a card laid on the course its words' size", () => {
     const l = fightLayout(box, [1, 2, 3], 2, 8, 8, {}, 0, 3, false);
-    expect(laidBox(cellAt(l.course, 0), l.card).k).toBeGreaterThanOrEqual(0.9);
+    expect(laidBox(cellAt(l.course, 0)).k).toBeGreaterThanOrEqual(0.9);
   });
 
   it("keeps every card at its size of before up to 1440 px wide", () => {
