@@ -238,8 +238,8 @@ export function NightsOpen(props: { readonly nights: Nights; readonly o: DelveOb
       <Bunkhouse place={placeOfAct(o.inner.run.act)} rooms={roomsOn(page, rooms)} out={out} up={up !== null && out.includes(up) ? null : up} />
       <div data-region="nights">
         {NIGHTS.map((on, i) => (
-          // A finger's press leaves the page at once, so only what rests on a room lights it.
-          <div key={on} onPointerEnter={(e) => e.pointerType === "mouse" && setUp(i)} onPointerLeave={() => setUp(null)} onFocus={() => setUp(i)} onBlur={() => setUp(null)} style={{ position: "absolute", left: rooms.x + i * (rooms.w + rooms.gap), top: rooms.y, width: rooms.w, height: rooms.h }}>
+          // Only what rests on a room lights it, a mouse or the keys: a finger's press is over before the room is painted.
+          <div key={on} onPointerEnter={(e) => e.pointerType === "mouse" && setUp(i)} onPointerLeave={() => setUp(null)} onFocus={(e) => e.target.matches(":focus-visible") && setUp(i)} onBlur={() => setUp(null)} style={{ position: "absolute", left: rooms.x + i * (rooms.w + rooms.gap), top: rooms.y, width: rooms.w, height: rooms.h }}>
             <NightChoice on={on} nights={nights} o={o} rooms={rooms} px={props.px} send={props.send} />
           </div>
         ))}
