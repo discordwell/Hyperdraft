@@ -34,8 +34,7 @@ import { offerLay, offerUnder } from "../offer.ts";
 import { terms } from "../../wiki/terms.ts";
 import client from "../index.tsx";
 import { FITTINGS } from "./page-at.tsx";
-import { HAND_LAY, HAND_X, SLOT, endColumn } from "../layout.tsx";
-import { layHand } from "../../../../packages/shell/src/ui/hand/lay.ts";
+import { HAND_LAY, HAND_X, SLOT, endColumn, handSpots } from "../layout.tsx";
 
 const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, "faces.json"), "utf8")) as { readonly checks: readonly { readonly w: number; readonly px: number }[]; readonly metrics: FaceMetrics; readonly faces: readonly Measured[] };
 const M = FIXTURE.metrics;
@@ -70,7 +69,7 @@ const shelf = (box: DesignBox) => shopLay(box, FENCE.cards, FITTINGS.slice(0, FE
 
 /** A hand of `n` as the page lays it: a card's size in it. */
 const handFace = (n: number, box: DesignBox): { readonly w: number; readonly h: number } => {
-  const { w, h } = layHand(n, box.size.w - HAND_X - endColumn(box.size), HAND_LAY)[0]!;
+  const { w, h } = handSpots(n, box.size.w - HAND_X - endColumn(box.size))[0]!;
   return { w, h };
 };
 
@@ -146,8 +145,16 @@ describe("a card's ticket, at every size the client draws one", () => {
     expect(shelf(boxOf(1728, 934)).w).toBeGreaterThanOrEqual(185);
     expect([offered(boxOf(1728, 934)), offered(boxOf(1440, 900))].map((c) => Math.round(c.w))).toEqual([241, 241]);
     expect(offered(boxOf(1024, 768)).w).toBeGreaterThan(SLOT.w);
-    // His window: a hand of five at the widest ticket, and of up to seven whole.
+    // His window: a hand of five at the widest ticket.
     expect(handFace(5, boxOf(1728, 934)).w).toBe(HAND_LAY.w);
-    expect(layHand(7, boxOf(1728, 934).size.w - HAND_X - endColumn(boxOf(1728, 934).size), HAND_LAY).every((s) => !s.narrow)).toBe(true);
+  });
+
+  // The owner, 2026-12-23: while the cards stand side by side their words are whole, and where there are too many for that they show none.
+  it("reads every card at 14 px on his window in as many as stand side by side, and covers the rest alike", () => {
+    const his = boxOf(1728, 934);
+    expect(FACES.filter((f) => (sizeOn(f, HAND_LAY.whole, HAND_LAY.h, FOOT) ?? 0) * his.scale < 14).map((f) => f.card)).toEqual([]);
+    const whole = (w: number, h: number): number => [...Array(16).keys()].filter((n) => n > 0 && handSpots(n, boxOf(w, h).size.w - HAND_X - endColumn(boxOf(w, h).size)).every((s) => !s.narrow)).at(-1)!;
+    expect([[1728, 934], [1440, 900], [1280, 720], [1024, 768]].map(([w, h]) => whole(w!, h!))).toEqual([8, 6, 6, 4]);
+    for (const n of [9, 10, 12]) expect(new Set(handSpots(n, his.size.w - HAND_X - endColumn(his.size)).slice(0, -1).map((s) => s.inSight)).size, `${n} cards`).toBe(1);
   });
 });

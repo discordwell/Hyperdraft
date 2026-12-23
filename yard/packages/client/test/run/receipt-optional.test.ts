@@ -67,6 +67,6 @@ describe("the receipt keeps the optional step's pay", () => {
     const markup = render(t.store);
     const paid = tagsWith(markup, { "data-optional-paid": "coin" });
     expect(paid).toHaveLength(1);
-    expect(markup).toContain('aria-label="Read the telegrams · optional. 15 gold."');
+    expect(markup).toContain('aria-label="Read the telegrams · optional. $15."');
   });
 });

@@ -53,7 +53,11 @@ import { BILL, trainNow } from "./road.tsx";
 import { Standing, TrainAlone } from "./staged.tsx";
 import { StopPage } from "./stop.tsx";
 import { stopOf } from "./stopnow.ts";
+import { giftOver } from "./gift.tsx";
+import type { BarNumbers } from "./going.ts";
 import { useGoings, useOpens } from "./going.ts";
+import { pageLate } from "./arrive.ts";
+import { useKeysGoOn } from "./keys.ts";
 import { Sheet } from "./sheet/Sheet.tsx";
 import type { SheetProps, StopSaid } from "./sheet/Sheet.tsx";
 import { INK as INKS } from "./skin.tsx";
@@ -286,6 +290,18 @@ export function stopSaid(map: MapFacts, act: number, id: string, state: StopStat
   };
 }
 
+/** What stands one stop on from here, on each way there is, the upper first: its sign's kind and foes, and its name as the chart says it. */
+export function oneOn(o: Observation): readonly { readonly id: string; readonly kind: string; readonly foes: Trouble | null; readonly name: string }[] {
+  const map: MapFacts | null = mapOf(o);
+  if (map === null || map.at === null) return [];
+  const shut = new Set((map.shut ?? []).map((r) => `${r.from}>${r.to}`));
+  const to = new Set(map.paths.filter(([a, b]) => a === map.at && !shut.has(`${a}>${b}`)).map(([, b]) => b));
+  return map.stops
+    .filter((s) => to.has(s.id) && s.been === undefined && s.lifted === undefined)
+    .sort((a, b) => (a.col ?? 0) - (b.col ?? 0))
+    .map((s) => ({ id: s.id, kind: s.kind, foes: foesOf(s), name: s.kind === LAST_STOP ? waitingAt(o.run.act).name : KNOWN(s) ? s.name! : (map.kinds[s.kind] ?? s.kind) }));
+}
+
 /** Whether a stop is one of the road's that says its own name: an Unknown the run knows. */
 const KNOWN = (s: MapFacts["stops"][number]): boolean => s.kind === UNKNOWN_STOP && s.been === undefined && s.name !== undefined;
 
@@ -338,13 +354,34 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
 }
 
 function BarOf(props: Parameters<typeof TrainBar>[0] & { readonly o: Observation }) {
-  const { o } = props;
   const box = useDesignBox();
   const bar = useRef<HTMLDivElement>(null);
-  const hp = props.model.view?.inner.hp ?? o.run.hp;
-  const deck = keptDeck(o.run.deck).length;
   // What each number shows while what changed it is on its way; its words and its page have the true one.
-  const shows = useGoings(props.model, box, bar, { gold: o.run.gold, hp, deck }, props.up ?? 0);
+  const shows = useGoings(props.model, box, bar, barNumbers(props.model, props.o), props.up ?? 0);
+  return (
+    <div ref={bar} style={{ display: "contents" }}>
+      <BarItems {...props} shows={shows} under={giftOver(props.model) !== null} />
+    </div>
+  );
+}
+
+const barNumbers = (m: Model, o: Observation): BarNumbers => ({ gold: o.run.gold, hp: m.view?.inner.hp ?? o.run.hp, deck: keptDeck(o.run.deck).length });
+
+/**
+ * The same bar over a page that is a panel's (Buck's cab, gift.tsx), whose own stands under it and takes no press.
+ * Regression (the look at the stops, 2026-12-23): in the cab DECK, RULES and SETTINGS were dim and none of them opened.
+ */
+export function BarOver(props: { readonly model: Model; readonly send: Send<Shape>; readonly train?: boolean }) {
+  const o = pageObs(props.model)?.inner;
+  return o === undefined ? null : <BarItems {...props} o={o} shows={barNumbers(props.model, o)} over />;
+}
+
+/** `over`: it stands over the page's own, which is the one read for what it shows. `under`: the page's own while that one stands, no higher than its page: a page has no layer of its own, so its bar covered the live one. */
+function BarItems(props: { readonly model: Model; readonly send: Send<Shape>; readonly train?: boolean; readonly o: Observation; readonly shows: BarNumbers; readonly over?: true; readonly under?: boolean }) {
+  const { o, shows } = props;
+  const box = useDesignBox();
+  const { hp, deck } = barNumbers(props.model, o);
+  const of = (field: string): string | undefined => (props.over === true ? undefined : field);
   const phoneTrain = props.train === true && box?.form === "phone";
   const all = phoneTrain ? box.size.w - BAR_ITEMS.w - (o.run.relics.length + (pageObs(props.model)?.aboard ?? []).length) * BAR_ITEMS.held : 0;
   // How far along the act she is, as a fight's bar says it. Regression (a player's look, 2026-12-23): the fight said 4/12
@@ -352,29 +389,27 @@ function BarOf(props: Parameters<typeof TrainBar>[0] & { readonly o: Observation
   const day = !phoneTrain || all - DAY_W >= TRAIN_LEAST;
   const room = day ? all - DAY_W : all;
   return (
-    <div ref={bar} style={{ display: "contents" }}>
-      <RunBar
-        {...(room >= TRAIN_LEAST ? { middle: <TrainAlone train={trainNow(pageObs(props.model))} w={Math.min(room, 460)} h={TAP} /> } : {})}
-        style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, zIndex: BAR_LAYER }}
-        left={
-          <>
-            <Purse money={o.run.gold} shows={shows.gold} line="Spent at the shop." />
-            {day && <BarItem glyph="on" n={`${o.run.day}/${DAYS}`} valueOf={undefined} label={`Day ${o.run.day} of ${DAYS}`} tip={{ title: `Day ${o.run.day} of ${DAYS}`, line: `One day a stop. The end of the line is day ${DAYS}.` }} />}
-            <BarItem glyph="health" n={`${shows.hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
-          </>
-        }
-        right={
-          <>
-            <BarItem glyph="deck" n={shows.deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a carriage." }} />
-            <FittingsHeld things={o.run.relics.map((r) => heldOf(pageObs(props.model), r))} />
-            {(pageObs(props.model)?.aboard ?? []).map((r) => (
-              <RiderHeld key={r.key} rider={r} />
-            ))}
-          </>
-        }
-        variant={o.run.tuning?.name ?? null}
-      />
-    </div>
+    <RunBar
+      {...(room >= TRAIN_LEAST ? { middle: <TrainAlone train={trainNow(pageObs(props.model))} w={Math.min(room, 460)} h={TAP} /> } : {})}
+      style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, ...(props.under === true ? {} : { zIndex: BAR_LAYER }) }}
+      left={
+        <>
+          <Purse money={o.run.gold} shows={shows.gold} line="Spent at the shop." over={props.over === true} />
+          {day && <BarItem glyph="on" n={`${o.run.day}/${DAYS}`} valueOf={undefined} label={`Day ${o.run.day} of ${DAYS}`} tip={{ title: `Day ${o.run.day} of ${DAYS}`, line: `One day a stop. The end of the line is day ${DAYS}.` }} />}
+          <BarItem glyph="health" n={`${shows.hp}/${o.run.maxHp}`} valueOf={of(valueField.hp(FIG.hero))} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
+        </>
+      }
+      right={
+        <>
+          <BarItem glyph="deck" n={shows.deck} valueOf={of(VALUE.deck)} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a carriage." }} />
+          <FittingsHeld things={o.run.relics.map((r) => heldOf(pageObs(props.model), r))} />
+          {(pageObs(props.model)?.aboard ?? []).map((r) => (
+            <RiderHeld key={r.key} rider={r} />
+          ))}
+        </>
+      }
+      variant={o.run.tuning?.name ?? null}
+    />
   );
 }
 
@@ -705,7 +740,7 @@ export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly
             <Words text={berthTitle(props.berth, props.o)} />
           </span>
         </BerthHead>
-        {!riding && <span style={{ fontSize: 15, whiteSpace: "nowrap" }}>{BERTH_LATER}</span>}
+        {!riding && <span style={{ fontSize: 16, whiteSpace: "nowrap" }}>{BERTH_LATER}</span>}
         <BerthAnother berth={props.berth} />
       </div>
       <div ref={list} data-zone="berth" style={riding ? { display: "flex", justifyContent: "center", gap: 28, minHeight: 0 } : rowsStyle(lay)}>
@@ -737,9 +772,10 @@ const underMap = (parts: RunParts, size: DesignBox["size"]): number => (parts.be
 
 /** One thing the run owes or is owed, his bills under their own sign. */
 export function Owes(props: { readonly said: string }) {
+  const phone = useForm() === "phone";
   const bill = props.said.includes("bill of sale");
   return (
-    <span data-owes="" style={{ display: "flex", alignItems: "flex-start", gap: 6, fontSize: 14, lineHeight: "18px" }}>
+    <span data-owes="" style={{ display: "flex", alignItems: "flex-start", gap: 6, fontSize: phone ? 14 : 15.5, lineHeight: phone ? "18px" : "19px" }}>
       {bill && <Standing art={BILL} h={18} style={{ flex: "none" }} />}
       <span>
         <Words text={props.said} />
@@ -765,7 +801,7 @@ function OwedSlips(props: { readonly owes: readonly string[] }) {
         </div>
       ))}
       {more.length > 0 && (
-        <span {...tip} data-owed={more.join("\n")} style={{ ...slip, fontSize: 14, lineHeight: "18px" }}>
+        <span {...tip} data-owed={more.join("\n")} style={{ ...slip, fontSize: 15.5, lineHeight: "19px" }}>
           And {more.length} more
         </span>
       )}
@@ -791,6 +827,7 @@ export function sheetOf(m: Model, o: Observation, map: MapFacts, parts: RunParts
     foesOf: (id) => foesOf(map.stops.find((s) => s.id === id)!),
     said: (id, state, plan) => stopSaid(said, act, id, state, plan),
     runTo: to !== map.at ? to : null,
+    late: () => pageLate(m),
     board: to !== null && to !== map.at ? null : boardOf(m, o, parts, phone, drink),
   };
 }
@@ -850,8 +887,10 @@ export function RunBody(props: { readonly model: Model; readonly box: DesignBox;
 
 /** The run page: the bar, and under it the stop the train stands at while it asks something (stop.tsx), else the act's chart. */
 export function RunPage(props: Props) {
+  const page = useRef<HTMLDivElement>(null);
+  useKeysGoOn(page);
   return (
-    <div data-region="run" style={{ position: "absolute", inset: 0 }}>
+    <div ref={page} data-region="run" style={{ position: "absolute", inset: 0 }}>
       {stopOf(props.model) !== null ? <StopPage model={props.model} box={props.box} send={props.send} /> : props.box.form === "phone" ? <PhoneRunBody model={props.model} size={props.box.size} /> : <RunBody model={props.model} box={props.box} />}
       <TrainBar model={props.model} send={props.send} train={stopOf(props.model) === null} />
     </div>

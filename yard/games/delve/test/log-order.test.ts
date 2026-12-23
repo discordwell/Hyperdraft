@@ -165,7 +165,7 @@ describe("the battle log tells a foe's hit before what it caused (ADDENDUM-13 it
     expect(wrong.slice(0, 10), `${wrong.length} out of order`).toEqual([]);
     // The sweep reaches the class: walls struck plain and battered, walls lying flat and leaving, biting walls, and frost.
     for (const k of ["hits", "walled", "battered", "flat", "broke", "frost", "bites"] as const) expect(seen[k], k).toBeGreaterThan(0);
-  }, 240_000);
+  });
 });
 
 /** The events told only because the fight is over (ADDENDUM-16 item 1): every place that writes one. */
@@ -281,5 +281,5 @@ describe("the battle log tells why a fight ended before what its end does (ADDEN
     expect(wrong.slice(0, 10), `${wrong.length} out of order`).toEqual([]);
     // The sweep reaches the class: a fight lost and a fight won with cards still to fire, and a won fight's arrivals.
     for (const k of ["lostMidCourse", "wonMidCourse", "waits"] as const) expect(reached[k], k).toBeGreaterThan(0);
-  }, 240_000);
+  });
 });

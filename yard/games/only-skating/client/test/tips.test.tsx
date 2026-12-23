@@ -128,6 +128,8 @@ describe("every control this client draws", () => {
       for (const [w, h] of SIZE_GRID) {
         for (const e of elements(rendered(store, w, h)).filter(isControl)) {
           read++;
+          // NEW RUN's word is the whole of it, and its explanation lay over the line under the game's name (2026-12-23).
+          if (nameOf(e) === "new-run") continue;
           if (!anchorsTip(e)) bare.push(`${f.id} at ${w}x${h}: ${nameOf(e)}`);
         }
       }

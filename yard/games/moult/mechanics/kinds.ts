@@ -71,6 +71,8 @@ export type Does =
   | "drag" | "dragAll"
   /** This turn hits go past her Shell. */
   | "chin"
+  /** No hit takes more than n health off her this turn, and one more each turn from then on. */
+  | "most"
   /** This card costs n more this turn, and has been played once more in it. */
   | "dearer"
   /** Each attack she plays costs her n health until she moults; and that moult gives 1 Might for every 4 Shell. */
@@ -200,8 +202,8 @@ export type Rule =
   | "often"
   /** A moult grows her n more limbs, for the rest of the fight. */
   | "grows"
-  /** She gains no more Shell. No hit takes more than n health off her. */
-  | "noShell" | "most"
+  /** She gains no more Shell. */
+  | "noShell"
   /** Cards she has no energy for cost n Shell for each she lacks (n), and that Shell gives Might as shed Shell does. */
   | "pays" | "paysShed"
   /** Cracked does not wear off a foe; each past the first makes a hit on it a quarter bigger again. */

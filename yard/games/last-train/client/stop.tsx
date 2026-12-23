@@ -27,26 +27,28 @@ import type { RiderKey } from "../content/riders.ts";
 import { isRider } from "../content/riders.ts";
 import { STOP_SCENES } from "../content/seams.ts";
 import type { StopNow, Way } from "../mechanics/road/stops.ts";
-import { ROAD_ACT } from "../mechanics/road/stops.ts";
 import { art } from "./art.tsx";
 import type { Laid } from "./bench.tsx";
 import { Bench, PaysTag, berthOfCard, deckFace, kindsOf } from "./bench.tsx";
 import { BILLED_CARD } from "./faces.ts";
 import { CutTitle } from "./kit.tsx";
+import { SENTENCE, WORDS_HEAVY } from "./letters.ts";
 import { leverAt } from "./near.ts";
 import { BillOn } from "./marks.tsx";
 import { BILL, RIDER_TALL, drawnTrain, trainNow } from "./road.tsx";
 import { castName } from "./said.ts";
-import { BAR_H, nameOfStop } from "./chart.tsx";
+import { BAR_H, nameOfStop, oneOn } from "./chart.tsx";
+import { Milepost, postLay } from "./milepost.tsx";
 import { roadPage } from "./wiki.tsx";
 import { PHONE_FACE } from "./phone/pages.tsx";
 import { BAR_H as PHONE_BAR, TAP } from "./phone/rect.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape } from "./shape.tsx";
 import { ART, faceOf, pageObs } from "./shape.tsx";
-import { stopOf, wayKey, waysOf } from "./stopnow.ts";
+import { choiceOf, stopOf, wayKey, waysOf } from "./stopnow.ts";
 import { useWayOn } from "./way.tsx";
 import type { Staging, Stood } from "./staged.tsx";
+import { Wreck } from "./wreck.tsx";
 import { Front, Moving, ON_RAIL, PAINTED_LOW, Standing, moves, painted, shownOf, trainWith } from "./staged.tsx";
 
 // ---- what the stop is ------------------------------------------------------------------------------------------------
@@ -67,7 +69,6 @@ function speaker(who: unknown): string {
 const saidBy = (l: StopLine): Said => ({ by: castName(l.by === "devil" ? "villain" : l.by), text: l.text });
 /** What is said at a stop, but by those who wait at a Pick-up, each beside herself (`hailOf`). */
 export const stopLines = (stop: StopNow): readonly Said[] => (stop.kind === "pickup" ? [] : stop.scenes.flatMap(linesAt).map(saidBy));
-const choiceOf = (w: Way): string => w.payload.slice(ROAD_ACT.length);
 
 /** What is called out as the train comes to a rider. Her own words stand beside her with no name on them, for her ticket has it; Clinker's have his. */
 export const hailOf = (stop: StopNow, key: RiderKey): readonly Said[] => stop.scenes.filter((id) => id === `ride/${key}`).flatMap(linesAt).map((l) => (l.by === "stoker" ? saidBy(l) : { by: null, text: l.text }));
@@ -81,36 +82,23 @@ function paintedStop(act: number, key: string | null): string | null {
 
 // ---- the place ---------------------------------------------------------------------------------------------------------
 
-/**
- * What lies by the line at a Wreck, each a figure the fights draw: carriages off their wheels, nearer than the line and across the middle
- * of the page. Regression (a player's look, 2026-12-23): they lay small at its right, and most of the page was bare ground.
- */
-function lyingBy(stop: Pick<StopNow, "kind">, span: { readonly from: number; readonly w: number }): readonly Stood[] {
-  if (stop.kind !== "wreck") return [];
-  const x = (share: number): number => span.from + share * span.w;
-  return [
-    { art: "car_empty", x: x(0.29), feet: 0.65, h: 0.09, tilt: 14 },
-    { art: "car_caboose", x: x(0.5), feet: 0.71, h: 0.21, tilt: 172 },
-    { art: "car_empty", x: x(0.72), feet: 0.67, h: 0.09, tilt: -21 },
-  ];
-}
-
 /** Where a stop's page cuts its place: the sky goes first, and the ground keeps room for who stands on it. */
 export const STOP_LOW = { desk: 0.42, phone: 0.62 } as const;
 
 /**
- * The stop's place in `box`: the run's own train on the line, every carriage of it in the window, and what lies beside it. A painted
- * scene stands alone. `rail`: the rail's row, in px from the box's top.
+ * The stop's place in `box`: the run's own train on the line, every carriage of it in the window. A painted scene stands
+ * alone. `rail`: the rail's row, in px from the box's top. `clear`: how far from its left she stops, in px, for what stands there.
  */
-export function stopStaging(o: LtObs, stop: Pick<StopNow, "kind" | "key">, box: Size, usual: number): { readonly staging: Staging; readonly rail: number } {
+export function stopStaging(o: LtObs, stop: Pick<StopNow, "kind" | "key">, box: Size, usual: number, clear = 0): { readonly staging: Staging; readonly rail: number } {
   const { act } = o.inner.run;
   const picture = paintedStop(act, stop.key);
   const low = (picture === null ? undefined : PAINTED_LOW[picture]) ?? usual;
   const s = shownOf(box, low);
   const rail = ((ON_RAIL - s.top) / s.h) * box.h;
   if (picture !== null) return { staging: { picture, low, stood: [] }, rail };
-  const train = trainWith(trainNow(o), { x: s.from + 0.02 * s.w, w: 0.96 * s.w, feet: ON_RAIL, h: Math.min(0.17, (ON_RAIL - s.top) * 0.8) });
-  return { staging: { picture: backdropOf(act), low, focus: 0.5, stood: [...lyingBy(stop, s), ...train.map((f): Stood => ({ ...f, goes: "in" }))] }, rail };
+  const from = Math.max(0.02, clear / box.w);
+  const train = trainWith(trainNow(o), { x: s.from + from * s.w, w: (0.98 - from) * s.w, feet: ON_RAIL, h: Math.min(0.17, (ON_RAIL - s.top) * 0.8) });
+  return { staging: { picture: backdropOf(act), low, focus: 0.5, stood: train.map((f): Stood => ({ ...f, goes: "in" })) }, rail };
 }
 
 /** The stop's own picture for what one of its choices is told, by its scene's id (`<the stop>/<the choice>`); null for a scene that is no stop's. */
@@ -160,6 +148,15 @@ export function askedMark(asks: string): Mark | null {
   return m === null ? null : { glyph: m[2] === "money" ? "gold" : "health", text: `−${m[1]}${m[3] ?? ""}` };
 }
 
+/** Whether a stop takes health for something: what stands one stop on is on its page then (milepost.tsx). */
+export const takesHealth = (stop: StopNow): boolean => stop.ways.some((w) => askedMark(w.asks)?.glyph === "health");
+
+/** What a price in health leaves her, said after it (2026-12-23): ", 9 left"; "" for any other price. */
+export function leftAfter(asks: string, hp: number): string {
+  const m = /^(\d+) health$/.exec(asks);
+  return m === null || hp <= Number(m[1]) ? "" : `, ${hp - Number(m[1])} left`;
+}
+
 /** What it gives, its plain gains as signs and every other sentence as it is said, without those the page says elsewhere (`said`). */
 export function givenMarks(gives: string, said: readonly string[] = []): { readonly marks: readonly Mark[]; readonly text: string } {
   const marks: Mark[] = [];
@@ -187,16 +184,17 @@ const MarkSaid = (props: { readonly mark: Mark; readonly px: number }) => (
 );
 
 /** What a choice asks, on its own ground at the choice's right: a sign and a number, his bill and the card it is for, or a few words. */
-function Asked(props: { readonly asks: string; readonly px: number }) {
+function Asked(props: { readonly asks: string; readonly px: number; readonly hp: number | null }) {
   if (props.asks === "") return null;
   const mark = askedMark(props.asks);
+  const left = props.hp === null ? "" : leftAfter(props.asks, props.hp);
   const bill = /\bbills? of sale\b/.test(props.asks);
   // Regression (a player's run, 2026-12-23): "A rare card or a fitting" stood there alone and was read as what Death gives.
-  const text = `Takes ${props.asks}`;
+  const text = `Takes ${props.asks}${left}`;
   return (
     <span data-way-asks={props.asks} role="img" aria-label={text} style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 5, maxWidth: "62%", padding: "2px 9px", borderRadius: 999, background: "var(--game-ink-plum)", color: "var(--game-ink-bone)" }}>
       {bill && <Standing art={BILL} h={Math.round(props.px * 1.25)} style={{ flex: "none" }} />}
-      {mark !== null ? <MarkSaid mark={mark} px={props.px} /> : <span style={{ fontSize: props.px - 2, lineHeight: 1.15 }}>{text}</span>}
+      {mark !== null ? <MarkSaid mark={{ ...mark, text: mark.text + left }} px={props.px} /> : <span style={{ fontSize: props.px - 2, lineHeight: 1.15 }}>{text}</span>}
     </span>
   );
 }
@@ -212,8 +210,8 @@ export function fittingIn(gives: string): string | null {
 
 /** The ground of a ticket that can't be taken now: grey, and as solid as the others, for its words are read too. */
 const SHUT = "color-mix(in srgb, var(--game-ink-bone) 58%, var(--game-ink-steel))";
-/** A choice's ticket: its name and what it asks, and what it gives. `bill`: what his bill takes, where the page says that at the card. */
-export function Ticket(props: { readonly way: Way; readonly bill: string | null; readonly phone: boolean }) {
+/** A choice's ticket: its name and what it asks, and what it gives. `bill`: what his bill takes, where the page says that at the card. `hp`: her health, which a price in it is said against. */
+export function Ticket(props: { readonly way: Way; readonly bill: string | null; readonly phone: boolean; readonly hp: number | null }) {
   const { way: w, phone } = props;
   const px = WAY_PX[phone ? "phone" : "desk"];
   const { marks, text } = givenMarks(w.gives, [...(props.bill === null ? [] : [props.bill]), `Give him ${w.asks}.`]);
@@ -222,10 +220,10 @@ export function Ticket(props: { readonly way: Way; readonly bill: string | null;
     <span data-ticket="" data-region="stop-way" style={{ display: "flex", flexDirection: "column", alignItems: "stretch", gap: phone ? 2 : 5, padding: phone ? "5px 8px" : "11px 15px", minHeight: phone ? TAP : 0, boxSizing: "border-box", borderRadius: "var(--radius)", background: w.can ? "var(--game-ink-bone)" : SHUT, color: "var(--game-ink-plum)", border: "2px solid var(--game-ink-plum)", textAlign: "left", textTransform: "none", letterSpacing: 0 }}>
       <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 10, rowGap: 2 }}>
         <span className="display" style={{ fontSize: px.name, lineHeight: 1.12 }}>{w.name}</span>
-        <Asked asks={props.bill === null ? w.asks : w.asks.replace(/^a bill of sale on .*/, "a bill of sale")} px={px.sign} />
+        <Asked asks={props.bill === null ? w.asks : w.asks.replace(/^a bill of sale on .*/, "a bill of sale")} px={px.sign} hp={props.hp} />
       </span>
       {w.short !== undefined && (
-        <span data-way-short="" className="display" style={{ fontSize: px.words, lineHeight: 1.2 }}>
+        <span data-way-short="" style={{ ...SENTENCE, fontWeight: WORDS_HEAVY.own, fontSize: px.words, lineHeight: 1.2 }}>
           <Words text={w.short} />
         </span>
       )}
@@ -244,7 +242,7 @@ export function Ticket(props: { readonly way: Way; readonly bill: string | null;
             </span>
           )}
           {text !== "" && (
-            <span style={{ fontSize: px.words, lineHeight: 1.28 }}>
+            <span style={{ ...SENTENCE, fontSize: px.words, lineHeight: 1.28 }}>
               <Words text={text} />
             </span>
           )}
@@ -325,7 +323,12 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
   const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
   const { lever, leaves } = useWayOn(props.model, props.box);
   const area: Size = { w: props.box.size.w + left + right, h: props.box.size.h - top };
-  const { staging, rail } = stopStaging(lt, stop, area, STOP_LOW[phone ? "phone" : "desk"]);
+  const low = STOP_LOW[phone ? "phone" : "desk"];
+  const { rail } = stopStaging(lt, stop, area, low);
+  // On a painted scene the post stands before the picture, its foot behind the choices.
+  const next = takesHealth(stop) && !stop.asking ? oneOn(o) : [];
+  const post = next.length === 0 ? null : postLay(next, stop.kind === "wreck" ? rail + (phone ? 6 : 14) : area.h, phone);
+  const { staging } = stopStaging(lt, stop, area, low, post === null ? 0 : left + post.right);
   const place = (
     <div style={{ position: "absolute", left: -left, right: -right, top: 0, bottom: 0 }}>
       <Front s={staging} />
@@ -358,6 +361,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
         <span data-region="stop-name" style={{ position: "absolute", left: phone ? 10 : 28, top: phone ? 6 : 16 }}>
           <CutTitle px={phone ? 24 : 58}>{nameOfStop(o)}</CutTitle>
         </span>
+        {post !== null && <Milepost next={next} act={o.run.act} at={post} phone={phone} />}
         {/* Under the rail: what is said, over the choices. */}
         <div data-leaves={leaves ? "" : undefined} style={{ position: "absolute", left: L.pad, right: props.box.size.w - leverAt(props.box).r.x + L.gap, top: beside ? L.pad : rail + (phone ? 0 : 6), bottom: L.pad, display: "grid", gridTemplateColumns: columns, gridTemplateRows: `minmax(0, 1fr) auto${under ? " auto" : ""}`, columnGap: L.gap, rowGap: phone ? 4 : 12, containerType: "size" }}>
           {beside && <span style={{ gridColumn: 1, gridRow: "1 / -1", alignSelf: "end" }}>{billed}</span>}
@@ -365,6 +369,11 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
             choices.map((c, i) => <RiderChoice key={c.payload} way={c} stop={stop} column={i + 1} phone={phone} />)
           ) : (
             <>
+              {stop.kind === "wreck" && (
+                <div style={{ gridColumn: "1 / -1", gridRow: 1, position: "relative", minHeight: 0 }}>
+                  <Wreck act={o.run.act} />
+                </div>
+              )}
               <div style={{ gridColumn: `${first} / -1`, gridRow: 1, minHeight: 0, display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 24 }}>
                 <span style={{ display: "flex", flexDirection: "column", gap: phone ? 4 : 12, minWidth: 0 }}>
                   {!under && <Calls lines={lines} />}
@@ -384,7 +393,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
               )}
               {choices.map((c, i) => (
                 <Choice key={c.payload} way={c} page={roadPage(stop.kind)} style={{ gridColumn: first + i, gridRow: 2, display: "grid" }}>
-                  <Ticket way={c} phone={phone} bill={bills.words} />
+                  <Ticket way={c} phone={phone} bill={bills.words} hp={o.run.hp} />
                 </Choice>
               ))}
             </>
@@ -399,7 +408,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
 /** What is said at a stop, and nothing where nobody speaks. */
 const Calls = (props: { readonly lines: readonly Said[]; readonly style?: CSSProperties }) =>
   props.lines.length === 0 ? null : (
-    <span data-region="stop-said" style={{ display: "block", minWidth: 0, maxWidth: 620, ...props.style }}>
+    <span data-region="stop-said" style={{ ...SENTENCE, display: "block", minWidth: 0, maxWidth: 620, ...props.style }}>
       <Captions lines={props.lines} words="story" by={{ words: "screen" }} style={{ alignItems: "flex-start" }} />
     </span>
   );
@@ -427,7 +436,7 @@ function RiderChoice(props: { readonly way: Way; readonly stop: StopNow; readonl
         <Calls lines={hailOf(props.stop, key)} style={{ flex: phone ? "0 1 auto" : "none", alignSelf: phone ? "center" : "flex-start" }} />
       </span>
       <span style={{ gridRow: 2, display: "grid" }}>
-        <Ticket way={props.way} phone={phone} bill={null} />
+        <Ticket way={props.way} phone={phone} bill={null} hp={null} />
       </span>
     </Choice>
   );
@@ -454,6 +463,9 @@ export const givenUid = (it: string): number => (/^\d+$/.test(it) ? Number(it) :
 /** Said of a card with one of his bills on it, as it is about to leave the deck. */
 export const HIS_BILL = "The Devil's bill of sale goes on another card.";
 
+/** On the button that gives the one picked: what is sold stands over it, and pays what the button says beside. */
+const takeWord = (name: string): string => (name.startsWith("Sell ") ? "Sell it" : name);
+
 /** What a stop or the shop may be given, laid out (bench.tsx): each kind once with how many she has of it and what giving it pays on its foot, what comes of it once it is picked. */
 export function givenLaid(o: LtObs, given: readonly Given[]): readonly Laid[] {
   const bills = o.billed ?? [];
@@ -472,7 +484,7 @@ export function givenLaid(o: LtObs, given: readonly Given[]): readonly Laid[] {
       billed,
       ...(pays === undefined ? {} : { foot: <PaysTag text={pays} /> }),
       // A bill whose card leaves the deck goes on another (mechanics/road/bills.ts `rehang`).
-      take: { word: g.way.name, gone: [text, billed ? HIS_BILL : ""].filter((x) => x !== "").join(" "), price: [...(asked === null ? [] : [asked]), ...marks].map((m) => <MarkSaid key={m.glyph + m.text} mark={m} px={18} />) },
+      take: { word: takeWord(g.way.name), gone: [text, billed ? HIS_BILL : ""].filter((x) => x !== "").join(" "), price: [...(asked === null ? [] : [asked]), ...marks].map((m) => <MarkSaid key={m.glyph + m.text} mark={m} px={18} />) },
     };
   };
   const deck = o.inner.run.deck.map((c) => c.uid as unknown as number);

@@ -22,17 +22,19 @@ import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import type { Layout, Placed } from "../table.tsx";
+import { sidesOf } from "../book/on.ts";
 import { PHONE_EDGE, roomFrom } from "../pages/frame.ts";
 import { INK } from "../skin.tsx";
 import { Entry, EntrySlip } from "../hand/Entry.tsx";
-import type { Measure } from "../hand/lay.ts";
+import type { Form, Measure } from "../hand/lay.ts";
 import { shareOut, slipOf } from "../hand/lay.ts";
 import { nameOf } from "../pages/entry.tsx";
 import { reachOf, tallOf } from "./outline.ts";
-import { backBy, fromAbove, risesOf } from "./reach.ts";
+import type { Hers } from "./reach.ts";
+import { backBy, castsAt, fromAbove, risesOf } from "./reach.ts";
 import { SUIT, inSuit, lordAt, onKnees } from "./suit.ts";
 import { AGAIN, AT_A_FOE } from "./Rack.tsx";
-import { CAST_AT, inPit, pitOf } from "./told.ts";
+import { inPit, pitOf } from "./told.ts";
 
 type Foe = { readonly uid: number; readonly enemy: string };
 type Size = DesignBox["size"];
@@ -44,13 +46,17 @@ const RIM = 8;
 const TAP = PHONE.tap;
 /** What the edge of the book and its tabs take at the right. */
 const EDGE_W = PHONE_EDGE;
-/** A foe's plate, one row of health and one of marks, and the room its intent takes over its head. */
+/** Her own health and what is on her, in her margin; and the room a foe's intent takes over its head. */
 const PLATE_H = 50;
+/** The ground at the picture's foot, a line of health and one of words (book/on.ts). */
+const FEET_H = 37;
 /** Her heart, before her health. */
 const HEART = 26;
 /** The same where the page is narrow and the health's bar goes under its number. */
 const PLATE_TALL = 60;
 const INTENT_H = 36;
+/** Half of the least sign over a foe. */
+const SIGN_HALF = 34;
 
 /** UNDO over END TURN, each a thumb high; and the row her energy and her piles stand in. */
 const END_H = 2 * TAP + 6;
@@ -76,7 +82,7 @@ function partsOf(size: Size): Parts {
 
 /** `from`: the page's own room begins here from the top. The foes stand on the leaf, and the corner of End turn goes over its edge, to the thumb. */
 function sideways(W: number, H: number, from: number): Parts {
-  const top = from + 4, L = W - EDGE_W, her = 146, end = 108, hero = clamp(W * 0.205, 142, 200), x = EDGE + her + 8;
+  const top = from + 4, L = W - EDGE_W, her = 146, end = 108, hero = clamp(W * 0.25, 142, 236), x = EDGE + her + 8;
   const handH = clamp(H * 0.26, 82, 104), hand: Rect = { x, y: H - handH - EDGE, w: W - her - end - 4 * 8 - EDGE, h: handH };
   const foot = Math.min(hand.y, H - EDGE - END_H) - 5, feet = foot - PLATE_H - 3, counters = H - EDGE - COUNTERS_H;
   const shell = Math.min(SHELL_H, counters - 4 - top - PLATE_H - TAP - 4);
@@ -87,7 +93,7 @@ function sideways(W: number, H: number, from: number): Parts {
     counters: { x: EDGE, y: counters, w: her, h: COUNTERS_H },
     end: { x: W - EDGE - end, y: H - EDGE - Math.max(END_H, handH), w: end, h: Math.max(END_H, handH) },
     hero: { x, y: top, w: hero, h: foot - top },
-    jars: { x, y: foot - PLATE_H - 1, w: Math.min(hero, 3 * TAP + 8), h: PLATE_H },
+    jars: { x: x + 5, y: feet + FEET_H + 1 - TAP - 4, w: Math.min(hero, 3 * TAP + 8), h: TAP + 4 },
     foes: { x: x + hero + 4, y: top, w: L - EDGE - x - hero - 4, h: foot - top },
     field: { x, y: from, w: L - x, h: feet - from },
   };
@@ -148,7 +154,7 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
     const left = Math.max(x, Math.min(x + slot - plate, feet - plate / 2));
     placed.set(e.uid, {
       id: `e${e.uid}`, feet: { x: Math.round(feet), y: p.feet }, height: Math.round(height), before, behind,
-      plate: { x: Math.round(left), y: p.feet + 3, w: Math.round(plate), h: PLATE_H },
+      plate: { x: Math.round(left), y: p.feet + 1, w: Math.round(plate), h: FEET_H },
       intent: { x: Math.round(left + plate / 2), y: Math.round(Math.max(from + INTENT_H + 2, p.feet - height * risesOf(e.enemy) - 6)) },
     });
     x += slot + gap;
@@ -160,8 +166,10 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
   if (suit !== undefined) for (const e of alive) if (!outside(e)) placed.set(e.uid, lordAt(`e${e.uid}`, e.enemy, placed.get(suit.uid)!, onKnees(foes), true));
   // The shell she sheds stands whole behind her, in the picture; its number is over its collar.
   const steps = pitOf(foes), slope = steps === null ? { up: 0, on: 0 } : inPit(steps, true);
-  const heroX = Math.round(Math.max(p.hero.x + p.hero.w * (p.upright ? 0.46 : 0.54), p.hero.x + she * 0.98) + slope.on * she), heroY = Math.round(p.stands - slope.up * she);
-  const cast = (from: number): Rect => ({ x: Math.round(heroX + from * she - 40), y: Math.round(Math.max(p.hero.y + 2, heroY - she * 0.921 * 1.14 - 28)), w: 80, h: 24 });
+  // Her ground ends where the first of them begins, or its sign. Held upright they are not on it.
+  const hers: Hers = { from: p.upright ? p.hero.x : sidesOf(W)[0], to: p.upright ? W - EDGE : Math.max(p.foes.x - 0.15 * she, Math.min(p.foes.x + p.foes.w, ...sized.map((e) => ((q) => Math.min(q.feet.x - q.before, q.intent.x - SIGN_HALF))(placed.get(e.uid)!)))) };
+  const heroX = Math.round((p.upright ? Math.max(p.hero.x + p.hero.w * 0.46, p.hero.x + she * 0.98) : p.hero.x + she * 0.56) + slope.on * she), heroY = Math.round(p.stands - slope.up * she);
+  const casts = castsAt({ x: heroX, tall: she }, hers), cast = (x: number): Rect => ({ x: Math.round(x - 40), y: Math.round(Math.max(p.hero.y + 2, heroY - she * 0.921 * 1.14 - 28)), w: 80, h: 24 });
   return {
     bar: { x: 0, y: 0, w: W, h: from },
     window: { x: 0, y: from, w: W, h: H - from },
@@ -177,7 +185,10 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
     shell: p.shell,
     counters: p.counters,
     rack: p.jars,
-    cast: { lies: cast(CAST_AT.lies), stands: cast(CAST_AT.stands) },
+    // What is hers stands in her margin, and at her feet her jars.
+    feet: { from: p.upright ? p.foes.x : p.jars.x + p.jars.w + 4, to: W - RIM - 14, y: p.feet + 1 },
+    hers,
+    cast: { lies: cast(casts.lies), stands: cast(casts.stands) },
   };
 }
 
@@ -189,15 +200,14 @@ export const phoneJars = (rack: Rect): readonly Rect[] => [0, 1, 2].map((i) => (
 /** The most entries in one row: with more a name has no room. Two rows reach a little into the margins over and under the hand's own height, so that each holds an initial and a name of two lines. */
 const ONE_ROW = 6, REACH = { up: 5, down: 2, between: 4 } as const;
 /** How wide each of the hand's places has to be, in a row so high: with its sum's sign, or without. */
-export type Needs = (h: number, sign: boolean) => readonly number[];
+export type Needs = (h: number) => readonly number[];
 /** The hand's places: side by side, and never smaller than a thumb; with more than one row holds, in two, few cards in the lower one. Alike, but for a card whose name or sum needs more: it takes that from those that have it to spare. */
 export function phoneSpots(n: number, { w: room, h }: Rect, needs: Needs = () => []): readonly HandSpot[] {
   const tall = h > 2 * 80, high = tall ? (h - 6) / 2 : (h + REACH.up + REACH.down - REACH.between) / 2;
   /** The hand with so many in its upper row, each column as wide as the cards in it need. */
   const inRows = (above: number, high: number, gap: number, most: number) => {
-    const free = room - gap * (above - 1), [signed, bare] = [true, false].map((sign) => ((of) => Array.from({ length: above }, (_, i) => Math.max(TAP, of[i] ?? 0, of[i + above] ?? 0)))(needs(high, sign))) as [number[], number[]];
-    const sum = (of: readonly number[]): number => of.reduce((x, w) => x + w, 0), wide = sum(signed) <= free ? signed : bare;
-    return { above, high, gap, free, fits: sum(bare) <= free, w: shareOut(free, wide, TAP).map((x, i) => Math.floor(Math.max(Math.min(x, wide[i]!), Math.min(most, x)))) };
+    const free = room - gap * (above - 1), of = needs(high), wide = Array.from({ length: above }, (_, i) => Math.max(TAP, of[i] ?? 0, of[i + above] ?? 0));
+    return { above, high, gap, free, fits: wide.reduce((x, w) => x + w, 0) <= free, w: shareOut(free, wide, TAP).map((x, i) => Math.floor(Math.max(Math.min(x, wide[i]!), Math.min(most, x)))) };
   };
   const one = inRows(n, tall ? high : h, 10, 110), { above, w, gap, free, high: deep } = n <= (tall ? 5 : ONE_ROW) && (one.fits || n < 4) ? one : inRows(Math.ceil(n / 2), high, 7, 150), two = above < n;
   const x0 = two ? 0 : (free - w.reduce((x, y) => x + y, 0)) / 2, at = w.map((_, i) => Math.round(x0 + w.slice(0, i).reduce((x, y) => x + y + gap, 0))), from = tall ? (two ? 0 : deep + 6) : two ? -REACH.up : 0;
@@ -205,17 +215,16 @@ export function phoneSpots(n: number, { w: room, h }: Rect, needs: Needs = () =>
 }
 
 /** A card of the hand: its initial, its sum, its name, and what of its miniature there is room for. Marked to be given, it is cut out of the page; glued into her hand, it has the glue along its foot. */
-export function PhoneCard(props: { readonly card: HandCard; readonly spot: HandSpot; readonly state: CardState; readonly peek: "more" | "less" | null; readonly goes?: string | null; readonly glued?: boolean; /** Its place is bare: it is under the finger. */ readonly bare?: boolean; readonly measure: Measure }): ReactNode {
+export function PhoneCard(props: { readonly card: HandCard; readonly spot: HandSpot; readonly state: CardState; readonly peek: "more" | "less" | null; readonly goes?: string | null; readonly glued?: boolean; /** Its place is bare: it is under the finger. */ readonly bare?: boolean; readonly written: Form; readonly measure: Measure }): ReactNode {
   const { card, spot, state } = props, goes = props.goes ?? null, out = state.up || goes !== null;
   const strip = goes ?? (props.glued === true ? "Glued" : null);
   return (
     <span data-phone-card="" data-then={props.peek ?? undefined} data-goes={goes ?? undefined} style={{ position: "absolute", inset: 0, display: "block", visibility: props.bare === true ? "hidden" : undefined, transform: out ? `translateY(${spot.h < 70 ? -1 : -8}px)` : "none", transition: "transform .12s ease-out" }}>
-      <Entry face={card.face} w={spot.w} h={spot.h} written={PHONE_FORM} paint={state.playable} says={card.says} cut={out} measure={props.measure} />
+      <Entry face={card.face} w={spot.w} h={spot.h} written={props.written} paint={state.playable} says={card.says} cut={out} measure={props.measure} />
       {strip !== null && <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "1px 2px 3px", background: goes !== null ? "var(--focus)" : "#5f4a1c", color: goes !== null ? "var(--ink)" : "#fff8df", fontSize: 14, lineHeight: 1.05, textAlign: "center" }}>{strip}</span>}
     </span>
   );
 }
-const PHONE_FORM = { form: "phone" } as const;
 
 /** An explanation held open is one of the hand's. */
 const toldInHand = (): boolean => ((o) => o?.pinned === true && (o.from ?? o.el).closest("[data-hand-card]") !== null)(tips.get());
@@ -254,21 +263,7 @@ export function PhoneSheet(props: { readonly box: DesignBox; readonly foes: numb
   const F = '[data-form="phone"] [data-region="fight"]', tight = slot < 128;
   return (
     <style>{`
-${F} [data-status], ${F} [data-chip-glyph] { min-width: 0 !important; min-height: 0 !important; margin: 0 !important; }
-${F} [data-status] > .display { min-height: 21px !important; padding: 0 3px !important; font-size: 15px !important; gap: 1px !important; }
-${F} [data-status] > .display > :is(svg, [data-glyph]), ${F} [data-status] > .display > :is(svg, [data-glyph]) svg { width: 17px !important; height: 17px !important; }
-${F} [data-status] { position: relative; } ${F} [data-status]::after { content: ""; position: absolute; inset: -9px -1px -6px; }
-${F} [data-status-row] { gap: 3px !important; min-height: 0 !important; flex: 1 0 100%; }
-${F} [data-plate-of] [role="img"]:has(> [data-value-of$=".block"]) { width: 24px !important; height: 25px !important; min-width: 0 !important; padding: 0 !important; margin: -3px 0 !important; }
-${F} [data-plate-of] [role="img"]:has(> [data-value-of$=".block"]) > svg { width: 24px; height: 26px; }
-${F} [data-plate-of] { padding: 2px 4px !important; }
-${F} [data-plate-of] > span { gap: 2px 4px !important; }
-${F} [data-plate-of] > span > .display { font-size: 18px !important; padding: 0 1px !important; }
-${tight ? `${F} [data-plate-owner="enemy"] { padding: 0 4px 2px !important; }
-${F} [data-plate-owner="enemy"] > span { gap: 1px 3px !important; }
-${F} [data-plate-owner="enemy"] > span > .display { font-size: 16px !important; line-height: 1.1 !important; }
-${F} [data-plate-owner="enemy"] [data-hp-bar] { height: 6px !important; }` : ""}
-${F} [data-hp-bar] { flex: 1 1 24px !important; min-width: 20px !important; height: 10px !important; }
+${F} [data-chip-glyph] { min-width: 0 !important; min-height: 0 !important; margin: 0 !important; }
 ${F} [data-intent-of] { justify-content: center; gap: 3px !important; width: max-content; scale: none !important; }
 ${F} :not([data-over]) > [data-intent-of] { flex-wrap: wrap; max-width: ${slot}px; }
 ${F} [data-intent-of][style*="outline"] { outline-width: 2px !important; outline-offset: 2px !important; box-shadow: 0 0 0 5px var(--paper) !important; }
@@ -281,7 +276,7 @@ ${F} [data-region="shell"] > span > span:has(+ .display > :nth-child(3)) { displ
 ${F} [data-control="moult"] { padding: 2px 8px !important; }
 ${F} [data-control="moult"] .display { font-size: 21px !important; }
 ${F} [data-control="moult"] .display[class] + [aria-label] .display { font-size: 26px !important; }
-${F} [data-control="moult"]:disabled .display { font-size: 17px !important; }
+${F} [data-control="moult"]:is(:disabled, [data-why]) .display { font-size: 17px !important; }
 ${F} [data-region="band"] > .col { flex-direction: row; align-items: center; padding: 0 3px !important; }
 ${F} [data-region="band"] > .col > span { min-height: 46px; min-width: 44px; gap: 3px !important; justify-content: center; }
 ${F} [data-region="band"] > .col > span:first-child { font-size: 26px !important; }
@@ -290,7 +285,9 @@ ${F} [data-region="band"] > .col > span:not(:first-child) { font-size: 18px !imp
 ${F} [data-region="band"] > .col [data-glyph], ${F} [data-region="band"] > .col svg { width: 18px !important; height: 18px !important; }
 ${F} [data-region="band"] > .row { right: ${EDGE}px !important; bottom: ${EDGE}px !important; width: ${p.end.w}px; height: ${p.end.h}px; flex-direction: ${p.upright ? "row" : "column"}; align-items: stretch !important; gap: 6px !important; }
 ${F} [data-region="band"] > .row > button { min-width: 0 !important; min-height: ${TAP}px !important; flex: 1; font-size: 18px !important; padding: 2px 4px !important; }
-${F} [data-region="band"] > .row > [data-control="undo"] { ${p.upright ? "flex: 0 0 78px !important; " : ""}flex-direction: row !important; gap: 6px !important; font-size: 15px !important; }
+${F} [data-region="band"] > .row > [data-control="undo"] { flex: 0 0 ${p.upright ? 78 : TAP}px !important; flex-direction: row !important; gap: 6px !important; font-size: 15px !important; }
+/* What it costs her and its name, two lines clear of the button's own frame. */
+${F} [data-control="end-turn"] > span { gap: 0 !important; } ${F} [data-control="end-turn"] :is(svg, [data-glyph]) { width: 17px !important; height: 17px !important; }
 ${F} [data-region="band"] > .row > [data-control="give"] { width: auto !important; font-size: 15px !important; padding: 0 2px !important; }
 ${F} [data-control="give"] > span { gap: 0 !important; }
 ${F} [data-control="give"] :is(svg, [data-glyph]) { width: 17px !important; height: 17px !important; }

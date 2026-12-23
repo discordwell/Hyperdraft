@@ -66,6 +66,16 @@ export function raster(url: string, k = url.startsWith("data:image/svg") ? 2 : 1
   });
 }
 
+/** A canvas left for right. */
+export function turnedAbout(from: HTMLCanvasElement): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  [c.width, c.height] = [from.width, from.height];
+  const g = c.getContext("2d");
+  g?.setTransform(-1, 0, 0, 1, c.width, 0);
+  g?.drawImage(from, 0, 0);
+  return c;
+}
+
 /** The head's share of a figure's height, from its top. */
 const HEAD_DEEP = 0.15;
 

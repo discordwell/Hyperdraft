@@ -203,7 +203,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const badges = (
     <>
       {face}
-      {e.block > 0 && <BlockShield m={m} n={e.block} u={u} attr="data-enemy-block" reduced={props.reduced} />}
+      <BlockShield m={m} n={e.block} u={u} attr="data-enemy-block" reduced={props.reduced} />
     </>
   );
   // With six of them on a phone a plate has room for the numbers and the bar alone: his face and his Block go down beside

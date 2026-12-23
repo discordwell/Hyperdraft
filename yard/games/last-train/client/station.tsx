@@ -22,6 +22,7 @@ import { LOGO } from "./art.tsx";
 import { HERO, TrainBar } from "./chart.tsx";
 import { CARD_ASPECT, Clopper, Drawn } from "./clopper.tsx";
 import { TAGGED_HEARD } from "./going.ts";
+import { useKeysGoOn } from "./keys.ts";
 import type { StationLay } from "./near.ts";
 import { ON_PLATFORM, stationLay } from "./near.ts";
 import { WARE, placed } from "./near.tsx";
@@ -53,6 +54,7 @@ export function Station(props: Props) {
   const m = props.model;
   const lt = pageObs(m);
   const page = useRef<HTMLDivElement>(null);
+  useKeysGoOn(page);
   const says = useTip({ title: "Station", line: "Heal here, or upgrade a card." }, { page: "t:water" });
   const fromShed = m.before?.inner.screen.view === "study";
   useLayoutEffect(() => {

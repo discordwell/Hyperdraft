@@ -28,7 +28,8 @@ import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout
 import { SIGHT } from "../ahead.tsx";
 import { PURSE_SIGN } from "../clopper.tsx";
 import { reachOf } from "../reach.ts";
-import { ART, FIG } from "../shape.tsx";
+import { cardSides } from "../sides.ts";
+import { ART, FIG, MORE, firstSign } from "../shape.tsx";
 import { BAR_H, FOOT, GAP, SIDE, TAP, TEXT_LEAST, lerp, lineH, meets, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
@@ -42,8 +43,8 @@ export const LEVER_K = { least: 0.6, most: 0.7 } as const;
 /** The piles' and the Cinders' counts at the ground's left corner over the band: a glyph and a number, a tap's size. */
 export const PILE = { w: 56, h: TAP, gap: 4 } as const;
 /** A plate on a phone: its one row, and the room of the row and the chips that hang under it (layout.tsx `PLATE`); Daisy's and a foe's widths. */
-export const PLATE_ROW = 27;
-export const PLATE_H = PLATE_ROW + 3 + 21;
+export const PLATE_ROW = 26;
+export const PLATE_H = PLATE_ROW + 2 + 21;
 export const HERO_PLATE = { most: 176, least: 120 } as const;
 export const FOE_PLATE = { most: 176, least: 96 } as const;
 /**
@@ -184,11 +185,13 @@ export function phoneTrainLayout(box: Pick<DesignBox, "size">, input: LayoutInpu
   const ways: readonly (readonly [GaugeAt, boolean])[] = [["ground", false], ["ground", true], ["rail", false], ["band", false]];
   const near = phoneRows(box.size.w, box.size.h).near;
   let best: ReturnType<typeof arrange> | null = null;
-  for (const [gaugeAt, beside, on] of [...ways.map((w) => [...w, near] as const), ["ground", false, !near] as const]) {
-    const way = arrange(box, input, aspect, gaugeAt, beside, on);
-    if (way.unplaced === 0) return way.l;
-    if (best === null || way.unplaced < best.unplaced) best = way;
-  }
+  // Two as wide as the Hangman and the Hook Car on the lowest phone leave no room for two rows of chips: joined, they have it.
+  for (const joins of [false, true])
+    for (const [gaugeAt, beside, on] of [...ways.map((w) => [...w, near] as const), ["ground", false, !near] as const]) {
+      const way = arrange(box, input, aspect, gaugeAt, beside, on, joins);
+      if (way.unplaced === 0) return way.l;
+      if (best === null || way.unplaced < best.unplaced) best = way;
+    }
   return best!.l;
 }
 
@@ -206,9 +209,10 @@ type GaugeAt = "ground" | "rail" | "band";
 /**
  * The fight's layout on a phone with the gauge `gaugeAt`, and how many foes' intents found no place clear of the rest.
  * `beside`: a lone foe alongside's plate gives up what its intent takes, which stands at the plate's right. `onGround`:
- * the foes ahead stand on the ground's left (`phoneRows` near), not on the rail.
+ * the foes ahead stand on the ground's left (`phoneRows` near), not on the rail. `joins`: two foes alongside draw what they
+ * mean to do joined, as three do.
  */
-function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspect, gaugeAt: GaugeAt, beside: boolean, onGround: boolean): { readonly l: PhoneTrainLayout; readonly unplaced: number } {
+function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspect, gaugeAt: GaugeAt, beside: boolean, onGround: boolean, joins: boolean): { readonly l: PhoneTrainLayout; readonly unplaced: number } {
   const { w: W, h: H } = box.size;
   const rows = phoneRows(W, H);
   const { rail, tabH, bandY, groundFoot, alongPlateY, alongFeet } = rows;
@@ -356,7 +360,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const groundFrom = countsUp ? SIDE : pilesEnd + GAP;
   /** Where the last of several stands: clear of the counts, where they are over that end of the ground. */
   const standTo = countsUp ? groundEnd : to;
-  const from = alongside.length < 2 ? Math.max(groundFrom, ALONG_FROM * W) : countsUp ? SIDE : Math.max(groundFrom, Math.min(ALONG_FROM * W, to - alongWant));
+  const from = alongside.length < 2 ? Math.max(groundFrom, ALONG_FROM * W) : countsUp ? SIDE : Math.max(groundFrom, Math.min(ALONG_FROM * W, to - Math.max(alongWant, alongside.length * (FOE_PLATE.least + PLATE_GAP) - PLATE_GAP)));
   const nAlong = Math.max(1, alongside.length);
   const intentW = beside && nAlong === 1 ? INTENT.w + PLATE_GAP : 0;
   const alongPlateW = Math.max(FOE_PLATE.least, Math.min(FOE_PLATE.most, (to - (intentW > 0 ? groundFrom : from) - intentW - PLATE_GAP * (nAlong - 1)) / nAlong));
@@ -421,8 +425,8 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const taken: readonly Rect[] = [bar, heroPlate, heat, dragCount, gauge, ...piles, band, ...leverAll, ...placed.map((f) => f.plate), ...cars.map((c) => c.chip)];
   const pad = (TAP - INTENT.h) / 2;
   type Meant = FoeSpot["intent"];
-  /** Foes ahead side by side draw their intents joined, each over its own head or beside its own figure; so do three alongside. */
-  const joined = (f: Placed): boolean => (f.place.at === "ahead" ? ahead.length > 1 : f.place.at === "alongside" && alongside.length > 2);
+  /** Foes ahead side by side draw their intents joined, each over its own head or beside its own figure; so do three alongside, and two where they must. */
+  const joined = (f: Placed): boolean => (f.place.at === "ahead" ? ahead.length > 1 : f.place.at === "alongside" && alongside.length > (joins ? 1 : 2));
   const at = (f: Placed, y: number): Meant => (joined(f) ? { x: inBox(f.feet.x, JOINED_W), y, w: JOINED_W } : { x: inBox(f.feet.x, INTENT.w), y });
   /**
    * Where a foe's intent stands: in the first of its rows (over its head, over its plate, beside its plate, and for a foe
@@ -687,10 +691,10 @@ export function nameNeed(name: string, { px, lines, over }: TabWriting): number 
   return Math.ceil(Math.max(textW(per, px, "slip"), over ? TAB_COST + TAB_GAP + 2 * TAB_SIGN.px : 0) + beside(over));
 }
 
-/** The signs of `row` that stand whole in `room`: all, else the first and that there is more, else the first alone. */
+/** The signs of `row` that stand whole in `room`: all, else its first with the dots where words are left out, else the dots. */
 export function signsIn(row: readonly CardMark[], room: number): readonly CardMark[] {
   const wide = (r: readonly CardMark[]): number => r.reduce((w, m) => w + (m.glyph === undefined ? 0 : TAB_SIGN.px * 0.92) + textW(m.text?.length ?? 0, TAB_SIGN.px, "digits"), (r.length - 1) * TAB_SIGN.px * 0.36);
-  return [row, [...row.slice(0, 1), { text: "…" }], row.slice(0, 1)].find((r) => wide(r) <= room) ?? [];
+  return [row, firstSign(row), [MORE]].find((r) => wide(r) <= room) ?? [];
 }
 
 /** The hand's tabs: where each card's tab stands in the tabs' row (relative to it), and how they were fitted. */
@@ -787,15 +791,19 @@ export function sheetRoom(room: Rect, name: string, text: string): Rect {
   return room;
 }
 
+/** How much wider the names a card's parts begin with stand than their sentence (cardwords.ts `[data-side-name]`). */
+const CUT_NAME = 1.5;
+
 /**
  * The px a sheet's words set a card's words at, or null when they do not stand whole at the rules' least (12): its name
- * on one line at 15 px in the display face, then its words broken at spaces, every word whole.
+ * on one line at 15 px in the display face, then its words broken at spaces, every word whole. What it does laid
+ * runs on after what it does played (cardwords.ts `[data-sheet-line]`): a line each would take a third line from a Headbutt.
  */
 export function sheetHolds(words: Pick<Rect, "w" | "h">, name: string, text: string): number | null {
   const title = wrap(name, SHEET_TITLE_PX, words.w, "display");
   if (!title.fits) return null;
   for (const px of [SHEET_RULES_PX, 12]) {
-    const body = wrap(text, px, words.w);
+    const body = wrap(cardSides(text)?.map((p) => "x".repeat(Math.ceil(p.name.length * CUT_NAME)) + p.mark + p.text).join("") ?? text, px, words.w);
     if (body.fits && title.lines * lineH(SHEET_TITLE_PX) + body.lines * lineH(px) <= words.h) return px;
   }
   return null;

@@ -356,5 +356,5 @@ describe("the counts reading reads a choice a card's play pauses for as that car
     }
     expect(used.raised.turn).toBe(taken.size);
     expect(used.raised.cards[kindId("give_away")]).toBeGreaterThan(taken.size);
-  }, 180_000);
+  });
 });

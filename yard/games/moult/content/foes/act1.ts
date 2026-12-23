@@ -89,7 +89,7 @@ export const beasts1: EnemyDef[] = [
       move("pulls", "Pulls a plate off", null, does("strips", 10)), move("crusher", "Crusher", "club", strikes(13)),
     ],
     put: [
-      move("cutter", "Cutter", "knife", strikes(5, 3)), move("waits", "Waits for you to put something on", null, grows(3)),
+      move("cutter", "Cutter", "knife", strikes(5, 3)), move("waits", "Waits for your Shell", null, grows(3)),
       move("cutter2", "Cutter", "knife", strikes(6, 4)), move("kicks", "Kicks your legs away", "club", strikes(16), does("trips", 1)),
     ],
     rules: [{ is: "either", soft: { crusher: "cutter", wedge: "waits", mallet: "cutter2", pulls: "kicks" } }],

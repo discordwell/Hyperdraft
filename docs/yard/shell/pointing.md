@@ -44,6 +44,10 @@ the wiki" (LN537).
   `preventDefault`; the words' dress is `[data-region="refused"] > span`.
 - **A button pressed** goes down and stays so until the page it leads to is there (`[data-down]`, `src/ui/pressed.ts`). A game
   with a look of its own for `:active` names both.
+- **A press still down as the page changes** is put down with the page it was made on, and lets go over nothing. A layer of a
+  game's own that comes over its page is in its route (`views.over`), so that the shell sees it come.
+- **What a page's words are**: read, never selected, but in a field and, by mouse, in the rules. No finger calls up the
+  browser's menu but in a field, and a finger scrolls only a list that has more than it shows (`src/theme/touch.ts`).
 - **A list that a press opens, where one press takes something**: `useOpenedByPress()` in it (`src/ui/click.ts`), or the second
   of two quick taps takes whatever came to stand under the finger.
 

@@ -52,8 +52,10 @@ const sceneOfCase = (caseId: string) => {
   return key === undefined ? undefined : story.scenes.find((s) => s.key === key);
 };
 
-/** The fights whose foe comes alongside, says his line and only then lets the train run: each act's boss. */
-const BOSSES: ReadonlySet<string> = new Set(FIGHT_KEYS.filter((k) => FIGHTS[k].tier === "boss").map((k) => fight(k) as string));
+const ofTier = (tier: "boss" | "elite"): ReadonlySet<string> => new Set(FIGHT_KEYS.filter((k) => FIGHTS[k].tier === tier).map((k) => fight(k) as string));
+/** The fights whose foe comes alongside, says his line and only then lets the train run: each act's boss; and an act's hard fights. */
+export const BOSSES = ofTier("boss");
+export const HARD = ofTier("elite");
 
 /** The opening line of the fight a case plays, in caption breaths; none for a case that opens with nobody speaking. */
 export function openingOf(caseId: string): readonly Said[] {
@@ -61,11 +63,17 @@ export function openingOf(caseId: string): readonly Said[] {
   return line === undefined || line.text === "" ? [] : captionBreaths(castName(line.by), line.text);
 }
 
-/** How long a boss's line is held before the train runs, in ms: as long as it takes to hear it said. None elsewhere. */
-export function lineHold(caseId: string): number {
-  if (!BOSSES.has(caseId)) return 0;
-  const words = openingOf(caseId).flatMap((s) => wordsIn(s.text)).length;
-  return words === 0 ? 0 : 900 + 260 * words;
+/** A foe as the fight has it: its uid and the name it goes by. */
+type Foe = { readonly uid: number; readonly name: string };
+/**
+ * Whether the line a fight opened with still stands: while the foe who said it does, a boss his own; and where one of the
+ * herd said it, while any foe does that was there to be spoken of. `first`: the foes the fight opened with, in their order.
+ */
+export function openingStands(caseId: string, first: readonly Foe[], standing: ReadonlySet<number>): boolean {
+  const by = sceneOfCase(caseId)?.opening?.by;
+  const said = by === undefined ? "" : castName(by);
+  const speaker = BOSSES.has(caseId) ? first[0] : first.find((f) => f.name === said);
+  return speaker === undefined ? first.some((f) => standing.has(f.uid)) : standing.has(speaker.uid);
 }
 
 /** What a foe says as it falls (the last boss alone): his scene's line for it, by his case; null for any other fight. */

@@ -11,7 +11,8 @@
 // the bottom 214 px.
 
 import type { DesignBox, Point, Rect } from "../../../packages/shell/src/game.ts";
-import type { HandLay } from "../../../packages/shell/src/ui/hand/lay.ts";
+import type { HandLay, HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
+import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { game } from "../content/index.ts";
 import type { FoeData } from "../mechanics/types.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
@@ -51,6 +52,22 @@ export const EDGE = 16;
  * and a2_gang stood 18.2% to 20.5% of the screen, the tallest figure of its frame.
  */
 export const FOE = 0.245;
+/** The least of it, where the box is low: the track lies higher then, so that every foe has what it means to do over its head. */
+const FOE_LEAST = 0.21;
+/** What stands over a foe's head under the track: what it means to do, and its gaps. */
+const meantRoom = (): number => INTENT.rail + INTENT.h + INTENT.gap;
+/** The highest the track lies: the engine at its largest under a strip of sky. */
+const railLeast = (H: number): number => BAR_H + (NEAR.sky + ENGINE_MOST) * H;
+/**
+ * The track's row on this box, and how tall a foe stands: as tall as leaves its feet clear of its own plate and of the
+ * chips under that, whether it wears any or not, so none that comes moves it. Regression (a look at three frames,
+ * 2026-12-23): the ponies' legs and the dogs' paws stood behind their plates.
+ */
+export function groundOf(H: number): { readonly rail: number; readonly foe: number } {
+  const most = H - BAND - FEET_OVER_BAND - meantRoom();
+  const rail = Math.round(Math.max(railLeast(H), Math.min(RAIL * H, most - FOE_LEAST * H)));
+  return { rail, foe: Math.min(FOE * H, most - rail) };
+}
 /**
  * The Devil riding (the train data's `devil`, Act 3's boss) breaks the one height, so his size reads at a glance: he
  * stands this many times it (story 13: a man's size on foot, as tall as the engine when he rides). Regression (T6
@@ -78,12 +95,12 @@ export const HERO_HOLD = 24;
  * the train has the whole width. (On the track itself, past the cowcatcher, they took a third of it: the train was drawn at
  * half its size and the ground under it lay empty. Played, 2026-12-22.) In such a fight the track lies higher, so they can
  * stand taller: `tall` times a foe's height at most, tried down to 1 where the width is short; the track never so high that
- * the engine at the train's largest leaves less than `sky` of the height over it; their feet at most `sunk` px behind their
- * plates for the sake of that. `lead`: how far the train stands back from the window's left, a share of the width, so they
- * are ahead of it. `gap`: between two of them; `step`: the least between two middles, however crowded the ground. `in`:
- * how far inside the window's left edge the first of them is drawn whole.
+ * the engine at the train's largest leaves less than `sky` of the height over it; their feet clear of their plates. `lead`:
+ * how far the train stands back from the window's left, a share of the width, so they are ahead of it. `gap`: between two
+ * of them; `step`: the least between two middles, however crowded the ground. `in`: how far inside the window's left edge
+ * the first of them is drawn whole.
  */
-export const NEAR = { tall: [1.25, 1.18, 1.11, 1.05, 1], sky: 0.05, sunk: 20, lead: 0.05, gap: 20, step: 40, in: 24 } as const;
+export const NEAR = { tall: [1.35, 1.25, 1.18, 1.11, 1.05, 1], sky: 0.05, lead: 0.05, gap: 20, step: 40, in: 24 } as const;
 /** The most carriages a train runs: eight bought, the Old Flatcar's one and Long Siding+'s two. */
 export const FLATCARS_MOST = 11;
 
@@ -100,9 +117,10 @@ export const HERO_LEAST = 0.045;
 /**
  * A plate: one row, `row` high (Block, health, its trough, what health will be), and its statuses hanging under it, chips
  * of their own; `h` is the room of both, which a plate keeps whether a chip hangs there or not. Its gap under the feet and
- * under the rail, and the narrowest it is drawn. The owner's keeper asked for one thin row and every hoof seen, 2026-12-23.
+ * under the rail, and the narrowest it is drawn; `whole`: all that three figures of health may ever have beside them stands
+ * in it (ui/plate/PlateParts.tsx `rowFit`). The owner's keeper asked for one thin row and every hoof seen, 2026-12-23.
  */
-export const PLATE = { w: 230, row: 35, h: 35 + 4 + 28, gap: 6, rail: 10, least: 120 } as const;
+export const PLATE = { w: 230, row: 35, h: 35 + 4 + 28, gap: 6, rail: 10, least: 120, whole: 196 } as const;
 /** The row of a plate's room, where its health stands; the rest is its chips'. */
 export const plateRow = (plate: Rect, row: number = PLATE.row): Rect => ({ ...plate, h: row });
 /** The hand's rack: how far the tickets she can pay for stand `up` over the band's edge (the rest sink, cardwords.ts), and its `lip`, which their feet stand behind. */
@@ -140,7 +158,7 @@ const PLATE_LEAN = 24;
  * the rail an intent stands where it stands under it. Regression (the early slice's players): a boss's intent stood 6 px
  * under the rail, on the flatcars' wheels, where it read as the train's.
  */
-export const INTENT = { w: 132, h: 34, gap: 12, rail: 24 } as const;
+export const INTENT = { w: 132, h: 34, gap: 12, rail: 10 } as const;
 /** How far an intent beside its foe reaches into the foe's box: its chips stand in the middle of its room, clear of the figure. */
 const INTENT_IN = 22;
 /** A car's chip: a small face of its card over its car, its width a share of the car's length, held between these. */
@@ -184,8 +202,17 @@ export const HAND_X = 150;
  * picture to a strip or to nothing. At 134 by 196 one face keeps half its picture and every other three quarters or more.
  */
 export const SLOT = { w: 134, h: 196, gap: 10 } as const;
-/** The hand's row: tickets (ticket.tsx) as wide as the row lets them, their sentences whole while they read at `WORDS_READ`, else signs and numbers. */
-export const HAND_LAY: HandLay = { h: 216, w: 228, whole: 172, gap: 12 };
+/**
+ * The hand's row, as the shell lays it (ui/hand/lay.ts): tickets (ticket.tsx) as wide as the row lets them, their
+ * sentences whole while they stand side by side at `whole` or wider, where every card's are read at 14 px on a window 1728
+ * wide or more (faces.test.tsx): eight there, six at 1440 and at 1280, four at 1024.
+ */
+export const HAND_LAY: HandLay = { h: 216, w: 228, whole: 148, gap: 12 };
+/** The places of `n` tickets in a row `room` wide. Those that lie over one another are as narrow as one with its sentence, so that more of each is in sight. */
+export function handSpots(n: number, room: number): readonly HandSpot[] {
+  const spots = layHand(n, room, HAND_LAY);
+  return spots.some((s) => s.narrow) ? layHand(n, room, { ...HAND_LAY, w: HAND_LAY.whole }) : spots;
+}
 
 const enemies = game.content.enemies as Readonly<Record<string, { readonly mech?: Readonly<Record<string, unknown>> } | undefined>>;
 const foeData = (kind: string): FoeData | undefined => enemies[kind]?.mech?.[TRAIN] as FoeData | undefined;
@@ -303,16 +330,16 @@ type NearLine = { readonly tall: number; readonly rail: number; readonly centres
  */
 function nearLine(o: { readonly H: number; readonly line: readonly string[]; readonly beside: readonly string[]; readonly aboard: boolean; readonly bandTop: number; readonly LO: number; readonly HI: number; readonly engine: { readonly x: number; readonly w: number; readonly h: number }; readonly tall: number; readonly wide: (art: string) => number }): NearLine {
   const { H } = o;
-  const tall = o.tall * FOE * H;
+  const usual = groundOf(H);
+  const tall = o.tall * usual.foe;
   const row = o.bandTop - FEET_OVER_BAND;
   // Two of them stand either side of Daisy's plate, and reach under it. Regression (a player's look, 2026-12-22): it lay over
   // the models' arms and a ladle's handle.
   const under = o.line.length < 2 ? 0 : PLATE.rail + PLATE.h;
-  const meant = INTENT.rail + INTENT.h + INTENT.gap;
-  const over = Math.max(meant, under);
+  const over = Math.max(meantRoom(), under);
   // With one aboard the track stays: he needs all of the sky over it.
-  const least = o.aboard ? RAIL * H : BAR_H + NEAR.sky * H + o.engine.h;
-  const rail = Math.round(Math.min(RAIL * H, Math.max(least, row - over - tall)));
+  const least = o.aboard ? usual.rail : BAR_H + NEAR.sky * H + o.engine.h;
+  const rail = Math.round(Math.min(usual.rail, Math.max(least, row - over - tall)));
   const width = (kind: string): number => tall * (isRider(kind) ? RIDER : 1) * o.wide(ART.foe(kind));
   // Each stands by its feet, its picture to either side of them. Regression (2026-12-23): reckoned about its middle, the
   // Yard Bull and the Gandy Dancer at the line's left lost an arm and a boot to the window's edge.
@@ -333,11 +360,12 @@ function nearLine(o: { readonly H: number; readonly line: readonly string[]; rea
   const to = centres.at(-1)! + sides.at(-1)!.right;
   const alongs = o.beside.map(width).reduce((n, w, i) => n + w * (i === 0 ? 1 : ALONG_SEEN), 0);
   const end = o.HI - (alongs === 0 ? 0 : alongs + NEAR.gap);
-  const fits = to <= end && (o.tall <= 1 || (rail + meant + tall <= row + NEAR.sunk && rail + under + tall <= row));
+  const fits = to <= end && (o.tall <= 1 || rail + over + tall <= row);
   if (to <= end || sides.length === 1) return { tall, rail, centres, heroFrom, to: Math.min(to, end), fits };
   const last = Math.max(first + NEAR.step * (sides.length - 1), end - sides.at(-1)!.right);
   const k = (last - first) / (centres.at(-1)! - first);
-  return { tall, rail, centres: centres.map((c) => first + (c - first) * k), heroFrom, to: Math.max(first, end), fits };
+  // Closer, and each of them still whole at the window's left: one behind may be much wider than the first.
+  return { tall, rail, centres: centres.map((c, i) => Math.max(o.LO - EDGE + NEAR.in + sides[i]!.left, first + (c - first) * k)), heroFrom, to: Math.max(first, end), fits };
 }
 
 /** How far a foe reaches to each side of its feet in place `i` on the line ahead: the first faces Daisy from her left, the others from her right. */
@@ -380,8 +408,9 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const beside = kindsAt("alongside");
   const ways = near ? NEAR.tall.filter((k) => k === 1 || !beside.some(isRider)).map((tall) => nearLine({ H, line: kindsAt("ahead"), beside, aboard: kindsAt("aboard").length > 0, bandTop, LO, HI, engine: { x: bareX, w: bareEl, h: bareEl / engineAspect }, tall, wide })) : [];
   const ahead = ways.find((x) => x.fits) ?? ways.at(-1) ?? null;
-  const rail = ahead?.rail ?? Math.round(RAIL * H);
-  const foes = placed.map((f) => ({ ...f, h: (f.place.at === "aboard" ? FOE * H : (ahead?.tall ?? FOE * H)) * (isRider(f.kind) ? RIDER : 1) }));
+  const usual = groundOf(H);
+  const rail = ahead?.rail ?? usual.rail;
+  const foes = placed.map((f) => ({ ...f, h: (f.place.at === "aboard" ? usual.foe : (ahead?.tall ?? usual.foe)) * (isRider(f.kind) ? RIDER : 1) }));
   const inLine = foes.filter((f) => f.place.at === "ahead");
   const alongside = foes.filter((f) => f.place.at === "alongside");
   /** Every foe on the ground this side of the track, left to right. */
@@ -483,7 +512,8 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const alongCentres: number[] = (() => {
     const clear = ahead === null ? LO : ahead.centres.at(-1)! + NEAR.step;
     if (alongside.length < 2) return [Math.max(clear, from + (to - from) / 2)];
-    const first = Math.max(clear, from + alongW[0]! / 2);
+    // Over its plate's middle, where it is the narrower.
+    const first = Math.max(clear, from + Math.max(alongW[0]!, alongPlateW) / 2);
     const lastW = alongW.at(-1)!;
     const last = Math.min(to - lastW / 2, plateTo - alongPlateW / 2 + Math.max(0, (lastW - alongPlateW) / 2) + PLATE_LEAN);
     const step = (last - first) / (alongside.length - 1);
@@ -495,9 +525,9 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   })();
   const centres = [...(ahead?.centres ?? []), ...alongCentres.slice(0, alongside.length)];
   // Each plate under its foe's middle, held inside the ground and clear of the next: one on the line ahead no wider than
-  // its foe, nor than the step to the next leaves.
-  const step = Math.min(...inLine.map((_, i) => (i === 0 ? Infinity : centres[i]! - centres[i - 1]! - PLATE_GAP)));
-  const groundPlates = spread(centres.map((c, i) => ({ centre: c, w: i < inLine.length ? Math.min(PLATE.w, step, groundW[i]!) : alongPlateW })), ahead === null ? from : LO, plateTo, PLATE_GAP);
+  // its foe or than its row needs, nor than the step to the next leaves, nor than its share of the ground before those alongside.
+  const step = Math.min(...inLine.map((_, i) => (i === 0 ? Infinity : centres[i]! - centres[i - 1]! - PLATE_GAP)), alongside.length === 0 ? Infinity : Math.max(PLATE.least, (from - LO) / inLine.length - PLATE_GAP));
+  const groundPlates = spread(centres.map((c, i) => ({ centre: c, w: i < inLine.length ? Math.min(PLATE.w, step, Math.max(PLATE.whole, groundW[i]!)) : alongPlateW })), ahead === null ? from : LO, plateTo, PLATE_GAP);
 
   // ---- every foe's spot, its plate and the point its intent stands on (the intent's bottom middle)
   const intentAt = (x: number, bottom: number): Rect => ({ x: x - INTENT.w / 2, y: bottom - INTENT.h, w: INTENT.w, h: INTENT.h });
@@ -508,12 +538,10 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     const f = ground[i]!;
     const w = groundW[i]!;
     const y = feetAlongside(rail, bandTop, f.h);
-    if (i >= inLine.length) {
-      const feet = { x: inside(centres[i]!, w), y };
-      return { feet, box: standing(feet, w, f.h) };
-    }
-    const reach = lineReach(f.art, i);
-    const x = Math.min(HI - reach.right * w, centres[i]!);
+    // By its feet, which are seldom under its picture's middle. Regression (2026-12-23): held inside the window by half its
+    // width, the second Coyote lost the end of its tail to the window's side.
+    const reach = i < inLine.length ? lineReach(f.art, i) : reachOf(f.art, "left");
+    const x = Math.max(i < inLine.length ? -Infinity : LO + reach.left * w, Math.min(HI - reach.right * w, centres[i]!));
     return { feet: { x, y }, box: { x: x - reach.left * w, y: y - f.h, w, h: f.h } };
   };
   const rowPlates = [heroPlate, ...rowPlate.values(), ...[...rowChip.values()].map(chipBox)];
@@ -585,7 +613,9 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     let chip: Rect = under ?? { x: spot.feet.x - w / 2, y: loadTop - CHIP.gap - h, w, h };
     if (under === undefined) {
       const over = intents.filter((r) => meets(r, chipBox(chip)));
-      if (over.length > 0) chip = { ...chip, y: Math.min(...over.map((r) => r.y)) - CHIP.gap - NUMBER.over - h };
+      // Over what the foe on the next car means to do, or under it where the sky ends there.
+      const up = Math.min(...over.map((r) => r.y)) - CHIP.gap - NUMBER.over - h;
+      if (over.length > 0) chip = { ...chip, y: up >= bar.h + 2 ? up : Math.max(...over.map((r) => r.y + r.h)) + CHIP.gap };
       chip = { ...chip, y: Math.max(chip.y, bar.h + 2) };
     }
     // A car a foe stands on takes a lay on its own body, so the foe over it takes a play on its whole figure (early
@@ -709,6 +739,8 @@ export function leverPlace(size: { readonly w: number; readonly h: number }): Le
  */
 export const endColumn = (size: { readonly w: number; readonly h: number }): number => Math.ceil(size.w - leverRect(leverPlace(size)).x);
 
+/** UNDO's size on a desk: its word, 33 px wide, with 4 clear on either side of it inside the plate's edge. */
+export const UNDO = { w: 46, h: 40, edge: 2.5 } as const;
 /** Where UNDO's corner stands on a desk: over the lever's shoulder, in the corner its rim leaves. */
 export const undoPlace = (p: LeverPlace): Point => ({ x: p.hub.x - LEVER.left * p.k, y: p.hub.y - 178 * p.k });
 

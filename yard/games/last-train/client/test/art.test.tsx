@@ -196,9 +196,14 @@ describe("the finals", () => {
 });
 
 describe("the figures", () => {
-  it("draws Daisy as hero and as player, and every foe of the pack in its idle, attack and hit", () => {
+  it("draws Daisy as hero and as player, and every foe of the pack, in its idle, attack and hit; one painted at rest alone stands so in all three", () => {
     for (const key of ["hero", "player"]) for (const pose of ["idle", "attack", "hit"]) expect(isFinal(art.figure(key, pose), `char.player.${pose}`), `${key} ${pose}`).toBe(true);
-    for (const id of ENEMIES) for (const pose of ["idle", "attack", "hit"]) expect(isFinal(art.figure(`enemy/${id}`, pose), `char.${drawnAs(id)}.${pose}`), `${id} ${pose}`).toBe(true);
+    for (const id of ENEMIES) {
+      const own = (pose: string): boolean => FINAL_NAMES.includes(`char.${drawnAs(id)}.${pose}`);
+      // His blow and his hit are painted from his rest and go in together (art/take-in.ts): never one of them beside another's.
+      expect([own("idle"), own("attack")], id).toEqual([true, own("hit")]);
+      for (const pose of ["idle", "attack", "hit"]) expect(isFinal(art.figure(`enemy/${id}`, pose), `char.${drawnAs(id)}.${own(pose) ? pose : "idle"}`), `${id} ${pose}`).toBe(true);
+    }
   });
 
   it("draws the train's own figures by their bare ids", () => {
@@ -223,7 +228,7 @@ describe("the figures", () => {
 
   it("plays each figure's painted poses, idle first, and a stand-in's three", () => {
     expect(stage.poses("hero")).toEqual(["idle", "attack", "hit"]);
-    expect(stage.poses("enemy/hangman")).toEqual(["idle", "attack", "hit"]);
+    expect(stage.poses("enemy/yard_bull")).toEqual(["idle", "attack", "hit"]);
     expect(stage.poses("engine")).toEqual(["idle"]);
     expect(stage.poses("car_steam_hammer")).toEqual(["idle", "attack"]);
     expect(stage.poses("enemy/nobody_at_all")).toEqual(["idle", "attack", "hit"]);
@@ -450,7 +455,7 @@ describe("the skin", () => {
 
   it("gives each act its own night and the chart its inks", () => {
     expect(new Set(Object.values(NIGHT).map((n) => n.sky)).size).toBe(3);
-    for (const k of ["chart-paper", "chart-ink", "soot", "lamp", "shut", "night", "night-1", "night-2", "night-3", "moon", "band", "ring", "bracket", "gauge", "needle", "whistle", "heat", "drag", "cinder", "devil"]) expect(nightLine.game[k], k).toMatch(/^#[0-9A-F]{6}$/);
+    for (const k of ["chart-paper", "chart-ink", "soot", "lamp", "shut", "night", "night-1", "night-2", "night-3", "moon", "band", "ring", "gauge", "needle", "whistle", "heat", "drag", "cinder", "devil"]) expect(nightLine.game[k], k).toMatch(/^#[0-9A-F]{6}$/);
   });
 
   // The colour lint (packages/shell/test/theme.test.ts), on this client's folder: every colour lives in the skin.

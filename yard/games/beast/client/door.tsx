@@ -12,6 +12,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { look } from "./art.tsx";
 import type { CageBent, CageThing, CageTold, Rods } from "./shape.tsx";
 import { onShakes } from "./skin/fear.ts";
+import { KNOCK, knock } from "./hang.ts";
 import { GIVES } from "./skin/foe-bodies.ts";
 import { ease, heave, leap } from "./skin/foe-pose.ts";
 import { CHANGES, GIVES_WAY, GOES, KEYS_AT, SPEAKS, SWELLS, SWINGS } from "./unlocks.ts";
@@ -100,6 +101,7 @@ function useLandings(inside: readonly Inside[], w: number, onLands: () => void):
         running.current.delete(f);
         if (x === undefined || over) continue;
         landed = ms;
+        knock(KNOCK.lands);
         now.current.onLands();
       }
       const rings = landed !== null && ms - landed < LANDS.rings;
@@ -159,9 +161,17 @@ function useComesDown(under: boolean, h: number, onStands: (() => void) | undefi
 /** The bars he puts up drop in from over the cage, one after another, and come out as they went in, the last first: ms from one to the next, all of them inside `most`; the fall and what it settles in; the way out. */
 const RODS = { every: 40, most: 640, falls: 130, settles: 130, leaves: 150, from: 1.3 };
 
+/** From one of `many` rods to the next, in ms. */
+const rodsEvery = (many: number): number => Math.min(RODS.every, RODS.most / Math.max(1, many));
+/** The step the `k`th of `many` is heard at as it lands, or null for one that is not: where they come closer than `RODS.every`, one is heard in each. */
+export function rodHeard(k: number, many: number): number | null {
+  const step = (i: number): number => Math.floor((i * rodsEvery(many)) / RODS.every);
+  return k === 0 || step(k) > step(k - 1) ? step(k) : null;
+}
+
 /** The rods as they go from `from` to `to`, `ms` in: how many are to be drawn, how far off its place each is, how many are home, and whether it is over. */
 export function rodsAt(from: number, to: number, ms: number): { readonly rods: Rods; readonly home: number; readonly over: boolean } {
-  const many = Math.abs(to - from), every = Math.min(RODS.every, RODS.most / Math.max(1, many));
+  const many = Math.abs(to - from), every = rodsEvery(many);
   if (to >= from) {
     const at = (k: number): number => ms - (k - from) * every;
     const dropped = (k: number): number | null => {
@@ -240,9 +250,14 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
       if (!moves || !tight || burst) return;
     }
     const bent = from ?? to, high = stood.current;
+    let gives = burst;
     return run(store.clock, (ms) => {
       const { w, h } = now.current;
       if (burst) {
+        if (gives && ms >= GIVES) {
+          gives = false;
+          knock(KNOCK.bursts);
+        }
         // It gives, `GIVES` in, with all of them against it; then the bars ring, and the gate is over the room.
         const u = ms / GIVES, on = ms - GIVES, k = Math.exp(-on / 130);
         if (on < 0) draw({ bow: bent.bow + (1.15 - bent.bow) * u ** 2 + 0.05 * Math.sin(ms / 7), gate: (bent.gate ?? 1) * (1 - ease(ms, 0, 60)) }, high * (1 + 0.05 * u ** 2), 0.012 * w * Math.sin(ms / 9) * u);
@@ -289,7 +304,10 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
     let down = from;
     return run(store.clock, (ms) => {
       const now = rodsAt(from, up, ms / pace);
-      for (; down < now.home; down++) heard.current(down - from);
+      for (; down < now.home; down++) {
+        const step = rodHeard(down - from, up - from);
+        if (step !== null) heard.current(step);
+      }
       // On a held clock they stand as they end up.
       if (now.over || (ms === 0 && store.clock.frozen())) stand({ up }, up);
       else stand(now.rods, now.home);
@@ -372,6 +390,7 @@ export function Slammed(props: { readonly size: Size; readonly big: number; read
       return moves ? run(store.clock, (now) => draw(now / pace)) : undefined;
     }
     if (!moves) return;
+    if (props.keys === null) knock(KNOCK.door);
     return run(store.clock, (now) => {
       const ms = now / pace;
       if (key.current !== null) key.current.innerHTML = look.hisKey(props.size, keyAt(ms));
@@ -405,6 +424,7 @@ export function CellGoes(props: { readonly figure: FigureId; readonly home: numb
     const from = at();
     if (!moves || Math.abs(from - now.current.home) < 2) return;
     let shut = true, gone = false;
+    if (!now.current.stood) knock(KNOCK.door);
     setThere(true);
     now.current.onDoor("there");
     const since = now.current.stood ? GIVE_UP : 0;

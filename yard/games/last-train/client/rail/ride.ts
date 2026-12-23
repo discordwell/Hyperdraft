@@ -31,9 +31,10 @@ export type Gait = "paws" | "hooves" | "air" | "legs" | "wheels" | "trolley";
  * share of its height: the two are painted with their feet at different places, and this lays their bodies over each
  * other (measured off the finals). `rig`: the rig gear.ts drew by hand onto this very picture, for its wheels or its
  * horse. `wheels`: a machine's seen from a corner, which art/take_in.py does not find, by pose: its middle as shares of
- * the painted part's width and height, its radius as a share of the height, and how narrow it is seen. `round`: its
- * pictures in the game face right, where all others face left. `strikes`: it runs before the train and strikes behind
- * itself, so its blow's picture goes that way and not the way it runs. `burst`: its attack is painted as it lands, the burst
+ * the painted part's width and height, its radius as a share of the height, and how narrow it is seen; one with something
+ * painted inside it, as the Company Town's have an ox each, has half as much again as its radius, which lays the glint that goes round
+ * on its rim. `round`: its pictures in the game face right, where all others face left. `strikes`: it runs before the
+ * train and strikes behind itself, so its blow's picture goes that way and not the way it runs. `burst`: its attack is painted as it lands, the burst
  * in it. `foot`: the middle of its foot in that picture, a share of the picture's width, where the burst or the weapon comes
  * down to the ground and would be read as its foot: he stood up to 190 px further back in his blow than before and after it
  * (measured off the finals, by what both pictures have the same near the ground). `throws`: what a machine strikes with, which crosses to the train while it stays on its rail; a bolt where it does not
@@ -175,7 +176,7 @@ export class Ride {
     for (const [who, f] of this.falling) if (now - f.at > DROPS_MS + 2 * FALLS.bounce) this.falling.delete(who);
     for (const [who, d] of this.dips) if (now - d.at > 700) this.dips.delete(who);
     const t = this.travel.clock;
-    if (t >= this.nextJolt) {
+    if (t >= this.nextJolt && !this.travel.stands) {
       // Now and then the couplings knock on their own, front to back.
       this.jolt(2.6);
       this.nextJolt = t + 4200 + 2600 * frac(Math.sin(t) * 43758.5453);
@@ -187,21 +188,23 @@ export class Ride {
   /** A vehicle `index` places down the line (the engine 0), its middle at `x` and `len` long, on a train drawn at `scale`. */
   vehicle(who: FigureId, index: number, x: number, len: number, scale: number): Carry {
     const { way, clock, pace, rush } = this.travel;
+    // What stands does not sway.
+    const goes = Math.min(1, Math.abs(pace));
     const joint = JOINT;
     // The joint comes from the left with the land, so the front wheels cross it first and each car after the last.
     const front = dip(frac((way - (x - 0.36 * len) / scale) / joint));
     const back = dip(frac((way - (x + 0.36 * len) / scale) / joint));
     const hard = 0.8 + 0.5 * Math.min(1.6, pace - 1);
     const heavy = index === 0 ? 0.75 : 1;
-    const heave = Math.sin(clock / 610 + index * 1.7) * 0.7 + rush * Math.sin(clock / 47 + index * 2.1) * 0.7;
-    let dx = -9 * this.travel.rushAt(index * 62) + 2.2 * Math.sin(clock / 1730) * (1 - rush);
+    const heave = Math.sin(clock / 610 + index * 1.7) * 0.7 * goes + rush * Math.sin(clock / 47 + index * 2.1) * 0.7;
+    let dx = -9 * this.travel.rushAt(index * 62) + 2.2 * Math.sin(clock / 1730) * (1 - rush) * goes;
     for (const j of this.jolts) {
       const n = Math.abs(index - j.from);
       if (index < j.from) dx -= j.size * 0.5 * shove((clock - j.at) / 1000 - n * 0.055) * 0.8 ** n;
       else dx += j.size * shove((clock - j.at) / 1000 - n * 0.055);
     }
-    let dy = (front + back) * 0.85 * hard * heavy + heave * 0.6 * heavy;
-    let turn = ((back - front) * 1.5 * hard * heavy) / Math.max(60, 0.72 * (len / scale)) + 0.14 * DEG * Math.sin(clock / 890 + index * 2.4);
+    let dy = (front + back) * 0.85 * hard * heavy * goes + heave * 0.6 * heavy;
+    let turn = goes * (((back - front) * 1.5 * hard * heavy) / Math.max(60, 0.72 * (len / scale)) + 0.14 * DEG * Math.sin(clock / 890 + index * 2.4));
     const k = this.kicks.get(who);
     if (k !== undefined) {
       const u = (clock - k.at) / 1000;

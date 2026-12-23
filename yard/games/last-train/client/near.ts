@@ -12,7 +12,7 @@ import { CARD_ASPECT } from "./clopper.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { LEVER, leverPlace } from "./layout.tsx";
 import { phoneLeverPlace } from "./phone/fight.tsx";
-import { BAR_H as PHONE_BAR, FOOT, GAP, TAP, clamp01, lerp, wrap } from "./phone/rect.tsx";
+import { BAR_H as PHONE_BAR, FOOT, GAP, TAP, clamp01, lerp, textW, wrap } from "./phone/rect.tsx";
 
 /** The run bar's height on a desk (chart.tsx draws it so). */
 export const DESK_BAR = 36;
@@ -29,6 +29,9 @@ export type Near = {
   readonly u: number;
   /** The page's first px under the bar. */
   readonly top: number;
+  /** The least a finger's press is on a phone, and the least its words are read at: 44 and 11 px as they meet it, more of the page's own where the window draws that smaller. */
+  readonly tap: number;
+  readonly least: number;
   /** The far rail's row, and the front of her engine on it with the most its length may be. */
   readonly rail: number;
   readonly train: { readonly x: number; readonly engine: number };
@@ -39,7 +42,9 @@ export function nearOf(box: DesignBox): Near {
   const phone = box.form === "phone";
   const of = DRAWN[phone ? "phone" : "desk"];
   const [s, u] = [h / of.h, w / of.w];
-  return phone ? { phone, s, u, top: PHONE_BAR, rail: Math.round(PHONE_BAR + 70 * s), train: { x: 14, engine: 233 * s } } : { phone, s, u, top: DESK_BAR, rail: Math.round(292 * s), train: { x: 36 * u, engine: 452 * s } };
+  const drawn = Math.min(1, box.scale);
+  const floors = { tap: TAP / drawn, least: 11 / drawn };
+  return phone ? { phone, s, u, ...floors, top: PHONE_BAR, rail: Math.round(PHONE_BAR + 70 * s), train: { x: 14, engine: 233 * s } } : { phone, s, u, ...floors, top: DESK_BAR, rail: Math.round(292 * s), train: { x: 36 * u, engine: 452 * s } };
 }
 
 /** The flatcar's picture with its planks' edge at `deck`, across the whole window. */
@@ -110,18 +115,18 @@ const onPlate = (h: number, m: Measures, column: number, name: number, words: nu
 const [PLATES, PLATE_LEAST] = [5, 68];
 /**
  * A phone's fittings one under another in `room`: the column no wider than their words need at 12 px, each row as tall as
- * its own words; where they fit at no width, they are set at 11.
+ * its own words; where they fit at no width, they are set at the least a phone's words are read at.
  * Regression (every fitting looked at in the shop, 2026-12-23): the last lines of 28 of the 46 were cut on the lowest phone.
  */
-function phonePlates(fittings: readonly Plate[], room: number): { readonly w: number; readonly px: number; readonly h: readonly number[] } {
+function phonePlates(fittings: readonly Plate[], room: number, sizes: readonly number[]): { readonly w: number; readonly px: number; readonly h: readonly number[] } {
   const least = Math.min(PLATE_LEAST, room / Math.max(1, fittings.length) - 3);
   const at = (w: number, px: number) => {
     const need = fittings.map((f) => Math.max(least, plateNeeds(f, w, px, PLATE.phone)));
     const free = room - need.reduce((a, b) => a + b + 3, 0);
     return { w, px, free, h: need.map((h) => h + Math.max(0, Math.min(8, free / need.length))) };
   };
-  for (const px of PLATE.phone.words) for (let w = 204; w <= 330; w += 6) if (at(w, px).free >= 0) return at(w, px);
-  return at(330, 11);
+  for (const px of sizes) for (let w = 204; w <= 330; w += 6) if (at(w, px).free >= 0) return at(w, px);
+  return at(330, sizes.at(-1)!);
 }
 /** The least a card's words are read at on a phone's shelf: narrower, the row scrolls; and the least it stands over the fittings, which else stand beside it. */
 const PHONE_CARD = { w: 112, h: 148 } as const;
@@ -133,8 +138,9 @@ function phoneShop(box: DesignBox, cards: number, fittings: readonly Plate[]): S
   // Everything of hers ends before the lever; over it stand the two ways to thin the deck.
   const [x0, to, top, foot] = [8, lever.x - 8, near.top + 6, h - FOOT - 2];
   const side = { x: lever.x, w: w - GAP - lever.x };
-  const remove = { ...side, y: top, h: 46 };
-  const sell = { ...side, y: remove.y + remove.h + 4, h: TAP };
+  const remove = { ...side, y: top, h: Math.max(46, near.tap) };
+  const sell = { ...side, y: remove.y + remove.h + 4, h: near.tap };
+  const sizes = PLATE.phone.words.map((px) => Math.max(px, near.least));
   const over = lever.y - (sell.y + sell.h);
   const row = (width: number, tall: number) => Array.from({ length: cards }, (_, i): Rect => ({ x: x0 + i * (width + 4), y: top, w: width, h: tall }));
   const laid = (all: readonly Rect[], tall: number) => ({ ...near, deck: top + tall + 2, car: carAt(box, top + tall + 2), cards: all, prices: all.map((r) => ({ x: r.x + r.w / 2, y: top + tall - 3 })), remove, sell, purse: null, trader: over < 60 ? null : { x: w - 196, y: lever.y - over + 4, w: 190, h: 88 }, back: 34 * near.s });
@@ -142,7 +148,7 @@ function phoneShop(box: DesignBox, cards: number, fittings: readonly Plate[]): S
   // The fittings under the cards on the car's side, as tall as the words of the longest need.
   const across = (to - x0 - PLATES * (fittings.length - 1)) / Math.max(1, fittings.length);
   const needs = (px: number): number => Math.max(PLATE_LEAST, ...fittings.map((f) => plateNeeds(f, across, px, PLATE.phone)));
-  for (const px of PLATE.phone.words) {
+  for (const px of sizes) {
     const tall = fittings.length === 0 ? 0 : needs(px);
     const ch = Math.min(236, foot - tall - 24 - top);
     if (ch < PHONE_CARD.h || fits < PHONE_CARD.w - 4) continue;
@@ -150,7 +156,7 @@ function phoneShop(box: DesignBox, cards: number, fittings: readonly Plate[]): S
     return { ...laid(row(Math.min(150, fits), ch), ch), rolls: null, fittings: fittings.map((_, i) => ({ r: { x: x0 + i * (across + PLATES), y, w: across, h: tall }, ...onPlate(tall, PLATE.phone, PLATE.phone.column, PLATE.phone.name[0], px) })) };
   }
   // Too low for both: one under another beside the cards, whose row scrolls where it is wider than what is left; the next one then stands half in sight.
-  const plates = phonePlates(fittings, foot - top);
+  const plates = phonePlates(fittings, foot - top, sizes);
   const fx = to - plates.w;
   const room = (fittings.length === 0 ? to : fx - 6) - x0;
   const beside = (room - 4 * (cards - 1)) / Math.max(1, cards);
@@ -222,7 +228,7 @@ export type BenchLay = Near & {
   readonly cards: readonly Rect[];
   /** The room they roll in, and which way; null: every one of them stands on the page. */
   readonly rolls: { readonly r: Rect; readonly along: boolean; readonly length: number } | null;
-  readonly title: { readonly x: number; readonly y: number; readonly px: number };
+  readonly title: { readonly x: number; readonly y: number; readonly px: number; readonly beside: boolean };
   readonly back: Rect;
   /** How far the cards may go to the right: the page's own edge, or before the lever. */
   readonly to: number;
@@ -233,15 +239,18 @@ const ONE_ROW = { alone: 7, lever: 6 } as const;
 /** The least a card is read at where more than two such rows are asked for, in px of the page as drawn; and the least on any page. */
 const LEAST = { drawn: 150, any: 120 } as const;
 
-/** `feet`: something stands under each card. `lever`: the page's way on is the lever, whose place is kept while it is not there yet as well. */
-export function benchLay(box: DesignBox, n: number, what: BenchFor, by: { readonly feet?: boolean; readonly lever?: boolean } = {}): BenchLay {
+/** What the cards make room for. `feet`: something stands under each of them. `lever`: the page's way on is the lever, whose place is kept while it is not there yet as well. */
+export type Beside = { readonly feet?: boolean; readonly lever?: boolean };
+
+export function benchLay(box: DesignBox, n: number, what: BenchFor, by: Beside = {}): BenchLay {
   const near = nearOf(box);
   const { w, h } = box.size;
   const { s, u } = near;
   const { feet = false, lever = false } = by;
   if (near.phone) {
     const f = clamp01((h - 300) / 90);
-    const y = h - TAP - FOOT - 2;
+    const { tap } = near;
+    const y = h - tap - FOOT - 2;
     const deck = Math.round(y - lerp(4, 18, f)) + (what === "shed" ? 4 : 0);
     const top = Math.round(lerp(84, what === "shed" ? 114 : 118, f));
     const [x0, gap] = [8, 5];
@@ -263,8 +272,8 @@ export function benchLay(box: DesignBox, n: number, what: BenchFor, by: { readon
       rows: 1,
       cards: Array.from({ length: n }, (_, i): Rect => ({ x: from + i * (cw + gap), y: stand ? top : 24, ...face })),
       rolls: stand ? null : { r: { x: 0, y: top - 24, w: lever ? to + 4 : w, h: deck - top + 24 + 34 }, along: true, length: 2 * x0 + n * cw + (n - 1) * gap },
-      title: { x: 12, y: near.top + lerp(4, 10, f), px: Math.round(lerp(22, 30, f)) },
-      back: { x: 14, y, w: 84, h: TAP },
+      title: { x: 12, y: near.top + lerp(4, 10, f), px: Math.round(lerp(22, 30, f)), beside: true },
+      back: { x: 14, y, w: 84, h: tap },
       to,
     };
   }
@@ -305,14 +314,52 @@ export function benchLay(box: DesignBox, n: number, what: BenchFor, by: { readon
     cards,
     // It ends over the row BACK stands in, the heads of the third row in sight; under the last row there is room for the button that takes a card.
     rolls: roll ? { r: { x: 0, y: top - head, w: lever ? to + 6 * s : w, h: h - 82 * s - top + head }, along: false, length: head + rows * (ch + apart) + 40 * s } : null,
-    title: rows === 1 && what === "shop" ? { x: 40 * u, y: 348 * s, px: Math.round(68 * s) } : { x: 30 * u, y: 58 * s, px: Math.round(62 * s) },
+    title: rows === 1 && what === "shop" ? { x: 40 * u, y: 348 * s, px: Math.round(68 * s), beside: true } : { x: 30 * u, y: 58 * s, px: Math.round(62 * s), beside: false },
     back: { x: 44 * u, y: h - 70 * s, w: 132 * s, h: 52 * s },
     to,
   };
 }
 
+/**
+ * How far a button hung by its left edge at `x` goes back to stand in the middle under it, all of it on a page `w` wide
+ * whatever its words: a `translate`, whose own 100% is the button's width.
+ * Regression (the look at the stops, 2026-12-23): SELL CALVING SEASON under the first card ran 57 px off the page's left.
+ */
+export const middleIn = (x: number, w: number): string => `clamp(${8 - x}px, -50%, calc(${w - 8 - x}px - 100%)) 0`;
+
+/** Her train on a page's far rail: the rail's row, the front of her engine, and the most its length may be. */
+type OnRail = { readonly rail: number; readonly x: number; readonly w: number };
+
+/** Her deck laid out, for what stands behind it: how many kinds, what they make room for, and their head. */
+export type Laying = { readonly n: number; readonly by: Beside; readonly head: Head };
+
+/** What stands at the head of her deck laid out: its title, what it costs beside that, and the line under it, which a phone has beside it. */
+export type Head = { readonly title: string; readonly price: boolean; readonly under?: string | undefined };
+
+/** Where the head of a bench ends, along the page. */
+function headEnd(l: BenchLay, head: Head): number {
+  const title = l.title.x + textW(head.title.length, l.title.px, "caps") + (head.price ? 2.4 * l.title.px : 0);
+  return title + (l.phone && head.under !== undefined ? textW(head.under.length, 12.5) + 24 : 0);
+}
+
+/**
+ * Where her engine stands behind `n` kinds of her deck laid out so high that they would leave its funnel and its cab's roof
+ * alone in sight, as they are on a phone and in two rows: past their head, as large as the room over the cards has the
+ * whole of it, its wheels just behind them. `long`: her engine's length over its height. Null: one row on a desk, over
+ * which she stands as ever.
+ * Regression (the look at the stops, 2026-12-23): the funnel and the roof stood on the cards as if they were theirs, and on
+ * a phone REMOVE A CARD lay across her engine and Daisy.
+ */
+export function overCards(box: DesignBox, n: number, what: BenchFor, by: Beside, head: Head, long: number): OnRail | null {
+  const l = benchLay(box, n, what, by);
+  if (n === 0 || (!l.phone && l.rows === 1)) return null;
+  const cards = l.rolls === null ? l.cards[0]!.y : l.rolls.r.y + l.cards[0]!.y;
+  const tall = (cards - l.top - (l.phone ? 4 : 10 * l.s)) / 0.9;
+  return { rail: cards + 0.1 * tall, x: headEnd(l, head) + (l.phone ? 12 : 30 * l.s), w: tall * long };
+}
+
 /** The rail's row inside the engine shed, and her engine on it: its front and its length. */
-export function shedLay(box: DesignBox): { readonly rail: number; readonly x: number; readonly w: number } {
+export function shedLay(box: DesignBox): OnRail {
   const { s, u, phone } = nearOf(box);
   return phone ? { rail: PHONE_BAR + 178 * s, x: 150 * u, w: 1164 * 0.4 * s } : { rail: 470 * s, x: 250 * u, w: Math.min(1164 * 0.94 * s, box.size.w - 280 * u) };
 }

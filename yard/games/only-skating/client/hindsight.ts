@@ -8,22 +8,25 @@ import type { Left } from "./end.tsx";
 import { heldWords } from "./end.tsx";
 import type { SkateObs } from "./shape.tsx";
 
-/** An act so far: the health she went past its last Rest with, at half of it or less; whether she went by a shop with coin to spend; the fight she never got over, with what it took; and her health as the fight she is in began. */
-export type Road = { readonly act: number; readonly rest: number | null; readonly shop: boolean; readonly hard: { readonly name: string; readonly took: number } | null; readonly from: number | null };
-export const NEW_ROAD: Road = { act: 0, rest: null, shop: false, hard: null, from: null };
+/** An act so far: the health she went past its last Rest with, at half of it or less; whether she went by a shop with coin to spend; the fight she never got over, with what it took; her health as the fight she is in began; and the stops where the place's own trick came off, for the map. */
+export type Road = { readonly act: number; readonly rest: number | null; readonly shop: boolean; readonly hard: { readonly name: string; readonly took: number } | null; readonly from: number | null; readonly came: readonly string[] };
+export const NEW_ROAD: Road = { act: 0, rest: null, shop: false, hard: null, from: null, came: [] };
 
 /** The coin that makes a shop worth going to, and the coin that is a shame to fall with. */
 const WORTH_A_SHOP = 200;
 const TOO_MUCH = 300;
 
-type Step = { readonly key: unknown; readonly before: SkateObs; readonly after: SkateObs };
+type Step = { readonly key: unknown; readonly before: SkateObs; readonly after: SkateObs; /** Whether the place's trick was done in it. */ readonly came?: boolean };
 
 export function roadAfter(step: Step, was: Road): Road {
   const { before: b, after: a } = step;
-  let r: Road = b.run.act === was.act ? was : { ...was, act: b.run.act, rest: null, shop: false };
+  let r: Road = b.run.act === was.act ? was : { ...was, act: b.run.act, rest: null, shop: false, came: [] };
   const { hp, maxHp, gold } = b.run;
   const map = b.run.map;
   const to = a.run.map?.at ?? null;
+  // The fight she stands in is the stop she stood at as the step began, or came to in it.
+  const at = b.screen.view === "encounter" ? (map?.at ?? null) : to;
+  if (step.came === true && at !== null && !r.came.includes(at)) r = { ...r, came: [...r.came, at] };
   if (map !== undefined && a.run.act === b.run.act && to !== null && to !== map.at) {
     const kindOf = (id: unknown): string | undefined => map.stops.find((s) => s.id === id)?.kind as string | undefined;
     const went = kindOf(to);
@@ -77,5 +80,5 @@ export function roadRead(raw: unknown): Road {
   const x = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Record<keyof Road, unknown>>;
   const hard = x.hard as { readonly name?: unknown; readonly took?: unknown } | null | undefined;
   const num = (v: unknown): number | null => (typeof v === "number" ? v : null);
-  return { act: num(x.act) ?? 0, rest: num(x.rest), shop: x.shop === true, hard: typeof hard?.name === "string" && typeof hard.took === "number" ? { name: hard.name, took: hard.took } : null, from: num(x.from) };
+  return { act: num(x.act) ?? 0, rest: num(x.rest), shop: x.shop === true, hard: typeof hard?.name === "string" && typeof hard.took === "number" ? { name: hard.name, took: hard.took } : null, from: num(x.from), came: Array.isArray(x.came) ? x.came.filter((id): id is string => typeof id === "string") : [] };
 }

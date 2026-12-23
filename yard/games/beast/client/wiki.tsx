@@ -24,7 +24,7 @@ function faceAt(def: CardDef, tier: number, g: Game = game): CardFaceView {
 const defOf = (id: string, g: Game = game): CardDef | undefined => (g.content.cards as Readonly<Record<string, CardDef | undefined>>)[id as CardId];
 
 /**
- * A card's face by its id, as an offer draws it (its Loud in the cost slot, its picture): the wiki's page `c:<id>`. It
+ * A card's face by its id, as an offer draws it (its Loud, its picture): the wiki's page `c:<id>`. It
  * asks for no picture to be drawn: the shell reads every card's face here for what it fetches ahead (art/ahead.ts).
  */
 export function cardFace(id: string): CardFace | null {

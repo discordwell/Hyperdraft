@@ -1,12 +1,13 @@
-// The slip a lord inside the suit has beside his part of it: his health on it and his sign over it, and a line in ink to his face.
+// The slip a lord inside the suit has beside his part of it: his health on it, on the ground that everybody's is on, and his sign over it, and a line in ink to his face.
 
-import type { PlateModel } from "../../../../packages/shell/src/game.ts";
+import { INK } from "../inks.ts";
 import type { Placed } from "../table.tsx";
+import { GROUND } from "./ground.ts";
 
 /** How far off his face the line ends, px. */
 const SHORT = 13;
 
-export function Slip(props: { readonly f: Placed; readonly statuses: PlateModel["statuses"]; /** Nothing plays: the line is there only then, for the suit goes about and it does not. */ readonly still: boolean }) {
+export function Slip(props: { readonly f: Placed; /** How many rows of words are under his health. */ readonly rows: number; readonly phone: boolean; /** Nothing plays: the line is there only then, for the suit goes about and it does not. */ readonly still: boolean }) {
   const { plate: p, face, intent } = props.f;
   if (face === undefined) return null;
   const right = p.x > face.x, x0 = right ? p.x - 7 : p.x + p.w + 7, y0 = intent.y + 18, long = Math.hypot(face.x - x0, face.y - y0), k = Math.max(0, 1 - SHORT / Math.max(1, long));
@@ -19,7 +20,7 @@ export function Slip(props: { readonly f: Placed; readonly statuses: PlateModel[
         <line {...line} stroke="var(--chip-frame)" strokeWidth={1.75} />
         <circle cx={line.x2} cy={line.y2} r={3} fill="var(--chip-frame)" stroke="var(--chip)" strokeWidth={1.25} />
       </svg>
-      <div style={{ position: "absolute", boxSizing: "border-box", left: p.x - 7, top: intent.y - 3, width: p.w + 14, height: props.statuses.length > 0 ? 66 : 38, background: "var(--chip)", border: "1.5px solid var(--chip-frame)" }} />
+      <div style={{ position: "absolute", boxSizing: "border-box", left: p.x - 5, top: p.y - 2, width: p.w + 10, height: (props.phone ? 23 : 28) + props.rows * (props.phone ? 16 : 21), background: GROUND, border: `1.5px solid ${INK.iron}` }} />
     </div>
   );
 }

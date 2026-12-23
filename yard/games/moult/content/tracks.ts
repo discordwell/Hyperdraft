@@ -25,6 +25,8 @@ const LAID: readonly { readonly kind: StopKind; readonly least: number; readonly
 ];
 /** The rows of the hard fights on the hard track: never the next row to one another. */
 const HARD_ROWS: readonly (readonly [number, number])[] = [[4, 5], [7, 8], [10, 11]];
+/** Rows from one shop to the next on any track, at the least: between two that stood nearer nothing was paid, and she came to the second with 8 pearls (a player, 2026-12-23). */
+const SHOPS_APART = 4;
 /** Kinds that never stand twice running on a track. */
 const APART: ReadonlySet<StopKind> = new Set(["hard", "shop", "rest", "chest"]);
 
@@ -76,11 +78,14 @@ function lay(page: Node[][], hard: boolean, roll: Roll): void {
   const rows = page.length;
   const above = (n: Node): Node[] => n.to.flatMap((p) => nodeAt(page, n.row + 1, p) ?? []);
   const below = (n: Node): Node[] => (page[n.row - 1] ?? []).filter((o) => o.to.includes(n.place));
+  /** Every stop so many rows on or fewer, by whichever way. */
+  const within = (n: Node, rowsOn: number, next: (o: Node) => Node[]): Node[] => (rowsOn === 0 ? [] : next(n).flatMap((o) => [o, ...within(o, rowsOn - 1, next)]));
   const free = (n: Node): boolean => n.kind === "fight" && n.row > 1 && n.row < rows - 1;
   const besides = (n: Node): Node[] => below(n).flatMap(above).filter((o) => o !== n);
   const fits = (n: Node, kind: StopKind): boolean => {
     const near = [...above(n), ...below(n)];
     if (APART.has(kind) && near.some((o) => o.kind === kind)) return false;
+    if (kind === "shop" && [above, below].some((next) => within(n, SHOPS_APART - 1, next).some((o) => o.kind === "shop"))) return false;
     // Two of the same to choose between is no choice, and three events running is a walk.
     if (besides(n).some((o) => o.kind === kind)) return false;
     return kind !== "event" || !near.some((o) => o.kind === "event" && [...above(o), ...below(o)].some((x) => x !== n && x.kind === "event"));

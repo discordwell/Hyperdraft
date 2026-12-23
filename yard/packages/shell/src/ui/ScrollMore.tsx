@@ -53,22 +53,29 @@ const PRESSED = 'button, a[href], input, select, textarea, [role="button"], [dat
  * first control it would cut, which then stands wholly below the fold. Regression (shell-mend, 2026-12-20; the phone
  * verifiers): the settings' Names buttons showed 33 to 37 px above the strip at 932x430, Motion's last 10 to 14 px at
  * 750x340, each pressed there only on that part until the list was scrolled.
+ *
+ * The room is in the page's own pixels, and a rectangle in the window's, where a small phone's page is drawn smaller
+ * (`k`). Regression (Last Train's settings at 667x375, 2026-12-23): the two were added as one, so the foot moved with the
+ * room given and the room went round until React stopped the page (error 185, a blank page).
  */
 function footRoom(el: HTMLElement, given: number): number {
   const box = el.getBoundingClientRect();
-  const full = box.bottom + given;
+  if (box.height === 0) return 0;
+  const k = box.height / el.offsetHeight;
+  const full = box.bottom + given * k;
   let foot = full;
   for (let pass = 0; pass < 4; pass++) {
     let next = foot;
     for (const c of el.querySelectorAll<HTMLElement>(PRESSED)) {
       const r = c.getBoundingClientRect();
       if (r.height < 1 || r.height > box.height) continue;
-      if (r.top < next && r.bottom > next && next - r.top < Math.min(PHONE.tap, r.height) - 0.5) next = r.top;
+      if (r.top < next && r.bottom > next && next - r.top < Math.min(PHONE.tap * k, r.height) - 0.5) next = r.top;
     }
     if (next === foot) break;
     foot = next;
   }
-  return Math.max(0, Math.ceil(full - foot));
+  // Less than a layout's step (1/64 px) over a whole number is the drawing's rounding, not a pixel more.
+  return Math.max(0, Math.ceil((full - foot) / k - 1 / 128));
 }
 
 /**
