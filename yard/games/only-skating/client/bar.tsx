@@ -169,12 +169,12 @@ export function RunBar(props: RunBarProps & { readonly map?: boolean }) {
   );
 }
 
-/** A rest just taken: what it healed, in the bar's middle until the next step (ask beast T7-rest-seen: a rest is seen). */
+/** Health a rest or the way between acts gave back, in the bar's middle until the next step, so it is seen. */
 function Rested(props: { readonly heal: number }) {
-  const tip = useTip({ title: `Rested: ${props.heal} health back`, line: "Your rest healed you." }, { focusable: false });
+  const tip = useTip({ title: `${props.heal} health back`, line: "" }, { focusable: false });
   return (
-    <span {...tip} data-region="rested" role="img" aria-label={`Rested, healed ${props.heal}`} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-      <Glyph name="rest" size={20} />
+    <span {...tip} data-region="rested" role="img" aria-label={`${props.heal} health back`} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+      <Glyph name="health" size={20} />
       <span>+{props.heal}</span>
     </span>
   );

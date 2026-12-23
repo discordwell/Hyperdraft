@@ -5,6 +5,7 @@
 //   node games/only-skating/players/pairs.ts --ones --out DIR [--rows 120] [--workers 3]
 //   node games/only-skating/players/pairs.ts --screen --out DIR --fights 9000 [--workers 3]
 //   node games/only-skating/players/pairs.ts --pairs a+b,c+d --out DIR [--rows 24] [--workers 3]
+//   node games/only-skating/players/pairs.ts --pairs @FILE --rows 2 --of 16 --out DIR   (each pair in 2 of the first 16, or of those named `--of 4,17,60`, not the same 2)
 //   node games/only-skating/players/pairs.ts --out DIR --read DIR/fights.jsonl [--two | --screened --top 100]
 //   node games/only-skating/players/pairs.ts --held rows.jsonl --pairs a+b,c+d
 //
@@ -19,6 +20,11 @@
 // `--screen`: the pairs worth asking about, out of twelve thousand. Each fight has a handful of parts, gifts and cards drawn at
 // random, so that one fight speaks for every two of them; what two are worth together is what the fights that had both saved
 // over what the fights with each alone would say.
+//
+// `--tough 3,3,2,1.5`: how many times their health the foes have, by the four moments. At once, an ordinary fight; at so much,
+// about what a boss of the time asks, where a pair that breaks the game shows and a fight won in two turns hides it.
+//
+// `--rider`: she rides on until a landing wins the fight, as a person with a long ride in mind does and this player never.
 //
 // She comes to every fight whole, with `HEALTH`, so that what an arm saves is never cut off by her death.
 
@@ -67,6 +73,18 @@ function choose(bot: Bot, state: GameState): Action {
   const legal = legalAction(game, state, bot.decide(observe(game, state), publicModel(game, state)).key);
   if (legal === null) throw new Error("the player chose what is not legal");
   return legal.action;
+}
+
+/** The most a rider rides on one line, and the health under which she lands. */
+const RIDES = 4;
+const LANDS_AT = 40;
+/** What a rider does where she was about to land: ride on, until the landing would win the fight. The player looks a turn ahead and lands what she has, so what only a long ride shows (the Bald Grip Tape with a Grip every turn) she never finds. */
+function ridesOn(s: GameState, a: Action): Action {
+  if (a.t !== "endTurn" || s.screen.screen !== "encounter" || s.run.hp < LANDS_AT || ((s.screen.enc.mech![LINE] as unknown as LineState).ridden ?? 0) >= RIDES) return a;
+  const ride = legalAction(game, s, "endTurn:ride");
+  if (ride === null) return a;
+  const landed = step(game, s, a, { events: false });
+  return landed.ok && landed.state.screen.screen !== "encounter" ? a : ride.action;
 }
 
 /** The four fights of one run. */
@@ -167,7 +185,7 @@ export function begin(kept: Kept, arm: readonly string[], tough = 1): { readonly
 
 const TURNS = 30;
 
-export function fightOut(kept: Kept, at: number, things: readonly string[], bot: Bot, tough = 1): Fought {
+export function fightOut(kept: Kept, at: number, things: readonly string[], bot: Bot, tough = 1, rider = false): Fought {
   const t0 = Date.now();
   const begun = begin(kept, things, tough);
   let s = begun.state;
@@ -180,13 +198,16 @@ export function fightOut(kept: Kept, at: number, things: readonly string[], bot:
   hear(begun.events);
   const grip = (g: GameState): number => (g.screen.screen === "encounter" ? (g.screen.enc.mech![LINE] as unknown as LineState).grip : 0);
   for (let i = 0; i < 3000 && s.screen.screen === "encounter" && turns <= TURNS; i++) {
-    const a = choose(bot, s);
+    const chosen = choose(bot, s);
+    const a = rider ? ridesOn(s, chosen) : chosen;
     const r = step(game, s, a);
     if (!r.ok) throw new Error("a legal action was rejected");
     hear(r.events);
     if (r.state.screen.screen === "encounter" && grip(r.state) < grip(s)) grips++;
+    const turn = s.screen.enc.turn;
     s = r.state;
-    if (a.t === "endTurn" && s.screen.screen === "encounter") {
+    // Under Double Set a landing leaves the turn hers.
+    if (s.screen.screen === "encounter" && s.screen.enc.turn > turn) {
       turns++;
       if ((s.screen.enc.mech![LINE] as unknown as LineState).rode) rides++;
     }
@@ -260,21 +281,24 @@ export function pageOfAlone(rows: readonly Alone[]): string {
 
 const nameOf = (x: string): string => (isGift(x) ? blessingDef(x).name : isCard(x) ? POOL[x as keyof typeof POOL].name : PARTS[x as PartKey].name);
 
-/** Two together: what both saved beyond what each saved alone, in the same fights. */
+/** Two together: what both saved beyond what each saved alone, in the same fights. What one alone only cost her counts as nothing: a pair is not good for making a bad card harmless. */
 export type Pair = { readonly of: readonly [string, string]; readonly fights: number; readonly both: number; readonly alone: readonly [number, number]; readonly beyond: number; readonly se: number };
 export function pairsOf(fought: readonly Fought[]): Pair[] {
   const at = new Map(fought.map((f) => [`${f.at}:${f.with.join("+")}`, f]));
-  const by = new Map<string, { both: number[]; a: number[]; b: number[]; beyond: number[] }>();
+  const by = new Map<string, (readonly [both: number, a: number, b: number])[]>();
   for (const f of fought) {
     if (f.with.length !== 2) continue;
     const [bare, a, b] = [at.get(`${f.at}:`), at.get(`${f.at}:${f.with[0]}`), at.get(`${f.at}:${f.with[1]}`)];
     if (bare === undefined || a === undefined || b === undefined) continue;
-    const [wa, wb, both] = [cost(bare) - cost(a), cost(bare) - cost(b), cost(bare) - cost(f)];
-    const x = by.get(f.with.join("+")) ?? { both: [], a: [], b: [], beyond: [] };
-    x.both.push(both), x.a.push(wa), x.b.push(wb), x.beyond.push(both - wa - wb);
-    by.set(f.with.join("+"), x);
+    by.set(f.with.join("+"), [...(by.get(f.with.join("+")) ?? []), [cost(bare) - cost(f), cost(bare) - cost(a), cost(bare) - cost(b)]]);
   }
-  return [...by].map(([k, x]): Pair => ({ of: k.split("+") as [string, string], fights: x.both.length, both: mean(x.both), alone: [mean(x.a), mean(x.b)], beyond: mean(x.beyond), se: se(x.beyond) })).sort((a, b) => b.beyond - a.beyond);
+  return [...by]
+    .map(([k, rs]): Pair => {
+      const [both, a, b] = [0, 1, 2].map((i) => mean(rs.map((r) => r[i]!))) as [number, number, number];
+      const beyond = rs.map((r) => r[0] - (a > 0 ? r[1] : 0) - (b > 0 ? r[2] : 0));
+      return { of: k.split("+") as [string, string], fights: rs.length, both, alone: [a, b], beyond: mean(beyond), se: se(beyond) };
+    })
+    .sort((x, y) => y.beyond - x.beyond);
 }
 export const pageOfPairs = (rows: readonly Pair[]): string =>
   ["| | both | the first alone | the second alone | beyond the two | fights |", "|---|---|---|---|---|---|", ...rows.map((r) => `| ${r.of.map(nameOf).join(" + ")} | ${round(r.both)} | ${round(r.alone[0])} | ${round(r.alone[1])} | ${round(r.beyond)} +-${round(r.se)} | ${r.fights} |`)].join("\n");
@@ -320,7 +344,7 @@ export function pageOfHeld(runs: readonly Run[], pairs: readonly (readonly [stri
   return [`| ${known.length} runs | ${BY.map((b) => b.said).join(" | ")} |`, "|---|---|---|---|", ...pairs.map((p) => line(p.map(nameOf).join(" + "), [p])), line("any of them", pairs)].join("\n");
 }
 
-type Job = { readonly do: "keep"; readonly player: string; readonly seed: number } | { readonly do: "fight"; readonly at: number; readonly things: readonly string[]; readonly tough: number };
+type Job = { readonly do: "keep"; readonly player: string; readonly seed: number } | { readonly do: "fight"; readonly at: number; readonly things: readonly string[]; readonly tough: number; readonly rider: boolean };
 
 if (!isMainThread && (workerData as { readonly pairs?: string } | null)?.pairs !== undefined) {
   compareRiskWrites(false);
@@ -330,7 +354,7 @@ if (!isMainThread && (workerData as { readonly pairs?: string } | null)?.pairs !
   parentPort!.on("message", (j: Job) => {
     if (j.do === "keep") return parentPort!.postMessage(keep(j.player, j.seed));
     kept ??= lines<Kept>(join(dir, "kept.jsonl"));
-    parentPort!.postMessage(fightOut(kept[j.at]!, j.at, j.things, careful, j.tough));
+    parentPort!.postMessage(fightOut(kept[j.at]!, j.at, j.things, careful, j.tough, j.rider));
   });
 } else if (isMainThread && process.argv[1]?.endsWith("players/pairs.ts") === true) {
   const arg = (name: string): string | undefined => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
@@ -338,14 +362,19 @@ if (!isMainThread && (workerData as { readonly pairs?: string } | null)?.pairs !
   mkdirSync(dir, { recursive: true });
   const keptAt = join(dir, "kept.jsonl");
   const jobs: Job[] = [];
-  const tough = Number(arg("--tough") ?? 1);
+  const by = (arg("--tough") ?? "1").split(",").map(Number);
+  const rider = process.argv.includes("--rider");
+  const toughOf = (k: Kept): number => by[MOMENTS.indexOf(k.moment)] ?? by[0]!;
   if (process.argv.includes("--keep")) {
     const had = new Set(lines<Kept>(keptAt).map((k) => `${k.player}:${k.seed}`));
     for (const s of seedsOf("dev", Number(arg("--runs") ?? 4), Number(arg("--from") ?? 100))) for (const player of (arg("--players") ?? "careful").split(",")) if (!had.has(`${player}:${s}`)) jobs.push({ do: "keep", player, seed: s });
   }
   const out = join(dir, arg("--to") ?? (process.argv.includes("--screen") ? "screen.jsonl" : "fights.jsonl"));
-  const rows = process.argv.includes("--keep") ? [] : lines<Kept>(keptAt).map((k, at) => ({ at, k })).sort((a, b) => draw(a.at, "order") - draw(b.at, "order"));
-  const pairs = process.argv.includes("--pairs") ? (arg("--pairs")!.startsWith("@") ? lines<string>(arg("--pairs")!.slice(1)) : arg("--pairs")!.split(",")).map((p) => p.split("+")) : [];
+  const kept = process.argv.includes("--keep") ? [] : lines<Kept>(keptAt);
+  const rows = kept.map((k, at) => ({ at, k })).sort((a, b) => draw(a.at, "order") - draw(b.at, "order"));
+  const of = arg("--of");
+  const among = of?.includes(",") ? of.split(",").map((at) => ({ at: Number(at), k: kept[Number(at)]! })) : rows.slice(0, Number(of ?? rows.length));
+  const pairs = process.argv.includes("--pairs") ? (arg("--pairs")!.startsWith("@") ? readFileSync(arg("--pairs")!.slice(1), "utf8").split("\n").filter((l) => l !== "") : arg("--pairs")!.split(",")).map((p) => p.split("+")) : [];
   const held = arg("--held");
   if (held !== undefined) console.log(pageOfHeld(readRuns(held.split(",")), pairs as [string, string][]));
   else if (process.argv.includes("--ones") || process.argv.includes("--pairs")) {
@@ -353,11 +382,25 @@ if (!isMainThread && (workerData as { readonly pairs?: string } | null)?.pairs !
     const things = process.argv.includes("--ones") ? (arg("--things")?.split(",") ?? THINGS) : [...new Set(pairs.flat())];
     const armsOf = (k: Kept): readonly (readonly string[])[] => (own ? [[OWN], ...things.map((x) => asked(k, x))] : [[], ...things.map((x) => [x]), ...pairs]);
     const had = new Set(lines<Fought>(out).map((f) => `${f.at}:${f.with.join("+")}`));
-    for (const { at, k } of rows.slice(0, Number(arg("--rows") ?? rows.length))) for (const things of armsOf(k)) if (!had.has(`${at}:${things.join("+")}`)) jobs.push({ do: "fight", at, things, tough });
+    const ask = (at: number, things: readonly string[]): void => {
+      const arm = `${at}:${things.join("+")}`;
+      if (!had.has(arm)) had.add(arm), jobs.push({ do: "fight", at, things, tough: toughOf(kept[at]!), rider });
+    };
+    const n = Number(arg("--rows") ?? rows.length);
+    if (of === undefined || process.argv.includes("--ones")) for (const { at, k } of among.slice(0, n)) for (const things of armsOf(k)) ask(at, things);
+    else {
+      for (const p of pairs) {
+        const from = Math.floor(draw(p.join("+"), "from") * among.length);
+        for (let i = 0; i < Math.min(n, among.length); i++) for (const things of [[], ...p.map((x) => [x]), p]) ask(among[(from + i) % among.length]!.at, things);
+      }
+    }
   }
   if (process.argv.includes("--screen")) {
     const done = lines<Fought>(out).length;
-    for (let i = done; i < Number(arg("--fights") ?? 1000); i++) jobs.push({ do: "fight", at: rows[i % rows.length]!.at, things: [...some(THINGS, Number(arg("--things") ?? 4), i, "things"), ...some(DEALT, Number(arg("--cards") ?? 3), i, "cards")], tough });
+    for (let i = done; i < Number(arg("--fights") ?? 1000); i++) {
+      const { at, k } = among[i % among.length]!;
+      jobs.push({ do: "fight", at, things: [...some(THINGS, Number(arg("--things") ?? 4), i, "things"), ...some(DEALT, Number(arg("--cards") ?? 3), i, "cards")], tough: toughOf(k), rider });
+    }
   }
   const until = Date.now() + 1000 * Number(arg("--seconds") ?? 1e9);
   const all = jobs.length;

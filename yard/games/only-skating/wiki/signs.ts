@@ -27,7 +27,7 @@ const hits: NonNullable<PackWikiData["glyphs"]> = Object.fromEntries(
 export const glyphs: NonNullable<PackWikiData["glyphs"]> = {
   ...hits,
   burst: { line: HIT },
-  sack: { line: "Damage to you. What gets past your Block is taken from your coin too." },
+  bayonet_coin: { line: "Damage to you. What gets past your Block is taken from your coin too." },
   cue: { line: "Damage to you, doubled if you ride." },
   armour: { line: "Block for itself, or for the foe beside it." },
   mend: { line: "Health back." },
