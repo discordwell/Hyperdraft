@@ -35,7 +35,7 @@ describe("the Works' cards", () => {
       plus: "Play: Your three front carriages activate. Couple: At the end of your turn, the carriage ahead activates twice.",
     },
     friction: { says: "Play: Generate # Heat, and # more for each repeat this turn. Couple: Whenever a carriage repeats, generate # Heat for each time it has activated this turn.", grows: [SCALE_COUNTS.repeats] },
-    crankshaft: { says: "Play: Deal # damage. Each repeat your front carriage has made this turn doubles it. Couple: Deal # damage. Each repeat it has made this turn doubles it.", grows: [SCALE_COUNTS.repeats] },
+    crankshaft: { says: "Play: Deal # damage. Double it for each time your front carriage has repeated this turn. Couple: Deal # damage. Double it for each time it has repeated this turn.", grows: [SCALE_COUNTS.repeats] },
     double_header: { says: "Play: Every carriage activates twice. Couple: Every carriage ahead of it activates again." },
     perpetual_mootion: { says: "Play: Draw a card for each loaded carriage. Couple: Whenever a carriage repeats, draw a card.", plus: "Play: Draw a card for each loaded carriage. Couple for #: Whenever a carriage repeats, draw a card.", grows: [SCALE_COUNTS.cars] },
   });
