@@ -20,7 +20,7 @@
 /* and on the last page all of the land is seen again, as far down as the words need */
 .mc[data-over] :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform: translateY(var(--down)); transition: transform .9s cubic-bezier(.3, 0, .2, 1); }
 .mc[data-over] .mc-sky { transform: none; }
-.mc-body[data-out] .mc-plate { visibility: hidden; }
+:is(.mc[data-over] .mc-gives, .mc-body[data-out] .mc-plate) { visibility: hidden; } /* they would lie over who comes to the front */
 @media (prefers-reduced-motion: reduce) { .mc[data-over] :is(.mc-world, .mc-banks, .mc-over-world) { transition: none; } }
 .mc-over-world { position: absolute; inset: 0; opacity: 0; transition: opacity .3s .3s; }
 .mc[data-standing] .mc-over-world { opacity: 1; }
