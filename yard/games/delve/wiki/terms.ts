@@ -54,6 +54,7 @@ export const T = {
   fold: "beside-walls",
   struck: "each-ore-hits",
   kinds: "kinds-of-card",
+  statuses: "statuses",
   thrown: "thrown-down",
   cairn: "cairn",
   light: "light",
@@ -724,6 +725,15 @@ export const terms: GameTerms = {
       forms: ["kinds? of card"],
       short: "The kinds are Cairn, wall, light, tool, and any card that gives Cracks. Each counts once, laid this turn or standing.",
       page: ["Tinker's Kit counts five kinds: a Cairn, a wall, a light, a tool, and a card that gives Cracks.", "Each kind counts once, laid this turn or standing from before."],
+      rules: [],
+    }),
+    row({
+      id: T.statuses,
+      name: "different statuses",
+      kind: "term",
+      forms: ["different status(?:es)?"],
+      short: "The statuses are Cracks, Blinded, Undermined, Rise and Ravenous. Each one the foe has counts once, however many points of it.",
+      page: ["Every Weak Spot and Tinker's Box count the different statuses on the front foe.", "Cracks, Blinded, Undermined, Rise and Ravenous are statuses. Each counts once, however many points of it the foe has."],
       rules: [],
     }),
     row({

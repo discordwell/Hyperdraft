@@ -16,7 +16,7 @@ import { LESSON_STEPS, lessonBoard, lessonStart } from "../content/lesson.ts";
 import { KING_STARTS } from "./king.ts";
 import { pieceOf } from "../content/kit.ts";
 import { waitingAt } from "../mechanics/course/hard-rooms.ts";
-import { bossFoe, bossName, grewView, waitsView } from "../mechanics/noise/index.ts";
+import { THE_BOSS, bossFoe, grewView, waitsView } from "../mechanics/noise/index.ts";
 import { digOnHere } from "../mechanics/course/digon.ts";
 import { digOf, dugHere } from "../mechanics/course/dug.ts";
 import { oreOf, plainPay, plainPayWords } from "../mechanics/course/forge.ts";
@@ -341,7 +341,7 @@ function grewOf(g: Game, state: GameState): Pick<AtBoss, "grew"> {
 function atBossOf(g: Game, state: GameState): { readonly atBoss?: AtBoss } {
   if (state.screen.screen === "encounter" || state.screen.screen === "over") return {};
   const who = waitsView(g, state.run);
-  return who === null ? {} : { atBoss: { boss: bossName(g, state.run), foe: bossFoe(g, state.run), who, ...grewOf(g, state) } };
+  return who === null ? {} : { atBoss: { boss: THE_BOSS, foe: bossFoe(g, state.run), who, ...grewOf(g, state) } };
 }
 
 /** Whose head each hard room and the boss's stop shows on the act's map. */
@@ -377,7 +377,7 @@ function faceOf(g: Game, state: GameState): { readonly face?: OpenFace } {
   const d = digOnHere(g, state.run, state.run.mech?.[COURSE] ?? null, hubAtOf(state) ?? undefined);
   const s = state.screen;
   const last = s.screen === "reward" && s.queue.length + s.later.length <= 1;
-  return d === null ? {} : { face: { ...(last ? { last: true as const } : {}), ore: d.ore, metal: d.metal, loud: d.loud, wait: d.wait, more: d.more, made: d.made, left: d.left, steps: d.steps, own: d.own, boss: bossName(g, state.run), ...(d.made === 0 ? grewOf(g, state) : {}) } };
+  return d === null ? {} : { face: { ...(last ? { last: true as const } : {}), ore: d.ore, metal: d.metal, loud: d.loud, wait: d.wait, more: d.more, made: d.made, left: d.left, steps: d.steps, own: d.own, boss: THE_BOSS, ...(d.made === 0 ? grewOf(g, state) : {}) } };
 }
 
 /** The ore a plain fight chosen on the map pays beyond what is dug in it (course/forge.ts `plainPay`), as the pages draw and say it; null for any other fight. */

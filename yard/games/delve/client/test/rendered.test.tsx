@@ -2056,7 +2056,7 @@ describe("the reward after a fight won, what the fight paid", () => {
     expect(page).toContain(`aria-label="${html(wonGoldWords(gold))}"`);
     for (const [metal, n] of Object.entries(o.ore)) {
       const got = n - (before.ore[metal] ?? 0);
-      if (got > 0) expect(tagsWith(page, { "data-dug": String(got), "data-dug-metal": metal }), metal).toHaveLength(1);
+      if (got > 0) expect(tagsWith(page, { "data-won-ore": String(got), "data-won-metal": metal }), metal).toHaveLength(1);
     }
     expect(store.press(o.legal.find((l) => l.key.startsWith("takeCard"))!.key)).toBeNull();
     store.settleNow();
@@ -2093,7 +2093,7 @@ describe("the reward after a fight won, what the fight paid", () => {
     store.settleNow();
     const after = renderStore(store);
     expect(after.match(/data-won-gold="\d+"/g), "the fight's gold, after a raise").toEqual(page.match(/data-won-gold="\d+"/g));
-    expect(after.match(/data-dug="\d+"/g) ?? [], "the ore dug, after a raise").toEqual(page.match(/data-dug="\d+"/g) ?? []);
+    expect(after.match(/data-won-ore="\d+"/g) ?? [], "the ore won, after a raise").toEqual(page.match(/data-won-ore="\d+"/g) ?? []);
     // Every tile still offered stands where it stood; the raised card stands in its tile's place.
     const tilesAfter = order(after);
     expect(tilesAfter.filter((n) => n !== last.card!.name)).toEqual(tilesBefore.filter((n) => n !== last.card!.name && tilesAfter.includes(n)));

@@ -86,7 +86,8 @@ import { Taken, offerUid } from "./taken.tsx";
 import { WaitsAhead } from "./waits.tsx";
 import { comesUp } from "./stall-moves.tsx";
 import { useWalk, useWayOut } from "./walk.tsx";
-import { dugOre } from "./won.tsx";
+import type { OreWon } from "./won.tsx";
+import { oreWon } from "./won.tsx";
 import { Stats } from "./stats.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
@@ -701,8 +702,11 @@ export const paidWords = (ore: string): string => `The fight paid ${ore} on top 
 /** The gold a fight won put in the run, as its mark on the reward says it. */
 export const wonGoldWords = (n: number): string => `The fight paid ${n} gold.`;
 
-/** The ore a fight won dug, as its mark on the reward says it. */
-export const dugWords = (n: number, metal: number): string => `You dug ${n} ${metalName(metal)} ore in the fight.`;
+/** The ore a fight won put in the run, as its mark on the reward says it: what she dug, and what the fight paid on top. */
+export const oreWonWords = ({ n, metal, paid }: OreWon): string => {
+  const ore = (x: number) => `${x} ${metalName(metal)} ore`;
+  return paid === 0 ? `You dug ${ore(n)} in the fight.` : paid === n ? paidWords(ore(n)) : `You dug ${ore(n - paid)}, and the fight paid ${paid} more.`;
+};
 
 /** The word on the tag beside the act's boss a reward's choice opens: the map's word for its stop. */
 const BOSS_TAG = "Boss";
@@ -724,6 +728,10 @@ export function Gain(props: { readonly glyph: GlyphName; readonly n: number; rea
     </span>
   );
 }
+
+/** The ore a won fight put in the run, a mark a metal. */
+export const oreGains = (won: readonly OreWon[], font: string) =>
+  won.map((x) => <Gain key={`ore-${x.metal}`} glyph="ore" n={x.n} size={20} font={font} metal={x.metal} says={{ title: "Ore", line: oreWonWords(x) }} attrs={{ "data-won-ore": String(x.n), "data-won-metal": String(x.metal), ...(x.paid > 0 ? { "data-paid": String(x.paid) } : {}) }} />);
 
 /** The reward's line for the fight its choice opens at once, with the tags the run page would have marked its way with, and the act's end's heal. */
 export function NextFight(props: { readonly next: Next; readonly px?: number }) {
@@ -1027,7 +1035,7 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
   const raising = raisingIn(m), pace = usePace(), strikes = useMemo(() => (raising === null || pace === 0 ? null : { of: raising, lead: BLOW * pace }), [raising, pace]);
   useStone(true);
   useWayOut(wonWay(places, size, BAR));
-  const next = o.next ?? null, healed = m.healed ?? 0, paid = o.paid ?? null, gained = m.gained ?? null, dug = dugOre(gained, paid), way = skip ?? leave;
+  const next = o.next ?? null, healed = m.healed ?? 0, gained = m.gained ?? null, ore = oreWon(gained, o.paid ?? null), way = skip ?? leave;
   // Her pack's tiles lie on the ledge only while there is ore for one, and while one just raised is seen there.
   const raises = forge.length > 0 || m.raised !== null, cols = Math.floor((w - 2 * PAD + 10) / (TILE.w + 10));
   // More rows than the ledge holds stand up over it, and it with them; what a raise adds scrolls rather than move a tile.
@@ -1041,14 +1049,11 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
       <Taken model={m} />
       {places.plate !== null && (
         <HerPlate r={places.plate} hp={o.inner.run.hp} most={o.inner.run.maxHp} healed={healed}>
-          {(healed > 0 || (gained?.gold ?? 0) > 0 || dug.length > 0 || paid !== null) && (
+          {(healed > 0 || (gained?.gold ?? 0) > 0 || ore.length > 0) && (
             <span className="row" style={{ gap: "2px 12px", flexWrap: "wrap" }}>
               {healed > 0 && <Gain glyph="health" n={healed} size={20} font="var(--fs-lg)" says={{ title: "Health", line: healedWords(healed, o.inner.run.maxHp, o.heals) }} attrs={{ "data-healed": String(healed) }} />}
               {gained !== null && gained.gold > 0 && <Gain glyph="gold" n={gained.gold} size={20} font="var(--fs-lg)" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />}
-              {dug.map((x) => (
-                <Gain key={x.metal} glyph="ore" n={x.n} size={20} font="var(--fs-lg)" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />
-              ))}
-              {paid !== null && <Gain glyph="ore" n={paid.n} size={20} font="var(--fs-lg)" metal={paid.metal} says={{ title: "Ore", line: paidWords(paid.says) }} attrs={{ "data-paid": "", "data-pay": String(paid.n) }} />}
+              {oreGains(ore, "var(--fs-lg)")}
             </span>
           )}
         </HerPlate>

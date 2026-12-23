@@ -2467,7 +2467,7 @@ export function wakesOf(after: Pick<Outcome, "won" | "noise"> | null | undefined
  * Where who goes on ahead ends up, after "it goes on ahead". Regression (a fresh player, 2026-12-23): with a Lake Eel waiting
  * already the tip promised a Crawler beside him, and what came was the Eel, heavier.
  */
-export const aheadWords = (boss: string, joins: Heavier | null, as = ""): string => (joins === null ? ` and waits with ${boss}${as}.` : `. ${heavierWords(joins, `with ${boss}`)}.`);
+export const aheadWords = (boss: string, joins: Heavier | null, as = ""): string => (joins === null ? ` and joins ${boss}${as}.` : `. ${heavierWords(joins, `with ${boss}`)}.`);
 
 const TIMES_OVER = ["", "once", "twice", "three times"];
 /** What the Work as laid wakes, in words, over who is waking. `waves`: how often over the dark hears it, and `more`: the health they give him past the one that wakes him. */
