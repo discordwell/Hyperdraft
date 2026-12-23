@@ -257,8 +257,17 @@ function eventAsks(e: GameEvent, at: At): readonly Ask[] {
   }
 }
 
-/** A card's flight: drawn, played, or put away. */
-const cardAsk = (b: BeatOf<"card">): Ask => ({ sound: b.to === ZONE.hand ? "card.draw" : b.to === ZONE.line ? "card.play" : b.to === ZONE.exhausted ? "card.gone" : "card.slide" });
+/** Which of the cards on their way to the hand together this one is, from 0. */
+function dealtAt(cue: EventCue): number {
+  const dealt = cue.within.at(-1)?.children.filter((e) => "e" in e && e.e === "cardMoved" && e.to === "hand") ?? [];
+  return Math.max(0, dealt.indexOf(cue.event));
+}
+
+/** A card's flight: drawn, each of a hand a little higher than the one before; played; or put away. */
+function cardAsk(b: BeatOf<"card">, cue: Cue<GameEvent>): Ask {
+  if (b.to === ZONE.hand) return { sound: "card.draw", rate: 1 + 0.035 * Math.min(7, cue.t === "event" ? dealtAt(cue) : 0) };
+  return { sound: b.to === ZONE.line ? "card.play" : b.to === ZONE.exhausted ? "card.gone" : "card.slide" };
+}
 
 /** How long a card is on its way to the line. */
 const FLIGHT = 190;
@@ -303,7 +312,7 @@ export function asksOf(base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats
         if (b.from !== "floor") out.push({ sound: "foe.comes.2", gain: -2 });
         break;
       case "card":
-        out.push(cardAsk(b));
+        out.push(cardAsk(b, cue));
         if (b.to === ZONE.line) {
           const line = lineAt(at.obs), had = lineAt(at.before);
           const now = line !== null && line.tricks > 0 ? line : { tricks: (had?.tricks ?? 0) + 1, times: had?.times ?? 1 };

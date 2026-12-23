@@ -20,9 +20,17 @@ function turned(from: PageKind, to: PageKind, o: SkateObs | null): SoundAsk | nu
   return droppedSound(from, to, o) ?? (to === "fight" || from === "fight" ? null : from === "run" ? { sound: "board.push" } : { sound: "page.turn" });
 }
 
-/** A card picked up out of the hand, or put back in it: one that is played is heard as it flies. */
+/**
+ * What her hands do that no step tells: a card picked up out of the hand or put back in it (one that is played is heard as
+ * it flies), a play taken back, the map, the deck or the rules opened over the page and closed, a setting changed.
+ */
 function handled(from: ModelOf<Shape>, to: ModelOf<Shape>): SoundAsk | null {
-  if (from.aim === to.aim || to.shell.busy || from.obs !== to.obs) return null;
+  const was = from.shell, is = to.shell;
+  if (is.busy) return null;
+  if (was.drawer !== is.drawer) return { sound: "page.turn", ...(is.drawer === null ? { rate: 0.88, gain: -3 } : {}) };
+  if (was.settings !== is.settings) return { sound: "ui.press" };
+  if (is.undoDepth === was.undoDepth - 1) return { sound: "card.back", gain: 4 };
+  if (from.aim === to.aim || from.obs !== to.obs) return null;
   return { sound: to.aim === null ? "card.back" : "card.lift" };
 }
 

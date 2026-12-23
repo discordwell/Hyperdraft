@@ -7,4 +7,6 @@ import type { AudioMix } from "../../../packages/shell/src/game.ts";
 export const MIX = {
   busPeak: { effects: -4, ui: -16 },
   momentaryUnderPeak: 10,
+  // Two under the shell's: what she does is told from what is played over it. The airs are drawn that much louder.
+  gain: { music: -8 },
 } as const satisfies AudioMix;

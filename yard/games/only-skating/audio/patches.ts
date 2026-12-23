@@ -361,11 +361,11 @@ export const PATCHES = {
     push(s, 0, 130, 60, 0.1, 0.8);
   }),
   // It gets through to her; and it does not.
-  "her.hurt.1": fx(320, -9, (s) => hurts(s, 0.1)),
-  "her.hurt.2": fx(480, -6, (s) => hurts(s, 0.5)),
-  "her.hurt.3": fx(760, -3, (s) => hurts(s, 1)),
-  "her.block.1": fx(260, -11, (s) => stopped(s, 0.1)),
-  "her.block.2": fx(420, -8, (s) => stopped(s, 0.5)),
+  "her.hurt.1": fx(320, -7, (s) => hurts(s, 0.1)),
+  "her.hurt.2": fx(480, -5, (s) => hurts(s, 0.5)),
+  "her.hurt.3": fx(760, -2, (s) => hurts(s, 1)),
+  "her.block.1": fx(260, -9, (s) => stopped(s, 0.1)),
+  "her.block.2": fx(420, -7, (s) => stopped(s, 0.5)),
   "her.block.3": fx(640, -6, (s) => stopped(s, 1)),
   // One goes down, by the size of him: something small, a man, one in plate.
   "foe.falls.1": fx(760, -10, (s) => falls(s, 0.1, 0.25)),
