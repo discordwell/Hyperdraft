@@ -281,7 +281,7 @@ export function strikesOf(es: EncSim, s: FallState, f: Follower): number {
   };
   read(top);
   for (const g of top.guests) read(g);
-  n += bigGets(es, s, top, "big_strikes");
+  n += top.guests.length >= 2 ? keepsakeStatic(es, s, "two_guests") : bigGets(es, s, top, "big_strikes");
   return Math.min(99, Math.max(0, n + top.more));
 }
 

@@ -107,8 +107,11 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     [{ floor: ["sea-cucumber^3"], food: 4 }, (w) => w.end([["sea-cucumber", "g>h"]]), { food: 2 }],
     [{ floor: ["sea-cucumber"], food: 5 }, (w) => w.end([["sea-cucumber", "e"]]), { food: 1 }],
   ],
-  // A follower told to eat takes up to 4 food, not 2.
-  "sunken-log": [[{ floor: ["goatfish"], food: 5 }, (w) => w.end([["goatfish", "e"]]), { floor: ["goatfish 5/6"], food: 1 }]],
+  // A follower told to eat eats the whole fall. (An Ocean Sunfish of 8/8 makes three of each food.)
+  "sunken-log": [
+    [{ floor: ["goatfish", "rockfish"], food: 5 }, (w) => w.end([["goatfish", "e"], ["rockfish", "e"]]), { floor: ["goatfish 6/7", "rockfish 2/2"], food: 0 }],
+    [{ floor: ["ocean-sunfish"], food: 5 }, (w) => w.end([["ocean-sunfish", "e"]]), { floor: ["ocean-sunfish 23/23"], food: 0 }],
+  ],
   // All followers gain Gulp 2.
   "hollow-stone": [[{ floor: ["wreckfish"], food: 3 }, (w) => w.end([["wreckfish", "s"]]), { floor: ["wreckfish 6/6"], food: 1, dealt: 6 }]],
   // When a follower grows, the hunter takes as much. (A Pelican Eel has them grow 2 for each food.)
@@ -203,11 +206,13 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     [{ floor: ["wreckfish", "krill"], hand: ["pilotfish"] }, (w) => w.board("wreckfish", "pilotfish"), { floor: ["wreckfish 5/7", "krill 1/1"] }],
     [{ floor: ["wreckfish"], hand: ["pilotfish", "anglers-mate"] }, (w) => w.board("wreckfish", "pilotfish", "anglers-mate"), { floor: ["wreckfish 5/8"] }],
   ],
-  // Your biggest follower strikes once more for each 2 mana you leave unspent. (A Frilled Shark strikes three times by itself.)
+  // Your biggest follower strikes once more if you leave 2 mana unspent. One with two guests does so for nothing. (4 and 1 is a strike of 5, twice, though it is the biggest too.)
   "rent-book": [
-    [{ floor: ["wreckfish", "rockfish"] }, (w) => { leave(w, 5); w.end([["wreckfish", "s"], ["rockfish", "s"]]); }, { dealt: 4 + 4 + 4 + 2 }],
+    [{ floor: ["wreckfish", "rockfish"] }, (w) => { leave(w, 2); w.end([["wreckfish", "s"], ["rockfish", "s"]]); }, { dealt: 4 + 4 + 2 }],
     [{ floor: ["wreckfish", "rockfish"] }, (w) => { leave(w, 1); w.end([["wreckfish", "s"], ["rockfish", "s"]]); }, { dealt: 4 + 2 }],
-    [{ floor: ["frilled-shark"] }, (w) => { leave(w, 4); w.end([["frilled-shark", "s"]]); }, { dealt: 3 + 2 }],
+    [{ floor: ["wreckfish"], hand: ["pilotfish"] }, (w) => { w.board("wreckfish", "pilotfish"); leave(w, 0); w.end([["wreckfish", "s"]]); }, { dealt: 5 }],
+    [{ floor: ["wreckfish"], hand: ["pilotfish", "anglers-mate"] }, (w) => { w.board("wreckfish", "pilotfish", "anglers-mate"); leave(w, 0); w.end([["wreckfish", "s"]]); }, { dealt: 5 + 5 }],
+    [{ floor: ["wreckfish"], hand: ["pilotfish", "anglers-mate"] }, (w) => w.board("wreckfish", "pilotfish", "anglers-mate").end([["wreckfish", "s"]]), { dealt: 5 + 5 }],
   ],
 
   // ---- ink and tricks
@@ -376,6 +381,6 @@ describe("each keepsake is of use before she has found a card for it", () => {
 it("the second half of a pair that breaks the game is in no offer before Act 2", () => {
   const run = initialRun(game, { deck: [], seed: seed(1), difficulty: "regular", forced: {}, hp: 80, gold: 0, relics: [], flags: [] });
   const offered = (act: 1 | 2 | 3): readonly string[] => relicPool(game, Object.assign(run, { act }), ["common", "uncommon", "rare"]);
-  const late = ["ambergris", "crossed_spines", "hollow_stone", "inkwell", "lantern_shard", "warm_stone"];
+  const late = ["ambergris", "crossed_spines", "hollow_stone", "inkwell", "lantern_shard", "sunken_log", "warm_stone"];
   expect([1, 2, 3].map((act) => late.filter((k) => offered(act as 1 | 2 | 3).includes(k)))).toEqual([[], late, late]);
 });

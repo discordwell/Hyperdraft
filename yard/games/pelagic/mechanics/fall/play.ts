@@ -329,7 +329,7 @@ function happens(es: EncSim, s: FallState, uid: number, named: Named, cause: Cau
   const words = wordsOf(es.game, card.key, card.tier);
   if (stays(words)) {
     const before = heldChanges(es, s);
-    // It stays in one of Maren's arms. Twice is two of it.
+    // It stays in one of Maren's arms, and hears what it does as it is played. Twice is two of it.
     for (let i = 0; i < Math.min(times, 9); i++) s.kept.push({ card: uid, key: card.key, tier: card.tier, num: 0 });
     s.flags[`${TAKEN}${uid}`] = 1;
     moveCard(es, s, uid, "floor");
@@ -337,7 +337,6 @@ function happens(es: EncSim, s: FallState, uid: number, named: Named, cause: Cau
     const after = heldChanges(es, s);
     if (after.rise > before.rise) tell(es, s, FALL_EV.given, after.rise, { cause, gives: "allrise" });
     for (const [c, n] of after.costs) if (n !== before.costs.get(c)) tell(es, s, FALL_EV.given, n, { who: { c }, cause, gives: "costs" });
-    return;
   }
   for (let i = 0; i < Math.min(times, 99); i++) for (const line of words.on.cast ?? []) runLine(es, s, line, { uid }, named, cause);
 }

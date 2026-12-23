@@ -316,8 +316,8 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
     [{ floor: ["vampire-squid"], hand: ["false-bottom", "settle"] }, (w) => w.cast("false-bottom").ink("settle"), { dealt: 2, floor: ["vampire-squid 4/6", "ghost 0/3", "ghost 0/3"] }],
   ],
   "nine-brains": [
-    [{ hand: ["nine-brains", "feel-around", "moray", "moray"] }, (w) => w.cast("nine-brains").cast("feel-around", { name: ["moray", "moray"] }), { dealt: 3 }],
-    [{ hand: ["nine-brains"] }, (w) => w.cast("nine-brains").end(), { dealt: 2 }],
+    [{ hand: ["nine-brains", "feel-around", "moray", "moray"] }, (w) => w.cast("nine-brains").cast("feel-around", { name: ["moray", "moray"] }), { dealt: 1 + 3 }],
+    [{ hand: ["nine-brains"] }, (w) => w.cast("nine-brains").end(), { dealt: 1 + 2 }],
   ],
   "leave-it-to-wait": [
     [{ hand: ["leave-it-to-wait", "wreckfish"] }, (w) => { w.cast("leave-it-to-wait", { name: ["wreckfish"] }); expect(w.paid).toBe(1); w.end().end(); }, { floor: ["wreckfish 4/4"], paid: 0 }],

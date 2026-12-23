@@ -72,7 +72,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "crab-claw": keepsake("Crab Claw", "common", "When a kin sinks, your smallest follower grows 1.", "sinks kin: grow(small,1)"),
   jawbone: keepsake("Jawbone", "uncommon", "Your biggest follower gains Gulp 1. Every Gulp eats up to 1 more.", "static big_gulp: 1", "static gulp_more: 1"),
   "gizzard-stone": keepsake("Gizzard Stone", "uncommon", "Followers that guard or eat gulp too, at least 1 food each. Strikers gulp first.", "static gulp_any: 1"),
-  "sunken-log": keepsake("Sunken Log", "uncommon", "A follower told to eat takes up to 4 food, not 2.", "static eat: 4"),
+  "sunken-log": fromActTwo(keepsake("Sunken Log", "rare", "A follower told to eat eats the whole fall.", "static eat: all")),
   // The owner, 2026-12-21: "All followers gain Gulp 2.", his whole sentence.
   "hollow-stone": fromActTwo(keepsake("Hollow Stone", "rare", "All followers gain Gulp 2.", "static all_gulp: 2")),
   "whale-tooth": waits(5, keepsake("Whale Tooth", "rare", "Your biggest follower keeps half of what it has grown for the next fight it joins.", "won: carry(big,0.5)")),
@@ -121,7 +121,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   driftwood: keepsake("Driftwood", "uncommon", "Each source you ink with, or that sinks, gives you 2 mana of any colour.", "ink if inkedsources>0: mana(2*inkedsources)", "sourcesinks: mana(2)"),
   cairn: keepsake("Cairn", "rare", "You can lay two sources a turn.", "static lays: 1"),
   "mooring-rope": waits(4, keepsake("Mooring Rope", "common", "Your guards have +0/+1. A follower with a guest has +0/+2.", "static guard_tough: 1", "static host_tough: 2")),
-  "rent-book": waits(4, fromActTwo(keepsake("Rent Book", "rare", "Your biggest follower strikes once more for each 2 mana you leave unspent.", "static big_strikes: unspent//2"))),
+  "rent-book": waits(4, keepsake("Rent Book", "rare", "Your biggest follower strikes once more if you leave 2 mana unspent. One with two guests does so for nothing.", "static big_strikes: 1 if unspent>=2 else 0", "static two_guests: 1")),
   "leather-trunk": keepsake("Leather Trunk", "uncommon", "Your Young need 2 less food to grow up.", "static young_less: 2"),
   ambergris: fromActTwo(keepsake("Ambergris", "uncommon", "When the hunter takes exactly 1, draw a card.", "bleeds if n==1: draw(1)")),
   "twin-pearl": keepsake("Twin Pearl", "rare", "The first follower you cast each fight that costs 4 or more joins with a twin. Its printed cost counts, also when you cast it young.", "static twin: 4"),
