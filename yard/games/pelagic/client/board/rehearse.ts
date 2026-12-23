@@ -12,7 +12,7 @@ import type { Board } from "./board.ts";
 import { clamp } from "./measure.ts";
 
 /** Seconds: a swell's way down a current, a kin's way home, between two strikes, all of one side's strikes at most, the rest before it all starts over. */
-const RUN = 0.62;
+export const RUN = 0.62;
 const HOME = 0.72;
 const STEP = 0.5;
 const ALL = 2.4;
@@ -32,7 +32,9 @@ export function scoreOf(b: Board): Score {
   const turn = b.outcome?.after.hunt.map((h) => h.ref) ?? [];
   const nth = (ref: StrikeRef): number => (turn.includes(ref) ? turn.indexOf(ref) : turn.length);
   const lanes = b.lanes.filter((l) => l.comes && !l.hidden).sort((a, z) => nth(a.ref) - nth(z.ref));
-  let t = runs.length > 0 ? runs.at(-1)!.at + RUN + 0.45 : 0;
+  // One that has had all it takes in a turn jets off after that strike, and is watched as it goes (sparks.ts).
+  const jets = b.hunter?.own?.word === "jets" && b.hunter.own.will >= 1;
+  let t = runs.length > 0 ? runs.at(-1)!.at + RUN + (jets ? 1.5 : 0.45) : 0;
   const strikes: Strike[] = [];
   for (const l of lanes) {
     const home = b.kin.some((k) => k.uid === l.foe && k.holds !== null);

@@ -22,8 +22,8 @@ import { placeOn, small } from "./saddle.ts";
 import type { Score } from "./rehearse.ts";
 import { edgeOf } from "./skin-pale.ts";
 import type { SparksNow } from "./sparks.ts";
-import { newSparks, stepSparks } from "./sparks.ts";
-import { homeward, metIn, planKey, runOf, scoreOf, swellsOf } from "./rehearse.ts";
+import { farOff, jets, jetted, newSparks, stepSparks } from "./sparks.ts";
+import { RUN, homeward, metIn, planKey, runOf, scoreOf, swellsOf } from "./rehearse.ts";
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
 import type { LaneWay, Spots } from "./stand.ts";
@@ -1155,6 +1155,20 @@ export class Scene {
         const end = this.runEnd(id, at);
         a.play = { coil: 1, lie: 0, sleep: 0 };
         this.glide(a, { x: a.x - 24, y: a.y }, secs * 0.2);
+        if (jets(this.board.hunter)) {
+          // Nobody is there any more: it goes through the ink, looks about it, and comes back.
+          this.after(secs * 0.2, () => {
+            a.play = { strike: 1, coil: 0, lie: 0, sleep: 0 };
+            this.glide(a, { x: end.x - a.w * 0.9, y: end.y, rot: 0 }, secs * 0.42, quick);
+          });
+          this.after(secs * 0.62, () => {
+            this.past.met.add(-id);
+            this.fizz(a.x, a.y, 8);
+            a.play = { f: -1, lie: 0, sleep: 0, x: a.x, y: a.y };
+          });
+          this.after(secs, () => (a.play = null));
+          return;
+        }
         this.after(secs * 0.2, () => {
           a.play = { strike: 1, coil: 0, lie: 0, sleep: 0 };
           this.glide(a, { x: end.x - 30, y: end.y, rot: 0 }, secs * 0.3, quick);
@@ -1408,16 +1422,44 @@ export class Scene {
       const n = Math.max(0.4, (5 * Math.max(0, own.count.n - Math.max(0, h.foe.hp - h.hp))) / own.count.of!);
       return { n, then: n };
     }
+    // It fills with each hit as its health goes, and has all its room again as the hunt's turn begins.
+    if (running && own !== null && h != null && jets(h)) {
+      const n = this.past.hunt ? 0 : clamp(own.wears + Math.max(0, h.foe.hp - h.hp) / own.count!.of!);
+      return { n, then: n };
+    }
     const n = lost ?? this.counted ?? own?.wears ?? 0;
     // Those stay loose until they go, and one that is waking stays half awake until it does.
     if (this.board.playing && own !== null && (lost !== null || own.wakes !== null)) return { n, then: Math.max(n, own.will) };
     return { n, then: running ? n : (own?.will ?? n) };
   }
 
+  /** How much of what its rule counts the hunter wears by now. */
+  wears(): number {
+    return this.counts().n;
+  }
+
+  /** Whether the rehearsal has come past the last of her strikes that finds the hunter, and the hunt's own have still to come: always, where nothing moves. */
+  spent(): boolean {
+    const t = this.at();
+    if (t === null) return this.calm;
+    const last = Math.max(0, ...this.score.runs.filter((r) => this.fish(r.fish)?.lost === false).map((r) => r.at + RUN));
+    return t >= last && t < Math.min(this.score.total - 0.6, ...this.score.strikes.map((x) => x.at));
+  }
+
+  /** Ink and bubbles, where one that jets was. */
+  puffs(x: number, y: number): void {
+    if (this.calm) return;
+    this.ring(x, y, 90);
+    this.ring(x, y, 130);
+    this.fizz(x, y, 26);
+    this.mood.quake = Math.max(this.mood.quake, 0.35);
+  }
+
   /** How clear a creature is: one that stands on the hunt's side after it sank is a skin; one of hers that will is nearly that, and one on its last turn halfway there. */
   private clear(a: Actor): number {
     const f = a.side === "hers" ? ofFish(a.id) : null;
     const fish = f === null ? undefined : this.fish(f);
+    if (a.id === this.board.hunter?.fig) return 0.8 * clamp(this.sparks.jet.soon);
     return a.skin ? 1 : fish?.goes === "over" ? (this.past.dead.has(a.id) ? 1 : 0.86) : fish?.view.last === true ? 0.7 : 0;
   }
 
@@ -1974,6 +2016,7 @@ export class Scene {
       // Risen, he is larger than he was.
       if (h.fate?.word === "smallest") H.goal.s = 1 + 0.17 * turned;
       if (dives(h) && H.strike > 0.02) Object.assign(H.goal, { x: lair.x - 160 * H.strike, y: lerp(lair.y, m.hunter.y + H.h * 0.95, H.strike), w: 16 });
+      if (jetted(this)) Object.assign(H.goal, farOff(m), { rot: -0.5, w: 5.5, tense: 0 });
       if (felled) {
         H.goal.rot = -0.5 + (this.calm ? 0 : 0.05 * Math.sin(this.clock * 1.3));
         H.goal.y += 14;
@@ -2392,7 +2435,8 @@ export class Scene {
       // Down to one that lies under the foot of the water, a strike comes from above.
       const at = struckAt(b, m, (H?.size.w ?? 300) * 0.38);
       const aside = i - (ids.length - 1) / 2;
-      const E = isUnder(b.hunter) ? { x: at.x + aside * 44, y: at.y } : { x: at.x, y: at.y + aside * 34 };
+      // One that is gone by then is swum through: the strike comes out on the other side, and dies away there.
+      const E = jets(b.hunter) && r.lost ? { x: Math.min(m.W - 20, at.x + 300), y: at.y + aside * 34 } : isUnder(b.hunter) ? { x: at.x + aside * 44, y: at.y } : { x: at.x, y: at.y + aside * 34 };
       const d = E.x - S.x;
       // Level with where it starts till it is past where the defenders stand, so it runs through none of their lines.
       const by = (up: number): Way => swimway(S, { x: S.x + d * 0.62, y: S.y + up }, { x: E.x - d * 0.22, y: E.y + up * 0.4 }, E);

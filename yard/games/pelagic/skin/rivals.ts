@@ -2,17 +2,19 @@ import { p } from './palette.ts'
 import { eye } from './sculpt.ts'
 import type { Rig } from './poses.ts'
 
-const { sin, cos, PI } = Math
+const { sin, cos, PI, min, max } = Math
 
+// Its mantle fills with what it takes in a turn, and its arms draw together under that: `n` 1 is all it takes, and the
+// moment before it jets.
 export function bigfin({ body, moves }: Rig) {
-  const fins = body.joint(0, 20)
+  const mantle = body.joint(), fins = mantle.joint(0, 20)
   for (const s of [-1,1]) {
     fins.oval(p.opal, 14*s, 4, 0, 14, 19, 2, -.61*s)
     fins.tube(p.pearl, [[0,0,1,2],[16*s,11,2,1],[25*s,15,2,0]])
   }
-  body.tube(p.pearl, [[0,45,0,.1],[0,28,0,9],[0,12,0,11],[0,0,0,6]], 0, p.rose)
-  body.oval(p.opal, 0, 0, 0, 14, 12, 11)
-  const socket = body.joint(5, 1, 13)
+  mantle.tube(p.pearl, [[0,45,0,.1],[0,28,0,9],[0,12,0,11],[0,0,0,6]], 0, p.rose)
+  mantle.oval(p.opal, 0, 0, 0, 14, 12, 11)
+  const socket = mantle.joint(5, 1, 13)
   eye(socket, 0, 0, 0, 10.6, p.pink)
   // Bigfin arms and tentacles turn abruptly at the elbow. All ten trail filaments.
   for (let i=0; i<10; i++) {
@@ -22,16 +24,19 @@ export function bigfin({ body, moves }: Rig) {
       [0,0,0,2.4],[x*.53,-9,z*.53,1.9],[x,-13,z,1.5],[x+2,-21,z,1.2],
       [x+5,-56,z,.93],[x+14,-h,z,.61],[x+9,-h-27,z,.06]
     ], 0, p.opal, 6)
-    moves.push(({ t, strike, recoil, leave }) => {
+    moves.push(({ t, strike, recoil, leave, n = 0, then = n }) => {
+      const full = min(1, max(0, n, then))*(1-strike)
       limb.rotation.z = .033*sin(i+t) + strike*.91 - recoil*.33
-      limb.scale.y = 1-.83*leave
+      limb.scale.set(1-.72*full, (1-.83*leave)*(1-.34*full), 1-.72*full)
     })
   }
-  moves.push(({ breath, recoil, leave }) => {
-    body.rotation.z -= .32
+  moves.push(({ t, breath, recoil, leave, n = 0, then = n }) => {
+    const full = min(1, max(0, n, then)), wide = 1+1.05*full+(full > .97 ? .07*sin(t*9) : .02*full*breath)
+    body.rotation.z -= .32*(1-.5*full)
     body.position.y += 63*leave
     socket.scale.y = 1-.98*leave
-    fins.scale.x = .91+.09*breath-.34*recoil
+    mantle.scale.set(wide, 1+.42*full, wide)
+    fins.scale.x = .91+.09*breath-.34*recoil-.36*full
   })
 }
 

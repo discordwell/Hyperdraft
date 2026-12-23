@@ -64,11 +64,11 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   // it to smell when it strikes, the arms that come down on whoever she sends, the teeth that stand for them (the owner, 2026-12-21: "I want to make the
   // mechanic something that a human will infer, without text, simply from how the visual elements work").
   const heeds = own.word === "arms" || own.word === "cuts" ? (end?.figure ?? 0) : own.word === "smells" || own.word === "crowds" ? (toldAs(own.word, foe, out) ?? end?.figure ?? wears) : null;
-  // What the turn costs it by the plan: the count itself begins again before the plan's end.
+  // What the turn costs it by the plan: the count itself begins again before the plan's end. It wears that as a share of all it takes.
   if (own.word === "jets") {
     const hp = out?.after.foes[foe.uid as number]?.hp ?? key?.foes[foe.uid as number]?.hp ?? foe.hp;
     const cost = Math.min(most!, n + Math.max(0, foe.hp - hp));
-    return { ...says, then: cost === n ? null : cost, wears, will: cost >= most! ? 1 : 0 };
+    return { ...says, then: cost === n ? null : cost, wears: n / most!, will: cost / most! };
   }
   if (own.word === "curls" && wears === 0 && end?.figure === 1) return { ...says, now: "This curls it up: nothing hurts it in your next turn.", then: null, wears, will: 1 };
   if (heeds !== null) return { ...says, then: own.count === null || heeds === n ? null : heeds, wears: heeds, will: heeds };

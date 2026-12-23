@@ -175,7 +175,7 @@ export function paintBottomUnder(g: G, s: Scene): void {
 
 /** Over them: where her strikes go into the mud, and the mud that something has thrown up. */
 export function paintBottomOver(g: G, s: Scene): void {
-  for (const [id, r] of s.runs) if (r.lost && r.end !== null) cloud(g, r.end.x + 8, r.end.y, 50, s.clock + id, id, smooth(0.5, 1, r.open), smooth(0.4, 0.9, r.open));
+  if (buried(s.board.hunter)) for (const [id, r] of s.runs) if (r.lost && r.end !== null) cloud(g, r.end.x + 8, r.end.y, 50, s.clock + id, id, smooth(0.5, 1, r.open), smooth(0.4, 0.9, r.open));
   for (const q of s.muds) {
     const u = clamp((s.clock - q.at) / MUD);
     cloud(g, q.x, q.y - 16 * u, 62 * q.big * (0.6 + 0.6 * u), s.clock, q.seed, smooth(0, 0.16, u), 1 - smooth(0.5, 1, u));

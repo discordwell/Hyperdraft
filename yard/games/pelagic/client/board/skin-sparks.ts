@@ -5,11 +5,14 @@
 import type { Act } from "../../skin/palette.ts";
 import { p as C } from "../../skin/palette.ts";
 import { FIG } from "../shape.tsx";
-import { clamp, lerp } from "./measure.ts";
+import { drawFlat } from "./cast.ts";
+import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
 import type { G } from "./skin-paint.ts";
-import { WATER } from "./skin-paint.ts";
+import { WATER, dots } from "./skin-paint.ts";
 import type { Bite } from "./sparks.ts";
+import { farOff } from "./sparks.ts";
+import { den, hunterSize } from "./stand.ts";
 
 /** One long tooth, its point at (x, y), standing back from there the way `rot` points. */
 function fang(g: G, x: number, y: number, rot: number, long: number, alpha: number): void {
@@ -77,6 +80,54 @@ function jaw(g: G, a: Actor, q: Bite, clock: number, calm: boolean): void {
     g.stroke();
   }
   g.restore();
+}
+
+/** Ink that hangs where one that jetted was: a cloud of it that rolls, in the outline everything in the water has. */
+function ink(g: G, x: number, y: number, r: number, clock: number, full: number): void {
+  if (full < 0.02) return;
+  const puffs = Array.from({ length: 13 }, (_, i) => {
+    const a = (i / 9) * TAU + clock * 0.22;
+    const out = r * (i < 9 ? 0.68 : 0.27) * full;
+    return { x: x + Math.cos(a) * out * 1.15, y: y + Math.sin(a) * out * 0.86, r: r * (i < 9 ? 0.3 + 0.14 * Math.sin(i * 2.7) ** 2 : 0.44) * full * (1 + 0.07 * Math.sin(clock * 1.7 + i * 1.4)) };
+  });
+  const all = new Path2D();
+  for (const q of puffs) {
+    all.moveTo(q.x + q.r, q.y);
+    all.arc(q.x, q.y, q.r, 0, TAU);
+  }
+  g.save();
+  g.globalAlpha *= 0.9 * smooth(0, 0.5, full);
+  g.strokeStyle = C.ink;
+  g.lineWidth = 6;
+  g.stroke(all);
+  g.fillStyle = "#4b3866";
+  g.fill(all);
+  g.strokeStyle = "rgba(196,170,224,.55)";
+  g.lineCap = "round";
+  for (const [i, q] of puffs.entries()) if (i % 2 === 0) {
+    g.lineWidth = q.r * 0.13;
+    g.beginPath();
+    g.arc(q.x, q.y, q.r * 0.62, 3.7, 5);
+    g.stroke();
+  }
+  g.restore();
+}
+
+/** Under the animals. */
+export function paintSparksUnder(g: G, s: Scene, act: Act): void {
+  const lair = den(s.board, s.m);
+  const { jet } = s.sparks;
+  ink(g, lair.x - 10, lair.y + 14, 92, s.clock, Math.max(clamp(jet.ink), 0.62 * clamp(jet.soon)));
+  // By then it will be as far off as it goes: its shape goes there, and waits.
+  const H = s.board.hunter;
+  if (H === null || jet.soon < 0.03) return;
+  const to = farOff(s.m);
+  const u = smooth(0, 1, jet.soon);
+  const size = hunterSize(s.board);
+  const [x, y] = [lerp(lair.x, to.x, u), lerp(lair.y, to.y, u)];
+  dots(g, { x: lair.x + 20, y: lair.y - 60 }, { x: to.x, y: to.y }, 20, s.clock * 2, C.foam, u);
+  drawFlat(g, { art: H.art, x, y, h: size.h * lerp(1, to.s, u) * 1.1, rot: 0.5 * u, f: -1, roll: 0 }, act, 0.9 * u, C.foam);
+  drawFlat(g, { art: H.art, x, y, h: size.h * lerp(1, to.s, u), rot: 0.5 * u, f: -1, roll: 0 }, act, u);
 }
 
 /** Over the animals. */

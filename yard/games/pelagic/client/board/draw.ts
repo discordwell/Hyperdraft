@@ -21,7 +21,7 @@ import { paintBoarding, paintPale } from "./skin-pale.ts";
 import { paintBossOver, paintBossUnder, paintBossWater, withBoss } from "./skin-boss.ts";
 import { paintBottomOver, paintBottomUnder } from "./skin-bottom.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
-import { paintSparksOver } from "./skin-sparks.ts";
+import { paintSparksOver, paintSparksUnder } from "./skin-sparks.ts";
 import { buttonAt, homes, isUnder, postOf, struckAt, width, folds } from "./stand.ts";
 
 // ---- the animals ---------------------------------------------------------------------------------------------------------
@@ -211,6 +211,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   }
 
   paintBottomUnder(g, s);
+  paintSparksUnder(g, s, act);
 
   // A kin that has gone up to defend and will still strike leaves its shape where its strike will start, and in the
   // rehearsal its echo goes back there before the strike runs: so it is seen to do both, and in which order.
