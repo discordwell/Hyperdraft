@@ -61,7 +61,7 @@ export const BODIES = {
   // Two boards on a hinge, a hand to each: open and shut on her, flat down on her, or out of the way of a bow.
   mummer: { falls: "heap", goes: "runs", foot: "foe.step.man", copies: true, top: 1.02, strikes: { blow: "slap", club: "slap", fist: "slap", cue: "cue", cueRiding: "cues", guard: "bow", [BOOT]: "hoof" } },
   // In iron made of torn doors: one sword, and in the bare hand the paper he holds out all the time.
-  oathless: { falls: "cupboard", goes: "stamps", foot: "foe.step.heavy", away: 20, top: 1.05, strikes: { blow: "chop", club: "chop", [BOOT]: "stomp" } },
+  oathless: { falls: "cupboard", goes: "stamps", foot: "foe.step.heavy", away: 20, top: 1.05, strikes: { blow: "chop", club: "chop", great: "great", back: "back", offer: "offer", [BOOT]: "stomp" } },
   // Scuff, on a board of her own file's.
   scuff: { posed: true },
 } as const satisfies Readonly<Record<string, Body>>;

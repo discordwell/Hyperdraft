@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import type { Told } from "../../src/stage/director.ts";
 import type { BlowBy } from "../../src/cinema/figure/blows.ts";
 import { BLOWS } from "../../src/cinema/figure/blows.ts";
+import type { Falls } from "../../src/cinema/figure/falls.ts";
+import { FALLS } from "../../src/cinema/figure/falls.ts";
 import { stand } from "../../src/cinema/figure/index.ts";
 import { cornerOf, figureOf, meshesOf, settle } from "../../src/cinema/figure/read.ts";
 
@@ -124,4 +126,22 @@ describe("a body takes a blow", () => {
     const lies = told(cast, { felled: { ms: 2000, left: 1 } });
     for (const sole of ["sole1", "sole-1"]) expect(Math.min(...lies[sole]!.map((c) => c[1]!)), sole).toBeLessThan(0.06);
   });
+
+  // Regression (2026-12-23, seen by the maker of the Oathless Knight): one who gets up again went from lying to standing in a jump.
+  for (const falls of (Object.keys(FALLS) as Falls[]).filter((by) => "rises" in FALLS[by]))
+    it(`gets up again from "${falls}" by way of a knee, no part of him further from one picture to the next than as he fell`, () => {
+      const cast = stand(figureOf(file(), []), { height: 1, ground: 0, turn: -33, falls, goes: "runs", strikes: { blow: "chop" } }), long = cast.rises!;
+      const steps = (all: readonly Partial<Told>[]): { readonly most: number; readonly pictures: readonly Seen[] } => {
+        const pictures = all.map((by) => told(cast, by));
+        return { most: Math.max(...pictures.slice(1).map((p, i) => far(pictures[i]!, p))), pictures };
+      };
+      const every = (ms: number): readonly number[] => Array.from({ length: Math.ceil(ms / 16) + 1 }, (_, i) => i * 16);
+      const lies = { felled: { ms: 1200, left: 1 } }, fell = steps([{}, ...every(1200).map((ms) => ({ felled: { ms, left: 1 } }))]);
+      const rose = steps([lies, ...every(long).map((ms) => ({ felled: { ms: 1200 + ms, left: 1 - Math.min(1, ms / long), up: Math.min(1, ms / long) } })), {}]);
+      expect(rose.most).toBeLessThan(fell.most);
+      // Half way he is lower than he stands by a leg's bend, and has a foot on the floor.
+      const [stands, kneels] = [rose.pictures.at(-1)!, rose.pictures[Math.round((0.6 * long) / 16)]!], top = (all: Seen): number => Math.max(...all["head"]!.map((c) => c[1]!));
+      expect(top(kneels)).toBeLessThan(top(stands) - 0.2);
+      expect(Math.abs(low(kneels))).toBeLessThan(0.03);
+    });
 });

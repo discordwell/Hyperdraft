@@ -77,6 +77,27 @@ export const BLOWS = {
     lands: { hips: { ahead: 0.06, down: 0.13, faces: 34 }, trunk: { bent: 41, turned: 34 }, head: { faces: 18, down: -6 }, front: foot(0.19), back: foot(0, 32), hand: hand(2, 1), holds: -12, other: hand(-140, 0.8, 0.06) },
     hangs: { hips: { ahead: 0.02, down: 0.02 }, trunk: { bent: 6 }, hand: { at: -8 }, holds: -10 },
   },
+  /** A long blade in one hand, from behind him over his head and down through whoever it is; it lies up on his shoulder till then. */
+  great: {
+    drawn: { hips: { ahead: -0.1, down: 0.03, faces: 48 }, trunk: { bent: -20, turned: -32 }, head: { faces: 26, down: 4 }, front: foot(0.12, 0, 0.03), back: foot(-0.17), hand: hand(124, 1.05), holds: 196, other: hand(-24, 0.8) },
+    lands: { hips: { ahead: 0.1, down: 0.16, faces: 34 }, trunk: { bent: 48, turned: 36 }, head: { faces: 18, down: -8 }, front: foot(0.23), back: foot(0, 36), hand: hand(-6, 1.05), holds: -20, other: hand(-150, 0.8, 0.06) },
+    hangs: { hips: { ahead: 0.02, down: 0.03 }, trunk: { bent: 7 }, hand: { at: -12 }, holds: -14 },
+    waits: { pose: { hips: { ahead: -0.03, down: 0.01, faces: 50 }, trunk: { bent: -5, turned: -12 }, head: { faces: 34, down: 4 }, front: foot(0.11), back: foot(-0.13), hand: hand(-8, 0.56, 0.12), holds: 142, other: hand(-34, 0.86) }, open: 0 },
+  },
+  /** The same blade from where such a swing has left it: its point low behind him, back across whoever it is and up. */
+  back: {
+    drawn: { hips: { ahead: -0.07, down: 0.07, faces: 62 }, trunk: { bent: 6, turned: -44 }, head: { faces: 26, down: 2 }, front: foot(0.14), back: foot(-0.16), hand: hand(-142, 0.95, 0.1), holds: -164, other: hand(-20, 0.7) },
+    lands: { hips: { ahead: 0.09, down: 0.07, faces: 28 }, trunk: { bent: 14, turned: 42 }, head: { faces: 16, down: -8 }, front: foot(0.2), back: foot(0, 34), hand: hand(16, 1.05), holds: 24, other: hand(-160, 0.75, 0.08) },
+    hangs: { hips: { ahead: 0.02 }, trunk: { turned: 6 }, hand: { at: 10 }, holds: 16 },
+    waits: { pose: { hips: { ahead: -0.02, down: 0.035, faces: 58 }, trunk: { bent: 12, turned: -24 }, head: { faces: 32, down: 8 }, front: foot(0.13), back: foot(-0.12), hand: hand(-122, 0.92, 0.12), holds: -138, other: hand(-34, 0.8) }, open: 0 },
+  },
+  /** What his free hand has he holds out to whoever it is, further than he can and a little under her nose; what he carries stays where it was. */
+  offer: {
+    drawn: { hips: { ahead: -0.03, down: 0.01, faces: 54 }, trunk: { bent: -4, turned: 14 }, head: { faces: 34, down: 14 }, front: foot(0.08), back: foot(-0.1), hand: hand(-96, 0.95), holds: -74, other: hand(-46, 0.6) },
+    lands: { hips: { ahead: 0.08, down: 0.07, faces: 42 }, trunk: { bent: 24, turned: -18 }, head: { faces: 22, down: -6 }, front: foot(0.2), back: foot(0, 20), hand: hand(-104, 0.95), holds: -84, other: hand(4, 1.12) },
+    hangs: { trunk: { bent: 3 }, other: { at: 5 } },
+    ends: "nothing", frees: true,
+  },
   /** Something heavy, up behind him and over and down in a half circle, his weight coming after it. */
   heave: {
     drawn: { hips: { ahead: -0.08, down: 0.03, faces: 48 }, trunk: { bent: -16, turned: -26 }, head: { faces: 30, down: -4 }, front: foot(0.12), back: foot(-0.15), hand: hand(118, 1.12), holds: 140, other: hand(-52, 0.9, 0.1) },
