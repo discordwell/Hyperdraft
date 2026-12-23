@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import type { Beat, Step } from '../../types';
 import { patched } from '../../kit/compare';
 import { beat } from './beat';
+import { castOf } from './cast';
 import { clockOf } from './strike';
 import type { DuelBoard } from './types';
 
@@ -69,4 +70,21 @@ it('lays down the card that was held up, and leaves up a spell that brings anoth
   const lands = { what: 'land', who: 'foe', card: 'm', stands: 'atk' };
   const lays = (source: string) => beat(lands, before, { n: 1, by: 'foe', kind: 'summon', source, targets: [], beats: [lands], board: after } as unknown as Step<DuelBoard>)!.down;
   expect([lays('m'), lays('s')]).toEqual([true, undefined]);
+});
+
+/** 2026-12-23: a trap was put on the pile and then somebody broke. It goes to what it takes itself, and lies there until all is done. */
+it('sends a card that takes something to it before that breaks, and one that takes nothing nowhere', () => {
+  const side = (id: string | null, backs: string[] = [], grave: string[] = []) => ({ monsters: [id], backs, hand: [], grave, banished: [], extra: [], life: 8000 });
+  const cards = { a: { name: 'Blade', kind: 'monster' }, s: { name: 'Raigeki Break', kind: 'trap' }, w: { name: 'Pot of Greed', kind: 'spell' } };
+  const link = (card: string) => ({ card, by: 'foe', targets: [], undone: false });
+  const works = (card: string, takes: string[]) => {
+    const before = { active: 'you', you: side('a'), foe: side(null, [card]), cards, chain: [link(card)], clashes: {}, moment: null } as unknown as DuelBoard;
+    const beats = [{ what: 'works', who: 'foe', card }, ...takes.map((id) => ({ what: 'destroy', who: 'you', card: id }))];
+    const step = { n: 1, by: 'foe', kind: 'answer', source: card, targets: [], beats, board: { ...before, you: takes.length ? side(null, [], takes) : before.you, foe: side(null, [], [card]), chain: [] } } as unknown as Step<DuelBoard>;
+    const table = { coming: step, beatMs: 500, lookingBack: false }, own = beat(beats[0], before, step), goes = own && castOf(before, { ...table, beat: own, beats: [own] });
+    const then = takes.length ? patched(before, beat(beats[1], before, step)!.set) : before;
+    return { on: goes?.on ?? null, fell: then.you.monsters[0] === null, lies: then.chain.map((l) => l.card), done: then.foe.grave };
+  };
+  expect(works('s', ['a'])).toEqual({ on: ['a'], fell: true, lies: ['s'], done: [] });
+  expect(works('w', [])).toEqual({ on: null, fell: false, lies: ['w'], done: [] });
 });

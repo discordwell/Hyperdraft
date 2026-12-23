@@ -164,8 +164,8 @@ export interface GameModule<B extends Board = Board> {
    * discarded, pays for something; it is held up just long enough to be known. Default: yes. */
   reads?: (step: Step<B>) => boolean;
   /** How long what this step brought is still at it on the board (a creature is woven, a small one grows into a giant), as a part of the pace:
-   * neither their `next` step begins before that nor is your turn called. Default: none. What dies or is taken off the table is waited for anyway. */
-  leaves?: (step: Step<B>, before: B, next: Step<B>) => number;
+   * neither their `next` step begins before that nor is your turn called (no `next`: this very step calls it). Default: none. What dies or is taken off the table is waited for anyway. */
+  leaves?: (step: Step<B>, before: B, next?: Step<B>) => number;
   /** How the match went, on its last page, in place of its last move. `onRound` looks back at a step. */
   Story?: ComponentType<{ steps: readonly Step<B>[]; onRound: (n: number) => void }>;
   /** The last page in the game's own stuff, over its own board, which stays lit. It comes when `ends` is over, together with the sound of the end.
@@ -181,6 +181,8 @@ export interface GameModule<B extends Board = Board> {
   /** Whose turn it is, for the light along the table's edge (kit/Turns.tsx). Default: the board's `active`; a board that does
    * not say it is lit for whoever has to act. */
   whose?: (board: B) => Who | null;
+  /** Its first words stand on its own table (`introSeen` says to whom, `markIntro` when they are read): the two pages open from the strip alone. */
+  greets?: boolean;
   /** What the strip says while it is your move, where that is not always your turn. Default: "Your turn". */
   yourMove?: (board: B) => string;
   /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". */

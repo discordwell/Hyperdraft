@@ -66,6 +66,17 @@ describe('the match as the client holds it', () => {
     expect([result.current.step?.n, result.current.yours]).toEqual([3, true]);
   });
 
+  it('knows how long what came last is still at it, also when that very step gives the turn back', async () => {
+    answers = [page([step(0, null)], 'foe'), page([step(1, 'foe', { kind: 'evolve' })], 'you')];
+    const game = { leaves: ({ kind }: Step) => (kind === 'evolve' ? 0.8 : 0) };
+    const { result } = renderHook(() => useTable('x', 1000, game));
+    await later(0);
+    for (let ms = 0; ms < 2000 && !result.current.yours; ms += 50) await later(50);
+    expect(result.current.rests()).toBeGreaterThan(650);
+    await later(800);
+    expect(result.current.rests()).toBe(0);
+  });
+
   it('shows the beats of a step one after another, the person\'s own too, and only then its board', async () => {
     answers = [page([step(0, null)], 'you'), page([step(1, 'you', { beats: [{ kind: 'hit', words: 'Hit' }, { kind: 'fall', words: 'Falls' }] })], 'you')];
     const { result } = renderHook(() => useTable('x', 1000));
