@@ -204,12 +204,8 @@ function weightOf(who: FigureId, at: At): Weight {
 /** How a thing's move hits: a bite bites, a gun shoots, the elements are thrown, and every other blow is brought to him, a reach too. */
 const SWING: Readonly<Partial<Record<HowDone, Swing>>> = { bite: "bite", gun: "shot", flame: "throw", water: "throw", earth: "throw" };
 
-/** Who cannot leave its place to reach him: what is in a wall, in a doorway or up a pole, a voice, a stare, and who fills the room. */
-const STAYS: ReadonlySet<string> = new Set<string>([
-  thingId("eyes"),
-  ...(["tapper", "twin", "old_wing"] as const).map(actOneThingId),
-  ...(["pole", "scp_035", "scp_3125", "spider"] as const).map(actThreeThingId),
-]);
+/** Who hits him from its place: what is in a wall, a voice, a stare, and who fills the room. Who has arms brings them to him, its doorway or its pole with it: they reached the air in front of it after he was hit (2026-12-23). */
+const STAYS: ReadonlySet<string> = new Set<string>([thingId("eyes"), actOneThingId("tapper"), ...(["scp_035", "scp_3125", "spider"] as const).map(actThreeThingId)]);
 
 /** A thing's swing in its act: its shown move's (the step's first observation), else the one its every move shares. */
 function swingOf(uid: number, at: At): Swing {
