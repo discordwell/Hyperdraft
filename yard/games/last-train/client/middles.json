@@ -1,5 +1,11 @@
 {
+  "card.axle_grease": [0.45, 0.5],
   "card.full_freight": [0.65, 0.5],
   "card.get_off_my_train": [0.3, 0.5],
-  "card.switchback": [0.85, 0.5]
+  "card.pressure_valve": [0.56, 0.5],
+  "card.rivet_gun": [0.64, 0.5],
+  "card.sand_the_rails": [0.33, 0.5],
+  "card.scalding_jet": [0.45, 0.5],
+  "card.switchback": [0.85, 0.5],
+  "card.trip_hammer": [0.38, 0.5]
 }
