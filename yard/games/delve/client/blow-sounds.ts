@@ -30,11 +30,11 @@ const ask = (sound: DelveSound, how: Omit<Ask, "beat" | "sound"> = {}): Ask => (
 export type Body = "stone" | "hide" | "shell" | "man" | "boss";
 /** Every foe's, by its content id. One the pack has and this has not fails its test (test/beats.test.tsx). */
 const BODY: Readonly<Record<string, Body>> = {
-  delve_wolf: "hide", delve_bear: "hide", delve_dam: "hide", delve_gnawer: "hide", delve_eel: "hide", delve_serpent: "hide",
+  delve_wolf: "hide", delve_bear: "hide", delve_dam: "hide", delve_gnawer: "hide", delve_eel: "hide", delve_serpent: "hide", delve_hungry: "hide", delve_thief: "hide",
   delve_stone: "stone", delve_pebble: "stone", delve_ringstone: "stone", delve_hound: "stone", delve_thaw: "stone",
-  delve_shell: "shell", delve_crawler: "shell",
-  delve_noonman: "man", delve_delver: "man", delve_watch: "man", delve_hod: "man", delve_climber: "man", delve_foreman: "man", delve_household: "man", delve_tender: "man", delve_tender2: "man",
-  delve_hungry: "man", delve_toll: "man", delve_hornblower: "man", delve_thief: "man", delve_bearer: "man", delve_hallminer: "man",
+  delve_shell: "shell", delve_crawler: "shell", delve_climber: "shell",
+  delve_noonman: "man", delve_delver: "man", delve_watch: "man", delve_hod: "man", delve_foreman: "man", delve_household: "man", delve_tender: "man", delve_tender2: "man",
+  delve_toll: "man", delve_hornblower: "man", delve_bearer: "man", delve_hallminer: "man",
   delve_tor: "boss", delve_maren: "boss", delve_stowe: "boss",
 };
 /** What each boss is struck on: the Tor is a hill. */

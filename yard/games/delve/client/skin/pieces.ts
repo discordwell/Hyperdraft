@@ -307,7 +307,7 @@ function falling(v: View, r: Running, actor: Actor, p: Of<"fall">, since: number
   }
   const to = targets(r, actor), far = to.length > 0 ? to : [{ x: r.mark+44*actor.ground.cell, tall: 0 }];
   for (let i = 0; i < stones; i++) {
-    const foe = far[i%far.length]!, late = i*14+("id" in foe ? since-sinceOn(v, r, foe.id) : 0), u = clamp((since-late)/(230+60*chance(r.seed, i)));
+    const foe = far[i%far.length]!, late = i*14+(to.length > 0 ? since-sinceOn(v, r, to[i%to.length]!.id) : 0), u = clamp((since-late)/(230+60*chance(r.seed, i)));
     const x = r.mark+(foe.x-r.mark)*u*(.72+.4*chance(r.seed, i+40)), up = (1-u)**2*(4+Math.floor(i/3)*5)+Math.abs(Math.sin(u*Math.PI*2.5))*(1-u)*13;
     const gone = clamp((since-560-late)/200);
     if (gone < 1) put(v, thing({ kind: "stone", size: .6+.35*chance(r.seed, i+80) }, 90*Math.floor(u*4), v.k), point(v, x, 0, up+2, chance(r.seed, i+120)*14-5), 1-gone);
@@ -317,7 +317,7 @@ function falling(v: View, r: Running, actor: Actor, p: Of<"fall">, since: number
 function roof(v: View, r: Running, actor: Actor, since: number) {
   const to = targets(r, actor), over = to.length > 0 ? to : [{ x: r.mark+40*actor.ground.cell, tall: 10 }];
   over.forEach((foe, j) => {
-    const on = "id" in foe ? sinceOn(v, r, foe.id) : since;
+    const on = to.length > 0 ? sinceOn(v, r, to[j]!.id) : since;
     for (let i = 0; i < 5; i++) {
       const s = on+110-i*42-j*20, u = clamp(s/150), size = .9+.9*chance(r.seed, i+j*9);
       if (s < 0) continue;
