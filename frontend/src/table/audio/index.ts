@@ -18,7 +18,6 @@ export const PLACE_LOUD: Record<PlaceLoud, number> = { off: 0, quiet: 0.4, made:
 
 let context: AudioContext | null = null;
 let player: Player | null = null;
-let coming = false;
 /** The page the person is on: its game's sounds, once they are there, and where in it. */
 let here: { game: string; at: Place } | null = null;
 let palette: { game: string; sounds: Palette | null } | null = null;
@@ -38,29 +37,57 @@ export function setPlaceLoud(loud: PlaceLoud): void {
   player?.setPlace(PLACE_LOUD[loud]);
 }
 
+type Made = [typeof import('./player'), typeof import('./common')];
+let made: Made | null = null;
+let coming: Promise<void> | null = null;
+/** What draws and plays, fetched when the page stands, so that it is there for the first press. */
+const bring = (): Promise<void> => (coming ??= Promise.all([import('./player'), import('./common')]).then((all) => {
+  made = all;
+}, () => {
+  coming = null; // the next press asks again
+}));
+
+/** In a press: only there may a context begin. */
 function wake(): void {
   if (!soundOn() || typeof AudioContext === 'undefined' || document.hidden) return;
   context ??= new AudioContext({ latencyHint: 'interactive' });
-  if (context.state !== 'running') context.resume().catch(() => {});
-  if (player || coming) return;
-  coming = true;
-  const into = context;
-  Promise.all([import('./player'), import('./common')]).then(([{ Player }, { common }]) => {
-    player = new Player(into, common, PLACE_LOUD[placeLoud()]);
-    settle();
-  }, () => {
-    coming = false; // the next press asks again
-  });
+  if (context.state !== 'running') context.resume().then(() => player?.settleOwed(), () => {});
+  if (player) return;
+  if (made) begin();
+  else void bring().then(() => made && !player && begin());
+}
+
+function begin(): void {
+  const [{ Player }, { common }] = made!;
+  player = new Player(context!, common, PLACE_LOUD[placeLoud()]);
+  settle();
 }
 
 const PRESSES = ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const;
+/** What gives way under a press and says so; a card or a thing on the board has sounds of its own. */
+const GIVES = ':is(.shelf, .t-table) :is(a, button, label)';
+/** What a pointer may come onto outside a hand. */
+const LIES = '.t-seat-deck';
 let listening = false;
 /** From now on the person's next press lets the sounds be heard; one on the way here counts. A hidden page is silent. */
 export function listen(): void {
   if (navigator.userActivation?.hasBeenActive) wake();
   if (listening) return;
   listening = true;
+  if (soundOn()) {
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(() => void bring(), { timeout: 3000 });
+    else setTimeout(() => void bring(), 1500);
+  }
   for (const press of PRESSES) window.addEventListener(press, wake, true);
+  const at = (e: Event, what: string) => (e.target instanceof Element ? e.target.closest(what) : null);
+  window.addEventListener('click', (e) => {
+    const on = at(e, GIVES);
+    if (on && !at(e, '[data-thing]')) say(on.getAttribute('aria-disabled') === 'true' ? 'refuse' : 'press');
+  }, true);
+  window.addEventListener('pointerover', (e) => {
+    const on = at(e, LIES);
+    if (on && e.pointerType === 'mouse' && !(e.relatedTarget instanceof Node && on.contains(e.relatedTarget))) say('over');
+  }, true);
   document.addEventListener('visibilitychange', () => {
     if (!context) return;
     if (document.hidden) void context.suspend();
@@ -68,10 +95,9 @@ export function listen(): void {
   });
 }
 
-/** Lets a sound be heard: a voice of the game whose page this is, or one of the frame's. False when it is not there (yet). */
-export function say(voice: FrameVoice | (string & {}), { theirs = false, ...cue }: Omit<Cue, 'voice'> & { theirs?: boolean } = {}): boolean {
-  if (!player || context?.state !== 'running') return false;
-  return player.play({ voice, ...cue }, theirs);
+/** Lets a sound be heard: a voice of the game whose page this is, or one of the frame's. What is not there in time is not heard. */
+export function say(voice: FrameVoice | (string & {}), { theirs = false, ...cue }: Omit<Cue, 'voice'> & { theirs?: boolean } = {}): void {
+  if (soundOn() && !document.hidden) player?.play({ voice, ...cue }, theirs);
 }
 
 /** The sounds of the game whose page this is; null while they are not there, or when it has none. */
