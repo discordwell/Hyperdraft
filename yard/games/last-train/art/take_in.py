@@ -6,6 +6,7 @@
   take_in.py fit JOBS.json  each job {"id", "wheels", "idle", "poses": {pose: file}}: how large each pose was drawn
                             against its idle, how it is turned and how far off its place it would stand, one line of
                             JSON a job
+  take_in.py same PAIRS     PAIRS is JSON, [[name, painting, final], ...]: the names whose painting shows what the final does
   take_in.py lay JOBS.json  each job {"from", "to", "degrees", "round"}: a painting turned about, or turned round
   take_in.py stands FINALS FOES.json OUT.json [--only [ID ...]]
                             finds in the finals the wheels of every carriage and of every foe that FOES.json has on
@@ -76,6 +77,24 @@ def picture(path):
 
     with Image.open(path) as im:
         return np.asarray(im.convert("RGBA"))
+
+
+def alike(job):
+    """Whether two files show one picture, whatever their size: each cut to what is seen of it, and compared small. The
+    same picture comes to 0.999, and two paintings of one subject to 0.42 at most."""
+    import numpy as np
+    from PIL import Image
+
+    name, *files = job
+    seen = []
+    for f in files:
+        with Image.open(f) as im:
+            im = im.convert("RGBA")
+        im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox())
+        ground = Image.new("RGBA", im.size, (128, 128, 128, 255))
+        ground.alpha_composite(im)
+        seen.append(np.asarray(ground.convert("RGB").resize((64, 64), Image.LANCZOS), float).ravel())
+    return name if np.corrcoef(*seen)[0, 1] > 0.95 else None
 
 
 def trucks(px):
@@ -459,6 +478,8 @@ if __name__ == "__main__":
     elif cmd == "fit":
         for r in each(fit, json.loads(Path(sys.argv[2]).read_text()), 4):
             print(json.dumps(r), flush=True)
+    elif cmd == "same":
+        print(json.dumps([n for n in each(alike, json.loads(sys.argv[2]), 4) if n]))
     elif cmd == "lay":
         list(each(lay, json.loads(Path(sys.argv[2]).read_text()), 4))
     elif cmd == "stands":
