@@ -130,7 +130,7 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
       const seed = noise(x, y, 7), room = closedAt(x, y);
       r.box(x, y, 0, B, B, DEEP, bedAt(hill, x, y), seed % 3 ? "bed" : "rock", -2 - (seed % 2) - (room < 0 ? 0 : hill.rooms[room]!.state === "passed" ? 2 : 3) + (y >= top ? -1 : 0), seed);
     }
-    if (j % 2) yield;
+    yield;
   }
   // The closed rooms, and the ways ahead from rim to rim.
   for (const [i, s] of seats.entries()) {
@@ -147,6 +147,7 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
         if (near > 0 && hollowed(s, x, y)) r.fill(x, y, B, B, tone(g.course, -10 + near));
       }
     });
+    yield;
   }
   yield;
   const shut = (x: number, y: number): boolean => !isOpen(Math.floor(x / B) * B, Math.floor(y / B) * B);
@@ -163,6 +164,7 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
     let tall = stop === "boss" ? box.h : Math.min(box.h, Math.max(Math.round(box.h * 0.7), tallOf(art))), pic = onGrid(art, "idle", tall);
     if (pic.w > box.w) pic = onGrid(art, "idle", (tall = Math.max(8, Math.floor((tall * box.w) / pic.w))));
     stamp(r, pic, box.x - pic.w / 2, box.y - box.h / 2, darker(state === "next" ? 2 : 3));
+    yield;
   }
   yield;
   // Her lamp is the brightest; the rooms behind her keep a little of theirs, and each tunnel's end has light on it.
@@ -177,7 +179,7 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
   for (let j = 0; j < rows; j++) {
     const y = j * B;
     for (let x = 0; x < w; x += B) if (isOpen(x, y)) r.box(x, y, DEEP, B, B, 2, y >= top ? GROUND[PLACE[Math.max(0, act - 1)]!].course : g.course, "rock", hill.at !== null && within(seats[hill.at]!, x, y) ? -6 : -7, noise(x, y, 7));
-    if (j % 4 === 3) yield;
+    if (j % 2) yield;
   }
   // The grass, and over it her house by the mouth.
   if (act === 0) {
@@ -224,6 +226,7 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
     // Where she stands now they lie beside her.
     const room = i === hill.at ? { ...s, x: s.x + Math.round(s.w * 0.36), w: Math.round(s.w * 0.64) } : s;
     if (o.felled.length === 0) furnish(r, room, o.stop, o.event);
+    yield;
     foes(r, room, { stop: o.stop, felled: o.felled, stood: [] }, false);
     yield;
   }
