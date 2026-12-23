@@ -2,15 +2,16 @@
 // is read, and its page goes onto the trunk. The trunk itself says what has been read: the facts beside each page name
 // their build. So the watch keeps no list of its own, and one that is stopped at any moment goes on where the trunk is.
 //
-// It writes to one branch, the trunk, from a worktree of its own that holds nothing but the readings, and commits
-// nothing but them. It never touches the branch the releases stand on.
+// It writes to one branch, the trunk, and nothing but the readings: a commit of a page and its facts on the trunk as it
+// is by then, made without a checkout. A page that somebody else put there of the same build, or of a later one, while this
+// one was read stays. It never touches the branch the releases stand on.
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import type { GitRun } from "../../../harness/run/lanes.ts";
-import { git, gitTry, sha } from "../../../harness/run/lanes.ts";
+import { git, gitTry } from "../../../harness/run/lanes.ts";
 import type { Judged } from "./reading.ts";
-import { standsFor, unreadOf } from "./reading-words.ts";
+import { standsFor, titled, unreadOf } from "./reading-words.ts";
 
 export const READINGS = "yard/playtests/readings";
 
@@ -26,9 +27,7 @@ export type Hosted = {
 export type Watch = {
   /** Any checkout of the repository: only its remote's branches are read, and it is fetched into. */
   readonly repo: string;
-  /** The watch's own worktree, made if there is none. */
-  readonly worktree: string;
-  /** The watch's own folder: its log, its failures and the pages as they are made. */
+  /** The watch's own folder, one watch's alone: its log, its failures and the pages as they are made. */
   readonly state: string;
   readonly remote: string;
   /** The branch the releases stand on, and the one the readings go to. */
@@ -158,26 +157,39 @@ const shown = (w: Watch, at: string, file: string): string | null => {
 
 const stands = (commit: string): string => `- ${standsFor(commit)}`;
 
+/** The build a page was read on, by its title where that names one, else by the facts beside it. Null: neither names a build. */
+export function readOn(repo: string, remote: string, page: { readonly words: string | null; readonly facts: string | null }): string | null {
+  const named = titled(page.words ?? "");
+  return (named === null ? null : brought(repo, remote, named)) ?? json<{ commit?: string }>(page.facts ?? "")?.commit ?? null;
+}
+
+/** The same of a game's page, its title's short name looked for among the builds hosted first: one of those may stand on a branch nobody fetched, and a short name cannot be fetched. */
+function readOnHosted(w: Watch, all: readonly string[], page: { readonly words: string | null; readonly facts: string | null }): string | null {
+  const named = titled(page.words ?? "");
+  return (named === null ? undefined : all.find((c) => c.startsWith(named))) ?? readOn(w.repo, w.remote, page);
+}
+
 /** The build a game's page on the trunk was read on, and whether it tells of this one: read on it, or said to stand for it, or that the runs of this one were too few. */
 function pageFor(w: Watch, h: Hosted): { readonly commit: string | null; readonly tells: boolean } {
-  const commit = json<{ commit?: string }>(shown(w, trunk(w), `${h.game}.json`) ?? "")?.commit ?? null;
-  const words = (): string => shown(w, trunk(w), `${h.game}.md`) ?? "";
-  return { commit, tells: commit === h.commit || (commit !== null && [stands(h.commit), `- ${unreadOf(h.commit)}`].some((l) => words().includes(l))) };
+  const words = shown(w, trunk(w), `${h.game}.md`);
+  const commit = readOnHosted(w, [...releases(w.repo, main(w), h.game)], { words, facts: shown(w, trunk(w), `${h.game}.json`) });
+  return { commit, tells: commit === h.commit || (commit !== null && [stands(h.commit), `- ${unreadOf(h.commit)}`].some((l) => (words ?? "").includes(l))) };
 }
 
 /** The facts of the game's last page that is of another build than this, as a file for the reader with the page's words beside it; null where there is none. */
 export function lastFacts(w: Watch, h: Hosted): string | null {
+  const all = [...releases(w.repo, main(w), h.game)];
   // Of both files: a line may have been put on the page after its facts were written.
   for (const at of git(w.repo, ["log", "-20", "--format=%H", trunk(w), "--", `${READINGS}/${h.game}.json`, `${READINGS}/${h.game}.md`]).split("\n").filter((l) => l !== "")) {
     const text = shown(w, at, `${h.game}.json`);
-    const commit = json<{ commit?: string }>(text ?? "")?.commit;
-    if (text === null || commit === undefined || commit === h.commit) continue;
+    const its = shown(w, at, `${h.game}.md`);
+    const commit = readOnHosted(w, all, { words: its, facts: text });
+    if (text === null || commit === null || commit === h.commit) continue;
     const file = join(w.state, "last", `${h.game}.json`);
     const words = file.replace(/\.json$/, ".md");
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, text);
     rmSync(words, { force: true });
-    const its = shown(w, at, `${h.game}.md`);
     if (its !== null) writeFileSync(words, its);
     return file;
   }
@@ -214,107 +226,95 @@ export function overtaken(w: Watch, h: Hosted): boolean {
   return now !== undefined && now !== h.commit && brought(w.repo, w.remote, now) !== null && !sameRules(w.repo, h.game, h.commit, now);
 }
 
-// ---- the worktree ------------------------------------------------------------------------------------------------------
+// ---- onto the trunk ----------------------------------------------------------------------------------------------------
 
-/** The watch's worktree, on the trunk as it was last fetched, holding the readings alone; whatever a stopped watch left there is put right. */
-export function ready(w: Watch): void {
-  const dir = resolve(w.worktree);
-  if (!existsSync(dir)) git(w.repo, ["worktree", "add", "--detach", "--no-checkout", dir, trunk(w)]);
-  const top = gitTry(dir, ["rev-parse", "--show-toplevel", "--git-dir"]);
-  const [at, gitDir] = top.out.trim().split("\n");
-  if (top.code !== 0 || at !== dir) throw new Error(`${dir} is there and is no worktree of this repository: name another with --worktree`);
-  if (gitTry(dir, ["symbolic-ref", "-q", "HEAD"]).code === 0) throw new Error(`${dir} has a branch checked out: the watch needs a worktree of its own, name another with --worktree`);
-  // Left by a git of ours that was killed: the watch's lock says no other is at work here.
-  rmSync(join(resolve(dir, gitDir!), "index.lock"), { force: true });
-  if (gitTry(dir, ["rev-parse", "-q", "--verify", "MERGE_HEAD"]).code === 0) git(dir, ["merge", "--abort"]);
-  if (existsSync(join(resolve(dir, gitDir!), "index")) && gitTry(dir, ["config", "--bool", "core.sparseCheckout"]).out.trim() === "true") return;
-  git(dir, ["sparse-checkout", "set", "--cone", READINGS]);
-  git(dir, ["checkout", "--quiet", "--detach", "HEAD"]);
-}
-
-/** How often a push that was refused, because the trunk moved again, is tried. */
+/** How often a push that was refused, because the trunk moved again, is tried; and a page written again, because the one there changed. */
 const TRIES = 5;
 
-/** Puts what the worktree has committed onto the trunk, with what others pushed merged in. False: try again later. */
-export async function pushed(w: Watch): Promise<boolean> {
-  const dir = w.worktree;
+/** A game's page and facts as they are on the trunk, to see whether somebody changed them. */
+const there = (w: Watch, h: Hosted): string => JSON.stringify([shown(w, trunk(w), `${h.game}.md`), shown(w, trunk(w), `${h.game}.json`)]);
+
+/** Whether the page on the trunk is to be left for: it tells of this build, or of one hosted after it. */
+function theirs(w: Watch, h: Hosted): boolean {
+  const { commit, tells } = pageFor(w, h);
+  if (tells || commit === null) return tells;
+  const all = [...releases(w.repo, main(w), h.game)];
+  return all.includes(commit) && all.indexOf(commit) < all.indexOf(h.commit);
+}
+
+/** A commit on the trunk as it was last fetched, with these of the readings as they are in `from` and all else as it was; null where they are so already. */
+function committed(w: Watch, from: string, names: readonly string[], message: string): string | null {
+  const [on, index] = [git(w.repo, ["rev-parse", trunk(w)]).trim(), join(w.state, "index")];
+  // An index of its own, and a new one each time: a watch that was stopped may have left one, or its lock.
+  for (const f of [index, `${index}.lock`]) rmSync(f, { force: true });
+  const its = (...args: string[]): string => git(w.repo, args, { GIT_INDEX_FILE: index }).trim();
+  its("read-tree", on);
+  for (const f of names) its("update-index", "--add", "--cacheinfo", `100644,${its("hash-object", "-w", "--no-filters", join(from, f))},${READINGS}/${f}`);
+  // The rest is the trunk's own; a clone that fetches files as it needs them does not hold it all.
+  const tree = its("write-tree", "--missing-ok");
+  return tree === git(w.repo, ["rev-parse", `${on}^{tree}`]).trim() ? null : its("commit-tree", tree, "-p", on, "-m", `reading: ${message}`);
+}
+
+/** Puts these files of a game's page on the trunk, again where it moved meanwhile. False: the page there is no longer the one this was made beside (`seen`), and is untouched. */
+async function put(w: Watch, h: Hosted, seen: string, from: string, names: readonly string[], message: string): Promise<boolean> {
   for (let i = 0; i < TRIES; i++) {
     if (i > 0) await new Promise((ok) => setTimeout(ok, 1000 * i));
     if (!fetched(w)) continue;
-    // Only the readings can differ on both sides, and of two pages of one game the one made here is the newer.
-    const m = gitTry(dir, ["merge", "--quiet", "--no-edit", "-X", "ours", trunk(w)]);
-    if (m.code !== 0) {
-      gitTry(dir, ["merge", "--abort"]);
-      w.say(`could not merge ${w.trunk}: ${lastLine(m)}`);
-      return false;
-    }
-    if (sha(dir, "HEAD") === sha(dir, trunk(w))) return true;
-    const p = gitTry(dir, ["push", "--quiet", w.remote, `HEAD:refs/heads/${w.trunk}`]);
+    if (there(w, h) !== seen) return false;
+    const commit = committed(w, from, names, message);
+    if (commit === null) return true;
+    const p = gitTry(w.repo, ["push", "--quiet", w.remote, `${commit}:refs/heads/${w.trunk}`]);
     if (p.code === 0) return true;
     w.say(`push ${i + 1} refused: ${lastLine(p)}`);
   }
-  return false;
+  throw new Error("the page is made, and could not be pushed");
 }
 
-/** Commits a game's page and facts, and nothing else. */
-function commit(w: Watch, h: Hosted, message: string): void {
-  const files = [`${READINGS}/${h.game}.md`, `${READINGS}/${h.game}.json`];
-  git(w.worktree, ["add", "--", ...files]);
-  if (gitTry(w.worktree, ["diff", "--cached", "--quiet", "--", ...files]).code === 0) return;
-  git(w.worktree, ["commit", "--quiet", "-m", `reading: ${message}`, "--", ...files]);
-}
-
-/** Puts a reading's page and facts into the worktree, each whole or not at all, and commits them. False: the reading had too few runs, and left the page of an earlier build as it was but for a line that says so. */
-function placed(w: Watch, h: Hosted, from: string): boolean {
-  mkdirSync(join(w.worktree, READINGS), { recursive: true });
-  for (const f of [`${h.game}.md`, `${h.game}.json`]) {
-    const to = join(w.worktree, READINGS, f);
-    copyFileSync(join(from, f), `${to}.part`);
-    renameSync(`${to}.part`, to);
-  }
-  const text = readFileSync(join(from, `${h.game}.md`), "utf8");
-  const told = !text.includes(`- ${unreadOf(h.commit)}`);
-  commit(w, h, told ? text.split("\n")[0]!.replace(/^# /, "") : `${h.game}, too few runs of the build ${h.commit.slice(0, 9)}: the page there is stays`);
-  return told;
-}
-
-/** Where the game's page was read on a build of the same rules, says on it that it stands for this one too. False: it was not. */
-function standing(w: Watch, h: Hosted): boolean {
+/** Whether the game's page was read on a build of the same rules. */
+function sameAsRead(w: Watch, h: Hosted): boolean {
   const { commit: on } = pageFor(w, h);
-  if (on === null || [on, h.commit].some((c) => brought(w.repo, w.remote, c) === null) || !sameRules(w.repo, h.game, on, h.commit)) return false;
-  ready(w);
-  git(w.worktree, ["merge", "--quiet", "--no-edit", "-X", "ours", trunk(w)]);
-  const page = join(w.worktree, READINGS, `${h.game}.md`);
-  const text = readFileSync(page, "utf8").trimEnd();
-  // It is there already where an earlier look could not push it.
-  if (!text.includes(stands(h.commit))) writeFileSync(page, `${text}\n${stands(h.commit)}\n`);
-  commit(w, h, `${h.game}'s page stands for the build ${h.commit.slice(0, 9)}`);
-  return true;
+  return on !== null && [on, h.commit].every((c) => brought(w.repo, w.remote, c) !== null) && sameRules(w.repo, h.game, on, h.commit);
 }
 
 // ---- one look ----------------------------------------------------------------------------------------------------------
 
+/** What an error says of itself, out of all a command wrote as it failed: its stack and the version of node say nothing. */
+export const whyOf = (said: string): string => /^\w*Error(?: \[\w+\])?: .*/m.exec(said)?.[0] ?? said.trim().split("\n").slice(-6).join(" | ").slice(-800);
+
+/** Makes a page that tells of this build and puts it on the trunk; what came of it, for the log. */
+async function toldOf(w: Watch, h: Hosted, anew: boolean): Promise<string> {
+  const [name, to] = [h.commit.slice(0, 9), join(w.state, "pages", h.commit.slice(0, 12))];
+  for (let i = 0; i < TRIES; i++) {
+    if (i > 0) {
+      if (theirs(w, h)) return `a page of ${name}, or of a build after it, came onto ${w.trunk} meanwhile and stays: the one made here is in ${to}`;
+      w.say(`${h.game}: its page on ${w.trunk} was changed while ${name} was read, which is written again beside it`);
+    }
+    const seen = there(w, h);
+    const [page, facts] = [`${h.game}.md`, `${h.game}.json`];
+    mkdirSync(to, { recursive: true });
+    if (!anew && sameAsRead(w, h)) {
+      writeFileSync(join(to, page), `${shown(w, trunk(w), page)!.trimEnd()}\n${stands(h.commit)}\n`);
+      if (await put(w, h, seen, to, [page], `${h.game}'s page stands for the build ${name}`)) return `${name} has the rules of the build its page was read on, which stands`;
+      continue;
+    }
+    if (i === 0) w.say(`${h.game}: reading ${name}`);
+    if ((await w.read(h, to, lastFacts(w, h), () => overtaken(w, h))) === "overtaken") return `${name} is left, a newer build with other rules is hosted`;
+    const text = readFileSync(join(to, page), "utf8");
+    // A reading of too few runs leaves the page of an earlier build as it was but for a line that says so.
+    const told = !text.includes(`- ${unreadOf(h.commit)}`);
+    if (!(await put(w, h, seen, to, [page, facts], told ? text.split("\n")[0]!.replace(/^# /, "") : `${h.game}, too few runs of the build ${name}: the page there is stays`))) continue;
+    return told ? `${name} is read and on ${w.trunk}` : `${name} had too few runs: the page there is stays, with a line that says so. Given more time (--once, --minutes), it goes on from them`;
+  }
+  throw new Error("the page is made, and the one there is was changed each time it was to be put there");
+}
+
 /** Puts a page that tells of this build on the trunk; `anew`: read, even where the page there is of the same rules. False: it failed, which is in the log, and it will be tried again. */
 export async function readOne(w: Watch, h: Hosted, anew = false): Promise<boolean> {
-  const [name, to] = [h.commit.slice(0, 9), join(w.state, "pages", h.commit.slice(0, 12))];
   try {
-    const same = !anew && standing(w, h);
-    let told = true;
-    if (!same) {
-      mkdirSync(to, { recursive: true });
-      w.say(`${h.game}: reading ${name}`);
-      if ((await w.read(h, to, lastFacts(w, h), () => overtaken(w, h))) === "overtaken") {
-        w.say(`${h.game}: ${name} is left, a newer build with other rules is hosted`);
-        return true;
-      }
-      ready(w);
-      told = placed(w, h, to);
-    }
-    if (!(await pushed(w))) throw new Error("the page is made, and could not be pushed");
-    w.say(`${h.game}: ${name} ${same ? "has the rules of the build its page was read on, which stands" : told ? `is read and on ${w.trunk}` : "had too few runs: the page there is stays, with a line that says so. Given more time (--once, --minutes), it goes on from them"}`);
+    w.say(`${h.game}: ${await toldOf(w, h, anew)}`);
   } catch (e) {
     note(w, h.commit, true);
-    w.say(`${h.game}: FAILED on ${name}: ${e instanceof Error ? e.message : String(e)}`);
+    w.say(`${h.game}: FAILED on ${h.commit.slice(0, 9)}: ${e instanceof Error ? e.message : String(e)}`);
     return false;
   }
   note(w, h.commit, false);

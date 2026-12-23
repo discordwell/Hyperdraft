@@ -18,6 +18,7 @@
 
 import type { EnemyDef } from "../../../packages/core/src/index.ts";
 import { gods } from "../bible/story.ts";
+import { MANNER } from "../mechanics/debt/manner.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import type { Kind } from "../mechanics/types.ts";
 import { KINDS, dueFlag } from "../mechanics/types.ts";
@@ -26,14 +27,6 @@ import type { FoeKey } from "./keys.ts";
 
 /** Each god's Bailiff, by the god's kind (content/keys.ts). */
 export const BAILIFF_OF: Readonly<Record<Kind, FoeKey>> = { spin: "bailiff_spin", grind: "bailiff_grind", hands: "bailiff_hands", flip: "bailiff_flip" };
-
-/** What each god's Bailiff does in its coin, as his trait says it from his first turn (2.8). */
-export const MANNER: Readonly<Record<Kind, string>> = {
-  spin: "His hook lands half again as hard.",
-  grind: "Before his hook lands, half your Block rots away.",
-  flip: "If his hook gets through, your flips save nothing this turn.",
-  hands: "If his hook gets through, you lose 1 Grip.",
-};
 
 /** What every Bailiff's hit does while he stands (`debt/bailiff.ts` `sizeHits`), as his trait says it from his first turn. */
 export const DOUBLES = "His hook doubles each turn he stands.";

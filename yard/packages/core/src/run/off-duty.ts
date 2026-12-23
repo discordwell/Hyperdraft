@@ -54,7 +54,7 @@ export function openStudy(sim: Sim, back = false): void {
  * Rule 11: a playable card not yet upgraded. Junk has no upgrade, and a basic card is the setting's (content `basic`;
  * ask T3-settings: pelagic's basic sources are never practised).
  */
-function upgradable(game: Game, run: RunState): CardInstance[] {
+export function upgradable(game: Game, run: RunState): CardInstance[] {
   return deckCards(run).filter((c) => c.tier < topTier(game) && practisable(cardDef(game.content, c.card)));
 }
 
@@ -118,11 +118,21 @@ export function studyAction(sim: Sim, action: Action): void {
   }
   if (screen.then !== undefined || screen.does !== undefined) {
     const does = screen.does === undefined || screen.does === "letGo" ? "upgrade" : screen.does;
-    if (action.t === "finishStudy") return studyDone(sim);
+    if (action.t === "finishStudy") {
+      if (screen.back !== true) return studyDone(sim);
+      // None worked on yet: back to the things it was one of, all of them still there.
+      state.screen = screen.then!;
+      return;
+    }
     if (action.t !== WORK_ACTION[does]) throw new Error(`not this page's action: ${action.t}`);
     doWork(sim, does, (action as Extract<Action, { t: "upgrade" | "removeCard" | "copyCard" }>).card, screen.of);
     settleRun(sim, "card");
     screen.left -= 1;
+    // A card worked on is the thing taken: the others are left.
+    if (screen.back === true) {
+      delete screen.back;
+      screen.then!.queue.shift();
+    }
     if (screen.left === 0 || workable(game, state.run, does, screen.of).length === 0) studyDone(sim);
     return;
   }

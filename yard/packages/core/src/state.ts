@@ -6,7 +6,7 @@
 // fields below are mutable; a returned state is never mutated again.
 
 import type { ActionId, CardId, CardOrigin, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, FavorId, FlagId, JobId, LeadId, RelicId, Seed, StepKey } from "./ids.ts";
-import type { ActNo, CaseTier, Difficulty, FindDef, OptionalStepDef, PieceKind, PrizeThing, StepDef, StopKind } from "./content.ts";
+import type { ActNo, CallerGift, CaseTier, Difficulty, FindDef, OptionalStepDef, PieceKind, PrizeThing, StepDef, StopKind } from "./content.ts";
 import type { ActorRef, Condition, DeckWork, Effect, RewardGrant, Trigger } from "./ops.ts";
 import type { EncounterWay, TriggerSource } from "./events.ts";
 import type { Statuses } from "./statuses.ts";
@@ -158,9 +158,14 @@ export type RunState = {
   sent?: { readonly act: ActNo; readonly enemy: EnemyId };
   /** Who called at the office, what you answered and when, in order (content `Callers`); absent until somebody has. */
   called?: readonly { readonly id: string; readonly way: string; readonly act: ActNo; readonly day: number }[];
+  /** Who has been to the office door this act, and who stands there today with what he sells and his price (content `Door`); absent until a morning has come. */
+  door?: { readonly act: ActNo; readonly came: readonly string[]; readonly now?: { readonly id: string; readonly gift: CallerGift; readonly price: number; readonly sold?: true } };
   /** How many fights each relic that wears out has been through (content `RelicDef.fights`); absent until one has. */
   worn?: Readonly<Record<RelicId, number>>;
-  /** The cards and relics offered to this run and left, in order, in a game with somebody who sells them back (content `CallerGift` leftBehind). */
+  /**
+   * The cards and relics offered to this run and left, in order, in a game with somebody who sells them back (content
+   * `CallerGift` leftBehind); the relics alone in one that draws those last (`Economy` leftLast).
+   */
   leftBehind?: { readonly cards: readonly CardId[]; readonly relics: readonly RelicId[] };
   /** The relics shown to this run in the act named, and those of its first choice, in a game that offers them `fresh` (content `offersRelics`). */
   shown?: { readonly act: ActNo; readonly relics: readonly RelicId[]; readonly first: readonly RelicId[] };
@@ -580,8 +585,8 @@ export type Frame = {
   readonly effect: Effect;
   next: number;
   readonly ctx: EffectCtx;
-  /** What the engine does when this frame finishes (rule 16: a played card moves on). */
-  readonly done: { readonly done: "cardPlayed"; readonly card: CardUid } | null;
+  /** What the engine does when this frame finishes: a played card moves on (rule 16), or the turn has begun (`hooks.turnBegun`). */
+  readonly done: { readonly done: "cardPlayed"; readonly card: CardUid } | { readonly done: "turnBegun" } | null;
   /**
    * A trigger's frame: its condition is read when the frame starts, after the
    * triggers before it on the same hook have run (rule 13: relics in the order
@@ -818,13 +823,14 @@ export type Screen =
   /**
    * `back`: opened at a stop that offers one thing or another (run/map.ts choosingAt) with a card to make better; until
    * one is, finishing goes back to the stop's choices (ask only-skating T5-fix-back: a player who opened the fix list to
-   * look lost both the fix and the rest). Absent everywhere else.
+   * look lost both the fix and the rest). With `then`, the work is one of a stop's things, still
+   * open there, and the way back is to them. Absent everywhere else.
    */
   /**
    * `does`: what each pick does to a card in place of Study's upgrade, or "letGo": which of those who owe you one goes,
    * the rack being full. `then`: work a case paid, not a day off; done, the case's other choices come.
    */
-  | { readonly screen: "study"; left: number; readonly back?: true; readonly does?: DeckWork | "letGo"; readonly of?: readonly CardUid[]; readonly then?: Extract<Screen, { screen: "reward" }> }
+  | { readonly screen: "study"; left: number; back?: true; readonly does?: DeckWork | "letGo"; readonly of?: readonly CardUid[]; readonly then?: Extract<Screen, { screen: "reward" }> }
   | { readonly screen: "over"; readonly result: "won" | "lost" };
 
 export type ScreenKind = Screen["screen"];

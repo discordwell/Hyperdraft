@@ -1,4 +1,4 @@
-// A run saved by one build and opened by the next (packages/shell/src/game.ts `openEnvelope`; ../../mechanics/saved.ts).
+// A run saved by one build and opened by the next (packages/shell/src/game.ts `openEnvelope`; packages/core/src/tunings.ts `continueRetired`).
 // Regression (2026-12-22, found by the harness's lead): every new build refused the run its player was in the middle of.
 
 import { describe, expect, it } from "vitest";

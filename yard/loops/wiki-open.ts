@@ -5,8 +5,9 @@ import type { Browser } from "./whole.ts";
 
 /** Pages looked at: the first, and as many of those it links to. */
 const PAGES = 7;
-/** Fewer letters than this is a page that did not come up. */
+/** Fewer letters than this is a page that did not come up, in the time one that draws itself by script is given. */
 const EMPTY = 40;
+const DRAWN_MS = 15_000;
 
 export type WikiRead = { readonly pages: number; readonly faults: readonly string[] };
 
@@ -20,6 +21,7 @@ export async function readWiki(browser: Browser, home: string): Promise<WikiRead
   const open = async (url: string): Promise<void> => {
     at = url.replace(home, "") || "its first page";
     await page.goto(url, { waitUntil: "load" });
+    await page.waitForFunction((n) => document.body.innerText.trim().length >= n, EMPTY, { timeout: DRAWN_MS }).catch(() => undefined);
     const letters = await page.evaluate(() => document.body.innerText.trim().length);
     if (letters < EMPTY) faults.add(`wiki, ${at}: nothing is on it (${letters} letters)`);
   };

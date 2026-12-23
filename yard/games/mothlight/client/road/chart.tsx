@@ -12,6 +12,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { stopPage, thingPage } from "../wiki.tsx";
 import { game } from "../../content/index.ts";
 import type { Lantern } from "../../mechanics/wick.ts";
+import { darkShort } from "../../mechanics/wick.ts";
 import { art } from "../art.tsx";
 import { HIGH, Mark, Painted, Place, paint, pictureOf, upgradeWord, wideOf } from "./place.tsx";
 import type { Point } from "./skin/chart.ts";
@@ -80,19 +81,18 @@ function through(map: MapView, ahead: ReadonlySet<string>, id: string): Set<stri
 export const pointedAt = (e: Pick<MouseEvent, "movementX" | "movementY" | "target">, was: string | null): string | null =>
   e.movementX === 0 && e.movementY === 0 ? was : (e.target as Element).closest<HTMLElement>("[data-stop]")?.dataset["stop"] ?? null;
 
-const list = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`);
 export const sentence = (s: string): string => (s === "" ? "" : s[0]!.toUpperCase() + s.slice(1) + ".");
 
 /** What pointing at a stop says. */
 export function wordsOf(s: MapStopView, map: MapView, road: RoadView, act: number): { readonly title: string; readonly lines: readonly string[] } {
   const does = game.content.map!.kinds[s.kind]?.does.does;
   const foes = road.foes[s.id];
-  if (s.kind === LAST_STOP) return { title: foes?.[0] ?? map.kinds[s.kind]!, lines: [act === 3 ? "The last beacon is dark." : "Keeps the beacon dark.", sentence(s.says)] };
+  if (s.kind === LAST_STOP) return { title: foes ?? map.kinds[s.kind]!, lines: [act === 3 ? "The last beacon is dark." : "Keeps the beacon dark.", sentence(s.says)] };
   if (s.kind === UNKNOWN_STOP) return { title: map.kinds[s.kind]!, lines: ["A choice, or an ambush.", "A lit lantern shows which."] };
   if (does === "event") return { title: s.name ?? map.kinds[s.kind]!, lines: s.says.split("\n") };
   if (does === "either") return { title: map.kinds[s.kind]!, lines: [`Rest, or ${upgradeWord(game.content.economy.studyUpgrades)}.`] };
   if (does === "fence") return { title: map.kinds[s.kind]!, lines: ["Five cards, three relics, and a fire for a card you are done with."] };
-  return { title: foes === undefined ? map.kinds[s.kind]! : `${map.kinds[s.kind]}: ${list(foes)}`, lines: s.says.split("; ").map(sentence) };
+  return { title: foes === undefined ? map.kinds[s.kind]! : `${map.kinds[s.kind]}: ${foes}`, lines: s.says.split("; ").map(sentence) };
 }
 
 export type ChartProps = {
@@ -284,9 +284,9 @@ function Key({ map }: { readonly map: MapView }) {
 /** What the lantern does for the way ahead: what it shows of the dark water, and what its own dark costs past Act 1. Nothing where neither is so. */
 export function lightSaid({ lit, act, road: { reach, never }, dark, all }: { readonly lit: number; readonly act: number; readonly road: Pick<RoadView, "reach" | "never">; /** There is dark water ahead. */ readonly dark: boolean; /** The light reaches the beacon. */ readonly all: boolean }): string | null {
   if (lit > 0) return !dark ? null : all ? "Your lantern shows all the water to the beacon." : `Your lantern shows the next ${reach} rows.`;
-  if (never) return act > 1 ? "Your lantern never stays lit, so foes start with Flame." : null;
+  if (never) return act > 1 ? `Your lantern never stays lit. ${darkShort}.` : null;
   const lights = `Win with 1 energy left and it ${dark ? "shows what waits in the dark water" : "is lit"}.`;
-  return act > 1 ? `Your lantern is out, so foes start with Flame. ${lights}` : dark ? `Your lantern is out. ${lights}` : null;
+  return act > 1 ? `Your lantern is out. ${darkShort}. ${lights}` : dark ? `Your lantern is out. ${lights}` : null;
 }
 
 /** What the lantern shows, and what waits in the fights ahead. */

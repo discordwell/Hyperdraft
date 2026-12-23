@@ -3,11 +3,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, RunState } from "../../../packages/core/src/index.ts";
-import { SCHEMA, closeCase, contentHash, initialRun, legalActions, makeMap, mapView, observe, seed } from "../../../packages/core/src/index.ts";
+import { SCHEMA, closeCase, contentHash, initialRun, legalActions, makeMap, mapView, observe, seed, toHandOrDiscard } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import type { PartKey } from "../content/keys.ts";
 import { fight, part } from "../content/keys.ts";
 import { PARTS } from "../content/parts.ts";
+import { landPrice } from "../mechanics/line/observe.ts";
 import { noCompany } from "../mechanics/line/company.ts";
 import { lineRunOf } from "../mechanics/state.ts";
 import { barSize } from "../mechanics/types.ts";
@@ -60,7 +61,7 @@ describe("who came up with her", () => {
     expect(lineIn(game, goesOn(won)).bar).toEqual({ spin: 3, grind: 0, hands: 0, flip: 0 });
   });
 
-  it("Finders Keepers holds the dearest card left in her hand, over the fight's end too, and it goes off once more for each turn it waited, free", () => {
+  it("Finders Keepers holds the dearest card left in her hand, over the fight's end too; the fight she plays it in she has it every turn, for what it costs, once more for each turn it waited", () => {
     let s = edit(game, at(["finders_keepers"], ["ollie", "five_forty", "kickflip"]), (es) => void (es.enc.enemies[0]!.hp = 900));
     const dear = one(s, "five_forty");
     s = endTurn(game, s, "ride").state;
@@ -68,14 +69,54 @@ describe("who came up with her", () => {
     expect(lineIn(game, s).company.waits).toEqual({ uid: dear, turns: 1 });
     // The winning turn is one it waited too, and what came to her hand after it is not held in its place.
     s = plantHand(game, s, ["kickflip", "ollie", "five_forty"]);
-    const next = goesOn(wins(s, ["kickflip"]));
+    let next = goesOn(wins(s, ["kickflip"]));
     expect(hand(next)).toContain(dear);
     expect(lineIn(game, next).company.waits).toEqual({ uid: dear, turns: 2 });
-    const played = play(game, next, dear).state;
-    expect(energy(played)).toBe(energy(next));
-    expect(lineIn(game, played).bar.spin).toBe(3 * 3);
-    expect(lineIn(game, played).cards.map((c) => c.uid)).toEqual([dear, dear, dear]);
-    expect(lineIn(game, played).company.waits).toBeNull();
+    next = edit(game, next, (es) => void (es.enc.enemies[0]!.hp = 9000));
+    const plays = (x: GameState): GameState => {
+      const played = play(game, x, dear).state;
+      expect(energy(played)).toBeLessThan(energy(x));
+      expect(lineIn(game, played).bar.spin - lineIn(game, x).bar.spin).toBe(3 * 3);
+      expect(lineIn(game, played).cards.map((c) => c.uid)).toEqual([dear, dear, dear]);
+      return played;
+    };
+    // Landed, it is in the next hand again, wound up as it was, and nothing else is held while it is out.
+    let on = plays(next);
+    on = endTurn(game, on, `land:${firstFoe(on)}`).state;
+    expect(hand(on)).toContain(dear);
+    on = plays(on);
+    // The fight won, it is a card like any other, and the dearest of what is left is held in its turn.
+    const [other] = hand(on).slice(-1);
+    on = edit(game, on, (es) => es.enc.enemies.forEach((e) => (e.hp = 1)));
+    const won = endTurn(game, on, `land:${firstFoe(on)}`).state;
+    const after = lineRunOf(won.run)!.company!.waits ?? null;
+    expect(other).toBeDefined();
+    expect(after?.uid).not.toBe(dear);
+    expect(after?.turns).toBe(1);
+  });
+
+  it("a held card she has back and does not play waits one turn more", () => {
+    let s = edit(game, at(["finders_keepers"], ["ollie", "five_forty"]), (es) => void (es.enc.enemies[0]!.hp = 9000));
+    const dear = one(s, "five_forty");
+    s = endTurn(game, s, "ride").state;
+    s = play(game, s, dear).state;
+    s = endTurn(game, s, `land:${firstFoe(s)}`).state;
+    s = endTurn(game, edit(game, s, (es) => void (es.enc.player.block = 500)), "ride").state;
+    expect(hand(s)).toContain(dear);
+    expect(lineIn(game, s).company.waits).toEqual({ uid: dear, turns: 2, out: true });
+  });
+
+  it("a held card that a card of hers throws away is held all the same: back in the next hand, a turn more wound up", () => {
+    let s = edit(game, at(["finders_keepers"], ["ollie", "five_forty"]), (es) => void (es.enc.enemies[0]!.hp = 9000));
+    const dear = one(s, "five_forty");
+    s = endTurn(game, s, "ride").state;
+    s = edit(game, s, (es) => {
+      es.enc.piles.hand = es.enc.piles.hand.filter((h) => (h.uid as number) !== dear);
+      es.enc.piles.discard.push(dear as never);
+    });
+    s = endTurn(game, s, "ride").state;
+    expect(hand(s)).toContain(dear);
+    expect(lineIn(game, s).company.waits).toEqual({ uid: dear, turns: 2 });
   });
 
   // A card kept and then taken out at a Shop stayed kept for the rest of the run (found by whole runs, 2026-12-22).
@@ -88,27 +129,64 @@ describe("who came up with her", () => {
     expect(lineIn(game, next).company.waits).toBeNull();
   });
 
-  it("the Stamp of Approval gives her another of the last trick of a landing that beats her best, for good, in her next hand and free until played, and nothing for one that does not", () => {
-    const size = (x: GameState): number => Object.keys(x.run.deck).length;
-    let s = edit(game, at(["stamp_of_approval"], ["ollie", "five_forty", "fifty_fifty"]), (es) => void (es.enc.enemies[0]!.hp = 900));
-    const [dear, small, had] = [one(s, "five_forty"), one(s, "fifty_fifty"), size(s)];
-    s = endTurn(game, play(game, s, dear).state, `land:${firstFoe(s)}`).state;
+  it("the Stamp of Approval turns the first card of a landing bigger than the one before into a free copy of its last trick, for good and in her next hand, and does nothing for one that does not", () => {
+    const copies = (x: GameState, card: string): number => Object.values(x.run.deck).filter((c) => c.card === card).length;
+    const size = (x: GameState): number => Object.values(x.run.deck).filter((c) => c.lifetime === "run").length;
+    let s = edit(game, at(["stamp_of_approval"], ["ollie", "five_forty", "fifty_fifty"]), (es) => void (es.enc.enemies[0]!.hp = 9000));
+    const [weak, dear, had] = [one(s, "ollie"), one(s, "five_forty"), size(s)];
+    s = play(game, play(game, s, weak).state, dear).state;
+    expect(landPrice(read(game, s), lineIn(game, s), firstFoe(s)).words).toContain("Beats the one before: Ollie turns into a free 540.");
+    s = endTurn(game, s, `land:${firstFoe(s)}`).state;
     const [again] = lineIn(game, s).company.stamped;
-    expect(s.run.deck[again as keyof typeof s.run.deck]).toMatchObject({ card: s.run.deck[dear as keyof typeof s.run.deck]!.card, lifetime: "run" });
+    expect([size(s), copies(s, "five_forty")]).toEqual([had, 2]);
+    const { hand: held, discard, unseen, window } = read(game, s).enc.piles;
+    expect([...held.map((h) => h.uid), ...discard, ...unseen, ...window]).not.toContain(weak);
+    expect(s.run.deck[again as keyof typeof s.run.deck]).toMatchObject({ card: "five_forty", lifetime: "run" });
     // In her hand at once while the fight goes on.
     expect(hand(s)).toContain(again);
     expect(energy(play(game, s, again!).state)).toBe(energy(s));
+    // A smaller one stamps nothing, and is the one to beat from then on, in the next fight too.
     s = plantHand(game, s, ["fifty_fifty", "five_forty"]);
-    s = endTurn(game, play(game, s, small).state, `land:${firstFoe(s)}`).state;
-    expect(size(s)).toBe(had + 1);
-    const next = goesOn(wins(plantHand(game, s, ["ollie"]), ["ollie"]));
-    expect(Object.keys(next.run.deck).map(Number)).toContain(again);
-    expect(lineIn(game, next).company.stamped).toEqual([again]);
-    // One she has not played yet is in the first hand of the next fight, and is an ordinary card once she has.
-    expect(hand(next)).toContain(again);
-    const spent = play(game, next, again!).state;
+    s = endTurn(game, play(game, s, one(s, "fifty_fifty")).state, `land:${firstFoe(s)}`).state;
+    expect(copies(s, "five_forty")).toBe(2);
+    s = plantHand(game, s, ["fifty_fifty", "five_forty"]);
+    const next = goesOn(wins(s, ["fifty_fifty", "five_forty"]));
+    expect(lineIn(game, next).company.stamped).toHaveLength(2);
+    expect([size(next), copies(next, "five_forty"), copies(next, "fifty_fifty")]).toEqual([had, 3, 0]);
+    expect(next.run.deck[weak as keyof typeof next.run.deck]).toBeUndefined();
+    // One she has not played yet is in the first hand of the next fight, and costs nothing the next time either.
+    const fresh = lineIn(game, next).company.stamped.at(-1)!;
+    expect(hand(next)).toContain(fresh);
+    const spent = play(game, next, fresh).state;
     expect(energy(spent)).toBe(energy(next));
-    expect(lineIn(game, spent).company.fresh).toEqual([]);
+    expect(lineIn(game, spent).company.fresh).not.toContain(fresh);
+    const later = edit(game, spent, (es) => toHandOrDiscard(es, fresh as never));
+    expect(energy(play(game, later, fresh).state)).toBe(energy(later));
+  });
+
+  it("the Stamp of Approval in a run an earlier build kept between two fights has nothing to beat yet, and stamps the first landing", () => {
+    // Found 2026-12-22 on the page's own numbers: that build kept a best landing and no last one, and his sign would have read "Beat undefined".
+    const won = wins(at(["stamp_of_approval"], ["ollie", "five_forty"]), ["ollie", "five_forty"]);
+    const { company, ...line } = lineRunOf(won.run)!;
+    const { before: _, ...old } = { ...company!, best: 836 };
+    const next = goesOn({ ...won, run: { ...won.run, mech: { ...won.run.mech, line: { ...line, company: old } } } } as unknown as GameState);
+    expect(lineIn(game, next).company.before).toBe(0);
+  });
+
+  it("a bigger landing of the one trick makes the first she still pays for free, and one of free copies alone stamps nothing", () => {
+    let s = edit(game, at(["stamp_of_approval"], ["five_forty"]), (es) => void (es.enc.enemies[0]!.hp = 9000));
+    const deck = Object.values(s.run.deck).map((c) => c.card).sort();
+    s = play(game, s, one(s, "five_forty")).state;
+    expect(landPrice(read(game, s), lineIn(game, s), firstFoe(s)).words).toContain("Beats the one before: 540 is free from now on.");
+    s = endTurn(game, s, `land:${firstFoe(s)}`).state;
+    expect(Object.values(s.run.deck).filter((c) => c.lifetime === "run").map((c) => c.card).sort()).toEqual(deck);
+    const [free] = lineIn(game, s).company.stamped;
+    expect(hand(s)).toContain(free);
+    const played = play(game, s, free!).state;
+    expect(energy(played)).toBe(energy(s));
+    // Nothing in the line is left for him to turn.
+    s = edit(game, played, (es) => void ((es.enc.mech!["line"] as unknown as { company: { before: number } }).company.before = 1));
+    expect(landPrice(read(game, s), lineIn(game, s), firstFoe(s)).words).not.toContain("Beats the one before");
   });
 
   it("what they have done is kept through a fight they do nothing in, and a run without them keeps nothing", () => {

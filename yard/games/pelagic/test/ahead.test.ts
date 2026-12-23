@@ -14,8 +14,8 @@ import { endAhead, fallView } from "../mechanics/fall/observe.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { Ahead, Told, ToldOf } from "../mechanics/types.ts";
 import { FALL, FALL_EV } from "../mechanics/types.ts";
-import { fallIn, fightOf, read } from "./helpers/fight.ts";
-import { eat, stage, strike, withHunt } from "./helpers/hunt.ts";
+import { endTurn, fallIn, fightOf, read } from "./helpers/fight.ts";
+import { eat, stage, strike, wait, withHunt } from "./helpers/hunt.ts";
 
 /** A small keyed generator: the test's own picks, the same on every machine. */
 function dice(seed: number): (n: number) => number {
@@ -51,6 +51,13 @@ function fightAt(g: Game, s: GameState): unknown {
   return plain({ fall: fallOf(es), foes: es.enc.enemies.map((e) => [e.uid, e.hp, e.maxHp]), hp: es.run.hp, hand: es.enc.piles.hand.map((h) => h.uid), spent: es.enc.piles.discard });
 }
 
+/** What a play may change beside her cards and her mana. */
+function table(g: Game, s: GameState): unknown {
+  const es = read(g, s);
+  const { followers, foes, sources, kept, aside, fall } = fallOf(es)!;
+  return plain({ followers, foes, sources: sources.map((x) => x.card), kept, aside, fall, health: es.enc.enemies.map((e) => [e.uid, e.hp]), hp: es.run.hp });
+}
+
 const KEYS = Object.keys(game.content.cards).filter((k) => cardOf(game, k) !== null && cardOf(game, k)?.source?.basic !== true);
 
 /** Those that draw a card or look at the deck, whatever else they do. */
@@ -77,6 +84,8 @@ function playOne(seed: number, on: (a: Action, said: Ahead<GameState>, did: read
     expect(until === null, `${pick.key}: a draw`).toBe(did.from === null);
     if (said!.blind.length === 0) expect(plain(said!.told.slice(0, until ?? undefined)), pick.key).toEqual(plain(did.told.slice(0, did.from ?? undefined)));
     if (until === null && pick.action.t !== "endTurn" && r.state.screen.screen === "encounter") expect(fightAt(game, said!.after), pick.key).toEqual(fightAt(game, r.state));
+    // What says nothing does nothing. Regression (four who played the rares by hand, 2026-12-22): One Body, and others.
+    if (pick.action.t !== "endTurn" && pick.action.t !== "scryPlace" && until === null && said!.told.every((t) => t.ev === FALL_EV.sounds)) expect(table(game, said!.after), pick.key).toEqual(table(game, s));
     // Nothing of the hunt's own turn is told before it begins, and nothing of hers that strikes after.
     if (pick.action.t === "endTurn" && said!.hunt !== null) {
       const hunts: ReadonlySet<string> = new Set([FALL_EV.huntEats, FALL_EV.huntGrows, FALL_EV.guard, FALL_EV.reaches]);
@@ -118,6 +127,16 @@ describe("what an action is said to do", () => {
     expect(n.past).toBeGreaterThan(200);
     expect(n.left).toBeLessThan(n.past / 20);
   }, 120_000);
+
+  it("tells the strike and the meal of one that then guards a dark hunter's strike", () => {
+    // Regression (the client's after test, 2026-12-22): the copy she looks ahead on shows no strike of a dark hunter's, and the whole order went with the guard.
+    const g = withHunt(game, { dark: true, turns: [[wait], [strike(9, "heavy")]] });
+    const s = stage(g, { fall: 3, floor: [{ power: 3, toughness: 9, wake: true }, { power: 1, toughness: 9, wake: true }] });
+    const orders = "1:s>h,2:e>h";
+    const said = ahead(g, s, { t: "endTurn", payload: orders })!;
+    expect(said.told.map((t) => t.ev)).toEqual(expect.arrayContaining([FALL_EV.eat, FALL_EV.strike]));
+    expect(said.told.slice(0, said.hunt!)).toEqual(happened(endTurn(g, s, orders).events).told.slice(0, said.hunt!));
+  });
 
   it("is told well within a frame of the screen on a busy floor, and so is the whole view", () => {
     const kin = { squid: { power: 2, toughness: 6, moves: [[eat(2)]] }, crab: { power: 2, toughness: 5, moves: [[strike(2)]] } } as const;

@@ -187,9 +187,9 @@ describe("the event fold, on a game with statuses of its own", () => {
     folds(board, state, events);
   });
 
-  // 2026-12-22: the Horn-blower opens on his call. The King calls only once every Hall Miner has his arms full.
+  // 2026-12-22: the Horn-blower calls from his second turn. The King calls only once every Hall Miner has his arms full.
   it("folds a foe's statuses as it comes in: the horn brings a King's Miner", () => {
-    const start = fight(302, STONE, 7);
+    const start = act(fight(302, STONE, 7), "endTurn:").state;
     const { state, events } = act(start, "endTurn:");
     expect(enc(state).enemies.filter((e) => e.enemy === foeId("household"))).toHaveLength(2);
     folds(start, state, events);

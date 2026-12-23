@@ -6,7 +6,7 @@ import type { BossDef, CaseDef, EnemyDef, EnemySlot, NonEmpty, Place } from "@ya
 import { caseId, stepKey, wayId } from "@yard/core";
 import { CHAIRMAN, COMPANY_GUARD, DOT, DUNNE, NELL, SHIFT_BOSS, STRAND, STRIKERS, TRAPPED_SANDHOG } from "./people.ts";
 import { LAPEL_LAMP, PAYROLL_FIGURE, PLATES_READ, RANG_BOSS, RANG_MIDPOINT, SPECIAL_POLICE, STRIKE_BROKEN, SURVEY_READ, WALT_HOME } from "./flags.ts";
-import { LAST_WAVE_TURN, action, advance, allEnemies, apply, attack, cycle, damage, defeat, fleeAll, later, player, rewrite, rewritten, self, setFlag, step, symbols, together, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, advance, allEnemies, apply, attack, cycle, damage, defeat, fleeAll, heHesitates, later, player, rewrite, rewritten, self, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { GOON } from "../act1/enemies.ts";
 import { CALL_THE_LINE, DEEP_SHIFT, DIVER, MAYOR_HALE, PALE_CRAWLER_ACT2, PICKET_CAPTAIN, PRECINCT_DICK, SANDHOG, SIGN, TORPEDO } from "./enemies.ts";
 
@@ -244,7 +244,7 @@ export const sluiceGateNine: CaseDef = {
     together(step(CLOSE_IT, "Close the gate", [symbols(4, "key")], { at: 0.12, pose: "force", faces: "left", subject: { thing: "the valve wheel", at: 0.05 }, startProgress: [{ flag: PLATES_READ, amount: 1 }] })),
     together(
       // Story v2 C5's first pass: 3 of lips (built as 3 of lips or book; the split's ruling 18).
-      step(GET_THE_MEN_OUT, "Get the men out", [symbols(3, "lips")], { at: 0.3, pose: "lips", faces: "left", subject: { person: STRIKERS } }),
+      step(GET_THE_MEN_OUT, "Get the men out", [symbols(3, "lips")], { at: 0.3, pose: "lips", faces: "left", subject: { person: STRIKERS }, onFill: [heHesitates(MAYOR_HALE), fleeAll(DIVER)] }),
       step("defeat_mayor_hale", "Defeat Mayor Hale", [defeat(MAYOR_HALE)], { at: 0.36, pose: "boot" }),
     ),
   ],

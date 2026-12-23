@@ -6,7 +6,7 @@ import { caseId, enemyId, leadId } from "@yard/core";
 import type { CaseRules } from "@yard/mechanics";
 import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, attack, cycle, defeat, onHard, saysOnHard, step, symbols, together, wave } from "../../dsl.ts";
+import { action, attack, cycle, defeat, exposes, fleeAll, onHard, onceFilled, saysOnHard, step, symbols, together, wave } from "../../dsl.ts";
 import { USHER } from "../enemies.ts";
 
 const CASE = caseId("the_croupier");
@@ -20,13 +20,14 @@ const topCost = (per: number) => ({ base: 0, per, of: { count: "topCost" } }) as
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
+const red = onHard([attack(topCost(AN_ENERGY_ON_HARD))], action("comes_up_red", "Red: You Pay", [attack(topCost(AN_ENERGY))], "hook"));
+const black = action("comes_up_black", "Black: You Collect", [{ op: "nextEnergy", n: topCost(1) }]);
+
 const people: readonly EnemyDef[] = [
   {
     id: ORR, name: "Valentine Orr", named: true, acts: [3], role: "elite", hp: 150, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
-    pattern: cycle([], [
-      onHard([attack(topCost(AN_ENERGY_ON_HARD))], action("comes_up_red", "Red: You Pay", [attack(topCost(AN_ENERGY))], "hook")),
-      action("comes_up_black", "Black: You Collect", [{ op: "nextEnergy", n: topCost(1) }]),
-    ]),
+    // The wheel looked into, it comes up black every time.
+    pattern: cycle([], [red, black], [onceFilled("the_wheel", red, black)]),
   },
 ];
 
@@ -44,7 +45,7 @@ export const croupier: Fight = {
     beats: [
       together(
         step("the_wheel", "The wheel", [symbols(4, "lens", "key")], { at: 0.36, pose: "lens", subject: { thing: "the wheel", at: 0.47 } }),
-        step("the_house_book", "The house book", [symbols(4, "lips", "book")], { at: 0.28, pose: "book" }),
+        step("the_house_book", "The house book", [symbols(4, "lips", "book")], { at: 0.28, pose: "book", onFill: [exposes(ORR, 3), fleeAll(USHER)] }),
         step("defeat_orr", "Defeat Valentine Orr", [defeat(ORR)], { at: 0.36, pose: "boot", names: ORR }),
       ),
     ],

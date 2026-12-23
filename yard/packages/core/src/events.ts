@@ -97,13 +97,15 @@ export type GameEvent =
    * Rule 58: an enemy leaves the fight. `how` is what the chassis draws: "killed", down where it stood; "fled", gone off
    * the edge. `caged` (ask T3-caged): a module took it alive and holds it (`defeatEnemies(es, uids, "caged")`); it is
    * drawn down where it stood, as a kill is, and told apart from one by this field, the narration (`Words.caged`) and the
-   * observation (`EncounterView.caged`). Read the three ways back with `defeatHow`. A field and not a third `how`, so a
-   * client whose tables name the two ways is unchanged (the first game's).
+   * observation (`EncounterView.caged`). `taken` (Pelagic): it goes off as one that fled, but a module has it now, on your
+   * side or inside another, and says so itself. Read the four ways back with `defeatHow`. Fields and not more words for
+   * `how`, so a client whose tables name the two ways is unchanged (the first game's).
    */
-  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed" | "fled"; readonly caged?: undefined; readonly up?: undefined }
-  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged: true; readonly up?: undefined }
+  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed" | "fled"; readonly caged?: undefined; readonly taken?: undefined; readonly up?: undefined }
+  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged: true; readonly taken?: undefined; readonly up?: undefined }
+  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "fled"; readonly caged?: undefined; readonly taken: true; readonly up?: undefined }
   /** Beaten, and he will get up on turn `up` (engine/down.ts): he lies where he fell till then. */
-  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged?: undefined; readonly up: number }
+  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged?: undefined; readonly taken?: undefined; readonly up: number }
   /** Somebody who lay beaten stands again, with this health. */
   | { readonly e: "stoodUp"; readonly enemy: EnemyUid; readonly hp: number }
   /** An enemy changed its place in the row, from 0, the others keeping their order (engine/damage.ts `moveEnemy`). */
@@ -164,7 +166,7 @@ export type GameEvent =
   // The run
   | { readonly e: "gold"; readonly delta: number; readonly after: number }
   | { readonly e: "flag"; readonly flag: FlagId }
-  | { readonly e: "relic"; readonly relic: RelicId }
+  | { readonly e: "relic"; readonly relic: RelicId; /** Drawn as the case closed, not named and not chosen (rule 43). */ readonly drawn?: true }
   /** A relic that was good for so many fights has been through the last of them, and is gone (content `RelicDef.fights`). */
   | { readonly e: "relicWorn"; readonly relic: RelicId }
   /** Rules 190-192: a piece went into the kit (as a case closed, as the act started, or as its boss case started); `replaced`, the piece it put out (rule 191), or null. */
@@ -211,11 +213,11 @@ export type EndingPanel = { readonly panel: string; readonly lines: readonly { r
 
 export type GameEventKind = GameEvent["e"];
 
-/** The three ways an enemy leaves a fight (rule 58; ask T3-caged): killed at 0, fled, or caged alive by a module. */
-export type DefeatHow = "killed" | "fled" | "caged";
+/** The ways an enemy leaves a fight (rule 58; ask T3-caged): killed at 0, fled, caged alive by a module, or taken over by one. */
+export type DefeatHow = "killed" | "fled" | "caged" | "taken";
 
-/** A `defeated` event's way: its `how`, or "caged" for one a module caged. */
-export const defeatHow = (e: Extract<GameEvent, { readonly e: "defeated" }>): DefeatHow => (e.caged === true ? "caged" : e.how);
+/** A `defeated` event's way: its `how`, or what a module did with it. */
+export const defeatHow = (e: Extract<GameEvent, { readonly e: "defeated" }>): DefeatHow => (e.caged === true ? "caged" : e.taken === true ? "taken" : e.how);
 
 export type BlockKind =
   | "play"

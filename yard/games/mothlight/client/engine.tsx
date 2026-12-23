@@ -9,6 +9,7 @@ import type { Lantern } from "../mechanics/wick.ts";
 import { lanternOf } from "../mechanics/wick.ts";
 import { readFrom } from "./outcome.tsx";
 import { played } from "./played.ts";
+import { goOn } from "./saved.ts";
 import type { RoadView } from "./road/view.ts";
 import { roadView } from "./road/view.ts";
 import type { TurnEnd } from "./turn-end.ts";
@@ -92,6 +93,7 @@ const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name
 export const engine: Engine<Shape> = {
   schema: SCHEMA,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
+  migrateSave: (state) => goOn(state as GameState),
   variants: VARIANTS,
   deals: dealTable(game),
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),

@@ -11,11 +11,12 @@ import { spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import type { CageState } from "../mechanics/types.ts";
+import { holdsOne } from "../mechanics/cage/deals.ts";
 import { fieldAhead, fieldNow } from "../mechanics/cage/field.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { foeBreaks } from "../mechanics/cage/foes/index.ts";
 import type { CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, FoeSign, PlayPreview, ThingAfter, TurnOf } from "./shape.tsx";
-import { dueOf, END_PAYLOADS, handUp, lostBy } from "./shape.tsx";
+import { dueOf, END_PAYLOADS, handUp, isPairing, lostBy, worksOf } from "./shape.tsx";
 
 /** Whether a fight waits on the player's turn: in a fight, not over, not waiting on a choice from the hand, his phase. */
 export function waits(state: GameState): boolean {
@@ -159,15 +160,18 @@ const GIVES_BACK: ReadonlySet<string> = new Set(["prizeBack", "prizeAllBack"]);
 /**
  * The state a play is tried on, and the things whose move it would give away (2026-12-22). A card that turns a thing's
  * move into Fright is tried with each hidden move as one that hits for none, so nothing the page shows before the play
- * tells what he has not seen: those things' numbers are the least the play does (`atLeast`).
+ * tells what he has not seen: those things' numbers are the least the play does (`atLeast`). Under One More Crisp a play
+ * is tried with no card left to come up, so holding one never shows that the next is Buffering.
  */
 function triedOn(game: Game, state: GameState, card: number, cage: CageView | undefined): { readonly state: GameState; readonly unseen: ReadonlySet<number> } {
   const held = state.run.deck[card as CardUid];
   const def = held === undefined ? undefined : game.content.cards[held.card];
   const face = def === undefined || def.type === "junk" ? null : held!.tier > 0 ? def.upgraded : def.base;
   const unseen = new Set(face?.effect.some((op) => op.op === "mech" && GIVES_BACK.has(op.ev)) === true ? (cage?.things ?? []).filter((x) => x.marks.some((m) => m.id === "hiding")).map((x) => x.uid) : []);
-  if (unseen.size === 0) return { state, unseen };
+  const blind = holdsOne(game);
+  if (unseen.size === 0 && !blind) return { state, unseen };
   const copy = cloneState(state);
+  if (blind && copy.screen.screen === "encounter") Object.assign(copy.screen.enc.piles, { window: [], unseen: [], discard: [] });
   if (copy.screen.screen === "encounter") for (const e of copy.screen.enc.enemies) if (unseen.has(e.uid) && e.intent !== null) e.intent = { ...e.intent, hesitate: true };
   return { state: copy, unseen };
 }
@@ -258,7 +262,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       takes: takenIn(r.events),
       typed: next.typed,
       kept: next.kept,
-      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t), ...(handUp(t) ? { waits: true as const } : {}), ...(dueOf(t) === null ? {} : { due: dueOf(t)! }), ...(t.leans === true ? { leans: true as const } : {}), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...moved(t) }])),
+      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t), ...(handUp(t) ? { waits: true as const } : {}), ...(dueOf(t) === null ? {} : { due: dueOf(t)! }), ...(t.leans === true ? { leans: true as const } : {}), ...(t.foe?.card === undefined ? {} : { works: worksOf(t, next.signs)! }), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...((pair) => (pair === undefined ? {} : { pair }))(t.marks.find(isPairing)), ...moved(t) }])),
     };
   }
   return out;

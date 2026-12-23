@@ -133,7 +133,7 @@ export function CourseWindow(props: { readonly l: FightLayout; readonly children
   const { l } = props;
   if (!isPhone(l) || !l.phone.scrolls) return props.children;
   const v = l.phone.courseView;
-  const span = l.phone.blocks * (l.course.block + l.course.gap) - l.course.gap;
+  const span = l.phone.blocks * (l.course.block + l.course.gap) + l.den.w;
   return (
     <div data-course-window="" style={{ position: "absolute", left: v.x, top: v.y, width: v.w, height: v.h, overflowX: "auto", overflowY: "hidden", touchAction: "pan-x", zIndex: 1 }}>
       <div style={{ position: "relative", left: -v.x, top: -v.y, width: v.x + span, height: v.y + v.h }}>{props.children}</div>

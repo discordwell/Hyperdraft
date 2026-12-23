@@ -177,7 +177,7 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     writeFileSync(join(yard, "packages/sim/players/strongest.json"), JSON.stringify({ games: { "stub-map": { player: "strongest", flags, build, wins: { won: 1, of: 2 }, tried: [trial] } } }));
     const played = (name: string, ...more: string[]) => {
       const r = playIn(yard, `routed-${name}.jsonl`, ["--runs", "4", ...more]);
-      expect(r).toMatchObject({ code: 0 });
+      expect(r, r.said).toMatchObject({ code: 0 });
       return { said: r.said, rows: same(rowsOf(`routed-${name}.jsonl`)) };
     };
     const its = played("its", "--commit", build, "--player", "strongest");
@@ -192,6 +192,28 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     const before = played("old", "--commit", old, "--player", "strongest");
     expect(before.said).toContain(`its sim does not take ${flags}`);
     expect([laid(before.rows), before.rows.map((r) => r.player)]).toEqual([["none"], Array(4).fill("strongest")]);
+  }, 180_000);
+
+  it("has the strongest player draft by trials where it was measured to win more so, on any build; not by --draft own, on Regular, or beside cards it is told", () => {
+    const { yard, git } = aBuild("drafted");
+    const build = git("rev-parse", "HEAD").trim();
+    const trial = { laid: "--draft trials", on: "strongest --bot t2", build: "another", pairs: 60, own: 21, with: 34, points: 21.7, interval: [8.4, 34.9], p: 0.004 };
+    mkdirSync(join(yard, "packages/sim/players"), { recursive: true });
+    writeFileSync(join(yard, "packages/sim/players/strongest.json"), JSON.stringify({ games: { "stub-map": { player: "strongest", build, wins: { won: 1, of: 2 }, tried: [trial] } } }));
+    const cards = join(dir, "told.json");
+    writeFileSync(cards, JSON.stringify({ v: 1, game: "scaffold", runs: 400, none: 0, worth: { scaffold_strike: 0.1 } }));
+    const played = (name: string, ...more: string[]) => {
+      const r = playIn(yard, `drafted-${name}.jsonl`, ["--commit", build, "--runs", "2", ...more]);
+      expect(r, r.said).toMatchObject({ code: 0 });
+      const rows = same(rowsOf(`drafted-${name}.jsonl`));
+      return { said: r.said, rows, trials: rows.map((x) => x.player.includes("--draft trials")) };
+    };
+    const its = played("its", "--player", "strongest --bot t2");
+    expect(its.said).toContain("drafts by trials");
+    expect(its.rows).toEqual(played("asked", "--player", "strongest --bot t2", "--draft", "trials").rows);
+    expect(its.trials).toEqual([true, true]);
+    const others = [["own", "--player", "strongest --bot t2", "--draft", "own"], ["regular", "--player", "strongest --bot t2", "--regular"], ["told", "--player", "strongest --bot t2", "--cards", cards], ["other", "--player", "strongest --bot greedy"]] as const;
+    for (const [name, ...more] of others) expect([name, played(name, ...more).trials]).toEqual([name, [false, false]]);
   }, 180_000);
 
   it("plays a commit as it was committed, whatever the tree holds now", () => {

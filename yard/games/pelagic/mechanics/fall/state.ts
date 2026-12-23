@@ -13,6 +13,7 @@ import { caseOf, idOf, keepsakeWords, wordsOf } from "./data.ts";
 import { allMine, wordsNow } from "./floor.ts";
 import { newLedger } from "./ledger.ts";
 import { Ctx } from "./lines.ts";
+import { floorNow } from "./own.ts";
 import { oneThing } from "./queue.ts";
 import { stonesIn } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
@@ -60,7 +61,7 @@ export function opens(es: EncSim, s: FallState): void {
 
 /** The next piece of the kit that waits for a place joins, if there is one. */
 export function comeIn(es: EncSim, s: FallState): boolean {
-  if (s.kitWaiting.length === 0 || s.followers.length >= fallTuning(es.game).floor) return false;
+  if (s.kitWaiting.length === 0 || s.followers.length >= floorNow(es, s)) return false;
   const key = s.kitWaiting.shift()!;
   const body = wordsOf(es.game, key, 0).face?.body;
   if (body !== undefined) join(es, s, { key, power: body.power, toughness: body.toughness }, { cause: { by: "rule", key: "kit" } });

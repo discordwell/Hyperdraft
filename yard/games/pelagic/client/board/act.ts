@@ -1,4 +1,4 @@
-// A follower's Act as the page sends it (CLIENT.md 3.6): the engine's own words for it (mechanics/how.ts), for what it may
+// A follower's Act (CLIENT.md 3.6) and its Rise (3.5) as the page sends them: the engine's own words for it (mechanics/how.ts), for what it may
 // name (mechanics/fall/observe.ts `ActView`). Pure.
 
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
@@ -23,3 +23,6 @@ export function actKey(f: FollowerView | null): ActionKey | null {
   const all = nameable(f);
   return all.length === 1 && f.act.asks.least > 0 ? actKeyOn(f.id, all[0]!) : null;
 }
+
+/** The key that has a follower rise, or null where it cannot now. */
+export const riseKey = (f: FollowerView | null): ActionKey | null => (f?.rise?.can === true ? (`mech:fall:${actText({ act: "rise", follower: f.id })}` as ActionKey) : null);

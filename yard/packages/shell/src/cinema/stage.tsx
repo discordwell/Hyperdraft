@@ -5,6 +5,7 @@ import { StandardStage } from "../stage/Stage.tsx";
 import { StageDriver } from "../stage/driver.ts";
 import { levelOf } from "../stage/level.ts";
 import { graphicsOf } from "../stage/graphics.ts";
+import { frameEnd } from "../stage/frame-end.ts";
 import { Told } from "../stage/told.ts";
 import { FLASH_LIGHT } from "./skin.ts";
 /** One unit of a figure's model, and how far over its feet the model's middle stands, as shares of its height. */
@@ -36,6 +37,7 @@ export function makeStage(style:Cinema) {
     let active = true, renders = 0, previous = -100;
     let facts:StageProbe;
     function draw() {
+      end.drew();
       const current = latest.current;
       const level = levelOf(current.motion());
       const reduced = level === "off";
@@ -67,6 +69,7 @@ export function makeStage(style:Cinema) {
             force = Math.max(force,effect.force ?? 0);
             jolt = Math.max(jolt,(effect.force ?? 0) * power);
           }
+          if (effect.kind === "jolt") jolt = Math.max(jolt,effect.force * power);
           if (effect.kind === "guard") guard = Math.max(guard,power);
         }
         const size = rig.height * UNIT;
@@ -104,6 +107,7 @@ export function makeStage(style:Cinema) {
       try { draw(); }
       catch (error) { active = false; console.warn("Using illustrated stage",error); fail(true); }
     };
+    const end = frameEnd(drawn);
     // The painted stage takes over only where the graphics the browser took stay away. Regression (the kit, 2026-12-22):
     // one loss put the painted stage in this one's place for the rest of the run, though the browser had given the
     // graphics back within the second.
@@ -114,15 +118,15 @@ export function makeStage(style:Cinema) {
       const stamp = driver.time.now();
       return director.placed(stamp) && (levelOf(latest.current.motion()) === "off" || told.shown(director.present(stamp)));
     });
-    const unsubscribe = replay.subscribe(cue => { driver.onCue(cue); drawn(); });
+    const unsubscribe = replay.subscribe(cue => { driver.onCue(cue); end.ask(); });
     update.current();
-    latest.current.onApi({ready:async () => {},probe:()=>facts,draw});
+    latest.current.onApi({ready:async () => {},probe:()=>{ end.settle(); return facts; },draw});
     clock.loop(() => {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }
       const moving = facts.moving || director.moving(driver.time.now());
       if (moving || (!latest.current.frozen && levelOf(latest.current.motion()) !== "off" && clock.now()-previous >= 32)) {
-        drawn();
+        end.ask();
         previous = clock.now();
       }
       return active;

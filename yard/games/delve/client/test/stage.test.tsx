@@ -9,20 +9,23 @@ import { type FoePut, foeFight, type Row } from "../../test/helpers/foe-fight.ts
 import { stage as table } from "../art.tsx";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { COMES_UP, ROUNDS } from "../foe-looks.ts";
+import { BOSS_FALLS, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
 import { figureAspect } from "../skin/cast.ts";
 import { FightStage } from "../skin/stage.ts";
-import { sceneOf } from "../table.tsx";
+import { layoutOfModel, sceneOf } from "../table.tsx";
 
 const STEP = 10;
 
 /** Plays the Work of `s` through and calls `at` every `STEP` ms of it. */
 function played(s: DelveState, at: (stage: FightStage, t: number) => void) {
-  const r = engine.step(s, KEY.work);
-  if (!r.ok) throw new Error(r.reason);
-  const before = engine.observe(s), after = engine.observe(r.state);
+  const { stage, seen, works } = standing(s);
+  return { state: works(s, at), seen, stage };
+}
+/** The page with `s` on it and everybody come in, which plays one Work after another. */
+function standing(s: DelveState) {
+  let before = engine.observe(s), after = before;
   let now = 1000, loop: (() => unknown) | null = null;
   const clock = { now: () => now, loop: (f: () => unknown) => void (loop = f), frozen: () => false } as never;
   const replay = createReplayer<Shape>({ clock, engine, cues, obs: () => after, motion: () => "light" } as never);
@@ -41,14 +44,21 @@ function played(s: DelveState, at: (stage: FightStage, t: number) => void) {
     seen.push({ t: now, beats: d.beats });
     stage.cue(d as never);
   });
-  // Everybody has come in.
-  for (let i = 0; i < 300; i++) step();
-  replay.play({ shown: engine.shown(r.log, before, after), panels: [], expected: engine.present(r.state), before } as never);
-  for (let i = 0; i < 3000 && replay.progress() !== null; i++) {
-    step();
-    at(stage, now);
-  }
-  return { state: r.state, seen };
+  const rests = () => { for (let i = 0; i < 300; i++) step(); };
+  rests();
+  const works = (from: DelveState, at: (stage: FightStage, t: number) => void): DelveState => {
+    const r = engine.step(from, KEY.work);
+    if (!r.ok) throw new Error(r.reason);
+    before = engine.observe(from);
+    after = engine.observe(r.state);
+    replay.play({ shown: engine.shown(r.log, before, after), panels: [], expected: engine.present(r.state), before } as never);
+    for (let i = 0; i < 3000 && replay.progress() !== null; i++) {
+      step();
+      at(stage, now);
+    }
+    return r.state;
+  };
+  return { stage, seen, works, rests, now: () => now };
 }
 const lay = (f: ReturnType<typeof foeFight>): DelveState => ({ inner: f.s, row: f.uids.flatMap((uid, at) => (uid === null ? [] : [{ uid: uid as unknown as number, at }])) });
 const hits = (seen: ReturnType<typeof played>["seen"], who: (id: string) => boolean) => seen.filter((c) => c.beats.some((b) => b.beat === "hit" && who(b.who))).map((c) => c.t);
@@ -121,6 +131,31 @@ describe("the Great Digger as it comes up", () => {
   });
 });
 
+describe("the one the noise wakes", () => {
+  // 2026-12-22: it sleeps in the rock by the seam, so it comes up out of the ground at the front, and never walks in.
+  it("comes up at the front as the Work that woke it ends, and its plate stands once it is out", () => {
+    const f = foeFight([{ key: "stone" }], ["brace", "brace", "mattock"], { meadow: true, sleeps: true });
+    const r = engine.step(lay(f), KEY.work);
+    if (!r.ok || r.state.inner.screen.screen !== "encounter") throw new Error("the fight goes on");
+    const [woken, stone] = r.state.inner.screen.enc.enemies.map((e) => foeFigure(e.uid as unknown as number));
+    expect(stone).toBe(foeFigure(f.foes[0]!));
+    let walked = 0, bare = 0;
+    const plates: boolean[] = [];
+    const { seen } = played(lay(f), (stage) => {
+      const now = stage.driver.time.now(), rig = stage.driver.director.rigs.get(woken!);
+      if (rig === undefined) return;
+      walked = Math.max(walked, Math.abs(rig.slot.at(now) - rig.slot.final()));
+      if (stage.comesUp(woken!)) bare++;
+      plates.push(stage.present().includes(woken!));
+    });
+    expect(seen.flatMap((c) => c.beats).filter((b) => (b.beat === "own" && b.move === WAKES_UP) || b.beat === "arrive")).toEqual([expect.objectContaining({ beat: "own", who: woken })]);
+    expect(walked).toBe(0);
+    expect(bare).toBeGreaterThan(20);
+    expect(plates[0]).toBe(false);
+    expect(plates.at(-1)).toBe(true);
+  });
+});
+
 describe("the marks of a foe that is felled and has one last thing to do", () => {
   // Regression (2026-12-22, seen in the film): a Crawler was up its thread and an Eel in the water while its plate and its
   // intent stood over the place each had left.
@@ -136,5 +171,157 @@ describe("the marks of a foe that is felled and has one last thing to do", () =>
     });
     expect(whole).toBeGreaterThan(20);
     expect(gone).toBeGreaterThan(20);
+  });
+});
+
+describe("The King's fight", () => {
+  const KINGS: readonly FoePut[] = [{ key: "hallminer" }, { key: "stowe" }];
+  const own = (seen: ReturnType<typeof played>["seen"]) => seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" && b.move.startsWith("king-") ? [b.move] : [])));
+  const whole = (s: DelveState): DelveState => ({ inner: { ...s.inner, run: { ...s.inner.run, hp: 70 } }, row: [] });
+
+  // 2026-12-22, the coordinator: "make each of his five moves a thing of its own that is read without words".
+  it("makes each of his five turns its own, with the hall dark for the one after he put its lamps out", () => {
+    const f = foeFight(KINGS, [], { lit: true, len: 5 }), page = standing(lay(f)), dark: number[] = [];
+    let s = lay(f), least = Infinity;
+    for (let turn = 1; turn <= 5; turn++) {
+      s = whole(page.works(s, (stage) => void (turn === 4 && (least = Math.min(least, 5 - stage.shaken().size)))));
+      page.rests();
+      dark.push(page.stage.boss.dims(page.now()));
+      expect(page.stage.shaken().size, "every block lies where it lay").toBe(0);
+    }
+    expect(own(page.seen)).toEqual([KING_CALLS, KING_DARKENS, KING_STRIKES, KING_CRASHES, KING_CALLS]);
+    expect(dark).toEqual([0, 3, 0, 0, 0]);
+    expect(least, "the Great Blow goes under blocks of the course").toBeLessThan(5);
+  });
+
+  // A save opened in the middle of the fight has not seen the turn before, which tells the page his move by name.
+  it.each([["Call the Rows", KING_CALLS], ["Stand in the Dark", KING_DARKENS], ["The Great Blow", KING_CRASHES]])("knows %s in the first turn after a save is opened", (move, is) => {
+    expect(own(played(lay(foeFight([{ key: "hallminer" }, { key: "stowe", move }], [], { lit: true, len: 5 })), () => {}).seen)).toEqual([is]);
+  });
+
+  it.each([["desk", 1728, 934], ["phone", 750, 340]] as const)("keeps his marks on the stage however much he has called up, on a %s", (form, w, h) => {
+    const f = foeFight(KINGS, [], { lit: true, len: 5 }), s = lay(f), fits = boxFor({ w, h }, form, true);
+    if (!("box" in fits)) throw new Error("no box");
+    const shown = engine.observe(s), view = engine.present(s), king = view.inner.encounter!.enemies.find((e) => (e.uid as unknown as number) === f.foes[1])!;
+    const markAt = (rise: number) => {
+      const enemies = view.inner.encounter!.enemies.map((e) => (e === king ? { ...e, statuses: { ...e.statuses, rise } } : e));
+      const m = { obs: shown, shown, view: { ...view, inner: { ...view.inner, encounter: { ...view.inner.encounter!, enemies } } }, shell: { screen: "game" } } as unknown as Model;
+      const l = layoutOfModel(m, fits.box);
+      return { y: l.figures.find((x) => x.id === foeFigure(king.uid))!.intent.y, top: l.stage.y };
+    };
+    const ys = [0, 3, 6, 9, 15, 40].map(markAt);
+    for (const [i, a] of ys.entries()) if (i > 0 && i < 5) expect(a.y).toBeLessThan(ys[i - 1]!.y);
+    expect(ys[5]!.y).toBeGreaterThanOrEqual(ys[5]!.top);
+  });
+
+  // Regression (2026-12-22, seen in the film): a Miner fell onto him, his bar dropped past a notch, and his plate was gone for
+  // half a second while the line made room for the one who stepped in.
+  it("keeps his plate in sight as a Miner steps in front of him, and it goes with him", () => {
+    const f = foeFight([{ key: "hallminer", hp: 2 }, { key: "hallminer" }, { key: "stowe", full: 800, hp: 650 }], [null, null, null, null, "pick"], { lit: true, len: 5 }), king = foeFigure(f.foes[2]!);
+    let was: number | null = null, most = 0, all = 0;
+    const { state } = played(lay(f), (stage, t) => {
+      const { director } = stage.driver;
+      expect(director.present(stage.driver.time.now()), `at ${t}`).toContain(king);
+      const x = director.rigs.get(king)!.slot.final() + (stage.carried().get(king)?.x ?? 0);
+      if (was !== null) most = Math.max(most, Math.abs(x - was)), all += Math.abs(x - was);
+      was = x;
+    });
+    const screen = engine.observe(state).inner.screen;
+    expect(screen.view === "encounter" && screen.enemies.length, "one fell and one stepped in").toBe(3);
+    expect(all).toBeGreaterThan(100);
+    expect(most).toBeLessThan(20);
+  });
+
+  // Regression (2026-12-22, seen in the film): the Miner that fell onto him broke his Guard as it felled him, and the lamps
+  // came on for half a second and went out again for his fall.
+  it("falls in the dark he stood in, and the lamps come on once", () => {
+    const f = foeFight([{ key: "hallminer", hp: 2 }, { key: "stowe", hp: 2 }], [null, null, null, null, "pick"], { lit: true, len: 5, before: (es) => void (es.enc.enemies[1]!.block = 5) });
+    const dark: number[] = [];
+    played(lay(f), (stage) => void dark.push(stage.boss.dims(stage.driver.time.now())));
+    expect(dark[0]).toBe(3);
+    expect(dark.at(-1)).toBe(0);
+    for (const [i, d] of dark.entries()) if (i > 0) expect(d).toBeLessThanOrEqual(dark[i - 1]!);
+  });
+});
+
+describe("The Mason's fight", () => {
+  // 2026-12-22, the coordinator: "Each of their moves a thing of its own that reads without a word: what he winds up, what it does to the course".
+  it("makes each of his five turns its own, and the course comes along with his heave before each blow", () => {
+    const f = foeFight([{ key: "maren" }], ["wall", null, null, null, null], { lit: true, len: 5 }), page = standing(lay(f)), tugged: boolean[] = [];
+    let s = lay(f);
+    for (let turn = 1; turn <= 5; turn++) {
+      let most = 0;
+      s = { inner: { ...s.inner, run: { ...s.inner.run, hp: 70 } }, row: [] };
+      if (turn === 1) s = lay(f);
+      s = page.works(s, (stage) => void (most = Math.max(most, stage.shaken().size)));
+      page.rests();
+      tugged.push(most === 5);
+      expect(page.stage.shaken().size, "every block lies where it lay").toBe(0);
+    }
+    const his = page.seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" && b.move.startsWith("mason-") ? [b.move] : [])));
+    expect(his.filter((m) => m !== MASON_HAULS && m !== MASON_RINGS)).toEqual([MASON_STEPS, MASON_BREAKS, MASON_SPEARS, MASON_CALLS, MASON_STANDS]);
+    expect(his.slice(0, 2), "he heaves, and then he strikes").toEqual([MASON_HAULS, MASON_STEPS]);
+    expect(tugged[0]).toBe(true);
+    // He rings for the Watch once the Watch is called, and for nobody else.
+    expect(his.filter((m) => m === MASON_RINGS)).toHaveLength(1);
+    expect(his.indexOf(MASON_RINGS)).toBe(his.indexOf(MASON_CALLS) + 1);
+  });
+
+  it.each([["Break", MASON_BREAKS], ["Spear", MASON_SPEARS], ["Call the Watch", MASON_CALLS], ["Stand and Jab", MASON_STANDS]])("knows %s in the first turn after a save is opened in the dark", (move, is) => {
+    const { seen } = played(lay(foeFight([{ key: "maren", move }], [], { len: 5 })), () => {});
+    expect(seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" && b.move.startsWith("mason-") && b.move !== MASON_RINGS ? [b.move] : [])))).toEqual([is]);
+  });
+});
+
+describe("The Great Tor's fight", () => {
+  // 2026-12-22, the coordinator: "Each of their moves a thing of its own that reads without a word: what he winds up, what it does to the course".
+  it("makes each of its four turns its own, and its snap, and the course jumps under the ones that come down on it", () => {
+    const f = foeFight([{ key: "tor" }], ["pick", null, null, null], { lit: true, len: 4 }), page = standing(lay(f)), jumped: boolean[] = [];
+    let s = lay(f);
+    for (let turn = 1; turn <= 4; turn++) {
+      let most = 0;
+      s = page.works(turn === 1 ? s : { inner: { ...s.inner, run: { ...s.inner.run, hp: 70 } }, row: [] }, (stage) => void (most = Math.max(most, stage.shaken().size)));
+      page.rests();
+      jumped.push(most > 0);
+      expect(page.stage.shaken().size, "every block lies where it lay").toBe(0);
+    }
+    const its = page.seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" && b.move.startsWith("tor-") ? [b.move] : [])));
+    expect(its).toEqual([TOR_SNAPS, TOR_SLAMS, TOR_GATHERS, TOR_RAMS, TOR_HAILS]);
+    expect(jumped).toEqual([true, false, true, true]);
+  });
+
+  // Regression (2026-12-22, seen on its Hail behind a wall): the second blow of two was over before its number, for whatever the first did on her course came between them.
+  it("brings the rocks of each blow of its Hail down as that blow's number shows, whatever comes between the two", () => {
+    const f = foeFight([{ key: "tor", move: "Hail" }], ["wall", null, null, null], { lit: true, len: 4 }), jumps: number[] = [];
+    let was = 0;
+    const { seen } = played(lay(f), (stage, t) => {
+      const n = stage.shaken().size;
+      if (n > 0 && was === 0) jumps.push(t);
+      was = n;
+    });
+    const at = hits(seen, (who) => who === HERO), late = jumps.map((t, i) => t - at[i]!);
+    expect(at).toHaveLength(2);
+    expect(late).toHaveLength(2);
+    for (const ms of late) expect(ms >= 0 && ms <= 60, `${late}`).toBe(true);
+  });
+
+  it.each([["Gather", TOR_GATHERS], ["Batter", TOR_RAMS], ["Hail", TOR_HAILS]])("knows %s in the first turn after a save is opened in the dark", (move, is) => {
+    const { seen } = played(lay(foeFight([{ key: "tor", move }], [], { len: 4 })), () => {});
+    expect(seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" && b.move.startsWith("tor-") ? [b.move] : [])))).toEqual([is]);
+  });
+});
+
+// 2026-12-22, the coordinator: "give it its own few seconds (at most three, a press skips it)"; "and his fall", of the others.
+describe("A boss's fall", () => {
+  it.each([["stowe", "hallminer"], ["maren", "watch"], ["tor", "wolf"]] as const)("is %s's own, takes three seconds at most, and a press goes past it", (key, other) => {
+    const f = foeFight([{ key, hp: 2 }, { key: other }], [null, null, null, null, "pick"], { lit: true, len: 5 }), boss = foeFigure(f.foes[0]!);
+    let down = false;
+    const { seen, stage } = played(lay(f), (st) => void (down ||= st.boss.down(boss)));
+    const falls = (c: (typeof seen)[number]) => c.beats.some((b) => b.beat === "defeat"), first = seen.find(falls)!, over = seen[seen.findLastIndex(falls) + 1]!;
+    expect(down).toBe(true);
+    expect(first.beats).toContainEqual(expect.objectContaining({ beat: "own", move: BOSS_FALLS }));
+    expect(first.beats).toContainEqual(expect.objectContaining({ beat: "hold", press: "ends" }));
+    expect(over.t - first.t).toBeLessThanOrEqual(3000);
+    expect(stage.leaving().size + stage.shaken().size).toBe(0);
   });
 });

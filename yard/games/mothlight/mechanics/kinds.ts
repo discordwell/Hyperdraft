@@ -43,7 +43,7 @@ export type CountOf =
   | "spark" | "near"
   /** 1 while a win now would light the lantern by its energy. */
   | "wins"
-  | "caught" | "spent" | "burnt" | "burntCost" | "burnedBy3" | "out" | "dropped"
+  | "caught" | "nth" | "spent" | "burnt" | "burnedBy3" | "out" | "dropped"
   | "lights" | "keeper" | "stayed" | "doubled" | "lines" | "watched"
   /** The other cards of the hand; the draw pile; 1 while it is empty; in the deck; how many the hand lacks to 6. */
   | "hand" | "pile" | "pileEmpty" | "deck" | "lacks"
