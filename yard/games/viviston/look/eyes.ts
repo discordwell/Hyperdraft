@@ -19,8 +19,8 @@ export type Eyes = {
   readonly canvas: HTMLCanvasElement;
 };
 export function eyesOn(host: HTMLElement, still: boolean, { w: wide, h: high, eyes: given }: Pick<Flank, 'w' | 'h' | 'eyes'>): Eyes | null {
-  if (given === undefined || (['side', 'watch', 'arm'] as const).every((k) => given[k].length === 0)) return null;
-  const kinds: readonly Kind[] = (['side', 'watch', 'arm'] as const).flatMap((k) => given[k].map(() => k)), panes = [...given.side, ...given.watch, ...given.arm].map(glazed);
+  if (given === undefined || given.side.length + given.watch.length === 0) return null;
+  const kinds: readonly Kind[] = (['side', 'watch'] as const).flatMap((k) => given[k].map(() => k)), panes = [...given.side, ...given.watch].map(glazed);
   const [canvas, g] = layer(host), gaze = new Gaze(kinds, still), drawn = panes.map(() => ''), iris = painted(); let ox = 0, oy = 0, k = 0, d = 1, sees: Sees | null = null, pointer: Spot | null = null, was: Dead | null = null;
   const now = (): number => performance.now() / 1000, at = (): (Spot & { readonly wide: number })[] => panes.map((e) => ({ x: ox + e.x * k, y: oy + e.y * k, wide: 2 * e.run * k }));
   function step(): void {
