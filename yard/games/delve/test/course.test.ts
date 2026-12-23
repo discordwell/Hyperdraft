@@ -1297,7 +1297,7 @@ describe("the course's words: a card's text from its course data, and the course
     const text = (id: string) => course.rules.find((r) => r.id === id)?.text ?? "";
     for (const id of ["course.spike", "course.count", "course.fold-strike", "course.temper-row", "course.first-hand", "course.forge"]) expect([id, text(id).length > 0]).toEqual([id, true]);
     expect(text("course.temper-row")).toMatch(/Temper stands on its block for the fight/);
-    // A4 r2 (LN449, LN456): its steps are the shipped tuning's, and no word "worked". 2026-12-23: one step by its own metal, and once more
+    // A4 r2 (LN449, LN456): its steps are the shipped tuning's, and no word "worked". 2026-12-23: one step by its own metal, and more
     // in each Work it has stood.
     expect(text("course.temper-row")).toContain("a level at stone or under, 2 at bluesilver, 4 at lake-iron, 8 at roots-metal. Each Work it has stood adds more: a level at stone or under, 3 at bluesilver, 6 at lake-iron, 12 at roots-metal. So at bluesilver it gives 2, then 5, then 8.");
     for (const r of course.rules) expect([r.id, /\bworked\b/i.test(r.text)]).toEqual([r.id, false]);
