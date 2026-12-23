@@ -319,6 +319,7 @@ export type SpotTrickView = {
   readonly noteBad: boolean;
   /** The place has turned the line to her good already, by its own count. */
   readonly good: boolean;
+  /** The sentence said large as the fight starts, and what stands beside it under the pointer (spot-verbs.ts `more`). */
   readonly says: string;
   readonly rule: string;
   /** It can't be done any more, and what `says` says goes on all the same. */

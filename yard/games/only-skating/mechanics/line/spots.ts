@@ -427,7 +427,7 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
     noteBad: note !== null && typeof note !== "string",
     good: open && row.good?.(at) === true,
     says: own?.says ?? said(row.says, isHard(es)),
-    rule: own?.rule ?? said(row.rule, isHard(es)),
+    rule: own?.rule ?? said(row.more ?? row.rule, isHard(es)),
     still: still !== null,
     pays: still !== null ? [] : ((open ? row.paysNow?.(at) : undefined) ?? row.pays),
     chalked: open ? (row.chalked?.(at) ?? []) : [],
