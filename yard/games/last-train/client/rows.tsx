@@ -102,11 +102,14 @@ function Board(props: { readonly box: DesignBox; readonly name: string; readonly
   );
 }
 
-/** A page of it that the shell opens as a drawer: it takes the focus, and gives it back to what opened it. */
+/** What opened the board: a page of it that another one leads to is drawn once the way there has gone, and gives the focus back to the same. */
+let opener: HTMLElement | null = null;
+
+/** A page of it that the shell opens as a drawer: it takes the focus, and gives it back to what opened the board. */
 function useDrawer(name: string, label: string) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
+    if (document.activeElement !== document.body) opener = document.activeElement as HTMLElement | null;
     ref.current?.focus();
     return () => focusQuietly(opener);
   }, []);
