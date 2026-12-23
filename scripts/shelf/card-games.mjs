@@ -31,6 +31,27 @@ export async function settled(page, part, crop) {
   return png;
 }
 
+/** A board whose printed cards are not ours to publish: it is photographed twice, with all of them white and with all of them
+ * black (`onWhite`, `png`), so that the picture gets windows where they lie (shoot.mjs, `pierced`) and all that lies on
+ * them is kept; and `laid` says which card lay where, in shares of the picture. The page lays them behind it. */
+async function windows(page, part, crop, lay) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForFunction((some) => [...document.querySelectorAll(`${some} img`)].every((i) => i.complete), lay, { timeout: 90000 });
+  const clip = await clipOf(part, crop);
+  const laid = await page.evaluate(([some, clip]) => [...document.querySelectorAll(some)].flatMap((card) => {
+    const r = card.getBoundingClientRect(), from = card.querySelector('img')?.currentSrc ?? '', art = decodeURIComponent(/\/api\/pic\/([^?]+)/.exec(from)?.[1] ?? '');
+    const inside = r.right > clip.x && r.left < clip.x + clip.width && r.bottom > clip.y && r.top < clip.y + clip.height, share = (n, of) => Math.round((n / of) * 1e4) / 1e4;
+    return art && inside && r.width ? [{ art, x: share(r.left + r.width / 2 - clip.x, clip.width), y: share(r.top + r.height / 2 - clip.y, clip.height), w: share(r.width, clip.width) }] : [];
+  }), [lay, clip]);
+  const all = async (colour) => {
+    const style = await page.addStyleTag({ content: `${lay} { background: ${colour} !important; } ${lay} > * { visibility: hidden !important; } *, *::before, *::after { animation-play-state: paused !important; }` });
+    const png = await settled(page, part, crop);
+    await style.evaluate((it) => it.remove());
+    return png;
+  };
+  return { onWhite: await all('#fff'), png: await all('#000'), laid };
+}
+
 /** A draft's candidates: the pack that lies open after so many picks, with what was taken before it (`pack3`). */
 async function packs(page, { seed, server, picks, crop }) {
   const ask = async (path, body) => (await fetch(`${server}/api/draft${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
@@ -58,7 +79,7 @@ async function door(page, { id, server, crop, hide }) {
 export async function cardGame(page, { id, recipe, server, all }) {
   const crop = all ? undefined : recipe.crop; // the candidates are shown whole, to find the part
   if (recipe.pick === 'door' && !all) return door(page, { id, server, crop, hide: recipe.hide });
-  const { level = 'regular', decks = {}, unready, hide, dress, full = inPlay, blows = BLOWS, at } = recipe;
+  const { level = 'regular', decks = {}, unready, hide, dress, lay, full = inPlay, blows = BLOWS, at } = recipe;
   const seed = Number(process.env.SEED ?? recipe.seed ?? 7), turns = process.env.TURNS?.split(',').map(Number) ?? recipe.turns ?? [3, 4, 5, 6, 7, 8];
   const ask = async (path, body) => {
     const answer = await fetch(`${server}/api/table${path}`, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -84,7 +105,7 @@ export async function cardGame(page, { id, recipe, server, all }) {
     if (dress) await page.addStyleTag({ content: dress });
     if (unready) await page.waitForFunction((some) => !document.querySelector(some), unready, { timeout: 90000 });
     const things = await page.evaluate(() => new Set([...document.querySelectorAll('.t-board [data-thing]')].map((t) => t.dataset.thing)).size);
-    taken.push({ name, score: things, png: await settled(page, page.locator('.t-board'), crop) });
+    taken.push({ name, score: things, ...(lay ? await windows(page, page.locator('.t-board'), crop, lay) : { png: await settled(page, page.locator('.t-board'), crop) }) });
     return !all && recipe.pick === name;
   };
   while (!over && mine < Math.max(...turns)) {

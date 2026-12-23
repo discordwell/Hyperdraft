@@ -11,17 +11,21 @@ export interface CardGame {
   line: string;
   /** Two of its paintings, face to face: what its box shows until its board has been photographed. */
   faces?: readonly [string, string];
-  /** The game that stands in its place as soon as that one has a board: this one is said by name under the boxes. */
-  yields?: string;
   /** What its newest build brought, in one line, and when: whoever lands something a player notices writes it here, as a
    * player would say it. The page puts "New" before it; the workshop's own words ("Polish:") stay in the workshop. */
   news?: News;
 }
 
 const GAMES: readonly CardGame[] = [
+  // The Mac session for the owner, 2026-12-23: "Pokemon stands on the front page beside Kindling, with a picture of its new board as it is played."
+  { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
+    news: { said: 'A full hand still shows every paw and heart', at: '2026-12-23T15:53:48Z' } },
+  { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
+    faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
+    news: { said: 'Evolutions open large; a first lesson on the court', at: '2026-12-23T15:05:00Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'The Moon Queen falls and burns into her hearth', at: '2026-12-23T14:39:00Z' } },
+    news: { said: 'Fresh minions stay bright; fire marks who can attack', at: '2026-12-23T17:26:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'A phone shows twelve creatures a side', at: '2026-12-23T16:36:17Z' } },
@@ -29,11 +33,6 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'What a creature asks stands beside your hand', at: '2026-12-23T15:23:04Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
     news: { said: 'Thousand-Eyes draws what it swallows into its eye', at: '2026-12-23T17:12:26Z' } },
-  { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'A full hand still shows every paw and heart', at: '2026-12-23T15:53:48Z' } },
-  { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', yields: 'kindling',
-    faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Evolutions open large; a first lesson on the court', at: '2026-12-23T15:05:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
     news: { said: 'Who wins comes out of the land to the front', at: '2026-12-23T15:46:37Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
@@ -54,10 +53,5 @@ const GAMES: readonly CardGame[] = [
 const SHARED: News = { said: 'Light shows whose turn it is', at: '2026-12-23T08:12:00Z' };
 export const CARD_GAMES: readonly CardGame[] = GAMES.map((g) => (g.news && g.news.at > SHARED.at ? g : { ...g, news: SHARED }));
 
-/** The games with a box, and those said by name under them: whoever yields its place to another. A game whose board lands
- * (`table/games/<id>/`) gets its box by that alone; one that is still being built is in neither. */
-export function sorted(drawn: (id: string) => boolean = hasModule): { boxes: CardGame[]; also: CardGame[] } {
-  const [boxes, also]: CardGame[][] = [[], []];
-  for (const g of CARD_GAMES) if (drawn(g.id)) (g.yields && drawn(g.yields) ? also : boxes).push(g);
-  return { boxes, also };
-}
+/** The games whose board stands (`table/games/<id>/`): each has its box by that alone. */
+export const boxes = (drawn: (id: string) => boolean = hasModule): CardGame[] => CARD_GAMES.filter((g) => drawn(g.id));
