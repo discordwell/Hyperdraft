@@ -1,0 +1,79 @@
+// A list of cards as any game's page shows one (as asked for every game, 2026-12-23): each card stands with its words whole,
+// equal ones once with their count, as large as the window lets it be and never smaller for how many there are; past its
+// room the list scrolls and says so. Beside it, in a place that never moves, stands the one pointed at, large (`listLay`
+// gives its size): the page draws it there, since what stands with it is the page's own.
+
+import type { CSSProperties, ReactNode } from "react";
+import { useRef } from "react";
+import type { Size } from "../game.ts";
+import { ScrollMore } from "./ScrollMore.tsx";
+
+/** A game's sizes for its lists, in design px. */
+export type ListSizes = {
+  /** How wide a card stands in the list: at the least its words still stand whole there at a size that is read. */
+  readonly listed: { readonly least: number; readonly most: number };
+  /** How wide the one pointed at stands beside it. */
+  readonly large: { readonly least: number; readonly most: number };
+  /** A card's height over its width. */
+  readonly tall: number;
+  /** Between two cards of a row, and over each row: what hangs over a card's top stands there. */
+  readonly apart: { readonly x: number; readonly y: number };
+  /** Between two large cards, where the page shows two. */
+  readonly between: number;
+  /** Between the list and the large ones. */
+  readonly aside: number;
+};
+export type ListLay = { readonly card: Size; readonly perRow: number; readonly large: Size; readonly side: number };
+
+/** At the list's ends, for the ring of a card. */
+const ENDS = 6;
+
+/** How a list lies in `room`: how large its cards stand and how many to a row, and the large ones beside it (`beside`), in `side` px. */
+export function listLay(room: Size, z: ListSizes, beside: 1 | 2): ListLay {
+  const between = beside === 2 ? z.between : 0;
+  const w = Math.max(z.large.least, Math.min(z.large.most, Math.floor((room.h - z.apart.y) / z.tall), Math.floor((room.w * 0.4 - between) / 2)));
+  const side = beside * w + between, across = room.w - side - z.aside - 2 * ENDS + z.apart.x;
+  const perRow = Math.max(1, Math.floor(across / (z.listed.least + z.apart.x)));
+  const listed = Math.min(z.listed.most, Math.floor(across / perRow) - z.apart.x);
+  return { card: { w: listed, h: Math.round(listed * z.tall) }, perRow, large: { w, h: Math.round(w * z.tall) }, side };
+}
+
+type Attrs = Readonly<Record<string, string>>;
+
+/** The list itself, `tall` high at the most. `point` is told of the card the pointer or the keys come to, and of none (`rests`) as the pointer leaves the list. */
+export function CardList<T>(props: {
+  readonly items: readonly T[];
+  readonly keyOf: (t: T) => string;
+  readonly draw: (t: T) => ReactNode;
+  readonly lay: ListLay;
+  readonly sizes: ListSizes;
+  readonly tall: number;
+  /** The list's name, for its cue that more is below. */
+  readonly name: string;
+  readonly point: (t: T | null) => void;
+  readonly rests?: boolean;
+  /** Attributes of the part that scrolls, of the rows in it, and of a card's place. */
+  readonly attrs?: Attrs;
+  readonly rows?: Attrs;
+  readonly place?: (t: T) => Attrs;
+}) {
+  const { items, lay, sizes: z } = props;
+  const list = useRef<HTMLDivElement | null>(null);
+  const perRow = Math.max(1, Math.min(lay.perRow, items.length));
+  const scrolls = Math.ceil(items.length / perRow) * (lay.card.h + z.apart.y) + ENDS > props.tall;
+  return (
+    <div className="col" style={{ alignItems: "center", minHeight: 0, maxHeight: props.tall, flex: "none" }}>
+      <div ref={list} {...props.attrs} {...(props.rests === true ? { onPointerLeave: () => props.point(null) } : {})} style={{ padding: `0 ${ENDS}px ${ENDS}px`, boxSizing: "border-box", ...(scrolls ? { flex: "0 1 auto", minHeight: 0, overflowY: "auto" } : { flex: "none" }) }}>
+        <div className="row" {...props.rows} style={{ justifyContent: "flex-start", flexWrap: "wrap", gap: `${z.apart.y}px ${z.apart.x}px`, width: perRow * (lay.card.w + z.apart.x) - z.apart.x, paddingTop: z.apart.y }}>
+          {items.map((t) => (
+            <span key={props.keyOf(t)} data-list-card="" {...props.place?.(t)} onPointerEnter={() => props.point(t)} onFocus={() => props.point(t)} style={PLACE}>
+              {props.draw(t)}
+            </span>
+          ))}
+        </div>
+      </div>
+      <ScrollMore list={list} name={props.name} bare />
+    </div>
+  );
+}
+const PLACE: CSSProperties = { position: "relative", display: "flex", flex: "none" };
