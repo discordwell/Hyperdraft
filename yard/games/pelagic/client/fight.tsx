@@ -230,10 +230,10 @@ function inkWaits(m: Model, send: Send<Shape>): boolean {
   return true;
 }
 
-function EndTurnButton(props: { readonly actionKey: ActionKey | null; readonly reason: string | undefined; readonly spend: boolean; readonly words: string; readonly phone: boolean; readonly verdict: Board["verdict"] }) {
-  const tip = useTip({ title: "End turn", line: props.verdict !== null ? VERDICT[props.verdict].line : props.spend ? END_TURN_LINE.spend : END_TURN_LINE.end }, { page: THING.term(TERM.round) });
+function EndTurnButton(props: { readonly actionKey: ActionKey | null; /** What she has to do before it takes a press. */ readonly first: string | null; readonly spend: boolean; readonly words: string; readonly phone: boolean; readonly verdict: Board["verdict"] }) {
+  const tip = useTip({ title: props.words === "DONE" ? "Done" : "End turn", line: props.first !== null ? props.first : props.verdict !== null ? VERDICT[props.verdict].line : props.spend ? END_TURN_LINE.spend : END_TURN_LINE.end }, { page: THING.term(TERM.round) });
   return (
-    <ActionButton actionKey={props.actionKey} tip={tip} reason={props.reason} moveOn="end-turn" control={CONTROL.endTurn} style={{ width: "100%", height: "100%", padding: 0, background: "transparent", border: "none", boxShadow: "none" }}>
+    <ActionButton actionKey={props.actionKey} tip={tip} reason={props.actionKey === null ? (props.first ?? "Not now.") : undefined} moveOn="end-turn" control={CONTROL.endTurn} style={{ width: "100%", height: "100%", padding: 0, background: "transparent", border: "none", boxShadow: "none" }}>
       <EndTurnFace words={props.words} phone={props.phone} verdict={props.verdict} />
     </ActionButton>
   );
@@ -439,7 +439,7 @@ function Hunt(props: Props) {
             DONE
           </ActionButton>
         ) : (
-          <EndTurnButton actionKey={end} reason={end === null ? (looking ? "Take one of the cards first." : (t?.end.why ?? "Not now.")) : undefined} spend={end !== null && (end as string) === KEY.spendOpen} words={endName} phone={phone} verdict={board.playing ? null : board.verdict} />
+          <EndTurnButton actionKey={end} first={end !== null || board.playing ? null : looking ? "Take one of the cards first." : (t?.end.why ?? null)} spend={end !== null && (end as string) === KEY.spendOpen} words={endName} phone={phone} verdict={board.playing ? null : board.verdict} />
         )}
       </div>
 
