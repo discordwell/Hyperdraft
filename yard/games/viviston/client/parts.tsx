@@ -28,6 +28,7 @@ import { Her, Tendon, placeOf, useTouch, within } from "./her-layer.tsx";
 import type { MarkName } from "./marks.tsx";
 import { Box, Face, Figure, Mark } from "./marks.tsx";
 import { useNumbers } from "./move/arrive.tsx";
+import { leaving } from "./move/leave.ts";
 import type { Will } from "./point.ts";
 import { point, usePoint } from "./point.ts";
 import { Water } from "./water.tsx";
@@ -66,7 +67,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
   if (obs === null) return null;
   const view = stand ?? overhead(box, rest, bare);
   return (
-    <div className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
+    <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
       <Water place={props.place ?? at} act={obs.act} />
       <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} away={without === "her"} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
       <Tendon box={box} band={view.band} />

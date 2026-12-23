@@ -14,6 +14,7 @@ import { Handbook } from "./handbook/over.tsx";
 import { Over } from "./her-page.tsx";
 import { fresh, letGo, update } from "./local.ts";
 import { MOVE_CSS } from "./move/css.ts";
+import { softly } from "./move/leave.ts";
 import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, PartsPage, PortPage, QuietPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
 import { behindOf, meetsLast } from "./say.ts";
 import { heard } from "./sound/heard.ts";
@@ -37,6 +38,7 @@ function dress(): void {
   if (document.getElementById("hf-css") !== null) return;
   document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + MOVE_CSS }));
   listen();
+  softly();
   setTimeout(fetchAhead, 1500);
 }
 const styled = (page: View<Shape>): View<Shape> => {
