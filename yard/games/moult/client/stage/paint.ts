@@ -662,7 +662,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     };
     for (const l of seen.looks) {
       const tex = textured(l.pic);
-      if (!whole(l.pic)) continue;
+      if (!whole(l.pic) || (l.inside === true && l.aim === undefined)) continue;
       const def = PICTURES[l.pic] ?? standIn(l.pic);
       g.bindTexture(g.TEXTURE_2D, tex.t);
       g.uniform4f(kit.figure.u("uTone"), l.flash, l.dark, 1, l.s.sink > 0 ? 1 : 0);

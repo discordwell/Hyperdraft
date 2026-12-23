@@ -14,6 +14,7 @@ import type { Blow } from "./blows.ts";
 import { lead } from "./blows.ts";
 import { outlineOf, tallOf } from "./outline.ts";
 import { PICTURES } from "./pictures.ts";
+import { PARTS, SUIT, lordOf } from "./suit.ts";
 import { fromAbove, loomsBy, reachOf, risesOf } from "./reach.ts";
 import type { Bent, Shape } from "./shape.ts";
 import { REST, add, clamp, dice, ease, mix, part, seedOf, settle, shape } from "./shape.ts";
@@ -64,6 +65,8 @@ export type Look = {
   readonly arm?: Arm;
   /** What is held can go to it: a line round its own outline; 2 for the one pointed at. */
   readonly aim?: 1 | 2;
+  /** A part of what is drawn already: seen by itself only where it is aimed at. */
+  readonly inside?: true;
 };
 export type Arm = { readonly turn: number; readonly large: number };
 export type Seen = {
@@ -197,10 +200,16 @@ const STRIDE = 0.56;
 const WITHOUT: Readonly<Record<string, Bent>> = {
   back: { rot: -2.98, about: 1, y: -0.03 }, charge: { sy: 0.95, rear: 0.1, rot: 0.04 }, low: { sy: 0.88, lean: 0.06 }, shut: { sy: 0.93, sx: 1.03 }, on: { sy: 0.92, rot: -0.12 },
   squeak: { rear: -0.12, x: -0.08 }, dart: { rot: 0.08, lean: 0.06 }, sting: { bend: 0.14, sy: 0.96 }, open: { sy: 1.05 },
+  kneels: { sy: 0.84, bend: 0.16, lean: 0.08 },
 };
 /** A dead beast as it lies till the fight is over. */
 const FLAT: Bent = { sx: 0.8, sy: 0.62 };
 
+/** A lord as the stage has him, his face where he is struck: seven tenths of his height up, over the ground his suit stands on. */
+function inIt(f: StageFigure, suit: StageFigure): StageFigure {
+  const l = lordOf(f.art.slice(6));
+  return l === undefined ? f : { ...f, feet: { x: suit.feet.x - l.face[0] * suit.height, y: suit.feet.y }, height: (suit.height * l.face[1]) / 0.7 };
+}
 /** What she does bare with the crouch for a picture until its own comes. */
 const FLINCHES = new Set(["hurt", "guard", "slip"]);
 
@@ -296,7 +305,9 @@ export class Company {
     this.opening = playing && (this.opening || first || another);
     this.order = scene.figures.map((f) => f.id);
     let k = 0;
-    for (const f of scene.figures) {
+    const suit = scene.figures.find((f) => f.art === `enemy/${SUIT}`);
+    for (const told of scene.figures) {
+      const f = suit === undefined ? told : inIt(told, suit);
       const was = this.actors.get(f.id);
       const a = was ?? this.enter(f, now, k);
       if (f.id !== HERO) {
@@ -334,6 +345,7 @@ export class Company {
   /** Come on, it does one thing of its own: the blow it shows, where it stands, at nobody. */
   private shows(a: Actor, t: number): void {
     const [, move = ""] = wordAt(a.next).split(":");
+    if (this.suit(a)?.doing?.is === "blow") return;
     if (a.shut || a.beast === null || move === "") return void a.swells.push({ t, ms: 420, to: { sy: 0.94, sx: 1.03 } });
     const { draw, hit, poses, at } = moveBlow({ foe: a.foe, move, hits: 1, most: 6, through: false });
     this.strike(a, { draw: more(draw), hit: { ...more(hit), x: 1.9 * (hit.x ?? 0) + 0.1 }, poses, at, ...SHOWS }, t, null);
@@ -488,6 +500,14 @@ export class Company {
   }
 
   private falls(a: Actor, t: number): void {
+    const suit = this.suit(a);
+    if (suit !== null) {
+      // His window is empty, and what he worked jerks.
+      const x = a.x, y = a.y - a.tall * 0.7;
+      Object.assign(a, { fallen: true, doing: { is: "fall", t: Number.NEGATIVE_INFINITY, from: this.sample(a, t) } });
+      this.burst({ kind: "chips", t, x, y, dir: 1, force: 0.8, size: suit.tall, of: this.picture(suit, ""), floor: a.y, n: 9 });
+      return void suit.swells.push({ t, ms: 620, to: { sy: 0.95, rot: 0.03, shake: 0.012 } });
+    }
     const f = a.beast!.falls;
     const from = this.sample(a, t), stead = this.without(a, from.pose, t);
     if (stead !== null) add(from.s, stead);
@@ -707,8 +727,23 @@ export class Company {
     }
   }
 
+  /** The suit he is in, which does what he does. */
+  private suit(a: Actor): Actor | null {
+    return lordOf(a.foe) === undefined ? null : ([...this.actors.values()].find((x) => x.foe === SUIT && !x.gone) ?? null);
+  }
+  /** It, and what is each lord's in it: the hole where one is dead, and his part for a hand to point at. */
+  private suited(a: Actor, t: number): Look[] {
+    const all = this.look(a, t);
+    return [all, ...PARTS.flatMap((foe): Look[] => {
+      const lord = [...this.actors.values()].find((x) => x.foe === foe && !x.fallen && !x.gone), part = lordOf(foe)!.part, dir = dirOf(SUIT);
+      const pic = `${dir}/${lord === undefined ? "gap" : "part"}-${part}`;
+      return has(pic) ? [{ ...all, pic, ...(lord === undefined ? {} : { who: lord.who, inside: true as const }) }] : [];
+    })];
+  }
   /** A figure begins a blow: how far it goes to it, from the pictures' own widths, so that what strikes touches. */
   private strike(a: Actor, blow: Blow, t: number, to: FigureId | null): void {
+    const suit = this.suit(a);
+    if (suit !== null) return this.strike(suit, blow, t, to);
     if (blow.husk === true) this.comesDown(blow, t, to);
     // Shut in, it can only throw itself about in there.
     if (a.shut) return void a.swells.push({ t, ms: 460, to: { rot: 0.05, x: 0.04, shake: 0.012 } });
@@ -785,8 +820,9 @@ export class Company {
       return this.struckBy(t, force, b.amount, dir, x, y);
     }
     const heavy = v.beast?.heavy ?? 0.9, drive = b.blocked || (v.beast?.hangs ?? 0) > 0 ? 0 : (Math.max(0, force - 0.42) * 0.5) / (0.5 + 0.5 * heavy);
-    v.knocks = v.knocks.filter((k) => t - k.t < 1400);
-    v.knocks.push({ t, stop, ms: 300 + 360 * force, force, dir, held: b.blocked, drive, driven: 420 + 460 * force });
+    const suit = this.suit(v), body = suit ?? v;
+    body.knocks = body.knocks.filter((k) => t - k.t < 1400);
+    body.knocks.push({ t, stop, ms: 300 + 360 * force, force, dir, held: b.blocked, drive, driven: 420 + 460 * force });
     if (drive > 0.05) for (const lag of [40, 150]) this.kicks(t + stop + lag, v.x + dir * v.tall * (0.2 + drive * (lag / 150)), v.y + 4, dir, 0.2 + force * 0.3, v.tall);
     // Through the first and into the next: she goes on to it.
     if (by !== null && striker !== null && by.blow.through === true && by.doing.at !== b.who) {
@@ -797,7 +833,7 @@ export class Company {
     const at = by?.blow.at ?? 0.5;
     const high = by?.doing.high ?? 0;
     const x = this.stood(v, t) - dir * this.front(v, this.picture(v, v.pose)) * (high > 0 ? 0.62 : 0.42);
-    const y = v.y - (high > 0 ? clamp(high, v.tall * 0.25, v.tall * 0.9) : ((v.beast?.hangs ?? 0) + at * (v.kind === "hero" ? 1 : 0.8)) * v.tall);
+    const y = suit !== null ? v.y - v.tall * 0.7 : v.y - (high > 0 ? clamp(high, v.tall * 0.25, v.tall * 0.9) : ((v.beast?.hangs ?? 0) + at * (v.kind === "hero" ? 1 : 0.8)) * v.tall);
     // What flies is of whoever is hit: bits of its own shell, or the wet of what has none; and what lay on the ground.
     const soft = v.kind === "hero" ? !b.blocked && this.soft : v.beast?.sheds === "wet";
     if (soft) this.burst({ kind: "drops", t, x, y, dir, force: 0.25 + 0.55 * force, size: v.tall, floor: v.y });
@@ -826,7 +862,8 @@ export class Company {
     this.swell(who, t, 380, { sy: 0.96, bend: 0.05, shake: 0.006 });
   }
   private swell(who: FigureId, t: number, ms: number, to: Bent): void {
-    this.actors.get(who)?.swells.push({ t, ms, to });
+    const a = this.actors.get(who);
+    (a === undefined ? a : (this.suit(a) ?? a))?.swells.push({ t, ms, to });
   }
 
   private burst(b: Omit<Burst, "seed">): void {
@@ -886,6 +923,8 @@ export class Company {
     }
     if (a.shut && !a.fallen && has("cast/stand")) return "cast/stand";
     if (pose.startsWith("foe/")) return pose;
+    const lord = lordOf(a.foe);
+    if (lord !== undefined && this.suit(a) !== null && has(`${dirOf(SUIT)}/part-${lord.part}`)) return `${dirOf(SUIT)}/part-${lord.part}`;
     const own = this.face(a), dir = own ?? dirOf(a.foe);
     if (pose !== "" && has(`${dir}/${pose}`)) return `${dir}/${pose}`;
     if (a.pose !== "" && has(`${dir}/${a.pose}`)) return `${dir}/${a.pose}`;
@@ -911,6 +950,7 @@ export class Company {
   }
   /** From its feet to the front of a picture, px. */
   private front(a: Actor, pic: string): number {
+    if (this.suit(a) !== null) return a.tall * 0.05;
     const p = picOf(pic);
     if (p === undefined) return a.tall * 0.4;
     return (this.size(a) * p.tall * p.w * (a.face === 1 ? 1 - p.foot[0] : p.foot[0])) / p.h;
@@ -1193,9 +1233,9 @@ export class Company {
       for (const x of now) { const a = this.actors.get(x.who); if (a !== undefined && !a.fallen && !a.gone) this.shows(a, x.t); }
     }
     this.short = t >= this.lost.from && t < this.lost.to;
-    const looks: Look[] = [];
+    const looks: Look[] = [], one = (a: Actor): readonly Look[] => (a.foe === SUIT ? this.suited(a, t) : [this.look(a, t)]);
     const hero = this.actors.get(HERO);
-    const seq = this.order.map((id) => this.actors.get(id)).filter((a): a is Actor => a !== undefined && !a.gone);
+    const seq = this.order.map((id) => this.actors.get(id)).filter((a): a is Actor => a !== undefined && !a.gone && this.suit(a) === null);
     const down = [...this.actors.values()].filter((a) => (a.fallen || a.doing?.is === "leans" || (a.doing?.is === "comes" && t < a.doing.t + a.doing.blow.wind)) && !a.gone);
     const over = [...this.actors.values()].filter((a) => a.doing?.is === "comes" && t >= a.doing.t + a.doing.blow.wind && t < a.doing.t + lead(a.doing.blow) + 520 + SCRAPES_MS[2] && !a.gone);
     const up = [...[...this.actors.values()].filter((a) => a.doing?.is === "leave" && !a.fallen && !a.gone && t < a.doing.t + a.doing.ms), ...seq.filter((a) => !a.fallen && a.kind === "foe" && a.doing?.is !== "leave" && !(a.doing?.is === "enter" && t < a.doing.t))];
@@ -1203,7 +1243,7 @@ export class Company {
     // Who strikes is before the others, and what is set aside before whoever climbed out of it.
     const before = (a: Actor): number => (a.doing?.is === "enter" && a.doing.how === "side" && a.doing.far !== undefined ? 2 : a.who === active ? 1 : 0);
     up.sort((p, q) => before(p) - before(q));
-    for (const a of down) looks.push(this.look(a, t));
+    for (const a of down) if (this.suit(a) === null) looks.push(...one(a));
     const front = active === HERO || this.last === null;
     if (hero !== undefined && !hero.gone) {
       const behind = this.castLook(hero, t);
@@ -1213,11 +1253,11 @@ export class Company {
       const inside = m !== null && t - m.t < m.m.round + (m.m.home - m.m.round) * 0.15;
       const castFirst = (this.cast.is === "lies" && !inside) || (going(this.cast.is) && t < this.cast.t);
       const both = behind === null ? she : castFirst ? [behind, ...she] : [...she, behind];
-      if (front) for (const a of up) looks.push(this.look(a, t));
+      if (front) for (const a of up) looks.push(...one(a));
       looks.push(...both);
-      if (!front) for (const a of up) looks.push(this.look(a, t));
-    } else for (const a of up) looks.push(this.look(a, t));
-    for (const a of over) looks.push(this.look(a, t));
+      if (!front) for (const a of up) looks.push(...one(a));
+    } else for (const a of up) looks.push(...one(a));
+    for (const a of over) looks.push(...one(a));
     for (const h of this.actors.values()) if (h.doing?.is === "left" && !h.gone && !seq.some((a) => a.foe === h.foe && !(a.doing?.is === "enter" && t < a.doing.t))) looks.push(this.look(h, t));
     return { looks, shove: this.shoved(t, clock), bursts: this.bursts, numbers: this.numbers.filter((n) => clock >= n.t && clock < n.t + STANDS_MS), t };
   }

@@ -19,6 +19,7 @@ import type { Move } from "./stage/told.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import { CAST, OVER } from "./stage/company.ts";
 import { waits } from "./stage/scene.ts";
+import { SUIT } from "./stage/suit.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
 
 /** How long the hand waits for the foes as a fight opens. */
@@ -212,7 +213,7 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
       const up = risesIn(e.enemy, e, within);
       if (up !== null) return [own(`becomes:${up}`, enemyId(e.enemy), at.level === "off" ? 0 : 900)];
       if (e.how !== "fled" && goesOn(e, within)) return [own("falls", enemyId(e.enemy), at.level === "off" ? 0 : 90)];
-      return [{ beat: "defeat", who: enemyId(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightAt(enemyId(e.enemy), at) }];
+      return [{ beat: "defeat", who: enemyId(e.enemy), how: e.how === "fled" && foeAt(e.enemy, at)?.enemy !== SUIT ? "flee" : "fall", weight: weightAt(enemyId(e.enemy), at) }];
     }
     case "cardMoved": {
       const from = ZONE[e.from];

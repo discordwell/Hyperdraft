@@ -10,6 +10,7 @@ import type { Model } from "../engine.tsx";
 import { HERO, began, encounterOf, enemyId, layoutOf, standing, weightOf } from "../table.tsx";
 import type { Layout } from "../table.tsx";
 import { beastOf } from "./beasts.ts";
+import { SUIT, lordOf, onKnees } from "./suit.ts";
 import { numbered } from "./told.ts";
 
 /** The ground a fight is on, by the fight; else its act's own. What of it is painted is the leaf's to know (book/pictures.ts). */
@@ -70,10 +71,12 @@ export function sceneOf(m: Model, box: DesignBox, framed: { readonly window: Lay
     figures: l.figures.map((f): StageFigure => {
       const e = enemies.find((x) => enemyId(x.uid) === f.id);
       const has = (id: string): number => ((e ?? v ?? enc).statuses as Readonly<Record<string, number>>)[id] ?? 0;
-      const states = { cracked: has("exposed"), numb: has("shaken"), leaking: has("bleeding") };
+      // The suit is as the lords in it are: on its knees with them, and Cracked where one is.
+      const lords = e?.enemy === SUIT ? enemies.filter((x) => lordOf(x.enemy as string) !== undefined) : [], kneels = lords.length > 0 && onKnees(enemies);
+      const states = { cracked: has("exposed") + lords.reduce((n, x) => n + x.statuses.exposed, 0), numb: has("shaken"), leaking: has("bleeding") };
       const mood: Record<string, number> = e === undefined
         ? { ...states, fight, full: shell / Math.max(1, she?.holds ?? 30), soft: shell === 0 && v !== null && v.turn > 0 ? 1 : 0, moults: she?.moults ?? 0, lost: she?.lost ?? 0, cast: she?.cast ?? 0, stand: she?.stand?.hp ?? 0 }
-        : { ...states, ...(e.enemy === "loy_open" && left !== null ? { stands: numbered(left) } : {}), pose: numbered(waits(e)), kin: began(enc.case.id as string).filter((x) => x.enemy === e.enemy && x.uid < (e.uid as unknown as number)).length, shut: (e.traits ?? []).some((t) => t.id === "shutIn") ? 1 : 0, next: numbered(e.intent === null ? "-" : `${e.uid}:${e.intent.action as string}`) };
+        : { ...states, ...(e.enemy === "loy_open" && left !== null ? { stands: numbered(left) } : {}), pose: numbered(kneels ? "kneels" : waits(e)), kin: began(enc.case.id as string).filter((x) => x.enemy === e.enemy && x.uid < (e.uid as unknown as number)).length, shut: (e.traits ?? []).some((t) => t.id === "shutIn") ? 1 : 0, next: numbered(e.intent === null ? "-" : `${e.uid}:${e.intent.action as string}`) };
       return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: f.id === HERO ? "right" : "left", feet: { x: f.feet.x - l.stage.x, y: f.feet.y - l.stage.y }, height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false, mood };
     }),
     acting: null,

@@ -41,6 +41,8 @@ import { useMeanings } from "./pages/meaning.tsx";
 import { aimed as aimedAt, alone, did, laid, spoken } from "./stage/castnow.ts";
 import { quiet } from "./stage/quiet.ts";
 import { useStanding } from "./stand.ts";
+import { Slip } from "./stage/Slip.tsx";
+import { SUIT } from "./stage/suit.ts";
 import { Tags } from "./tags.tsx";
 import { useStill } from "./pages/page.tsx";
 import { LOY } from "../content/story.ts";
@@ -62,7 +64,9 @@ export const waysOf = (legal: readonly Legal<Shape>[], uid: number): readonly Wa
 /** Where a card played at a foe goes: all of it, down to the foot of its plate. */
 function foeRect(f: Placed): Rect {
   const x = Math.min(f.plate.x, f.feet.x - f.before), to = Math.max(f.plate.x + f.plate.w, f.feet.x + f.behind);
-  return { x, y: f.intent.y, w: to - x, h: f.plate.y + f.plate.h - f.intent.y };
+  // Of one inside another both: what is his of it, and the slip beside that.
+  const top = f.face === undefined ? f.intent.y : Math.min(f.intent.y - 34, f.feet.y - f.height), foot = f.plate.y + f.plate.h;
+  return { x, y: top, w: to - x, h: (f.face === undefined ? foot : Math.max(foot, f.feet.y)) - top };
 }
 
 /** A mark's width on a plate, with its number: the shell's (ui/plate/PlateParts.tsx `ChipFace`), and a row's height with its gap. */
@@ -372,7 +376,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const all = phone ? phoneSpots(places.length, l.hand) : handSpots(places.length, l.hand.w, false), spots = places.flatMap((u, i) => (u === null ? [] : [all[i]!]));
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
   // Over one foe, what it does is what that play does, to each of them; else each says what it would do to him.
-  aims.spots.current = enemies.map((e) => ({ id: enemyId(e.uid), rect: foeRect(placed(enemyId(e.uid))) }));
+  aims.spots.current = enemies.filter((e) => heldWays.some((w) => w.at === enemyId(e.uid))).map((e) => ({ id: enemyId(e.uid), rect: foeRect(placed(enemyId(e.uid))) }));
   const aimed = heldWays.find((w) => w.at === aims.over);
   // The line round a beast is drawn by the stage, from its own outline.
   const canGo = heldWays.filter((w) => w.at !== TABLE).map((w) => w.at).join();
@@ -451,7 +455,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={[...traitChips(e).map((t) => `${t.title}: ${t.tip}`), plate.tip ?? ""].join(" ")} rect={bodyRect(f)} />
-            <div data-tip-clear="" style={{ position: "absolute", left: f.intent.x, top: across === null || aside || phone ? f.intent.y : Math.max(f.intent.y, l.window.y + TWO_ROWS), transform: `translate(-50%, -100%)${phone && two && enemies.length > 2 ? " scale(.82)" : ""}`, transformOrigin: "50% 100%", zIndex: "var(--z-live)", display: "flex", alignItems: "center", gap: 4 }}>
+            <Slip f={f} statuses={plate.statuses} still={o === m.obs} />
+            <div data-tip-clear="" style={{ position: "absolute", left: f.intent.x, top: across === null || aside || phone ? f.intent.y : Math.max(f.intent.y, l.window.y + TWO_ROWS), transform: `translate(-50%, -100%)${phone && two && enemies.length > 2 ? " scale(.82)" : ""}`, transformOrigin: "50% 100%", zIndex: "var(--z-live)", display: (e.enemy as string) === SUIT ? "none" : "flex", alignItems: "center", gap: 4 }}>
               {two && <span role="img" aria-label={bare ? "Soft" : "In Shell"} style={{ display: "inline-grid", placeItems: "center", width: 26 * signs, height: 26 * signs, borderRadius: 6, background: "var(--chip)", color: "var(--on-chip)" }}><Glyph name={bare ? "soft" : "guard"} size={22 * signs} /></span>}
               <IntentRow figure={plate.figure} intent={plate.intent} u={two ? signs : 1} style={{ transformOrigin: "50% 100%", ...(turned ? { scale: enemies.length > 1 ? "1.2" : two ? "1.45" : "1.7", outline: "3px solid var(--focus)", outlineOffset: 3, borderRadius: 6, boxShadow: "0 0 0 9px var(--paper)", ...(two ? { marginLeft: 22 } : {}) } : {}) }} />
               {missing(plate.intent) && <Misses />}

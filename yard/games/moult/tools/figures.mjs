@@ -175,6 +175,21 @@ for (const [name, { empty, wide }] of Object.entries(MEND)) {
   mkdirSync(dirname(join(OUT, emptied(name))), { recursive: true });
   run([sheet, ...off, ...laid.flatMap((x) => [...x, "-compose", "Over", "-composite"]), ...strokes, "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", join(OUT, `${emptied(name)}.webp`)]);
 }
+/**
+ * More than one in one picture (`parts`, by a name: the `ring` of what is that one's, and the `gap` left where it looked out, px of the
+ * cut sheet of `wide` across): `<dir>/part-<name>` is that much of the figure, `<dir>/gap-<name>` the hole, each a sheet as large as the whole.
+ */
+const partsOf = (name) => Object.keys(MEND[name]?.parts ?? {}).flatMap((p) => ["part", "gap"].map((what) => name.replace(/[^/]+$/, `${what}-${p}`)));
+for (const [name, { parts, wide }] of Object.entries(MEND)) {
+  const k = kept[name];
+  if (parts === undefined || k === undefined || !all.some((f) => f.name === name) || (only.length > 0 && !only.includes(name))) continue;
+  const { file } = all.find((f) => f.name === name), [x, y, w, h] = k.cut, by = k.w / (wide ?? k.w), line = (ring) => ring.map(([a, b]) => `${(a * by).toFixed(1)},${(b * by).toFixed(1)}`).join(" ");
+  for (const [p, { ring, gap }] of Object.entries(parts)) {
+    const to = (what) => ["-quality", String(QUALITY), "-define", "webp:alpha-quality=85", join(OUT, `${name.replace(/[^/]+$/, `${what}-${p}`)}.webp`)];
+    run([file, "-crop", `${w}x${h}+${x}+${y}`, "+repage", "-resize", `${k.w}x${k.h}!`, "(", "+clone", "-alpha", "extract", "(", "-size", `${k.w}x${k.h}`, "xc:black", "-fill", "white", "-draw", `polygon ${line(ring)}`, "-blur", "0x0.7", ")", "-compose", "Multiply", "-composite", ")", "-compose", "CopyOpacity", "-composite", ...to("part")]);
+    run(["-size", `${k.w}x${k.h}`, "xc:none", "-fill", "#241a19", "-draw", `polygon ${line(gap)}`, ...to("gap")]);
+  }
+}
 function inside(ring, a, b) {
   let c = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if (yi > b !== yj > b && a < ((xj - xi) * (b - yi)) / (yj - yi) + xi) c = !c; }
@@ -317,7 +332,7 @@ const rows = Object.entries(kept).sort(([a], [b]) => (a < b ? -1 : 1)).flatMap((
   const tall = mend.tall ?? Math.round((k.cut[3] / sheet.cut[3]) * (mend.by ?? 1) * 1000) / 1000;
   const foot = mend.foot ?? k.foot;
   const round = (v) => Math.round(v * 1000) / 1000, pieces = (mend.pins?.pieces ?? []).map((p) => `{ url: ${at(`${name}.${p.name}`)}, pin: [${round(p.pin[0] / mend.pins.wide)}, ${round((p.pin[1] * k.w) / mend.pins.wide / k.h)}]${p.tip === undefined ? "" : `, tip: [${round(p.tip[0] / mend.pins.wide)}, ${round((p.tip[1] * k.w) / mend.pins.wide / k.h)}]`}, share: ${p.share ?? 1} }`);
-  return [[name, url], ...(mend.short === undefined ? [] : [[without(name), at(without(name))]]), ...(mend.empty === undefined ? [] : [[emptied(name), at(emptied(name))]])].map(([name_, url_]) => `  "${name_}": { url: ${url_}, w: ${k.w}, h: ${k.h}, foot: [${foot.join(", ")}], tall: ${tall}${existsSync(join(OUT, `${name}.order.webp`)) ? `, order: ${at(`${name}.order`)}` : ""}${existsSync(join(OUT, `${name}.pen.webp`)) ? `, pen: ${at(`${name}.pen`)}` : ""}${pieces.length === 0 ? "" : `, arm: [${pieces.join(", ")}]`} },`);
+  return [[name, url], ...(mend.short === undefined ? [] : [[without(name), at(without(name))]]), ...(mend.empty === undefined ? [] : [[emptied(name), at(emptied(name))]]), ...partsOf(name).map((n) => [n, at(n), []])].map(([name_, url_, own = pieces]) => `  "${name_}": { url: ${url_}, w: ${k.w}, h: ${k.h}, foot: [${foot.join(", ")}], tall: ${tall}${existsSync(join(OUT, `${name}.order.webp`)) ? `, order: ${at(`${name}.order`)}` : ""}${existsSync(join(OUT, `${name}.pen.webp`)) ? `, pen: ${at(`${name}.pen`)}` : ""}${own.length === 0 ? "" : `, arm: [${own.join(", ")}]`} },`);
 });
 if (BOOK) writeFileSync(TABLE, `// Made by tools/figures.mjs --book from the painter's pictures; mended by hand in tools/mend.json. Do not edit.
 

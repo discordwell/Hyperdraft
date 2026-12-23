@@ -20,13 +20,14 @@ import { tallOf } from "./stage/outline.ts";
 import { CAST_AT, grown } from "./stage/told.ts";
 import { fromAbove, loomsBy, reachOf, risesOf, signOf } from "./stage/reach.ts";
 import { phoneLayout } from "./stage/phone.tsx";
+import { SUIT, inSuit, lordAt, lordOf, onKnees } from "./stage/suit.ts";
 import { waitingOn, waitingOnFoe } from "./stage/waits.ts";
 
 export const HERO: FigureId = "player";
 export const enemyId = (uid: number): FigureId => `e${uid}`;
 
 /** The figures' feet, height and the plates' places, in the design box. */
-export type Placed = { readonly id: FigureId; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point; /** How far it reaches before its feet and behind them. */ readonly before: number; readonly behind: number };
+export type Placed = { readonly id: FigureId; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point; /** How far it reaches before its feet and behind them. */ readonly before: number; readonly behind: number; /** Of one inside another (stage/suit.ts): his face, that his sign and health stand off from. */ readonly face?: Point };
 
 export type Layout = {
   readonly bar: Rect;
@@ -139,7 +140,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   const start = began(enc.case.id as string).map((x) => alive.find((e) => e.uid === x.uid) ?? x);
   const all = [...start, ...alive.filter((e) => !start.some((x) => x.uid === e.uid))];
   const least = (row: readonly Foe[]) => row.length * (PLATE_LEAST + GAP);
-  const row = least(all) <= room ? all : alive;
+  const outside = all.filter((e) => !inSuit(e.enemy, all)), row = least(outside) <= room ? outside : alive.filter((e) => !inSuit(e.enemy, all));
   const top = ground - win.y - UNDER.top;
   // Every second one stands a step back, and so a little higher on the page.
   const deep = (i: number): number => (row.length > 1 && i % 2 === 1 ? 14 : 0);
@@ -177,6 +178,8 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     placed.set(e.uid, { ...p, plate: { ...p.plate, x: px, w: pw } });
     return px - GAP;
   }, jars);
+  const suit = row.find((e) => e.enemy === SUIT);
+  if (suit !== undefined) for (const e of alive) if (inSuit(e.enemy, all)) placed.set(e.uid, lordAt(enemyId(e.uid), e.enemy, placed.get(suit.uid)!, onKnees(foes)));
   return {
     bar,
     window: win,
@@ -373,7 +376,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, c
   // A suit is all Shell: that is its health, and no other number or bar stands beside it.
   const suit = (e.traits ?? []).some((t) => t.id === "suit"), shell = p?.block ?? e.block;
   const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : e.intent.parts.length === 0 ? " It makes no move." : ` Next: ${e.intent.text}.`;
-  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(suit ? { instead: { drawn: <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)", lineHeight: 1 }}><Glyph name="guard" size={24} />{shell}</span>, said: `Shell ${shell}` } } : {}), owner: "enemy", statuses: [...traitChips(e), ...statusChips(p?.statuses ?? e.statuses), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc))], intent: landing(intentOf(e.intent, hidden, e.traits), e, enc), tip: `${suit ? `Shell ${shell}, and no health of its own` : `Health ${hp} of ${e.maxHp}`}.${next}` };
+  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(suit ? { instead: { drawn: <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)", lineHeight: 1 }}><Glyph name="guard" size={24} />{shell}</span>, said: `Shell ${shell}` } } : {}), owner: "enemy", statuses: [...(lordOf(e.enemy as string) !== undefined ? [] : traitChips(e)), ...(suit && enc !== null ? enc.enemies.filter((x) => lordOf(x.enemy as string) !== undefined).slice(0, 1).flatMap(traitChips) : []), ...statusChips(p?.statuses ?? e.statuses), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc))], intent: landing(intentOf(e.intent, hidden, e.traits), e, enc), tip: `${suit ? `Shell ${shell}, and no health of its own` : `Health ${hp} of ${e.maxHp}`}.${next}` };
 }
 
 /**

@@ -175,7 +175,7 @@ export const ACT3: Readonly<Record<string, Beast>> = {
   },
   lord_claw: lever({
     lifts: quiet({ wind: 640, stay: 300, draw: { lean: 0.16, bend: 0.12 }, hit: { lean: -0.14, rear: 0.08 } }),
-    falls: rush({ wind: 260, wait: 240, go: 150, stop: 250, stay: 180, back: 620, step: 0.7, draw: { lean: -0.16, rear: 0.12 }, hit: { lean: 0.26, sy: 0.86 }, mark: "crush", at: 0.7, force: 1 }),
+    falls: rush({ wind: 260, wait: 240, go: 150, stop: 250, stay: 180, back: 620, step: 1, arm: [0.25, -1.35, -1.7], draw: { lean: -0.16, rear: 0.12 }, hit: { lean: 0.16, sy: 0.94 }, mark: "crush", at: 0.7, force: 1 }),
   }),
   lord_legs: lever({
     tramples: rush({ wind: 200, wait: 50, go: 110, stop: 70, stay: 20, back: 340, step: 0.6, draw: { sy: 1.05, lean: -0.05 }, hit: { sy: 0.86, sx: 1.05 }, mark: "press", at: 0.3, force: 0.5 }),
