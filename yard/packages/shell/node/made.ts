@@ -1,6 +1,6 @@
 // What a game's client draws the same for everybody and at every visit (the first picture of its story), made by the build
 // and not by the page: a file of the client named `<name>.made.ts` is run once, in Node, with the pack the manifest names,
-// and the page gets what it exports as it stands, with none of what makes it. Pelagic's first picture is 25 KB so, packed,
+// and the page gets what it exports as it stands, with none of what makes it. One game's first picture is 25 KB so, packed,
 // where the figures and the library that draw it are 218, three seconds of the owner's line (2026-12-23). Such a file
 // exports nothing but plain values. Only in a build: the dev server and Node run the file itself.
 
