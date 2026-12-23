@@ -272,16 +272,16 @@ export default {
         s.from(-0.35 + 0.7 * (i % 2), () => {
           for (const [late, loud] of [[0, 1], [0.13, 0.75]] as const) {
             const at = joint + late + s.between(0, 0.012);
-            s.burst({ at, dur: 0.09, type: 'lowpass', freq: s.vary(420, 0.12), q: 1.1, attack: 0.004, peak: 0.42 * loud });
-            struck(s, { at, f: s.vary(290, 0.05), ring: 0.06, peak: 0.07 * loud, modes: MODES.bar });
+            s.burst({ at, dur: 0.09, type: 'lowpass', freq: s.vary(420, 0.12), q: 1.1, attack: 0.004, peak: 0.95 * loud });
+            struck(s, { at, f: s.vary(290, 0.05), ring: 0.06, peak: 0.15 * loud, modes: MODES.bar });
           }
         });
       }
-      s.strew(8, (at, i) => s.from(i % 2 ? 0.6 : -0.6, () => china(s, at, 0.2, 0.09)));
-      s.strew(3, (at) => creak(s, at, 0.3, 150, 0.07));
-      s.through([s.filter('lowpass', 1300)], () => s.from(-0.85, () => { for (let i = 0; i < 7; i++) s.modal(21 + i * 0.44, [{ f: 740 * (i < 3 ? 1 : 0.94), decay: 0.4, amp: 0.05 * [0.3, 0.6, 1, 1, 0.7, 0.4, 0.2][i] }]); }));
+      s.strew(8, (at, i) => s.from(i % 2 ? 0.6 : -0.6, () => china(s, at, 0.2, 0.16)));
+      s.strew(3, (at) => creak(s, at, 0.3, 150, 0.13));
+      s.through([s.filter('lowpass', 1300)], () => s.from(-0.85, () => { for (let i = 0; i < 7; i++) s.modal(21 + i * 0.44, [{ f: 740 * (i < 3 ? 1 : 0.94), decay: 0.4, amp: 0.09 * [0.3, 0.6, 1, 1, 0.7, 0.4, 0.2][i] }]); }));
       s.from(0.8, () => { thud(s, 10.4, 110, 0.18, 0.2); wood(s, 10.42, 180, 0.16, 0.14); });
-      s.from(0.4, () => { for (const at of [33, 33.24, 33.5, 33.72, 34.1]) glass(s, at, s.vary(1880, 0.02), 0.14, 0.045); });
+      s.from(0.4, () => { for (const at of [33, 33.24, 33.5, 33.72, 34.1]) glass(s, at, s.vary(1880, 0.02), 0.14, 0.09); });
     } },
     // Little life left: a tunnel.
     tunnel: { seconds: 43, tail: 4, level: -21, draw(s) {
