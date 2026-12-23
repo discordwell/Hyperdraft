@@ -49,6 +49,16 @@ class DraftGame:
                          {reader: list(told) for reader, told in self.told.items()}, self._core_world_seat, self.waved)
 
 
+def still_placed(game: DraftGame) -> list[tuple[str, str]]:
+    """What is ``placed`` and can still be there: a creature sent to attack may have left the table since."""
+    g = game.g
+    if g.att:
+        pairs = set(D.block_pairs(g))
+        return [p for p in game.placed if tuple(p) in pairs]
+    able = set(D.can_attack(g, g.active))
+    return [p for p in game.placed if p[0] in able]
+
+
 def go_on(game: DraftGame, move: tuple) -> None:
     """``move`` is made, and what needs no answer from a person (``stops``) happens."""
     g = game.g
@@ -143,8 +153,10 @@ class DraftPort:
             kind = "first" if a.window == "order" else "choose"
             if isinstance(option, str):
                 targets = (option,)
-            elif isinstance(option, tuple) and option[0] in ("top", "bottom"):
+            elif isinstance(option, tuple) and option[0] in ("top", "bottom", "grave"):
                 targets, extra["placement"] = (option[1],), option[0]
+            elif isinstance(option, tuple) and option[0] == "scry":
+                targets, extra["placement"] = option[1], "top" if option[1] else "bottom"
         return Action(write(move), words.move(move), kind, source=source, targets=targets, modes=modes, x=x, **extra)
 
     def apply(self, game: DraftGame, a: Action) -> Result:
@@ -160,6 +172,8 @@ class DraftPort:
             seen[name] = seen.get(name, 0) + 1
         g.log = []
         go_on(game, move)
+        if game.placed:
+            game.placed = still_placed(game)
         return Result(True, events=tuple(str(n[0]) for n in g.log))
 
     def outcome(self, game: DraftGame) -> Optional[Outcome]:
@@ -376,22 +390,15 @@ class HandPort(DraftPort):
     def _stand(game: DraftGame) -> None:
         """What is laid out and can still be there, and in the attack whoever has no choice."""
         g = game.g
-        if g.ask is None:
-            game.placed = []
-        elif g.ask.kind == "block" or g.ask.window == "attack":
-            fine = set(D.block_pairs(g))
-            game.placed = [p for p in game.placed if tuple(p) in fine]
-        else:
-            fine = set(D.can_attack(g, g.active))
-            game.placed = [p for p in game.placed if p[0] in fine]
-            if g.ask.kind == "attack":
-                there = {p[0] for p in game.placed}
-                game.placed += [(i, SEATS[1 - g.active]) for i in D.must_attack(g) if i not in there]
+        game.placed = still_placed(game) if g.ask is not None else []
+        if g.ask is not None and g.ask.kind == "attack":
+            there = {p[0] for p in game.placed}
+            game.placed += [(i, SEATS[1 - g.active]) for i in D.must_attack(g) if i not in there]
 
     def do(self, game: DraftGame, move: tuple) -> Result:
         before = game.g.ask.kind, game.g.step
         done = super().do(game, move)
-        if (game.g.ask.kind if game.g.ask else "", game.g.step) != before or game.placed:
+        if (game.g.ask.kind if game.g.ask else "", game.g.step) != before:
             self._stand(game)
         return done
 

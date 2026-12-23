@@ -24,10 +24,11 @@ from src.table.guest import Seat
 from src.table.match import Match
 
 SHOWN = 4  # lines told
-REPLIES = 3  # deals in which the other side's answer is looked at
 MOST_MOVES = 40  # of one turn
 WORSE = 0.1  # a line whose chance is so much below the best one's is asked about before it is played
 FEWEST = 6  # deals before a line may drop out
+ALONE = 8  # deals for the only line there is: nothing waits on how good it is
+TOLD = 3  # tries after which it is told how many of them a line won
 SURE = 100  # deals after which a line may be called clearly ahead, in a game that says how many are ``enough``
 SEARCHING, PLAYING = 0.3, 0.85  # the shares of the time after which the search and the playing out stop
 WINNING, AGAIN = 0.15, 0.2  # of the first share, what goes to a win for sure; of the second, what goes to the best lines once more
@@ -45,8 +46,10 @@ class Weighed:
     won: float = 0.0
     squares: float = 0.0
     sure: bool = False
+    ahead: float = 0.0  # as many more tries, all won, it is taken to have had (``TableGame.trust``)
     looked: int = 0  # deals in which it was asked whether the other side has a win after it that playing on misses
     struck: int = 0  # and has one
+    unsure: Optional[float] = None  # by so much its distance from the best line may be off, going by the deals both met
 
     def add(self, result: float) -> None:
         self.tries, self.won, self.squares = self.tries + 1, self.won + result, self.squares + result * result
@@ -55,7 +58,7 @@ class Weighed:
     def mean(self) -> float:
         if self.sure or not self.tries:
             return float(self.sure)
-        return self.won / self.tries * (1 - self.struck / max(1, self.looked))
+        return (self.won + self.ahead) / (self.tries + self.ahead) * (1 - self.struck / max(1, self.looked))
 
     @property
     def margin(self) -> float:
@@ -81,13 +84,14 @@ class _Clock:
 
 
 def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: int, *, until: float = 0.0, tries: int = 0,
-          keep: Sequence[Line] = ()) -> list[Weighed]:
+          keep: Sequence[Line] = (), first: Optional[Line] = None) -> list[Weighed]:
     """The lines, best first, each with how it fared, by ``until`` (time.monotonic) or after about ``tries`` plays in all; by
     ``until`` it stops early after ``rules.enough`` of them, or once one line is clearly ahead of the next.
-    Those in ``keep`` never drop out. ``until`` holds whatever a play-out costs: where one is slow only the first lines
-    are tried, and with no time even for that they come back as they came, as they do from a game that cannot play itself
-    out."""
-    fared, alive = [Weighed(line) for line in lines], list(range(len(lines)))
+    Those in ``keep`` never drop out, and ``first`` starts ``rules.trust`` won tries ahead. ``until`` holds whatever a play-out
+    costs: where one is slow only the first lines are tried, and with no time even for that they come back as they came, as
+    they do from a game that cannot play itself out."""
+    fared, alive = [Weighed(line, ahead=rules.trust(game, seat) if line == first else 0.0) for line in lines], list(range(len(lines)))
+    results: list[list[float]] = [[] for _ in lines]
     clock, deals = _Clock(until), 0
 
     def played_on(i: int) -> Optional[float]:
@@ -107,6 +111,7 @@ def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: i
             got.append(result)
         for i, result in zip(alive, got):
             fared[i].add(result)
+            results[i].append(result)
         return True
 
     def clear() -> bool:
@@ -137,6 +142,13 @@ def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: i
         if round_ < rounds:
             half = alive[:(len(alive) + 1) // 2]
             alive = half + [i for i in alive if i not in half and fared[i].line in keep]
+    top = results[alive[0]] if alive else []
+    for w, got in zip(fared, results):
+        if n := len(got):
+            apart = [a - b for a, b in zip(top, got)]
+            w.unsure = 2 * sqrt(sum((d - sum(apart) / n) ** 2 for d in apart) + 0.1) / n
+            if n < len(top):    # one that dropped out met the first deals only: it is as far from the best line as it was in those
+                w.won = n * min(1.0, max(0.0, sum(top) / len(top) - sum(apart) / n))
     return [fared[i] for i in alive] + sorted((f for i, f in enumerate(fared) if i not in alive), key=lambda f: (-f.tries, -f.mean))
 
 
@@ -172,12 +184,15 @@ def best(rules: TableGame, game: Any, seat: str, deck: str, seconds: float, seed
         ours = [w for w in by.values() if w.line not in [a.line for a in asked]]
         return sorted(asked + ours, key=lambda w: -w.tries)  # a search looks most at what it likes best
     left = began + seconds * SEARCHING - time.monotonic()
-    lines = list(own) + [line for line in rules.lines(game, seat, deck, left, seed) if line not in own]
+    found = rules.lines(game, seat, deck, left, seed)
+    lines = list(own) + [line for line in found if line not in own]
     if not lines:
         return []
+    first = tuple(found[0]) if found else None
     if not rules.at_risk(game, seat):
-        return weigh(rules, game, seat, lines, seed, until=until, keep=own)
-    return look_twice(rules, game, seat, weigh(rules, game, seat, lines, seed, until=until - seconds * AGAIN, keep=own), seed, own=own, until=until)
+        return weigh(rules, game, seat, lines, seed, until=until, tries=ALONE if len(lines) == 1 else 0, keep=own, first=first)
+    fared = weigh(rules, game, seat, lines, seed, until=until - seconds * AGAIN, keep=own, first=first)
+    return look_twice(rules, game, seat, fared, seed, own=own, until=until)
 
 
 def _done(line: Line) -> frozenset:
@@ -197,8 +212,8 @@ def known(chair: Seat, line: Line) -> Optional[Weighed]:
 def doubt(chair: Seat, line: Line) -> Optional[str]:
     """What to tell a seat that is about to play a weighed ``line`` much worse than the best; None when it is good enough."""
     ours, (_, fared) = known(chair, line), chair.weighed
-    if ours is None or fared[0].mean - ours.mean < max(WORSE, fared[0].margin):  # a few deals say nothing yet
-        return None
+    if ours is None or fared[0].mean - ours.mean < max(WORSE, fared[0].margin if fared[0].sure or ours.unsure is None else ours.unsure):
+        return None  # or a few deals say nothing yet
     rate = lambda w: "this turn for sure" if w.sure else f"{100 * w.mean:.0f}% (+-{max(1.0, 100 * w.margin):.0f})"
     return (f"Nothing is played yet. In the deals we played on, your line wins {rate(ours)} and the best one {rate(fared[0])}: "
             f"{'; '.join(chair.match.rules.line(fared[0].line))}\n   as moves: {', '.join(telling.short(m.id) for m in fared[0].line)}\n"
@@ -234,11 +249,13 @@ def think(chair: Seat, seconds: float, own: Sequence[Line] = ()) -> str:
             continue
         n = len(said) + 1
         rate = (" WINS THIS TURN whatever they hold or answer:" if w.sure else
-                f" WINS {100 * w.mean:.0f}% of {w.tries} (+-{max(1.0, 100 * w.margin):.0f})" if w.tries else "")
+                f" WINS {100 * w.mean:.0f}% of {w.tries} (+-{max(1.0, 100 * w.margin):.0f})" if w.tries >= TOLD else "")
         told = [f"{n}.{rate}{' YOUR LINE' if w.line in own else ''} {'; '.join(rules.line(w.line))}",
                 f"   as moves: {', '.join(telling.short(m.id) for m in w.line)}"]
+        if w.struck:
+            told.append(f"   They then win at once in at least {w.struck} of {w.looked} deals of what you cannot see.")
         told += [f"   - {c}" for c in rules.changes(before, shown["board"])[:14 if n == 1 else 6]]
-        if n == 1 and not w.sure and not chair.drafted and (answer := _answers(match, seat, foe, w.line, chair.other_deck, start + seconds, seed)):
+        if n == 1 and rules.replies and not w.sure and not chair.drafted and (answer := _answers(match, seat, foe, w.line, chair.other_deck, start + seconds, seed)):
             told.append("   " + answer)  # a drafted deck is its owner's secret, and the guesses would name its cards
         said.append("\n".join(told))
     if not said:
@@ -265,7 +282,7 @@ def play_on(match: Match, game: Any, seat: str, bot: Any, until: float) -> list[
 def _answers(match: Match, seat: str, foe: str, moves: tuple[Action, ...], deck: str, until: float, seed: int) -> str:
     """What the other side does after the line, over a few deals of its hand, and whether it can win at once."""
     port, seen, lost, dealt = match.rules.port, Counter(), 0, 0
-    for n in range(REPLIES):
+    for n in range(match.rules.replies):
         if time.monotonic() > until and dealt:
             break
         world, bot = fork_for_seat(match.game, seat, port, random.Random(seed + n)), match.rules.bot(foe, deck, "regular", seed + n)

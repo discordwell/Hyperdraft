@@ -2,7 +2,7 @@
 
 One good thing a turn: a mana creature, then Sentinel of the Nameless City or Badgermole Cub, then a kill spell and another creature. Every creature is a good size and the removal costs one or two. You win the long game too, because Unholy Annex draws an extra card each turn.
 
-Unholy Annex costs you 2 life a turn until you control a Demon. Demon Wall is one, for two mana; so is the 6/6 of Ritual Chamber, which opens for five. With a Demon the Annex drains them for 2 each turn instead.
+Unholy Annex costs you 2 life a turn until you control a Demon. Demon Wall is one, for two mana; so is the 6/6 of Ritual Chamber, the Annex's other door: five mana, from your hand or later on the table. With a Demon the Annex drains them for 2 each turn instead.
 
 ## What to keep
 
@@ -25,6 +25,10 @@ Two to four lands with green among them, and a play on turn one or two. Llanowar
 ## Against Simic Ouroboroid
 
 Kill the mana creatures early, and Ouroboroid as soon as you may. Its first trigger happens even if it dies in answer; the second is the one that beats you.
+
+## Against Mono-Green Landfall
+
+Earthbender Ascension beat you in all three matches lost here: from its fourth counter on, each land is a counter and trample for good, and with Mightform Harmonizer one attacker strikes for 15. The Bat takes it before anything else, and Maelstrom Pulse the first copy, or all of them at once. With three on the table it was too late: whatever was played next, that position was won one time in six.
 
 ## Against the control decks
 
