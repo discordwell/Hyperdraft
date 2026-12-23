@@ -201,6 +201,8 @@ export const HUB_CSS = `
 /* A day off looked at before it is taken (the owner, 2026-12-06): Study, the Fence or Rest over the place. */
 /* One page laid over another (Laid.tsx). */
 .laid { position: absolute; inset: 0; overflow: hidden; z-index: var(--z-flight); }
+/* Whatever stands over such pages is above them, though each is above the place under it. */
+.laid-pages { position: absolute; inset: 0; isolation: isolate; }
 .laid[data-laid="comes"] { animation: sheet-comes calc(240ms * var(--pace)) var(--ease-out) backwards; }
 .laid[data-laid="fades"] { pointer-events: none; animation: sheet-fades calc(200ms * var(--pace)) linear forwards; }
 @keyframes sheet-fades { to { opacity: 0; } }

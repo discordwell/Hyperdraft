@@ -129,7 +129,11 @@ export function Beats(props: { readonly beat: Beat | null; readonly next: () => 
   const b = useStanding(props.beat, picturesOf(props.beat));
   const page = b === null ? null : pageOf(b);
   useHold(b === null || b !== props.beat || b.at === "cutscene" ? null : (b.at === "heal" ? HEAL_MS : ACT_CARD_MS) * (pace === 0 ? 1 : pace), props.next, b?.at);
-  const pages = <Laid page={page} />;
+  const pages = (
+    <div className="laid-pages">
+      <Laid page={page} />
+    </div>
+  );
   if (b === null || page === null) return <div key="beats" className="cutscene" data-over="true">{pages}</div>;
   const panel = b.at === "cutscene" ? b.scene.panels[b.scene.at]! : null;
   return (
