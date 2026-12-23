@@ -96,7 +96,7 @@ export async function sail(p, { seed, act, from = 0, to = 99, begun = false, don
   const first = begun ? await saved() : dealt(seed, act, from); if (!begun) await again(first); say(`${begun ? 'she goes on' : 'put in'} at ${where(first)}: ${first.hull} of ${first.of} hull, ${first.deck.length} cards, ${first.parts.join(', ') || 'no parts'}, ${first.steel} steel`); let sunk = null
   for (let s = await saved(); s.act === act && !s.end && (s.at < to || s.place === 'fight');) {
     await visits(s); if (s.place === 'stop') { await stop(s); s = await saved(); continue }
-    if (s.fight.captain) sunk = s; const q = await fights(s); if (q.end !== 'lost') { if (!q.end) await until(stopped, null, `${where(s)}, after the fight`, 15000); await agree('after a fight'); s = q; continue }
+    if (s.fight.captain) sunk = s; const q = await fights(s); if (q.end !== 'lost') { if (!q.end) await until(stopped, null, `${where(s)}, after the fight`, 15000); else await until(() => !!document.querySelector('.box.ends'), null, 'the last page of a run that is won') /* the page takes the end of the run when it has been seen */; await agree('after a fight'); s = q; continue }
     if (!done.last && s.fight.captain) await last() // she goes on as if she had won it, with half her hull
     // The last match of an act is not taken as won, for the way into the next act comes after it, or the page of a run that is won: it is fought again, and he has 1 hull.
     s = s.at > R.rows(s) ? { ...sunk, hull: s.of, fight: { ...sunk.fight, lights: s.of, him: { ...sunk.fight.him, lights: 1 } } } : easy.stands(s, { ...s.fight, lights: Math.ceil(s.of / 2), over: 'won' }, true); await again(s)
