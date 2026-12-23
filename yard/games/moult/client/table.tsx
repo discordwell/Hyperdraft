@@ -422,7 +422,9 @@ export function intentOf(i: IntentView | null, hidden: boolean, traits: EnemyVie
 export function landing(i: Intent | null, e: EnemyView, enc: EncounterView | null): Intent | null {
   const hits = i?.chips.filter((c) => c.glyph === "hit") ?? [], hit = hits[0];
   if (i === null || hit === undefined || hit.n === null || hits.length > 1 || enc === null || enc.incoming.unknown.length > 0) return i;
-  const she = viewOf(enc), total = enc.incoming.bySource.filter((x) => x.actor === e.uid).reduce((n, x) => n + x.total, 0);
+  // The Headsman's cut has its own number, beside this one's.
+  const cut = i.chips.some((c) => c.glyph === "cutsOther") && beastsIn(enc)?.cuts?.on === "her" ? beastsIn(enc)!.cuts!.n : 0;
+  const she = viewOf(enc), total = enc.incoming.bySource.filter((x) => x.actor === e.uid).reduce((n, x) => n + x.total, -cut);
   if (total === hit.n * hit.times || she === null || she.front !== null || she.turned.includes(e.uid) || (Array.isArray(she.shut) && she.shut.some((x) => x.foe === e.uid))) return i;
   // Behind the Hinge none of it reaches her as long as she keeps the energy: the blow stands as it is, for it is what she decides on.
   if ((she as Partial<ThingView>).door === "shuts") return { ...i, chips: i.chips.map((c) => (c === hit ? { ...hit, tip: `${hit.tip} It does not reach you if you end your turn now.` } : c)) };
@@ -450,7 +452,7 @@ type Presented = NonNullable<View["encounter"]>;
 export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number, cost: EndCost | null = null): PlateModel {
   const least = Math.max(0, cost?.least ?? 0), loses = cost?.dies === "yes" ? hp : Math.max(0, Math.min(hp, cost?.most ?? 0));
   const after = loses === 0 ? "If you end the turn now you lose none." : loses === hp ? `If you end the turn now you ${cost?.dies === "yes" ? "" : "may "}die.` : `If you end the turn now you have ${hp - loses}${least === loses ? "" : ` to ${hp - least}`}.`;
-  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: [...statusChips(v?.statuses ?? enc.statuses), ...((w) => (w === null ? [] : waitingOn(w, enc)))(viewOf(enc)), ...sewnShut(beastsIn(enc)?.sewn, viewOf(enc)), ...underLeg(beastsIn(enc)?.under, "her"), ...worstHurt(beastsIn(enc)?.cuts, "her")], intent: null, ...(cost !== null ? { tip: `Health ${hp} of ${o.run.maxHp}. ${after}` } : {}), ...(loses > 0 ? { soon: { hp, loses } } : {}) };
+  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: [...statusChips(v?.statuses ?? enc.statuses), ...worstHurt(beastsIn(enc)?.cuts, "her"), ...sewnShut(beastsIn(enc)?.sewn, viewOf(enc)), ...((w) => (w === null ? [] : waitingOn(w, enc)))(viewOf(enc)), ...underLeg(beastsIn(enc)?.under, "her")], intent: null, ...(cost !== null ? { tip: `Health ${hp} of ${o.run.maxHp}. ${after}` } : {}), ...(loses > 0 ? { soon: { hp, loses } } : {}) };
 }
 
 /**
