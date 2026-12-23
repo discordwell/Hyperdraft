@@ -24,6 +24,7 @@ import { cardPlace } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { game } from "../content/index.ts";
 import type { HandView } from "../mechanics/fall/observe.ts";
 import { endTurnShell } from "../skin/ui.ts";
@@ -43,7 +44,7 @@ import { CHIP, Count } from "./count.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
 import { packOf } from "./gestures.tsx";
 import { Askew, Ground, Heaps, Hollows, Stone, riseOf, stands } from "./ground.tsx";
-import { Backs, PhoneLook, WhileHeld, cardsOf, heldOver, isSmall, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
+import { Backs, Names, PhoneLook, WhileHeld, cardsOf, heldOver, isSmall, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
 import { Ink, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { LessonLook, useFirst } from "./lesson/look.tsx";
@@ -59,7 +60,7 @@ import type { Clear } from "./spent.tsx";
 import { SpentRow, spentAt, spentRow } from "./spent.tsx";
 import { Stones } from "./stones.tsx";
 import type { HandCard } from "./table.tsx";
-import { HAND_WORDS, TERM, backdropOf, encounterOf, handRow, handViewOf, layoutFor, presentedHand, sizesOf, slotsOf } from "./table.tsx";
+import { HAND_WORDS, TERM, backdropOf, encounterOf, handRow, handViewOf, layoutFor, presentedHand, sizesOf, slotsOf, wordsAt } from "./table.tsx";
 import { purseOf } from "./told.ts";
 import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
@@ -153,7 +154,7 @@ function MathToggle(props: { /** Null: in a phone's bar, among its marks. */ rea
   const tip = useTip({ title: "Math", line: "Shows the working on the water: what each strike lands and what it is made of, what each creature takes, and the order guards are met in." });
   const { rect } = props;
   return (
-    <button type="button" {...tip} data-control={CONTROL.math} aria-pressed={on} className="display" onClick={() => live.setMath(!on)} style={{ ...(rect === null ? { width: PHONE_MATH, height: PHONE.tap, flex: "none" } : at(rect)), ...CHIP, minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, fontSize: rect === null ? 13 : 15, fontWeight: 750, letterSpacing: 0.4, zIndex: 13, cursor: "pointer", ...(on ? { background: "var(--paper)", color: "var(--on-paper)", border: "1.5px solid var(--ink)" } : { opacity: 0.86 }) }}>
+    <button type="button" {...tip} data-control={CONTROL.math} aria-pressed={on} className="display" onClick={() => live.setMath(!on)} style={{ ...(rect === null ? { width: PHONE_MATH, height: PHONE.tap, flex: "none" } : at(rect)), ...CHIP, minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, fontSize: rect === null ? 13 : 16, fontWeight: 750, letterSpacing: 0.4, zIndex: 13, cursor: "pointer", ...(on ? { background: "var(--paper)", color: "var(--on-paper)", border: "1.5px solid var(--ink)" } : { opacity: 0.86 }) }}>
       MATH
     </button>
   );
@@ -369,8 +370,9 @@ function Hunt(props: Props) {
   const slots = slotsOf(box, l, row.length + brought.length + (riser === null && unseen === 0 ? 0 : 1));
   const askew = stands(slots, l.hand);
   const chosen = (uid: number): ActionKey | null => m.legal.find((x) => { const a = packOf(x); return a?.t === "chooseCard" && (a.card as number) === uid; })?.key ?? null;
+  const terms = useTerms();
   const cards: readonly OneCard[] = [
-    ...cardsOf({ row, viewOf, fall, t, given: m.local.arms.length, held: card, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null }),
+    ...cardsOf({ terms, row, viewOf, fall, t, given: m.local.arms.length, held: card, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null }),
     ...brought.map((c): OneCard => ({ uid: c.uid as number, face: faceOf(c, c.uid as number), ways: [], picked: t?.spend?.marked.includes(c.uid as number) === true, answer: legalKey(KEY.spend(c.uid as number)) })),
   ];
   // A card that will go stands out of the row, over it, in the spend step and for a trick that takes any number of them:
@@ -495,11 +497,12 @@ function Hunt(props: Props) {
         {...(choice !== null ? { ask: `${choice.choice === "topdeck" ? "ON TOP" : "SET ASIDE"} ${choice.remaining}` } : spending && t.spend !== null ? { ask: `SPEND ${t.spend.extra} ${t.spend.extra === 1 ? "CARD" : "CARDS"}` } : {})}
         // 2026-12-23, from a film of a hand (232 of 335 faces stood at 11 px in a hand of seven): the picture gives its height
         // before the words go under 14, and all of it where they need it.
-        least={HAND_WORDS}
+        least={wordsAt(stood[0])}
         wordsFirst
         {...(phone ? { ghost: { w: 80, h: 104 }, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : isSmall(card) ? { draw: () => undefined } : {})}
       />
       <Heaps backdrop={backdrop} cards={phone ? [] : lain} pace={paceOf(m.shell.settings)} />
+      {wordsAt(stood[0]) === HAND_WORDS && !phone && <Names />}
       {askew && <Askew uids={cards.filter((c) => c.picked !== true).map((c) => c.uid)} />}
       {/* What the play she holds would draw or look at. */}
       {after !== null && after.unknown.draws > 0 && last !== undefined && last.x + last.w <= l.hand.w + 1 && <Backs n={after.unknown.draws} face={cards[0]!.face} x={last.x + last.w + 8} hand={l.hand} card={{ w: last.w * BACK, h: last.h * BACK }} />}

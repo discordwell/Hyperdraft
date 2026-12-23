@@ -12,6 +12,8 @@ import { designPoint } from "../../../packages/shell/src/ui/drag.ts";
 import type { HandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import { handNow, useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard as OneCard, Place } from "../../../packages/shell/src/ui/hand/plays.ts";
+import type { CompiledTerms } from "../../../packages/wiki/src/registry.ts";
+import { findTerms } from "../../../packages/wiki/src/registry.ts";
 import type { FallView, HandView } from "../mechanics/fall/observe.ts";
 import type { Colour } from "../mechanics/types.ts";
 import { COLOURS, COLOUR_WORD } from "../mechanics/types.ts";
@@ -31,6 +33,7 @@ import { armsOut, colourAt, giveInk, inkKey, keyNow, namesOf, playsOf } from "./
 import type { FightLayout, Model, PgObs, Shape, TurnView } from "./shape.tsx";
 import { DROP, mechOf } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
+import { TERM } from "../content/term-ids.ts";
 import { HAND_WORDS } from "./table.tsx";
 import { ahead } from "./turn.tsx";
 import { wayRects } from "./ways.tsx";
@@ -79,14 +82,37 @@ export const playsIn = (legal: readonly Legal<Shape>[], uid: number): readonly A
 /** What a play or a pick of a hand card does that the facts can be held to (page.ts `Says`): the card leaves the hand. */
 const leaves = (uid: number, on: readonly ActionKey[]): Says | null => (on.length === 0 ? null : { what: "leaves", of: `card:${uid}`, n: null, on });
 
-/** The hand's cards with their ways. `t`: her turn, or null while something plays; `answer`: what a card is to the question asked of the hand now. */
-export function cardsOf(o: { readonly row: readonly HandCard[]; readonly viewOf: (uid: number) => HandView | null; readonly fall: FallView; readonly t: TurnView | null; readonly given: number; readonly held: CardHeld | null; readonly legal: readonly Legal<Shape>[]; readonly answer: ((uid: number) => ActionKey | null) | null }): readonly OneCard[] {
+/** Words that stand on every other card, and in the water itself: pointed at, each says what it means. */
+const EVERYDAY: ReadonlySet<string> = new Set([TERM.creature, TERM.follower, TERM.kin, TERM.hunter, TERM.foe, TERM.body, TERM.size, TERM.floor, TERM.join, TERM.sink, TERM.leave, TERM.fall, TERM.strike, TERM.trick, TERM.source, TERM.mana, TERM.spent, TERM.draw, TERM.round]);
+
+/** What the marked words of a card mean, a line each, over how it is played in its tooltip: three that are its own, or two of every day where it has none. */
+export function meant(terms: CompiledTerms | null, text: string): string {
+  if (terms === null) return "";
+  const was = MEANT.get(text);
+  if (was !== undefined) return was;
+  const lines = new Map<string, string>();
+  for (const { term, start, end } of findTerms(terms, text)) {
+    // "Vent 2" is said with the card's own number.
+    const n = /^\D*?\s(\d+)/.exec(text.slice(start, end + 4))?.[1];
+    if (!lines.has(term.id)) lines.set(term.id, n === undefined ? `${term.name}: ${term.short}\n` : `${term.name}: ${term.short}\n`.replace(/\bN\b/g, n));
+  }
+  const own = [...lines].filter(([id]) => !EVERYDAY.has(id)).slice(0, 3);
+  const all = (own.length > 0 ? own : [...lines].slice(0, 2)).map(([, line]) => line).join("");
+  MEANT.set(text, all);
+  return all;
+}
+const MEANT = new Map<string, string>();
+
+/** The hand's cards with their ways. `terms`: the game's words, compiled; `t`: her turn, or null while something plays; `answer`: what a card is to the question asked of the hand now. */
+export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row: readonly HandCard[]; readonly viewOf: (uid: number) => HandView | null; readonly fall: FallView; readonly t: TurnView | null; readonly given: number; readonly held: CardHeld | null; readonly legal: readonly Legal<Shape>[]; readonly answer: ((uid: number) => ActionKey | null) | null }): readonly OneCard[] {
   const { fall, held, t } = o;
   const listed: ReadonlySet<string> = new Set(o.legal.map((l) => l.key as string));
   const inks = t !== null && armsOut(fall, o.given) > 0;
   return o.row.map((h): OneCard => {
     const view = o.viewOf(h.uid);
-    const card = { uid: h.uid, face: faceInHand(h, h.uid, view), ways: [], picked: t?.spend?.marked.includes(h.uid) === true };
+    const face = faceInHand(h, h.uid, view);
+    const rule = meant(o.terms, face.text);
+    const card = { uid: h.uid, face, ways: [], picked: t?.spend?.marked.includes(h.uid) === true, ...(rule === "" ? {} : { rule }) };
     if (o.answer !== null) {
       const answer = o.answer(h.uid);
       // A card marked to be spent stands in the row until the turn ends.
@@ -108,7 +134,7 @@ export function cardsOf(o: { readonly row: readonly HandCard[]; readonly viewOf:
       ways: [...at].filter(([drop]) => mine !== null || drop !== DROP.pool).map(([drop, key]) => ({ key, at: drop })),
       ...(any === undefined ? {} : { any }),
       gives: ink,
-      ...(any?.most === 1 ? { tip: { title: h.name, line: mine === null ? "Drag it onto what it is for; on the water, a second press plays it with nothing." : "Now press what it is for, or the water to play it with nothing." } } : {}),
+      ...(any?.most === 1 ? { tip: { title: h.name, line: `${rule}${mine === null ? "Drag it onto what it is for; on the water, a second press plays it with nothing." : "Now press what it is for, or the water to play it with nothing."}` } } : {}),
     };
   });
 }
@@ -224,6 +250,25 @@ export function WhileHeld(props: { readonly card: CardHeld }) {
   const under = table ? ['[data-region="water"] *'] : namesOf(view).map((name) => `[data-figure-of="${name}"]`);
   const through = under.length === 0 ? "" : `${under.join(", ")} { pointer-events: none !important; }`;
   return <style>{`[data-drag-ghost] { will-change: transform; } ${through}`}</style>;
+}
+
+/**
+ * The names of a hand whose words are kept at `HAND_WORDS`: 18 on one line, then 16, then 16 on two. The shell has no title
+ * of two lines over 15 (its ui/card/name.ts): it cut every name too long for one ("Strawberry Squid"). Its steps, which it
+ * numbers on the title (`data-fit-name`), are drawn as these, the last at 14 for one long word in a full hand
+ * ("Bristlemouth"); goes when the shell has them.
+ */
+export function Names() {
+  const at = (...steps: readonly number[]): string => `:is([data-hand-card], [data-drag-ghost]) :is(${steps.map((n) => `[data-fit-name='${n}']`).join(", ")})`;
+  const beside = ":is([data-hand-card], [data-drag-ghost]) .card-bar:has([data-fit-name='3'], [data-fit-name='4'], [data-fit-name='5'])";
+  return (
+    <style>{`${at(1, 2, 3, 4, 5, 6, 7, 8)} { font-size: 16px; }
+${at(1, 3)} { letter-spacing: inherit !important; }
+${at(2, 4)} { letter-spacing: 0 !important; }
+${at(8)} { font-size: 14px; }
+${at(3, 4, 5, 6, 7, 8)} { white-space: normal !important; }
+${beside} { flex-wrap: nowrap !important; padding-right: 12px !important; }`}</style>
+  );
 }
 
 /**
