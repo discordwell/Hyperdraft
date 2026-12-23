@@ -10,7 +10,8 @@ ${P} .m-head h1 { font-size: 24px; }
 ${P} .m-strip { gap: 8px; }
 ${P} .m-waits { gap: 4px; }
 ${P} .m-owed { gap: 3px; padding: 0 5px 5px; }
-${P} .m-owed svg { width: 16px; height: 16px; }
+${P} .m-owed svg { width: 18px; height: 18px; }
+${P} .m-owed b + svg { display: none; }
 ${P} .m-owed b { font-size: 16px; }
 ${P} .m-owed i { left: 5px; right: 5px; gap: 2px; }
 ${P} .m-owed s { width: 5px; }

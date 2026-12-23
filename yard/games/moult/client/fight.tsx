@@ -112,6 +112,11 @@ function FigureTip(props: { readonly name: string; readonly line: string; readon
   return <span {...tip} aria-hidden="true" style={at(props.rect)} />;
 }
 
+/** Where what stays in play begins, in the corner of the leaf: clear of its painted border (book/Border.tsx) and of the leaf in the corner. On the desk it goes down from there, behind her; a row would cross her head. */
+const INSIDE = { x: 58, y: 40 };
+/** On a phone the tags of three and more have no room for their names: each is its sign, painted. */
+const FEW = '[data-region="in-play"]:has(> :nth-child(4))';
+const TAGS_CSS = `[data-region="in-play"] { translate: 3px 6px; } ${FEW} .display > span:first-of-type, ${FEW} svg[data-glyph] [data-sign="ink"] { display: none; } ${FEW} svg[data-glyph] [data-sign="paint"] { display: inline; } ${FEW} svg { width: 20px; height: 20px; }`;
 /** What is said, done or ordered on the leaf stands on vellum of its own: the ground under it may be the King's black. */
 const VELLUM: CSSProperties = { background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)" };
 /** What somebody in the fight says: beside his head, in the type of an event's words. */
@@ -391,7 +396,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const reading = read === null || inHand != null || choice !== null ? null : [...cards, ...jarCards].find((c) => c.uid === read) ?? null;
   return (
     <div ref={aims.page} data-region="fight" data-deadly={deadly ? "" : undefined} data-won={won ? "" : undefined} data-bare={painted ? undefined : ""} style={{ position: "absolute", inset: 0 }}>
-      <style>{`${LIFTS_CSS} ${GIVE_CSS} ${NEXT_CSS} ${AIM_CSS} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-region="fight"][data-won] > * { opacity: 0 !important; pointer-events: none; } [data-region="fight"][data-bare] > :not([data-region="run-bar"]) { opacity: 0 !important; }`}</style>
+      <style>{`${LIFTS_CSS} ${GIVE_CSS} ${NEXT_CSS} ${AIM_CSS} ${phone ? TAGS_CSS : ""} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-region="fight"][data-won] > * { opacity: 0 !important; pointer-events: none; } [data-region="fight"][data-bare] > :not([data-region="run-bar"]) { opacity: 0 !important; }`}</style>
       {/* What a blow comes to is said by the stage, over whoever took it (stage/numbers.ts): the shell's own, at the plate, stands off the page. */}
       {[HERO, "cast", ...enemies.map((e) => enemyId(e.uid))].map((id) => <span key={id} data-numbers-of={id} aria-hidden="true" style={{ position: "absolute", left: -4000, top: 0, width: 8, height: 8 }} />)}
       {phone && <PhoneSheet box={box} foes={enemies.length} />}
@@ -409,7 +414,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         }
         variant={o.run.tuning?.name ?? null}
       />
-      <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={box.form === "phone"} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + 16, maxWidth: l.stage.w / 2 }} />
+      <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} zone="inPlay" style={{ position: "absolute", left: l.stage.x + INSIDE.x, top: l.stage.y + INSIDE.y, ...(phone ? {} : { flexDirection: "column", alignItems: "flex-start", maxHeight: l.stage.h * 0.62 }) }} />
       <Plate plate={mine} name="Dame Gunnora Tull" rect={phone ? hero.plate : plateRect(hero.plate, mine)} clear />
       {shell !== null && <Shelled view={shell} enc={enc} then={climb} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} style={{ ...at(l.shell), height: "auto" }} />}
       {shell !== null && <CastPlate v={shell} at={l.cast} her={hero} />}

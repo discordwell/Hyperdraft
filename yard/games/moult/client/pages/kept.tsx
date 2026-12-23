@@ -26,7 +26,7 @@ export function Keeps(props: Props) {
       {(run.favors ?? []).map((j, i) => <Keep key={`${j.favor}:${i}`} art={`jar/${j.favor}`} name={j.name} says={j.text} />)}
       {marksOf(moreOf(o).owed).map((m) => (
         <div key={m.key} className="m-keep">
-          <Glyph name={m.glyph} size={40} />
+          <Glyph name={m.sign} size={40} />
           <b>{m.title}</b>
           <span data-words="rules"><Words text={m.line} way="mark" /></span>
         </div>
