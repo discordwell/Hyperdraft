@@ -318,4 +318,82 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     him: { at: [-0.51, 0, 0.23], turn: [1.35], stance: { yaw: 0, bow: 0.25, nod: -0.2, eyes: 1.5, jaw: 0, near: [20, -20, 10], far: [-20, -20, 10] } },
     moths: [{ at: [0.4, 0.14, 0.05], tall: 0.7, turn: [-1.1] }],
   },
+  // From the air, as it sees him on its way in: a small man on the ground with two lit wands.
+  last_one: {
+    kind: "bars", tone: 1, eye: { from: [0, 1.5, 2.1], to: [0, 0.2, 0], sees: 28 }, middle: [0.5, 0.5], floor: null,
+    him: { at: [0, -0.1, 0], stance: { yaw: 0, nod: -0.4, jaw: 0.6, near: [38, 44, 14], far: [-38, 44, 14], curl: 1.6 } },
+    things: [{ name: "wands", at: [-0.36, 0.34, 0.16], size: 1.2, turn: [0, 0, 0.35] }, { name: "wands", at: [0.36, 0.34, 0.16], size: 1.2, turn: [0, 0, -0.35] }],
+    moths: [{ at: [-0.6, 0.72, 0.6], tall: 0.3, turn: [Math.PI + 0.6, -0.6], shade: [0x1e3c61, 0x1e3c61] }],
+  },
+  // Two bars, one across the other, and his face in what they leave.
+  double_up: {
+    kind: "bars", tone: 0, eye: { from: [0, 0.14, 1.9], to: [0, 0.14, 0], sees: 26 }, middle: [0.5, 0.5], floor: null,
+    him: { at: [0, 0.03, -0.1], stance: { yaw: 0, jaw: 0, nod: 0.1, near: [40, 26, 30], far: [-40, 26, 30], curl: 1.2 } },
+    things: [{ name: "dark_bar", at: [0, 0.0, 0.5], size: 1.3, turn: [0, 0, 0.8] }, { name: "dark_bar", at: [0, 0.0, 0.6], size: 1.3, turn: [0, 0, -0.8] }],
+  },
+  // Along the bars, from very near them: his pipe goes down the whole row.
+  rattle: {
+    kind: "bars", tone: 2, eye: { from: [-0.75, 0.12, 0.95], to: [0.45, 0.02, -0.1], sees: 40 }, middle: [0.5, 0.5], floor: null,
+    things: [...[-0.5, -0.2, 0.1, 0.4, 0.7, 1, 1.3, 1.6, 1.9].map((x) => ({ name: "bar" as const, at: [x, 0, -0.1] as const })), { name: "grip", at: [-0.02, -0.14, 0.18], size: 0.62, turn: [0.3, 0, 0.2] }, { name: "pipe", at: [0.06, -0.02, 0.12], size: 0.9, turn: [0, 0, 1.2] }],
+    moths: [{ at: [0.75, 0.02, -0.5], tall: 0.6, turn: [-0.5], gasps: true, thrown: 0.8 }],
+    marks: [["rings", 0.5, 0.3, 0.5]],
+  },
+  // He is the one in the cage, and the thing outside looks in.
+  behind: {
+    kind: "block", eye: { from: [0.3, 0.55, 3], to: [0, 0, 0], sees: 26 }, middle: [0.45, 0.5],
+    him: { at: [-0.12, -0.12, 0], size: 0.8, stance: { yaw: 0.2, stepNear: 1.3, stepFar: 1.3, near: [34, 14, 32], far: [-34, 14, 32], jaw: 0.4, curl: 1.3 }, looks: 0.5 },
+    things: [{ name: "small_cage", at: [-0.12, 0, 0], size: 0.95 }],
+    moths: [{ at: [0.72, -0.1, 0.7], tall: 0.5, turn: [Math.PI - 0.2] }],
+  },
+  // The lock as big as a house, and the key on its way in.
+  check_locks: {
+    kind: "bars", tone: 1, eye: { from: [0.15, 0, 1.7], to: [0, 0.02, 0], sees: 32 }, middle: [0.5, 0.5], floor: null,
+    things: [{ name: "bar", at: [-0.5, 0, -0.3] }, { name: "bar", at: [-0.17, 0, -0.3] }, { name: "bar", at: [0.17, 0, -0.3] }, { name: "bar", at: [0.5, 0, -0.3] }, { name: "padlock", at: [0.06, 0, -0.05], size: 2 }, { name: "taps", at: [0.4, 0.1, 0.3], size: 0.9 }],
+  },
+  // From the ground at its foot: a tower of planks, and him on top of it.
+  scaffolding: {
+    kind: "bars", tone: 2, eye: { from: [0.35, -0.85, 2.1], to: [0, 1.15, 0], sees: 56 }, middle: [0.5, 0.4], floor: null,
+    him: { at: [0, 2.2, 0.1], size: 1.7, stance: { nod: 0.7, bow: 0.4, jaw: 0.8, near: [40, 30, 20], far: [-34, 0, 26] } },
+    things: [{ name: "tower", at: [0, 0.05, 0] }],
+  },
+  // One more, says his hand: they are as close in there as they can be.
+  squeeze_in: {
+    kind: "bars", tone: 1, eye: { from: [0, 0, 2.2], to: [0, 0, 0], sees: 26 }, middle: [0.55, 0.5], floor: null,
+    moths: [{ at: [0.1, 0.16, -0.1], tall: 0.5, turn: [0.5, 0, 0.3], gasps: true }, { at: [0.42, 0.2, -0.2], tall: 0.5, turn: [0.2, 0, -0.2], gasps: true }, { at: [0.3, -0.12, 0], tall: 0.5, turn: [0.28, 0, 0.1], gasps: true }, { at: [0.0, -0.2, -0.1], tall: 0.5, turn: [0.5, 0, -0.3], gasps: true }, { at: [0.58, -0.18, -0.1], tall: 0.5, turn: [0, 0, 0.2], gasps: true }],
+    things: [{ name: "bar", at: [-0.02, 0, 0.3] }, { name: "bar", at: [0.2, 0, 0.3] }, { name: "bar", at: [0.42, 0, 0.3] }, { name: "bar", at: [0.64, 0, 0.3] }, { name: "shove", at: [-0.3, -0.05, 0.1], size: 1 }],
+  },
+  // From in there: he hands the drinks in, and everybody's back is to us.
+  mixed_company: {
+    kind: "bars", tone: 2, eye: { from: [0, 0.1, 2.2], to: [0, 0.05, 0], sees: 26 }, middle: [0.5, 0.45], floor: null,
+    him: { at: [0, 0.02, -0.3], stance: { yaw: 0, jaw: 0.5, near: [16, 4, 44], far: [-16, 4, 44], curl: 0 }, palms: [[1.3, 0, 0], [1.3, 0, 0]] },
+    things: [{ name: "drinks", at: [0, 0.08, 0.3], size: 1.3 }, { name: "bar", at: [-0.36, 0, 0.1] }, { name: "bar", at: [0.36, 0, 0.1] }],
+    moths: [{ at: [-0.36, -0.24, 0.9], tall: 0.42, turn: [Math.PI + 0.1], shade: [0x1a2f52, 0x1a2f52] }, { at: [0.36, -0.24, 0.9], tall: 0.42, turn: [Math.PI + 0.5], shade: [0x1a2f52, 0x1a2f52] }],
+  },
+  // The whole room jumps: his foot shuts the door.
+  slam: {
+    kind: "bars", tone: 2, eye: { from: [0, -0.15, 2.8], to: [0, -0.02, 0], sees: 25, tips: 0.2 }, middle: [0.5, 0.5], floor: null,
+    him: { at: [-0.36, 0, 0], turn: [1.2, 0, 0.35], stance: { stepNear: 1.5, stepFar: -0.2, bow: -0.3, near: [40, 16, 6], far: [-40, 10, -6], jaw: 1 } },
+    things: [{ name: "door", at: [0.34, 0, 0], size: 1.5, turn: [-0.5] }],
+    marks: [["star", 0.6, 0.55, 0.8]],
+  },
+  // Every one of them at once, and his two hands on the lid.
+  pile_in: {
+    kind: "bars", tone: 0, eye: { from: [0, 0.1, 2.4], to: [0, 0.02, 0], sees: 27 }, middle: [0.5, 0.5], floor: 0.9,
+    moths: [{ at: [-0.3, -0.24, 0], tall: 0.46, turn: [0.4, 0, 1.2], gasps: true }, { at: [0.3, -0.26, 0], tall: 0.46, turn: [0.1, 0, -1.4], gasps: true }, { at: [0, -0.2, 0.1], tall: 0.46, turn: [0.28, 0, 3], gasps: true }, { at: [-0.16, 0.02, 0.05], tall: 0.46, turn: [0.28, 0, 0.5], gasps: true }, { at: [0.2, 0.0, 0.05], tall: 0.46, turn: [0.28, 0, -0.6], gasps: true }],
+    things: [{ name: "small_cage", at: [0, -0.12, 0], size: 0.95 }, { name: "clasp", at: [-0.3, 0.42, 0.42], size: 0.9, turn: [0, 0, -1.57] }, { name: "clasp", at: [0.3, 0.42, 0.42], size: 0.9, turn: [0, 0, -1.57] }],
+  },
+  // Over his shoulder: the list in his hand, and all of them in a row.
+  head_count: {
+    kind: "bars", tone: 2, eye: { from: [0.1, 0.35, 1.9], to: [0.1, 0.02, -0.6], sees: 34 }, middle: [0.5, 0.45], floor: 0.62,
+    him: { at: [-0.42, -0.12, 0.35], turn: [Math.PI - 0.4], stance: { nod: 0.1, near: [20, 0, 30], far: [-22, 10, 40] } },
+    things: [{ name: "clicker", at: [0.02, 0.0, 0.5], size: 0.8, turn: [-0.2, -0.3, -0.1] }],
+    moths: [{ at: [0.0, 0.06, -0.6], tall: 0.5 }, { at: [0.42, 0.02, -0.6], tall: 0.5 }, { at: [0.84, 0.06, -0.6], tall: 0.5, gasps: true }],
+  },
+  // A wall of it, and him before it with his arms out.
+  wall_of_sound: {
+    kind: "bars", tone: 2, eye: { from: [0, -0.3, 2.8], to: [0, 0.12, 0], sees: 32 }, middle: [0.5, 0.5], floor: 0.86,
+    him: { at: [0, -0.14, 0.6], size: 0.72, turn: [Math.PI], stance: { near: [46, 20, 4], far: [-46, 20, 4], curl: 0, wide: 0.8 } },
+    things: [-0.78, -0.26, 0.26, 0.78].flatMap((x) => [-0.16, 0.53, 1.22].map((y) => ({ name: "speaker_box" as const, at: [x, y, -0.4] as const }))),
+    marks: [["rings", 0.2, 0.4, 0.5], ["rings", 0.8, 0.4, 0.5]],
+  },
 };

@@ -114,27 +114,16 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   knitted: ["dread", { turn: 0.5, view: 0.84, face: [0.29, 0.4], things: [[0.76, 0.56, 0.62]], marks: [["shiver", 0.76, 0.56, 0.62], ["glass", 0.76, 0.52, 0.86]] }],
 
   // ---- for the cage: it is in the picture
-  double_up: ["bars", { tone: 1, at: 0.44, view: 0.95, face: [0.28, 0.52] }],
-  squeeze_in: ["bars", { tone: 1, at: 0.38, things: HEADS }],
-  mixed_company: ["bars", { tone: 2, things: HEADS }],
   crowd_barrier: ["bars", { tone: 1, at: 0.55, view: 0.88, face: [0.27, 0.36] }],
-  wall_of_sound: ["bars", { tone: 2, at: 0.55, view: 0.88, face: [0.27, 0.36], marks: [["rings", 0.72, 0.6, 0.5]] }],
   tally_marks: ["bars", { tone: 2, at: 0.43, marks: [["tally", 0.74, 0.42, 0.5]] }],
   packed_house: ["bars", { tone: 1, things: HEADS }],
   not_you: ["bars", { tone: 1, view: 0.95, face: [0.27, 0.5] }],
   carry_set: ["bars", { at: 0.55, view: 0.95, face: [0.25, 0.38] }],
   bars_house: ["bars", { tone: 1, at: 0.56, view: 0.88, face: [0.27, 0.38], marks: [["hearts", 0.5, 0.3, 0.4]] }],
-  scaffolding: ["bars", { tone: 2, at: 0.55, view: 0.95, face: [0.25, 0.38] }],
   deluxe_cage: ["bars", { tone: 1, at: 0.55, view: 0.95, face: [0.25, 0.38], marks: [["stars", 0.56, 0.24, 0.7]] }],
   speaker_stack: ["bars", { tone: 1, view: 0.95, face: [0.25, 0.46], marks: [["rings", 0.72, 0.5, 0.6]] }],
   help_me_out: ["bars"],
-  rattle: ["bars", { tone: 2, at: 0.6, marks: [["star", 0.62, 0.66, 0.7], ["rings", 0.74, 0.5, 0.5]] }],
-  slam: ["bars", { tone: 2, view: 0.9, marks: [["star", 0.56, 0.5, 1]] }],
-  pile_in: ["bars", { things: HEADS, view: 0.95, face: [0.28, 0.52] }],
-  last_one: ["bars", { tone: 1 }],
   hundred_days: ["bars", { tone: 2, view: 0.9 }],
-  check_locks: ["bars", { tone: 1, at: 0.43 }],
-  head_count: ["bars", { tone: 2, things: HEADS }],
 
   // ---- hush: it is asleep
   quiet_set: ["calm", { view: 0.82, face: [0.42, 0.48] }],
@@ -142,7 +131,6 @@ export const SHOTS: Readonly<Record<string, Row>> = {
 
   // ---- for himself: it comes at him and he is behind something
   duck: ["block", { at: 0.8, view: 0.74, face: [0.36, 0.56], things: [[0.74, 0.24, 0.52]], marks: [["dash", 0.93, 0.26, 0.4]] }],
-  behind: ["block", { at: 0.43 }],
   reaction_shot: ["block", { marks: [["finder", 0.5, 0.5, 1]] }],
   cool_down: ["block", { marks: [["frost", 0.5, 0.4, 0.8]] }],
   under_covers: ["block", { at: 0.8 }],

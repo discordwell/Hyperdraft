@@ -4,7 +4,7 @@ import { Piece, chalk, coat, cream, grape, ink, lilac, navy, plum, pool, steel, 
 // What stands about in a card's picture that he does not hold (staged.ts): built from the kit's shapes in the cast's own
 // gloss, in his build's units (about a hundred and fifteen to his height), each round its own middle with its face to us.
 
-const wood = coat(0xb9814f, 0, .06), card = coat(0xcf9d63, 0, .08), flap = coat(0xe0b378, 0, .1), shade = coat(0x8d6238, 0, .02), night = coat(0x14202e, 0, 0), dark = coat(0x150a1c, 0, 0), beam = coat(0xfff3bd, 0, 1), paper = coat(0xfff6df, 0, .3), red = coat(0xe0453a, 0, .12), sheet = coat(0xc9b8ea, 0, .1), gilt = coat(0xf2b632, .5, .16);
+const wood = coat(0xb9814f, 0, .06), card = coat(0xcf9d63, 0, .08), flap = coat(0xe0b378, 0, .1), shade = coat(0x8d6238, 0, .02), night = coat(0x14202e, 0, 0), dark = coat(0x150a1c, 0, 0), beam = coat(0xfff3bd, 0, 1), paper = coat(0xfff6df, 0, .3), red = coat(0xe0453a, 0, .12), sheet = coat(0xc9b8ea, 0, .1), gilt = coat(0xf2b632, .5, .16), tang = coat(0xff8a2a, 0, .16);
 
 const { PI } = Math;
 /** A plain board, its sides as flat as card is: a wide one from the kit's own rounded box looks swollen. */
@@ -175,6 +175,31 @@ const BUILDS = {
   cake_tray: (p) => {
     p.box(steel, 0, 0, 0, 84, 4, 50);
     for (let k = 0; k < 6; k++) { const x = (k % 3 - 1) * 26, z = k < 3 ? -11 : 12; p.shape([pool, gilt, chalk][(k + (k < 3 ? 0 : 1)) % 3]!, new THREE.CylinderGeometry(10, 7.6, 10, 20), x, 7, z); p.ball(cream, x, 14, z, 10.6, 6.4, 10.6); p.ball(red, x, 21, z, 4); }
+  },
+  /** A cage for one, whole, its front open to the eye between the bars. */
+  small_cage: (p) => {
+    for (const x of [-1, -.5, 0, .5, 1]) for (const z of [-1, 1]) post(p, steel, x * 52, 0, z * 44, 2.8, 116);
+    for (const z of [-.33, .33]) for (const x of [-1, 1]) post(p, steel, x * 52, 0, z * 44, 2.8, 116);
+    for (const y of [-1, 1]) { for (const z of [-1, 1]) p.box(navy, 0, y * 60, z * 44, 114, 7, 7); for (const x of [-1, 1]) p.box(navy, x * 52, y * 60, 0, 7, 7, 94); }
+    board(p, navy, 0, -61, 0, 104, 3, 88);
+  },
+  /** A tower of poles and planks, four floors of it. */
+  tower: (p) => {
+    for (const x of [-1, 1]) for (const z of [-1, 1]) post(p, tang, x * 40, 0, z * 26, 3, 320);
+    for (let k = -2; k <= 2; k++) { p.box(wood, 0, k * 78, 0, 104, 6, 66); for (const z of [-1, 1]) p.box(tang, 0, k * 78 - 39, z * 27, 4, 106, 4, k % 2 === 0 ? .82 : -.82); }
+  },
+  /** One loudspeaker of a wall of them. */
+  speaker_box: (p) => {
+    p.box(night, 0, 0, 0, 58, 78, 30);
+    for (const [y, r] of [[-14, 22], [23, 11]] as const) { p.shape(steel, new THREE.CylinderGeometry(r, r, 3, 32).rotateX(PI / 2), 0, y, 15); p.shape(ink, new THREE.CylinderGeometry(r - 3, r - 3, 4, 32).rotateX(PI / 2), 0, y, 15.4); p.ball(navy, 0, y, 16, r * .36, r * .36, 5); }
+  },
+  /** His flat hand from the left, pushing. */
+  shove: (p) => {
+    p.ball(plum, 0, 0, 0, 10, 23, 20); p.ball(lilac, 5, 0, 0, 8, 18, 16);
+    for (const [z, y] of [[-15, 20], [-5, 26], [6, 26], [16, 19]] as const) { p.cord(plum, 6.8, [0, y * .5, z * .7], [2, y + 6, z], [4, y + 24, z * 1.3]); p.ball(chalk, 4, y + 25, z * 1.3, 7.2); }
+    p.cord(plum, 7, [0, -6, 16], [4, 0, 30], [7, 12, 36]); p.ball(chalk, 7, 13, 36, 7.4);
+    p.cord(plum, 15, [-6, -8, 0], [-44, -22, 0], [-120, -44, 0]);
+    for (let k = 0; k < 9; k++) for (const [up, turn] of [[14, 1.1], [-14, 2]] as const) p.tuft(k % 2 === 0 ? plum : 0x934387, -20 - k * 9, -14 + up - k * 2.8, 0, 6, 19, turn + PI);
   },
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 
