@@ -109,7 +109,7 @@ export type CountOf =
   | "might" | "holds" | "room"
   /** Shell shed: this turn; in the last moult; in the biggest of the fight; in the whole fight. Shell lost to the card being played, for every 5 of it, and half as much again. */
   | "shedNow" | "shedLast" | "shedMost" | "shedFight" | "dropped" | "droppedFives" | "droppedHalfAgain"
-  /** Cards for a stretch: 1 for every 4 Shell shed this turn; the same with what was knocked off her. */
+  /** Cards for a stretch: 1 for every 3 Shell shed this turn; the same with what was knocked off her. */
   | "stretch" | "stretchFar"
   /** The Shell knocked off her since her last turn; the Shell and the health. */
   | "knocked" | "knockedAll"
@@ -154,6 +154,8 @@ export type Happened =
   | "bled" | "skill"
   /** She gained Shell (`came`); some of it went over what her shell holds and was lost (`came`). */
   | "shell" | "over"
+  /** A card she played gave her Shell. */
+  | "given"
   /** Her turn is ending. */
   | "dusk";
 
@@ -184,8 +186,8 @@ export type Rule =
   | "dear"
   /** Shell they break gives her 1 Might for every n, and a moult gives none. */
   | "broken"
-  /** She can moult as often as she can pay for it. Each takes n off what her shell holds, and adds nothing. */
-  | "often" | "thins"
+  /** She can moult as often as she likes: each past the turn's own costs her n health. */
+  | "often"
   /** A moult grows her n more limbs, for the rest of the fight. */
   | "grows"
   /** She gains no more Shell. No hit takes more than n health off her. */
@@ -211,8 +213,10 @@ export type Side = {
   readonly returns?: true;
   /** It can be aimed only at a foe about to hit her. */
   readonly atBlow?: true;
-  /** While it is in her hand she can moult as often as she likes; and each after the first gives so many times the Might. */
-  readonly splits?: 1 | 2;
+  /** While it is in her hand she can moult as often as she likes: each past the turn's own costs her so much health. */
+  readonly splits?: number;
+  /** Why it cannot be played twice in a turn: what it does holds for the turn already. */
+  readonly holds?: string;
 };
 /** A card's own data under `mech.moult`: each side of it with its words (words.ts). */
 export type CardData = { readonly sides: readonly [Side, Side]; readonly says: readonly [string, string] };
