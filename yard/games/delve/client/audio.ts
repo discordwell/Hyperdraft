@@ -18,6 +18,7 @@ import { FAR_EVERY, SOUNDS, beatSound, bedFor, busOf, farSound, minersFor, pageS
 import { MINERS, drawMiners, type MinersId } from "../audio/miners.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { placed } from "./blow-sounds.ts";
+import { saidNow } from "./no.ts";
 import { nextMusic, takeBeds } from "./skin/quiet.ts";
 import type { DelveEvent, Shape } from "./shape.tsx";
 import { walksOn } from "./turns.ts";
@@ -87,7 +88,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       return (model === null ? asked(pageSound(from, to)) : from === "fight" && to === "reward" ? wonSounds(model) : walksOn(from, to) ? onSounds(model) : asked(pageSound(from, to)));
     },
     model: (from, to) => dugOnSounds(from, to) ?? nextDealtSounds(from, to),
-    touch: (what, on) => asked(what === "over" && lastStop(on.id) ? touchSound(what, on, true) : touchSound(what, on)),
+    touch: (what, on) => asked(what === "refused" && saidNow() === "purse" ? "ui.purse" : what === "over" && lastStop(on.id) ? touchSound(what, on, true) : touchSound(what, on)),
     at: (o) => {
       const { screen } = o.inner;
       return { ...at(o.inner), hard: screen.view === "encounter" && game.content.cases[screen.case.id]?.tier === "elite", event: o.event !== undefined };

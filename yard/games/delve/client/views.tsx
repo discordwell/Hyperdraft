@@ -84,6 +84,7 @@ import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
 import { GO_ON } from "../mechanics/course/events.ts";
 import type { EventChoiceView, EventPage as EventView } from "./event.ts";
+import { dearAttrs } from "./no.ts";
 import { DigPage } from "./dig.tsx";
 import { DARK_DOES, HAND_WIDEST, darkLine, faceFor, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
@@ -1704,7 +1705,7 @@ function EventChoiceButton(props: { readonly c: EventChoiceView; readonly k: Act
   const line = choiceLine(c);
   const tip = useTip({ title: c.label, line: c.short === null ? line : `${line} ${c.short}`, ...namedIn(line, props.held) });
   return (
-    <ActionButton actionKey={props.k} reason={c.short ?? undefined} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...changes(c.deck ?? {}) }}>
+    <ActionButton actionKey={props.k} reason={c.short ?? undefined} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...dearAttrs(c.short), ...changes(c.deck ?? {}) }}>
       <span className="col" style={{ alignItems: "flex-start", gap: 2, textAlign: "left" }}>
         <span>{c.label}</span>
         {!c.walk && (

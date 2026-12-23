@@ -18,12 +18,13 @@
 // - Guard, statuses, healing, arrivals and falls are the shell's beats. The page cuts where a fight starts or ends, the
 //   day turns or the run ends; the shell's cut waits for every falling figure (LN49).
 
-import type { EnemyDef, Game, GameEvent, Observation, UnitRef, Zone } from "../../../packages/core/src/index.ts";
+import type { CaseId, EnemyDef, Game, GameEvent, Observation, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import { gameForRun } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Log, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { KING } from "../content/act3/index.ts";
 import { STRIDE } from "../../../packages/shell/src/stage/director.ts";
+import type { DelveSound } from "../audio/cues.ts";
 import { game } from "../content/index.ts";
 import { RISE } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
@@ -32,7 +33,7 @@ import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FIGHT_WON, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
+import { BOSS_NEARS, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FIGHT_WON, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
 import { type Within, giftBeats, partBeats } from "./keeps.tsx";
@@ -961,6 +962,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
     case "encounterStarted":
+      return [{ beat: "cut" }, ...bossNears(e.case, at)];
     case "encounterEnded":
     case "day":
     case "runEnded":
@@ -968,6 +970,14 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     default:
       return [];
   }
+}
+
+/** The quiet before the act's boss, on the ground he will stand on (foe-looks.ts `NEARS`); a press goes on to his coming. */
+function bossNears(id: CaseId, at: At): readonly Beat[] {
+  const c = game.content.cases[id], act = 1 + [TOR, MASON, VILLAIN].findIndex((boss) => c?.enemies.some((e) => (e.enemy as string) === boss)), n = NEARS[act - 1];
+  if (n === undefined || ("level" in at && at.level === "off")) return [];
+  const asks = (sound: DelveSound, after: number): Beat => ({ beat: "sound", sound, after });
+  return [...n.drips.map((t) => asks("far.drip", t)), asks("move.trickle", n.runs[0]!), asks("move.pebble", n.last), { beat: "own", move: BOSS_NEARS, who: HERO, n: act, ms: 0 }, { beat: "hold", ms: n.ms, press: "ends" }];
 }
 
 /** What strikes Wren in her own Work finds her out in her row, and not at home over her plate. */

@@ -4,6 +4,7 @@
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { INK as I } from "../skin.tsx";
+import type { Nears } from "../foe-looks.ts";
 import type { Piece } from "./acts.ts";
 import { SINK, TAIL, goneAt, type Actor, type Running } from "./actor.ts";
 import type { Stamp } from "./batch.ts";
@@ -371,6 +372,23 @@ export function looseOre(v: View, o: Spilt, to: number, bag: number) {
 
 /** A stone out of the top of a wall on the course at (`x`, `from`) to the one it hits at (`to`, `y`), in the air from `t0` to `t1`; what it leaves behind it is gone at `gone`. */
 export type Flung = { readonly x: number; readonly from: number; readonly to: number; readonly y: number; readonly t0: number; readonly t1: number; readonly gone: number };
+/** What runs down before a boss, from `t` on: when each stone strikes, the last alone, and how long all of it is. `falls`: from the roof; else it is shaken up out of the meadow. */
+export type Trickle = Nears & { readonly t: number; readonly falls: boolean };
+/** They are gone so long (ms) after he has set out, and one falls, or hops, so long. */
+export const TRICKLE_GOES = 260;
+const DROPS = 240, HOPS = 170;
+export function trickle(v: View, o: Trickle, x: number, floor: number) {
+  const since = v.t-o.t, cell = v.k*v.unit, fades = 1-clamp((since-o.ms)/TRICKLE_GOES);
+  if (fades <= 0) return;
+  for (const [i, lands] of [...o.runs, o.last].entries()) {
+    const last = i === o.runs.length, size = last ? 3 : 2, to = x+(chance(i, 11)-.5)*26*cell, way = chance(i, 12) < .5 ? -1 : 1, down = clamp((since-lands+DROPS)/DROPS), hop = clamp((since-lands)/HOPS);
+    if (o.falls && down < 1 && down > 0) chip(v, I.stone, [to, floor*down*down], size);
+    if (since < lands) continue;
+    const y = floor-(last ? 9 : 7-i)*cell*4*hop*(1-hop);
+    chip(v, i%2 ? I.slateLight : I.stone, [to+way*hop*5*cell, y-size*v.unit], size, fades);
+    for (let k = 0; k < 3; k++) if (hop < 1) chip(v, I.granite, [to+(chance(i*4+k, 13)-.5)*12*cell*(.4+hop), floor-5*cell*4*hop*(1-hop)*chance(i*4+k, 14)], 1, 1-hop);
+  }
+}
 /** Its dust hangs along its way for a moment, so the eye has the wall it came from; and it breaks where it lands. */
 export function flungStone(v: View, o: Flung) {
   const cell = v.k*v.unit, foot = o.from+4*cell, up = Math.max(6*cell, (foot-o.y)*.2), of = (t: number) => clamp((t-o.t0)/(o.t1-o.t0));

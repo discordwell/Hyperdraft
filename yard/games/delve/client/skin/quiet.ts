@@ -14,6 +14,19 @@ export const takeBeds = (given: BedHand): void => void (hand = given);
 export const endMusic = (): void => hand?.end(GOES);
 /** The page after a fight asks for its act's music as the fight did, and what is over stays over while it is asked for: it begins again as that page has come. */
 export const nextMusic = (): void => queueMicrotask(() => hand?.again());
+let hush: ReturnType<typeof setTimeout> | null = null;
+/** The quiet before a boss: whatever plays goes, and his music begins with him (`bossComes`), or by itself where he comes unseen, `ms` from now. */
+export function hushFor(ms: number): void {
+  if (hush !== null) clearTimeout(hush);
+  hand?.end(GOES);
+  hush = setTimeout(bossComes, ms);
+}
+export function bossComes(): void {
+  if (hush === null) return;
+  clearTimeout(hush);
+  hush = null;
+  hand?.again();
+}
 /** One of the sounds of Wren near death (skin/hurt.ts `heardAt`). */
 export const nearDeath = (sound: DelveSound): void => hand?.play({ sound });
 /** The time (ms) of the fight's stage, by which she is seen to breathe (skin/theatre.tsx gives it). */

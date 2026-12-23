@@ -193,6 +193,7 @@ describe("the cue table", () => {
     for (const s of ["walk.step", "card.take", "card.pass", "noise.heard", "noise.mark"] as const) played.add(s);
     // Asked for by the client's own beats, as what is paid at a stall gets where it goes (client/stall-times.ts).
     for (const s of ["stall.slot", "stall.coin", "stall.mill"] as const) played.add(s);
+    played.add("ui.purse");
     for (const what of ["over", "down", "press", "lift", "back", "refused"] as const) for (const kind of ["card", "control"] as const) played.add(touchSound(what, { kind, id: "settings" }) ?? "ui.full");
     // What comes in on the page after a fight won (client/won.tsx).
     for (const s of ["gold.lands", "ore.lands", "card.laid"] as const) played.add(s);
