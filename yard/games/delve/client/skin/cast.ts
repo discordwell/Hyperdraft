@@ -52,6 +52,11 @@ const nameOf = (key: string) => plain(key).replace(/^enemy\//, "").replace(/^del
 const look = (key: string) => cast[nameOf(key)] ?? cast["household"]!;
 export const ownLook = (key: string) => Object.hasOwn(cast, nameOf(key));
 export const familyOf = (key: string): Family => look(key).family;
+/** What flies off it where it is struck. */
+export function inksOf(key: string): readonly string[] {
+  const l = look(key);
+  return l.family === "person" ? [l.coat, l.hood, l.coat] : [l.hide, l.accent, l.hide];
+}
 
 const poses = ["idle", "attack", "contact", "hit", "recover", "defeat"] as const;
 const unarmed = poses.filter(p => p !== "contact");
