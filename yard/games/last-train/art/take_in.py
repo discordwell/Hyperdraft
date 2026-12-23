@@ -34,8 +34,8 @@ PAINT = {"blue": "azure", "white": "bone", "black": "ash", "yellow": "lemon", "g
 
 def words(asks):
     """What goes into the game together, one a line: a card's picture; its carriage at rest and at work; a foe in all its
-    poses; a rider; a fitting; a scene. `names` are its pictures, whether or not its row has words for them all yet, and
-    `says` the words they are painted from."""
+    poses; a rider; a fitting; a scene. `names` are its pictures, whether or not its row has words for them all yet, `says`
+    the words they are painted from, and `other` what a second take of a card's picture or a scene has otherwise."""
     sys.path.insert(0, str(asks))
     import kit
 
@@ -45,11 +45,12 @@ def words(asks):
     for file in sorted((asks / "rows").glob("*.json")):
         for r in json.loads(file.read_text()):
             id = r["id"]
-            say = lambda kind, names, says: out.append({"id": id, "kind": kind, "names": names, "says": says})
+            say = lambda kind, names, says, **more: out.append({"id": id, "kind": kind, "names": names, "says": says, **more})
+            other = {"other": kit.end(base.filled(r, r["other"]))} if "other" in r else {}
             if r["kind"] == "card":
                 own = {"name": r["name"], "paint": PAINT[r["paint"]]}
                 if "card" in r:
-                    say("cards", [f"card.{id}"], {**own, "card": kit.card_subject(r)})
+                    say("cards", [f"card.{id}"], {**own, "card": kit.card_subject(r)}, **other)
                 if "car" in r:
                     # The deck's own sentence is the art tables' (ON_DECK).
                     car = base.carriage(r).replace(base.foot(r["foot"]) + " ", "")
@@ -59,7 +60,7 @@ def words(asks):
             elif r["kind"] == "panel":
                 # "the first shows Daisy, a cow, the second shows ...": the art tables number them themselves.
                 who = [w for w in re.split(r"(?:^|, )the \w+ shows ", r["people"]) if w]
-                say("panels", [f"panel.{id}"], {"act": int(re.search(r"\d", id)[0]), "scene": r["scene"], "cast": [{"file": f, "who": w} for f, w in zip(r["refs"], who, strict=True)]})
+                say("panels", [f"panel.{id}"], {"act": int(re.search(r"\d", id)[0]), "scene": r["scene"], "cast": [{"file": f, "who": w} for f, w in zip(r["refs"], who, strict=True)]}, **other)
             else:
                 foe = r["kind"] == "foe"
                 wide = {"wide": True} if r.get("wide") or r.get("like") in ("train", "horseman") else {}

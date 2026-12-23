@@ -8,7 +8,7 @@ import { Container, Sprite } from "pixi.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { grownFile } from "../../art/grown.ts";
 import type { Asked, Has } from "../../art/take-in.ts";
-import { grownAfter, planOf, rowAfter } from "../../art/take-in.ts";
+import { grownAfter, inTake, planOf, rowAfter, takesOf } from "../../art/take-in.ts";
 import { FINAL_NAMES } from "../art.tsx";
 import { makeGear } from "../rail/gear.ts";
 import type { Going } from "../rail/parts.ts";
@@ -71,6 +71,18 @@ describe("what a run of take-in takes", () => {
     expect([plan.make, plan.missing, plan.later]).toEqual([[], [], foe.names]);
     // and the later one takes the place of what the first brought
     expect(planOf("later", [card], painted(["card.meltdown"]), has(sums)).make).toEqual([card]);
+  });
+
+  // The first take lies beside the second in the painter's folder for good, and is newer than what the game has.
+  it("takes a second take where it is asked for, in its own words, and never puts the first back by itself", () => {
+    const files = new Map([["card.meltdown", "one"], ["card.meltdown.b", "two"], ["card.brand", "three"], ["card.brand.b", "four"]]);
+    const file = (own: Record<string, string>, second: string[] = [], again: string[] = []): string => takesOf(files, own, second, again).get("card.meltdown")!.file;
+    expect([...takesOf(files, {}, [])].map(([n, t]) => [n, t.file])).toEqual([["card.meltdown", "card.meltdown"], ["card.brand", "card.brand"]]);
+    expect(file({}, ["card.meltdown"])).toBe("card.meltdown.b");
+    expect(file({ "card.meltdown": "two" })).toBe("card.meltdown.b");
+    expect(file({ "card.meltdown": "two" }, [], ["card.meltdown"])).toBe("card.meltdown");
+    expect((inTake({ ...card, other: "from below." }, true).says as { card: string }).card).toMatch(/^a new boiler bursts .*: from below\.$/);
+    expect(inTake({ ...card, other: "from below." }, false).says).toEqual(card.says);
   });
 
   it("keeps a refused picture out with all that goes in with it, until it is painted again or named", () => {
