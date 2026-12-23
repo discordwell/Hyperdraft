@@ -3,7 +3,7 @@
 // every x and y in the state is counted in it, and [ox, oy] is where it lies. ./rules.mjs hands out places on the board itself.
 // t counts cells ahead of her middle, o cells to her starboard. Bays 0, 1, 2 are port bow, middle, stern; 3, 4, 5 the same to starboard.
 import { board, long } from '../rules/board.mjs'
-import { FOES, breakOff, cellsOf, come, fid, foe, inWake, loosen, midOf, moves, settle, sizeOf, spot, theyAim, theyFire, theyGo, throwsIce, tight, wideOf } from './foes.mjs'
+import { FOES, breakOff, cellsOf, come, fid, foe, inWake, loosen, midOf, moves, part, settle, sizeOf, spot, theyAim, theyFire, theyGo, throwsIce, tight, wideOf } from './foes.mjs'
 
 export { FOES, bodyOf, cellsOf, fid, inWake, lineOf, settle, sizeOf, throwsIce } from './foes.mjs' // who comes at her is there
 
@@ -447,7 +447,7 @@ function push(s, f, way, n) { // each space it cannot go counts one more, for it
 function follow(s) {
   const dx = Math.abs(s.x - MIDDLE[0]) > ROOM[0] ? MIDDLE[0] - s.x : 0, dy = Math.abs(s.y - MIDDLE[1]) > ROOM[1] ? MIDDLE[1] - s.y : 0; if (!dx && !dy) return
   const put = (q, n = 1) => ({ ...q, x: Math.max(0, Math.min(W - n, q.x + dx)), y: Math.max(0, Math.min(H - n, q.y + dy)) }), in1 = (q) => IN(q.x + dx, q.y + dy)
-  s.ox -= dx; s.oy -= dy; s.x += dx; s.y += dy; s.foes = s.foes.map((f) => put(f, wideOf(f))); s.late = s.late.map((q) => (q.from ? q : put(q, FOES[q.kind].wide)))
+  s.ox -= dx; s.oy -= dy; s.x += dx; s.y += dy; s.foes = s.foes.map((f) => put(f, wideOf(f))); part(s); s.late = s.late.map((q) => (q.from ? q : put(q, FOES[q.kind].wide)))
   s.torps = s.torps.filter(in1).map((p) => put(p)); s.boats = s.boats.map((p) => put(p)); s.chains = s.chains.map((c) => ({ ...c, mid: [c.mid[0] + dx, c.mid[1] + dy], cells: c.cells.map(([x, y]) => [x + dx, y + dy]).filter(([x, y]) => IN(x, y)) }))
   const goes = (list) => list.map((n) => ({ x: n % W, y: Math.floor(n / W) })).filter(in1).map(({ x, y }) => (y + dy) * W + x + dx)
   s.wake = goes(s.wake); s.ridge = goes(s.ridge); if (s.ridge.length) for (const f of s.foes) for (const [x, y] of cellsOf(f)) s.ridge = s.ridge.filter((n) => n !== y * W + x) // whoever came along at the rim

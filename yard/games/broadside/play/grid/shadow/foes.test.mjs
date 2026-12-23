@@ -1,7 +1,7 @@
 // node --test grid/shadow/foes.test.mjs: what the foes tell is what they do, and it is told in time.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FOES, W, clone, course, end, her, listen, newFight, B } from './core.mjs'
+import { FOES, W, cellsOf, clone, course, end, her, listen, newFight, B } from './core.mjs'
 import { fallsOf, theyFire, tight } from './foes.mjs'
 import { DECKS } from './rules.mjs'
 
@@ -35,4 +35,8 @@ test('a Flight goes for the nearest small ship, and for her bays when none is ou
 test('whoever is boxed in stays where it is', () => {
   const s = fight([[0, 'gunboat', 2, 5, 3]]), [f] = s.foes; for (const [a, b] of [[-1, 0], [-1, 1], [2, 0], [2, 1], [0, -1], [1, -1], [0, 2], [1, 2]]) s.ridge.push((f.y + b) * W + f.x + a)
   const was = [f.x, f.y]; end(s); assert.deepEqual([s.foes[0].x, s.foes[0].y], was); assert.ok(B.nums(her(s)).length)
+})
+test('two foes she has left far behind do not end up in the same place', () => { // 23 December: the window follows her and drew both to its rim, one into the other
+  const s = fight([[0, 'gunboat', -11, 3, 0], [0, 'gunboat', -13, 3, 0], [0, 'carrier', 14, -6, 2]]); for (const f of s.foes) f.held = 99
+  sail(s, 12, (was, seen, now) => { const cells = now.foes.flatMap((f) => cellsOf(f).map(String)); assert.equal(new Set(cells).size, cells.length) })
 })

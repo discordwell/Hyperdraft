@@ -60,7 +60,7 @@ function prey(s, f, at) {
 const outs = (s) => s.ships ?? s.boats // her small ships that are out
 export const inWake = (s, f) => cellsOf(f).some(([x, y]) => s.wake.includes(y * W + x))
 function shoot(s, f) {
-  const K = FOES[f.kind]; if (!f.aims) return
+  const K = FOES[f.kind]; if (!f.aims || K.lays) return
   if (K.long) return // its shot falls when it was told to: `tight`
   if (K.sends === 'flight') { launch(s, f); return }
   if (K.sends) { // a torpedo out of its front
@@ -118,7 +118,7 @@ function lineFrom(s, f, r) {
 }
 const lineTold = (s, f) => s.chains.find((c) => c.row != null && c.by === f.id)
 /** What comes down, as it stands now: the line of a Monitor is where the Monitor is. */
-export const fallsOf = (s) => s.chains.map((c) => { const f = c.row != null && s.foes.find((q) => q.id === c.by); if (!f) return c; const cells = lineFrom(s, f, c.row); return { ...c, cells, mid: cells.find((q) => q[0] === c.mid[0] || q[1] === c.mid[1]) ?? cells[0] ?? midOf(f) } })
+export const fallsOf = (s) => s.chains.map((c) => { const f = c.row != null && s.foes.find((q) => q.id === c.by); if (!f) return c; let cells = lineFrom(s, f, c.row); const there = outline(s)[Math.min(3, c.in - 1)], met = cells.findIndex(([x, y]) => there.lies[y * W + x]); if (met >= 0) cells = cells.slice(0, met + 1) /* she lies there then, and what is behind her has nothing to fear */; return { ...c, cells, mid: cells.find((q) => q[0] === c.mid[0] || q[1] === c.mid[1]) ?? cells[0] ?? midOf(f) } })
 export function tight(s) {
   for (const c of s.chains.slice()) if (!--c.in) {
     if (c.row != null) { // a Monitor fires
@@ -160,14 +160,15 @@ export function theyGo(s) {
       const { swept } = course(s, s.helm?.in === 0 ? s.helm.by : 0, s.speed); let best = 99; at = was
       for (let q = 0; q < end; q++) { const c = LINE[q], x = c % W, y = (c - x) / W, d = Math.abs(x - to.x) + Math.abs(y - to.y) + (SEEN[c] - 1) * 0.01 + (cellsOf({ ...f, x, y }).some(([a, b]) => swept[b * W + a]) ? 20 : 0); if (d < best && free(g, x, y, z, me)) { best = d; at = [x, y] } }
     }
-    if (at[0] !== f.x || at[1] !== f.y) { [f.x, f.y] = at; g = null; say({ t: 'go', id: fid(f), at: midOf(f) }); if (K.long) s.chains = s.chains.filter((c) => c.by !== f.id) /* it had to leave: its shot is gone */; trips(s, f); if (!s.foes.includes(f)) continue; if (K.lays && to.lays) mine(s, f, was) }
+    if (at[0] !== f.x || at[1] !== f.y) { [f.x, f.y] = at; g = null; say({ t: 'go', id: fid(f), at: midOf(f) }); if (K.long) s.chains = s.chains.filter((c) => c.by !== f.id) /* it had to leave: its shot is gone */; trips(s, f); if (!s.foes.includes(f)) continue; if (to.lays) mine(s, f, was) }
     if (to.face !== f.face) { const by = ((to.face - f.face + 5) % 4) - 1; f.face = to.face; say({ t: 'turn', id: fid(f), at: midOf(f), face: f.face, by }) }
     f.count = to.count
   }
 }
-/** A mine where it lay, if she comes over that place in the turn after the next, and not sooner: the wheel still gets her out of the way. */
+/** Will a mine where it lies now be in her way? If she comes over that place in the turn after the next, and not sooner: the wheel still gets her out of the way. */
+const inWay = (s, { x, y }) => { const [, now, next, then] = outline(s), at = y * W + x; return !now.swept[at] && !next.swept[at] && !!then.swept[at] && !s.torps.some((p) => p.x === x && p.y === y) }
 function mine(s, f, [x, y]) {
-  const [, now, next, then] = outline(s), at = y * W + x; if (now.swept[at] || next.swept[at] || !then.swept[at] || s.torps.some((p) => p.x === x && p.y === y)) { return }
+  if (course(s, s.helm?.in === 0 ? s.helm.by : 0, s.speed).swept[y * W + x]) return // she was swung at once
   const p = { id: s.next++, kind: 'mine', x, y, face: f.face, n: FOES[f.kind].lays }; s.torps.push(p); say({ t: 'new', piece: smallOf(p) })
 }
 let OUT = [null, null]
@@ -179,14 +180,14 @@ export function outline(s) {
   OUT = [k, out]; return out
 }
 /** Everybody says now where they go at the end of this turn, one after the other. It holds whatever is laid afterwards. */
-export function settle(s) { const c = clone(s), g = grid(c), to = course(c); c.foes.forEach((f, i) => { const lays = FOES[f.kind].lays && f.count === 1; if (f.pulled) f.count = (f.count + 1) % FOES[f.kind].every; else moves(c, f, g, to); s.foes[i].to = { x: f.x, y: f.y, face: f.face, count: f.count, lays } }) }
+export function settle(s) { const c = clone(s), g = grid(c), to = course(c); c.foes.forEach((f, i) => { const K = FOES[f.kind], due = K.lays && f.count === 1, lays = due && inWay(c, f); if (K.lays) s.foes[i].aims = lays ? 1 : 0; if (f.pulled) f.count = (f.count + 1) % FOES[f.kind].every; else moves(c, f, g, to); s.foes[i].to = { x: f.x, y: f.y, face: f.face, count: due && !lays ? 1 : f.count, lays } }) }
 /** Turns towards her where it stands, when she has come to rest: along that line it fires at the next END. */
 function aim(s, f, g = grid(s)) {
   const K = FOES[f.kind], fires = !K.idle && !K.lays && !K.long && (K.every === 1 || f.count === 1), was = f.face
   if (f.kind !== 'ferry' && !(K.long && lineTold(s, f))) { const c = { ...f, held: 1 }; moves(s, c, g, lying(s), 10 + s.foes.indexOf(f), 0); f.face = c.face }
   if (K.long && !lineTold(s, f)) tell(s, f, outline(s)[2])
   if (f.face !== was) say({ t: 'turn', id: fid(f), at: midOf(f), face: f.face, by: ((f.face - was + 5) % 4) - 1 })
-  f.aims = fires && !f.hush ? 1 : 0; f.quiet = fires && f.hush ? 1 : 0; f.hush = 0; if (f.quiet && throwsIce(f)) f.thrown++ /* what it would have thrown goes overboard: else it stayed full for ever */; if (f.quiet) say({ t: 'state', id: fid(f), is: 'quiet' })
+  f.aims = fires && !f.hush && (f.kind !== 'flight' || lineOf(f, g, s).length) ? 1 : 0; f.quiet = fires && f.hush ? 1 : 0; f.hush = 0; if (f.quiet && throwsIce(f)) f.thrown++ /* what it would have thrown goes overboard: else it stayed full for ever */; if (f.quiet) say({ t: 'state', id: fid(f), is: 'quiet' })
 }
 /** When she has come to rest they turn to her and say what they do next. */
 export function theyAim(s) {
@@ -259,6 +260,13 @@ export function come(s) { // who is due comes on; when something lies there, as 
     const p = q.from ? spotted(s, q) : q, g = grid(s), z = FOES[q.kind].wide; let x = 0, y = 0, far = 999; for (let a = 0; a <= W - z; a++) for (let b = 0; b <= H - z; b++) { const d = Math.abs(a - p.x) + Math.abs(b - p.y); if (d < far && free(g, a, b, z)) { far = d; x = a; y = b } }
     s.late = s.late.filter((r) => r !== q); const f = foe(s, q.kind, x, y, p.face); f.count = 0; s.foes.push(f); say({ t: 'new', piece: bodyOf(f), due: 1 })
   }
+}
+/** The rim of the window has brought two of them to the same place: the later one lies as near to it as there is room. */
+export function part(s) {
+  s.foes.forEach((f, i) => {
+    const z = wideOf(f), on = (x, y) => s.foes.some((q, k) => k < i && x < q.x + wideOf(q) && q.x < x + z && y < q.y + wideOf(q) && q.y < y + z); if (!on(f.x, f.y)) return
+    const g = grid({ ...s, foes: [] }); let far = 999, at = [f.x, f.y]; for (let a = 0; a <= W - z; a++) for (let b = 0; b <= H - z; b++) { const d = Math.abs(a - f.x) + Math.abs(b - f.y); if (d < far && !on(a, b) && free(g, a, b, z)) { far = d; at = [a, b] } } [f.x, f.y] = at
+  })
 }
 /** One Freighter is left, or a Laden one that is empty, nobody is due, and no hit of it can sink her: it turns away and the fight is won. (A fresh player, 2026-12-23, of the last three turns of two fights: "one lone Freighter, no danger, and I still had to wait for steam and load again". The rule is Full Side's.) many: a fight that began with one is fought to its end. */
 const decided = (s) => { const [f] = s.foes; return s.many && s.foes.length === 1 && !s.late.length && ['freighter', 'gunboat'].includes(FOES[f.kind].as ?? f.kind) && sizeOf(f) === 4 && s.lights > FOES[f.kind].hits }
