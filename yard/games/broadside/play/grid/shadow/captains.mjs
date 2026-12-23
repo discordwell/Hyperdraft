@@ -68,7 +68,7 @@ export const CAPTAINS = [[
   { id: 'range', name: 'Long Range', hull: 12, parts: ['plates'], temper: like('wall', { near: 10, pull: 0.4, guns: 3.4, bow: 0, stern: 8, nerve: 0.3, wish: { beyond: 20 } }), far: 3, at: [6, 9, 0], rubble: [...rock(1, 5), ...rock(6, 6), ...rock(11, 5)], drift: 'along',
     does: 'His guns reach eight spaces on two sides. His bow and his stern have none.',
     asks: 'His guns reach eight spaces on two sides. His bow and his stern have none.',
-    deck: [...n(2, 'long', 'long2', 'gun2'), ...n(2, 'grapple', 'corvette', 'decoy'), ...n(1, 'tug', 'guard', 'ahead')] },
+    deck: [...n(4, 'long2'), ...n(2, 'long', 'corvette'), ...n(1, 'grapple', 'decoy', 'guard', 'hold2')] },
   { id: 'boarder', name: 'Boarder', hull: 13, parts: ['rail'], temper: like('ram', { near: 3, pull: 1.4, ram: 4, ships: 1.3, care: 9, nerve: 0.4, wish: { along: 20 } }), far: 3, at: [8, 10, 3], rubble: [...rock(12, 3), ...rock(9, -5), ...rock(17, -2)], drift: 'toward',
     does: 'He lies down beside you, and a bay he takes is his for the match.',
     asks: 'He lies down beside you, and a bay he takes is his for the match. Keep something beside every bay he can get to.',
