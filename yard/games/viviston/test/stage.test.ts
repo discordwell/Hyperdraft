@@ -144,7 +144,7 @@ test("the ships of a new fight wait until the doors over her back have begun to 
     seen.o.her.falls = () => since; const draw = (ms: number): void => { for (let i = 0; i < ms / 16; i++) frame?.((clock += 16)); }, far = (): number => { const { x, y } = seen.p("f1"), to = seen.home.get("f1")!; return Math.hypot(x - to.x, y - to.y); };
     stage.show({ see, next: see, played: null, clock: () => null, legal: new Set(keys(K, s, true)) }); await opens(stage); draw(1500); expect(far(), "it waits").toBeGreaterThan(200);
     if (falls) since = 0.3; if (takes) stage.down(seen.p("a0")); draw(1600); if (falls || takes) expect(far(), "it is there").toBeLessThan(60); else expect(far()).toBeGreaterThan(200);
-    if (!falls && !takes) { draw(4000); expect(far(), "where no door falls it comes all the same").toBeLessThan(60); } stage.dispose();
+    if (!falls && !takes) { draw(12000); expect(far(), "where no door falls it comes all the same").toBeLessThan(60); } stage.dispose();
   }
 });
 

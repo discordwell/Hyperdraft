@@ -150,7 +150,7 @@ type Warned = { readonly id: string; readonly by: string; readonly rib: number; 
 /** Seconds in which the parts of several hands run to where their sum will stand. */
 const RUNS = 0.13;
 /** So long after the doors over her back begin to fall the first ship sets out, in seconds; and so long it waits for them at most. */
-const BEFORE = 0.2, HOLDS = 4;
+const BEFORE = 0.2, HOLDS = 12;
 /** What is done in the middle of a place where several things can be done: the first of these. */
 const FIRST: readonly string[] = ["pass", "grab", "strike", "use", "sit", "drop", "put", "throw", "move"];
 const ease = (k: number): number => (k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k));
