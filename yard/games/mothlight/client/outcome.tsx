@@ -89,7 +89,7 @@ function tried(state: GameState, key: string): Outcome | null {
 }
 
 /** The turn's end as a play would leave it: what it would cost, and the fight as it would stand. */
-export type After = { readonly turnEnd: TurnEnd; readonly enc: EncounterView; readonly hp: number };
+export type After = { readonly turnEnd: TurnEnd | null; readonly enc: EncounterView; readonly hp: number };
 const ends = new WeakMap<object, Map<string, After | null>>();
 
 /** What ending the turn would come to after every one of these plays, where they all come to the same; null where they do not, and for none. */

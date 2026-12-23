@@ -10,7 +10,8 @@ import { cues } from "../beats.tsx";
 import client from "../index.tsx";
 import { stakeOf } from "../lantern.tsx";
 import { afterAll, outcomeOf, wonBy } from "../outcome.tsx";
-import { marksOf } from "../table.tsx";
+import { endingOf } from "../fight.tsx";
+import { encounterOf, marksOf } from "../table.tsx";
 import { KINDS, cardFace } from "../wiki.tsx";
 
 const frames = client.frames.scripted();
@@ -164,6 +165,16 @@ it("tells of a card held over a foe exactly what playing it does, in every fight
       }
     }
   }
+});
+
+// From film, 2026-12-23: End turn went back to what it said before the card was held, for the half second the card took to land.
+it("keeps saying on End turn what a card let go of leaves, while it is seen to land", () => {
+  const state = room(["fold", "fold", "salt"]), was = client.engine.observe(state), is = client.engine.observe(play(state, "play:1"));
+  const says = (m: object, goes: string[] = []) => endingOf(m as Parameters<typeof endingOf>[0], encounterOf((m as { shown: typeof was | null; obs: typeof was }).shown ?? is)!, goes);
+  const held = says({ shown: null, obs: was }, ["play:1"]), lands = says({ shown: was, obs: is }), stands = says({ shown: null, obs: is });
+  expect([held.would, lands.would, stands.would]).toEqual([true, false, false]);
+  expect([lands.cost.short, stands.cost.short]).toEqual([held.cost.short, held.cost.short]);
+  expect(says({ shown: was, obs: was }).cost.short).not.toBe(held.cost.short);
 });
 
 // From film, 2026-12-23: a Cocoon held over the sea showed nothing, and End turn still said what the turn would cost without it.
