@@ -3,6 +3,7 @@
 // them off the log (plays.ts), and skin/actor.ts plays them.
 
 import type { Beat, FigureId, StageScene } from "../../../packages/shell/src/game.ts";
+import type { Place } from "../mechanics/types.ts";
 
 /** Where a card acts: the middle of its blocks (a card two wide has a half), or null beside the course. */
 export type Spot = number | null;
@@ -56,6 +57,9 @@ export const IN_HOLE: FigureId = "hole";
  * at the Tor's. Her house is never out of sight and never harmed: behind him it is a small light on the ridge.
  */
 export type Hour = { readonly gone: number; readonly round: "meadow" | "ice" | "tor" };
+/** The ground a fight stands on: its place's, but in the Thaw's cave, where it is ice. */
+export type Ground = Place | "ice";
+export const groundOf = (place: Place, hour: Hour): Ground => (hour.round === "ice" ? "ice" : place);
 export const DUSK: Hour = { gone: 0, round: "meadow" };
 
 /** The scene with the middle of each block of the course, across the stage in its own pixels, and how far down it the blocks begin. */

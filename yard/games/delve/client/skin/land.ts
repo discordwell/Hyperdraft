@@ -1,7 +1,7 @@
 // The camera looks down on two axes of the same quarry grid. Units in this
 // file are texels. x, z refer to positions on the floor, y is elevation.
 import { GROUND, INK as I, RUN, tone } from "../skin.tsx";
-import { DUSK, type Hour } from "../plan.ts";
+import { DUSK, type Ground, type Hour, groundOf } from "../plan.ts";
 import type { Place } from "../shape.tsx";
 import { Raster, noise } from "./voxels.ts";
 
@@ -315,8 +315,9 @@ export function posts(w: number, h: number, lit: Lamps): Raster {
   return r;
 }
 
-export function court(r: Raster, p: Place, depth = 5, lit: Lamps = { burning: 3 }, ice = false) {
-  const g=GROUND[p], { hers } = lit;
+export function court(r: Raster, p: Ground, depth = 5, lit: Lamps = { burning: 3 }) {
+  // Ice lies in the blue rock of the caves.
+  const ice = p==="ice", g=GROUND[ice ? "salt" : p], { hers } = lit;
   const n = Math.ceil(r.w/24)+4;
   const stand = lamps(r,g.course,depth,lit);
   if (hers !== undefined) {
@@ -375,13 +376,13 @@ function cutStone(r: Raster) {
 /** A place's room for a fight; `yard` with the Mason's cut stone in it; its floor `depth` rows back. */
 export function room(place: Place, w: number, h: number, yard = false, lamps?: Lamps, depth = 5, hour: Hour = DUSK): Raster {
   const r=land(w,h);
-  const ice = place==="fell" && hour.round==="ice";
+  const ground = groundOf(place,hour);
   if (place==="fell") meadow(r,hour);
   else if (place==="salt") salt(r);
   else hall(r);
-  if (ice) iceCave(r);
+  if (ground==="ice") iceCave(r);
   r.contact().layer();
-  court(r,place,depth,lamps,ice);
+  court(r,ground,depth,lamps);
   if (yard) cutStone(r);
   return r;
 }

@@ -886,7 +886,8 @@ export function stonedNow(m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet
 }
 
 /** How far the night has gone at the stop of Act 1's map she fights at, and what is round her there: the Thaw's ice, the Tor's red sky. */
-function hourAt(map: MapView | undefined, fight: CaseId): Hour {
+export function hourAt(place: Place, map: MapView | undefined, fight: CaseId): Hour {
+  if (place !== "fell") return DUSK;
   const row = map?.stops.find((s) => s.id === map.at)?.row ?? 0;
   return { gone: fight === ACT_ONE.tor ? 1 : row / (map?.rows ?? 1), round: fight === ACT_ONE.tor ? "tor" : fight === ACT_ONE.ice ? "ice" : "meadow" };
 }
@@ -933,7 +934,7 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
   });
   // Where each block of the course is, across the stage: Wren goes to the block her card lies on (plan.ts).
   const spots = Array.from({ length: course?.len ?? 0 }, (_, i) => cellAt(l.course, i)).map((r) => r.x + r.w / 2 - l.stage.x);
-  const scene: CourseScene = { rect: l.stage, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, hollow: { x: l.den.x + l.den.w * 0.65 - l.stage.x, y: l.den.y + l.den.h * 0.15 - l.stage.y }, yard: course?.foes.some((f) => f.ask === "maren") === true, boss: bossSeen(m, box.form), hole: course?.behind === undefined ? null : { boards: course.behind.boards }, below: [...belowOn(m)], hour: place === "fell" ? hourAt(o.inner.run.map, enc.case.id) : DUSK };
+  const scene: CourseScene = { rect: l.stage, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, hollow: { x: l.den.x + l.den.w * 0.65 - l.stage.x, y: l.den.y + l.den.h * 0.15 - l.stage.y }, yard: course?.foes.some((f) => f.ask === "maren") === true, boss: bossSeen(m, box.form), hole: course?.behind === undefined ? null : { boards: course.behind.boards }, below: [...belowOn(m)], hour: hourAt(place, o.inner.run.map, enc.case.id) };
   return scene;
 }
 
