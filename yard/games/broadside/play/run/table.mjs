@@ -48,8 +48,9 @@ export const LUCK = { start: 0, adds: 1 }
 /** No offer of a short fight shows a card that was left lying at one of the last so many, as long as there is another. */
 export const REFUSED = 2
 
-/** Found, unseen: one thing, and more for hull. `looks`: what each look costs. A card or a part can be left there. */
-export const WRECK = { odds: { card: 45, part: 25, steel: 30 }, card: { seldom: 1, old: 1 }, steel: 20, looks: [0, 2, 3] }
+/** A wreck: what lies in it stands on the map, a card or a part, and all of it is good. `looks`: the hull it costs to get at it, the first number when she takes it, and then what each look further in costs, unseen. `refitted`: how likely a card is a refitted one. `steel`: where there is nothing left she could use.
+ *  (It cost nothing and was taken 86 times of 100 where it lay beside another stop. The lead, 2026-12-23: "give a wreck a price one weighs", "about half is right". The first number is what to turn. Sixty Hard runs of the test sailor: at 2 it steers for a wreck beside another stop 42 times of 100 when it builds a plan, at 1 53 times, at 3 17 times; at 2 it leaves one thing of three there.) */
+export const WRECK = { odds: { card: 60, part: 40 }, card: { seldom: 1, old: 2 }, refitted: 1, steel: 20, looks: [2, 2, 3] }
 /** Cover: so many hours, and each of these takes one. `strip`: a ship of hers is broken up for its plates: what hull it has is hers, and it is out of the deck.
  *  (It was 4 for any ship against 2 for mending, and so always the poorest ship: an answer that is always right is none.) */
 export const QUIET = { watches: 2, mend: { watches: 1, hull: 3 }, strip: { watches: 1 }, refit: { watches: 1 }, clear: { watches: 1 } }
