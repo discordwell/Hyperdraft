@@ -120,9 +120,9 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     expect([foeHp(f, plays(f, 0)), handOf(f, plays(f, 0))]).toEqual([196, []]);
   },
   coal_scuttle: () => {
-    expect(opens("coal_scuttle", (s) => trainIn(s).heat)).toEqual([4, 0]);
-    const [w, o] = opens("coal_scuttle", (s) => first(s).enemies.map((e) => e.hp));
-    expect(w).toEqual(o.map((hp) => hp - 4));
+    expect(beside("coal_scuttle", { energy: 2 }, (f) => foeHp(f, ends(f))), "3 for each energy left").toEqual([194, 200]);
+    expect(beside("coal_scuttle", { energy: 0 }, (f) => foeHp(f, ends(f))), "nothing left, nothing thrown").toEqual([200, 200]);
+    expect(beside("coal_scuttle", { energy: 2 }, (f) => foeHp(f, ends(f, ":hb"))), "the lever takes the one it costs").toEqual([197, 200]);
   },
   loose_screw: () => expect(beside("loose_screw", { cars: ["headbutt"], hand: ["rivet_gun"] }, (f) => foeHp(f, plays(f, 0)))).toEqual([200 - 4 * 2 - 3, 200 - 4 * 2]),
   dinner_triangle: () => {
