@@ -23,6 +23,7 @@ const PICTURE: Readonly<Record<string, string>> = {
   boa: 'arm-constrictor', lastGasp: 'arm-final-cramp', milkTeeth: 'arm-budding-palm', heaveHo: 'arm-linked-shoulder', fatLip: 'arm-callus', midwife: 'arm-scar-bud',
   badBlood: 'arm-shared-vein', phantomLimb: 'arm-phantom-limb', tantrum: 'arm-spasm', ticklishBit: 'arm-startle-reflex', hush: 'arm-submission-hold', welcomeAboard: 'arm-graft-bed',
   growingPains: 'arm-mimic-bud', wisdomTooth: 'arm-late-bud', seam: 'arm-suture', sling: 'arm-sling', afterYou: 'arm-offering-hand', greatArm: 'arm-great-arm',
+  lap: 'arm-cradle', finger: 'arm-finger', neverLetGo: 'arm-locking-tendon', newborn: 'arm-new-hand', itStuck: 'arm-settling-copy',
 };
 /**
  * Those that are painted, in dots of the picture; every one of them lies in its file with its forearm coming from below, and all their hands are of one size (asked for so, 2026-12-23):
@@ -90,6 +91,20 @@ const PAINTED: Readonly<Record<string, Omit<Handed, 'like'>>> = {
   'arm-handover': { w: 293, h: 570, knuckles: 105, wrist: { x: 92, y: 529 }, half: 45, heel: 450, pinch: { x: 118, y: 231 }, works: { x: 118, y: 231, way: -0.02 }, edge: 'below', angle: 0 },
   'arm-lash': { w: 630, h: 423, knuckles: 95, wrist: { x: 495, y: 381 }, half: 43, heel: 300, pinch: { x: 298, y: 139 }, works: { x: 7, y: 241, way: -2.42 }, edge: 'below', angle: 0.288 },
   'arm-training-fibre': { w: 465, h: 421, knuckles: 118, wrist: { x: 266, y: 379 }, half: 57, heel: 270, pinch: { x: 232, y: 68 }, works: { x: 325, y: 80, way: 0.01 }, edge: 'below', angle: 0 },
+  'arm-cradle': { w: 428, h: 567, knuckles: 125, wrist: { x: 159, y: 525 }, half: 44, heel: 320, pinch: { x: 211, y: 142 }, works: { x: 210, y: 24, way: -0.01 }, edge: 'below', angle: 0 },
+  'arm-graft-bed': { w: 311, h: 500, knuckles: 140, wrist: { x: 153, y: 457 }, half: 43, heel: 320, pinch: { x: 128, y: 170 }, works: { x: 128, y: 170, way: -0.15 }, edge: 'below', angle: 0.146 },
+  'arm-locking-tendon': { w: 225, h: 440, knuckles: 150, wrist: { x: 98, y: 399 }, half: 40, heel: 275, pinch: { x: 95, y: 89 }, works: { x: 96, y: 4, way: 0.00 }, edge: 'below', angle: 0 },
+  'arm-mimic-bud': { w: 537, h: 550, knuckles: 112, wrist: { x: 262, y: 508 }, half: 45, heel: 310, pinch: { x: 268, y: 138 }, works: { x: 268, y: 138, way: 0.00 }, edge: 'below', angle: 0 },
+  'arm-shared-vein': { w: 516, h: 487, knuckles: 130, wrist: { x: 235, y: 445 }, half: 41, heel: 320, pinch: { x: 255, y: 168 }, works: { x: 271, y: 28, way: 0.07 }, edge: 'below', angle: 0 },
+  'arm-submission-hold': { w: 319, h: 476, knuckles: 170, wrist: { x: 149, y: 433 }, half: 42, heel: 320, pinch: { x: 160, y: 105 }, works: { x: 160, y: 7, way: 0.00 }, edge: 'below', angle: 0 },
+  'arm-finger': { w: 480, h: 523, knuckles: 150, wrist: { x: 74, y: 481 }, half: 42, heel: 270, pinch: { x: 322, y: 291 }, works: { x: 316, y: 119, way: 3.14 }, edge: 'below', angle: 0 },
+  'arm-great-arm': { w: 379, h: 607, knuckles: 140, wrist: { x: 175, y: 565 }, half: 46, heel: 260, pinch: { x: 190, y: 101 }, works: { x: 190, y: 29, way: 0.00 }, edge: 'below', angle: 0 },
+  'arm-new-hand': { w: 349, h: 619, knuckles: 140, wrist: { x: 142, y: 577 }, half: 43, heel: 420, pinch: { x: 136, y: 240 }, works: { x: 166, y: 1, way: 0.00 }, edge: 'below', angle: 0 },
+  'arm-scar-bud': { w: 324, h: 508, knuckles: 150, wrist: { x: 167, y: 466 }, half: 46, heel: 330, pinch: { x: 168, y: 160 }, works: { x: 168, y: 160, way: 0.00 }, edge: 'below', angle: 0 },
+  'arm-spasm': { w: 503, h: 590, knuckles: 120, wrist: { x: 46, y: 548 }, half: 42, heel: 350, pinch: { x: 172, y: 212 }, works: { x: 277, y: 186, way: 1.58 }, edge: 'below', angle: 0 },
+  'arm-startle-reflex': { w: 453, h: 596, knuckles: 135, wrist: { x: 217, y: 553 }, half: 37, heel: 400, pinch: { x: 225, y: 217 }, works: { x: 225, y: 217, way: -0.00 }, edge: 'below', angle: 0 },
+  'arm-phantom-limb': { w: 308, h: 590, knuckles: 150, wrist: { x: 118, y: 548 }, half: 36, heel: 380, pinch: { x: 157, y: 206 }, works: { x: 157, y: 206, way: -0.01 }, edge: 'below', angle: 0 },
+  'arm-settling-copy': { w: 245, h: 533, knuckles: 145, wrist: { x: 96, y: 491 }, half: 43, heel: 340, pinch: { x: 87, y: 238 }, works: { x: 87, y: 238, way: -0.01 }, edge: 'below', angle: 0 },
 };
 /** The name of its picture, painted or not. */
 export const partOf = (find: string): string | null => PICTURE[find] ?? null;

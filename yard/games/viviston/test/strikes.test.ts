@@ -24,9 +24,11 @@ test("the same ships strike harder in a later act, by the same share on both dif
   let held = 0;
   // The Muster belongs to act 1 and hits for as many as are loose: how many that is does not grow with the act.
   for (const group of Object.keys(book.groups).filter((g) => g !== "muster")) for (const difficulty of ["hard", "regular"] as const) {
+    // Sentence falls on her with the hull it has left: its blow grows as hulls do, and by nothing else (asked for so, 2026-12-24).
+    const row = group === "sentence" ? book.numbers.hulls : book.numbers.strikes;
     const first = shots(group, 1, difficulty);
     for (const act of [2, 3]) {
-      const now = shots(group, act, difficulty), share = book.numbers.strikes[act - 1]! / book.numbers.strikes[0]!;
+      const now = shots(group, act, difficulty), share = row[act - 1]! / row[0]!;
       expect(now.length, group).toBe(first.length);
       // Each number is rounded by itself.
       for (const [i, n] of now.entries()) { expect(Math.abs(n - first[i]! * share), `${group}, act ${act}, ${difficulty}: ${first[i]} and ${n}`).toBeLessThanOrEqual(0.5 + share / 2); held++; }

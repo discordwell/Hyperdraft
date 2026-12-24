@@ -92,13 +92,25 @@ function Road({ obs, box, won }: { readonly obs: Observation; readonly box: Desi
 }
 
 /** Where a hand and its thing are seen on the page, and where the name of that stands: by its middle, over a hand that is up and under one that hangs, for its arm comes from the other side (asked for so, 2026-12-23). */
-type Seat = { readonly at: Spot; readonly left: number; readonly top: number; readonly wide: number; readonly high: number; readonly name: string; readonly mid: number; readonly half: number; readonly hangs: boolean; line: number };
+type Seat = { readonly at: Spot; readonly left: number; readonly top: number; readonly wide: number; readonly high: number; readonly name: string; mid: number; readonly half: number; readonly hangs: boolean; line: number; readonly rim: readonly Spot[] };
 function seatOf(float: Float, hand: Ends, { card, n }: Pile, stand: Stand, tilt: number, phone: boolean): Seat {
   const [c, z] = [Math.cos(tilt), Math.sin(tilt)], { at, way } = float, dot = lies(hand, float, { x: stand.x + (SITS.x + at.x * c - at.y * z) * stand.w, y: stand.y + (SITS.y + at.x * z + at.y * c) * stand.w }, tilt + way, stand.w);
   const seen = edgeOf(hand).map(([x, y]) => dot(x, y)), [xs, ys] = [seen.map((q) => q.x), seen.map((q) => q.y)], left = Math.min(...xs), top = Math.min(...ys), name = `${faceOf(card).name}${n > 1 ? ` ×${n}` : ''}`, hangs = Math.cos(tilt + way) < 0;
-  // It stands close by what it names, and not off the tip of a blade beside it.
-  const mid = xs.reduce((a, b) => a + b, 0) / xs.length, half = name.length * (phone ? 3.2 : 4.5) + 4, by = seen.filter((q) => Math.abs(q.x - mid) < half).map((q) => q.y), gap = phone ? 2 : 5;
-  return { at: middleOf(hand, dot), left, top, wide: Math.max(...xs) - left, high: Math.max(...ys) - top, name, mid, half, hangs, line: hangs ? Math.max(...by) + gap : Math.min(...by) - gap };
+  const half = name.length * (phone ? 3.2 : 4.5) + 4, mid = xs.reduce((a, b) => a + b, 0) / xs.length, rim = [...seen.filter((_, i) => i % 2 === 0), ...seen.filter((_, i) => i % 2 === 1).toReversed()], seat = { at: middleOf(hand, dot), left, top, wide: Math.max(...xs) - left, high: Math.max(...ys) - top, name, mid, half, hangs, rim };
+  return { ...seat, line: edgeBy(seat, mid, phone) };
+}
+/** Close by what it names, and not off the tip of a blade beside it. */
+const edgeBy = ({ rim, half, hangs }: Omit<Seat, 'line'>, mid: number, phone: boolean): number => { const by = rim.filter((q) => Math.abs(q.x - mid) < half).map((q) => q.y), gap = phone ? 2 : 5; return hangs ? Math.max(...by) + gap : Math.min(...by) - gap; };
+const within = (rim: readonly Spot[], x: number, y: number): boolean => rim.reduce((is, a, i) => { const b = rim.at(i - 1)!; return a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x ? !is : is; }, false);
+/** A name that would stand on what the next hand has goes aside, as far as its own hand reaches and no farther than it must. */
+function aside(seats: readonly (Seat | null)[], tall: number, phone: boolean): readonly (Seat | null)[] {
+  for (const q of seats) if (q !== null) {
+    // How much of it lies on another's, in points along its two edges.
+    const on = ([mid, line]: At): number => [-0.85, -0.6, -0.3, 0, 0.3, 0.6, 0.85].flatMap((u) => [0.1, 0.8].map((v) => [mid + u * q.half, line + (q.hangs ? v : -v) * tall] as const)).filter(([x, y]) => seats.some((p) => p !== null && p !== q && within(p.rim, x, y))).length;
+    const places = Array.from({ length: 17 }, (_, i): At => { const mid = Math.min(Math.max(q.left, q.mid + ((i % 2 === 1 ? 1 : -1) * Math.ceil(i / 2) * q.wide) / 16), q.left + q.wide); return [mid, edgeBy(q, mid, phone)]; });
+    [q.mid, q.line] = places.reduce((best, at) => (on(at) < on(best) ? at : best));
+  }
+  return seats;
 }
 /** Two names that would run into one another stand one over the other. */
 function apart(seats: readonly (Seat | null)[], line: number): readonly (Seat | null)[] {
@@ -167,7 +179,7 @@ function Ended(props: Props & { readonly obs: Observation; readonly won: boolean
   useEffect(() => limbs.current?.tell(arms.map((a) => a.float)), [arms]);
   const hidden = useMemo(() => inTurn(many).slice(0, out).map(boxPart), [many, out]);
   const how = (won ? [] : [obs.tally.lostTo === null ? '' : END.lostLine(groupSaid(obs.tally.lostTo), model.local.played?.step.near ?? null), bledOf(model.local.played?.step.events ?? [])]).filter((line) => line !== ''), { city, lights, cargo } = lay, wide = city.w * w, hard = obs.difficulty === 'hard';
-  const tilt = won || calm() ? 0 : (TILT * Math.PI) / 180, seats = apart(arms.map(({ float, pile }) => { const hand = hands.get(float.part); return pile !== null && hand !== undefined ? seatOf(float, hand, pile, stand, tilt, phone) : null; }), phone ? 13 : 19);
+  const tilt = won || calm() ? 0 : (TILT * Math.PI) / 180, tall = phone ? 13 : 19, seats = apart(aside(arms.map(({ float, pile }) => { const hand = hands.get(float.part); return pile !== null && hand !== undefined ? seatOf(float, hand, pile, stand, tilt, phone) : null; }), tall, phone), tall);
   return (
     <Page {...props} at="end" dead={!won} place="end" last stand={stand} preview={false} hidden={hidden} foot={<><button type="button" className="hf-plain lk-quiet" data-control="to-title" onClick={() => send({ kind: 'title' })}>{END.title}</button><button ref={go} type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: 'newRun', difficulty: obs.difficulty, variant: null, again: true })}>{won ? END.again(hard) : END.fresh(hard)}<Mark name="go" size={18} /></button></>}>
       {won && <Arrived obs={obs} box={box} at={city} />}
