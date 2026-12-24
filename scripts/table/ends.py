@@ -59,7 +59,7 @@ def main() -> None:
             kept[str(seed)] = page
             Path(folder, f"{game}-{seed}.json").write_text(json.dumps(page))
         elif page["over"]["won"] is not None:
-            kept.setdefault("won" if page["over"]["won"] else "lost", {**page, "steps": page["steps"][-1:]})
+            kept.setdefault("won" if page["over"]["won"] else "lost", {**page, "last": 0, "steps": [{**page["steps"][-1], "n": 0}]})
     if last:
         Path(folder, f"{game}.json").write_text(json.dumps(kept, separators=(",", ":"), sort_keys=True) + "\n")
 

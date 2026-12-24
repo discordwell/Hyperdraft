@@ -5,6 +5,7 @@ import { withSigns } from './mana';
 import { TERMS } from './signs';
 import { heavyOf } from '../kit/carry';
 import { still } from '../kit/motion';
+import { heldSays } from './says';
 import { has, type MagicBoard } from './shape';
 import { clockOf } from './clock';
 import { blowOf } from './strikes';
@@ -70,7 +71,7 @@ export function outOf(id: string, step: Pick<Step<MagicBoard>, 'source'>, before
   return id in before.cards || now[by].hand_size < before[by].hand_size ? null : `zone:${by}.library`;
 }
 
-export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'atOnce' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy'> = {
   terms: TERMS,
   signs: withSigns,
   says: (card, where) => (where === 'table' || card.token ? [] : ['name', 'line', 'text']), // held up it is the printed card, wide enough to be read
@@ -78,7 +79,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'a
     const text = card.text.replace(/ ?\([^)]*\)/g, ''), leaves = card.warped ? 'It leaves when this turn ends, and may be cast again later from exile.' : undefined;
     const tapped = card.tapped && !card.keywords?.includes('stays tapped') ? 'Tapped: it has been used, and stands up again when its side’s next turn begins.' : undefined;
     const land = has(card, 'Land');
-    return { text, now: [leaves, tapped].filter(Boolean).join('\n') || undefined, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : leaves && `${text}\n${leaves}`, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())) };
+    return { text, now: [leaves, tapped, heldSays(card)].filter(Boolean).join('\n') || undefined, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : leaves && `${text}\n${leaves}`, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())) };
   },
   beat: blowOf,
   lands: (of, has) => (of.kind === 'blow' ? clockOf(has, of as Beat).lands : null),
@@ -101,6 +102,9 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'a
   endMove,
   endWord,
   pickWord: (move) => ({ cast: 'Cast it', act: 'Use it', guard: 'Block' }[move.kind] ?? 'This one'),
+  // One target on the table, or who crews: Undo takes it back, unless a card is turned up or it is their turn. A finger sees first what comes of it, and only who crews needs no look.
+  atOnce: (move, { active, ask, you, foe }, touch) => active === 'you' && !move.chance && ask?.most === 1 && (!touch || /^Crew\b/.test(ask.prompt))
+    && [you, foe].some((s) => [s.id, ...s.creatures, ...s.others, ...s.lands].includes(move.targets[0])),
   asking: (board, on) => ([board.you.creatures, board.you.others, board.you.lands].flat().includes(on) ? null : board.ask?.source ?? null), // your own ground is where it goes: whoever stands there is not meant
   modeName: (move, board) => {
     const card = board.cards[move.source ?? ''], mode = move.modes.map((m) => card?.modes?.[m]).filter(Boolean).join(' ') || undefined;

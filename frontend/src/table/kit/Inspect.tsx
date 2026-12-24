@@ -99,7 +99,7 @@ export function Inspect() {
   const { looking, hold, by, game, board, card: find, look, el, pointer, table, readAt, notes } = usePlay();
   const box = useRef<HTMLDivElement>(null);
   const [asked, setAsked] = useState<string[]>([]);
-  const pinned = !!looking?.pinned, id = hold && !(pinned && by !== 'drag') ? null : looking?.id ?? null; // a finger may ask about something with a card taken up
+  const pinned = !!looking?.pinned, id = hold && (by === 'drag' || !(pinned || looking?.id === '')) ? null : looking?.id ?? null; // a finger may ask about anything with a card taken up, a mouse about signs
   const at = id === null ? null : looking?.at?.isConnected ? looking.at : id ? el(thing(id)) : null;
   const mark = id === '' && at ? tellOf(at) : null;
   // One the log names may be gone from the board: as it was last seen.
