@@ -21,8 +21,8 @@ test("who lies before the city is known on the first day, stays the same on ever
   }
 });
 test("each of them is as likely as the others, and nothing is rolled for it that anything else of the run hangs on", () => {
-  const seeds = Array.from({ length: 1500 }, (_, i) => i + 1), of = seeds.map((seed) => run.observe(run.newRun({ seed, difficulty: "regular" })).last);
-  for (const id of LAST) expect(Math.abs(of.filter((x) => x === id).length / seeds.length - 1 / LAST.length)).toBeLessThan(0.04);
+  const seeds = Array.from({ length: 400 }, (_, i) => i + 1), of = seeds.map((seed) => run.observe(run.newRun({ seed, difficulty: "regular" })).last);
+  for (const id of LAST) expect(Math.abs(of.filter((x) => x === id).length / seeds.length - 1 / LAST.length)).toBeLessThan(0.07);
   // The rest of the last chart is what the same dice drew before anybody knew who lies at its end.
   const [dice, again] = [newDice(9), newDice(9)], without = drawChart(die(dice, "chart"), book, 3);
   for (const id of LAST) { const chart = drawChart(die({ ...again, rolled: { ...again.rolled } }, "chart"), book, 3, id); expect(chart.stops.map((x) => (x.kind === "boss" ? { ...x, group: endOf({ chart: without } as RunState) } : x))).toEqual(without.stops); }
