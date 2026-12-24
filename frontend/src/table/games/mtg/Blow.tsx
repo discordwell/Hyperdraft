@@ -6,7 +6,7 @@ import { still } from '../../kit/motion';
 import type { MagicBoard } from '../../magic';
 import { AWAY, exiledOf, goesAway, takesIn } from '../../magic/away';
 import { Bits, burst, wool, type Bit } from '../../magic/bits';
-import { BOLT, bolt, glowOf, isLightning, shakes } from '../../magic/bolt';
+import { BOLT, bolt, glowOf, isLightning, shakes, springs } from '../../magic/bolt';
 import { clockOf, isLast } from '../../magic/clock';
 import { flares, gives, jolts, stepsBack, weigh } from '../../magic/felt';
 import type { Hit } from '../../magic/strikes';
@@ -207,7 +207,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     // The thread it draws across the cloth, in its own colours: one sees who did it.
     if (comes && !burn) bits.current?.add(falls.map((one, i) => { let own: Bit | null = null; const lasts = Math.max(140, quick - waits), leaves = () => { const at = (waits && box(top.card!)) || comes; return sewn(at.x, at.y, { dx: one.x - at.x, dy: one.y - at.y, high: 40 + i * 22 }, lasts, coloursOf(el(`thing:${top.card}`)?.querySelector<HTMLCanvasElement>('.ty-on'))[0] ?? '#dcb25c', 6); }; return { after: waits, lives: lasts + 160, draw: (c, t, left) => (own ??= leaves()).draw(c, t, left) }; }));
     const flash = lit ? was.places.get(top.id) : undefined;
-    if (flash) bits.current?.add(bolt({ from: { x: flash.x, y: flash.y - flash.h * 0.2 /* out of its painting */ }, to: hit, lands, much, last: ends, glow: glowOf(spell), ink: INK }));
+    if (flash) bits.current?.add(bolt({ from: springs({ x: flash.x, y: flash.y - flash.h * 0.2 /* out of its painting */ }, first, top.by, home), to: hit, lands, much, last: ends, glow: glowOf(spell), ink: INK }));
     else if (burn) for (const one of marks) if (one.mark !== 'pull') burns(one, one.h * (0.94 + Math.min(0.3, much * 0.04)), one.w * 0.42, one.life && home.width < 700 ? 330 : undefined /* there it stands before the number */);
     for (const { t, x, y } of hit) {
       const struck = el(`thing:${t}`), body = struck?.querySelector<HTMLElement>('.ty-lift, .ty-pole'), at = comes ?? was.places.get(top.id), blown = at && Math.hypot(x - at.x, y - at.y) > 90 ? { dx: x - at.x, dy: y - at.y } : { dx: 0.2, dy: 1 };

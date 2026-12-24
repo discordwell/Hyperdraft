@@ -6,7 +6,7 @@ import { heavyOf } from '../kit/carry';
 import { copyOf, still, type Lands } from '../kit/motion';
 import { exiledOf, goesAway, takesIn } from './away';
 import { Bits, burst, ring, scrap } from './bits';
-import { BOLT, bolt, glowOf, isLightning, shakes } from './bolt';
+import { BOLT, bolt, glowOf, isLightning, shakes, springs } from './bolt';
 import { clockOf, isLast, useFallen } from './clock';
 import { graveOf, heaves, revives, wisps } from './dead';
 import { DRAWS, reach } from './reach';
@@ -218,7 +218,7 @@ export function Blows() {
       bits.current?.add(burst(scrap, { x: at.x, y: at.y, ...(does === 'grow' ? { dx: 0, dy: -1, wide: 1.6 } : from && { dx, dy }), n: 12, speed: 420, colours, after: lands - 10 }));
     }
     if (does === 'burn' && ends) jolts(lying(), dx, dy, 12, lands, false);
-    if (lit && from) bits.current?.add(bolt({ from: item ? { x: from.x, y: from.y - from.h * 0.2 /* out of its painting */ } : from, to: hits.map((t) => lay(t)!), lands, much: Number(top.text.match(/(\d+) damage/)?.[1] ?? 2), last: ends, glow: glowOf(spell) }));
+    if (lit && from) bits.current?.add(bolt({ from: springs(item ? { x: from.x, y: from.y - from.h * 0.2 /* out of its painting */ } : from, first, top.by, own.current!.getBoundingClientRect()), to: hits.map((t) => lay(t)!), lands, much: Number(top.text.match(/(\d+) damage/)?.[1] ?? 2), last: ends, glow: glowOf(spell) }));
     else if (does === 'burn' || does === 'stop') draw(hits.map((t) => ({ mark: does, ...lay(t)!, spent: !card(t), from: does === 'burn' ? from : null, n: null, size: 1.1, late: lands - 20, flew: lands - 20 - wind * 0.6 })));
     return () => [strikes, ...gone].forEach((a) => a?.cancel()); // from there the frame takes it to its pile
     // One beat, once.
