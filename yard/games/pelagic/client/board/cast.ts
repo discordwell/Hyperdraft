@@ -13,6 +13,8 @@ import { Joint } from "../../skin/sculpt.ts";
 import { svg } from "../../skin/sea.ts";
 import { partAt } from "./end.ts";
 import type { Glass } from "./glass.ts";
+import type { Out } from "./limbs.ts";
+import { limbLine } from "./limbs.ts";
 import { discard, glass, isWhole, learn, learnt, putBy, sized, widen } from "./glass.ts";
 import type { Fore, Measure, Pt, Step } from "./measure.ts";
 import { FORE, SHUT, lerp } from "./measure.ts";
@@ -33,6 +35,8 @@ type Shown = {
   readonly eye?: boolean;
   /** Whom its long arms reach for, and how much of the way there each has gone (skin/cephalopods.ts `Aim`). */
   readonly aims?: readonly (Pt & { readonly way: number })[];
+  /** What it strikes with is out, and down which way (blows.ts `outOf`). */
+  readonly limb?: Out;
 };
 /**
  * A place on an animal's own body, and which way the blow that found it went: it goes with that part of it, as it is drawn now.
@@ -139,7 +143,7 @@ function foremost(art: string, of?: number): Fore {
 }
 
 /** An animal as the fight draws it, and what of it the page asks the place of. */
-type Made = { readonly art: string; readonly group: T.Group; readonly model: ReturnType<typeof makeCast>; readonly flip: number; readonly tip: T.Object3D | null; readonly maw: T.Object3D | null; readonly eye: T.Object3D | null; readonly arms: readonly T.Object3D[]; /** What else of it the page asks the place of: Maren's wrists, the jelly in Mother Holdfast's lap, where her arms leave her. */ readonly named: readonly T.Object3D[]; /** Its meshes, and the part each is of. */ readonly parts: readonly (readonly [T.Mesh, string | null])[]; /** Those of them that are not the ink round it. */ readonly skin: readonly T.Mesh[] };
+type Made = { readonly art: string; readonly group: T.Group; readonly model: ReturnType<typeof makeCast>; readonly flip: number; readonly tip: T.Object3D | null; readonly maw: T.Object3D | null; readonly eye: T.Object3D | null; readonly arms: readonly T.Object3D[]; /** What else of it the page asks the place of: Maren's wrists, the jelly in Mother Holdfast's lap, where her arms leave her. */ readonly named: readonly T.Object3D[]; /** Its meshes, and the part each is of. */ readonly parts: readonly (readonly [T.Mesh, string | null])[]; /** Those of them that are not the ink round it. */ readonly skin: readonly T.Mesh[]; /** What it strikes with from where it is, and whether that is out. */ readonly reaches: ReturnType<ReturnType<typeof makeCast>["reaches"]>; out: boolean };
 const partOf = (node: T.Object3D | null): string | null => (node === null ? null : ((node.userData["part"] as string | undefined) ?? partOf(node.parent)));
 function grown(art: string, act: Act, torn: boolean): Made {
   const model = makeCast(art, act, torn);
@@ -151,7 +155,7 @@ function grown(art: string, act: Act, torn: boolean): Made {
   // It rolls on its own length first, then turns in the water.
   group.rotation.order = "ZYX";
   group.add(model.root);
-  return { art, group, model, eye: eyeIn(art, model), flip: subjectOf(art)?.flip === false ? 1 : -1, tip: model.root.getObjectByName("tip") ?? null, maw: model.root.getObjectByName("maw") ?? null, arms: Array.from({ length: ARMS }, (_, i) => model.root.getObjectByName(`arm${i}`)).filter((x) => x !== undefined), named: NAMED.flatMap((name) => model.root.getObjectByName(name) ?? []), parts, skin: parts.flatMap(([mesh]) => (mesh.material instanceof T.Material && mesh.material.side === T.BackSide ? [] : [mesh])) };
+  return { art, group, model, eye: eyeIn(art, model), flip: subjectOf(art)?.flip === false ? 1 : -1, tip: model.root.getObjectByName("tip") ?? null, maw: model.root.getObjectByName("maw") ?? null, arms: Array.from({ length: ARMS }, (_, i) => model.root.getObjectByName(`arm${i}`)).filter((x) => x !== undefined), named: NAMED.flatMap((name) => model.root.getObjectByName(name) ?? []), parts, skin: parts.flatMap(([mesh]) => (mesh.material instanceof T.Material && mesh.material.side === T.BackSide ? [] : [mesh])), reaches: model.reaches(), out: false };
 }
 
 /** Its colour is laid on by how much there is under it: where nothing has been drawn it is not seen. */
@@ -181,6 +185,34 @@ function soreOf(look: readonly Dot[]): T.Mesh {
   g.setAttribute("position", new T.Float32BufferAttribute(xyz, 3));
   g.setAttribute("tint", new T.Float32BufferAttribute(tint, 3));
   return new T.Mesh(g, soreInk());
+}
+
+function undo(a: Made): void {
+  for (const { root } of a.reaches) release(root);
+  release(a.group);
+}
+
+/** Its arm goes down the way of its strike, out of where it hangs; the one that hangs there is not drawn meanwhile. Null brings it in. */
+function reachOut(a: Made, out: Out | undefined, m: Measure): void {
+  if (a.out !== (out !== undefined)) for (const { of, root } of a.reaches) {
+    of.rest.visible = out === undefined;
+    if (out === undefined) root.removeFromParent();
+    else a.model.root.add(root);
+  }
+  a.out = out !== undefined;
+  if (out === undefined) return;
+  const unit = HIGH / m.H;
+  a.group.updateMatrixWorld(true);
+  const at = new T.Vector3();
+  for (const { of, root, lay } of a.reaches) {
+    of.rest.visible = false;
+    const k = of.rest.matrixWorld.getMaxScaleOnAxis();
+    const rest = of.line().map((p) => at.set(...p).applyMatrix4(of.rest.matrixWorld).toArray());
+    const line = limbLine(rest.map(([x, y, z]) => ({ x: x! / unit + m.W / 2, y: m.H / 2 - y! / unit, z: z! / unit })), out, of.side ?? 0);
+    lay(line.map((p) => new T.Vector3((p.x - m.W / 2) * unit, (m.H / 2 - p.y) * unit, p.z * unit)), k, 1 + (of.broad - 1) * Math.min(1, out.tip / 240) * Math.min(1.25, Math.max(0.6, out.wide / 24)));
+    root.matrixAutoUpdate = root.matrixWorldAutoUpdate = false;
+    root.matrixWorld.identity();
+  }
 }
 
 const NAMED: readonly string[] = ["lap", "lamp0", "lamp1", ...Array.from({ length: 6 }, (_, i) => `held${i}`), ...Array.from({ length: 8 }, (_, i) => [`elbow${i}`, `wrist${i}`, `root${i}`]).flat()];
@@ -220,7 +252,7 @@ const earlyKey = (art: string, act: Act, torn: boolean): string => `${art} ${act
 export function readyFor(arts: readonly string[], act: Act, torn: boolean): void {
   const keys = arts.map((art) => earlyKey(art, act, torn));
   for (const [key, a] of early) if (!keys.includes(key)) {
-    release(a.group);
+    undo(a);
     early.delete(key);
   }
 }
@@ -355,7 +387,7 @@ export function cast3d(act: Act, torn: boolean): Cast & { readonly canvas: HTMLC
     draw(list, m) {
       const seen = new Set(list.map((x) => x.id));
       for (const [id, x] of made) if (!seen.has(id)) {
-        release(x.group);
+        undo(x);
         made.delete(id);
       }
       const seenOn = new Set(list.flatMap((x) => (x.sores ?? []).map((q) => q.look)));
@@ -372,7 +404,7 @@ export function cast3d(act: Act, torn: boolean): Cast & { readonly canvas: HTMLC
       for (const x of list) {
         let a = made.get(x.id);
         if (a !== undefined && a.art !== x.art) {
-          release(a.group);
+          undo(a);
           a = undefined;
         }
         if (a === undefined) {
@@ -431,9 +463,10 @@ export function cast3d(act: Act, torn: boolean): Cast & { readonly canvas: HTMLC
             arm.parent!.worldToLocal(at.set((to.x - m.W / 2) * unit, (m.H / 2 - to.y) * unit, arm.getWorldPosition(new T.Vector3()).z)).sub(arm.position);
             (arm.userData["aim"] as Aim)(at.x, at.y, to.way);
             arm.updateMatrixWorld(true);
-            marks.set(arm.name, onStage(arm.children.at(-1)!.localToWorld(at.set(30, 0, 0))));
+            marks.set(arm.name, onStage(arm.children.at(-1)!.localToWorld(at.set(0, 0, 0))));
           });
         }
+        if (x.limb !== undefined || a.out) reachOut(a, x.limb, m);
         if (a.tip !== null) {
           a.group.updateMatrixWorld(true);
           a.tip.getWorldPosition(at);
@@ -458,7 +491,7 @@ export function cast3d(act: Act, torn: boolean): Cast & { readonly canvas: HTMLC
     },
     destroy() {
       leave(on);
-      for (const x of made.values()) release(x.group);
+      for (const x of made.values()) undo(x);
       for (const x of sores.values()) release(x);
       made.clear();
     },

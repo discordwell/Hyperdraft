@@ -4,6 +4,7 @@ import * as T from 'three'
 import { p } from '../palette.ts'
 import type { Motion, Rig } from '../poses.ts'
 import { eye, type Joint, type Knot, type V, type XY } from '../sculpt.ts'
+import { straight, strikesWith } from '../reach.ts'
 import type { Made } from './make.ts'
 
 const { sin, cos, PI, max, min, hypot, floor, sqrt, abs } = Math
@@ -480,7 +481,19 @@ function brisinga({ body, moves }: Rig) {
       const u = .2 + k * .075, l = 5 + 9 * sin(PI * min(1, .2 + u))
       arm.tube(spine, [[-u * long, s * 2, 0, 1.7], [-u * long - 6, s * (3 + l), 1, .1]], 0, undefined, 2)
     }
-    return { lie: limber(arm, long, n), i, rest: lerp(.16, PI - .16, i / (arms - 1)), hook: lerp(-.5, .78, min(5, i) / 5) }
+    const lie = limber(arm, long, n), rows = Array.from({ length: 15 }, (_, k) => 18 + k * 6.6)
+    if (i === 0) strikesWith(body, {
+      rest: arm, long, root: 16, end: 12, broad: 1.7, beads: rows,
+      line: () => Array.from({ length: 12 }, (_, k) => lie.at(long * k / 11)),
+      draw(skin, beads) {
+        skin.tube(coral, straight(long, u => 4.7 * (1 - u) ** .6 + 1.2 - (u === 1 ? 1 : 0), 46), 0, blend(coral, spine, .5), 1)
+        for (const s of rows) for (const way of [1, -1]) {
+          const l = 3 + 6 * sin(PI * min(1, .15 + s / long))
+          beads.tube(spine, [[-s + 3, way * 2, 0, 1.6], [-s - 3, way * (3 + l), 1, .1]], 0, undefined, 2)
+        }
+      },
+    })
+    return { lie, i, rest: lerp(.16, PI - .16, i / (arms - 1)), hook: lerp(-.5, .78, min(5, i) / 5) }
   })
   moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = 0 }: Told) => {
     const live = 1 - sink, point = ease(strike, 0, .7), whip = ease(strike, .7, 1)
@@ -610,7 +623,21 @@ function phantomJelly({ body, moves }: Rig) {
     strip.tube(blend(dome, light, .16 + .12 * i), Array.from({ length: knots + 1 }, (_, k): Knot => { const u = k / knots; return [-u * long, 0, 0, ((wide - 2) * (1 - .34 * u * u) + frill(k)) * end(u), 1.7] }), 0, undefined, 1)
     // The frill is the lit part of it.
     for (const s of [1, -1]) strip.tube(light, Array.from({ length: knots + 1 }, (_, k): Knot => { const u = k / knots; return [-u * long, s * ((wide - 1.6) * (1 - .34 * u * u) + frill(k)) * end(u), .8, 1.95, 2.2] }), 0, undefined, 1)
-    return { lie: limber(strip, long, n), i, x: 54 - i * 36, n }
+    const lie = limber(strip, long, n)
+    // The front one is always down, and it is what she strikes with.
+    if (i === 0) {
+      const girth = (u: number) => wide * (1.1 - .55 * u) * end(u), rim = (u: number) => girth(u) + 1.4 * sin(u * 60)
+      strikesWith(body, {
+        rest: strip, long, root: 24, end: 20, broad: 1.3,
+        line: () => Array.from({ length: 16 }, (_, k) => lie.at(long * k / 15)),
+        draw(skin) {
+          skin.tube(blend(dome, light, .16), straight(long, u => max(.1, rim(u) - 1.6), 46, () => 1.9), 0, undefined, 1)
+          for (const s of [1, -1]) skin.tube(light, straight(long, () => 1.95, 46, () => 2.3).map(([x, , z, r], k): Knot => [x, s * max(0, rim(k / 46) - 1.4), z + .8, r, 2.3]), 0, undefined, 1)
+          skin.tube(blend(dome, light, .5), straight(long, u => 1.5 * end(u), 46).map(([x, y, , r]): Knot => [x, y, 1.6, r, 1]), 0, undefined, 1)
+        },
+      })
+    }
+    return { lie, i, x: 54 - i * 36, n }
   })
   moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = RIBBONS, then = n }: Told) => {
     const live = 1 - sink, beat = sin(t * 1.05) * live
