@@ -63,7 +63,7 @@ function soldier(kit: Kit, all: Sewn, { rifle = true, glasses = false, radio = f
     tool.shape(BLACK, block(2.6, 11, 4.4, .7).rotateX(-.25), 0, -6, 6); tool.shape(BLACK, block(2.4, 6, 3, .6).rotateX(.35), 0, -4, -3.4);
     rod(tool, BLACK, [0, 1.8, 20], [0, 1.8, 33], 1, 1, 7); rod(tool, BLACK, [0, 1.8, 31], [0, 1.8, 36], 1.5, 1.5, 7);
     tool.shape(BLACK, block(2, 2.4, 6, .5), 0, 3.6, 1.5); rod(tool, BLACK, [0, 5.4, -4], [0, 5.4, 7], 1.5, 1.7, 8); tool.shape(PANE, new THREE.CylinderGeometry(1.4, 1.4, .4, 8).rotateX(BACK), 0, 5.4, 7.1);
-    flash = flare(all, tool, [0, 1.8, 37], 1);
+    flash = flare(all, tool, [0, 1.8, 37], 1.7);
   }
   return { him, post, flash };
 }
@@ -222,7 +222,7 @@ export const scout: Build = kit => {
   const on = kit.joint(sprung), off = kit.joint(sprung), beams = kit.joint(sprung);
   for (const side of sides) { on.shape(LAMP, new THREE.SphereGeometry(2, 12, 8).scale(.5, 1, 1.05), -28.3, 5.4, side * 7); off.shape(OUT, new THREE.SphereGeometry(2, 12, 8).scale(.4, 1, 1.05), -28.3, 5.4, side * 7); }
   kit.lids(on, off);
-  const light = new THREE.MeshBasicMaterial({ color: 0xffd98a, vertexColors: true, transparent: true, opacity: .34, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const light = new THREE.MeshBasicMaterial({ color: 0xffd98a, vertexColors: true, transparent: true, opacity: .24, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   for (const side of sides) { const g = new THREE.CylinderGeometry(1.8, 6.6, 25, 14, 4, true).translate(0, -12.5, 0).rotateZ(-BACK), p = g.getAttribute('position'), tint = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) tint.fill((1 - abs(p.getX(i)) / 25) ** 2, i * 3, i * 3 + 3); g.setAttribute('color', new THREE.BufferAttribute(tint, 3)); const m = new THREE.Mesh(g, light); m.position.set(-28.6, 5.2, side * 7); m.rotation.z = .07; beams.add(m); }
 
   // The wall, between them and him, and how each block of it lies when it is down.

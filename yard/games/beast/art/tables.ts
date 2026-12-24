@@ -609,14 +609,14 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     caged: "plays dead with one eye open",
   }),
   beast_king: actThing({
-    name: "SCP-6409", act: 1, height: 0.3, noun: "bowling ball",
+    name: "SCP-6409", act: 1, height: 0.36, noun: "bowling ball",
     kind: "SCP-6409, a bowling ball that thinks it's a king",
     look: "A black polished bowling ball with three curved blue lines and three finger holes that must not read as a face, knee-high to a man. It thinks it's a king, and nobody else can tell.",
     idle: `rocks a finger's breadth to and fro; ${LEFT}`,
     caged: "rolls at the bars, back, and at them again",
   }),
   beast_pin: actThing({
-    name: "Bowling Pin", act: 1, height: 0.34, noun: "bowling pin",
+    name: "Bowling Pin", act: 1, height: 0.42, noun: "bowling pin",
     kind: "a bowling pin of SCP-6409's",
     look: "A white bowling pin, chipped and scratched, with a red ring at its neck. One of the four is dented, one has tape round its belly, one is a finger shorter and one is new.",
     idle: `stands stock-still in its line; ${LEFT}`,
@@ -637,7 +637,7 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     caged: "stands at the bars and coos at whoever comes past",
   }),
   beast_scout: actThing({
-    name: "SCP-3198", act: 1, height: 0.28, noun: "tiny task force", wide: true,
+    name: "SCP-3198", act: 1, height: 0.34, noun: "tiny task force", wide: true,
     kind: "SCP-3198, a task force as high as a hand",
     look: "An armoured four-wheeled car as long as a man's forearm, with a heavy gun or a long whip aerial on its roof and yellow headlamps, four soldiers on foot beside it in charcoal kit, and a low wall of plain wooden blocks they have put up in front.",
     idle: `two keep watch over the wall while the car creeps forward and back; ${LEFT}`,

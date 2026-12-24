@@ -376,6 +376,12 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_a3_extra_dog_up: 0.74,
   beast_a3_pole: 1.0,
   // The small fry (2026-12-24): on all fours and half a man high, both of them, and a man as tall as the others.
+  // A squad as high as a hand, a ball knee-high and its pins a little higher; and two that hang in the air, the floor under them reckoned in.
+  beast_scout: 0.34,
+  beast_king: 0.36,
+  beast_pin: 0.42,
+  beast_balloons: 0.88,
+  beast_a3_scrap: 1.05,
   beast_gorilla: 0.46,
   beast_penguin: 0.5,
   beast_a2_suit: 0.92,

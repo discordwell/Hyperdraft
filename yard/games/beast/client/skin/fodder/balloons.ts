@@ -110,7 +110,7 @@ export const balloons: Build = kit => {
   kit.move((at_, attack, hit) => {
     // No two of them are at the same thing at the same moment.
     const d = dt(at_), time = at_ === 0 ? 0 : at_ + 2.7 * (kit.who % 3), blow = max(0, attack), braced = kit.stands('braced', time), rubs = kit.stands('braced_2', time), great = kit.stands('braced_3', time), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), pens = max(kit.stands('penned', time), kit.mood.down, shoves), flees = max(0, kit.mood.flees), out = max(0, -kit.mood.flees);
-    const scared = min(1, max(hit * 1.25, .9 * min(1, max(0, kit.mood.eyes - 1) / .4) * (flees > 0 ? 0 : 1), out)), flat = max(braced * .55, rubs * .75, great) * (1 - blow);
+    const scared = min(1, max(hit * 1.25, .9 * min(1, max(0, kit.mood.eyes - 1) / .4) * (flees > 0 ? 0 : 1), out)), flat = great * (1 - blow), tense = max(braced, rubs) * (1 - blow);
     // The heap turns and breathes; it leans in the way it flies.
     const calm = (1 - pens) * (1 - sleeps) * (1 - flees) * (1 - blow), turn = calm * .2 * sin(time * .47), breath = 1 + .03 * calm * sin(time * 1.1);
     if (flees > .25 && burst === null && time !== 0) burst = time;
@@ -122,6 +122,8 @@ export const balloons: Build = kit => {
       const b = animal[k]!, i = place[k]!, u = i / (n - 1), late = chance(k, 7), wave = time * 1.6 - b.x * .06 + late * 1.4;
       // In its animal.
       goal.set((b.x * cos(turn) + b.z * sin(turn)) * breath, HANGS + b.y * breath + 1.5 * sin(wave) * calm, b.z * cos(turn) - b.x * sin(turn) * .6);
+      // Before a small blow it is still its animal, drawn together and back, and every balloon of it rubs on the next.
+      if (tense > 0) { const low = braced > 0 ? .84 : .7, rub = (braced > 0 ? 1.1 : 2) * sin(time * 15 + k * 2.1); goal.x += tense * (4 - b.x * .06 + rub); goal.y += tense * ((low - 1) * (b.y - 24) + (k % 2 ? .7 : -.7) * rub); }
       if (scared > 0) goal.lerp(where.copy(cloud[k]!).add(way.set(1.6 * sin(time * 9 + k), 1.4 * sin(time * 7 + k * 2), 0)), scared);
       // Flat, drawn back, and rubbing: it goes to and fro on itself in two layers.
       if (flat > 0) { const layer = k % 2 ? 1 : -1, x = ((k * .6180339) % 1 - .5) * 74 + 9; goal.lerp(where.set(x + layer * (2.2 + 3.4 * great) * sin(time * (13 + 9 * great)), HANGS + 38 + 13 * great + layer * 5.6 + 2 * sin(x * .11 + time * 2.2), ((k * .3819) % 1 - .5) * 20), flat); }
@@ -144,12 +146,12 @@ export const balloons: Build = kit => {
         for (let left = d; left > 1e-6; left -= 1 / 120) { const h = min(left, 1 / 120); v.x += ((goal.x - p.x) * hard * hard - slack * v.x) * h; v.y += ((goal.y - p.y) * hard * hard - slack * v.y) * h; v.z += ((goal.z - p.z) * hard * hard - slack * v.z) * h; p.addScaledVector(v, h); }
       }
       // Its neck hangs, or trails behind it as it goes.
-      const fast = min(1, hypot(v.x, v.y) / 90) * (d === 0 ? 0 : 1), own = 1 - max(scared, flat, blow, flees, pens, sleeps);
+      const fast = min(1, hypot(v.x, v.y) / 90) * (d === 0 ? 0 : 1), own = 1 - max(scared, flat, .25 * tense, blow, flees, pens, sleeps);
       way.set(-sin(b.neck) * own - .3 * (1 - own) * sin(k), -cos(b.neck) * own - (1 - own) * .8, .14 * sin(k * 3)).normalize().multiplyScalar(1.02 - fast).addScaledVector(where.set(-v.x, -v.y, -v.z).multiplyScalar(1 / max(1, hypot(v.x, v.y, v.z))), fast).normalize();
       q.setFromUnitVectors(down, way);
       // Stretched on its way, pressed together where they rub, and the ear is a dish.
       const quick = 1 + .16 * fast, dish = b.r > 11 ? mix(.46, 1, 1 - own) : 1, there = gone && place[k] === 0 ? .001 : 1, swells = burst !== null && place[k] === 0 && !gone ? 1.3 : 1, r = b.r * there * swells * (1 + .012 * sin(wave * 2) * calm);
-      size.set(r / sqrt(quick), r * mix(b.long, 1.1, 1 - own) * quick * (1 - .12 * flat * abs(sin(time * 13 + k))), r / sqrt(quick) * dish);
+      size.set(r / sqrt(quick), r * mix(b.long, 1.1, 1 - own) * quick * (1 - .1 * max(flat, tense) * abs(sin(time * 13 + k))), r / sqrt(quick) * dish);
       mesh.setMatrixAt(k, m.compose(p, q, size));
     }
     mesh.instanceMatrix.needsUpdate = true;
