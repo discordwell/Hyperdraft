@@ -179,6 +179,20 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "decoy-wick", q: `Does the Flame the wick gives me as my turn ends count for ${card("lookthere")}?`, a: "Yes. The wick lights before they strike, so with exactly 1 energy left you have 2 Flame more. The ring on the water counts that in.", also: [`why did the foes hit me after ${card("lookthere")}`] },
     { id: "decoy-thief", q: `Does a thief still take my card after ${card("lookthere")}?`, a: "Yes. Only the hits go to someone else. What a move does to your cards and the marks it puts on you still come to you.", also: [`do I still get Shaken after ${card("lookthere")}`] },
   ],
+  "c:moth_bow": [
+    { id: "bow-counted", q: `Does my Flame count in ${card("bow")}'s damage in the next fight?`, a: `It is in it already. What is left over is worked out from the blow as it landed, with your Flame and the foe's Exposed. In the next fight every foe takes that number and nothing is added again. Block still stops it.`, also: [`does Exposed make ${card("bow")} bigger`, `how much does ${card("bow")} do in the next fight`, `does Block stop ${card("bow")}`] },
+    { id: "bow-wins", q: `What happens to my lantern if ${card("bow")} wins the next fight by itself?`, a: "It stays as it was, lit or dark. You had no turn to hold energy back in.", also: ["can I win a fight before my first turn", `does ${card("bow")} put my lantern out`] },
+  ],
+  "c:moth_drink": [
+    { id: "drink-price", q: `Does ${card("drink")} stay as dear as it gets?`, a: `No. Next turn the first one costs ${n("drink")} Flame again. Within a turn all of them count together, so a second one costs what the first has come to.`, also: [`how often can I play ${card("drink")}`, `do two ${card("drink")} share the price`] },
+  ],
+  "c:moth_owe": [
+    { id: "owe-more", q: `Do I still get energy from ${card("dusk")} the turn I pay ${card("owe")}?`, a: `Yes. You go down to 1 first, and the ${n("dusk", 1)} from ${card("dusk")} come on top, whichever you played first.`, also: [`what comes first, ${card("owe")} or my other cards`, `can I have more than 1 energy after ${card("owe")}`] },
+    { id: "owe-wins", q: `Do I pay ${card("owe")} if I win the fight this turn?`, a: "No. Your next fight starts with all your energy.", also: [`does ${card("owe")} carry over to the next fight`] },
+  ],
+  "c:moth_blowout": [
+    { id: "blowout-which", q: `Which hits miss after ${card("blowout")}?`, a: "The next ones that come, one for each light you put out, however hard they are. A foe that hits 3 times uses up 3. What is not used waits for the turn after. A miss takes nothing off your Block.", also: [`does ${card("blowout")} last longer than a turn`, "does a miss use up my Block", "which foe misses first"] },
+  ],
   "c:moth_diver": [
     { id: "diver-last-foe", q: `Does ${card("diver")}'s energy count if it beats the last foe?`, a: `Yes. It costs ${cost("diver")} and gives 1 back as the foe falls, so you win with the energy you had before you played it. If that was exactly 1, your lantern stays lit.`, also: [`I won with ${card("diver")}, is my energy 0 or 1`, `can ${card("diver")} keep my lantern lit`] },
   ],
