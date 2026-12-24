@@ -41,7 +41,7 @@ const foesOf = (c: CaseDef): EnemyDef[] => [...c.enemies, ...c.waves.flatMap((w)
 const lit = (on: Difficulty): number => LIT_MOST * onEither(LIT, on);
 const rings = (on: Difficulty, turn: number): number => Math.min(6, 2 * (turn - 1)) * onEither(RING, on);
 /** The number on the King's breastplate by a turn. The notches of his health, which put more on it, come when she brings them on. */
-const worn = (on: Difficulty, turn: number): number => onEither(GOLD.starts, on) + (turn - 1) * onEither(GOLD.each, on);
+const worn = (on: Difficulty, turn: number): number => onEither(GOLD.starts, on) + (2 ** (turn - 1) - 1) * onEither(GOLD.each, on);
 /**
  * What a foe's counted move takes at its worst, by the number its move says and its Rise by then (the foes' round,
  * 2026-12-22): the row, the sack or the lifts it counts at the most they can be. A foe whose head counts and whose number
@@ -69,7 +69,7 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   // Its first steps, which are what its move says: each turn of them strikes twice as hard as the last.
   kinghouse: { Step: (n, rise) => 2 * (n + rise) },
   // His number, whatever his move says: what he hangs on after each of his moves in it, and nothing she knocked off.
-  kinggold: { "First Blow": (_n, _rise, on, turn) => worn(on, turn), "Two Blows": (_n, _rise, on, turn) => 2 * worn(on, turn), "The Great Blow": (_n, _rise, on, turn) => worn(on, turn), Blow: (_n, _rise, on, turn) => worn(on, turn) },
+  kinggold: { "First Blow": (_n, _rise, on, turn) => worn(on, turn), "Two Blows": (_n, _rise, on, turn) => 2 * worn(on, turn), "The Great Blow": (_n, _rise, on, turn) => worn(on, turn) },
   // The lights in it add to its blow, two at most. Two of them together strike half as hard.
   hungry: { Reach: (n, rise, on) => n + rise + lit(on), Grasp: (n, rise, on) => 2 * (n + rise) + lit(on), Feed: (n, rise, on) => n + rise + lit(on) },
   // Two rings grow on it a turn, six at most, and each adds to its blow where her row broke none.

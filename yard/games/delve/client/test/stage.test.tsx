@@ -622,21 +622,21 @@ describe("the King's walking house in the replay", () => {
 
 // 2026-12-24, as asked: "a hit which "did nothing" is seen to have done something".
 describe("the King in gold in the replay", () => {
-  const he = (move: string, row: Row, n: number, more: { readonly hp?: number } = {}) =>
-    foeFight([{ key: "kinggold", move }], row, { lit: true, len: 5, before: (es, c) => { es.run.hp = es.run.maxHp = 300; Object.values(c.foes!)[0]!.n = n; Object.assign(es.enc.enemies[0]!, more); } });
+  const he = (move: string, row: Row, n: number, more: { readonly hp?: number } = {}, whole = n) =>
+    foeFight([{ key: "kinggold", move }], row, { lit: true, len: 5, before: (es, c) => { es.run.hp = es.run.maxHp = 300; Object.assign(Object.values(c.foes!)[0]!, { n, whole }); Object.assign(es.enc.enemies[0]!, more); } });
   const beats = (f: ReturnType<typeof foeFight>) => played(lay(f), () => {}).seen.flatMap((c) => c.beats);
   const own = (all: ReturnType<typeof beats>, his: string) => all.flatMap((b) => (b.beat === "own" && b.move.startsWith(his) ? [[b.move, b.n ?? null]] : []));
 
-  it("has a piece knocked off him by each hit too small, goes to her and strikes, and hangs more on", () => {
-    const all = beats(he("Blow", ["pick", "pick"], 24));
-    expect(own(all, "gold-")).toEqual([[GOLD_CHIPS, 23], [GOLD_CHIPS, 22], [GOLD_GILDS, 22 + GOLD.each[0]]]);
+  it("has gold knocked off him by each hit too small, goes to her and strikes, and hangs more on", () => {
+    const all = beats(he("Two Blows", ["pick", "pick"], 24));
+    expect(own(all, "gold-")).toEqual([[GOLD_CHIPS, 19], [GOLD_CHIPS, 14], [GOLD_GILDS, 14 + GOLD.each[0]]]);
     expect(all.filter((b) => b.beat === "own" && b.move === STOPPED)).toHaveLength(2);
     expect(all.flatMap((b) => (b.beat === "attack" && b.who !== HERO ? [b.swing] : []))).not.toContain("sweep");
   });
 
-  it("has gold hung on him in her Work where it takes him past a notch, and crashes down for his Great Blow", () => {
-    const all = beats(he("The Great Blow", ["pick"], 1, { hp: (GOLD.hp[0] * 3) / 4 + 1 }));
-    expect(own(all, "gold-")).toEqual([[GOLD_PATCHED, 1 + GOLD.patch[0]], [GOLD_GILDS, 1 + GOLD.patch[0] + GOLD.each[0]]]);
+  it("has his gold back on him in her Work where it takes him to a notch, and crashes down for his Great Blow", () => {
+    const all = beats(he("The Great Blow", ["pick"], 1, { hp: GOLD.hp[0] - GOLD.hp[0] / GOLD.parts + 1 }, 40));
+    expect(own(all, "gold-")).toEqual([[GOLD_PATCHED, 40], [GOLD_GILDS, 40 + GOLD.each[0]]]);
     expect(own(all, "king-")).toEqual([[KING_CRASHES, null]]);
   });
 });

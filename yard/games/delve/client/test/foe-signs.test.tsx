@@ -491,20 +491,20 @@ describe("the Shell-Beast on the page", () => {
 
 // 2026-12-24: "One number for skin and blow, on his breastplate, and nowhere a second time", and it falls as she lays cards.
 describe("the King in gold on the page", () => {
-  const he = (move: string, row: Row): DelveState => laid([{ key: "kinggold", move }], row, { len: 6, before: (_, c) => { for (const me of Object.values(c.foes!)) me.n = 24; } });
+  const he = (move: string, row: Row): DelveState => laid([{ key: "kinggold", move }], row, { len: 6, before: (_, c) => { for (const me of Object.values(c.foes!)) me.n = me.whole = 24; } });
   /** The numbers on breastplates, and what stands over his head: each blow, with a number where it has one. */
   const seen = (s: DelveState, box: "desk" | "phone") => {
     const html = render(s, box), head = html.slice(html.indexOf("data-head-of="), html.indexOf("data-region=\"course\"") < 0 ? undefined : html.indexOf("data-region=\"course\""));
     return { gold: [...html.matchAll(/data-gold-n="(\d+)"/g)].map((m) => Number(m[1])), blows: [...head.matchAll(/data-chip-glyph="(hit|reach)"( data-chip-n="\d+")?/g)].map((m) => [m[1], m[2] !== undefined]) };
   };
-  it.each(["desk", "phone"] as const)("wears its number on the breastplate alone, less by one for each hit laid that is too small (%s)", (box) => {
+  it.each(["desk", "phone"] as const)("wears its number on the breastplate alone, less by each hit laid that is too small (%s)", (box) => {
     expect(seen(he("Two Blows", []), box)).toEqual({ gold: [24], blows: [["hit", false], ["hit", false]] });
-    expect(seen(he("Two Blows", ["pick", "hail"]), box)).toEqual({ gold: [21], blows: [["hit", false], ["hit", false]] });
-    expect(seen(he("The Great Blow", ["pick"]), box)).toEqual({ gold: [23], blows: [["reach", false]] });
+    expect(seen(he("Two Blows", ["pick", "hail"]), box)).toEqual({ gold: [9], blows: [["hit", false], ["hit", false]] });
+    expect(seen(he("The Great Blow", ["pick"]), box)).toEqual({ gold: [19], blows: [["reach", false]] });
   });
-  it("says on each card how many pieces it knocks off, and on none that gets in", () => {
-    const marks = (row: Row) => [...render(he("Blow", row), "desk").matchAll(/data-sign="chips" data-sign-n="([^"]+)"/g)].map((m) => m[1]);
-    expect(marks(["pick", "hail", { kind: "mattock", tier: 3 }])).toEqual(["−1", "−2"]);
+  it("says on each card what it takes off the number, all its hits together, and nothing on one that gets in", () => {
+    const marks = (row: Row) => [...render(he("Two Blows", row), "desk").matchAll(/data-sign="chips" data-sign-n="([^"]+)"/g)].map((m) => m[1]);
+    expect(marks(["pick", "hail", { kind: "mattock", tier: 3 }])).toEqual(["−5", "−10"]);
   });
 });
 

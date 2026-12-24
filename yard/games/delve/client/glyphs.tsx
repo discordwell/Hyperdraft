@@ -145,7 +145,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   ring: { svg: `<path d="M12 1.2A10.8 10.8 0 1 0 12 22.8A10.8 10.8 0 1 0 12 1.2ZM12 6.6A5.4 5.4 0 1 1 12 17.4A5.4 5.4 0 1 1 12 6.6Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Ring" },
   "ring-broken": { svg: line("M6.4 6.4A8.1 8.1 0 1 0 17.6 6.4", 5.4) + solid("M9 1.2L13.2 4.8L10.8 8.4L15 12L10.2 10.8L7.8 6.6Z"), title: "Breaks a ring" },
   // A plate of the King's gold with a piece struck off it, and one with a piece hung on.
-  "gold-off": { svg: solid("M1.2 1.2H16.8V8.4L12 10.8L13.8 15.6L9.6 21H1.2Z") + solid("M17.4 13.2L22.8 15.6L20.4 22.8L13.8 21Z"), title: "Knocks a plate off" },
+  "gold-off": { svg: solid("M1.2 1.2H16.8V8.4L12 10.8L13.8 15.6L9.6 21H1.2Z") + solid("M17.4 13.2L22.8 15.6L20.4 22.8L13.8 21Z"), title: "Off his number" },
   "gold-on": { svg: solid("M1.2 1.2H15V13.2H1.2Z") + line("M15.6 12V22.2M10.4 17.1H20.8", 3.4), title: "Hangs plates on" },
   pushed: { svg: solid("M1.2 8.4H11.4V2.4L22.8 12L11.4 21.6V15.6H1.2Z"), title: "Pushed" },
   bolt: { svg: solid("M14.4 0.6L3 13.8H10.2L7.8 23.4L21 9.6H13.2Z"), title: "Shock" },

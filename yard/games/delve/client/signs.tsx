@@ -219,9 +219,10 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   crumbles: { as: "tag", glyph: "ore", title: "Its ore is lost", rank: 43 },
   // On the King, a number for each Miner this Work fells.
   topples: { as: "tag", glyph: "topples", title: "Falls onto him", rank: 43, good: true, blow: true },
-  // The King in gold (2026-12-24): how many pieces the card knocks off him. The number he has then is on his breastplate (gilded.tsx), and what is hung on him is seen there.
-  chips: { as: "tag", glyph: "gold-off", title: "Knocks a plate off", rank: 70, good: true, blow: true },
-  patched: { as: "ground", glyph: "gold-on", title: "Plates hung on him", rank: 12 },
+  // The King in gold (2026-12-24): what the card takes off his number. The number he has then is on his breastplate (gold.tsx), and what is hung on him is seen there.
+  chips: { as: "tag", glyph: "gold-off", title: "Off his number", rank: 70, good: true, blow: true },
+  closes: { as: "tag", glyph: "gold-on", title: "No further", rank: 50 },
+  patched: { as: "ground", glyph: "gold-on", title: "His plates are back", rank: 12 },
   gilds: { as: "ground", glyph: "gold-on", title: "Hangs plates on", rank: 11 },
 };
 
@@ -246,13 +247,17 @@ export type SignsOn = {
   readonly range: readonly Sign[];
 };
 
-/** What is said once with how many there are of it: a foe's calls, so that a horn's number is always a count (as asked, 2026-12-23), and the pieces one card knocks off the King in gold. */
-const COUNTED: ReadonlySet<SignKind> = new Set<SignKind>(["calls", "chips"]);
+/**
+ * What is said once for all of it, by what each counts for: a foe's calls, so that a horn's number is always a count (as
+ * asked, 2026-12-23), and what the hits of one card take off the King's number.
+ */
+const COUNTED: { readonly [K in SignKind]?: (s: Sign) => number } = { calls: () => 1, chips: (s) => s.off ?? 0 };
 const counted = (signs: readonly Sign[]): readonly Sign[] =>
   signs.flatMap((s, i) => {
-    if (!COUNTED.has(s.kind)) return [s];
-    const same = signs.flatMap((x, k) => (x.kind === s.kind && x.foe === s.foe && sameThing(x.on, s.on) ? [k] : []));
-    return same[0] === i ? [{ ...s, n: same.length }] : [];
+    const count = COUNTED[s.kind];
+    if (count === undefined) return [s];
+    const same = signs.filter((x) => x.kind === s.kind && x.foe === s.foe && sameThing(x.on, s.on));
+    return same[0] === signs[i] ? [{ ...s, n: same.reduce((sum, x) => sum + count(x), 0) }] : [];
   });
 
 export function signsOn(signs: readonly Sign[]): SignsOn {
@@ -316,10 +321,10 @@ const AWAY_WORDS: { readonly [K in SignKind]?: (foe: string) => string } = {
   eats: (foe) => `${foe} eats the light that comes back.`,
   gives: (foe) => `Each light ${foe} has is yours again, lit.`,
 };
-/** Of what is said once with how many there are of it (`counted`), where the log has a line for each. */
+/** Of what is said once for all of it (`counted`), where the log has a line for each. */
 const COUNT_WORDS: { readonly [K in SignKind]?: (foe: string, n: number) => string | undefined } = {
   calls: (foe, n) => (n > 1 ? `${foe} calls ${n} more in.` : undefined),
-  chips: (foe, n) => (n > 1 ? `Knocks ${n} plates off ${foe}.` : `Knocks a plate off ${foe}.`),
+  chips: (foe, n) => `Takes ${n} off ${foe}'s number.`,
 };
 const isNow = (kind: SignKind): kind is Now => kind in NOW_WORDS;
 /** What she can do about it, after the log's line. */
