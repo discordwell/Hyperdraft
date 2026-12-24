@@ -1004,9 +1004,11 @@ export type Beat =
   /**
    * A card flies between zones (page.ts `data-zone`). `quick`: one of a whole hand on the move, the next close behind it;
    * `gap`: how soon the next sets out, ms at Normal, where that is not what the shell gives it, and `ms` how long it flies. `behind`: what comes next
-   * does not wait till it is there. `turns`: it sets out face down and is turned up on its way.
+   * does not wait till it is there. `turns`: it sets out face down and is turned up on its way. `beside`: it sets out while what is
+   * seen before it still runs, so long after that began (ms at Normal); the next such card follows by its `gap`, and what is
+   * neither waits for both: a hand is let go under the last blow of a turn.
    */
-  | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string; readonly quick?: boolean; readonly gap?: number; readonly ms?: number; readonly behind?: true; readonly turns?: true }
+  | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string; readonly quick?: boolean; readonly gap?: number; readonly ms?: number; readonly behind?: true; readonly turns?: true; readonly beside?: number }
   /**
    * The picture changes: a dip to dark while the stage is set again, and the page is drawn from what the step came to.
    * `same`: the picture stays and nothing waits for it; only the page is drawn anew (a card played is in its place).
