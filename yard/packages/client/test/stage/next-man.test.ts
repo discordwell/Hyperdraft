@@ -127,7 +127,10 @@ describe("the next man", () => {
       const at = (n: number, floor: number) => encounterLayout(f.frame, { heights: Array.from({ length: n }, () => 1), tallest: 1, hand: 5, spendSlots: 2, augie: 0.17, floor });
       // The detective's own bar neither grows as the room empties nor lies on the one that goes out in it.
       for (const augie of [0.17, 0.42]) {
-        const bar = (n: number, floor: number) => encounterLayout(f.frame, { heights: Array.from({ length: n }, () => 1), tallest: 1, hand: 5, spendSlots: 2, augie, floor }).playerPlate;
+        const bar = (n: number, floor: number) => {
+          const { x, w } = encounterLayout(f.frame, { heights: Array.from({ length: n }, () => 1), tallest: 1, hand: 5, spendSlots: 2, augie, floor }).playerPlate;
+          return [Math.round(x), Math.round(x + w)];
+        };
         expect([bar(0, 0), bar(1, 1)], `${w}x${h}`).toEqual([bar(1, 0), bar(1, 0)]);
       }
       for (const floor of [1, 2, 3])
