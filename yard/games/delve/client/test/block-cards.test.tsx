@@ -39,7 +39,7 @@ describe("a marked block", () => {
   });
 });
 
-describe("a block in the light", () => {
+describe("a block with a flaw", () => {
   it("says the Cracks the first hit of a card would give from it, as many as it takes, and at level 2 the first two", () => {
     const lit = (c: CourseState): void => void (Object.assign(c.built[0]!, { at: -1, width: 0 }), (c.shines = [1]));
     const by = (tier: 1 | 2): Row => [null, null, null, { stands: { kind: "flaws", tier } }];

@@ -14,7 +14,7 @@
 //   mason and quarry     Shale Wall        a wall that cracks the foe whose hit it takes
 //   edge and lamplight   Shiny Mallet      an edge that blinds the lit foes
 //   lamplight and lode   Prospector's Lamp a light by which every dig takes more
-//   lamplight and quarry Look for Flaws    every foe gains Cracks for each light lit
+//   lamplight and quarry Look for Flaws    another block each turn whose first hit cracks for all it takes
 
 import type { Kind } from "../../mechanics/course/kinds.ts";
 
@@ -51,7 +51,7 @@ export const TRADER_KINDS = {
     name: "Prospector's Lamp", width: 1, type: "skill", rarity: "uncommon", fenceOnly: true,
     course: { kind: "stands", beside: true, ops: [{ op: "light" }, { op: "digMore", d: 1 }] },
   },
-  // 2026-12-24: the game picks the block and she lays the row for it, her hardest hit in the light. The light goes out with that
+  // 2026-12-24: the game picks the block and she lays the row for it, her hardest hit from the flaw. The flaw is gone with that
   // hit (one more a level from the second on), so it is a turn to wait for. It gave every foe Cracks for each light lit.
   flaws: {
     name: "Look for Flaws", width: 1, type: "skill", rarity: "rare", fenceOnly: true,

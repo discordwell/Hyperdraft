@@ -138,15 +138,15 @@ describe("the cards that go by where they lie, before Work", () => {
     expect(idle(act(two.s, KEY.lay(stone, 3)), stone, "counting")).toBe("It lies on block 4 itself, so nothing there activates more often.");
   });
 
-  it("a Rocking Stone shows the cards on each side, dashed until it balances, and hits as it says", () => {
+  it("a Rocking Stone shows the cards on each side, dashed until it is the middle one, and hits as it says", () => {
     const { s, uid: [a, b] } = fight(["brace", "brace"], [["foot", 2]]), stone = Number(Object.keys(turn(s).scales)[0]);
     const chip = (x: DelveState): readonly string[] => /data-scale-of="\d+"( data-counts="false")?.*?data-value-of="scale-left:\d+">(\d+)<.*?data-value-of="scale:\d+">(\d+)</.exec(render(x))!.slice(1).map((y) => y ?? "");
     expect([turn(s).scales[stone], chip(s)]).toEqual([{ op: "balance", left: 0, right: 0, counts: true }, ["", "0", "0"]]);
     const one = act(s, KEY.lay(a!, 0)), both = act(one, KEY.lay(b!, 3));
     expect([chip(one), chip(both)]).toEqual([[' data-counts="false"', "1", "0"], ["", "1", "1"]]);
-    expect(render(one)).toContain("One card on its left, none on its right. It does not balance, so it hits nobody.");
+    expect(render(one)).toContain("One card on its left, none on its right. It is not the middle card, so it hits nobody.");
     const hit = turn(both).dealt[stone]![0]!.amount;
-    expect(render(both)).toContain(`It balances, so it hits every foe for ${hit}.`);
+    expect(render(both)).toContain(`It is the middle card, so it hits every foe for ${hit}.`);
     expect([foes(act(one, KEY.work))[0]!.hp, foes(act(both, KEY.work))[0]!.hp]).toEqual([500, 500 - hit]);
   });
 

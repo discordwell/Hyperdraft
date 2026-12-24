@@ -401,7 +401,7 @@ export type PoolOp =
   | { readonly op: "marks"; readonly n: Whole }
   /** The block it lies on is drilled for the fight: each hit struck from there gives its foe `stacks` Cracks too (Drill the Line). */
   | { readonly op: "drill"; readonly stacks: Size }
-  /** While this stands, light falls on a block as each of her turns starts, another than the turn before, until `n` hits from there have each given their foe as many Cracks as the health they took (Look for Flaws). */
+  /** While this stands, a block shows a flaw as each of her turns starts, another than the turn before, until `n` hits from there have each given their foe as many Cracks as the health they took (Look for Flaws). */
   | { readonly op: "shine"; readonly n: Whole }
   /** While this stands, as a Work ends every frozen block thaws and gives every foe Cracks, and then the blocks left empty in it freeze for her next turn (Freeze and Thaw). */
   | { readonly op: "freeze"; readonly stacks: Size }
@@ -675,7 +675,7 @@ export type CourseState = {
   marks?: { [block: string]: number };
   /** 2026-12-24 (Drill the Line): the Cracks each hit from a block gives beside its own, by the block. Absent: no block is drilled. */
   holes?: { [block: string]: number };
-  /** 2026-12-24 (Look for Flaws): the blocks the light falls on this turn. Absent: none. */
+  /** 2026-12-24 (Look for Flaws): the blocks that show a flaw this turn. Absent: none. */
   shines?: readonly number[];
   /** 2026-12-22 (Crust of Bread): the health Wren lost from the start of her last turn to the start of this one, and what the foes' turn took from her walls. Absent: none. */
   lost?: number;
@@ -1275,7 +1275,7 @@ export const COURSE_EVENTS = {
   seamed: "the seam gained ore (n: the ore)",
   putBack: "ore dug this fight lies in the seam again, and is paid no more (n: the ore; about: the card and its block)",
   thawed: "frozen blocks thawed (n: how many)",
-  wentOut: "the light of a Look for Flaws went out with the last hit it was there for, and the card went to the discard pile (n: 1; about: the card and the block)",
+  wentOut: "the flaw of a Look for Flaws was gone with the last hit it was there for, and the card went to the discard pile (n: 1; about: the card and the block)",
   froze: "blocks left empty froze for her next turn (n: how many; about: the Freeze and Thaw)",
   sanded: "blocks were sanded for next turn (n: how many)",
   drilled: "a block was drilled for the fight (n: the Cracks each hit from it gives too; about: the card and the block)",

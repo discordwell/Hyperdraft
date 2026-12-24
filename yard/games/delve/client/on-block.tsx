@@ -1,5 +1,5 @@
 // What lies on a block of her row has one place there and one kind of sign (2026-12-24, as asked): the ice, the sand, a foe's
-// stone, the marks her tools have left, a drilled hole and the light of this turn. A sign is a small block in that thing's own
+// stone, the marks her tools have left, a drilled hole and the flaw of this turn. A sign is a small block in that thing's own
 // ink with its number on it, and several on one block stand joined. The place is the block's left shoulder, as the ore's is
 // its right one; with a card or a thing on the block, and always on a phone, it is the left end of the row of marks over it.
 // What will lie there once the Work as laid is done stands in the same place with a broken rim, as all does that is not yet.
@@ -17,7 +17,7 @@ import type { BlockLook, GlyphName } from "./shape.tsx";
 import { INK, tone } from "./skin.tsx";
 import type { Listed } from "./phone/hand.tsx";
 
-export type LiesKind = "ice" | "stone" | "light" | "hole" | "marks" | "sand";
+export type LiesKind = "ice" | "stone" | "flaw" | "hole" | "marks" | "sand";
 /** One thing that lies on a block. `n`: its number, null for one that has none. `now`: absent for one that is yet to come. `then`: what it comes to once the Work is done, where that is another. */
 export type Lying = { readonly kind: LiesKind; readonly now?: { readonly n: number | null }; readonly then?: { readonly n: number | null } };
 
@@ -49,11 +49,12 @@ const KINDS: { readonly [K in LiesKind]: Kind } = {
     then: (n) => `This block freezes, so nothing can be laid here next turn. ${thaws(n)}`,
   },
   stone: { has: (b) => (b.stone === true ? { n: null } : undefined), glyph: "boulder", face: INK.basalt, ink: INK.paper, later: INK.stone, title: "A stone", line: () => STONE_LINE, then: () => STONE_LINE },
-  light: {
+  // A flaw and no light, as asked, 2026-12-24: a light is a thing of its own in this game.
+  flaw: {
     has: (b) => (b.shines === undefined ? undefined : { n: b.shines > 1 ? b.shines : null }),
-    glyph: "shines", face: INK.lamp, ink: INK.workDeep, later: INK.lamp, title: "Light falls here",
-    line: (n) => `${n === null ? "The first hit from this block gives" : `The first ${n} hits from this block give`} as many Cracks as the health taken, and the light goes out. Until then it falls on another block each turn.`,
-    then: () => "Light falls here next turn.",
+    glyph: "flaw", face: INK.rime, ink: INK.coal, later: INK.rime, title: "A flaw",
+    line: (n) => `${n === null ? "The first hit from this block gives" : `The first ${n} hits from this block give`} as many Cracks as the health taken, and the flaw is gone. Until then another block shows it each turn.`,
+    then: () => "This block shows a flaw next turn.",
   },
   hole: {
     has: (b) => some(b.hole),
@@ -151,6 +152,6 @@ export function OnBlockSigns(props: { readonly at: number; readonly on: readonly
 
 /** What of it the block's own picture shows (skin/rooms.ts); the ice is drawn by itself, and a stone is a thing of its own on the block (foe-things.tsx). */
 export const lookOn = (b: OnBlock): Pick<BlockLook, "on"> => {
-  const on = { ...(b.sand === undefined ? {} : { sand: true as const }), ...(b.marks === undefined ? {} : { marks: b.marks }), ...(b.hole === undefined ? {} : { hole: true as const }), ...(b.shines === undefined ? {} : { light: true as const }) };
+  const on = { ...(b.sand === undefined ? {} : { sand: true as const }), ...(b.marks === undefined ? {} : { marks: b.marks }), ...(b.hole === undefined ? {} : { hole: true as const }), ...(b.shines === undefined ? {} : { flaw: true as const }) };
   return Object.keys(on).length === 0 ? {} : { on };
 };

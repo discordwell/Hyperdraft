@@ -317,7 +317,8 @@ export const ROW_OPS: Family<RowOp> = {
       x.port.weighs?.(x.s.uid, left, right);
       if (left === right) x.hit(x.foes(o.who), x.sized(x.tier, o.size));
     },
-    (o, s) => `${hitWords(o.who, s.n(o.size))}${s.each} with as many cards left as right`,
+    // 2026-12-24: "with as many cards left as right" stood in four lines, and left no room for its picture in the hand.
+    (o, s) => `${hitWords(o.who, s.n(o.size))}${s.each} as the middle card`,
     // It balances about every other turn.
     (o, _n, thing, r) => (FOE_HP * sizeAt(r.t, o.size, thing.tier) * targets(o.who, r)) / 2,
   ),
@@ -453,7 +454,8 @@ export const ROW_OPS: Family<RowOp> = {
       const on = right.flatMap((b) => x.slots[b] ?? []);
       if (x.b >= 0 && !on.some((s) => s.laid || s.over !== undefined)) x.port.emit("alone", on.length, about(x));
     },
-    (o, s) => `Guard ${s.n(o.size)} per block of the cards you lay to its right. They do not activate`,
+    // 2026-12-24: "of the cards you lay", a line more, left no room for its picture in a hand on ten blocks.
+    (o, s) => `Guard ${s.n(o.size)} per block of cards laid to its right. They do not activate`,
   ),
 
   // S41 Get Behind the Wall: until Wren's next turn, every hit meets the walls first, one that reaches past walls too, and

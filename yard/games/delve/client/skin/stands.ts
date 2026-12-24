@@ -25,13 +25,10 @@ const FIGURES = {
     for (const [x, y] of [[3,3],[10,1],[17,4]] as const) { m.add(I.amber,x+1,y+2,-1, 2,10-y,1,"glass"); m.add(I.flame,x+1,y,-1, 2,3,1,"glass"); m.add(I.amber,x,12,0, 4,1,5,"glass"); }
   },
 
-  // Look for Flaws: a dark stone with one crack through it, and the light that falls out of it, as it falls on a block.
+  // Look for Flaws: a dark stone, split through as a block with a flaw is, and pale in the split.
   flaw: (m) => {
     m.add(I.slateDeep,3,0,0, 22,5,8); m.add(I.slateDeep,2,5,0, 24,6,8); m.add(I.slateDeep,5,11,1, 17,4,6);
-    for (const [x, y] of [[13,0],[14,3],[12,6]] as const) m.add(I.lamp,x,y,-1, 2,3,1,"glass");
-    // The glint of its sign (glyphs.tsx `shines`), over the stone's edge on two sides.
-    for (const [r, w] of [[8,1],[5,3],[3,5]] as const) { m.add(I.lamp,8.5-w/2,14.5-r,-2, w,2*r,1,"glass"); m.add(I.lamp,8.5-r,14.5-w/2,-2, 2*r,w,1,"glass"); }
-    m.add(I.rime,7,13,-3, 3,3,1,"glass");
+    for (const [x, y] of [[8,0],[10,3],[13,6],[10,9],[13,12]] as const) { m.add(I.rime,x,y,-1, 4,3,1); m.add(I.coal,x+4,y,-1, 2,3,1); }
   },
 
   // Freeze and Thaw: the ice between two blocks has pushed them apart.

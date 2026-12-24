@@ -2548,7 +2548,7 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
       };
     case "balance": {
       const lie = `${s.left === 0 ? "No card" : s.left === 1 ? "One card" : `${s.left} cards`} on its left, ${s.right === 0 ? "none" : s.right === 1 ? "one" : s.right} on its right.`;
-      return { title: `${name}: ${s.left} and ${s.right}`, line: s.counts ? `${lie} It balances, so it hits every foe for ${size}.` : `${lie} It does not balance, so it hits nobody.` };
+      return { title: `${name}: ${s.left} and ${s.right}`, line: s.counts ? `${lie} It is the middle card, so it hits every foe for ${size}.` : `${lie} It is not the middle card, so it hits nobody.` };
     }
     case "foldMend": {
       // The integrator (2026-12-12): the Fold counts every wall, Turf Wall, Swinging Gate and Rampart among them. A4 r2

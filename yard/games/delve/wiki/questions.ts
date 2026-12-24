@@ -904,9 +904,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
     {
       id: "foot-sides",
-      q: "Which cards does Rocking Stone count on its left and right?",
-      a: "Every card you lay and everything that stands, one each, however many blocks it is wide. Empty blocks count for nothing. With nothing on either side it balances too, and hits.",
-      also: ["Do walls and Cairns count for Rocking Stone?", "Does a wide card count twice for Rocking Stone?", "Does Rocking Stone hit when it stands alone?"],
+      q: "When is Rocking Stone the middle card?",
+      a: "With as many cards on its left as on its right. Every card you lay and everything that stands counts as one, however wide it is, and empty blocks count for nothing. With nothing on either side it is the middle card too, and hits.",
+      also: ["Which cards does Rocking Stone count on its left and right?", "Do walls and Cairns count for Rocking Stone?", "Does a wide card count twice for Rocking Stone?", "Does Rocking Stone hit when it stands alone?"],
     },
   ],
   "c:delve_counting": [

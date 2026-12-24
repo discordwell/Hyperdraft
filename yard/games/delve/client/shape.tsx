@@ -870,7 +870,7 @@ export const GLYPHS = [
   // a foe's own rule, where no sign of what he does to a thing says it (rule-signs.ts, 2026-12-24)
   "eats-light", "sack", "tolls", "hears", "gets-in", "must-hit", "called",
   // what lies on a block (on-block.tsx, 2026-12-24), beside a foe's stone, which is `boulder`
-  "ice", "sand", "marked", "drilled", "shines",
+  "ice", "sand", "marked", "drilled", "flaw",
   // a blow that comes only if her Work brings it about (the Badger asleep), dashed as all is that is not yet
   "reach-later",
   // The Gas Toad's blast (2026-12-24): one sign with its two numbers, what it does to her and to the toad (gas.tsx), and nowhere else in the game
@@ -1049,7 +1049,7 @@ export type TierName = (typeof TIER_NAMES)[number];
 export type Material = TierName | "lampstone";
 
 /** How one block of the course is drawn: its place's lit stone; the seam's face, by its metal's vein; frozen by rime. `on`: what else lies on it (on-block.tsx). */
-export type BlockLook = { readonly index?: number; readonly place: Place; readonly face: Material | null; readonly frozen: boolean; readonly on?: { readonly sand?: true; readonly marks?: number; readonly hole?: true; readonly light?: true } };
+export type BlockLook = { readonly index?: number; readonly place: Place; readonly face: Material | null; readonly frozen: boolean; readonly on?: { readonly sand?: true; readonly marks?: number; readonly hole?: true; readonly flaw?: true } };
 
 /**
  * What stands on a block or beside the course: a drystone wall (standing or flat; Ring Wall is one), a Turf Wall

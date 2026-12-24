@@ -21,7 +21,7 @@ const steps = (at: readonly [number, number, number, number, number]) => (t: num
 
 describe("the faces", () => {
   it.each([
-    ["digin", 0, "Guard 3 per block of the cards you lay to its right. They do not activate.", "Guard 3"],
+    ["digin", 0, "Guard 3 per block of cards laid to its right. They do not activate.", "Guard 3"],
     ["counterweight", 0, "Guard hits the front foe instead, this turn, when a card to its right gives it.", "Guard hits"],
     ["counterweight", 2, "Guard hits the front foe instead, this turn, when a card to its right gives it. Each hits for 2 more.", "Guard hits"],
     ["drawedge", 0, "Level up the card on its right to the level of the card on its left.", "Level up"],
@@ -29,7 +29,7 @@ describe("the faces", () => {
     ["counting", 0, "What lies on block 4 activates twice each turn. Also a Cairn.", "Block 4"],
     ["counting", 2, "What lies on block 4 activates twice each turn, +1 level. Also a Cairn.", "Block 4"],
     ["counting", 3, "What lies on block 4 activates 3 times each turn, +1 level. Also a Cairn.", "Block 4"],
-    ["foot", 0, "Hit every foe for 6 each turn with as many cards left as right. +1 block. Also a Cairn.", "Hit 6"],
+    ["foot", 0, "Hit every foe for 6 each turn as the middle card. +1 block. Also a Cairn.", "Hit 6"],
     ["kit", 0, "Wall 3, +3 each turn. Give 1 Cracks each turn. Also a Cairn and a light.", "Wall 3"],
     ["hurdle", 0, "Wall 5, +3 each turn. A foe that hits it goes to the end of the line.", "Wall 5"],
     ["weakspot", 0, "Hit for half the health the front foe has lost this turn.", "Hit half"],

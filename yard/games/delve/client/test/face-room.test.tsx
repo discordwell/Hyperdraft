@@ -67,6 +67,13 @@ describe("every card is read at 16 px at 1728 wide, and no word of it past its f
     for (const wide of [2, 3]) expect(small(PRINTED.filter((c) => c.wide === wide), handFull(handSlots(DESK.l, [wide, 1, 1, 1, 1, 1, 1, 1])[0]!)), `${wide} wide`).toEqual([]);
   });
 
+  // Regression (played at 1728 wide, 2026-12-24): Rocking Stone and Hunker Down lay in the hand with their words alone.
+  it("Rocking Stone, Hunker Down and Look for Flaws with a picture over their words in every hand", () => {
+    const three = PRINTED.filter((c) => ["foot", "digin", "flaws"].includes(c.k));
+    expect(three).toHaveLength(9);
+    for (const n of [5, 9, 10, 11, 12]) expect(named(three.filter((c) => dealt(c, n).high < 36)), `a hand of ${n}`).toEqual([]);
+  });
+
   it("in a list whole, with every sentence and a picture over it (as asked, 2026-12-23: a list may scroll, it may not shrink a card)", () => {
     expect(small(PRINTED, LISTED)).toEqual([]);
     const at = PRINTED.map((c) => ({ c, at: shared(c, LISTED) }));
@@ -101,7 +108,7 @@ describe("every card is read at 16 px at 1728 wide, and no word of it past its f
     const slab = offeredAt({ w: 226, h: 281 }), k = (226 / OFFERED.laid) * DESK.glass;
     const at = PRINTED.filter((c) => c.tier === 1).map((c) => ({ c, at: shared(c, slab) }));
     expect(at.filter((x) => x.at.px * k < 20 || x.at.high < 36).map((x) => x.c.k)).toEqual([]);
-    expect(at.filter((x) => x.at.high * k < 80).map((x) => x.c.k).toSorted(), "the two with the longest words").toEqual(["foot", "lightroom"]);
+    expect(at.filter((x) => x.at.high * k < 80).map((x) => x.c.k).toSorted(), "the one with the longest words").toEqual(["lightroom"]);
   });
 });
 
@@ -223,7 +230,7 @@ describe("the hand at 1728 by 934", () => {
 
   it("keeps a picture on all but the few cards with the most to say", () => {
     const none = (n: number) => named(PRINTED.filter((c) => c.wide === 1 && dealt(c, n).high === 0));
-    expect([...none(9)].toSorted()).toEqual(["bar", "fold", "foot", "kit", "lode", "turf"]);
+    expect([...none(9)].toSorted()).toEqual(["bar", "fold", "kit", "lode", "turf"]);
     // The first of them at its last level alone: "right hits 12." keeps its number, which takes a line more.
     expect([...none(12)].toSorted()).toEqual(["fold", "turf"]);
   });

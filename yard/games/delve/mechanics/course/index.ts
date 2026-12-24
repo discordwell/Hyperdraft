@@ -24,10 +24,10 @@ import { KIT } from "../../content/kit.ts";
 import { forgePrice, freeOf, oreOf, plainPay, plainPayWords, plainPays, withFree } from "./forge.ts";
 import { atPoint, faceTiers, hitsMore, keepsakeId, keptRow, startReads, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
-import { lightFalls } from "./lies.ts";
+import { flawsShow } from "./lies.ts";
 import { keepsakeSuits, offersCard, offersKeepsake } from "./offers.ts";
 import { countsAs, heapOn, isLight, isLit, isWall, lightsLit, lightsOf, onCourse } from "./ops/counts.ts";
-import { flawLights, thawGives } from "./ops/blocks.ts";
+import { flawsLeft, thawGives } from "./ops/blocks.ts";
 import { canDig, digsOf } from "./ops/dig.ts";
 import { edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
@@ -415,7 +415,7 @@ function observe(es: EncSim, s: Json): Json {
   };
   /** A wall that fell off the King's house (course/foes/kinghouse.ts). */
   const PIECE = "Piece of the House";
-  const thaws = thawGives(c, r.data, r.t), shine = flawLights(c, r.data)[0]?.hits;
+  const thaws = thawGives(c, r.data, r.t), shine = flawsLeft(c, r.data)[0]?.hits;
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,
     stands: b === null ? null : { uid: b.uid, name: c.pieces?.[b.uid] === undefined ? cardName(es, b.uid) : PIECE, tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(c.pieces?.[b.uid] === undefined ? {} : { piece: c.pieces[b.uid]! }), ...(heapOn(r.data(b.card), b) === 0 ? {} : { cairns: countsAs(c, r.data, "cairn", b) }), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(b.under === true ? { under: trodden(c, b.at, b.width) ? "man" as const : "shield" as const } : {}), ...standsAt(r.data(b.card), b) },
@@ -658,7 +658,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.hand-fires", text: "A card that activates from the hand holds no block: nothing is next to it or to its right, and no foe snaps at its hits. It counts as activated and not as laid, and goes to the discard pile as the turn ends." },
   { id: "course.sand", text: "Sand lies on a block until next turn's Work is done. The card laid there gains the sand's levels, and a wide card over two sanded blocks gains once, the more of the two." },
   { id: "course.on-thing", text: "Some cards are laid on a thing that stands. One Last Job goes on any thing, a Capstone on a Cairn that is no wall. A Heaped Cairn takes any card, and the Anvil a tool: that card does nothing itself. A thing holds one card a turn." },
-  { id: "course.on-block", text: "The marks of tools (Keld's Mark), a drilled hole and the light of Look for Flaws lie on a block, for the card laid there. A wide card over several gains by the best of each, once. A foe who takes a block takes what lies on it, and one who pushes the row leaves it where it lies." },
+  { id: "course.on-block", text: "The marks of tools (Keld's Mark), a drilled hole and the flaw of Look for Flaws lie on a block, for the card laid there. A wide card over several gains by the best of each, once. A foe who takes a block takes what lies on it, and one who pushes the row leaves it where it lies." },
   { id: "course.stone", text: "A stone a foe leaves lies on its block until a card is laid there, or the Mason who left it treads it. A card that digs breaks it and activates. Any other card breaks it and does not activate. A wide card breaks every stone under it, and nothing that stands can be under one." },
   { id: "course.frozen", text: "A frozen block takes no card in Wren's next turn, and thaws as that Work ends. A block where something stands does not freeze, and the last free block never does." },
   // The rules' ids keep the old places' words (6.1); their text takes this world's (T3 round 3).
@@ -751,7 +751,7 @@ export const course: Mechanic = {
       // The row's marks (Salt the Ice, Get Behind the Wall) hold until Wren's next turn starts, and what the foes' turn
       // took of Wren's health and her walls' is counted for Crust of Bread.
       rowTurnStart(c, es.run.hp);
-      lightFalls(es, c);
+      flawsShow(es, c);
       shy(es, c, t);
       ravenous(es, c, t);
       // Keepsake point `turnStart` (Splitting Wedges): the keepsake acts on the fight as Wren's turn starts.

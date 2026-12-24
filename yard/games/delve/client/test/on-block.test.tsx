@@ -26,7 +26,7 @@ function render(state: DelveState, box: keyof typeof BOXES): string {
   if (!b.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
 }
-/** One of each: sand, ice, a stone, marks under a laid Hammer, a drilled hole under a laid Pick, light, marks under a wall, and marks where the ore is. */
+/** One of each: sand, ice, a stone, marks under a laid Hammer, a drilled hole under a laid Pick, a flaw, marks under a wall, and marks where the ore is. */
 function six(): DelveState {
   const f = foeFight([{ key: "hod" }], [{ stands: "flaws" }, null, null, "hammer", "pick", null, { stands: { kind: "wall", health: 24 } }, null], {
     len: 8, lit: true,
@@ -34,7 +34,7 @@ function six(): DelveState {
   });
   return { inner: f.s, row: [...rowOf(f.payload)!] };
 }
-const EACH = [["sand", "2"], ["ice", undefined], ["stone", undefined], ["marks", "2"], ["hole", "3"], ["light", undefined], ["marks", "3"], ["marks", "1"]];
+const EACH = [["sand", "2"], ["ice", undefined], ["stone", undefined], ["marks", "2"], ["hole", "3"], ["flaw", undefined], ["marks", "3"], ["marks", "1"]];
 /** The signs of a page in order: which, its number, and whether it stands in the row of marks over its block. */
 function signs(page: string) {
   const over = [...page.matchAll(/data-marks-at="(\d+)"[^>]*><span data-on-block="(\d+)"/g)].map((m) => Number(m[2]));
@@ -54,7 +54,7 @@ describe("what lies on a block", () => {
     expect(each).toEqual(EACH);
     expect(over).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     const lists = (at: number) => new RegExp(`data-lists="([^"]*)"[^>]*data-block="${at}"`).exec(page)?.[1] ?? "";
-    expect([0, 1, 2, 5, 6, 7].map(lists)).toEqual([0, 1, 2, 5, 6, 7].map((at) => expect.stringContaining(["Sanded", "Frozen", "A stone", "", "", "Light falls here", "Keld&#x27;s marks", "Keld&#x27;s marks"][at]!)));
+    expect([0, 1, 2, 5, 6, 7].map(lists)).toEqual([0, 1, 2, 5, 6, 7].map((at) => expect.stringContaining(["Sanded", "Frozen", "A stone", "", "", "A flaw", "Keld&#x27;s marks", "Keld&#x27;s marks"][at]!)));
     expect(page).toMatch(/data-lists="[^"]*Keld&#x27;s marks[^"]*"[^>]*data-card-zone="block:3"/);
     expect(page).toMatch(/data-lists="[^"]*Drilled[^"]*"[^>]*data-card-zone="block:4"/);
     // A stone is said once, by the words every stone has.
