@@ -20,11 +20,11 @@ export const PLAIN_KINDS = {
   // a point lower, and the Block he has left stays.
   take_cover: { name: "Take Cover", group: "plain", aimed: false, rarity: "common", base: face(0, block(7), c("keepBlock", 0)), upgraded: face(0, block(11), c("keepBlock", 0)) },
   // 2026-12-22 (the cards round, 2a): a bad hand traded in. The card itself is the one more it draws, so the hand never grows.
-  read_rules: { name: "Read Me the Rules", group: "plain", aimed: false, rarity: "common", base: face(0, c("trade", 2), c("drawTraded", 1)), upgraded: face(0, c("trade", 0), c("drawTraded", 1)) },
+  read_rules: { name: "New Plan", group: "plain", aimed: false, rarity: "common", base: face(0, c("trade", 2), c("drawTraded", 1)), upgraded: face(0, c("trade", 0), c("drawTraded", 1)) },
   // 2026-12-22 (the cards round, 2a): it counts the cards a turn drew, where it drew them.
-  previously_on: { name: "Previously On", group: "plain", aimed: true, rarity: "uncommon", base: face(0, c("scare", 4), c("scareByDrawn", 3)), upgraded: face(0, c("scare", 4), c("scareByDrawn", 5)) },
+  previously_on: { name: "Extra! Extra!", group: "plain", aimed: true, rarity: "uncommon", base: face(0, c("scare", 4), c("scareByDrawn", 3)), upgraded: face(0, c("scare", 4), c("scareByDrawn", 5)) },
   // 2026-12-22: its better face is the noise a full cage can stand.
-  lights_out: { name: "Lights Out", group: "plain", aimed: false, rarity: "common", base: face(5), upgraded: face(7, c("softNoise")) },
+  lights_out: { name: "Scream in the Dark", group: "plain", aimed: false, rarity: "common", base: face(5), upgraded: face(7, c("softNoise")) },
   // 2026-12-22 (the cards round, 2a): the last card of a long turn. Taken 5 times in 198 offers; its better face counts a
   // turn of quiet cards twice.
   lean_on_it: { name: "Lean on It", group: "plain", aimed: false, rarity: "common", base: face(0, c("blockByPlays", 1), c("barsByPlays", 1)), upgraded: face(0, c("blockByPlays", 1), c("barsByPlays", 1), c("quietTwice")) },
@@ -39,7 +39,7 @@ export const PLAIN_KINDS = {
   double_take: { name: "Double Take", group: "plain", aimed: true, rarity: "uncommon", base: face(1, c("doubleFright")), upgraded: face(1, c("scare", 3), c("doubleFright")) },
   creepy_mask: { name: "Creepy Mask", group: "plain", aimed: true, rarity: "common", base: face(1, c("scare", 4), c("spook")), upgraded: face(1, c("scare", 4), c("spook", 2)) },
   // A3 r1 (draft-1 102; ask T7-name-five: no name past four words): a floor of 3, then 6 for each kind of mark on it.
-  never_seen: { name: "Never Seen This Before", group: "plain", aimed: true, rarity: "uncommon", base: face(1, c("scare", 3), c("scareByStatuses", 6)), upgraded: face(1, c("scare", 3), c("scareByStatuses", 9)) },
+  never_seen: { name: "One More Thing", group: "plain", aimed: true, rarity: "uncommon", base: face(1, c("scare", 3), c("scareByStatuses", 6)), upgraded: face(1, c("scare", 3), c("scareByStatuses", 9)) },
   // ---- A3 r1's new plain finds (synthesis 5.1) ----
   // 2026-12-22 (the cards round, 2a): a card saved for its moment.
   cardboard_box: { name: "Cardboard Box", group: "plain", aimed: false, rarity: "common", base: face(0, c("bars", 4), c("box", 1)), upgraded: face(0, c("bars", 4), c("box", 2)) },

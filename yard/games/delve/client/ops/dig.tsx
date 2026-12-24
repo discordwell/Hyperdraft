@@ -11,11 +11,11 @@ export const DIG_LINES: Lines<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | 
   faceAt: (op) => `${g("digs")}${REACH[op.at]}`,
   // Brace: Guard more if the next card digs.
   guardIfDigs: (op, tier, t) => `${g("digs")}${REACH[op.at]}${g("guard")}+${sizeAt(t, op.size, tier)}`,
-  // Hammer and Gad: the seam's every ore.
+  // Strip the Seam: the seam's every ore.
   digAll: () => `${g("digs")}all`,
   // The seam gains d x D ore.
   seamAdd: (op, tier, t) => `+${op.d * digAt(t, tier)}${g("seam")}`,
-  // Claim Cairn: it digs d x D ore wherever it stands.
+  // Digging Cairn: it digs d x D ore wherever it stands.
   digSeam: (op, tier, t) => `${g("digs")}${op.d * digAt(t, tier)}`,
   // Prospector's Lamp: every dig takes d x D more.
   digMore: (op, tier, t) => `${g("digs")}+${op.d * digAt(t, tier)}`,

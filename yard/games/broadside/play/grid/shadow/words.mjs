@@ -14,7 +14,7 @@ export const BAYS = ['port bow', 'port middle', 'port stern', 'starboard bow', '
 /** { id: its upgrade } */
 export const DRILLED = Object.fromEntries(Object.keys(CARDS).filter((id) => CARDS[id].of).map((id) => [CARDS[id].of, id]))
 /** Where a card is laid, as the foot of it shows (../board/foot.js), and the number that goes with that. far: how many spaces it goes in a turn. */
-const lies = (K) => (K.order ? { foe: ['foe', K.within], me: ['her'], wheel: ['swing'] }[K.order] : K.mine ? ['lay', K.far] : K.torp ? ['bow'] : ['bay'])
+const lies = (K) => (K.order ? { foe: ['foe', K.within], me: ['her'], wheel: ['swing'], lanes: [K.around ? 'around' : 'behind', K.within] }[K.order] : K.mine ? ['lay', K.far] : K.torp ? ['bow'] : ['bay'])
 const cards = Object.fromEntries(Object.entries(CARDS).map(([id, K]) => {
   if (id === 'jammed') return [id, { name: 'Jammed', text: 'Does nothing. Cover clears it.', brief: 'Does nothing. Cover clears it.', goes: 'It lies in your hand', tone: '#66708a', cost: 0 }]
   if (id === 'claw') return [id, { name: given.cards.grapple.name, text: 'From the turn after it closes, it holds the great ship it hangs on for two turns. Any hit breaks it.', brief: 'It holds the great ship it hangs on from the next turn.', goes: 'On a great ship', tone: toneOf(CARDS.grapple), pic: 'grapple', cost: 0 }] // no card: what a Grapple is while it hangs there
@@ -41,10 +41,11 @@ export const WORDS = {
   most: (n) => `One turn costs at most ${n} hull: as far as the yellow mark.`, // Bulkheads, his or hers
   gone: { won: 'He breaks off, beaten', away: 'He gets away' },
   ran: (q) => (q.length === 1 ? `the ${q[0].name} breaks off: you win` : 'they break off: you win'),
-  rubble: given.rubble, mass: given.mass, arm: { name: 'Arm' }, kinds: {
+  rubble: given.rubble, mass: given.mass, arm: { name: 'Arm' }, theirMine: given.things.theirMine /* what a Minelayer leaves: a captain lays the card */, kinds: {
     her: { name: 'She', text: 'Three bays a side. None at her ends.' },
     ...Object.fromEntries(Object.keys(given.foes).map((id) => [id, foe(id)])),
     ...Object.fromEntries(Object.keys(CARDS).filter((id) => given.cards[id]?.piece).map((id) => [id, { name: given.cards[id].name, text: given.cards[id].text, piece: given.cards[id].piece }])),
     torpedo: { name: given.cards.torpedo.name, who: given.things.theirTorpedo.who, text: given.things.theirTorpedo.text, piece: 'torpedo' },
+    jettison: { name: given.cards.jettison.name, text: given.cards.jettison.text }, // it strikes by itself, and no body that is out has thrown it
   },
 }

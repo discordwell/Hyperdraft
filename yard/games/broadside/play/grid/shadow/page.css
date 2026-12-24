@@ -9,7 +9,7 @@
 .phone .tag.chip{gap:3px;padding:2px 3px;font-size:12px}.phone .tag.chip b{font-size:12px;padding:1px 4px}.phone .tag.needs b{min-width:21px;height:21px;line-height:21px;font-size:15px}.phone .tag.needs span{font-size:12px}.phone .tag.needs.soon span{font-size:14px}.phone .tag.needs.crushed span{font-size:18px}.phone .tag.needs.up{translate:0 -24px}.phone .tag.needs.down{translate:0 24px}.phone .tag.needs.over{translate:0 -25px}.phone .tag.needs.east{translate:calc(50% + 14px) 0}.phone .tag.needs.west{translate:calc(-50% - 14px) 0}.phone .tag.fullside{font-size:12px}.phone .tag.wake{font-size:12px}.phone .tag.chip i{font-size:12px}.phone .tag.chip b{font-size:14px;padding:0 2px}
 .tag.needs u{display:none;text-decoration:none;font:600 max(15px,var(--least))/1 Barlow;color:#cfe0ff;text-shadow:0 0 5px #000,0 0 2px #000;align-items:center;gap:5px}.tag.needs[data-rim]{flex-direction:row}.tag.needs[data-rim] u{display:flex}.tag.needs[data-rim]>span:empty{display:none}.tag.needs.low.down{translate:calc(50% + 30px) 0}
 .tag.needs[data-rim] u::after{content:'';border:7px solid transparent;border-left:12px solid var(--his);border-right:0;rotate:var(--to)}.tag.needs[data-rim=beside] u::after{content:none}.tb .tag.needs[data-rim=beside]{translate:0 0}.tb .tag.needs[data-rim=right]{translate:-50% 0}.tb .tag.needs[data-rim=left]{translate:50% 0}.tb .tag.needs:is([data-rim=top],[data-rim=bottom]){translate:0 0}.tb .tag.needs.low.down{translate:calc(50% + 30px) 0}
-.tb.phone .tag.needs u{font-size:12px}.tb.phone .tb-way{display:none}.tb .tag.needs.tight{translate:0 -36px;flex-direction:row}
+.tb.phone .tag.needs u{font-size:12px}.tb .tag.needs.tight{translate:0 -36px;flex-direction:row}
 .tag.runs{font:600 16px/1.15 Barlow;color:#fff;text-align:center;text-shadow:0 0 5px #000,0 0 2px #000;translate:0 -34px}.tag.runs.none{color:#cfe0ff}.phone .tag.runs{font-size:12px;translate:0 -22px}
 .tag s{text-decoration:none}.phone .tag s{display:none}.phone .tag.chip em{font-size:12px;padding:1px 2px}
 .tb canvas{transition:filter .5s}.tb.dark canvas{filter:brightness(.5) saturate(.75)}
@@ -18,6 +18,7 @@
 .tb.wins .tb-first{display:none}
 .tb-way{margin-left:-8px;padding:6px 8px 4px;--plate:#0b1424c7;--lit:#4a5b78;--seam:transparent;--cut:9px}
 .tag.chip.laid{translate:0 24px}.phone .tag.chip.laid{translate:0 15px}
+.tag:is(.overboard,.seam){padding:3px 8px;border-radius:5px;background:#0b1424d9;font-size:24px}.tag.seam.next{outline:2px dashed #8b98ad;outline-offset:-2px}.phone .tag:is(.overboard,.seam){padding:1px 5px;font-size:16px}
 .tag.cominto{font-size:34px;line-height:0}.phone .tag.cominto{font-size:17px}.tag.cominto.spent{opacity:.45}
 /* The ice slides under the districts and the turn (a fresh player, 2026-12-23): a dark edge under them, so that they can be read over a ridge. */
 .tb-top::before{content:'';position:absolute;inset:0 -20px -16px;z-index:-1;background:linear-gradient(#060b16d9 45%,#060b1600)}

@@ -305,6 +305,20 @@ export const PROOFS: Proofs = {
       const rolls = copy(held); rolls.hand = [{ uid: "r", id: "roll" }]; const over = press(rolls, "his:", "card:r:me"); expect(shuts(over)[4]).toBeNull(); const q = turn(over); expect(shuts(q)).toEqual([null, "boarded", null, null, null, null]); expect(shuts(turn(q))[1]).toBe("taken"); expect(shuts(turn(held))[1]).toBe("taken");
     },
   },
+  "jettison-back": {
+    says: "yes", shows: "Jettison with a Torpedo and a mine of a Mine Rack in the hand, and the hand of the turn after",
+    run() {
+      const s = duel([0, -7, 0]); s.hand = [{ uid: "j", id: "jettison" }, { uid: "t", id: "torpedo" }, { uid: "p", id: "mine", part: 1 }] as State["hand"]; s.deck = []; s.pile = [];
+      const thrown = press(s, "his:", "card:j:off2"); expect(thrown.hand).toEqual([]); expect([...thrown.pile].sort()).toEqual(["jettison", "torpedo"]); expect(turn(thrown).hand.map((c) => c.id).sort()).toEqual(["jettison", "torpedo"]);
+    },
+  },
+  "seam-one-turn-off": {
+    says: "no", shows: "No Time to Weld+ and a torpedo at his side, then a turn with another one, and a turn without",
+    run() {
+      const s = duel([0, -7, 0]), at = "port", strikes = (q: State): State => { const r = copy(q); torpedo(r, r.him, [0, -4, 1], { mine: true, n: RULES.armor.port, runs: 3 }); return r; }, stands = (q: State) => rules.see(q).him.armor[at].armor;
+      s.hand = [{ uid: "w", id: "seam2" }] as State["hand"]; const open = turn(strikes(press(s, "his:")), "card:w:me"); expect(stands(open)).toBe(0); const again = turn(strikes(open)); expect(stands(again)).toBe(0); expect(stands(turn(again))).toBe(RULES.armor.port); expect(stands(turn(open))).toBe(RULES.armor.port);
+    },
+  },
   "his-escorts": {
     says: "no", shows: "The Carrier as he begins, with one hull left and a torpedo behind him",
     run() {
@@ -343,13 +357,14 @@ export const PROOFS: Proofs = {
     },
   },
   "hold-the-back": {
-    says: "yes", shows: "his back in the turn in which it runs, let go and held by a Frigate; a Grapple laid the turn before that; and both when the front is gone",
+    says: "yes", shows: "his back in the turn in which it runs, let go and held by a Frigate; a Grapple laid the turn before that, and one laid in that very turn; and both when the front is gone",
     run() {
       const way = (s: State): Way => s.him.bound?.way ?? null, runs = (n: number) => (s: State) => way(s)?.in === n && way(s)?.runs === 1, rams = (a: After) => a.events.filter((e) => e.t === "ram").length;
       const s = until(parted(), runs(1)); expect(rams(ends(s))).toBe(1);
       const held = copy(s); beside(held, "frigate", held.foes[0]!); const a = ends(held); expect(rams(a)).toBe(0); expect(way(a.state)?.in).toBe(RUNS);
       const hand = (q: State): State => ({ ...copy(q), hand: [{ uid: "g", id: "grapple" }] }), early = until(parted(), (q) => runs(2)(q) && can(press(hand(q), "his:"), `card:g:f${q.foes[0]!.id}`)), pair = (q: State, ...keys: readonly string[]) => { const one = ends(hand(q), "his:", ...keys); return rams(one) + rams(ends(one.state)); };
       expect([pair(early), pair(early, `card:g:f${early.foes[0]!.id}`)]).toEqual([1, 0]);
+      const late = until(parted(), (q) => runs(1)(q) && can(press(hand(q), "his:"), `card:g:f${q.foes[0]!.id}`)); expect([rams(ends(hand(late))), rams(ends(hand(late), "his:", `card:g:f${late.foes[0]!.id}`))]).toEqual([1, 1]);
       const alone = copy(s); alone.him.lights = 1; torpedo(alone, alone.him, [1, -3, 1], { mine: true }); const last = until(turn(alone), runs(1)); expect(rams(ends(last))).toBe(1);
       const frigate = copy(last); out(frigate, frigate, "frigate", at(frigate.him, 0, 2), "him"); expect(rams(ends(frigate))).toBe(1);
       const near = until(turn(alone), (q) => runs(2)(q) && can(press(hand(q), "his:"), "card:g:him")); expect([pair(near), pair(near, "card:g:him")]).toEqual([1, 0]);

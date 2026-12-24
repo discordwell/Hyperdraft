@@ -83,7 +83,7 @@ const behind = (hull: number): string => { const n = Math.max(0, LONG_GUN - hull
 export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- a turn ------------------------------------------------------------------------------------------------------------
   "u:turn": [
-    { id: "undo-back", q: "How far back can I undo?", a: "At least to the start of the turn, and at a stop every choice until you press Go, except a look further into a wreck. On Hard you cannot take back End turn.", also: ["can I undo End turn", "why is Undo grey", "can I take back a whole turn", "can I take back a look further in"] },
+    { id: "undo-back", q: "How far back can I undo?", a: "On Regular over turns, fights and stops, and out of a lost run too: as far back as the last captain you beat at the end of an act. On Hard to the start of the turn, never over End turn, and at a stop every choice until you press Go, except a look further into a wreck.", also: ["can I undo End turn", "why is Undo grey", "can I undo a lost fight", "can I take back a whole turn", "can I take back a look further in"] },
     { id: "stand-still", q: "Can I make my ship stop for a turn?", a: `No. She goes ${word(RULES.ahead)} spaces ahead every turn, and never back. In the turn of a swing she turns on the spot instead.`, also: ["can I stay where I am", "how do I brake", "can my ship go backwards"] },
     { id: "breaks-first", q: `If I break a ${foe("gunboat")} this turn, does it still shoot?`, a: "Not if your ships or torpedoes break it: they strike before it fires. What your guns break or her bow crushes has fired already.", also: ["who shoots first", "I destroyed it, why did it still hit me", "can I kill it before it fires", "if I break an enemy this turn, does it still hit me"] },
     { id: "spare-orders", q: "Do I keep the orders I don't use?", a: `No. Every turn begins with ${word(RULES.orders)}, and what was left is gone. A spare order lets a ship that is out work twice, or loads a gun that has fired.`, also: ["do orders carry over", "I have three orders and nothing to press", "what can I spend a spare order on"] },
@@ -162,7 +162,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "drones-places", q: "Do Drones take up two of my five places?", a: "Yes. Each of the two flights takes a place. With only one place free they wait in their bay until there are two.", also: ["do Drones count as one ship or two", "can I launch Drones with four ships out", "why won't my Drones leave the bay"] },
   ],
   "c:lead": [
-    { id: "lead-counts-idle", q: "Does a ship that does no damage count for Lead Flight?", a: `Yes. It counts every other ship of yours there, whether that one hits or not. Empty ${card("bombers")}, a ${card("tender")} or a ship that rests add 1 each.`, also: ["do empty Bombers count for Lead Flight", "does a Repair Ship help Lead Flight", "does a resting ship still add to Lead Flight"] },
+    { id: "lead-counts-idle", q: "Does a ship that does no damage count for Lead Flight?", a: `Yes. It counts every other ship of yours on the same foe, wherever on him that one lies, whether it hits or not. Empty ${card("bombers")}, a ${card("tender")} or a ship that rests add 1 each.`, also: ["do empty Bombers count for Lead Flight", "does a Repair Ship help Lead Flight", "does a resting ship still add to Lead Flight"] },
   ],
   "c:guard": [
     { id: "guard-before-armor", q: "Is my Guard Flight used up by a small hit that armor would have stopped anyway?", a: "Yes. It stops the first hit of the turn before any armor counts, even a hit of 1. You do not choose which hit that is.", also: ["does Guard Flight stop the hit before armor", "can I choose which hit Guard Flight stops", "does a 1 damage hit waste my Guard Flight"] },
@@ -227,6 +227,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "c:roll": [
     { id: "roll-and-pod", q: "Does Barrel Roll save a bay that a Boarding Pod holds?", a: `Yes. The ${card("boat")} stays at her side and has to begin again, at the bay that comes round to it. The bay it held is open again on the other side.`, also: ["how do I keep a Boarding Pod from taking my bay", "can I roll away from a Boarding Pod", "what does Barrel Roll do to a shut bay"] },
   ],
+  "c:jettison": [
+    { id: "jettison-back", q: "Do the cards I throw out with Jettison come back?", a: `Yes. They go to the pile like a card you have laid, and come round again with the rest of the deck. Only what a part has put into your hand is gone.`, also: ["does Jettison lose my cards for good", "where do the cards go that I throw overboard", "is my hand empty after Jettison"] },
+  ],
+  "c:seam": [
+    { id: "seam-one-turn-off", q: "With No Time to Weld+, does it stay open if I miss a turn?", a: `No. ${card("seam2")} keeps open only what you hit again in every turn. After one turn without a hit a small ship is whole, and so is his armor on that side.`, also: ["how long does No Time to Weld+ last", "when does his armor come back after No Time to Weld", "do I have to hit the same ship every turn"] },
+  ],
   "c:grapple": [
     { id: "grapple-off", q: "How do I get rid of the Grapple on my ship?", a: `Send a ship that hits to the ${card("grapple")}: one hit breaks it, and she goes ahead that same turn. Left alone, it lets go after ${word(num("grapple", "turns"))} turns.`, also: ["held by the Grapple, what now", "why can't my ship move", "what can break the hook on me", "if I break his Grapple, do I still move this turn"] },
     { id: "swing-waits", q: "What happens to the swing I ordered when he grapples me?", a: `It waits as long as the ${card("grapple")} holds her. In the turn in which you break it she goes ahead, and she swings the turn after.`, also: ["do I swing at once when the Grapple is gone", "is my swing lost when he holds me"] },
@@ -237,7 +243,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "sudden-way", q: "If I play Full Burn or Swing Now, can foes still get out of my way?", a: "Small foes can: they see it at once and choose again where they go. A captain's ships cannot choose again, for he gives his orders before you give yours.", also: ["do foes dodge when I speed up", "can I surprise a foe and crush it", "do they see Swing Now coming"] },
   ],
   "c:seal": [
-    { id: "fire-while-sealed", q: "Can I still fire while my bays are sealed?", a: "Yes. Her loaded guns fire out of sealed bays as always. Only what would leave its bay when the turn ends stays in.", also: ["does Seal the Bays stop my guns", "can I shoot with sealed bays", "does Seal the Bays lock my guns too"] },
+    { id: "fire-while-sealed", q: "Can I still fire while my bays are sealed?", a: `Yes. Her loaded guns fire out of sealed bays as always. Only what would leave its bay stays in, ${card("fighters")} too, and goes out when the next turn ends.`, also: ["does Seal the Bays stop my guns", "can I shoot with sealed bays", "does Seal the Bays lock my guns too"] },
   ],
   "c:jammed": [
     { id: "jammed-from", q: "Where did this Jammed card come from?", a: "From a fight that brought her from more than half her hull down to half or less: that puts one in your deck. It happens again only once she has been mended above half.", also: ["why do I have a card with an X", "what puts Jammed cards in my deck", "I never took this card", "why did I get a Jammed card", "how do I keep Jammed cards out of my deck", "do I get a Jammed card in every fight while I'm low on hull"] },
@@ -275,7 +281,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "boarder-gun", q: "Can I shoot a Boarder with the gun in the bay it is holding?", a: "No. It hits that bay before your guns go off, and the gun in it is lost. Your guns can hit it in the turn in which it comes, if you have ordered Fire.", also: ["does a gun still fire when its bay is held shut", "can a loaded gun hit the ship right in front of it"] },
   ],
   "e:half": [
-    { id: "hold-the-back", q: "Can I hold his back half so that it doesn't ram me?", a: `Yes. While a ${card("frigate")} or a ${card("grapple")} holds it, it does not run, and then it needs ${word(RUNS)} turns again to come. Once his front is gone, only a ${card("grapple")} holds it.`, also: ["does a Grapple stop the half that rams", "can a Frigate stop his back half", "how do I stop the back of The Halves"] },
+    { id: "hold-the-back", q: "Can I hold his back half so that it doesn't ram me?", a: `Yes. While a ${card("frigate")} or a ${card("grapple")} holds it, it does not run, and then it needs ${word(RUNS)} turns again to come. A ${card("grapple")} holds it from the next turn on: laid in the turn in which it runs, it comes too late. Once his front is gone, only a ${card("grapple")} holds it.`, also: ["does a Grapple stop the half that rams", "can a Frigate stop his back half", "how do I stop the back of The Halves"] },
   ],
 
   // ---- who holds the end of an act ---------------------------------------------------------------------------------------
