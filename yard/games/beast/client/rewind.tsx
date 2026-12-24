@@ -44,6 +44,8 @@ import { floorOf, litBy } from "./skin/brush.ts";
 import { inFront } from "./skin/front.ts";
 import { TapeGround, trophies } from "./skin/site.tsx";
 import { fightLayout, pageObs, sceneOf } from "./table.tsx";
+import { SITS } from "./skin/acts.ts";
+import type { CagedScene } from "./skin/theatre.tsx";
 
 // ---- what the stage shows ------------------------------------------------------------------------------------------------
 
@@ -96,13 +98,13 @@ function roomAt(m: Model, at: TapeAt | null): Model | null {
 }
 
 /** What the stage stands on a lost run's ending (room-behind.tsx `stageScene`): the blow, held still; then the first room, and he breathes. */
-export function tapeScene(m: Model, box: DesignBox): StageScene | null {
+export function tapeScene(m: Model, box: DesignBox): CagedScene | null {
   const at = tapeNow(m), room = roomAt(m, at);
   const scene = room === null ? null : sceneOf(room, box);
   if (scene === null || at !== "first") return scene === null ? null : { ...scene, quiet: { alive: [] } };
   // Who else is in the first room, and who lies dead on its floor, is another in the next run: they would be changed under the
   // player's eyes, so he is alone there until it begins.
-  return { ...scene, figures: scene.figures.filter((f) => f.id === HERO), quiet: { alive: [HERO] } };
+  return { ...scene, figures: scene.figures.filter((f) => f.id === HERO), quiet: { alive: [HERO] }, won: SITS };
 }
 
 /** The run's stops so far, but for its first and the one he is at. */
