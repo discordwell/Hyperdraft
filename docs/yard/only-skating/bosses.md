@@ -290,6 +290,9 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where the pots' numbers
 - **No turn-1 kill** but for a deck that lands in the middle of its turn, again and again.
 - **To make it harder or easier:** `POT.more` and `POT.swing` for a deck that is only just big enough; how many `pots` for one
   that is far too big, since nothing else asks it anything.
+  `POT.more` doesn't tell decks apart: at 150 for 70 on Hard seven starting decks lost 21.1 health for 9.6 (one of them 71, the
+  middle one 14 for 8) and eight chosen decks 18.2 for 11.8, in as many turns, and nobody fell (2026-12-24). At his door both land
+  about the same, a pot a turn.
 
 **Why it isn't the plan.** The plan was one pot that doubled, 150, 300, 600, 1,200, with half her landing on each of them and
 the heat on top, and him beside it at 2,200 health. By numbers it was right (2.9 turns, 11 health). On the page it was one
