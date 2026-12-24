@@ -7,9 +7,9 @@
 // Every accepted step and every undo writes the save synchronously (§3.5),
 // except in a lesson and fixtures, which never touch the slot.
 
-import type { Action, ActionKey, BoardView, CardUid, CaseId, DealId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, Seed, SentTo, StepKey, TuningName, View } from "@yard/core";
+import type { Action, ActionKey, BoardView, CardUid, CaseId, DealId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, SentTo, StepKey, TuningName, View } from "@yard/core";
 
-import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, publicSample, scenePattern, seed, spendAction, spendPayload, step, waitingPattern, wastedSpend, withOpenStarted } from "@yard/core";
+import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, publicSample, redrawOtherwise, scenePattern, seed, spendAction, spendPayload, step, waitingPattern, wastedSpend, waysUnseen, withOpenStarted } from "@yard/core";
 import type { ClientInfo, RecorderState, RunLogSetup, TallyState } from "@yard/protocol";
 import { RunRecorder, actionNames, nameActions, narrate, runLogFromActions, setupOf, spokenName, stateHash } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
@@ -71,9 +71,6 @@ export type Refused = { readonly ok: false; readonly reason: string };
 
 /** SPEC §3.2 rule 2. */
 export const NO_LONGER_POSSIBLE = "That is no longer possible.";
-
-/** A second sample, for what a preview may only say if any sample says it. */
-const OTHER_SEED = seed(0x5eed_0002);
 
 /** Whether two samples end the turn alike in all the page says of it beforehand. */
 function samePlan(a: EndTurnPlan | "over" | null, b: EndTurnPlan | "over" | null): boolean {
@@ -845,15 +842,23 @@ export class Session {
     return this.cached(`after|${key}|${spendPayload(spend, optionalFirst, sent)}`, () => {
       const legal = legalAction(this.game, this.state, key);
       if (legal === null) return null;
-      const first = this.planOn(PREVIEW_SEED, legal.action, spend, optionalFirst, sent);
+      const first = this.planOn(null, legal.action, spend, optionalFirst, sent);
       if (first === null || !first.reveals) return first?.plan ?? null;
-      const other = this.planOn(OTHER_SEED, legal.action, spend, optionalFirst, sent)?.plan ?? null;
-      return other !== null && samePlan(first.plan, other) ? first.plan : null;
+      // With each kind of card nobody has seen on top once: two shuffles alike may only be likely. Regression (2026-12-24):
+      // The Whole Story+ said the case would close, for both had dealt it four symbols, and it went on.
+      for (let way = 0; way < waysUnseen(this.state); way++) {
+        const other = this.planOn(way, legal.action, spend, optionalFirst, sent)?.plan ?? null;
+        if (other === null || !samePlan(first.plan, other)) return null;
+      }
+      return first.plan;
     });
   }
 
-  private planOn(sample: Seed, action: Action, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo): { readonly plan: EndTurnPlan | "over" | null; readonly reveals: boolean } | null {
-    const r = step(this.game, publicSample(this.game, this.state, sample), action);
+  /** `way`: how the cards nobody has seen lie (core `redrawOtherwise`), or null for the one way every preview has them. */
+  private planOn(way: number | null, action: Action, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo): { readonly plan: EndTurnPlan | "over" | null; readonly reveals: boolean } | null {
+    const sample = publicSample(this.game, this.state, PREVIEW_SEED);
+    if (way !== null) redrawOtherwise(sample, way);
+    const r = step(this.game, sample, action);
     if (!r.ok || r.state.run.hp <= 0) return null;
     const reveals = [...eventsOf(r.events)].some((x) => revealOf(x.e) !== null);
     if (r.state.screen.screen !== "encounter") return { plan: "over", reveals };
