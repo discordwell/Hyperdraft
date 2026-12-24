@@ -98,7 +98,7 @@ import { OnLens } from "./on-lens.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
 import { CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, landsOn, missedBy, overAgain, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
 import { wordsSize } from "./reads.ts";
-import { CHALK, HOLDS, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, loudOf, useRead, withoutLoud } from "./skin.tsx";
+import { CHALK, HOLDS, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, loudOf, noiseInOf, useRead, withoutLoud } from "./skin.tsx";
 import { GLASS, KEY_FACE, MAIN_KEY } from "./keys.ts";
 import { NamedUnder } from "./named.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
@@ -112,7 +112,8 @@ import { KeptRow, moved } from "../../../packages/shell/src/ui/hand/use-row.ts";
 import { blowOf, withSteps } from "./from-far.ts";
 import type { CardNumber, Comer, FightLayout, HandCard, Stand } from "./table.tsx";
 import { INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, fightLayout, framedOf, handNumbers, heroPlate, broodLine, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownKey, unfolding, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder, PILE_W } from "./table.tsx";
-import { NOW_MARK } from "./phone/marks.tsx";
+import { ChipNumber } from "./phone/marks.tsx";
+import { pointedAt } from "./engine.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { RoomLight } from "./room-light.tsx";
 import { comesInDark } from "./all-along.ts";
@@ -737,7 +738,7 @@ function NumberChip(props: { readonly x: CardNumber; readonly small: boolean }) 
   return (
     <span data-card-number={x.glyph} data-now={x.now} className="display" style={{ display: "inline-flex", alignItems: "center", gap: small ? 1 : 2, height: small ? 20 : 24, padding: small ? "0 4px 0 2px" : "0 5px 0 3px", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) solid var(--chip-frame)", fontSize: small ? READ : 17, lineHeight: 1 }}>
       <Glyph name={x.glyph} size={small ? 13 : 16} />
-      {x.now ? <span style={NOW_MARK}>{chipNumber(x)}</span> : chipNumber(x)}
+      <ChipNumber x={x} />
       {x.per !== undefined && <Glyph name={x.per} size={small ? 11 : 13} />}
     </span>
   );
@@ -767,7 +768,7 @@ export function NarrowCard(props: { readonly face: CardFace; readonly numbers: r
           {loud !== null && (
             <span style={{ pointerEvents: "auto" }}>
               <NamedUnder glyph="loud">
-                <Loud n={loud} was={f.was} small={small} />
+                <Loud n={loud} was={f.was} noiseIn={noiseInOf(f)} small={small} />
               </NamedUnder>
             </span>
           )}
@@ -1921,7 +1922,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const aimed = presentedHand(m)?.hand.find((h) => h.uid === aim), aimName = aimed === undefined ? null : cardLabel(aimed);
   const freeAim: FreePlay | null = aimKeys.length === 1 && aimKeys[0]!.target === null && aimName !== null ? { key: aimKeys[0]!.key, name: aimName } : null;
   const hp = m.view?.hp ?? o.run.hp;
-  const held = presentedHand(m)!;
+  // The thing he points at, a card in his hand or none: the numbers on his cards are what lands on that one, until he
+  // leaves it (as asked, 2026-12-24).
+  const onIt = pointedAt(o, drag !== null ? dragOver : aimedOver);
+  const held = ((h) => (onIt === o ? h : { ...h, hand: h.hand.map((c) => encounterOf(onIt)!.hand.find((x) => x.uid === c.uid) ?? c) }))(presentedHand(m)!);
   const nextHand = dealt ? (cage?.nextHand ?? null) : null;
   const palesNow = palesIn(o, cage, preview, card === null ? null : { uid: card, aimed: takesThing(playsOf(m.legal, card)) });
   const act = (key: ActionKey) => send({ kind: "act", key });
@@ -2098,7 +2102,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const barDress = dress === null || counts ? dress : countsWait(dress);
   // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
   if ("phone" in l)
-    return <FightPage over={ended} send={send}><PhoneFight bits={{ m, room, send, dress, barDress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, row: inSlot, missed: missedBy(preview?.does ?? sureOf(heldPlays)), heldPlays, pales: palesNow, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, come, heroModel, landed, choice, done, enemyOf, inCage, coming, comers, played, theatre, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, overThing: drag === null ? overThing : dragOver, goesTo, on }} /></FightPage>;
+    return <FightPage over={ended} send={send}><PhoneFight bits={{ m, room, send, dress, barDress, l: l as PhoneFightLayout, o, onIt, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, row: inSlot, missed: missedBy(preview?.does ?? sureOf(heldPlays)), heldPlays, pales: palesNow, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, come, heroModel, landed, choice, done, enemyOf, inCage, coming, comers, played, theatre, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, overThing: drag === null ? overThing : dragOver, goesTo, on }} /></FightPage>;
   const cut = fightCut(m, l);
   const chained = chainedNow(m, cage);
   const backdrop = look.backdrop(enc.case.id as string, cage?.gate?.stage);
@@ -2324,7 +2328,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const rot = rots.get(h.uid);
             const would = plays.map((k) => nowTurn?.previews[k.key] ?? null);
             const again = overAgain(would);
-            const whole = faceOf(h, h.uid, o);
+            const whole = faceOf(h, h.uid, onIt);
             const down = plays.length > 0 ? startCardDrag(h.uid) : undefined;
             const drawn = covered ? (
               <StripCard face={whole} inSight={r.inSight} w={r.w} h={r.h} playable={playable} selected={aim === h.uid} says={says} onPointerDown={down} />
@@ -2473,7 +2477,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         foot={(held) => (pressed === null ? null : plateUnder(l, pressed, held, typeof playsOn === "number" ? playsOn : null, on))}
         faceOf={(uid) => {
           const h = held.hand.find((x) => x.uid === uid);
-          return h === undefined ? null : faceOf(h, h.uid, o);
+          return h === undefined ? null : faceOf(h, h.uid, onIt);
         }}
       />
     </div>

@@ -352,21 +352,21 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
     const cells = (n: number): Change => (_es, c) => void c.cells.push(...Array.from({ length: n }, () => cell("moth")));
 
     it("counts the room, the cells, the push and the guests", () => {
-      expect(says("three", "hello", 1)).toBe("Frighten every loose thing 2, +1 for each loose thing (5 now). Loud 2.");
+      expect(says("three", "hello", 1)).toBe("Frighten every loose thing 4, +1 for each loose thing (7 now). Loud 2.");
       expect(says("eyes", "check_locks", 1, cells(2))).toBe("Draw a card, +1 for each cell this fight (3 now). Put up 5 bars for each extra card drawn (15 now). Quiet.");
       expect(says("eyes", "squeeze_in", 0, inside(0))).toBe("Put up as many bars as the cage pushes, +3 (14 now). Used up. Quiet.");
       for (const tier of [0, 1] as const) expect(says("mixed", "cage_match", tier, inside(0, 0, 0))).toContain("each loses the smaller push (5 now). Quiet.");
       expect(says("mixed", "cage_match", 0, inside(0))).toContain("(0 now)");
-      expect(says("mixed", "slam", 1, both(inside(0), (_es, c) => void (c.bars = 11)))).toContain("(6 now)");
+      expect(says("mixed", "slam", 1, both(inside(0), (_es, c) => void (c.bars = 11)))).toContain("(9 now)");
     });
     it("Not You counts the push of the one it would let out, and with nobody in the cage says no number", () => {
       expect(says("mixed", "not_you", 0, inside(1, 0, 3))).toContain("Put up 4 bars, plus its push (9 now). Quiet.");
       expect(says("mixed", "not_you", 1)).toContain("Put up 4 bars, plus its push. Quiet.");
     });
-    it("counts the guest its own card makes, and leaves the number out where the target decides it", () => {
+    it("counts the guest its own card makes, and with no thing named is read on one that is no guest yet", () => {
       const guests = (...at: readonly number[]): Change => (es, c) => at.forEach((i) => guest(c, es.enc.enemies[i]!.uid));
-      expect(says("mixed", "plus_one", 1)).toContain("Frighten it 5, +4 for each such thing (9 now).");
-      expect(says("mixed", "plus_one", 1, guests(1))).not.toContain("now)");
+      expect(says("mixed", "plus_one", 1)).toContain("Frighten it 6, +4 for each such thing (10 now).");
+      expect(says("mixed", "plus_one", 1, guests(1))).toContain("(14 now).");
     });
     // Regression (2026-12-22): a thing let back out of its cell (a Masked Man, SCP-106) was shut in this run, as the play
     // counts it, and the hand's number left it out.

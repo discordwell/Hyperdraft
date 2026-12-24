@@ -1221,9 +1221,10 @@ export type CardFace = {
   readonly tier?: number;
   /**
    * The card it was before a change the page is offering (an upgrade): the face marks the words that are new and a cost
-   * that is not the same. Absent, as everywhere but there: nothing is marked.
+   * that is not the same. Absent, as everywhere but there: nothing is marked. `now`: the same card, whose numbers are
+   * others at this moment: each such number is drawn in the colour of more or of less (style.ts `.card-now`), not marked.
    */
-  readonly was?: { readonly text: string; readonly cost: number | null; readonly first?: string };
+  readonly was?: { readonly text: string; readonly cost: number | null; readonly first?: string; readonly now?: true };
   /**
    * What it gives, as rows of icons and numbers: printed under the name where the face is too small for its text (a
    * phone's hand, a fan with its names in sight: `CardProps.spine`), so the card is read without being lifted. Absent,

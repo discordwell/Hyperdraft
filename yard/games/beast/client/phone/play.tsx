@@ -151,6 +151,8 @@ export type PhoneFightBits = {
   /** Which cards of the hand are pale by somebody's rule (fight.tsx `palesIn`). */
   readonly pales: (h: HandCard, aimed: boolean) => boolean;
   readonly aimedAt: (uid: number) => PlayPreview["things"][string] | null;
+  /** The page with the numbers of his hand as they land on the thing a finger is on (engine.tsx `pointedAt`). */
+  readonly onIt: BeastObs;
   /** The card held calms something in the cage: each thing in there then shows the panic it keeps. */
   readonly calming: boolean;
   readonly pick: CardPick | null;
@@ -483,12 +485,12 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       <ForfeitFlies landed={m.told?.forfeits ?? []} to={{ x: hero.feet.x, y: hero.feet.y - hero.height * 0.45 }} />
       <ComesBack cards={givenBack(m)} from={{ x: l.cage.x + l.cage.w / 2, y: l.cage.y + l.cage.h * 0.55 }} pile={{ x: l.window.x, y: l.window.y + l.window.h, w: 40, h: 10 }} small={b.small} stage={l.stage} rate={levelOf(m.shell.settings.motion) === "off" ? 0 : speedFactor[m.shell.settings.speed]} u={0.5} />
       {picked === null && b.choice === null && <DoorWay ends={ends} box={openDoorBox(b.things, l, b.played)} />}
-      {read !== null && <HeldFace key={read.uid} card={read} o={o} at={heldFace(l)} says={(b.choice === null ? dead(read) : null) ?? (heldCard === null ? null : seen(heldCard))} press={heldCard === null ? { tap: () => (aim !== null && b.freeAim !== null ? act(b.freeAim.key) : drop()), hold: holdsPicked } : null} />}
+      {read !== null && <HeldFace key={read.uid} card={read} o={b.onIt} at={heldFace(l)} says={(b.choice === null ? dead(read) : null) ?? (heldCard === null ? null : seen(heldCard))} press={heldCard === null ? { tap: () => (aim !== null && b.freeAim !== null ? act(b.freeAim.key) : drop()), hold: holdsPicked } : null} />}
       {sheetCard !== null && <FightSheet bits={b} card={sheetCard} dead={dead(sheetCard)} now={aim === sheetCard.uid && b.freeAim !== null ? playNow(b.cage, b.pick, b.preview) : seen(sheetCard)} close={() => setSheet(null)} />}
       <DragLayer
         faceOf={(uid) => {
           const h = hand.find((x) => x.uid === uid);
-          return h === undefined ? null : { ...faceOf(h, h.uid, o), text: "" };
+          return h === undefined ? null : { ...faceOf(h, h.uid, b.onIt), text: "" };
         }}
         foot={(held) => plateUnder(l, inRoom.current, held, b.overThing !== null && b.goesTo.includes(b.overThing) ? b.overThing : null, b.on)}
         draw={(face, w, h) => (
@@ -760,7 +762,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
   const aims = picked === null ? [] : b.aimKeys;
   // Each thing's column also has its line's chips by their words (phone/marks.tsx), so one that is drawn nowhere is told
   // with the thing itself.
-  const cols: { readonly id: string; readonly r: Rect; readonly words: { readonly title: string; readonly line: string }; readonly key: ActionKey | null; readonly drop: string | null; readonly rows?: readonly Listed[]; readonly page?: string | null; /** The loose thing the picked card can be aimed at here, by uid. */ readonly aims?: number }[] = [];
+  const cols: { readonly id: string; readonly r: Rect; readonly words: { readonly title: string; readonly line: string }; readonly key: ActionKey | null; readonly drop: string | null; readonly rows?: readonly Listed[]; readonly page?: string | null; /** The thing it is, by uid, and whether the picked card can be aimed at it here. */ readonly thing?: number; readonly aims?: true }[] = [];
   const free = b.freeAim;
   cols.push({ id: HERO, r: l.phone.heroColumn, words: free === null ? { title: "The Beast", line: "You. Get every one of them back in a cage." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage });
   // What stands in the cage for good is read where it stands, over the cage too.
@@ -789,7 +791,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
     const key = free?.key ?? (t.stand === "loose" ? (aims.find((k) => k.target === t.uid)?.key ?? null) : null);
     // Its wiki page, a step from its popout (LN496): the thing's own page, where the wiki holds one.
     const enemy = (e?.enemy as string | undefined) ?? c?.enemy;
-    cols.push({ id: t.figure, r: col, words: { title: name, line }, key, drop: t.stand === "loose" ? DROP.thing(t.uid) : null, rows: [...sleepRows(b.room, b.shownTurn, t.uid, name), ...(b.doors?.on === t.uid ? [doorsTip(b.doors)] : []), ...chipRows(props.chips(t.uid))], page: enemy === undefined ? null : foePage(enemy), ...(key !== null && free === null ? { aims: t.uid } : {}) });
+    cols.push({ id: t.figure, r: col, words: { title: name, line }, key, drop: t.stand === "loose" ? DROP.thing(t.uid) : null, rows: [...sleepRows(b.room, b.shownTurn, t.uid, name), ...(b.doors?.on === t.uid ? [doorsTip(b.doors)] : []), ...chipRows(props.chips(t.uid))], page: enemy === undefined ? null : foePage(enemy), thing: t.uid, ...(key !== null && free === null ? { aims: true as const } : {}) });
   }
   // The corner's own line says what a dare is (the dare term's popout), so a tap on it with no dare open says something.
   // Regression (the phone unit's second player, 2026-12-19): an empty corner opened "YOUR DARES" with nothing under it.
@@ -798,13 +800,13 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
   return (
     <>
       {cols.map((c) => (
-        <Column key={c.id} id={c.id} r={c.r} words={c.words} playKey={c.key} onOver={c.aims === undefined ? null : b.over(c.aims)} drop={c.drop} picked={picked !== null} act={props.act} rows={c.rows ?? []} page={c.page ?? null} />
+        <Column key={c.id} id={c.id} r={c.r} words={c.words} playKey={c.key} onOver={c.thing === undefined ? null : b.over(c.thing)} aims={c.aims === true} drop={c.drop} picked={picked !== null} act={props.act} rows={c.rows ?? []} page={c.page ?? null} />
       ))}
     </>
   );
 }
 
-function Column(props: { readonly onOver: ((on: boolean) => void) | null; readonly id: string; readonly r: Rect; readonly words: { readonly title: string; readonly line: string }; readonly playKey: ActionKey | null; readonly drop: string | null; readonly picked: boolean; readonly act: (key: ActionKey) => void; readonly rows: readonly Listed[]; readonly page: string | null }) {
+function Column(props: { readonly onOver: ((on: boolean) => void) | null; readonly aims: boolean; readonly id: string; readonly r: Rect; readonly words: { readonly title: string; readonly line: string }; readonly playKey: ActionKey | null; readonly drop: string | null; readonly picked: boolean; readonly act: (key: ActionKey) => void; readonly rows: readonly Listed[]; readonly page: string | null }) {
   const ref = useRef<HTMLDivElement | null>(null);
   // The sign the finger came down on, and all the column's signs. A finger on a sign reads that sign alone, in its one or two
   // sentences; anywhere else on the column it reads the thing, with what the thing has no sign for; the wiki has the rest
@@ -835,7 +837,7 @@ function Column(props: { readonly onOver: ((on: boolean) => void) | null; readon
   const clear = props.picked ? { "data-tip-clear": "", [TIP_OVER]: "" } : {};
   // A finger on the thing the card is aimed at plays it, though words are open: UNDO takes it back. A card for no thing is
   // played anywhere, so there the first tap only shuts the words.
-  const through = over === null ? {} : { "data-tip-through": "" };
+  const through = props.aims ? { "data-tip-through": "" } : {};
   const arrived = useArrived(props.id === "cage" || props.id === "corner" ? HERO : props.id);
   const read = (e: PointerEvent<HTMLElement>) => {
     const drawn = drawnIn(ref.current?.closest('[data-region="fight"]') ?? null, props.r, ref.current);
@@ -950,7 +952,7 @@ function Tabs(props: { readonly bits: PhoneFightBits; readonly aim: number | nul
           const plays = b.choice === null ? playsOf(m.legal, h.uid) : [];
           const says = b.choice === null ? playSays(h, plays, enc, m.obs?.turn ?? null) : choiceSays(h.uid, chosen);
           const blow = blowOf(plays.map((k) => m.obs?.turn?.previews[k.key] ?? null));
-          return <Tab key={uid} h={h} away={dragged === uid} stays={keeps.includes(uid) ? keeper : null} brings={blow} cut={cutOf(ends, uid)?.n ?? blow ?? (caught && props.aim !== uid && !deadLine(h).never ? 0 : null)} better={b.cage?.better?.includes(uid) === true} seen={b.cage?.seen?.includes(uid) === true} again={overAgain(plays.map((k) => m.obs?.turn?.previews[k.key] ?? null))} fits={fitsSlip(plays.map((k) => m.obs?.turn?.previews[k.key] ?? null))} o={o} r={tabs.slots[i]!} picked={props.aim === uid || props.reading === uid} can={b.choice === null ? h.playable && plays.length > 0 : chosen !== null} pale={b.choice === null && b.pales(h, takesThing(plays))} aims={takesThing(plays)} chosen={chosen} says={says} pan={tabs.scrolls} tap={() => props.tap(h)} read={props.read(h)} under={under} sheet={() => props.sheet(h)} drag={plays.length > 0 ? props.drag(h) : undefined} />;
+          return <Tab key={uid} h={h} away={dragged === uid} stays={keeps.includes(uid) ? keeper : null} brings={blow} cut={cutOf(ends, uid)?.n ?? blow ?? (caught && props.aim !== uid && !deadLine(h).never ? 0 : null)} better={b.cage?.better?.includes(uid) === true} seen={b.cage?.seen?.includes(uid) === true} again={overAgain(plays.map((k) => m.obs?.turn?.previews[k.key] ?? null))} fits={fitsSlip(plays.map((k) => m.obs?.turn?.previews[k.key] ?? null))} o={b.onIt} r={tabs.slots[i]!} picked={props.aim === uid || props.reading === uid} can={b.choice === null ? h.playable && plays.length > 0 : chosen !== null} pale={b.choice === null && b.pales(h, takesThing(plays))} aims={takesThing(plays)} chosen={chosen} says={says} pan={tabs.scrolls} tap={() => props.tap(h)} read={props.read(h)} under={under} sheet={() => props.sheet(h)} drag={plays.length > 0 ? props.drag(h) : undefined} />;
         })}
         {order.map(([uid], i) => {
           const r = tabs.slots[i]!;

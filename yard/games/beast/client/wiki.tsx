@@ -152,7 +152,7 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
     id: "noise",
     says: (s) => {
       const n = loudInPlay(s.model) ?? 0;
-      return `Loud ${n}: the noise frightens everything by ${n}, in the cage too.`;
+      return `Loud ${n}: the noise frightens everything else by ${n}, in the cage too.`;
     },
     at: AIMED_CARD,
     clear: FIGHT,
