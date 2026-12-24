@@ -49,7 +49,7 @@ import type { EncounterModel } from "./model.ts";
 import type { ScreenPlan } from "./plan.ts";
 import { plannedIntent, sceneActor } from "./plan.ts";
 import type { WaySlot, WaySpec } from "./ways.ts";
-import { arrivalSpec, doorFallW, placeWays, roomSpec, standSpec, tellSpec } from "./ways.ts";
+import { arrivalSpec, arrivalW, arriving, doorFallW, figuresFor, placeWays, roomSpec, standSpec, tellSpec } from "./ways.ts";
 
 /** The chip of an arrival whose move is a pick not yet rolled: who, and that it is not known. */
 export function pickChip(a: PlanActor): Chip {
@@ -144,10 +144,11 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
     rows.push({ key: "room", spec: roomSpec(m, enc.scene.at), chips: room, row: { "aria-label": `${enc.scene.name}: ${intent?.text ?? ""}`, "data-scene-chips": "true", "data-scene-at": "hazard", "data-nothing": intent?.nothing ?? undefined, onClick: scene.press }, cursor: "pointer" });
 
   // The tell is the observation's (between replays, the stage's): ruling 24 fixes who a told wave brings as its tell
-  // first shows, so no spend changes it. With a spend staged it is hidden where END TURN's plan closes the case or brings
-  // that wave in now (its chips then stand over its figures).
+  // first shows, so no spend changes it. It is hidden where a staged spend closes the case, and where the end of this turn
+  // brings that wave in already: what each of them will do then stands over his figure.
   const shown = tellOf(snap, enc);
-  const goneNow = shown !== null && plan !== null && plan.staged && (plan.plan.closes || plan.plan.actors.some((a) => a.arrival !== null && a.arrival.wave === shown.wave));
+  const comes = arriving(plan), figures = figuresFor(m, comes);
+  const goneNow = shown !== null && ((plan?.staged === true && plan.plan.closes) || comes.some((a) => a.arrival.wave === shown.wave));
   const tell = goneNow ? null : shown;
   if (tell !== null) {
     const chips = tellChips(tell, { actor: null, you: m.pv.statuses, meter: enc.meter, steps: stepsOf(enc.beats) });
@@ -164,19 +165,19 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
 
   if (plan !== null) {
     const steps = stepsOf(enc.beats);
-    for (const a of plan.plan.actors) {
+    for (const [i, a] of comes.entries()) {
       const { arrival } = a;
-      if (arrival === null) continue;
       const planned = plannedIntent(plan, a);
       const drawn: Chip[] = a.unknown ? [pickChip(a)] : planned === null ? [] : intentChips(planned, { actor: a.statuses, you: m.pv.statuses, meter: enc.meter, steps });
       if (drawn.length === 0) continue;
-      const figure = arrival.waiting === null ? undefined : m.extras.filter((e) => e.kind === "waiting")[arrival.waiting];
-      // With no figure to stand over, the row says who with the arriver's face on its first chip.
-      const chips = figure !== undefined || a.unknown ? drawn : drawn.map((c, i) => (i === 0 ? { ...c, faces: [arrival.enemy, ...c.faces] } : c));
+      const figure = figures[i];
+      // With no figure to stand over, or with another's beside it, the row says who with the arriver's face on its first chip.
+      const alone = figure !== undefined && !figures.some((f, k) => k !== i && f !== undefined && Math.abs(f.feet.x - figure.feet.x) < arrivalW(drawn.length, a.justIn) * m.layout.u);
+      const chips = alone || a.unknown ? drawn : drawn.map((c, k) => (k === 0 ? { ...c, faces: [arrival.enemy, ...c.faces] } : c));
       const name = arrival.cast ?? arrival.name;
       rows.push({
         key: `arrival:${a.uid}`,
-        spec: arrivalSpec(m, store.game.content, { ...a, arrival }, chips.length),
+        spec: arrivalSpec(m, store.game.content, a, figure, chips.length),
         chips,
         justIn: a.justIn,
         ...(planned?.stop === undefined || a.uid === null ? {} : { stop: { stop: planned.stop, uid: a.uid } }),

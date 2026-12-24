@@ -114,7 +114,7 @@ button.enc-block { --tick: 1.05; }
 .enc-controls { z-index: 2; display: flex; gap: 6px; align-items: stretch; animation: enc-controls-out calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 .enc-controls > * { flex: none; min-height: 0; padding: 0 12px; display: flex; align-items: center; white-space: nowrap; font-size: var(--fs-lg); line-height: 1; }
 .enc-controls > .paper { padding: 0 10px; font-size: 16px; border: var(--stroke-hair) dashed var(--ink); }
-.enc-phone-controls > span > button { flex: 1; }
+.enc-phone-controls > span > button, .enc-phone-controls > span > span > button { flex: 1; }
 .enc-phone-tab .enc-slot-no { left: 2px; top: 2px; }
 .enc-hand-card[data-selected="true"] > .enc-lift > .enc-card { outline: var(--stroke-heavy) solid var(--spot); outline-offset: 2px; animation: enc-frame-out calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 .enc-hand-card:focus-visible > .enc-lift > .enc-card { outline: 3px solid var(--paper); outline-offset: 3px; }

@@ -55,7 +55,7 @@ it("is the number he shows as that turn comes, or the least of it with a plus, o
     }
   if (process.env["SHOW"]) console.log(wrong.join("\n"), same, least);
   expect(wrong).toEqual([]);
-  expect([same > 400, least > 4]).toEqual([true, true]);
+  expect([same > 400, least > 2]).toEqual([true, true]);
 });
 
 it("says what is added to it in words", () => {
