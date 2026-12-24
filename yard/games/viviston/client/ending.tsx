@@ -132,7 +132,7 @@ export function EndPage(props: Props) {
   const lit = won ? tale.lights : obs.lights, sum = (n: number, words: string): ReactNode => <li><b>{n}</b><span>{words.replace(/^\d+ /, "")}</span></li>;
   return (
     <Page {...props} at="end" dead={!won} place={won ? (obs.lights > 0 ? "arrived" : "dark") : "end"} last stand={lies(box, won)} hidden={Array.from({ length: tale.boxes }, (_, i) => boxPart(i))} foot={<><button type="button" className="hf-plain" data-control="to-title" onClick={() => send({ kind: "title" })}>{END.title}</button><button type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: "newRun", difficulty: obs.difficulty, variant: null, again: true })}>{END.again(obs.difficulty === "hard")}<Mark name="go" size={18} /></button></>}>
-      <City box={box} {...city} far={!won} lit={lit} of={obs.lightsMax} drawn={obs.city} />
+      <City box={box} {...city} near={won ? "near" : "far"} lit={lit} of={obs.lightsMax} drawn={obs.city} />
       <div className="hf-end" data-won={won}>
         <h1>{won ? END.won : END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1>
         <ul className="hf-sums">

@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { berth, charted, cityAt, covers, groundOf, herLong, layout, lineOf, nameAt, solidsOf } from "../client/berths.ts";
+import { berth, charted, cityRects, covers, groundOf, herLong, layout, lineOf, nameAt, solidsOf } from "../client/berths.ts";
 import { BOSS_STARTS } from "../client/boss-starts.ts";
 import { book, run } from "../content/index.ts";
 import { drawChart } from "../rules/chart.ts";
@@ -52,7 +52,7 @@ test("the card of a stop goes when the mouse has left the stop and the card, and
 test.each(["usualChannels", "ram", "everythingInItsPlace"])("the name of the ship at the end of the act, here %s, stands clear of every stop and every other ship from the first step on", (id) => {
   for (const [size, phone] of [[{ w: 1728, h: 934 }, false], [{ w: 1280, h: 692 }, false], [{ w: 844, h: 390 }, true]] as const) for (let seed = 1; seed <= 30; seed++) {
     const seen = run.observe(run.newRun({ seed, difficulty: "hard" })), stops = seen.chart.stops.map((s) => (s.kind === "boss" ? { ...s, foes: [{ id, parts: [] }] } : s)), end = stops.find((s) => s.kind === "boss")!;
-    const l = layout(size, phone, phone ? 40 : 54), chart = charted(seen.act, stops, size, l), name = nameAt(end, 14, stops, chart, cityAt(seen.act, size, l), size, l, null), on = `${size.w} wide, seed ${seed}`;
+    const l = layout(size, phone, phone ? 40 : 54), chart = charted(seen.act, stops, size, l), name = nameAt(end, 14, stops, chart, cityRects(seen.act, size, l), size, l, null), on = `${size.w} wide, seed ${seed}`;
     expect(name.x - name.w, on).toBeGreaterThanOrEqual(0); expect(name.x + name.w, on).toBeLessThanOrEqual(size.w); expect(name.y - name.h, on).toBeGreaterThan(l.bar); expect(name.y + name.h, on).toBeLessThan(size.h);
     expect(solidsOf(end.id, stops, chart, phone).filter((r) => Math.abs(r.x - name.x) < r.w + name.w && Math.abs(r.y - name.y) < r.h + name.h), on).toEqual([]);
   }
@@ -66,11 +66,11 @@ test("she lies close to her stop at every size, the line to her crosses no stop 
     for (let i = 0; i < 9; i++) { if (i % 3 === 0) states.push(at()); const on = run.observe(at()).chart.stops.find((s) => s.open && !s.been && s.kind !== "boss"); if (on === undefined) break; been.push(on.id); }
   }
   for (const s of states) for (const [size, phone] of [[{ w: 1440, h: 800 }, false], [{ w: 1280, h: 692 }, false], [{ w: 844, h: 390 }, true]] as const) {
-    const o = run.observe(s), { stops } = o.chart, l = layout(size, phone, phone ? 40 : 54), chart = charted(o.act, stops, size, l), at = chart.spots.get(o.chart.at)!, solids = solidsOf(o.chart.at, stops, chart, phone), on = `act ${o.act} at ${o.chart.at}, ${size.w} wide`;
+    const o = run.observe(s), { stops } = o.chart, l = layout(size, phone, phone ? 40 : 54), chart = charted(o.act, stops, size, l), at = chart.spots.get(o.chart.at)!, city = cityRects(o.act, size, l), solids = [...solidsOf(o.chart.at, stops, chart, phone), ...city], on = `act ${o.act} at ${o.chart.at}, ${size.w} wide`;
     const open = new Set(stops.filter((x) => x.open).flatMap((x) => x.way.slice(1).map((b, i) => [x.way[i]!, b].sort().join()))), ways = chart.ways.map((x) => ({ points: x.fall.points, dear: open.has([x.a, x.b].sort().join()) }));
     const her = berth(at, solids, ways, herLong(phone), groundOf(size, l, false, false)), line = Array.from({ length: 101 }, (_, i) => ({ x: at.x + ((her.x - at.x) * i) / 100, y: at.y + ((her.y - at.y) * i) / 100 }));
     expect(lineOf(at, her, her.w), on).toBeLessThan(herLong(phone));
     expect(solids.filter((r) => covers(her, her.w, r) || line.some((p) => Math.abs(p.x - r.x) < r.w - 1 && Math.abs(p.y - r.y) < r.h - 1)), on).toEqual([]);
-    const end = stops.find((x) => x.kind === "boss")!; if (end.foes.length > 0) expect(covers(her, her.w, nameAt(end, 17, stops, chart, cityAt(o.act, size, l), size, l, her)), on).toBe(false);
+    const end = stops.find((x) => x.kind === "boss")!; if (end.foes.length > 0) expect(covers(her, her.w, nameAt(end, 17, stops, chart, city, size, l, her)), on).toBe(false);
   }
 }, 60_000);
