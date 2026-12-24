@@ -84,9 +84,10 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
   useLayoutEffect(() => {
     const it = called.current;
     if (it === null) return;
-    const wide = (): boolean => it.scrollWidth > it.clientWidth;
+    // And in a full hand until all its lines do: the third of LONG WAY DOWN was cut off.
+    const wide = (): boolean => it.scrollWidth > it.clientWidth, tall = (): boolean => sight !== undefined && it.offsetHeight > it.parentElement!.clientHeight;
     it.style.hyphens = "none";
-    for (let size = name; (it.style.fontSize = `${size}px`), wide() && size > least; size--);
+    for (let size = name; (it.style.fontSize = `${size}px`), (wide() || tall()) && size > least; size--);
     if (wide()) it.style.hyphens = "manual";
   }, [said]);
   const fitted = useRef("");
