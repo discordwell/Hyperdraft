@@ -335,4 +335,5 @@ export const QUIET_POOL_PORT: PoolPort = {
   hush: () => undefined,
   holdBack: () => undefined,
   throwBone: () => undefined,
+  dropDown: () => undefined,
 };

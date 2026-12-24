@@ -126,7 +126,7 @@ const LOST_INTENT = { chips: [{ glyph: "lost", n: null, times: 1, tip: LOST_LINE
  * "After this Work" read as the turn's end, while Work's own words say the foes act in it). Wren's is `NextTag`.
  */
 function AfterTag(props: { readonly figure: FigureId; readonly after: After; /** All of it, for its words, where `after` is what the plate has room for. */ readonly whole?: After; readonly u?: number; readonly won: boolean; readonly justIn?: boolean; /** On its plate on a phone, whose ground it stands on: ink alone. */ readonly bare?: boolean }) {
-  const { hp, block, down, lost, hit, back, sent, bones = [], awaits, guarded = 0, bite = 0, comes = 0, flees = false } = props.after;
+  const { hp, block, down, lost, hit, back, sent, bones = [], awaits, guarded = 0, bite = 0, comes = 0, flees, drops } = props.after, leaves = flees !== undefined || drops !== undefined;
   const arrived = useArrived(props.figure);
   const line = afterLine(props.whole ?? props.after, props.won, props.justIn === true);
   const tip = useTip({ title: AFTER_TITLE, line });
@@ -134,10 +134,16 @@ function AfterTag(props: { readonly figure: FigureId; readonly after: After; /**
   // The last chip of a foe's line, at its right, or beside the chip of one who waits.
   const phone = useForm() === "phone";
   return (
-    <span {...tip} role="img" aria-label={`${AFTER_TITLE}: ${flees ? "" : `${hp} health. `}${line}`} className="display" style={{ marginLeft: "auto", ...tagStyle(u, phone ? 0 : READ), ...(props.bare === true ? { padding: 0, border: 0 } : {}), ...arrivedStyle(arrived) }}>
+    <span {...tip} role="img" aria-label={`${AFTER_TITLE}: ${leaves ? "" : `${hp} health. `}${line}`} className="display" style={{ marginLeft: "auto", ...tagStyle(u, phone ? 0 : READ), ...(props.bare === true ? { padding: 0, border: 0 } : {}), ...arrivedStyle(arrived) }}>
       <span aria-hidden="true">→</span>
       {/* The log's own word: the door and arrow of its glyph, after the tag's arrow, read as two arrows. */}
-      {flees ? <span data-after-flees={props.figure} style={{ fontSize: "0.85em" }}>flees</span> : <span data-value-of={VALUE.afterHp(props.figure)}>{hp}</span>}
+      {drops !== undefined ? (
+        <span data-after-drops={props.figure} style={{ display: "inline-flex", alignItems: "center", gap: 2 * u }}>
+          <span style={{ fontSize: "0.85em", marginRight: 2 * u }}>drops</span>
+          <Glyph name="health" size={Math.max(12, 16 * u)} />
+          {drops}
+        </span>
+      ) : leaves ? <span data-after-flees={props.figure} style={{ fontSize: "0.85em" }}>{flees === "bone" ? "leaves" : "flees"}</span> : <span data-value-of={VALUE.afterHp(props.figure)}>{hp}</span>}
       {block > 0 && (
         <>
           <Glyph name="guard" size={Math.max(12, 16 * u)} />
@@ -341,6 +347,15 @@ export const AFTER_TITLE = "Once the cards activate";
 /** A foe that flees as its boss falls, in words. */
 const FLEES_LINE = "It flees as the boss falls, and the fight is won.";
 
+/** A foe that leaves the fight and does not fall, in words; null for any other. `comes`: how many of a waiting wave come in as it goes. */
+function leavesLine({ flees, drops, comes = 0 }: Pick<After, "flees" | "drops" | "comes">, won: boolean): string | null {
+  const then = won ? ", and the fight is won" : comes === 0 ? "" : comes === 1 ? ", and one more comes in" : `, and ${comes} more come in`;
+  // 2026-12-24 (See You Downstairs, Throw It a Bone).
+  if (drops !== undefined) return `It drops down the hole${then}. It stands in your next fight with ${drops} health.`;
+  if (flees === "bone") return `It leaves as the last of the others is gone${then}.`;
+  return flees === true ? FLEES_LINE : null;
+}
+
 /** A move's hits in words: "hits you for 9", "hits you 2 times for 6". */
 export const hitWords = (hit: readonly HitPart[]): string => hit.map((h) => (h.times > 1 ? `hits you ${h.times} times for ${h.n}` : `hits you for ${h.n}`)).join(", then ");
 
@@ -356,7 +371,8 @@ export function afterLine(a: After, won = false, justIn = false): string {
   // looker-first-timer F4: "68 health and 6 Guard left." with no Guard before).
   const bites = won || a.bite === undefined || a.bite === 0 ? "" : a.bite >= a.hp ? ` Its Cracks take the last ${a.bite} as its turn starts, so it falls before it moves.` : ` Its Cracks take ${a.bite} more (−${a.bite}) as its turn starts, before it moves.`;
   const left = `${a.hp} health left${a.block > 0 ? `, and ${a.block} Guard` : ""}.${bites}`;
-  if (a.flees === true) return FLEES_LINE;
+  const leaves = leavesLine(a, won);
+  if (leaves !== null) return leaves;
   if (a.down) return won ? "It falls, and the fight is won." : (a.comes ?? 0) === 0 ? "It falls before the foes act." : a.comes === 1 ? "It falls, and one more comes in." : `It falls, and ${a.comes} more come in.`;
   // 2026-12-22 (Bounce Back): the hits it takes back from the walls it strikes, in the foes' turn; or from the block she burnt.
   const met = a.back.slice(0, a.back.length - (a.carts?.length ?? 0) - (a.bones?.length ?? 0));
@@ -387,7 +403,7 @@ export const afterListed = (a: After, won: boolean, justIn = false): Listed => (
 export const clearsRoom = (after: Pick<Outcome, "won" | "foes"> | null): boolean => after !== null && !after.won && after.foes.length > 0 && after.foes.every((f) => f.down);
 
 /** What the row as laid leaves of a foe, when that differs from what it has now: its move's hits when the row changes them. */
-export type After = { readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; readonly sent?: true; readonly gap?: true; readonly carts?: readonly number[]; readonly bones?: readonly number[]; readonly awaits?: { readonly name: string; readonly n: number } | undefined; readonly guarded?: number; readonly bite?: number; readonly comes?: number; readonly flees?: true };
+export type After = { readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; readonly sent?: true; readonly gap?: true; readonly carts?: readonly number[]; readonly bones?: readonly number[]; readonly awaits?: { readonly name: string; readonly n: number } | undefined; readonly guarded?: number; readonly bite?: number; readonly comes?: number; readonly flees?: true | "bone"; readonly drops?: number };
 
 /**
  * What the Work as laid leaves of each foe, by its uid, the last to fall carrying how many of a waiting wave come in as
@@ -415,7 +431,7 @@ export const heroFalls = (a: Pick<Outcome, "hero" | "won">): number | undefined 
 
 /** The digits an after tag draws past its arrow: health, what its Cracks take and their glyph, what a Bounce Back hits it back for and its glyph, what Wren's Guard hits it for and its glyph, Guard and its glyph, a lost move's glyph, each changed hit, its times and its glyph. */
 export const afterDigits = (a: After): number =>
-  (a.flees === true ? 5 : digitsOf(a.hp)) + (!a.down && (a.bite ?? 0) > 0 ? 3 + digitsOf(a.bite!) : 0) + (a.back.length > 0 && !a.down ? 3 + digitsOf(sum(a.back)) : 0) + ((a.bones?.length ?? 0) > 0 && a.back.length > a.bones!.length && !a.down ? 3 : 0) + (a.awaits !== undefined && !a.down ? 3 + digitsOf(a.awaits.n) : 0) + ((a.guarded ?? 0) > 0 && !a.down ? 3 + digitsOf(a.guarded!) : 0) + (a.block > 0 ? 2 + digitsOf(a.block) : 0) + (a.lost && !a.down ? 2 : 0) + ((a.comes ?? 0) > 0 ? 2 + digitsOf(a.comes!) : 0) + (a.hit !== null && !a.lost ? a.hit.reduce((n, h) => n + 2 + digitsOf(h.n) + (h.times > 1 ? 1 + digitsOf(h.times) : 0), 0) : 0);
+  (a.drops !== undefined ? 7 + digitsOf(a.drops) : a.flees === "bone" ? 6 : a.flees === true ? 5 : digitsOf(a.hp)) + (!a.down && (a.bite ?? 0) > 0 ? 3 + digitsOf(a.bite!) : 0) + (a.back.length > 0 && !a.down ? 3 + digitsOf(sum(a.back)) : 0) + ((a.bones?.length ?? 0) > 0 && a.back.length > a.bones!.length && !a.down ? 3 : 0) + (a.awaits !== undefined && !a.down ? 3 + digitsOf(a.awaits.n) : 0) + ((a.guarded ?? 0) > 0 && !a.down ? 3 + digitsOf(a.guarded!) : 0) + (a.block > 0 ? 2 + digitsOf(a.block) : 0) + (a.lost && !a.down ? 2 : 0) + ((a.comes ?? 0) > 0 ? 2 + digitsOf(a.comes!) : 0) + (a.hit !== null && !a.lost ? a.hit.reduce((n, h) => n + 2 + digitsOf(h.n) + (h.times > 1 ? 1 + digitsOf(h.times) : 0), 0) : 0);
 
 /**
  * The ink of words drawn on a place's stage (a glyph's name under an intent, when Names is on). The print's Salt and
@@ -732,7 +748,8 @@ export function waitingWords(t: Waiting, won: boolean, clears = false, came: Cam
     if (!clears) return `It comes in once every foe in the room has fallen${latest}, with ${t.hp} health.`;
     const then = `This Work fells every foe in the room, so it comes in then, with ${t.hp} health`;
     if (came === null || came.struck === 0) return `${then}.`;
-    if (came.flees === true) return FLEES_LINE;
+    const leaves = leavesLine(came, false);
+    if (leaves !== null) return came.flees === true ? leaves : `${then}. ${leaves}`;
     return came.down ? `${then}, and the rest of the Work fells it too.` : `${then}, and the rest of the Work hits it for ${came.struck}: ${came.hp} health left.`;
   }
   // The Work as laid brings the boss down to his notch (2026-12-23, as asked: "in the forecast he steps in where he will").
@@ -789,7 +806,7 @@ function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; re
         )}
       </span>
       {/* As a foe standing shows it (ADDENDUM 10 item 4). */}
-      {came !== null && came.struck > 0 && <AfterTag figure={t.id} after={{ hp: came.hp, block: came.block, down: came.down, ...(came.flees === true ? { flees: true as const } : {}), lost: false, hit: null, back: [] }} won={false} justIn />}
+      {came !== null && came.struck > 0 && <AfterTag figure={t.id} after={{ hp: came.hp, block: came.block, down: came.down, ...(came.flees === undefined ? {} : { flees: came.flees }), ...(came.drops === undefined ? {} : { drops: came.drops }), lost: false, hit: null, back: [] }} won={false} justIn />}
     </div>
   );
 }

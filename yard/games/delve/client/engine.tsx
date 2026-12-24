@@ -16,7 +16,7 @@ import { LESSON_STEPS, lessonBoard, lessonStart } from "../content/lesson.ts";
 import { BOSS_STARTS } from "./boss-start.ts";
 import { pieceOf } from "../content/kit.ts";
 import { kingAhead, waitingAt } from "../mechanics/course/hard-rooms.ts";
-import { THE_BOSS, bossFoe, grewView, waitsView } from "../mechanics/noise/index.ts";
+import { THE_BOSS, bossFoe, downNext, grewView, nextView, waitsView } from "../mechanics/noise/index.ts";
 import { digOnHere } from "../mechanics/course/digon.ts";
 import { digOf, dugHere } from "../mechanics/course/dug.ts";
 import { oreOf, plainPay, plainPayWords } from "../mechanics/course/forge.ts";
@@ -369,19 +369,23 @@ function aheadOf(g: Game, state: GameState): Pick<DelveObs, "ahead"> {
 /** Between fights, who waits in the next one, and which stops that may be: the first fight on each way open to the run. */
 function atNextOf(g: Game, state: GameState): { readonly atNext?: AtNext } {
   if (state.screen.screen === "encounter" || state.screen.screen === "over") return {};
-  const who = waitsView(g, state.run, "next");
+  const who = nextView(g, state.run);
   const map = state.run.map;
-  if (who === null || map === undefined) return {};
+  if (who.length === 0 || map === undefined) return {};
   const kinds = g.content.map?.kinds;
   const at = new Map(map.stops.map((s) => [s.id, s] as const));
   const stops = new Set<string>();
+  let boss = false;
   let row = map.stops.filter((s) => (map.at === null ? s.row === 0 : at.get(map.at)?.to.includes(s.id) === true));
   while (row.length > 0) {
     const on = new Set<string>();
+    boss ||= row.some((s) => s.kind === LAST_STOP);
     for (const s of row) if (kinds?.[s.kind]?.does.does === "fight") stops.add(s.id); else s.to.forEach((x) => on.add(x));
     row = map.stops.filter((s) => on.has(s.id));
   }
-  return { atNext: { who, stops: [...stops] } };
+  // Where a way leads to the boss past no other fight, whom she dropped down a hole stands there with him.
+  const down = boss ? downNext(g, state.run) : [];
+  return { atNext: { who, stops: [...stops], ...(down.length === 0 ? {} : { boss: down }) } };
 }
 
 /** On the page after a fight won, the face she may dig on in (mechanics/course/digon.ts). */

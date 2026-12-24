@@ -90,5 +90,7 @@ export const NEUTRAL_KINDS = {
   runaway: { name: "Runaway Cart", width: 1, type: "attack", rarity: "uncommon", course: { kind: "stands", ops: [{ op: "roll", per: s(2) }] } },
   // 2026-12-24: whether to wake it on purpose. Once a fight: what it wakes stays turned for the rest of it.
   bone: { name: "Throw It a Bone", width: 1, type: "skill", rarity: "rare", course: { kind: "move", usedUp: true, ops: [{ op: "bone", times: [1, 1, 2, 3, 4] }] } },
+  // 2026-12-24: a room that is too much at once, parted in two; whoever drops is met again in the next fight, and in a boss's room there is no way down.
+  downstairs: { name: "See You Downstairs", width: 2, type: "skill", rarity: "rare", course: { kind: "move", usedUp: true, ops: [{ op: "drop", parts: [1, 1, 2, 3, 4] }] } },
   breakguard: { name: "Break Guard", width: 1, type: "attack", rarity: "common", course: { kind: "move", ops: [{ op: "strip", who: "front", what: "guard" }, { op: "hit", who: "front", size: s(1) }] } },
 } as const satisfies Record<string, Kind>;

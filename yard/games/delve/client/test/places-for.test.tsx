@@ -14,13 +14,14 @@ import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import type { Row, Thing } from "../../test/helpers/foe-fight.ts";
+import type { FoePut, Row, Thing } from "../../test/helpers/foe-fight.ts";
 import { edit } from "../../test/helpers/course-fixture.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { rowFace } from "../course.tsx";
+import { fightId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
-import { pressCard } from "../fight.tsx";
+import { afterLine, pressCard } from "../fight.tsx";
 import { heldPlaces } from "../held-places.tsx";
 import client from "../index.tsx";
 import { handChips, orderIn } from "../left.tsx";
@@ -33,8 +34,8 @@ afterEach(() => drags.set(null));
 
 const LEN = 6;
 /** What stands and lies block by block from the first, and `hand`, still in it. */
-function turn(row: Row, hand: readonly Thing[], opts: Parameters<typeof foeFight>[2] = {}) {
-  const f = foeFight([{ key: "tender2", hp: 400, full: 400 }], [...row, ...Array<null>(Math.max(0, LEN - row.length)).fill(null), ...hand], { len: LEN, meadow: true, ...opts });
+function turn(row: Row, hand: readonly Thing[], opts: Parameters<typeof foeFight>[2] = {}, foe: FoePut = { key: "tender2", hp: 400, full: 400 }) {
+  const f = foeFight([foe], [...row, ...Array<null>(Math.max(0, LEN - row.length)).fill(null), ...hand], { len: LEN, meadow: true, ...opts });
   const uids = f.uids.map((u) => (u === null ? 0 : Number(u)));
   let s: DelveState = { inner: f.s, row: [] };
   row.forEach((x, at) => {
@@ -278,6 +279,40 @@ describe("Throw It a Bone in the air", () => {
     expect(after!.turn!.after.foes.find((f) => f.uid === front)!.bones?.length).toBeGreaterThan(0);
     expect(after!.turn!.after.foes.find((f) => f.uid === him)!.bones).toBeUndefined();
     for (const form of ["desk", "phone"] as const) expect([page(woken, form, null), page(on, form, null)].map((html) => [html.includes("hits the front foe"), html.includes("Who you threw a bone hits it")]), form).toEqual([[false, false], [true, true]]);
+  });
+});
+
+describe("See You Downstairs in the air", () => {
+  const words = (html: string) => html.replace(/&#x27;/g, "'");
+  const two = (row: Row, hand: readonly Thing[], opts: Parameters<typeof foeFight>[2] = {}) => ((t) => ({ ...t, s: { ...t.s, inner: edit(t.s.inner, (es) => { const e = es.enc.enemies[0]!; es.enc.enemies.push({ ...e, uid: 99 as never, origin: "s1" as never }); }, game) } }))(turn(row, hand, opts));
+
+  it("is framed at every two free blocks side by side, and over them the foe who drops says so, and with what health she meets him again", () => {
+    const { s, hand: [hole] } = two([{ stands: "cairn" }, null, null, { stands: "cairn" }, null, null], [{ kind: "downstairs", tier: 2 }]);
+    expect(engine.observe(s).turn!.spots[hole!]!.map((x) => "key" in x)).toEqual([false, true, false, false, true, false]);
+    for (const form of ["desk", "phone"] as const) {
+      const none = page(s, form, hole!), over = words(page(s, form, hole!, 1));
+      expect([takes(none), all(none, "data-after-drops").length + Number(none.includes("data-after-drops"))], form).toEqual([4, 0]);
+      expect([over.match(/data-after-drops/g)?.length, over.includes("It drops down the hole. It stands in your next fight with 200 health.")], form).toEqual([1, true]);
+    }
+  });
+
+  it("says that the fight is won where he was the last", () => {
+    const { s, hand: [hole] } = turn([], ["downstairs"]), laid = engine.observe(go(s, KEY.lay(hole!, 0))).turn!.after;
+    expect([laid.won, laid.foes[0]!.drops, afterLine(laid.foes[0]!, laid.won)]).toEqual([true, 400, "It drops down the hole, and the fight is won. It stands in your next fight with 400 health."]);
+  });
+
+  it("has no block in a boss's room, is pale in the hand, and says why", () => {
+    const { s, hand: [hole] } = turn([], ["downstairs"], { room: fightId(7) });
+    const o = engine.observe(s);
+    expect(o.turn!.spots[hole!]!.some((x) => "key" in x)).toBe(false);
+    for (const form of ["desk", "phone"] as const) expect([takes(page(s, form, hole!)), page(s, form, null).includes("data-pale")], form).toEqual([0, true]);
+    expect(JSON.stringify(o.turn!.spots[hole!])).toContain("here is nothing below this room");
+  });
+
+  it("does nothing where no foe is in front of it, with quiet frames that say so", () => {
+    // One that hangs over block 4 is in front of what lies under it, and of nothing else: the frames left of it stay quiet and say so.
+    const { s, hand: [hole] } = turn([], ["downstairs"], {}, { key: "crawler" }), over = [0, 2].map((at) => page(s, "desk", hole!, at));
+    expect(over.map((html) => [html.includes("No foe stands in front."), html.includes("data-after-drops")])).toEqual([[true, false], [true, true]]);
   });
 });
 

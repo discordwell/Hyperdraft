@@ -193,6 +193,7 @@ export const ACTS: Readonly<Record<string, Row>> = {
   delve_bridge: ["plant", "block", in_("timber", 1.05), null, sparks, crack],
   delve_runaway: ["topple", "block", null, null, { of: "roll", item: in_("cart", 1.35) }, dust],
   delve_bone: ["throw", "here", in_("bread", 1.1), null, { of: "throw", item: in_("bread", 1.1), spin: 2 }],
+  delve_downstairs: ["pry", "foe", in_("bar", 1.5), null, crack, dust],
   delve_bothhands: ["both", "foe", in_("pick", 1.3), in_("pick", 1.3), { of: "sparks", ink: I.rime }],
   delve_findgrain: ["pry", "block", in_("spade", 1.2), null, crack],
   delve_gap: ["look", "block", in_("staff", 1.3), null, { of: "prop", item: in_("gap") }, along],

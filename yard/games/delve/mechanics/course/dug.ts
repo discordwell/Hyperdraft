@@ -8,6 +8,7 @@ import type { CaseId, EncSim, FallenFoe, Game, Json, MapStop, RunState } from ".
 import { LAST_STOP, bossCase, caseAt, caseDef, dealtAct, enemyDef, onDifficulty } from "../../../../packages/core/src/index.ts";
 import type { CourseRun, CourseState, DugRun, DugStop, Tallied } from "../types.ts";
 import { COURSE } from "../types.ts";
+import { ranOff } from "./foes/foe.ts";
 
 const dugIn = (r: Json | null): DugRun => (r as CourseRun | null)?.dug ?? { stops: [] };
 const withDug = (r: Json | null, dug: DugRun): CourseRun => ({ ...((r ?? { ore: {} }) as CourseRun), dug });
@@ -31,7 +32,7 @@ function put(dug: DugRun, at: Pick<DugStop, "act" | "row">, write: (was: DugStop
 
 /** A foe has left the board: it is among the felled, unless it ran. One the Mender raises and she fells again is one. */
 export function foeFelled(es: EncSim, c: CourseState, { was }: FallenFoe): void {
-  if (es.enc.defeated.at(-1)?.left !== true) c.felled = { ...c.felled, [was.uid]: was.enemy };
+  if (!ranOff(es)) c.felled = { ...c.felled, [was.uid]: was.enemy };
 }
 
 /** The Work is done: the health it took from the foes, by its hits and by the Cracks it split, if none took more. */
