@@ -137,6 +137,8 @@ Bar Brawl|three hits on the room for your Grit
 Double Cross|hits hard a man who will not swing
 Hit Him with Everything|a hit for each symbol in hand
 Pin It on Him|name the man, and beat him for the case
+Every Man Has His Price|any card stops a man, once for each
+Sleep on It|spend nothing now, and it counts twice next turn
 Come On In|calls the next wave in, and hits each of them
 Drunk and Disorderly|a miss hits the whole room
 The Murder Weapon|tear symbols off the case for a harder hit

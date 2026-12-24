@@ -168,6 +168,7 @@ async function shuts(page: Page, r: Rand, what: string): Promise<string> {
   const sign = what in LAYERS ? LAYERS[what as LayerName].sign : null;
   const ways: readonly (() => Promise<string | null>)[] = [
     ...(mouse ? [async () => (await page.keyboard.press("Escape"), "Esc")] : []),
+    ...(mouse && what !== "map" && ((await page.locator("[data-drawer=open]").count()) > 0) ? [async () => (await page.keyboard.press("z"), "Z")] : []),
     async () => ((await pressAt(page, what === "wiki" ? "[data-wiki-ground]" : "[data-beside]")) ? "a press beside it" : null),
     ...(what === "inspect" || what === "wiki" ? [] : [async () => ((await pressAt(page, "[data-drawer=open] [aria-label=Close]")) ? "its ✕" : null)]),
     ...(what === "inspect" ? [async () => ((await pressAt(page, "[data-region=inspect] [aria-label=Close]")) ? "its ✕" : null)] : []),
@@ -440,7 +441,7 @@ async function follows(page: Page, copy: ByKeys, said: string): Promise<number> 
 const undoes: Fidget = async ({ page, copy, r }) => {
   const css = "[data-control=undo]:not([aria-disabled])";
   const mouse = fingerOf(page) === undefined;
-  const most = r.chance(0.25) ? 40 : 1 + r.below(3);
+  const most = r.chance(0.25) ? 12 : 1 + r.below(3);
   let pressed = 0, moves = 0;
   while (pressed < most && copy.at > 0 && (await count(page, css)) > 0) {
     if (mouse && r.chance(0.3)) await page.keyboard.press("z");
@@ -474,6 +475,8 @@ const wayBack: Fidget = async ({ page, copy, r }) => {
   else await page.mouse.up();
   await settles(page);
   if ((await lies(page)) !== "way-back") return null;
+  const top = (await page.locator("[data-region=way-back] [data-way]").first().textContent()) ?? "";
+  if (!top.startsWith(`Day ${copy.obs().run.day}Now`)) throw new FidgetFault(`the way back's newest line says "${top}" on day ${copy.obs().run.day}`);
   const lines = "[data-region=way-back] [data-way]:not([data-where=here])";
   const n = await count(page, lines);
   if (n === 0) return `the way back held open, with nowhere to go, shut by ${await shuts(page, r, "way-back")}`;

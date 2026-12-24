@@ -385,6 +385,10 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         // Whoever was due later swings about a turn sooner.
         add(x, "block", -4 * CALLED * mult);
         break;
+      case "sleepOn":
+        // Two symbols or so of a turn's spend given up for the four of the next, on the turns whose hand fits badly.
+        add(x, "fill", (op.all === true ? 1.6 : 1.1) * mult);
+        break;
       case "goad":
         // One in three in the room was about to do something else: that is lost to him, and a blow comes for it.
         add(x, "intent", 0.35 * enemies * mult);
@@ -653,6 +657,10 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
       return add(x, "block", 4 * perTurn);
     case "enemyStatusesStay":
       return add(x, "debuff", hook("statusApplied.enemy") * perTurn);
+    case "bribe":
+      // Each man in the room held once for a card he would have spent anyway: about two moves of a case, for two pitches.
+      add(x, "spend", (-1.2 * s.times * perTurn) / turns);
+      return add(x, "intent", (1.8 * s.times * perTurn) / turns);
     case "roomCarry":
       return add(x, "spend", 0.3 * perTurn);
     case "energyCarry":

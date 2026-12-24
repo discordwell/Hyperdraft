@@ -17,6 +17,8 @@ const slotOf = (enemy: typeof POST) => ({ enemy, cast: null, ownStep: null });
 const one = (key: string, s: (typeof ALL)[number]) => ({ key, goals: [symbolsGoal(1, s)] as never });
 const optional = (size: number) => ({ key: stepKey("o"), name: "o", goal: symbolsGoal(size, "book") as never, reward: [] });
 
+const MORNING: HabitFace = { cost: 0, keywords: [], effect: [], passives: { triggers: [{ on: "turnStart", when: null, effect: [{ op: "fill", n: 1 }] }], statics: [] } } as never;
+const WATCH: HabitFace = { cost: 0, keywords: [], effect: [], passives: { triggers: [{ on: "cardSpent", when: null, effect: [{ op: "block", amount: 3 }] }], statics: [] } } as never;
 const testCards: CardDef[] = [
   sym("s_boot", "boot"), sym("s_lens", "lens"), sym("s_lips", "lips"), sym("s_key", "key"), sym("s_book", "book"), sym("s_wild", "wild"),
   sym("s_bootlens", "boot", "lens"), sym("s_lipskey", "lips", "key"), sym("s_lipskeybook", "lips", "key", "book"),
@@ -25,13 +27,18 @@ const testCards: CardDef[] = [
   // Pin It on Him: what fells a man, what sends him off, and a man who goes by himself.
   skill("s_fell", ["lips"], [{ op: "damage", amount: 60, times: 1, target: { sel: "chosen" } }]),
   skill("s_scare", ["lips"], [{ op: "flee", target: { sel: "chosen" } }]),
+  // Sleep on It: a Fill, and a Habit that Fills as each turn starts.
+  skill("s_fill", ["lips"], [{ op: "fill", n: 1 }]),
+  // Every Man Has His Price: a Habit that waits for a spend.
+  { ...skill("s_watch", ["lips"], []), type: "habit", base: WATCH, upgraded: WATCH } as CardDef,
+  { ...skill("s_morning", ["lips"], []), type: "habit", base: MORNING, upgraded: MORNING } as CardDef,
 ];
-const RUNNER = enemyId("sb_runner"), RISER = enemyId("sb_riser");
+const RUNNER = enemyId("sb_runner"), RISER = enemyId("sb_riser"), SWINGER = enemyId("sb_swinger");
 const idle = { id: actionId("wait"), name: "Wait", effect: [] };
 const man = (id: typeof RUNNER, more: Partial<EnemyDef>): EnemyDef => ({ id, name: String(id), acts: [1], role: "test", hp: 34, pattern: { actions: [idle], opener: [], then: { kind: "cycle", order: [idle.id] }, swaps: [] }, triggers: [], ...more }) as EnemyDef;
 
 const G = gameWith({
-  enemies: [man(RUNNER, { pattern: { actions: [{ id: actionId("run"), name: "Run", effect: [{ op: "flee", target: { sel: "self" } }] }], opener: [], then: { kind: "cycle", order: [actionId("run")] }, swaps: [] } }), man(RISER, { getsUp: { times: 1, in: 1, hp: 20 } as never })],
+  enemies: [man(SWINGER, { hp: 200, pattern: { actions: [{ id: actionId("swing"), name: "Swing", effect: [{ op: "attack", amount: 6, times: 1, how: "fist" }] }], opener: [], then: { kind: "cycle", order: [actionId("swing")] }, swaps: [] } as never }), man(RUNNER, { pattern: { actions: [{ id: actionId("run"), name: "Run", effect: [{ op: "flee", target: { sel: "self" } }] }], opener: [], then: { kind: "cycle", order: [actionId("run")] }, swaps: [] } }), man(RISER, { getsUp: { times: 1, in: 1, hp: 20 } as never })],
   cards: [...scholarCards, ...bridgeCards, ...testCards],
   cases: [
     caseOf("sb_arena", { enemies: [POST, POST], steps: [big] }),
@@ -45,6 +52,7 @@ const G = gameWith({
     caseOf("sb_two", { enemies: [DUMMY, POST], steps: [{ key: "left", goals: [symbolsGoal(4, ...ALL)] as never }, { key: "right", goals: [symbolsGoal(4, ...ALL)] as never }, { key: "later", goals: [symbolsGoal(4, ...ALL)] as never }], beats: [[0, 1], [2]] }),
     caseOf("sb_pin", { enemies: [RUNNER, RISER, DUMMY, POST], steps: [{ key: "him", goals: [{ goal: "defeat", enemy: RUNNER, count: 1 }] as never }, big] }),
     caseOf("sb_door", { enemies: [POST], steps: [big], waves: [{ enemies: [slotOf(DUMMY), slotOf(POST)], turn: 4 }, { enemies: [slotOf(POST)], turn: null }, { enemies: [slotOf(POST)], turn: 9, onItsTurn: true }] }),
+    caseOf("sb_swing", { enemies: [SWINGER, SWINGER], steps: [big] }),
     caseOf("sb_steps2", { enemies: [POST, POST], steps: [one("a", "lips"), one("b", "key"), big] }),
   ],
 });
@@ -593,6 +601,91 @@ describe("Pin It on Him", () => {
     expect(plays(weak)).toEqual([]);
     const v = observe(G, weak).screen;
     expect(v.view === "encounter" ? v.hand[0]!.why : null).toBe("nobody here has enough health to pin it on");
+  });
+});
+
+describe("Every Man Has His Price", () => {
+  const PRICE = "every_man_has_his_price";
+  /** Two men who swing for 6 each, with it in play and five cards in hand. */
+  const at = (up = false, more: Entry[] = ["s_boot", "s_lens", "s_lips", "s_key"]) => play(G, begin([PRICE, ...more], { up, case: "sb_swing" }), 1);
+  const give = (s: GameState, enemy: number, card: number) => act(G, s, { t: "answer", enemy: enemy as never, card: cardUid(card) });
+  const view = (s: GameState) => { const v = observe(G, s).screen; if (v.view !== "encounter") throw new Error("no fight"); return v; };
+  const left = (s: GameState) => view(s).enemies.map((e) => (e.bribe === undefined ? 0 : e.bribe.left));
+
+  it("says so", () => {
+    const printed = (up: boolean) => cardText({ game: G, combat: null }, G.content.cards[cardId(PRICE)] as PlayableCardDef, up);
+    expect([printed(false), printed(true)]).toEqual(["Once for each enemy, you may spend any card on it to make it Hesitate.", "Twice for each enemy, you may spend any card on it to make it Hesitate."]);
+  });
+
+  it("holds each man once, for any card, one of the turn's spends each, and the case gets nothing", () => {
+    const s = at();
+    expect([left(begin([PRICE], { case: "sb_swing" })), left(s)]).toEqual([[0, 0], [1, 1]]);
+    const one = give(s, 1, 2).state;
+    expect([left(one), view(one).spendLimit, hand(one)]).toEqual([[0, 1], view(s).spendLimit - 1, [3, 4, 5]]);
+    expect(enc(one).progress).toEqual(enc(s).progress);
+    const lost = (x: GameState) => x.run.hp - end(G, x).run.hp;
+    const both = give(one, 2, 3).state;
+    expect([lost(s), lost(one), lost(both)]).toEqual([12, 6, 0]);
+    // No spend is left, and next turn neither takes another.
+    expect(observe(G, both).legal.some((l) => l.key.startsWith("answer:"))).toBe(false);
+    expect(left(end(G, both))).toEqual([0, 0]);
+    expect(left(end(G, one))).toEqual([0, 1]);
+  });
+
+  it("upgraded, each man twice, and not twice in one turn", () => {
+    const one = give(at(true), 1, 2).state;
+    expect(left(one)).toEqual([0, 2]);
+    expect(left(end(G, one))).toEqual([1, 2]);
+  });
+
+  it("is a spend for whatever waits for one", () => {
+    const { events } = give(at(false, ["s_boot", "s_lens"]), 1, 2);
+    expect(flatEvents(events).filter((e) => e.e === "answered")).toMatchObject([{ enemy: 1, card: 2, bribe: true }]);
+    const waits = at(false, ["s_watch", "s_boot", "s_lens"]);
+    const watched = give(play(G, waits, 2), 1, 3).state;
+    expect(enc(watched).player.block).toBe(3);
+  });
+});
+
+describe("Sleep on It", () => {
+  const at = (up = false, more: Entry[] = []) => begin(["sleep_on_it", "s_bootlens", "s_book", "s_book", "s_book", ...more], { up });
+  const slept = (s: GameState) => end(G, play(G, s, 1));
+  const placed = (s: GameState) => enc(s).progress.beats[0]!.steps[0]!.placed;
+  const view = (s: GameState) => { const v = observe(G, s).screen; if (v.view !== "encounter") throw new Error("no fight"); return v; };
+  const shows = (s: GameState) => view(s).hand[0]!.symbols;
+
+  it("says so", () => {
+    const printed = (up: boolean) => cardText({ game: G, combat: null }, G.content.cards[cardId("sleep_on_it")] as PlayableCardDef, up);
+    expect([printed(false), printed(true)]).toEqual(["If you use none of your spend limit this turn, each symbol you spend next turn counts twice.", "If you use none of your spend limit this turn, everything you put on the case next turn counts twice."]);
+  });
+
+  it("the turn after a night with nothing spent, each symbol stands on its card twice and counts twice, for that turn", () => {
+    const said = view(play(G, at(), 1));
+    expect([said.sleepsOn, said.twice]).toEqual(["symbols", undefined]);
+    const next = setHand(slept(at()), [2, 3]);
+    expect([view(next).sleepsOn, view(next).twice, shows(next)]).toEqual([undefined, "symbols", ["boot", "boot", "lens", "lens"]]);
+    const spent = end(G, next, [2, 3]);
+    expect([placed(spent), view(spent).twice]).toEqual([6, undefined]);
+    // Both in one night count twice, not four times.
+    expect(shows(setHand(end(G, play(G, play(G, begin(["sleep_on_it", "sleep_on_it", "s_book"]), 1), 2)), [3]))).toEqual(["book", "book"]);
+  });
+
+  it("is lost with a card spent as the turn ends, and with one given to an enemy, after which it cannot be played", () => {
+    expect(view(end(G, play(G, at(), 1), [3])).twice).toBeUndefined();
+    const paid = edit(at(), (s) => void (enc(s).turnState.answered = 1));
+    expect(view(paid).hand[0]!.why).toBe("you have used some of your spend limit this turn");
+    const after = edit(play(G, at(), 1), (s) => void (enc(s).turnState.answered = 1));
+    expect([view(after).sleepsOn, view(end(G, after)).twice]).toEqual([undefined, undefined]);
+  });
+
+  it("upgraded, a Fill, a Hunch and the wild of a bad hand count twice too, a Habit's Fill as the turn starts among them", () => {
+    const fills = (up: boolean) => {
+      const open = slept(play(G, setHand(at(up, ["s_fill", "s_morning"]), [1, 7]), 7));
+      const on = setHand(open, [6]);
+      return [placed(open), placed(play(G, on, 6)) - placed(open), view(on).hand[0]!.text];
+    };
+    expect(fills(false)).toEqual([1, 1, "Fill 1."]);
+    expect(fills(true)).toEqual([2, 2, "Fill 2."]);
   });
 });
 

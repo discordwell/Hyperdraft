@@ -77,6 +77,7 @@ function one(op: Op, w: Ways): void {
     case "changeIntent": w.deny += to(op); break;
     case "pin": w.give += Math.floor(32 / op.per); w.notes.push("once he is beaten"); break;
     case "call": w.pays += 0.5; w.notes.push("the next wave now"); break;
+    case "sleepOn": w.save += op.all === true ? 2.5 : 2; w.pays += 2 * PITCH; w.notes.push("spend nothing tonight"); break;
     case "goad": w.deny += usually({ count: "goaded" }) * 0.5; w.notes.push("they swing at you"); break;
     case "turnAround": w.deny += 1; w.size += (FOES - 1) * usually({ count: "blow", target: { sel: "chosen" } }) / 6; break;
     case "flee": case "takeAway": w.deny += LEFT; break;
@@ -140,6 +141,7 @@ function standing(p: Passives): Ways {
     }
     case "endOfTurnKeep": w.save += (m.which === "all" ? 2 : 1) * CARD; break;
     case "energyCarry": w.save += ENERGY; break;
+    case "bribe": w.deny += 2 * s.times; w.pays += 2 * PITCH * s.times; w.notes.push("any card stops him"); break;
     case "roomCarry": w.save += PITCH; break;
     case "blockStays": w.save += HALF; break;
     case "hunchBonus": w.save += m.n * aTurn("hunch"); break;

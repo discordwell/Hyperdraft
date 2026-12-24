@@ -290,6 +290,8 @@ export const hints: Hints = {
     the_murder_weapon: { cards: ["index_cards", "cross_reference"], line: "If you mean to win by fighting, every symbol on the open steps is 10 more damage for this. Fill them up first, then hit the big one." },
     come_on_in: { cards: ["morning_edition", "bad_temper"], line: "Once the door shows somebody for next turn, calling them now costs you nothing. Morning Edition first draws a card for each of them." },
     pin_it_on_him: { cards: ["talk_him_down", "kick_him_when_down"], line: "Pin it on the biggest one before you hit him. If he runs from Talk Him Down, the case gets just as much." },
+    every_man_has_his_price: { cards: ["double_cross", "loose_lips"], line: "Pay a man off and he is not about to attack, so Double Cross hits him for 16. Loose Lips in his hand Exposes everybody before your blows." },
+    sleep_on_it: { cards: ["loose_thread", "the_fix_is_in"], line: "Play it on a turn whose hand fits nothing. Next turn one Loose Thread is six symbols, and with The Fix Is In you spend four cards that count twice." },
     crack_wise: { cards: ["sleeve_card", "tip_off"], line: "After it they are all about to attack you, so Sleeve Card gives its Block for each of them, and Tip-Off draws for each." },
     drunk_and_disorderly: { cards: ["ricochet"], relics: ["gin_mill", "bootleggers_truck"], line: "With Gin Mill two Attacks in five hit everybody from the first turn on. Each is still a miss, so Ricochet and Bootlegger's Truck go off too." },
     swizzle_stick: { cards: ["word_gets_around"], line: "Every Drink card puts 1 Exposed and 4 Bleeding on everybody." },

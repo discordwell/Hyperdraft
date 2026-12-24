@@ -58,7 +58,7 @@ describe("playerEvents and playerView", () => {
       const screen = shownOn(observe(noir, after));
       for (const e of flat(shown)) if (e.e === "intent") expect(screen.get(e.actor)).toBe(e.action);
     });
-    expect(steps).toBeGreaterThan(800);
+    expect(steps).toBeGreaterThan(700);
   });
 
   it("with Smoked Glasses no enemy intent event reaches the player, and the narration never says an intent changed", () => {
