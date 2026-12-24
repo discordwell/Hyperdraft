@@ -50,6 +50,7 @@ import { seamAt, seamPictures } from "./seam.ts";
 import type { BeastObs, BeastState, CageView, Composed, DareView, GlyphName, History, KeptPlan, Msg, SceneShown, Shape } from "./shape.tsx";
 import { BEHIND } from "../mechanics/cage/foes/scp_1471.ts";
 import { stepsOf } from "./from-far.ts";
+import { listAsked } from "./card-now.ts";
 import { heldNow } from "./table.tsx";
 import { barsDrawn, COMPOSED, DECK_RAISED_TAG, DRAWER, FRAME, HERO, HISTORY_TAG, RAISED_TAG, SCENES_SHOWN, SEAM_TAG, VALUE, VIDEO_TAG, WHERE, composeTag, sceneTag, thingFigure } from "./shape.tsx";
 import { endingPagesOf, paidAll } from "./views.tsx";
@@ -205,7 +206,7 @@ export const facts: FactsTable<Shape> = {
       const played = e.discard.filter((c) => out.has(uidOf(c.uid))).length;
       Object.assign(t, { [VALUE.discard]: e.discard.length - played, [VALUE.played]: played });
     }
-    if (e.pending !== null && e.pending.choice !== "scryPlace") t["choice-left"] = e.pending.remaining;
+    if (e.pending !== null && e.pending.choice !== "scryPlace" && e.pending.list === undefined) t["choice-left"] = e.pending.remaining;
     for (const x of e.enemies) {
       const fig = thingFigure(uidOf(x.uid));
       Object.assign(t, { [valueField.hp(fig)]: x.hp, [valueField.maxHp(fig)]: x.maxHp, [valueField.block(fig)]: x.block });
@@ -263,7 +264,8 @@ export const facts: FactsTable<Shape> = {
       ...e.enemies.map((x) => ({ figure: thingFigure(uidOf(x.uid)), statuses: heldStatuses(statusesShown(x.statuses as unknown as Record<string, number>, cageOf(o)?.things.find((t) => t.uid === uidOf(x.uid)) ?? null)), intent: intentChips(x, o.turn) })),
     ];
   },
-  pending: (o) => fightOf(o)?.pending?.choice ?? null,
+  // The cards of a page he picks from are that page's own, and the hand under it is no answer to it (pick-page.tsx).
+  pending: (o) => (listAsked(o) !== null ? null : (fightOf(o)?.pending?.choice ?? null)),
   // The scenes the run plays as it comes to a row of its map (core MapView.scenes), each with every line said in it; G2:
   // after the seam that began the act, while it plays (`seamScene`).
   scenes: (o) => [...seamScene(o), ...(o.run.map?.scenes ?? []).map((x) => ({ id: x.id, lines: x.panels.flatMap((p) => p.lines.map((l) => l.says)) }))],

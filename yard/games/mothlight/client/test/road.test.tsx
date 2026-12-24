@@ -146,3 +146,10 @@ it("sells the warm bed as the shop sells things, apart from the cove's two answe
   expect(before.asks).toEqual([true, true]);
   expect(after).toEqual({ bed: undefined, asks: [true, true] });
 });
+
+// The chart is a modelled sea (road/skin/relief), and every kind of stop stands on it as a thing of its own: a kind without
+// one would stand there as a fight.
+it("has a thing of its own for every kind of stop a map has", async () => {
+  const { thingOf } = await import("../road/skin/relief/things.ts"), kinds = Object.keys(game.content.map!.kinds).filter((kind) => kind !== LAST_STOP), fight = thingOf("fight");
+  expect(kinds.filter((kind) => kind !== "fight" && thingOf(kind) === fight)).toEqual([]);
+});

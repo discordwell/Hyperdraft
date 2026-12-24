@@ -121,3 +121,10 @@ export const gainedOnTheWay = (c: Pick<CardInstance, "origin">): boolean => c.or
 export function deckCards(run: RunState): CardInstance[] {
   return Object.values(run.deck).filter((c) => c.lifetime !== "favor");
 }
+
+/** The same as a screen shows them: without the cards an open list has laid out, which are nobody's yet (engine/pick.ts). */
+export function deckOnScreen(state: GameState): CardInstance[] {
+  const choice = state.screen.screen === "encounter" ? state.screen.enc.pending?.choice : undefined;
+  const laid = choice?.choice === "fromList" ? choice.laid : [];
+  return laid.length === 0 ? deckCards(state.run) : deckCards(state.run).filter((c) => !laid.includes(c.uid));
+}

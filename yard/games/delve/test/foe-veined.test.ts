@@ -21,7 +21,7 @@ describe("the rocks of Bluesilver", () => {
   it("the second faces block 3: felled from there its 3 ore are hers, and the card says so before Work", () => {
     const t = asShown(vein([ROCK, FRAIL], [null, null, "chisel"]));
     expect(t.signs[0]).toMatchObject({ kind: "opens", n: 3 });
-    expect([out(t.next), t.said[0]]).toEqual([[3, 3], "Fieldstone 4 splits along the vein."]);
+    expect([out(t.next), t.said[0]]).toEqual([[3, 3], "Fieldstone 4 breaks open along the vein, and its ore is yours."]);
   });
 
   it("felled from any other block it is dust, and the ore with it", () => {
