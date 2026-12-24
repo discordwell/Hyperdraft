@@ -684,6 +684,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (at - markedAt.current > TWICE_MS) make(twice);
       return;
     }
+    // Pressed, it goes along with what is held, and is not taken up in its place (`game.together`).
     const all = id === null || !s.board || s.hold?.picked.length || s.asked.spots.has(thing(id)) ? [] : game.together?.(id, s.hold?.source ?? null, s.moves, s.board) ?? [];
     if (all.length) {
       usedAt.current = { id, at };
