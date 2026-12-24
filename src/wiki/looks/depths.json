@@ -29,5 +29,6 @@
  },
  "called": {
   "t:the-light": ["the bright water", "the bright part at the top"]
- }
+ },
+ "same": {"mana": "torpedoes", "hp": "hull", "health": "hull", "life": "hull", "ship": "boat", "submarine": "boat", "sub": "boat", "radar": "sonar", "attack": "fire", "shoot": "fire"}
 }
