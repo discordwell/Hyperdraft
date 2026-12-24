@@ -43,7 +43,7 @@ const soon = () => new Promise((r) => setTimeout(r, 20));
 describe('the shelf', () => {
   // owner 2026-12-19: "show the roguelikes first and foremost because they're new, and then at the end there's a link
   // to the traditional deckbuilders!"
-  it('has the roguelikes first, in the order the site lists them, then the card games under the link to them', async () => {
+  it('has the roguelikes first, then the card games under the link to them', async () => {
     open();
     await screen.findByTestId('shelf-delve');
     expect(screen.getAllByRole('article').map((a) => a.dataset.testid)).toEqual(['four-dollars', 'delve', ...boxes().map((g) => g.id)].map((id) => `shelf-${id}`));
@@ -52,6 +52,21 @@ describe('the shelf', () => {
     // A game with no wiki had a link to one that answered 404 (2026-12-08).
     expect(box('four-dollars').getByRole('link', { name: 'Harrow, 1931 wiki' })).toBeInTheDocument();
     expect(box('delve').queryByRole('link', { name: 'Delve! wiki' })).toBeNull();
+  });
+
+  // owner 2026-12-24: the really good and most polished "at the top and then a bit of a long tail"; the newest "smaller
+  // near the end". Which game stands where is order.ts's to say; that every game the site lists is there, is not.
+  it('has the best large, whatever the site lists first, and the rest small after them, a new one last', async () => {
+    const listed = ['nobody-knows-it', 'broadside', 'four-dollars', 'pelagic', 'beast', 'last-train'];
+    served[SHELF_URL] = { games: listed.map((id) => ({ ...NOIR, id, title: id })) };
+    open();
+    await screen.findByTestId('shelf-last-train');
+    const stand = screen.getAllByRole('article').map((a) => a.dataset.testid!.slice('shelf-'.length)).slice(0, listed.length);
+    const small = (id: string) => screen.getByTestId(`shelf-${id}`).closest('.shelf-small') !== null;
+    expect([...stand].sort()).toEqual([...listed].sort());
+    expect(stand.map(small)).toEqual([false, false, false, true, true, true]);
+    expect(stand.filter((id) => !small(id)).sort()).toEqual(['beast', 'four-dollars', 'last-train']);
+    expect(stand[stand.length - 1]).toBe('nobody-knows-it');
   });
 
   it('stands with every card game that has a board when nothing on the server answers', async () => {
@@ -111,16 +126,16 @@ describe('the shelf', () => {
   // The front page as a stranger has it, filmed 2026-12-23: every picture under a ribbon of news about games they had never seen.
   it('tells somebody who comes for the first time nothing of what is new, and which game to press', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 864e5 }); // a card game's own line may be dated a few minutes ahead (2026-12-23)
-    served[SHELF_URL] = { games: [NOIR, DELVE, { ...DELVE, id: 'third', title: 'Third' }].map((g) => ({ ...g, news: { said: 'The docks are open.', at: new Date(Date.now() - 1000).toISOString() } })) };
+    served[SHELF_URL] = { games: ['four-dollars', 'only-skating', 'viviston'].map((id) => ({ ...NOIR, id, title: id, news: { said: 'The docks are open.', at: new Date(Date.now() - 1000).toISOString() } })) };
     const first = open();
-    await screen.findByTestId('shelf-delve');
+    await screen.findByTestId('shelf-only-skating');
     expect(document.querySelector('.shelf-new')).toBeNull();
     expect(document.querySelectorAll('[data-first]')).toHaveLength(1);
-    expect(box('four-dollars').getByRole('link', { name: 'Play Harrow, 1931' })).toHaveAttribute('data-first');
-    fireEvent.click(box('delve').getByRole('link', { name: 'Play Delve!' }));
+    expect(screen.getAllByRole('article')[0]!.querySelector('.shelf-play')).toHaveAttribute('data-first');
+    fireEvent.click(box('only-skating').getByRole('link', { name: 'Play only-skating' }));
     first.unmount();
     open();
-    await screen.findByTestId('shelf-delve');
+    await screen.findByTestId('shelf-only-skating');
     expect(document.querySelector('.shelf-new')).toBeNull(); // it was all there when they came
     expect(document.querySelector('[data-first]')).toBeNull();
   });
@@ -205,7 +220,15 @@ describe('a card game on the shelf', () => {
     open(<CardShelfPage />);
     fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' }));
     expect(await screen.findByRole('status')).toHaveTextContent('/play/m1');
-    expect(sent).toEqual([['/api/table', { game: 'hearthstone', level: 'hard' }]]);
+    expect(sent).toEqual([['/api/table', { game: 'hearthstone', level: 'regular' }]]);
+  });
+
+  it('is on Hard for somebody who has played another here, and as last time in one they know', async () => {
+    localStorage.setItem('hyperdraft:table:picked', JSON.stringify({ cats: { you: 'a', foe: 'b', level: 'regular' } }));
+    served['/api/table'] = { id: 'm1' };
+    open(<CardShelfPage />);
+    fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' }));
+    await waitFor(() => expect(sent).toEqual([['/api/table', { game: 'hearthstone', level: 'hard' }]]));
   });
 
   it('begins a draft with its packs, and goes on at its table between two matches', async () => {

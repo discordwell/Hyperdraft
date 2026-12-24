@@ -30,6 +30,7 @@ export interface Card {
   kind: 'boat' | 'order' | 'standing' | 'mine' | 'dark';
   art?: string;
   text?: string;
+  across?: string; // on a card of theirs: its words turned to whoever reads them (`kit/sides.ts`)
   keys?: string[];
   power?: number;
   hull?: number;

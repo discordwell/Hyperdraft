@@ -1,8 +1,8 @@
 {
   "seed": 31,
-  "later": "What comes next has to wait, so ring the bell.",
+  "later": "Do anything else you like, then end your turn.",
   "steps": [
-    { "say": "Only who stands in front fights, so choose who goes there.", "do": { "kind": "open" } },
+    { "say": "Only creatures in front fight, so choose who goes there.", "do": { "kind": "open" } },
     { "say": "Burn a card at it, and the light stays in its cup.",
       "do": { "kind": "feed", "card": "Dawn Glass", "at": "you.front" }, "or": [{ "kind": "feed", "at": "you.front" }] },
     { "say": "Its cups are full, so put it in its shadow.", "do": { "kind": "grow" },

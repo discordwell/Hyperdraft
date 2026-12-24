@@ -1,7 +1,8 @@
 """How a card is written down. Each file beside this one holds a class's cards; ``decks.py`` its deck.
 
 A card has two readings, written side by side: its text as it is printed, where "you" is whoever plays it, and ``across``, what
-it says to the other side, where "you" is the one who reads it. There "they" is always who plays it, and things are "these"."""
+it says to the other side, where "you" is the one who reads it. There "they" is always who plays it, and things are "these". The
+second is written by hand: the rule in ``src/table/sides.py`` does not know whose enemy an "enemy" is."""
 from __future__ import annotations
 
 from typing import Callable, Optional

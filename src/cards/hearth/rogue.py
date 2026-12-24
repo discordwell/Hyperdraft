@@ -4,8 +4,8 @@ from src.cards.hearth.kit import *
 R = "Rogue"
 _after = lambda g, me, t: g.sides[me].played > 0
 
-hero(R, "Kuro Nightblade", "kamigawa/kaito_shizuki", "Take cards back out of the fire and play a whole hand in one turn.",
-     across="They take cards back out of the fire and play a whole hand in one turn.")
+hero(R, "Kuro Nightblade", "kamigawa/kaito_shizuki", "Take burned cards back into your hand. Play several cards in one turn: the later ones are stronger.",
+     across="They take burned cards back into their hand. They play several cards in one turn: the later ones are stronger.")
 weapon(R, "dagger", "Dagger", 1, 1, 2, "", "kamigawa/sai_of_the_shinobi", token=True)
 
 

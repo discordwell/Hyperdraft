@@ -46,8 +46,10 @@ export function Candles({ who, board }: { who: Who; board: KinBoard }) {
   const half = plan.half[who];
   const now = board[who].candles;
   const then = known((preview?.board as KinBoard | undefined)?.[who].candles) ?? now;
+  const [whose, they] = who === 'you' ? ['your', 'you'] : ['their', 'they'];
   return (
-    <div className="kin-candles" data-who={who} ref={bind(`kin:candles:${who}`)} role="img" aria-label={`${who === 'you' ? 'Your' : 'Their'} candles: ${now} of ${MOST_CANDLES} burn`}>
+    <div className="kin-candles" data-who={who} ref={bind(`kin:candles:${who}`)} role="img" aria-label={`${who === 'you' ? 'Your' : 'Their'} candles: ${now} of ${MOST_CANDLES} burn`}
+      data-say={`${now} of ${whose} ${MOST_CANDLES} candles ${now === 1 ? 'burns' : 'burn'}. When a creature of ${whose}s falls, a small one puts out 1, a grown one 2, a vast one 3. At none ${they} have lost.`}>
       {half.candles.map((h, i) => {
         // The one nearest the middle goes first.
         const n = MOST_CANDLES - 1 - i;

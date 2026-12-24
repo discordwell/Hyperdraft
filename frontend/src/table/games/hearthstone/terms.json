@@ -4,7 +4,7 @@
   "Burn": "Put a card from the hand into the hearth. One card a turn goes in or out: burn one, or take one back.",
   "Ember": "Happens when the card is burned.",
   "Glow": "Works while the card lies in the hearth.",
-  "Trap": "Is burned face down, and springs once, on the other side’s turn.",
+  "Trap": "Is burned face down, and springs once, never on its owner’s turn.",
   "Melt": "The stone is gone, and its mana with it.",
   "Dim": "That many stones give no mana next turn.",
   "Taunt": "Whoever attacks must attack this first.",

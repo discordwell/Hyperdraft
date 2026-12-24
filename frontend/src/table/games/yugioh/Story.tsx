@@ -11,7 +11,7 @@ interface Point {
   n: number;
   x: number;
   life: Record<Side, number>;
-  /** "Your turn 4" */
+  /** "Your turn 4", as the bar over the table counts them. */
   turn: string;
 }
 
@@ -59,7 +59,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<DuelBoard>[]; o
     <div className="yg-story">
       <p className="yg-story-said">
         <span data-side="you">You <b>{(near ?? points[points.length - 1]).life.you}</b></span>
-        <small>{near ? near.turn : `${last.turn} turns`}</small>
+        <small>{near ? near.turn : turnOf(last)}</small>
         <span data-side="foe">They <b>{(near ?? points[points.length - 1]).life.foe}</b></span>
       </p>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Both lives, from the first turn to the last" onPointerMove={(e) => setNear(nearest(e))} onPointerLeave={() => setNear(null)} onClick={(e) => onRound(nearest(e).n)}>

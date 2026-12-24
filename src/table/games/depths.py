@@ -19,6 +19,7 @@ from src.engine import depths_core as C
 from src.engine.depths_core import DEPTH_NAMES, Boat, Card, Held, Move, Sea
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
+from src.table.sides import across
 from src.table.telling import short, value
 
 LOOK = Effort(beam=10, ends=20, worlds=3, steps=12, rolls=120, wins=1500)  # for the lines that a guest's four seconds are spent on
@@ -31,11 +32,13 @@ BLOW = 20  # hull that one turn may cost a Flagship: in lost matches 8 to 19 wen
 GUESSES = 200  # deals from which a guest is told what a dark shape may be
 
 
-def _printed(card: Card) -> dict[str, Any]:
+def _printed(card: Card, mine: bool) -> dict[str, Any]:
+    """What is printed. One of the other side's brings ``across`` as well: its words with "you" for whoever reads them."""
     keys = [k for k in KEYWORDS if k in card.keys]
-    return {"name": card.name, "kind": card.kind, "torpedoes": card.torpedoes, "sonar": card.sonar, "power": card.power,
+    face = {"name": card.name, "kind": card.kind, "torpedoes": card.torpedoes, "sonar": card.sonar, "power": card.power,
             "hull": card.hull, "top": card.top, "floor": card.floor, "keys": [KEYWORDS[k][0] for k in keys],
             "text": card.text, "art": card.art}
+    return face if mine or not (turned := card.across or across(card.text)) else face | {"across": turned}
 
 
 def _there(sea: Sea, held: Held, me: int) -> list[Optional[dict[str, Any]]]:
@@ -108,12 +111,12 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
     sea, me = game.sea, SIDE[seat]
     cards: dict[str, Any] = {}
 
-    def held(h: C.Held) -> str:
-        cards[h.id] = {**_printed(h.card), "price": [h.card.torpedoes, h.card.sonar], "waits": h.card.kind == C.BOAT and "quick" not in h.card.keys}
+    def held(h: C.Held, mine: bool) -> str:
+        cards[h.id] = {**_printed(h.card, mine), "price": [h.card.torpedoes, h.card.sonar], "waits": h.card.kind == C.BOAT and "quick" not in h.card.keys}
         return h.id
 
     def in_hand(h: C.Held) -> str:
-        held(h)
+        held(h, True)
         if h.card.kind == C.BOAT:
             cards[h.id]["there"] = _there(sea, h, me)
         return h.id
@@ -126,7 +129,7 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
         if known and "visitor" in b.card.on:
             shown["finds_visitors"] = True
         if known:
-            printed = _printed(b.card)
+            printed = _printed(b.card, b.side == me)
             if not b.fresh:  # used up
                 printed["keys"] = [k for k in printed["keys"] if k != KEYWORDS["quick"][0]]
             shown = {**printed, **shown, "power": sea.power(b), "left": b.left, "fresh": b.fresh, "moved": b.moved, "waits": _waits(sea, b)}
@@ -142,8 +145,8 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
         return {"flagship": flag.id, "hull": max(0, flag.left), "hull_max": flag.card.hull, "torpedoes": s.torpedoes,
                 "sonar": s.sonar, "torpedoes_a_turn": C.TORPEDOES, "sonar_a_turn": C.SONAR,
                 "hand": [in_hand(h) for h in s.hand] if i == me else [], "hand_size": len(s.hand), "library": len(s.library),
-                "boats": [floating(b) for b in sea.of(i)], "standing": [held(h) for h in s.standing],
-                "wreck": [held(h) for h in s.wreck], "shots": s.shots, "unguarded": s.unanswerable}
+                "boats": [floating(b) for b in sea.of(i)], "standing": [held(h, i == me) for h in s.standing],
+                "wreck": [held(h, i == me) for h in s.wreck], "shots": s.shots, "unguarded": s.unanswerable}
 
     flares = {depth for depth, _ in sea.flares}
     cold = [["you" if side == me else "foe" for depth, side in sea.cold if depth == d] for d in C.DEPTHS]

@@ -167,7 +167,15 @@ def test_the_ability_of_a_token_that_was_given_up_for_it_has_a_name():
     while s.g.stack:
         D.apply(s.g, D.PASS)
     t = Table(s)
-    assert [h.label for h in t.do("Clue: Sacrifice: draw a card")][-1] == "Clue's ability happens"
+    assert [h.label for h in t.do("Clue: Sacrifice: draw a card")][-1] == "Clue's ability: you draw a card"
+
+
+def test_an_ability_says_what_it_did():
+    """"Hellrider's ability goes off", twice, and nowhere that each took a life (the critic, 2026-12-23)."""
+    t = Table(Scene(mine=("Hellrider",), colours="R"))
+    t.do(f'send:{t.named("Hellrider")}')
+    assert "Hellrider's ability: they lose 1 life" in [h.label for h in t.do("go:attack")]
+    assert [h.label for h in Table(Scene(hand=("Wall of Omens",), colours="W")).do("Cast Wall of Omens")][-1] == "Wall of Omens's ability: you draw a card"
 
 
 def test_a_block_that_is_told_says_what_the_fight_will_come_to():
@@ -350,7 +358,7 @@ def test_what_waits_says_what_it_is_aimed_at():
     assert list(leak.targets) == [t.board["stack"][0]["id"]]
     t.do('["pass"]')
     g, heard = t.game.g, []
-    g.witness = lambda kind, source, facts: heard.append(view.happening(t.game, 0, kind, source, facts))
+    g.witness = lambda kind, source, facts: heard.append(view.happening(t.game, 0, kind, source, facts, t.board))
     D.apply(g, next(m for m in D.moves(g) if m[0] == "act" and m[3] == (t.named("Kor Skyfisher"),)))
     D.apply(g, ("pick", t.named("Soul Warden")))        # whom they give up for it
     assert [h.label for h in heard if h.kind == "act"] == ["Goblin Bombardment: use its ability → your Kor Skyfisher"]

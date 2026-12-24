@@ -1,5 +1,5 @@
 /** The question before you: its words over the hand, its answers where they lie. Cards out of a deck or a discard pile are spread out to be read. */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { MoveButton, Thing, usePlay } from '../../kit';
 import type { Move } from '../../types';
 import { Tray } from './lay';
@@ -44,7 +44,7 @@ function Spread({ ask, stop: may }: { ask: Question; stop?: Move }) {
           {groups.map(([name, g]) => (
             <div key={name} className="pk-spread-group">
               {g.map((id) => (
-                <Thing key={id} id={id} className="pk-spread-card" data-chosen={chosen(id) ? '' : undefined} data-picked={ask.picked.includes(id) ? '' : undefined} data-no={ask.options.includes(id) || ask.picked.includes(id) ? undefined : ''}>
+                <Thing key={id} id={id} className="pk-spread-card" data-small="" data-chosen={chosen(id) ? '' : undefined} data-picked={ask.picked.includes(id) ? '' : undefined} data-no={ask.options.includes(id) || ask.picked.includes(id) ? undefined : ''}>
                   <Scan card={card(id)!} width={200} />
                   {(card(id)!.copies_here ?? 1) > 1 && <b className="pk-heap">×{card(id)!.copies_here}</b>}
                 </Thing>
@@ -64,7 +64,7 @@ const size = (n: number) => (n < 7 ? 'few' : n < 9 ? 'row' : n < 11 ? 'some' : n
 /** The answer is lit, on the board, in the pile or in the hand: the button need not say where it stands, nor what is printed on a card that lies there. */
 const WORDS: [RegExp, string][] = [
   [/^\w+ Energy to (.*?)(?: \((?:Active|Bench \d)\))?$/, 'To $1'], // the question says which
-  [/^Discard .*: (\d+) more$/, 'Throw it: +$1'],
+  [/^Discard .*: (\d+) more$/, 'Discard it: +$1'],
   [/^Put .+ on the Bench$/, 'Bench it'],
   [/^(Take|Shuffle) back .+$/, '$1 it back'],
   [/^(Take|Discard|Attach|Move) (?!from |to |it ).+$/, '$1 it'],
@@ -73,6 +73,9 @@ export const pickWord = ({ label }: Move) => {
   const known = WORDS.find(([is]) => is.test(label));
   return known ? label.replace(...known) : label.replace(/ \((Active|Bench \d)\)/g, '');
 };
+
+/** "Use Arm Press": what the big button says while an attack or an Ability of the Active is chosen. */
+export const wordOf = (move: Move) => (move.kind === 'attack' ? `Use ${move.label.split(':')[0]}` : move.label.replace(/, .*$/, ''));
 
 /** What it costs to go back, as beads. */
 export function modeName(move: Move, board: PokemonBoard) {
@@ -92,8 +95,24 @@ export function lone(move: Move, board: PokemonBoard) {
   return text ? <span className="pk-lone"><b>{modeName(move, board)}</b><small>{text}</small></span> : undefined;
 }
 
+/** The question goes to the side of the card of the hand that is being read, which comes up where it stands. */
+function useWayFor(box: RefObject<HTMLElement>) {
+  const { looking, hold, readAt } = usePlay<PokemonBoard>();
+  const reads = !hold && looking?.at?.matches('.t-hand-card') ? looking.id : null;
+  useEffect(() => { // the frame has laid the card out by now
+    const it = box.current, up = reads && readAt.current?.id === reads ? readAt.current.rect : null;
+    if (!it || !up) return;
+    const r = it.getBoundingClientRect(), GAP = 14;
+    if (r.right < up.left || r.left > up.right || r.bottom < up.top || r.top > up.bottom) return;
+    const right = up.right + GAP - r.left, left = up.left - GAP - r.right;
+    it.style.setProperty('--gives', `${Math.round(r.right + right < window.innerWidth - GAP || r.left + left < GAP ? right : left)}px`);
+    return () => { it.style.removeProperty('--gives'); };
+  }, [reads, box, readAt]);
+}
+
 export function Asked({ board }: { board: PokemonBoard }) {
-  const { table } = usePlay<PokemonBoard>();
+  const { table } = usePlay<PokemonBoard>(), box = useRef<HTMLDivElement>(null);
+  useWayFor(box);
   const { ask } = board;
   const kept = useRef<{ words: string; moves: Move[] } | null>(null), [answer, setAnswer] = useState<string | null>(null);
   if (table.lookingBack) return null;
@@ -116,7 +135,7 @@ export function Asked({ board }: { board: PokemonBoard }) {
         {ask.looked_at.map((id) => <span key={id} data-look={id} data-no={board.cards[id].kind === 'Energy' ? undefined : ''}><Scan card={board.cards[id]} width={150} /></span>)}
       </div>
     )}
-    {ask.lay ? <Tray board={board} /> : <div className="pk-asked" data-big={ask.where === 'words' ? '' : undefined} data-place={ask.where === 'words' ? undefined : !board.you.active ? 'active' : board.phase === 'setup' ? 'bench' : undefined}
+    {ask.lay ? <Tray board={board} /> : <div ref={box} className="pk-asked" data-asks="" data-big={ask.where === 'words' ? '' : undefined} data-place={ask.where === 'words' ? undefined : !board.you.active ? 'active' : board.phase === 'setup' ? 'bench' : undefined}
       onClickCapture={(e) => setAnswer((e.target as Element).closest<HTMLElement>('[data-move]')?.dataset.move ?? null)}>
       <strong>{ask.words}</strong>
       {words.map((m) => (answered ? <button key={m.id} type="button" className="t-button t-main" disabled data-answer={m.id === answer ? '' : undefined}>{said(m)}</button> : <MoveButton key={m.id} move={m} className="t-main">{said(m)}</MoveButton>))}

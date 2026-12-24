@@ -80,7 +80,8 @@ class Power:
     """What one cat does. Every hook is optional; ``None`` on the class means the trick skips it."""
 
     says: str = ""  # what it does in a sentence, with a sign before the words it stands for: "{plate:+4}4 points when ..."
-    text: str = ""  # the same without the signs
+    theirs: str = ""  # the same, told to the other side; empty where it names none
+    text: str = ""  # what it does, without the signs
     adds: Adds = Adds()
     picks = False  # when it wins, its side names the place after all
     leaves_with_winner = False  # when it loses, the cat that beat it runs off
