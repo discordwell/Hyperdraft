@@ -43,7 +43,7 @@ const letter = (key: string): KeyPress => ({ key, repeat: false, metaKey: false,
 const pages = (() => {
   const by = new Map<string, string>();
   for (const f of scripted) {
-    if (f.save === null || f.tags.some((t) => /^(page:newRun|intro|drawer)/.test(t))) continue;
+    if (f.save === null || f.tags.some((t) => /^(intro|drawer)/.test(t))) continue;
     const { store } = drawnAt(f.id, DESK[1], DESK[0]);
     const { page, over } = standing(client.views, store.getSnapshot());
     const [m, kind] = [modelOf(store), over ?? page];
