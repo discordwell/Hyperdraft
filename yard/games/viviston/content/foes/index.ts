@@ -6,3 +6,4 @@ export * from "./act3.ts";
 export * from "./bosses.ts";
 export * from "./capstan.ts";
 export * from "./hard.ts";
+export * from "./muster.ts";

@@ -275,6 +275,15 @@ export const BOSSES = {
     asks: "How long can you hold?",
     parts: ["tinOpener", "frontDoor", "goodBoots"],
   },
+  // They are brave in numbers: the last of the twelve hits for one (asked for so, 2026-12-23).
+  muster: {
+    name: "The Muster", act: 1, frees: "esperanza",
+    looks: "Twelve small ships lying plate to plate, so that they come as one great one.",
+    does: "Twelve small ships instead of one big one. Every turn three more come, however many are left. Each hits for as many as are loose.",
+    half: "All twelve have come.",
+    asks: "How many can you finish at once?",
+    parts: ["looseOne", "bagOfBolts", "captainsChair"],
+  },
   properDistance: {
     name: "The Winter Garden", act: 2, frees: "obuya",
     looks: "Three keels, forests behind glass, and a hedge of lances in front of it.",

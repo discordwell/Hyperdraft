@@ -43,7 +43,7 @@ const OPENS = 800;
 /** She lies a little lower than where somebody calls: the things need the room over her. */
 const lower = (page: DesignBox): Stand => { const at = standing(page); return { ...at, y: at.y + (page.form === 'phone' ? 12 : 52) }; };
 /** In the pixels of the page it is laid for: from side to side, how high a thing is and where its middle lies, and where the words over it end. */
-const ROOM = { desk: { side: 46, high: 170, wide: 232, mid: 384, words: 284 }, phone: { side: 8, high: 70, wide: 118, mid: 164, words: 124 } } as const;
+const ROOM = { desk: { side: 46, high: 170, wide: 232, mid: 384, words: 284 }, phone: { side: 8, high: 66, wide: 118, mid: 206, words: 168 } } as const;
 
 export function FieldPage(props: Props) {
   const { box: shown, send, model: { obs, shell } } = props, page = placeOf(props, 'graveyard'), host = useRef<HTMLDivElement>(null), field = useRef<Field | null>(null), { el } = usePoint(), /** The thing the mouse is on, also one she has too few hands for: those that are left go to it, and stop short. */ [over, setOver] = useState<string | null>(null);
@@ -54,20 +54,21 @@ export function FieldPage(props: Props) {
   useEffect(() => { if (page !== null) field.current?.tells({ things, hands: page.hands, box: laid, stand: scene.inside }); }, [shown, page, sets]);
   const pointed = over ?? el?.closest<HTMLElement>('.lk-find')?.dataset['i'] ?? null; useEffect(() => field.current?.points(pointed), [pointed]);
   if (page === null || obs === null) return null; const rest = barOf(shown), any = page.things.some((t) => t.lifted), says = [page.overboard > 0 ? GRAVES.overboard(page.overboard) : null, page.behind > 0 ? GRAVES.behind(page.behind) : null].filter((x) => x !== null);
+  /** A part she has in a hand already counts as in its cubicle. */ const left = obs.racks.free - page.things.filter((t) => t.lifted && t.card !== null).length;
   const goes = (e: MouseEvent): void => {
     const more = page.things.reduce((n, t) => n + (t.lifted ? racksIn(t.salvage) : 0), 0); if (more === 0 || sets || shell.busy || calm() || pace() === 0) return;
     e.preventDefault(); e.stopPropagation(); setSets(true); void her()?.tell({ hold: obs.racks.all + more }); soon.current = setTimeout(() => send({ kind: 'act', key: 'done' as ActionKey }), OPENS * pace());
   };
   return (
     <Page {...props} at="graveyard" made="field" bare rest={rest} stand={scene.stand} preview={false} foot={<span style={{ display: 'contents' }} onClickCapture={goes}><Go k="done" quiet={!any}>{any ? GRAVES.on : GRAVES.nothing}</Go></span>}>
-      <header className="lk-field-head"><h1>{GRAVES.title}</h1>{says.length > 0 ? says.map((x) => <em key={x} className="hf-bad">{x}</em>) : obs.racks.free > 0 && page.things.some((t) => t.card !== null) && <Exchange obs={obs} room={{ open: true, why: null, overboard: false }} />}</header>
+      <header className="lk-field-head"><h1 {...(phone ? { className: 'lk-unseen' } : {})}>{GRAVES.title}</h1>{says.length > 0 ? says.map((x) => <em key={x} className="hf-bad">{x}</em>) : left > 0 && page.things.some((t) => t.card !== null) && <Exchange obs={{ ...obs, racks: { ...obs.racks, free: left } }} room={{ open: true, why: null, overboard: false }} />}</header>
       <article className="lk-field" style={{ left: scene.x, top: scene.y - rest, width: laid.size.w, height: laid.size.h, scale: `${k}`, '--k': k } as CSSProperties}>
         {page.things.map((t, i) => {
           const face = t.card === null ? null : faceOf(t.card), name = face === null ? nameOf(t.salvage!) : face.name;
           return (
             <div key={i} className="lk-find" data-i={i} data-lifted={t.lifted} style={{ left: mid(i) - each / 2, width: each, height: room.words }}
               onPointerEnter={(e) => { if (e.pointerType !== 'touch') setOver(`${i}`); }} onPointerLeave={() => setOver(null)}>
-              <Choice k={t.key} className="lk-answer" control={`thing-${i}`} can={t.lifted ? { open: true, why: null } : t} {...(t.card === null ? { lit: undefined, will: {} } : { maybe: { is: 'card' as const, card: t.card }, will: joins(obs.racks.free <= 0), card: t.card, send, peek: phone })}>
+              <Choice k={t.key} className="lk-answer" control={`thing-${i}`} can={t.lifted ? { open: true, why: null } : t} {...(t.card === null ? { lit: undefined, will: {} } : { maybe: { is: 'card' as const, card: t.card }, will: joins(obs.racks.free <= 0), card: t.card, send })}>
                 <i className="lk-zone" style={{ left: (each - wide) / 2, bottom: room.words - room.mid - room.high / 2, width: wide, height: room.high }} />
                 <Hands n={t.hands} size={phone ? 14 : 24} />
                 <b><Named {...PICKS[t.lifted ? 'back' : 'take'](name)}>{name}</Named></b>

@@ -554,8 +554,8 @@ const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number
     expect(60 - there.blood).toBe((there.day - s.day) * book.numbers.dark);
   },
   "city-fires": () => {
-    const { relights, acts } = book.numbers, s = start({ containers: CITY.containers }), id = s.chart.stops.find((x) => x.kind === "boss")?.id as string;
-    const near = (lights: number): RunState => ({ ...s, chart: { ...s.chart, stops: s.chart.stops.map((x) => (x.id === id ? { ...x, group: "usualChannels" } : x)) }, lights, act: acts, been: s.chart.stops.filter((x) => x.id !== id).map((x) => x.id) }), days = run.observe(near(30)).chart.stops.find((x) => x.id === id)?.days ?? 0;
+    const { relights, acts } = book.numbers, begun = start({ containers: CITY.containers }), id = begun.chart.stops.find((x) => x.kind === "boss")?.id as string, s = { ...begun, chart: { ...begun.chart, stops: begun.chart.stops.map((x) => (x.id === id ? { ...x, group: "everythingInItsPlace" } : x)) } };
+    const near = (lights: number): RunState => ({ ...s, lights, act: acts, been: s.chart.stops.filter((x) => x.id !== id).map((x) => x.id) }), days = run.observe(near(30)).chart.stops.find((x) => x.id === id)?.days ?? 0;
     const there = go(near(CITY.lights + days), `go:${id}`), hulls = (x: RunState): number[] => (x.place.at === "fight" ? (x.place.fight as ReturnType<typeof board>).foes.map((f) => f.hull) : []);
     const [was, now] = [hulls(there), hulls(go(there, "f:end"))], most = Math.max(...was);
     expect(was.map((n, i) => n - (now[i] ?? 0))).toEqual(was.map((n) => (n === most ? CITY.turn(relights) : 0)));

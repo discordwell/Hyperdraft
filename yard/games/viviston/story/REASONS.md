@@ -167,7 +167,7 @@ What each one was, and whether somebody who meets it can tell why. Prices, gains
 | Ten Deserters (`directions`) | Ten young Bitaxi who closed the city's mirrors for the siege, and can open them again. |
 | The School Ship (`school`) | A school ship of the Court with a dead engine; the children have never seen a body that was chosen. |
 | The Pilot (`pilot`) | A pilot of Viviston's who has never been near anything with arms that size. |
-| Pay for Nine Hundred (`wages`) | The pay for the crew of the last ship, in feedstock, which nobody has fetched because nobody is left there. |
+| The Paymaster (`wages`) | The pay for the crew of the last ship, in feedstock, which nobody has fetched because nobody is left there. |
 | A Captured Weapon (`eastSide`) | Viviston has a captured weapon for us, and to haul it out it needs the crews of five mirrors, which then close. |
 | The Owner of the Arm (`maudBack`) | Maud, whose arm we paid for, has seen our idle arms and wants to put them to work. |
 | A Letter from Home (`wilfWrites`) | The first of ours to go home has a body to himself again, and is lonely in it; his blood is still ours. |

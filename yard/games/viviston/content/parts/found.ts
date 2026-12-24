@@ -66,6 +66,7 @@ const ROWS = {
   weDontDoThatHere: ["sorryGun", "kettleLid", "captainsChair"],
   usualChannels: ["niceGun", "frontDoor", "captainsChair"],
   capstan: ["tinOpener", "frontDoor", "goodBoots"],
+  muster: ["looseOne", "bagOfBolts", "captainsChair"],
   properDistance: ["longNose", "dogLead", "bilgePump"],
   // Those that come only when they are called, and the line to The Winter Garden.
   clerk: ["longNose", "letterbox", "jackInTheBox"],

@@ -36,7 +36,7 @@ export const TITLE_WORDS = {
 export const SHUT = { opens: "Closed. Some finds open it.", stays: "Closed, for good." } as const;
 
 export const BAR = {
-  blood: { title: "Blood", line: "At nothing she dies. Eating wrecks brings it back, and so does the drift." },
+  blood: { title: "Blood", line: "At 0 she dies. Eating wrecks brings it back, and so does the drift." },
   /** What her containers are for, and that none thrown is a fault: where they are pointed at, and beside them the first time one is gone (asked for so, 2026-12-23). */
   cargo: (relights: number): string => `Throw them, pay with them: each container left at the end is ${relights === 1 ? "one more light" : `${relights} more lights`} for the city.`,
   racks: (relights: number): { readonly title: string; readonly line: string } => ({ title: "Containers", line: `${BAR.cargo(relights)} Each takes a cubicle, and so does a part that joins her: when none is free, you say what is cut loose.` }),

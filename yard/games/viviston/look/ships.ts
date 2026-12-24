@@ -134,10 +134,13 @@ const OWN: Readonly<Record<string, Ship>> = {
 /** Those of the Melk that have no picture of their own yet: they stand as a corvette, never as nothing. Two of them are blunt, and come with their bow shut (asked for so, 2026-12-23). */
 const LIKE_RAIDERS: ReadonlySet<string> = new Set(['picket', 'ram', 'lighter']), BLUNT: ReadonlySet<string> = new Set(['ram', 'lighter']), RAMMERS = RAIDERS.map((s): Ship => ({ ...s, way: RAMS }));
 
+/** Kinds of which no two stand alike, met in turn. The Muster has no pictures of its own yet: three small ones that are painted stand for its twelve (asked for so, 2026-12-23). */
+const SEVERAL: Readonly<Record<string, readonly Ship[]>> = { ...Object.fromEntries([...LIKE_RAIDERS].map((kind) => [kind, BLUNT.has(kind) ? RAMMERS : RAIDERS])), muster: ([[OWN['clerk']!, 2.6], [RAIDERS[2], 3.3], [OWN['limpet']!, 2.8]] as const).map(([s, far]) => ({ ...s, way: RAMS, long: { far, held: 1.2 * far } })) };
+
 /** The ship of a kind that is met as the `n`th of its fight; null: this kind is not painted in this look. */
-export const shipOf = (kind: string, n: number): Ship | null => OWN[kind] ?? (LIKE_RAIDERS.has(kind) ? (BLUNT.has(kind) ? RAMMERS : RAIDERS)[n % RAIDERS.length]! : null);
+export const shipOf = (kind: string, n: number): Ship | null => OWN[kind] ?? SEVERAL[kind]?.[n % SEVERAL[kind]!.length] ?? null;
 export const isGreat = (kind: string): boolean => OWN[kind]?.great !== undefined;
-export const isPainted = (kind: string): boolean => kind in OWN || LIKE_RAIDERS.has(kind);
+export const isPainted = (kind: string): boolean => kind in OWN || kind in SEVERAL;
 /** All of it as it hangs there quietly, for a page: one or more pictures of the same size, the lowest first. */
 export const forPage = ({ made }: Ship): readonly string[] => (made.t === 'jaws' ? [made.body, made.beak, made.jaw] : made.t === 'tool' ? [made.page] : [made.rest]);
 /** What it is laid together of on the board. */
@@ -145,8 +148,8 @@ const parts = ({ made }: Ship): readonly string[] => (made.t === 'rake' ? [made.
 export const isBeaten = (left: Ship['left']): left is Beaten => typeof left !== 'string' && 'bow' in left;
 const lies = (left: Ship['left']): readonly string[] => (typeof left === 'string' ? [left] : isBeaten(left) ? [left.bow, left.hull] : []);
 /** All that a ship of this kind is drawn with, whichever of its fight it is: as it hangs there, strikes, tears, and what is left of it. */
-export const picturesOf = (kind: string): readonly string[] => [...new Set((OWN[kind] !== undefined ? [OWN[kind]] : LIKE_RAIDERS.has(kind) ? RAIDERS : []).flatMap((s) => [s.flame ?? 'fire', ...(s.glass === undefined ? ['burst', 'torn'] : [CRUSHED.name, SHEET, LOOSE]), ...parts(s), ...(s.half === undefined ? [] : parts(s.half)), ...lies(s.left), ...(s.feeds === 'rubs' ? ['eider-blade'] : []), ...(s.tied === undefined ? [] : ['tether']), ...(s.great === undefined ? [] : [s.great.tine, 'harrow-plates'])]))];
+export const picturesOf = (kind: string): readonly string[] => [...new Set((OWN[kind] !== undefined ? [OWN[kind]] : (SEVERAL[kind] ?? [])).flatMap((s) => [s.flame ?? 'fire', ...(s.glass === undefined ? ['burst', 'torn'] : [CRUSHED.name, SHEET, LOOSE]), ...parts(s), ...(s.half === undefined ? [] : parts(s.half)), ...lies(s.left), ...(s.feeds === 'rubs' ? ['eider-blade'] : []), ...(s.tied === undefined ? [] : ['tether']), ...(s.great === undefined ? [] : [s.great.tine, 'harrow-plates'])]))];
 /** The kinds of the same people as this one: they are met in the same act. */
-export const kinOf = (kind: string): readonly string[] => [...LIKE_RAIDERS, ...Object.keys(OWN)].filter((k) => (OWN[k]?.glass === undefined) === (OWN[kind]?.glass === undefined));
+export const kinOf = (kind: string): readonly string[] => [...Object.keys(SEVERAL), ...Object.keys(OWN)].filter((k) => (OWN[k]?.glass === undefined) === (OWN[kind]?.glass === undefined));
 /** The pictures that what is left of it is made of. */
 export const wreckage = (s: Ship): readonly string[] => (typeof s.left === 'string' ? [s.left] : isBeaten(s.left) ? [s.left.bow] : [...parts(s), s.glass === undefined ? 'torn' : SHEET]);

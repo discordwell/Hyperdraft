@@ -1,6 +1,7 @@
 // Her hands with the parts they keep, in the fight: the picture one was handed at a dock (`parts.ts`), turned so that its arm comes from the left. A part that is painted anew is in the fight by itself.
 import type { Painted } from '../client/hold-hand.ts';
 import { picture } from './art.ts';
+import { type Forearm, forearmIn } from './jib.ts';
 import { type Handed, partIn, partOf } from './parts.ts';
 
 type At = readonly [number, number];
@@ -42,13 +43,15 @@ const all = new Map<string, Held | null>();
 function held(part: string): Held | null { const name = partOf(part) ?? ''; let it = all.get(name); if (it === undefined) { const hand = name.startsWith('arm-') ? undefined : partIn(part)?.hand; all.set(name, (it = OWN[name] ?? (hand === undefined ? null : heldOf(name, hand)))); } return it; }
 /** The name of the picture of the hand that keeps this part; null: it has none, and the hand is empty. */
 export const gripOf = (part: string | undefined): string | null => (part === undefined || held(part) === null ? null : partOf(part));
-/** A painted hand turned so that its forearm comes from the left, and that cut close behind its wrist, where it fades: between the columns of `wrist` and `whole`, whose middles and halves are read from the picture. */
-export function laidFlat<T extends Pick<Held, 'wrist' | 'whole' | 'heel'>>(im: HTMLImageElement, it: T): { readonly picture: HTMLCanvasElement; readonly held: T } {
+/** A painted hand turned so that its forearm comes from the left, and that cut close behind its wrist, where it fades: between the columns of `wrist` and `whole`, whose middles and halves are read from the picture. What hangs beside the forearm is whole. */
+export function laidFlat<T extends Pick<Held, 'wrist' | 'whole' | 'heel'>>(im: HTMLImageElement, it: T): { readonly picture: HTMLCanvasElement; readonly held: T; readonly arm: Forearm } {
   const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!; c.width = im.naturalHeight; c.height = im.naturalWidth; g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(im, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
-  /** The middle of the forearm in this column, and half of it. */ const across = (x: number): readonly [number, number] => { const { data } = g.getImageData(Math.round(x), 0, 1, c.height); let from = 0, best = [0, 0] as readonly [number, number]; for (let y = 0; y <= c.height; y++) if (y === c.height || data[4 * y + 3]! < 128) { if (y - from > best[1] - best[0]) best = [from, y]; from = y + 1; } return [(best[0] + best[1]) / 2, (best[1] - best[0]) / 2]; };
+  const arm = forearmIn(g.getImageData(0, 0, c.width, c.height), it.wrist), high = c.height;
+  /** The middle of the forearm in this column, and half of it. */ const across = (x: number): readonly [number, number] => { const { data } = g.getImageData(Math.round(x), 0, 1, c.height); const [y0, y1] = arm[Math.round(x)] ?? [0, high]; let from = y0, best = [0, 0] as readonly [number, number]; for (let y = y0; y <= y1; y++) if (y === y1 || data[4 * y + 3]! < 128) { if (y - from > best[1] - best[0]) best = [from, y]; from = y + 1; } return [(best[0] + best[1]) / 2, (best[1] - best[0]) / 2]; };
   const [a] = it.wrist, [b] = it.whole, wrist = [a, ...across(a)] as const, whole = [b, ...across(b)] as const, heel = [it.heel[0], across(it.heel[0])[0]] as const;
-  g.globalCompositeOperation = 'destination-in'; const fades = g.createLinearGradient(a, 0, b, 0); fades.addColorStop(0, 'rgba(0,0,0,0)'); fades.addColorStop(1, '#000'); g.fillStyle = fades; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over';
-  return { picture: c, held: { ...it, wrist, whole, heel } };
+  const rest = document.createElement('canvas'), q = rest.getContext('2d')!; rest.width = Math.ceil(Math.max(1, b)); rest.height = high; q.drawImage(c, 0, 0); arm.slice(0, rest.width).forEach((at, x) => { if (at !== null) q.clearRect(x, at[0], 1, at[1] - at[0]); });
+  g.globalCompositeOperation = 'destination-in'; const fades = g.createLinearGradient(a, 0, b, 0); fades.addColorStop(0, 'rgba(0,0,0,0)'); fades.addColorStop(1, '#000'); g.fillStyle = fades; g.fillRect(0, 0, c.width, high); g.globalCompositeOperation = 'source-over'; g.drawImage(rest, 0, 0);
+  return { picture: c, held: { ...it, wrist, whole, heel }, arm };
 }
 /** The picture of that hand for the fight, its forearm cut close behind its wrist, and where its forearm is in it. */
 export function gripIn(part: string): Promise<Gripped> { let it = cut.get(part); if (it === undefined) { cut.set(part, (it = cutFor(part))); it.catch(() => cut.delete(part)); } return it; }
