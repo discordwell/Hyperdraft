@@ -20,6 +20,7 @@ import { cardName, cardWords } from "../shared/ui/card/words.ts";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { PHONE } from "../shared/layout/phone.ts";
 import { liftToSpend } from "./drag.ts";
+import { laidOut } from "./FaceUp.tsx";
 import type { EncounterModel } from "./model.ts";
 
 function Seen(props: { readonly m: EncounterModel; readonly uid: number; readonly i: number; readonly reduced: boolean }) {
@@ -90,9 +91,9 @@ function overflows(el: HTMLElement): boolean {
 export function WindowList(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
   const store = useStore();
   // Those a fight lays on the table are there to be read (FaceUp.tsx), unless one can be spent from here.
-  const laid = props.m.enc.faceUp ?? 0;
+  const laid = laidOut(props.m);
   const front = props.m.pv.window[0];
-  const rows = laid > 0 && (front === undefined || !store.spendable().has(front)) ? props.m.pv.window.slice(laid) : props.m.pv.window;
+  const rows = front === undefined || !store.spendable().has(front) ? props.m.pv.window.filter((uid) => !laid.includes(uid)) : props.m.pv.window;
   const { u, leftColumn } = props.m.layout;
   const eye = useTip(words("eye", { n: rows.length }), { reduced: props.reduced });
   const eyePad = useTapPad(true);
@@ -117,8 +118,8 @@ export function WindowList(props: { readonly m: EncounterModel; readonly reduced
         {rows.length}
         {eyePad.node}
       </span>
-      {rows.slice(0, n).map((uid, i) => (
-        <Seen key={uid} m={props.m} uid={uid} i={i + props.m.pv.window.length - rows.length} reduced={props.reduced} />
+      {rows.slice(0, n).map((uid) => (
+        <Seen key={uid} m={props.m} uid={uid} i={props.m.pv.window.indexOf(uid)} reduced={props.reduced} />
       ))}
       {n < rows.length && <More n={rows.length - n} u={u} reduced={props.reduced} phone={props.m.layout.phone === true} />}
     </div>

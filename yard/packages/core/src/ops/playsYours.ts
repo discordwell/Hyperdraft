@@ -4,7 +4,7 @@
 // Text, for example: plays your next 2 cards at you: Haymaker (20 damage), Duck (5 Block)
 
 import type { CardUid } from "../ids.ts";
-import type { Effect } from "../ops.ts";
+import type { Effect, PlaysYoursOp } from "../ops.ts";
 import type { EncSim, OpModule } from "../rules.ts";
 import type { EffectCtx } from "../state.ts";
 import { addBlock, dealHit } from "../engine/damage.ts";
@@ -23,7 +23,7 @@ export const hisCards = (es: EncSim, n: number): readonly CardUid[] => es.enc.pi
 /** What a card of yours does in his hands, before his statuses and your Block; one that neither hits nor covers is a hit of `throws`. */
 export function turned(es: EncSim, card: CardUid, throws: number): readonly Turned[] {
   const def = defOf(es.game, es.run, card);
-  const ctx: EffectCtx = { source: { src: "card", card, attack: def.type === "attack" }, target: null, subject: null, paired: false };
+  const ctx: EffectCtx = { source: { src: "card", card, attack: def.type === "attack" }, target: null, subject: null, paired: false, his: true };
   const grit = def.type === "attack" ? (es.enc.player.statuses.grit ?? 0) : 0;
   const read = (effect: Effect): Turned[] =>
     effect.flatMap((op): Turned[] => {
@@ -35,6 +35,10 @@ export function turned(es: EncSim, card: CardUid, throws: number): readonly Turn
   const does = read(faceOf(es.game, es.run, card)?.effect ?? []).filter((t) => t.amount > 0 && (t.does === "block" || t.times > 0));
   return does.length > 0 || throws === 0 ? does : [{ does: "hit", amount: throws, times: 1 }];
 }
+
+/** The hits in the cards he would play, before anybody's statuses: what a card of yours that counts blows to come counts of him. */
+export const hisHits = (es: EncSim, op: PlaysYoursOp): readonly { readonly amount: number; readonly times: number }[] =>
+  hisCards(es, op.n).flatMap((card) => turned(es, card, op.throws).flatMap((t) => (t.does === "hit" ? [{ amount: t.amount, times: t.times }] : [])));
 
 export const playsYours: OpModule<"playsYours"> = {
   execute(op, ctx, es) {

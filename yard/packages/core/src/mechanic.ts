@@ -1439,9 +1439,13 @@ export function runShuffled(es: EncSim): void {
   }
 }
 
-/** How much of the Block coming to the hero becomes hers (`hooks.blockComing`), each module's in turn. */
+/**
+ * How much of the Block coming to the hero becomes hers (`hooks.blockComing`), each module's in turn. A relic may give some
+ * as the fight opens, before a module keeps anything for it, and the hook is asked then too.
+ * Regression (2026-12-24): the Umbrella's Block stayed yours where your Block covers somebody else.
+ */
 export function blockComing(es: EncSim, n: number): number {
-  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined || es.enc.mech === undefined) return n;
+  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return n;
   let left = n;
   for (const m of modulesOf(es.game)) {
     const hook = m.hooks.blockComing;

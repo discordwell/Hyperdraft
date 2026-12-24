@@ -11,7 +11,7 @@ import { hasStatic, staticTotal, staticsOf } from "./triggers.ts";
 import { fireHook } from "./triggers.ts";
 import { drive } from "./interpreter.ts";
 import { closeLines, runLines, takeDue } from "./later.ts";
-import { discardHandAtEndOfTurn, drawCards } from "./zones.ts";
+import { discardHandAtEndOfTurn, drawCards, turnUp } from "./zones.ts";
 import { runDeals } from "./deals.ts";
 import { runHeld } from "./held.ts";
 import { closesAfterBlows, runEnemyTurn } from "./enemy-turn.ts";
@@ -76,6 +76,8 @@ export function startPlayerTurn(es: EncSim): void {
       player.energy = energy;
     }
     drawCards(es, mechDraw(es, Math.max(0, drawOf(es, tuning.draw) + staticTotal(es, "drawPerTurn"))), drunkChances(enc.turnState.drunkRead, tuning));
+    // A full hand draws nothing, and the cards a case lays out lie there all the same.
+    turnUp(es);
     // Draw triggers (Matchbook, Master Plan) run before start-of-turn effects.
     drive(es);
     // The modules after the draw (ask last-train T3-run-after-draw): last-train's train runs here.
