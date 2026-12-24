@@ -102,7 +102,7 @@ const DOING: Readonly<Record<string, string>> = {
   looks: "sees", next: "winds", behind: "shutDoor", ropes: "levers", cleans: "still", lies_up: "still", sits: "still", steps: "winds", sharpens: "edge", trims: "barbers", stands: "doors", pours: "sours", coming: "scratches", scrapes: "scratches", cutsOther: "heads", snatches: "robs", eats: "busy", wantsCast: "toCast",
 };
 /** Names the shell and the core ask for, and moves and states that are what she has too, each drawn by one of the above. */
-const ALSO: Readonly<Record<string, string>> = { elite: "hard", prize: "chest", potion: "unknown", eyes: "guard", split: "moult", holds: "guard", block: "guard", decoy: "cast", decoys: "cast", pinch: "hit", barely: "limb", misses: "slip", empty: "stand", mends: "health", feeds: "health", waves: "health", fans: "guard", visor: "guard", sheds: "moult" };
+const ALSO: Readonly<Record<string, string>> = { elite: "hard", prize: "chest", potion: "unknown", eyes: "guard", split: "moult", holds: "guard", block: "guard", decoy: "cast", decoys: "cast", pinch: "hit", barely: "limb", misses: "slip", empty: "stand", mends: "health", feeds: "health", waves: "health", fans: "guard", visor: "guard", dons: "guard", sheds: "moult" };
 const DONE: GlyphSet = { ...TRAIT_MARKS, ...MOVES };
 const ALL: GlyphSet = { ...DONE, ...Object.fromEntries(Object.entries(DOING).map(([k, of]) => [k, DONE[of]!])), ...Object.fromEntries(Object.entries(ALSO).map(([k, of]) => [k, DRAWN[of]!])), ...DRAWN };
 

@@ -17,7 +17,9 @@ const live = (doc: Document, at: string): HTMLElement | undefined => [...doc.que
 export function installTabKeys(doc: Document | undefined = globalThis.document): void {
   doc?.addEventListener("keydown", (e) => {
     const tab = (Object.keys(TAB_KEYS) as (keyof typeof TAB_KEYS)[]).find((t) => TAB_KEYS[t].toLowerCase() === e.key.toLowerCase());
-    if (tab === undefined || e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || drags.get() !== null) return;
+    if (tab === undefined || e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+    // A card dragged is the pointer's until it is let go. One taken up by a click goes back to the hand as a page opens over it.
+    if (drags.get() !== null && drags.get()!.carried !== true) return;
     if (e.target instanceof Element && e.target.matches('input:not([type="range"]), textarea, select')) return;
     // Whatever lies under a layer is inert: the tab that answers is the one on top.
     const on = live(doc, `[data-control="${tab}"]`);

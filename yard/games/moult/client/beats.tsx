@@ -148,7 +148,7 @@ function putsOn(uid: number, e: GameEvent, within: Within): boolean {
 function told(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readonly Beat[] {
   if (e.by !== "moult") return [];
   if (e.ev.startsWith(BY)) return titled(e.ev.slice(BY.length), (e.about as { readonly foe: number }).foe, at);
-  const foe = (e.about as { readonly foe?: number } | undefined)?.foe, words = e.told ?? null, said = /“([^”]+)”/.exec(words ?? "")?.[1];
+  const foe = (e.about as { readonly foe?: number } | undefined)?.foe, words = e.told || null, said = /“([^”]+)”/.exec(words ?? "")?.[1];
   const deed = (who: FigureId): readonly Beat[] => [own(`did:${e.ev}:${words ?? ""}`, who, 0, { n: e.n })];
   const aloud = words === null ? [] : isHers(e.ev) ? deed(HERO) : foe === undefined ? [] : said !== undefined ? [own(`says:${said}`, enemyId(foe), 0)] : isDeed(e.ev) ? deed(enemyId(foe)) : [];
   return [...happened(e, at), ...aloud];

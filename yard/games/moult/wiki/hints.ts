@@ -131,6 +131,8 @@ export const hints: Hints = {
     stag: "Moult on the turn it Throws you, because without Shell the fall takes nothing. Don't moult the turn before, while it gets its horns under you. Then put on all the Shell you can for the next turn, when it comes down on you.",
     wallfish: "Moult while it is behind its door, because it cannot smell you there. Have Shell ready for the turn after the lid breaks, when the Dart comes.",
     hornet: "Have enough Shell on that its bites do not reach your health, and moult while you still have a limb to spare. A moult also gives back every limb it has taken.",
+    dor: "Hit it every turn, even if only a little, because what you do not roll away comes back heavier. On a turn when the ball will reach you, have Shell on for its whole weight.",
+    forty_legs: "Hit it as often as you can, because a small hit takes off a pair of legs just as a big one does. Moult when most of them are off: when it smells you it also attacks once for each pair.",
 
     // ---- Act 2 ----
     victuallers_man: `Keep some Shell on while they sharpen. Have as much as you can on turn ${rule("victuallers_man", "waits").until}, and in the turn you kill the first of them, because that is when the others cut.`,
@@ -191,6 +193,7 @@ export const hints: Hints = {
     loy_wallfish: "Wear little Shell on the turn Loy Rasps, because Loy puts on what comes off you. Put on all you can for the Dart, which comes the turn after it is drawn back.",
     loy_hornet: "Moult while you still have a limb to spare, or Loy carries you off, and Shell does not stop all of that. On the turn Loy Circles, put on Shell for the Sting that comes next.",
     loy_her: `Make your first hit each turn a small one. On the turn Loy is about to climb out, knock Loy's Shell off, because what is left of it makes the ${card("crusher")} hit harder.`,
+    loy_you: "Win with a few great attacks, because each one you play is one more hit on you. Knock Loy's Shell off before you moult, or Loy moults it into Might.",
     loy_cast: "Break it quickly. This one does not come down on you, and Loy is out in the open again. Leave no other cast lying.",
     loy_open: "Hit as hard as you can now. What Loy loses here is missing from the next shell, down to a quarter of its health. Leave no cast and don't moult, or Loy gets into the cast and hits you on the way.",
   },
