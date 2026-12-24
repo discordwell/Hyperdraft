@@ -313,7 +313,7 @@ def _burst(w: World, m: Piece, target: str, n: int) -> None:
 
 
 # The hole in the wall, and in a crowd.
-_add("Creeper", MONSTER, "2s", 6, 1, "digs", "Blows itself up as it strikes: every other enemy mob in its lane takes {n}.", n=2, struck=_burst)
+_add("Creeper", MONSTER, "2s", 6, 1, "digs bursts", "Blows itself up as it strikes: every other enemy mob in its lane takes {n}.", n=2, struck=_burst)
 _add("Spider", MONSTER, "1w1s", 2, 3, "climbs strides", "May strike after a step.")
 # Every night again, and worse for those who have nowhere to sleep.
 _add("Phantom", MONSTER, "1w1r", 3, 1, "flies roosts", "+{n} attack while the other player has no Bed. At daybreak, if it stands in the light, it flies back to the cave.", n=2,
@@ -365,7 +365,7 @@ _add("Blaze", MONSTER, "1i2r", 3, 3, "ranged", "When your turn ends, it burns th
      n=2, turn_ends=_burn_down)
 _add("Wither", MONSTER, "2i2r", 5, 5, "flies", "As it comes, the other player takes {n} for each other monster you have.", n=1,
      come=lambda w, m: C.hurt(w, 1 - m.owner, m.card.n * (sum(o.card.kind == MONSTER for o in C.mobs(w, m.owner)) - 1), straight=True))
-_add("Hidden Creeper", MONSTER, "", 6, 1, "digs", "Blows itself up as it strikes: every other enemy mob in the lane before it takes {n}.", n=2,
+_add("Hidden Creeper", MONSTER, "", 6, 1, "digs bursts", "Blows itself up as it strikes: every other enemy mob in the lane before it takes {n}.", n=2,
      token=True, struck=_burst)
 _add("Creeper Ambush", EVENT, "1s1r", text="A {Hidden Creeper} comes onto any empty square of the other base, lit or not.",
      aim=lambda w, seat: [f"foe{q}" for q in range(C.SQUARES) if not w.grid[1 - seat][q]],
