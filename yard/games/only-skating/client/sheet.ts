@@ -331,6 +331,8 @@ ${KINDS.map((k) => `.tip[data-slip][data-tip-open="${named(k)}"] [data-tip-band]
 [data-form="phone"] .tip[data-slip][data-pinned] [data-tip-band] { padding-block: 0; }
 [data-form="phone"] .tip[data-slip][data-pinned] [data-tip-band] .display { padding-block: calc(var(--u) * 8) calc(var(--u) * 7) !important; }
 [data-form="phone"] .tip[data-slip] [data-tip-band] button { margin: 0 0 -7px !important; }
+/* Her line's first words, held by a finger, stand over the kerb beside the foes: what their terms are is said behind MORE. */
+[data-form="phone"] .tip[data-slip][data-tip-open^="Your line"]:has([data-tip-more]) [data-tip-terms] { display: none; }
 .tip[data-slip] [data-tip-body] { font: 400 var(--fs-sm)/1.24 var(--font-body); padding: calc(var(--u) * 8) calc(var(--u) * 12) calc(var(--u) * 11); text-wrap: pretty; }
 .tip[data-slip] .kw:not(.kw-chip, [data-card] *) { font-weight: 400; }
 .tip[data-slip] .kw:not(.kw-chip, .kw-in, [data-card] *) { border-bottom: 1.5px dotted #6b6350; }
