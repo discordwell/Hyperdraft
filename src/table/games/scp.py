@@ -142,7 +142,7 @@ class SCP(TableGame):
         return [Deck(d.key, d.name, d.line, art(d.boss), "guards" if d.side == GUARDS else "thieves") for d in SITES + CREWS]
 
     def first_match(self) -> tuple[str, str]:
-        return "graves", "nightshift"
+        return "graves", "blackfiles"  # they lie in nearly every match: The Night Shift had no lie in 15 of 20, and the door and the lesson speak of them (2026-12-24)
 
     def seat_for(self, deck: str) -> Optional[int]:
         return DECKS[deck].side
@@ -326,7 +326,16 @@ class SCP(TableGame):
                 x = x[0] if isinstance(x, tuple) else x
                 if isinstance(x, int) and x >= 0:
                     picks.append(show(x, face_up=True))  # cards from a deck lie open before the one who chooses
-        return {"who": "you" if seat == me else "foe", "kind": kind, "card": show(c), "cards": picks}
+        return {"who": "you" if seat == me else "foe", "kind": kind, "card": show(c), "cards": picks, "left": SCP._answers(s) if seat == me else None}
+
+    @staticmethod
+    def _answers(s: Any) -> int:
+        """How many times this card asks from here on: the rules answer it until it asks no more."""
+        ahead, asked, n = s.clone(), s.asks[-1][:3], 0
+        while ahead.over is None and ahead.asks and ahead.asks[-1][:3] == asked:
+            ahead.do(next(m for m in ahead.moves() if m != ("pick", ("stop", 0))))
+            n += 1
+        return n
 
     def tell(self, board: dict[str, Any]) -> str:
         return _Told(board).all()

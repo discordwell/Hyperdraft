@@ -48,6 +48,8 @@
 .yg-block.t-thing[data-acting] { scale: none; z-index: auto; }
 .yg-body { position: absolute; inset: 0; transition: transform .26s cubic-bezier(.2, .8, .25, 1); }
 .yg-body[data-held] { z-index: 6; pointer-events: none; }
+.yg-block[data-works] .yg-top { box-shadow: 0 0 calc(34 * var(--s)) calc(12 * var(--s)) rgb(255 226 138 / .95), inset 0 0 0 calc(3 * var(--s)) #fff3c4; } /* at work where it lies (held.ts) */
+.yg-block .yg-undone { position: absolute; left: 50%; top: 50%; width: calc(96 * var(--s)); height: calc(96 * var(--s)); translate: -50% -50%; color: #ff5b50; }
 .yg-back[data-away] .yg-body { visibility: hidden; } /* it is held up: its hollow is empty until it comes back */
 .yg-face.yg-spent { position: absolute; z-index: 14; pointer-events: none; }
 .yg-body[data-goes] { z-index: 6; transition: transform .3s cubic-bezier(.3, .1, .2, 1.2); }
@@ -73,6 +75,7 @@
 .yg-block[data-can=use]:hover .yg-body:not([data-held], [data-goes]) { transform: translateY(calc(-7 * var(--s))); }
 .yg-white { position: absolute; inset: 0; background: #fffdf2; opacity: 0; pointer-events: none; }
 .yg-night { background: #0a0618; }
+.yg-rift { position: absolute; left: 50%; top: 50%; width: calc(150 * var(--s)); height: calc(330 * var(--s)); margin: calc(-165 * var(--s)) calc(-75 * var(--s)); background: radial-gradient(closest-side, #fbf6ff 12%, #b48cff 34%, rgb(104 58 208 / .55) 62%, transparent); pointer-events: none; }
 .yg-light { background: radial-gradient(closest-side, #fffef4 45%, #ffe7a0); box-shadow: 0 0 calc(40 * var(--s)) calc(10 * var(--s)) rgb(255 224 130 / .9); }
 .yg-over { position: absolute; inset: 0; background: linear-gradient(135deg, var(--edge), var(--top) 30%, var(--front)); }
 .yg-block[data-ghost] { opacity: .92; }
@@ -137,7 +140,7 @@
 .yg-plate[data-of=went] [data-name=by] { opacity: .72; }
 .yg-plate[data-of=out] { position: relative; }
 .yg-plate[data-of=out]::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top right, transparent 46%, #ff5b50 46% 54%, transparent 54%); }
-.wiki-signs .yg-plate { gap: .42em; margin: 0; }
+.t-wiki .yg-plate { gap: .42em; margin: 0; }
 .yg-plate [data-name=up] { width: .62em; color: #1c7a5e; }
 .yg-plate [data-name=down] { width: .62em; color: #6d2b6b; }
 
@@ -190,7 +193,8 @@
 .yg-pad-top span[data-tone=attack] { color: var(--yg-red); }
 .yg-pad-top span[data-tone=guard] { color: var(--yg-blue); }
 .yg-pad-top .yg-sign { width: .6em; height: .6em; }
-.yg-pad-top .yg-late { width: .5em; height: .5em; margin-left: .1em; color: var(--yg-ink); }
+.yg-pad-top .yg-late { width: .5em; height: .5em; }
+:is(.yg-pad-top, .yg-stance) .yg-late { margin-left: .1em; color: var(--yg-ink); }
 .yg-pad-top small { padding: .24em .4em .1em; background: var(--yg-chip); font: 400 max(15px, .4em)/1 Nib, var(--t-font); text-transform: uppercase; white-space: nowrap; color: var(--yg-ink); }
 .yg-pad[data-row=backs] .yg-pad-top { grid-auto-flow: column; align-items: center; gap: 0; }
 .yg-pad[data-row=backs] small { padding: .22em .5em .26em .1em; font-size: max(14px, calc(21 * var(--s))); }
@@ -199,6 +203,7 @@
 /* their whole side, for an attack straight at them */
 .yg-foe { position: absolute !important; z-index: -2; }
 .yg-foe.t-place::after { inset: 0; border: 0; border-radius: 0; box-shadow: none; background: linear-gradient(rgb(255 70 60 / .34), rgb(255 70 60 / .12)); opacity: 1; }
+.yg-foe.t-place:not([data-can], [data-struck])::after { display: none; } /* nobody can strike there now: it only says why */
 .yg-foe.t-place[data-aimed]::after { background: linear-gradient(rgb(255 60 50 / .5), rgb(255 60 50 / .26)); }
 .yg-stance { position: absolute !important; z-index: 10; display: grid; justify-items: center; gap: .1em; padding: calc(14 * var(--s)) calc(18 * var(--s)); transform: translate(-50%, 0); font: 400 calc(46 * var(--s))/1 Nib, var(--t-font); }
 .yg-stance.t-place::after { inset: calc(5 * var(--s)); border: 0; border-radius: 0; z-index: -1; background: #ffe2a0; box-shadow: inset 0 0 0 calc(4 * var(--s)) var(--yg-gold), 0 .1em .3em rgb(20 20 50 / .4); opacity: 1; }
@@ -295,6 +300,7 @@
 
 /* ---- the buttons: slabs too */
 .yg-corner { position: absolute; z-index: 9; display: flex; align-items: flex-end; justify-content: flex-end; pointer-events: none; }
+.yg-court[data-done] .yg-corner { opacity: 0; transition: opacity .1s; } /* nothing more is asked; a press there still goes on to the end */
 .yg-controls { flex-direction: row; align-items: stretch; gap: calc(12 * var(--s)); }
 .yg-controls .t-button { flex-direction: column; min-height: 0; border-radius: 0; font: 400 max(17px, calc(33 * var(--s)))/1 Nib, var(--t-font); }
 .yg-controls .t-undo { gap: 0; width: calc(122 * var(--s)); padding: calc(8 * var(--s)); background: #f3ecdf; color: #1c2140; font-size: calc(24 * var(--s)); box-shadow: 0 calc(11 * var(--s)) 0 #cabda8, 0 calc(20 * var(--s)) calc(16 * var(--s)) rgb(20 20 50 / .38); }
@@ -365,9 +371,13 @@
 .yg-weather[data-kind=flood] i:last-child { top: var(--water); transform-origin: 50% 0; background: linear-gradient(rgb(15 88 130 / .82), rgb(46 160 196 / .86) 91%, rgb(226 250 255 / .95)); }
 .yg-weather[data-kind=flood] i::before { content: ''; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: calc(34 * var(--s)); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 34'%3E%3Cpath d='M0 34V20C18 4 34 2 52 13 62 19 74 24 92 14 112 2 128 0 150 12 168 22 186 28 206 16 226 6 242 8 260 20V34Z' fill='%23e6fbff'/%3E%3C/svg%3E") 0 0 / calc(260 * var(--s)) 100%; }
 .yg-weather[data-kind=flood] i:last-child::before { bottom: auto; top: calc(100% - 1px); transform: scaleY(-1); }
-.yg-weather[data-kind=hole] span::before { content: ''; position: absolute; left: 0; top: 0; width: calc(320 * var(--s)); height: calc(290 * var(--s)); border-radius: 50%; background: radial-gradient(#05030f 52%, #3a1a66 63%, rgb(150 90 255 / .5) 67%, transparent 71%); transform: translate(-50%, -50%); animation: yg-hole 1.16s cubic-bezier(.3, 0, .4, 1) both; } /* it closes on what it has taken (Shards.tsx) */
+.yg-weather[data-kind=hole] span::before { content: ''; position: absolute; left: 0; top: 0; width: calc(320 * var(--s)); height: calc(290 * var(--s)); border-radius: 50%; background: radial-gradient(#05030f 52%, #3a1a66 63%, rgb(150 90 255 / .5) 67%, transparent 71%); transform: translate(-50%, -50%); animation: yg-hole .4s cubic-bezier(.3, 0, .4, 1) both, yg-hole-shuts .28s cubic-bezier(.5, 0, .8, .5) calc(.88s + var(--shown, 0ms)) forwards; } /* it closes on what it has taken (Shards.tsx) */
 .yg-weather[data-kind=hole] [data-wide]::before { width: calc(1150 * var(--s)); height: calc(900 * var(--s)); }
-.yg-weather[data-kind=bolts] svg { height: calc(330 * var(--s)); width: calc(330 * var(--s)); color: #fff7cf; filter: drop-shadow(0 0 12px #ffd84a); transform: translate(-50%, -84%); animation: yg-strikes .6s cubic-bezier(.5, 0, .9, .5) both; animation-delay: inherit; }
+.yg-dark { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 45%, rgb(20 14 58 / .74), rgb(8 6 28 / .9)); opacity: 0; } /* the light goes before a card strikes that clears the table */
+.yg-bolts { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.yg-bolt { opacity: 0; animation: yg-strikes .5s calc(var(--waits) + var(--at)) linear; }
+.yg-bolt-hits { opacity: 0; animation: yg-bolt-hits .42s calc(var(--waits) + var(--at)) cubic-bezier(.1, .8, .3, 1); }
+.yg-lit-up { position: absolute; inset: 0; background: #f4eeff; opacity: 0; animation: yg-lit-up .5s var(--waits) linear; }
 .yg-weather[data-kind=swords] svg { width: calc(186 * var(--s)); height: calc(330 * var(--s)); translate: 0 calc(-125 * var(--s)); transform-origin: 50% 88%; animation: yg-drops .33s var(--at) linear both, yg-dims .24s calc(var(--stands) - .26s) ease-in both; }
 .yg-weather[data-kind=swords] span:nth-child(1) { rotate: 7deg; }
 .yg-weather[data-kind=swords] span:nth-child(3) { rotate: -6deg; }
@@ -385,8 +395,11 @@
 @keyframes yg-mirror { 0% { transform: translateY(-40%) scale(.2, .3); opacity: 0; } 14% { opacity: 1; } 62% { opacity: .95; } 100% { transform: translateY(-190%) scale(1.1, 1); opacity: 0; } }
 @keyframes yg-mirror-down { 0% { transform: translateY(-60%) scale(.2, .3); opacity: 0; } 14% { opacity: 1; } 62% { opacity: .95; } 100% { transform: translateY(90%) scale(1.1, 1); opacity: 0; } }
 @keyframes yg-flood { 0% { transform: scaleY(0); opacity: 1; } 45%, 62% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
-@keyframes yg-hole { 0% { transform: translate(-50%, -50%) scale(0) rotate(0); } 34%, 76% { transform: translate(-50%, -50%) scale(1) rotate(90deg); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(0) rotate(200deg); opacity: 1; } }
-@keyframes yg-strikes { 0% { opacity: 0; } 10% { opacity: 1; } 25% { opacity: .2; } 40% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes yg-hole { 0% { transform: translate(-50%, -50%) scale(0); } 100% { transform: translate(-50%, -50%) scale(1); } }
+@keyframes yg-hole-shuts { to { transform: translate(-50%, -50%) scale(0); } }
+@keyframes yg-strikes { 0%, 18% { opacity: 1; } 24%, 30% { opacity: .15; } 36%, 62% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes yg-bolt-hits { 0% { transform: scale(.3); opacity: 1; } 45% { opacity: 1; } 100% { transform: scale(1.12); opacity: 0; } }
+@keyframes yg-lit-up { 0% { opacity: .36; } 14%, 30% { opacity: 0; } 36% { opacity: .16; } 60%, 100% { opacity: 0; } }
 @keyframes yg-drops { 0% { transform: translate(-50%, -210%); opacity: 0; animation-timing-function: cubic-bezier(.5, 0, 1, .7); } 12% { opacity: 1; } 52% { transform: translate(-50%, -50%); } 64% { transform: translate(-50%, -50%) rotate(2.6deg); } 78% { transform: translate(-50%, -50%) rotate(-1.6deg); } 90% { transform: translate(-50%, -50%) rotate(.7deg); } 100% { transform: translate(-50%, -50%); opacity: 1; } }
 @keyframes yg-dims { to { opacity: 0; } }
 @keyframes yg-lights { 0%, 51% { opacity: 0; } 53%, 100% { opacity: 1; } }
@@ -464,7 +477,7 @@
 .yg-tray[data-few] { width: fit-content; min-width: 428px; }
 .yg-tray[data-few] .yg-tray-head { flex-wrap: wrap; width: 0; min-width: 100%; }
 .yg-tray[data-few] :is(.yg-tray-cards, .yg-tray-cards section > div) { justify-content: center; }
-.yg-tray[data-small] { max-width: min(1280px, calc(100% - 16px)); }
+.yg-tray[data-small] { width: max-content; max-width: min(1280px, calc(100% - 16px)); }
 .yg-tray[data-small] .yg-tray-cards section > div { gap: 14px; }
 .yg-tray[data-small] .yg-pick { width: 86px; } .yg-tray[data-small] .yg-answer-name { font-size: 13px; }
 .yg-tray[data-beside] { left: auto; right: 12px; top: 8px; max-width: 428px; max-height: calc(100% - 8px - 150 * var(--s)); transform: none; }
@@ -507,12 +520,12 @@
 .t-table:has(.yg-door) .t-seat-words strong { font: 400 clamp(27px, 3.5vw, 48px)/.98 Nib, var(--t-display); text-transform: uppercase; }
 .t-table:has(.yg-door) .t-door-v { font: 400 40px/1 Nib, var(--t-display); text-transform: uppercase; }
 .t-table:has(.yg-door) .t-start { border-radius: 0; font: 400 34px/1 Nib, var(--t-display); text-transform: uppercase; box-shadow: 0 9px 0 #131f52, 0 16px 14px rgb(20 20 50 / .4); }
-.t-table:has(.yg-door) .t-start:active { transform: translateY(6px); }
+.t-table:has(.yg-door) .t-start:active { transform: translateY(6px); } @media (max-width: 700px) { .t-table:has(.yg-door) .t-start { font-size: 29px; } }
 .t-table:has(.yg) .t-strip-name { padding-top: 3px; font: 400 20px/1 Nib, var(--t-display); text-transform: uppercase; }
 @media (max-width: 700px) { .t-table:has(.yg) .t-strip-name { font-size: 14.5px; } }
 @media (max-width: 380px) { .t-table:has(.yg) .t-strip:has(.t-strip-said:not(:empty)) .t-strip-name { display: none; } } /* "Your answer" whole: the name goes, as in every game where the words need its room */
 .t-table:has(.yg) .t-note { padding: .5em .8em .36em; border-radius: 0; background: #f3ecdf; color: #1c2140; font: 400 21px/1.1 Nib, var(--t-font); text-transform: uppercase; box-shadow: inset 0 0 0 1px #fffaf0, 0 6px 0 #cabda8, 0 12px 12px rgb(20 20 50 / .38); }
-.t-table:has(.yg-door) .t-level .t-button:not([aria-checked=true]) { background: rgb(247 241 227 / .16); color: #f7f1e3; }
+.t-table:has(.yg-door) .t-door-foot .t-button:not(.t-main) { background: rgb(247 241 227 / .16); color: #f7f1e3; }
 .t-table:has(.yg-door) :is(.t-seat-face, .t-seat-deck) { border-radius: 3px; }
 .t-table:has(.yg-door) .t-seat-deck[aria-checked=true] { box-shadow: 0 0 0 4px #f0bf4c; }
 .t-table .t-shade .t-sheet, .t-table .t-choice { border-radius: 4px; }
@@ -560,6 +573,7 @@
 .yg[data-phone] .yg-mon .yg-strength { margin-left: 0; }
 .yg[data-phone] .yg-let { max-width: calc(var(--w) + 12px); } /* no wider than its card: close beside it lies the next */
 .yg[data-phone] .yg-pad { z-index: 5; }
+.yg[data-phone] .yg-mon .yg-ends { position: absolute; left: 50%; top: 52%; font-size: 1.9em; transform: translate(-50%, -50%); } /* beside the number there is no room */
 .yg[data-phone] .yg-court[data-lands] .yg-block[data-ghost] { z-index: 6; }
 .yg[data-phone] .yg-pad-top { place-content: end center; padding-bottom: 6px; background: rgb(255 208 98 / .2); }
 /* A finger's question, on a phone and on its side: letting it be and putting back share one place, firing has its own over it, and
@@ -611,7 +625,9 @@
 .yg[data-phone] .yg-asks[data-hand-asked] { bottom: calc(100% - var(--yg-line) + 8px); }
 /* It ends above Undo and the button that says yes. */
 .yg[data-phone] .yg-tray { top: 0; width: calc(100% - 12px); max-height: calc(var(--yg-room) - 16px); padding: 12px; transform: translate(-50%, 6px); }
-.yg[data-phone] .yg-tray[data-clear] { top: var(--yg-from); }
+.yg[data-phone] .yg-tray[data-clear] { top: var(--yg-from); max-height: calc(var(--yg-room) - 10px); padding-bottom: 8px; }
+.yg[data-phone] .yg-tray[data-clear] .yg-pick { width: clamp(76px, calc((var(--yg-room) - 142px) / 1.32), 92px); } /* as large as leaves room for a name of three lines */
+.yg[data-phone] .yg-tray[data-clear] .yg-answer-name { font-size: 12px; }
 /* One row that a finger slides along, so that the field is still seen. */
 .yg[data-phone] .yg-tray-cards { flex-wrap: nowrap; gap: 18px; margin: 0 -12px; padding: 0 16px 4px; overflow: auto hidden; scrollbar-width: none; }
 .yg[data-phone] .yg-tray-cards section > div { flex-wrap: nowrap; gap: 14px; }
@@ -628,7 +644,7 @@
 .yg-ruin svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .yg-ruin path, .yg-split path { fill: #120f1f; }
 .yg-ruin .yg-ruin-light, .yg-split .yg-ruin-light { fill: rgb(255 246 228 / .6); transform: translate(1px, 1.6px); }
-.yg-ruin[data-shown] i { animation: yg-in .7s .1s both; }
+.yg-ruin[data-seen] i { animation: yg-in .12s; }
 .yg-ruin[data-shown] svg { animation: yg-splits .55s cubic-bezier(.2, .7, .4, 1) both; }
 .yg-court:has(> .yg-ruin[data-shown]) { animation: yg-jolt .34s; }
 .yg-life-floor b { grid-area: 1 / 1; font-weight: 400; clip-path: polygon(-20% -30%, 58% -30%, 44% 22%, 61% 48%, 40% 80%, 47% 130%, -20% 130%); transform: translate(-.07em, .03em) rotate(-7deg); }
@@ -657,6 +673,8 @@
 .yg-story-blows button:hover { background: rgb(28 33 64 / .15); }
 .yg-story-face { width: 34px; }
 .yg-story-blows b { font: 400 21px/1 Nib, var(--t-font); }
+.yg-story-fell { display: flex; align-items: center; gap: 5px; }
+.yg-story-fell svg { width: 20px; height: 20px; }
 .yg-story-blows small { grid-column: 1 / -1; font-size: 12.5px; text-align: center; white-space: nowrap; }
 
 /* ---- the first words: two slabs on the court (Opening.tsx) */
@@ -673,7 +691,7 @@
 .yg-begin { flex: none; min-width: 250px; padding: .5em 1em .36em; border: 0; background: #1f3585; color: #fff8e8; font: 400 44px/1 Nib, var(--t-font); text-transform: uppercase; box-shadow: 0 13px 0 #131f52, 0 24px 18px rgb(20 20 50 / .4); cursor: pointer; animation: yg-in .2s .5s backwards; transition: transform .1s; }
 .yg-begin:hover { background: #2a45a6; }
 .yg-begin:active { transform: translateY(8px); }
-.t-table:has(.yg-opening) .yg-corner { visibility: hidden; } /* one button at a time */
+.t-table:has(.yg-opening) :is(.yg-corner, .t-ending) { visibility: hidden; } /* one button at a time, and no "You won" over the slabs */
 .yg-opening[data-waits] > * { visibility: hidden; animation: none; }
 .yg-opening[data-goes] > * { opacity: 0; transform: translateY(16px) scale(.97); transition: opacity .19s, transform .19s ease-in; }
 .yg-opening .yg-piece * { animation-iteration-count: 1 !important; }
@@ -689,8 +707,6 @@
 /* ---- pictures outside a match */
 .yg-piece { position: relative; display: block; overflow: hidden; max-width: none; flex: none; }
 .t-intro-picture:has(> .yg-piece) { grid-template: 100% / 100%; } /* cut on both sides alike where there is less room */
-.wiki-pictures .yg-piece { scale: .96; }
-@container wiki (max-width: 520px) { .wiki-pictures .yg-piece { scale: .6; } }
 .yg-piece-court { position: absolute; display: block; isolation: isolate; }
 .yg-piece .yg-body { position: absolute; }
 .yg-door { position: absolute; inset: 0; overflow: clip; background: #1c2140; }

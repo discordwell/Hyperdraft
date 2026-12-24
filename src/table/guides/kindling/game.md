@@ -24,7 +24,7 @@ Never feed a card you will want in the next two turns; feed the second copy, the
 
 ## Ghosts
 
-A ghost you leave is a ghost they eat. After you lose a grown or vast one, feeding its ghost is nearly always your feed for that turn: two or three lights and a haunt on one creature. When you fell something, think what its ghost will make of their bench: if one light of its colour finishes a form there, expect that form next turn.
+A ghost you leave is a ghost they feed. After you lose a grown or vast one, feeding its ghost is nearly always your feed for that turn: two or three lights and a haunt on one creature. When you fell something, think what its ghost will make of their bench: if one light of its colour finishes a form there, expect that form next turn.
 
 ## Stepping back
 

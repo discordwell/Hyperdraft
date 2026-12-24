@@ -1,0 +1,14 @@
+/* The tutorial's slip: a card out of the dining car's menu, hung from the wall over the window, with the line round its edge that a menu has. */
+.t-table[data-game=draft] .t-lesson { --t-ink: #fff5dc; background: #0d3a45; }
+.t-table[data-game=draft] .t-lesson > p { position: relative; border-radius: 0 0 14px 14px; background: linear-gradient(#fffaf0, #fbefd6); box-shadow: 0 6px 12px rgb(6 20 30 / .5); font-weight: 600; }
+.t-table[data-game=draft] .t-lesson > p::after { content: ''; position: absolute; inset: -2px 5px 5px; border: 2px solid #c9402f; border-radius: 0 0 10px 10px; pointer-events: none; }
+@media (min-width: 701px) { .t-table[data-game=draft] .t-lesson > p { padding: 10px 40px 17px; font-size: 24px; } }
+@media (max-width: 700px) {
+  .t-table[data-game=draft] .t-lesson > p { padding: 16px 13px 9px 15px; font-size: 16px; } .t-table[data-game=draft] .t-lesson > p:first-child { padding-block: 6px 12px; } /* one sentence by itself has no steps over it */
+  .t-table[data-game=draft] .t-lesson > p::after { inset: -2px 3px 3px; border-width: 1.5px; }
+  .t-table[data-game=draft] .t-lesson > .t-lesson-steps { left: 21px; top: 6px; }
+}
+@media (min-width: 701px) and (max-height: 500px) { /* a phone on its side */
+  .t-table[data-game=draft] .t-lesson { height: 44px; padding: 0 10px; } .t-table[data-game=draft] .t-lesson > p { padding: 5px 22px 11px; font-size: 18px; }
+  .t-table[data-game=draft] .t-lesson > .t-button { min-height: 38px; } .t-table[data-game=draft] .t-lesson-steps { gap: 5px; } .t-table[data-game=draft] .t-lesson-steps i { width: 8px; height: 8px; }
+}

@@ -21,7 +21,7 @@ export const ON_TABLE: Record<string, (n: string) => ReactNode> = {
   mouths: () => <Mouths eat={3} then={null} holds={4} />,
   ring: () => <i className="cats-place cats-ring" data-over="" />,
   ticket: (n) => <Ticket by={spanOf(n)} who="you">{n}</Ticket>,
-  beaten: (n) => <b className="cats-beaten"><Mark of="torn" size={HIGH - 4} /><Num size={HIGH * 0.6}>{n}</Num></b>,
+  beats: (n) => <b className="cats-beats"><Mark of="rosette" size={HIGH - 4} /><Num size={HIGH * 0.6}>{n}</Num></b>,
   basket: (n) => <span className="cats-basket" style={{ position: 'relative', display: 'block', width: 44, height: 32 }}><Drawing name="basket" u={0.25} style={{ left: '50%', top: '92%' }} /><span className="cats-basket-count">{n}</span></span>,
   clock: () => <span style={{ position: 'relative', display: 'block', width: HIGH, height: 30 }}><Drawing name="clock" n={3} u={0.25} style={{ left: '50%', top: '56%' }} /></span>,
 };

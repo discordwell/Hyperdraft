@@ -1,5 +1,5 @@
 /** The boats cut out of their paintings, all with the bow to the right, and how each looks in light, in the dark and as a shadow. */
-import type { Card } from '../board';
+import type { Card } from '../board-state';
 import META from '../hulls/hulls.json';
 
 const FILES = import.meta.glob<string>('../hulls/*.webp', { eager: true, query: '?url', import: 'default' });

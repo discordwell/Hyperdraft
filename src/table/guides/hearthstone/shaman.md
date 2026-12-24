@@ -1,6 +1,6 @@
 ## The plan
 
-Spend tomorrow's mana today, and win before tomorrow comes.
+Your cards do a lot for little mana, but many leave you less mana next turn.
 
 Early, be a turn ahead: Fox Spirits, Tide Walker, Thunderbolt. Dim costs little when next turn's hand is cheap.
 

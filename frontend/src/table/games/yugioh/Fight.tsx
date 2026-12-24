@@ -42,6 +42,7 @@ export function Fight() {
 /** What each side loses in the attack that is looked at or asked about, as it stands: nothing is sure while a card answers it. */
 export function useLoss(side: Side): { by: number; open: boolean } | null {
   const { preview, aimed, board, sent } = usePlay<DuelBoard>(), clash = useClash(), fight = useFight();
+  if (preview?.move.kind === 'guess') return null; // it costs something only where it is wrong: the question says how much
   if (preview) {
     const change = preview.change(`${side}.life`);
     return change?.by ? { by: change.by, open: !preview.sure } : change?.unsure ? { by: 0, open: true } : null;

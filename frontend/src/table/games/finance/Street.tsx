@@ -5,6 +5,7 @@ import { still } from '../../kit/motion';
 import { Pile, Stat, Thing, usePlay } from '../../kit';
 import type { Who } from '../../types';
 import { fly } from './bits';
+import { BREATH } from './blow';
 import type { Layout } from './layout';
 import { billSays, fightSays, flagSays, leftSays, slipSays, stoppable, sum, type Blocked } from './says';
 import { Coin, Crate, Fitted, Scraps, Slip, Star, Weather, minus } from './signs';
@@ -27,7 +28,7 @@ export function Weathered({ src, on }: { src: string; on: boolean }) {
 
 const out = (who: Who) => (who === 'you' ? 'You are out then.' : 'They are out then.');
 
-/** Today's Rate and the next three, each with what both sides would pay for their Debt that day. */
+/** Today's Rate and the next three, and what both sides would pay for their Debt on each of those three: today's bill hangs from the banners. */
 export function Tape() {
   const { board, preview, bind, table } = usePlay<FinanceBoard>();
   const { tape: days } = telling(board, preview);
@@ -60,7 +61,7 @@ export function Tape() {
           <div key={d.day ?? i} data-day={d.day ?? i} className="fi-flag" data-today={i === 0 ? '' : undefined} data-due={i === 0 && table.beat?.kind === 'owing' ? '' : undefined} data-say={flagSays(i, rate, printed)}>
             <span className="fi-flag-cloth">{i < 2 && <small>{i ? 'tomorrow' : 'Rate today'}</small>}<Weather rate={rate} />{printed !== rate && <s>{printed}</s>}<b>{rate}</b></span>
             <span className="fi-flag-slips">
-              {(['you', 'foe'] as const).map((who) => pays[who] > 0 && (
+              {i > 0 && (['you', 'foe'] as const).map((who) => pays[who] > 0 && (
                 <span key={who} className="fi-pays" data-who={who} data-say={`${slipSays(who, d, i)}${d[who === 'you' ? 'you_out' : 'they_out'] ? ` ${out(who)}` : ''}`}>
                   <Slip>{minus(-pays[who])}</Slip>{other(who === 'you' ? d.your_rate : d.their_rate)}{d[who === 'you' ? 'you_out' : 'they_out'] === true && <Star />}
                 </span>
@@ -115,7 +116,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
     fly(el, piece, [
       { translate: '0 0', rotate: '0deg', opacity: 1, easing: 'ease-out' }, { translate: `${lean * 10 * u}px ${26 * u}px`, rotate: `${lean * 9}deg`, opacity: 1, offset: 0.2, easing: 'cubic-bezier(.5,.1,.9,.7)' },
       { translate: `${lean * -14 * u}px ${190 * u}px`, rotate: `${lean * -13}deg`, opacity: 1, offset: 0.7, easing: 'linear' }, { translate: `${lean * 6 * u}px ${290 * u}px`, rotate: `${lean * 6}deg`, opacity: 0 },
-    ], { duration: 880 });
+    ], { duration: 880, delay: real <= 0 ? BREATH : 0 }); // the last of it hangs on until the banner falls
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [real, gold, black, red]);
   return (
@@ -126,7 +127,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
       <div className="fi-cloth">
         <div className="fi-gold" style={{ height: gold }}>
           <span data-say={`${whose} Capital: ${cap}. At 0 ${who === 'you' ? 'you are' : 'they are'} out.`}><Stat of={`${who}.capital`} className="fi-capital" label={`${whose} Capital`} /></span>
-          {left !== told && <span className="fi-left" data-open={open ? '' : undefined} data-say={leftSays(who, left, { card: card > 0, attack: hit > card, bill: bill > 0 }, blocked)}>{minus(left)}</span>}
+          {cap > 0 && left !== told && <span className="fi-left" data-open={open ? '' : undefined} data-say={leftSays(who, left, { card: card > 0, attack: hit > card, bill: bill > 0 }, blocked)}>{minus(left)}</span>}
         </div>
         {hit > 0 && <div className="fi-black" data-open={open ? '' : undefined} style={{ height: black }} data-say={fightSays(who, after[who], card, blocked)}>{minus(-says)}</div>}
         {bill > 0 && <div className="fi-red" style={{ height: red }} data-say={billSays(who, after[who], bill)}>{minus(-bill)}</div>}
@@ -138,11 +139,11 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
 
 /** A card that stays beside the floor: a machine on a plank, or an order in its envelope. */
 export function Kept({ id, ghost, order = false }: { id: string; ghost: boolean; order?: boolean }) {
-  const card = drawn(usePlay<FinanceBoard>().card(id));
+  const { card: find, table: { beat } } = usePlay<FinanceBoard>(), card = drawn(find(id));
   if (!card) return null;
   const known = order && !card.face_down;
   return (
-    <Thing id={id} ghost={ghost} className={order ? 'fi-kept fi-order' : 'fi-kept'} data-used={card.used_this_turn ? '' : undefined}>
+    <Thing id={id} ghost={ghost} className={order ? 'fi-kept fi-order' : 'fi-kept'} data-does={list(beat?.doers).includes(id) ? '' : undefined} data-used={card.used_this_turn ? '' : undefined}>
       <Fitted name={order ? 'face-down' : card.draw} />
       {known && <span className="fi-inside"><Fitted name={card.draw} /></span>}
       {!!card.holds_cash && <Coin><Stat of={`${id}.holds_cash`} /></Coin>}
@@ -173,11 +174,11 @@ export function Discard({ who }: { who: Who }) {
 }
 
 /** What they hold: a bunch of small balloons nobody can read, their Cash, and what they have left to draw. */
-export function TheirHand() {
+export function TheirHand({ lay }: { lay: Layout }) {
   const { board: { foe } } = usePlay<FinanceBoard>();
   const n = foe.hand_size, held = `${n} ${n === 1 ? 'card' : 'cards'} in their hand`;
   return (
-    <div className="fi-their" title={held}>
+    <div className="fi-their" title={held} style={{ top: lay.counts - (lay.phone ? 31 : 124) * lay.u }}>
       <div className="fi-bunch" data-their-hand="" aria-label={held}>
         {Array.from({ length: n }, (_, i) => {
           const at = i - (n - 1) / 2;

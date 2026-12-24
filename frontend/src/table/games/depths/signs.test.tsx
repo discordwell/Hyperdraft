@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { render } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import * as drawn from './signs';
-import { DEPTHS } from './board';
+import { DEPTHS } from './board-state';
 
 const all = Object.values(drawn.SIGNS).map((sign) => sign() as ReactElement<Record<string, unknown>>);
 const has = (of: unknown, props: Record<string, unknown> = {}) => all.some((e) => e.type === of && Object.entries(props).every(([k, v]) => e.props[k] === v));

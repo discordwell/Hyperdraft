@@ -28,7 +28,7 @@
 /* ---- what can be touched lies over the scene and is not seen: the scene marks the ground */
 .mc .mc-spot, .mc .mc-body { position: absolute; border-radius: 0; }
 .mc-spot::after, .mc-body::after { content: none !important; } /* a dead one's number lies outside the world (kit/motion.tsx) */
-@media (prefers-reduced-motion: no-preference) { .t-play:has(.mc) ~ .t-overlay:not(:has(.t-announce-card)) .t-line[data-sure]:not([data-quiet]) { display: none; } } /* who strikes whom is seen: they go there */
+@media (prefers-reduced-motion: no-preference) { .t-play:has(.mc):not(:has(.t-hand-card[data-held])) ~ .t-overlay:not(:has(.t-announce-card)) .t-line[data-sure]:not([data-quiet]) { display: none; } } /* who strikes whom is seen: they go there */
 .mc .mc-body[data-acting] { scale: 1; }
 .mc .mc-body[data-ghost] { opacity: .85; }
 /* What is seen is what is meant: all the plates lie before all the figures, so that pointing at a plate is pointing at whose it is. */
@@ -42,6 +42,7 @@
 .mc-body:is([data-held=drag], [data-held=click]) .mc-plate { visibility: hidden; }
 .mc .t-fate { background: none; font-size: 58px; color: var(--bone); filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(3px 3px 0 var(--ink)); }
 .t-table:has(.mc) [data-gone] .t-fate { display: none; } /* it has come true */
+.mc-body[data-over] > .t-fate { scale: -1 1; } /* over to them, which is to the right */
 .mc-body[data-gone=dies] .mc-plate { animation: mc-falls var(--falls) ease-in forwards; } /* its number is gone with its figure, before the others close up (fallsFor in stage.ts) */
 @keyframes mc-falls { 58% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 8px; } }
 .t-table:has(.mc[data-carry]) :is(.t-held, .t-line:not([data-quiet])) { display: none; }
@@ -52,12 +53,15 @@
 .mc-num { display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 5px; background: var(--bone); color: var(--ink); font-size: 22px; line-height: 24px; box-shadow: 0 0 0 2px var(--ink); }
 .mc-num .mc-sign { width: 14px; height: 14px; }
 .mc-num[data-is=health], .mc-health { background: var(--heart); color: var(--bone); }
-.mc-body[data-crowd] .mc-plate .mc-sign { display: none; }
-.mc-body[data-crowd] .mc-plate { gap: 1px; } /* four side by side: whose numbers they are is seen by the space between */
-.mc-body[data-crowd] .mc-num { padding: 0 3px; }
+/* side by side: whose numbers they are is seen by the space between, and the signs stay as long as there is room for them */
+.mc-body[data-crowd] .mc-plate { gap: 1px; outline-width: 2px !important; outline-offset: 2px !important; }
+.mc .mc-body[data-crowd]:not([data-crowd=bare]) .mc-num { padding: 0 .1em; gap: .06em; font-size: min(var(--digits, 22px), (var(--room) - 11px) / 2.35); }
+.mc .mc-body[data-crowd]:not([data-crowd=bare]) .mc-num .mc-sign { width: .5em; height: .5em; }
+.mc-body[data-crowd=bare] .mc-num { padding: 0 2px; font-size: min(22px, var(--room) * .52); }
+.mc-body[data-crowd=bare] .mc-plate .mc-sign { display: none; }
 .mc-body:is([data-can=use], [data-can=spot], [data-held]) .mc-plate { outline: 3px solid #ffd45a; outline-offset: 2px; } /* in a crowd the marks on the ground lie behind others */
 .mc-body[data-can=spot] .mc-plate { outline-color: #7fe9ff; }
-.mc-body[data-can=spot][data-side=foe] .mc-plate { outline: 3px solid #ff3d47; outline-offset: 2px; box-shadow: 0 0 0 6px rgb(255 61 71 / .45); }
+.mc-body:is([data-can=spot], [data-met])[data-side=foe] .mc-plate { outline: 3px solid #ff3d47; outline-offset: 2px; box-shadow: 0 0 0 6px rgb(255 61 71 / .45); }
 /* its corners stand round it, not on the ground: rocks and folk would hide them there */
 .mc-torch:is([data-can=spot], [data-refuses])::before { --c: linear-gradient(#ff3d47, #ff3d47) no-repeat; --long: 18px; --thick: 5px; content: ''; position: absolute; inset: -9px -14px -4px; filter: drop-shadow(0 0 5px #ff3d47); pointer-events: none;
   background: var(--c) 0 0 / var(--long) var(--thick), var(--c) 0 0 / var(--thick) var(--long), var(--c) 100% 0 / var(--long) var(--thick), var(--c) 100% 0 / var(--thick) var(--long),
@@ -66,7 +70,7 @@
 .mc[data-phone] .mc-torch::before { --long: 13px; --thick: 4px; inset: -10px -6px 28px 10px; } /* seen from behind, its lantern hangs to the right */
 .mc[data-phone] .mc-torch[data-aimed]::before { inset: -15px -11px 23px 5px; }
 .mc-plate { transition: opacity .12s; }
-.mc[data-holding] .mc-body:not([data-can=spot], [data-aimed], [data-held]) .mc-plate:not(:has(.t-then)) { opacity: .5; }
+.mc[data-holding] .mc-body:not([data-can=spot], [data-met], [data-aimed], [data-held]) .mc-plate:not(:has(.t-then)) { opacity: .5; }
 .mc-plate[data-quiet] { top: calc(100% - 15px); }
 .mc-plate[data-quiet] .mc-num { height: 20px; padding: 0 4px; font-size: 18px; line-height: 20px; }
 .mc-plate[data-quiet] .mc-sign { width: 11px; height: 11px; }
@@ -214,6 +218,11 @@
 .mc .t-hand-card:not([data-can=use]):not([data-raised]) .mc-card-art { filter: brightness(.82) saturate(.7); }
 .t-table:has(.mc) .t-held { transition: opacity .1s; }
 .t-table:has(.mc) .t-held[data-aimed] { opacity: .38; }
+/* An event looks for its target from its place in the hand: raised it lay over the cave, so that who stood there was neither seen nor to be aimed at. Over a target
+ * it is as see-through as a mob over its square. */
+.mc .t-hand-card[data-held]:not([data-held=tap], [data-carried]), .mc[data-aims] .t-hand-card[data-held=tap] { transform: translate(var(--x), 0); }
+.mc .t-hand-card[data-held]:not([data-carried]) { transition: transform .15s cubic-bezier(.3, 0, .2, 1), opacity .1s; }
+.mc[data-aims] .t-hand-card[data-held]:not([data-carried]) { opacity: .38; }
 
 .t-table:has(.mc:not([data-phone])) .t-announce-card { left: auto; right: 7vw; top: 47%; width: 210px; translate: 0 -54%; }
 /* a card held up to be read: whoever is on it hops and breathes, and a thing rocks */
@@ -264,6 +273,7 @@
 .mc[data-phone] .mc-foe { top: 6px; right: 62px; gap: 7px; padding: 2px 6px; }
 .mc[data-phone] :is(.mc-foe .mc-stuff, .mc-count, .mc-foe .t-pile) { gap: 2px; font-size: 18px; }
 .mc[data-phone] .mc-foe :is(.mc-stuff .mc-bit, .mc-sign) { width: 15px; height: 15px; }
+.mc[data-phone] { --digits: 16px; }
 .mc[data-phone] .mc-num { height: 18px; padding: 0 2px; font-size: 16px; line-height: 18px; gap: 1px; box-shadow: 0 0 0 1.5px var(--ink); }
 .mc[data-phone] .mc-num .mc-sign { width: 9px; height: 9px; }
 .mc[data-phone] .mc-plate { outline-width: 2px !important; outline-offset: 1.5px !important; gap: 1.5px; top: calc(100% - 8px + var(--under, 0px)); }
@@ -345,13 +355,14 @@
   .mc:not([data-phone]) .mc-right .t-pile { font-size: 17px; }
 }
 @media (max-height: 500px) { /* a phone on its side: the numbers are no larger than those they belong to, and stand clear of the hand (`line` in places.ts) */
+  .mc:not([data-phone]) { --digits: 16px; }
   .mc:not([data-phone]) .mc-plate { gap: 1.5px; outline-width: 2px !important; outline-offset: 1.5px !important; }
   .mc:not([data-phone]) .mc-foe { gap: 7px; padding: 2px 6px; } /* clear of the numbers of the lane at the back */
   .mc:not([data-phone]) :is(.mc-foe .mc-stuff, .mc-count, .mc-foe .t-pile) { gap: 2px; font-size: 18px; }
   .mc:not([data-phone]) .mc-foe :is(.mc-stuff .mc-bit, .mc-sign) { width: 15px; height: 15px; }
   .mc:not([data-phone]) .mc-body .mc-num { height: 18px; padding: 0 2px; font-size: 16px; line-height: 18px; gap: 1px; box-shadow: 0 0 0 1.5px var(--ink); }
   .mc:not([data-phone]) .mc-body .mc-num .mc-sign { width: 9px; height: 9px; }
-  .mc:not([data-phone]) .mc-body[data-crowd] .mc-num { padding: 0 1px; }
+  .mc:not([data-phone]) .mc-body[data-crowd=bare] .mc-num { padding: 0 1px; }
 }
 @media (max-width: 388px) { /* Undo and the diamonds beside each other */
   .mc[data-phone] .mc-foot .mc-purse { grid-template-columns: repeat(5, 26px); gap: 4px; padding-left: 54px; }
@@ -367,9 +378,9 @@
 .mc-told-price { color: var(--bone); filter: drop-shadow(0 1px 0 rgb(20 12 40 / .7)); }
 .mc-told .mc-bit { width: 28px; height: 28px; }
 .mc-told .mc-bits .mc-bit { width: 22px; height: 22px; }
-.wiki .mc-can { display: inline-grid; padding: 4px; background: var(--ink); color: #ffe27a; }
+.t-wiki .mc-can { display: inline-grid; padding: 4px; background: var(--ink); color: #ffe27a; }
 .mc-can .mc-sign { width: 18px; height: 18px; }
-.wiki-signs .mc-told { gap: 4px; }
+.t-wiki .mc-told { gap: 4px; }
 .mc-told [data-how=gold] { outline: 3px solid #ffd45a; outline-offset: 2px; }
 .mc-told [data-how=red] { outline: 3px solid #ff3d47; outline-offset: 2px; }
 .mc-told [data-how=blue] { outline: 3px solid #7fe9ff; outline-offset: 2px; }

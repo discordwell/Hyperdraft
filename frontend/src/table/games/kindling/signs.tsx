@@ -223,7 +223,7 @@ export const Spool = () => (
 const IN_TEXT: Record<string, (...more: string[]) => ReactNode> = {
   seal: (of) => <Bead of={of as Need} />,
   cup: (of, empty) => <Cup of={of as Need} empty={!!empty} />,
-  heart: (now, then) => <><Heart share={0.7}>{now}</Heart>{then && <em className="kin-will" data-way="down" data-last={then === '×' ? '' : undefined}>{then}</em>}</>,
+  heart: (now, then) => <><Heart share={then === '×' ? 0.4 : 1} then={then === '×' ? 0 : then ? Number(then) / Number(now) : undefined}>{now}</Heart>{then && <em className="kin-will" data-way="down" data-last={then === '×' ? '' : undefined}>{then}</em>}</>,
   paw: (n) => <Paw>{n}</Paw>,
   dots: (n) => <Paw cost={2} has={1}>{n}</Paw>,
   burst: (n) => <span className="kin-blow"><Burst /><b>{n}</b></span>,

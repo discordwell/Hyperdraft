@@ -1,0 +1,89 @@
+{
+ "play": [
+  "Bring your opponent from 20 life to 0. Each land gives one mana a turn, mana pays for your cards, and creatures deal most of the damage.",
+  "A used card is tapped: it lies on its side. At the start of your turn your tapped cards stand up and you draw a card. Then lay one land, attack with creatures that came in an earlier turn, cast new cards and end the turn.",
+  "Your opponent chooses which of their creatures block. An attacker nobody blocks takes life. A blocked one fights its blocker, and either can die. Attacking taps your creatures, so most cannot block on their next turn.",
+  "On their turn you choose the blocks. With mana you left over you can also cast instants, for example to kill a creature. The hard part is choosing between a creature now and an instant on their turn.",
+  "A match often takes about eight turns each. Quick decks try to win before the expensive cards come, slow decks try to live until they can cast them. Whoever must draw from an empty library loses too."
+ ],
+ "ways": [
+  {
+   "name": "Attack from the first turns",
+   "lines": [
+    "With Mono-Red Aggro, cast [Hired Claw] or [Burnout Bashtronaut] on turn one and keep attacking. Use damage spells like [Lightning Strike] on good blockers, and on the player from about 8 life on. A long match favours your opponent."
+   ],
+   "cards": [
+    "Hired Claw",
+    "Burnout Bashtronaut",
+    "Lightning Strike"
+   ]
+  },
+  {
+   "name": "Make all your creatures grow",
+   "lines": [
+    "With Simic Ouroboroid, [Llanowar Elves] and [Badgermole Cub] give mana for an early [Ouroboroid]. Cast it before you attack: just before each of your attacks all your creatures grow, each time by more. Two such attacks with four creatures often win."
+   ],
+   "cards": [
+    "Llanowar Elves",
+    "Badgermole Cub",
+    "Ouroboroid"
+   ]
+  },
+  {
+   "name": "One huge attacker through lands",
+   "lines": [
+    "With Mono-Green Landfall, cast [Mightform Harmonizer] before you lay your land: each land doubles a creature’s power for the turn. [Fabled Passage] fetches a second land, so power 5 can become 20. One blocker can still stop it, unless [Earthbender Ascension] gives it trample. That takes four lands, counting the one it brings."
+   ],
+   "cards": [
+    "Mightform Harmonizer",
+    "Fabled Passage",
+    "Earthbender Ascension"
+   ]
+  },
+  {
+   "name": "Answer everything and win late",
+   "lines": [
+    "With Azorius Control or Jeskai Control, stop their cards with [No More Lies], [Get Lost] and [Day of Judgment]. Once their hand is nearly empty, win with [Marang River Regent], a 6/7 flier, or with Jeskai’s [Jeskai Revelation]: 4 damage, two creatures and two cards."
+   ],
+   "cards": [
+    "No More Lies",
+    "Get Lost",
+    "Day of Judgment",
+    "Marang River Regent",
+    "Jeskai Revelation"
+   ]
+  },
+  {
+   "name": "Shrink both libraries",
+   "lines": [
+    "With Dimir Excruciator, kill creatures until you have six black mana for [Doomsday Excruciator], a 6/6 flier that leaves each library with six cards. You draw an extra card each turn, so you have time for only three attacks: 18 damage. An attack by [Restless Reef] takes four more cards from their library, and then they usually run out first."
+   ],
+   "cards": [
+    "Doomsday Excruciator",
+    "Restless Reef"
+   ]
+  }
+ ],
+ "mistakes": [
+  "Keeping a first hand with five or more lands. Keep two to four lands and something to cast by your third turn. A first new hand costs only one card.",
+  "Attacking with everything and having nobody left to block. Add up what they can deal next turn, and keep enough blockers.",
+  "Casting every creature you hold against a slow deck. Azorius, Jeskai and Dimir can destroy all creatures at once. If two or three deal enough damage, hold the next.",
+  "Spending [Get Lost] on the first small creature. Use [Seam Rip] or [Lightning Helix] on small ones. Keep [Get Lost] for what could win them the match, such as [Ouroboroid].",
+  "Using all your mana on your turn with [No More Lies] in hand. Leave a white and a blue land untapped if their next spell is likely to be better than yours.",
+  "Casting a creature first and attacking afterwards. Attack first, so that they block without knowing what comes. Cast only what helps the attack, like [Nova Hellkite], before it.",
+  "Giving up a creature to block while your life is high. At 18 life you can take 3 damage. Block when you win the fight or trade well.",
+  "Aiming every damage spell at the player from the first turn. Early, [Shock] a creature that blocks or gives mana, so that your creatures deal more.",
+  "Paying 2 life for every land that offers it. Pay for [Steam Vents] only if you need its mana this turn.",
+  "Drawing extra cards when your library is almost empty. With twelve cards left, compare both libraries. If yours is smaller, do not cast [Stock Up]: it takes two more cards."
+ ],
+ "helps": {
+  "mono_red_netdeck": "Kill or block each early creature at once, because damage spells finish you when your life is low. Send back a slow hand. Nobody can gain life while [Sunspine Lynx] is in play.",
+  "golgari_midrange_netdeck": "They have many kill spells, so do not rely on one creature. [Unholy Annex] draws them a card each turn. With a Demon such as [Demon Wall] it takes 2 life from you, without one 2 from them. Kill the Demon, or destroy the Annex.",
+  "simic_ouroboroid_netdeck": "Kill the small creatures that give mana, and keep an answer for [Ouroboroid]. They have a few counterspells, so cast it when they have less than two mana left.",
+  "sc32_2026_02_03_1st_mono_green_landfall_netdeck": "[Mightform Harmonizer] and a land or two make an attacker huge. Keep a small blocker back, because it seldom has trample. Save [Get Lost], [Negate] or [Maelstrom Pulse] for [Earthbender Ascension] and [Sapling Nursery], which stay when you destroy all their creatures.",
+  "sc32_2026_02_03_4th_izzet_lessons_netdeck": "They burn your small creatures, then attack with a big flier. Save your best kill spells for [Nova Hellkite] and [Quantum Riddler].",
+  "sc64_2026_02_02_7th_ub_netdeck": "They need time to reach six black mana, so attack early. Counter [Doomsday Excruciator] if you can. Once it comes you have only six draws left, so draw nothing extra.",
+  "azorius_simulacrum_netdeck": "From turn four on they can destroy all creatures, so hold some back. Later, keep three mana to pay for [No More Lies].",
+  "jeskai_control_netdeck": "Win before they have seven mana for [Jeskai Revelation], or keep a counterspell. Save a kill spell for [Quantum Riddler]."
+ }
+}

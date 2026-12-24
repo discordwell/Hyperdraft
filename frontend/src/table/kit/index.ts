@@ -10,6 +10,7 @@ export { CardFace, CardBack, Painting, pic, unpack, unpacked } from './face';
 export { strike, type Blow, type Lands } from './motion';
 export { landsAt, swingOf, type Swing } from './strike';
 export { Words } from './Words';
+export { newView } from './signs';
 export { useCanvasKey } from './canvas';
 export { Question, Skull } from './icons';
 export { useArrival, useSeen, wayOf, type Arrival, type Seen } from './foreseen';

@@ -49,8 +49,8 @@ export function PokemonHand() {
         if (named.has(s.id) && !named.has(heap.id)) heap.id = s.id;
       }
     }
-    // As many backs as come are ghosts. Where cards go in the same move the hand grows by fewer: then one back stands for all that are drawn, with their number.
-    const later = preview?.board.you.hand as unknown[] | undefined, drawn = later?.filter((c) => typeof c !== 'string').length ?? 0, backs = [...by.entries()].filter(([, h]) => h.ghost && !h.card);
+    // As many backs as come are ghosts. Where cards go in the same move the hand grows by fewer: then one back stands for all that are drawn, with their number. (Nobody can say of a hand that is not dealt yet.)
+    const later: unknown = preview?.board.you.hand, drawn = Array.isArray(later) ? later.filter((c) => typeof c !== 'string').length : 0, backs = [...by.entries()].filter(([, h]) => h.ghost && !h.card);
     if (drawn > backs.length) {
       for (const [key] of backs) by.delete(key);
       by.set('drawn', { id: backs[0]?.[1].id ?? '?drawn', n: drawn, ghost: true, picked: false, card: undefined });

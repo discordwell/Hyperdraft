@@ -22,3 +22,14 @@ it('holds a card of theirs up to be read only when it is new to you: not one tha
   expect(stands('play', board({ x: card(), y: card({ yours: true }) }, { grave: ['x'] }, { hand: ['y'] }), mine)).toBeLessThan(fresh / 2);
   expect(stands('set', board({ x: { name: 'A card', hidden: true, kind: 'back', sub: '', text: '', answers: [] } }, { backs: ['x'] }))).toBeLessThan(fresh / 3);
 });
+
+/** 2026-12-24: Premature Burial names its monster once it is there, so its words were never the same, and it was held up for two seconds every time. */
+it('knows a card again by its printed words, whatever it says now', () => {
+  const held = (says: string, known: string) => {
+    const after = board({ x: card({ says }) }, { backs: ['x'] }), read = (_: string, words: string) => words === known;
+    const step = (n: number, more: object, on: DuelBoard) => ({ n, by: null, kind: '', label: '', source: null, targets: [], placement: null, beats: [], undoes: null, ...more, board: on }) as unknown as Step;
+    return tellingOf([step(0, {}, board({})), step(1, { by: 'foe', kind: 'play', source: 'x' }, after)], 1, yugioh, { others: (s) => s?.by === 'foe', read, waited: 0 }).stands;
+  };
+  expect(held('Holds Blue-Eyes White Dragon.', '')).toBeGreaterThan(1);
+  expect(held('Holds Blue-Eyes White Dragon.', text)).toBeLessThan(0.62); // 0.8 s at the common pace
+});

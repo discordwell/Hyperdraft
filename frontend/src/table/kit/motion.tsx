@@ -109,9 +109,13 @@ declare global {
   interface HTMLElementEventMap { 't-lands': CustomEvent<Lands>; 't-blow': CustomEvent<Blow> }
 }
 
-/** It moves by the clock that its sound and its numbers go by, and not from whenever the browser has drawn it first: a large card came 0.1 s after its own blow (2026-12-23). */
+/** It moves by the clock that its sound and its numbers go by, and not from whenever the browser has drawn it first: a large card came 0.1 s after its own blow (2026-12-23).
+ * The next picture may still be of a moment before now: it shows how the movement begins, and not the thing as if it did not move (Minecraft's world stood wide for one picture as it went back from close up, 2026-12-24). */
 export const fromNow = (moves: Animation): Animation => {
-  if (document.timeline?.currentTime) moves.startTime = performance.now();
+  if (!document.timeline?.currentTime) return moves;
+  moves.startTime = performance.now();
+  const timing = moves.effect?.getTiming();
+  if (timing && !timing.delay && !/^(both|backwards)$/.test(timing.fill!)) moves.effect!.updateTiming({ fill: timing.fill === 'forwards' ? 'both' : 'backwards' });
   return moves;
 };
 
@@ -322,6 +326,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
       if (!was.gone || was.gone.isConnected || !fate || play.el(key) || !was.rect.width || typeof was.gone.animate !== 'function') continue;
       const rest = unmarked(was.gone);
       rest.dataset.gone = fate.kind; // for a game that draws its own end of a thing
+      if (fate.to) rest.dataset.to = fate.to;
       const at = landed && thing(landed.id) === key ? landed.rect : stood.get(`held:${key.slice(6)}`)?.rect ?? was.rect; // out of the card held up, as what comes to stand does
       Object.assign(rest.style, {
         position: 'fixed', left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`,

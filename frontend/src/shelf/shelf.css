@@ -59,6 +59,9 @@
 .shelf-big .shelf-half { grid-column: span 3; }
 .shelf-big .shelf-lead { grid-column: span 4; grid-row: span 2; }
 
+/* The tail of the roguelikes: one row of small ones under the large (order.ts). */
+.shelf-tail { margin-top: 22px; }
+
 /* The door for a person's own AI, on the card games' heading row. */
 .shelf-guest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0; font: 400 16px/1.4 var(--font-sans); color: var(--ink-2); }
 .shelf-guest a { padding: 9px 16px; border: 1px solid var(--ink); font-weight: 600; color: var(--ink); }
@@ -246,6 +249,7 @@
   .shelf-small .shelf-words h3 { grid-row: 3; align-self: center; padding: 11px 0 0 14px; }
   .shelf-small .shelf-words p { grid-row: 4; grid-column: 1 / -1; margin: 0; padding: 7px 14px 15px; }
   .shelf-small .shelf-ways { padding: 11px 14px 0 4px; }
+  .shelf-tail .shelf-words h3 { align-self: start; padding-top: 16px; } /* beside Play, with a wiki under it or not */
 }
 
 .shelf-none { margin: 0 0 24px; font: 400 17px/1.45 var(--font-sans); color: var(--ink-2); }

@@ -4,8 +4,9 @@ the move that ends best on average.
 It never sees what a person in its seat could not: every try runs in a world dealt from its own view (``port.redeal``),
 and in it the quick player judges a face-down card by what the other side can see. So a lie is laid when it works on
 somebody who can doubt it. All moves meet the same worlds, and the weaker half drops out after each round.
-Regular looks no further than the end of its own turn; Hard plays the next four turns out too, two of each side. Before it tries
-anything Hard looks for a win nothing can stop, and leaves out what loses in plain sight (``win.py``).
+Regular looks no further than the end of its own turn, and its thieves only half the time as far as that; Hard plays the next
+four turns out too, two of each side. Before it tries anything Hard looks for a win nothing can stop, and leaves out what
+loses in plain sight (``win.py``).
 """
 from __future__ import annotations
 
@@ -17,7 +18,7 @@ from src.ai.core.port import Action, Decision
 from src.ai.scp import quick, value
 from src.ai.scp.port import SEATS, redeal
 from src.ai.scp.win import staying, winning
-from src.engine.scp_core import GUARDS, Site
+from src.engine.scp_core import GUARDS, THIEVES, Site
 
 
 @dataclass(frozen=True)
@@ -27,12 +28,30 @@ class Budget:
     seconds: float = 3.0  # at the table no move takes longer
     sure: int = 0  # positions looked at for a sure win, and as many for a loss in sight, before anything is tried
     care: float = 0.0  # what guards who do not look on to the thieves' answer add for a door before every card they have laid
+    whole: float = 0.0  # the share of the thieves' choices that are played out to the end of their turn, whatever ``ahead`` says
+    spend: float = 0.0  # what thieves take off for every card they hold beyond ``ROOM``
+    trust: float = 0.0  # how much readier thieves are to take a laid card for a monster than the quick player (log odds)
+    store: float = 0.0  # how far the thieves it plays out go for the office as they go for a cell: 0 is never, and turning back at its door
 
 
 # Regular guards stop before the thieves come, so a bare cell looked as good to them as a guarded one, and a first match had
 # no door in it: ``care`` is what they know of it without looking. Looking one turn on instead makes them as good as Hard.
-LEVELS = {"regular": Budget(120, (0, -1), 1.0, care=.25), "hard": Budget(4000, (4, 4), sure=3000)}
+#
+# Regular thieves who only ever looked to the end of a break-in had no use for their cards and none for a curtain: they threw
+# six cards a match away, came in every other round and opened a lie and a half. ``whole``, ``spend`` and ``trust`` make them
+# come (seven rounds in ten, close on three lies); the few tries leave them their mistakes. All choices whole made them too strong.
+#
+# In what Hard played out nobody ever went into the office: the quick thieves who came out best against the quick guards take nothing
+# there. So it did not see the hole one came through six turns running, put its doors before cells whose lies were known, and turned back
+# at the Front Desk itself (2026-12-24). ``store`` lets it expect what it met.
+HARD = Budget(4000, (4, 4), sure=3000, store=1.0)
+LEVELS = {  # for the guards and for the thieves
+    "regular": (Budget(120, (0, -1), 1.0, care=.25), Budget(40, (0, -1), 1.0, whole=.5, spend=.02, trust=.3)),
+    "hard": (HARD, HARD),
+}
 MOST_STEPS = 220
+FEWEST = 240  # tries over all moves and rounds before the clock may stop it (0.2 s): with one of each it went by luck
+ROOM = 5  # cards in the thieves' hand; one more is the most they may keep, and they draw one as their turn begins
 
 
 WITH_A_CARD = {"play", "lay", "door", "use", "drop"}
@@ -116,7 +135,7 @@ def think(s: Site, seat: int, r: random.Random, budget: Budget, clock: Optional[
     tries = {m: 0 for m in left}
     rounds = max(1, len(left).bit_length() - 1)
     each = max(1, budget.tries // rounds)
-    until = s.turn + 1 + budget.ahead[seat]
+    until = s.turn + 1 + (0 if seat == THIEVES and budget.whole and r.random() < budget.whole else budget.ahead[seat])
     care = budget.care if seat == GUARDS and s.to_move()[1] == "main" else 0.0
     thief = thief or reader(s, known)
     order = left[:]
@@ -124,8 +143,9 @@ def think(s: Site, seat: int, r: random.Random, budget: Budget, clock: Optional[
     while True:
         done += 1
         late = start + budget.seconds * min(1.0, done / rounds)  # each round has its share, so the close ones get time too
-        for _ in range(max(2, each // len(order))):
-            if clock and clock() > late and tries[order[0]]:
+        least = max(2, FEWEST // rounds // len(order))
+        for n in range(max(2, each // len(order))):
+            if clock and n >= least and clock() > late:
                 break
             world = s.clone()
             redeal(world, seat, r, known)
@@ -134,6 +154,8 @@ def think(s: Site, seat: int, r: random.Random, budget: Budget, clock: Optional[
                 w = world.clone()
                 w.do(m)
                 v = play_on(w, random.Random(luck), until, care, s.turn, thief, net)
+                if seat == THIEVES and budget.spend and w.over is None:
+                    v += budget.spend * max(0, len(w.hand[THIEVES]) - ROOM) * (1 - v)
                 sums[m] += v if seat == GUARDS else 1 - v
                 tries[m] += 1
         order.sort(key=lambda m: -sums[m] / tries[m])
@@ -146,7 +168,7 @@ def think(s: Site, seat: int, r: random.Random, budget: Budget, clock: Optional[
 class Bot:
     def __init__(self, seat: str, level: str, rng: random.Random, **changes: Any):
         self.seat, self.level, self.rng = seat, level, rng
-        self.budget = replace(LEVELS[level], **changes)
+        self.budget = replace(LEVELS[level][SEATS.index(seat)], **changes)
         self.clock: Optional[Callable[[], float]] = None  # the table gives it one; a measured match has none
 
     def move(self, s: Site) -> tuple:
@@ -160,7 +182,12 @@ class Bot:
             left = staying(s, seat, left, sure)
             if self.clock:
                 budget = replace(budget, seconds=budget.seconds - (self.clock() - began))
-        return think(s, seat, self.rng, budget, self.clock, among=left)[0]
+        known = None
+        thief = {**quick.THIEF, "store": budget.store, "b0": quick.THIEF["b0"] + budget.trust}
+        if seat == THIEVES and budget.trust:
+            pooled = quick.pool(s)
+            known = {p: quick.belief(s, p, thief, pooled) for p in s.laid()}
+        return think(s, seat, self.rng, budget, self.clock, known, thief=thief, among=left)[0]
 
     def decide(self, game: Any, decision: Decision, port: Any) -> Action:
         s: Site = game.site

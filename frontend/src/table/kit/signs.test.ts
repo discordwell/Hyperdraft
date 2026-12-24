@@ -19,6 +19,8 @@ describe('what is told of a sign', () => {
     ['the same number once, however it is put', '<span title="3 cards in their hand, 23 in their deck"><b id="on" aria-label="Cards in their hand 3">3</b></span>', '3 cards in their hand, 23 in their deck'],
     ['no name before its sentence', '<span id="on" title="Borrowed on somebody: 1 more." aria-label="Borrow"></span>', 'Borrowed on somebody: 1 more.'],
     ['one card as one', '<span id="on" title="1 cards in their hand"></span>', '1 card in their hand'],
+    ['a count that begins with its number', '<span id="on" data-say="It pays for everything." aria-label="0 compute left, 6 next turn"><svg></svg></span>', '0 compute left, 6 next turn. It pays for everything.'],
+    ['a count that its rule has only by chance', '<span id="on" data-say="2 points for each cat in your sunbeam." aria-label="Your sunbeam: 2 points">2</span>', 'Your sunbeam: 2 points. 2 points for each cat in your sunbeam.'],
     ['a count that is drawn as so many pictures', '<span id="on" data-say="Each breaks into one cell." aria-label="Matches left: 3"><i></i><i></i><i></i></span>', 'Matches left: 3. Each breaks into one cell.'],
   ])('%s', (_, html, told) => {
     expect(tellOf(draw(html)('#on'))).toEqual({ name: '', text: told });

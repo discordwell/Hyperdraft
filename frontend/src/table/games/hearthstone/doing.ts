@@ -26,7 +26,20 @@ const ARMED = 190, THEIRS_ARMED = 290;
 export const GROWS = 240;
 /** One after another, where a deed strikes several. */
 const NEXT = 45;
+/** One that is called: the first sparks fly up after this, and it stands in the window so long after them. */
+const SPARKS = 40, GATHERS = 460;
+/** Several that are called stand there one after the other, those with weight farther apart, and all of them within this. */
+const APART = 90, APART_HEAVY = 190, ALL_CALLED = 500;
+/** From this weight on the window feels it when somebody comes down in it: one that is called is then put together over its place, and falls into it. */
+export const HEAVY = 4;
+/** One that is sent home stands in the smoke for so long, and only then is on its way. */
+export const SMOKES = 150;
 
+/** What a body weighs as it comes down in the window: a Shade 1, a giant 12. */
+export const weightOf = (c: Card | undefined): number => Math.min(12, ((c?.attack ?? 1) + (c?.health ?? 1)) / 2 + (c?.cost ?? 0) * 0.35);
+
+/** One that comes into the window: when it sets out, when it stands there, and with what weight. */
+export interface Landing { starts: number; at: number; weight: number }
 export interface Hit {
   /** How much it lost; below 0, how much it got back. */
   much: number;
@@ -59,6 +72,10 @@ export interface Doing {
   /** Minions that stand there now and did not: the one that was played out of a hand is set, the others are called. */
   set: string | null;
   called: readonly string[];
+  /** When each of these stands in the window. Of several that are called the heaviest is the last. */
+  lands: ReadonlyMap<string, Landing>;
+  /** Minions that are sent back to a hand: when the smoke takes them, and what they weigh. */
+  home: ReadonlyMap<string, { at: number; weight: number }>;
   /** What went into a hearth now, and when it lies there as a stone. */
   born: string | null;
   /** Those of the window that die into a hearth: each breaks no more than to burn, and flies to its bed. When it lies there. */
@@ -93,6 +110,10 @@ export function changed(was: Hearthstone, now: Hearthstone): Map<string, number>
   }
   return out;
 }
+
+/** Whether one that stood in the window is in neither half now, and yet did not die: a hand has it back. */
+const isSentHome = (now: Hearthstone, who: 'you' | 'foe', id: string): boolean => (
+  !now.you.minions.includes(id) && !now.foe.minions.includes(id) && !now[who].graveyard.includes(id) && !now[who].hearth.includes(id) && !!now.cards[id]);
 
 /** Whose attack or health is higher than it was, or who has a new keyword; a turn that begins gives nobody one. */
 function stronger(was: Hearthstone, now: Hearthstone): Map<string, number> {
@@ -130,6 +151,21 @@ function risen(before: Hearthstone, board: Hearthstone, called: readonly string[
   return out;
 }
 
+/** When each that is new in the window stands there. What a minion does as it is played begins only then, whether it came out of a hand or
+ * out of the fire: `self`, the one that is played, is there before anybody it calls. */
+function landings(board: Hearthstone, set: string | null, called: readonly string[], self: string | undefined, { setsIn, sparks, slow }: { setsIn: number; sparks: number; slow: number }): Map<string, Landing> {
+  const out = new Map<string, Landing>(), weight = (id: string) => weightOf(known(board.cards[id]) ? board.cards[id] : undefined);
+  if (set !== null) out.set(set, { starts: 0, at: setsIn, weight: weight(set) });
+  const first = (id: string) => (id === self ? 0 : 1), all = [...called].sort((a, b) => first(a) - first(b) || weight(a) - weight(b)), most = ALL_CALLED / Math.max(1, all.length - 1);
+  let last = -Infinity;
+  for (const id of all) {
+    const w = weight(id), by = self !== undefined && id !== self ? out.get(self)!.at : sparks;
+    last = Math.max(by + GATHERS * slow, last + Math.min(most, w >= HEAVY ? APART_HEAVY : APART) * slow);
+    out.set(id, { starts: last - GATHERS * slow, at: last, weight: w });
+  }
+  return out;
+}
+
 /** When the weapon that is new in a hero's hand is there, and how long it has come by then; null where none is new. */
 export function armedAt(d: Pick<Doing, 'before' | 'board' | 'leaves' | 'source' | 'kind'>, who: 'you' | 'foe'): { at: number; comes: number } | null {
   const { weapon } = d.board[who];
@@ -146,11 +182,13 @@ export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step
   const set = !rest && kind !== 'power' && source !== null && new_.includes(source) && !before[by].hearth.includes(source) ? source : null;
   const stones = (['you', 'foe'] as const).flatMap((w) => board[w].hearth.filter((id) => !before[w].hearth.includes(id) && !before[w === 'you' ? 'foe' : 'you'].hearth.includes(id)));
   const born = stones.find((id) => !stood.has(id)) ?? null, ashes = new Map<string, number>();
-  const called = new_.filter((id) => id !== set);
-  const all = changed(before, board), out: Doing = { before, board, leaves: what.board?.cards ?? {}, kind, source, targets, by, beat, rest, threw, slow, hits, grown, late, set, called, rises: risen(before, board, called), born, ashes, melts: 0 };
+  const called = new_.filter((id) => id !== set), rises = risen(before, board, called), self = source === null ? undefined : set ?? called.find((id) => id === source || rises.get(id) === source);
+  const spell = cardIn({ before, board, leaves: what.board?.cards ?? {} }, source)?.kind === 'spell', lands = landings(board, set, called, self, { setsIn: setsIn(by) * slow, sparks: (spell ? CAST : SPARKS) * slow, slow });
+  const home = new Map<string, { at: number; weight: number }>();
+  const all = changed(before, board), out: Doing = { before, board, leaves: what.board?.cards ?? {}, kind, source, targets, by, beat, rest, threw, slow, hits, grown, late, set, called, lands, home, rises, born, ashes, melts: 0 };
 
   const land = kind === 'attack' ? (BLOW.back + BLOW.drive) * slow
-    : (kind === 'burn' || (born !== null && born === source) ? SWALLOWED + 30 : set !== null ? setsIn(by) : cardIn(out, source)?.kind === 'spell' && !rest && kind !== 'hit' ? CAST : 0) * slow + HIT_MS;
+    : (self !== undefined ? lands.get(self)!.at : (kind === 'burn' || (born !== null && born === source) ? SWALLOWED + 30 : spell && !rest && kind !== 'hit' ? CAST : 0) * slow) + HIT_MS;
   const thrown = beat?.kind === 'stone' || threw; // the stones say themselves when they land
   let nth = 0;
   const first = kind === 'attack' ? [targets[0], source] : [];
@@ -172,6 +210,7 @@ export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step
     ashes.set(id, lies);
     late.set(`${who}.mana`, lies).set(`${who}.mana_next_turn`, lies);
   }
+  for (const who of ['you', 'foe'] as const) for (const id of before[who].minions) if (isSentHome(board, who, id)) home.set(id, { at: kind === 'attack' ? HIT_MS : land, weight: weightOf(cardIn(out, id)) });
   if (!thrown && !rest && source !== null) out.melts = land;
   for (const who of ['you', 'foe'] as const) if (who !== by && out.melts && meltedOf(out, who).length) late.set(`${who}.mana`, out.melts).set(`${who}.mana_next_turn`, out.melts);
   for (const who of ['you', 'foe'] as const) { const armed = armedAt(out, who); if (armed) late.set(`${board[who].hero}.attack`, armed.at); }
@@ -236,6 +275,16 @@ export function fallsFor(before: Hearthstone, step: Pick<Step<Hearthstone>, 'kin
   const slow = slowness(true), { hits, ashes } = doingOf(before, step.board, step, null, false, false, slow);
   const struck = before.you.minions.filter((id) => !step.board.you.minions.includes(id) && !step.board.foe.minions.includes(id) && !ashes.has(id) && hits.has(id));
   return struck.length ? Math.max(...struck.map((id) => hits.get(id)!.at)) + DOWN_MS * slow : 0;
+}
+
+/** The next of those that step out of the fire is only pointed at (`pace.ts`) so long after the last has set out: it follows while he is put together, before he falls. */
+const FOLLOWS = 80;
+/** How long those a step of theirs brings into the window are still on their way there, in ms from the step's coming: nobody strikes who does not
+ * stand yet. The `next` of several that step out one by one does not wait for that, unless one wants it slow. */
+export function comesFor(before: Hearthstone, step: Pick<Step<Hearthstone>, 'kind' | 'source' | 'targets' | 'by' | 'board' | 'beats'>, next: Pick<Step, 'kind'> | undefined): number {
+  if (step.beats.length || still()) return 0;
+  const slow = slowness(true), stands = Math.max(0, ...[...doingOf(before, step.board, step, null, false, false, slow).lands.values()].map(({ at }) => at));
+  return next?.kind === 'pick' && readPace() !== 'slow' ? Math.min(stands, FOLLOWS * slow) : stands;
 }
 
 /** The moments of a movement as the browser takes them: none before its start or after its end, none before the last one.

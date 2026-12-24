@@ -84,11 +84,14 @@ export interface GemProps {
   whole?: number;
   /** What it would be, where the board after the move does not say it: a minion that falls is a card with its printed numbers again. */
   falls?: boolean;
+  /** What it would be before a move is weighed: what is taken up already says it. */
+  would?: number | null;
 }
 
-export function Gem({ kind, of, n, most, className = '', label, good = 'up', floats = true, quiet, printed, whole, falls }: GemProps) {
+export function Gem({ kind, of, n, most, className = '', label, good = 'up', floats = true, quiet, printed, whole, falls, would }: GemProps) {
   const play = useMaybePlay(), late = useLate(of), live = useSeen(of, late || undefined); // no match in a picture outside one, where nothing is `of` a board
-  const now = of ? live.now : n, will: Change | null = falls ? (kind === 'health' ? { from: now, to: 0, by: -Number(now), unsure: false } : null) : live.then, change = will ?? live.went;
+  const now = of ? live.now : n, told = (to: number): Change => ({ from: now, to, by: to - Number(now), unsure: false });
+  const will = falls ? (kind === 'health' ? told(0) : null) : live.then ?? (would == null || would === now ? null : told(would)), change = will ?? live.went;
   if ((now ?? null) === null && !change) return null;
   if (quiet && !now && !change) return null;
   const size = Number(now), low = kind === 'health' && most && size < most ? 1 - Math.max(0, size) / most : 0;

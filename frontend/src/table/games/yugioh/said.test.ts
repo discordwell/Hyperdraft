@@ -50,3 +50,19 @@ it('logs where a card went, in the words of the game', () => {
   const rose = boardOf(lay.cards, { monsters: ['x'], backs: [null], grave: ['s'] });
   expect(inside(step({ by: 'foe', kind: 'pass', beats: [{ what: 'land', who: 'you', card: 'x', stands: 'atk' }] }, rose), lay)).toEqual(['Caius the Shadow Monarch comes back from your graveyard']);
 });
+
+/** 2026-12-24: "Goat Control chooses Sinister Serpent", of a card thrown away, and "You choose D.D. Warrior Lady", of one summoned. */
+it.each([
+  ['discard', 's', '', 'throws away Sinister Serpent'], ['limit', 's', '', 'throws away Sinister Serpent'], ['summon', 's', '', 'summons Sinister Serpent'], ['take', 's', '', 'takes Sinister Serpent'],
+  ['tribute', 'm', '', 'gives up Caius the Shadow Monarch'], ['hero', 'm', '', 'destroys Caius the Shadow Monarch'], ['hero', 's', '', 'takes Sinister Serpent'], ['turn down', 'm', '', 'turns Caius the Shadow Monarch face-down'],
+  ['banish both', 's', '', 'banishes Caius the Shadow Monarch and Sinister Serpent'], ['summon', '', 'Summon none', 'chooses none'],
+  ['pay 100', '', 'Pay 100 for Messenger of Peace', 'pays 100 for Messenger of Peace'], ['take back', '', 'Leave Sinister Serpent in the graveyard', 'leaves Sinister Serpent in the graveyard'], ['steal', '', 'The top 2 of their deck', 'takes the top 2 of their deck'],
+])('logs what became of a card picked to %s', (what, id, label, said) => {
+  const before = boardOf({ m: caius, s: { ...caius, name: 'Sinister Serpent' } }, { monsters: ['m', null] }, {}, { asks: { asked: 'you', card: 'm', what } });
+  expect(yugioh.tell!(step({ kind: 'pick', targets: id ? [id] : [], label }, before), before)).toBe(said);
+});
+
+/** 2026-12-24: "Once it has let an attack or a summon pass, you may guess what it answers." had to be read twice. */
+it('says of a card that may not be guessed at yet when it may, and what that costs', () => {
+  expect(about('b', boardOf({ b: { ...back, let_pass: [], ruled_out: [] } }, {}, { backs: ['b'] }))).toEqual(['You may guess this card once you have attacked or summoned and it stayed down. Right: it is destroyed. Wrong: you lose 1500.']);
+});

@@ -1,17 +1,17 @@
 {
   "seed": 27,
-  "later": "What comes next has to wait, so end your turn.",
+  "later": "Do anything else you like, then end your turn.",
   "else": [
-    { "say": "They fire, so let a loaded boat take it and fire back.", "do": { "kind": "guard" } },
+    { "say": "They fire, so let a loaded boat take the hit and fire back.", "do": { "kind": "guard" } },
     { "say": "They fire and no boat can step in, so let it hit.", "do": { "kind": "let" } }
   ],
   "steps": [
-    { "say": "That shadow is theirs, so spend Sonar and look at it.", "do": { "kind": "look" } },
-    { "say": "Fire at it, and each depth between takes one off.", "do": { "kind": "fire" },
-      "else": [{ "say": "It is dark again, so look at a shadow.", "do": { "kind": "look" } }] },
-    { "say": "Firing gave you away, so dive and be dark again.", "do": { "kind": "dive" } },
-    { "say": "Launch a boat down there, because a loaded one can guard.", "do": { "kind": "launch", "at": ["depth_2", "depth_3"] }, "or": [{ "kind": "launch" }] },
-    { "say": "They fire, so let a loaded boat take it and fire back.", "do": { "kind": "guard" },
-      "else": [{ "say": "End your turn and see what they find.", "do": { "kind": "end" } }] }
+    { "say": "That shadow is a boat of theirs, so spend Sonar to see it.", "do": { "kind": "look" } },
+    { "say": "Fire at it, for 1 damage less with each depth in between.", "do": { "kind": "fire" },
+      "else": [{ "say": "You cannot see it any more, so spend Sonar once again.", "do": { "kind": "look" } }] },
+    { "say": "They see a boat that has fired, so let it dive to hide.", "do": { "kind": "dive" } },
+    { "say": "Launch a boat down there, to take a hit for your Flagship.", "do": { "kind": "launch", "at": ["depth_2", "depth_3"] }, "or": [{ "kind": "launch" }] },
+    { "say": "They fire, so let a loaded boat take the hit and fire back.", "do": { "kind": "guard" }, "or": [{ "kind": "let" }, { "by": "foe", "kind": "end" }],
+      "else": [{ "say": "Do anything else you like, then end your turn.", "do": { "kind": "end" } }] }
   ]
 }

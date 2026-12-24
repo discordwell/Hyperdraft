@@ -113,8 +113,9 @@ export type Answer =
   /** Another question follows. */
   | { kind: 'more'; hold: Hold };
 
-/** What giving the next answer at `spot` comes to, or null when the spot is no answer. */
-export function answer(moves: readonly Move[], hold: Hold, spot: Spot, nowhere = NONE): Answer | null {
+/** What giving the next answer at `spot` comes to, or null when the spot is no answer. `sole`: the only move that is left then is meant,
+ * without asking for the rest of it (`game.sole`). */
+export function answer(moves: readonly Move[], hold: Hold, spot: Spot, nowhere = NONE, sole?: (move: Move) => boolean): Answer | null {
   const asked = question(moves, hold, nowhere);
   const left = asked.spots.get(spot);
   if (!left) return null;
@@ -123,16 +124,16 @@ export function answer(moves: readonly Move[], hold: Hold, spot: Spot, nowhere =
   const next: Hold = { source: hold.source, picked: [...hold.picked, meant] };
   const after = question(moves, next, nowhere);
   const more = after.itself.length > 0 || [...after.spots.keys()].some((s) => s !== TABLE);
-  if (more) return { kind: 'more', hold: next };
+  if (more) return left.length === 1 && sole?.(left[0]) ? { kind: 'move', move: left[0] } : { kind: 'more', hold: next };
   return left.length === 1 ? { kind: 'move', move: left[0] } : { kind: 'ways', moves: left };
 }
 
 /** So many are looked at before one of them is pointed at. */
 const FEW = 6;
 /** The moves that the next answer makes, where they are few: each of them may be looked at as soon as the thing is held. */
-export function nearOf(moves: readonly Move[], hold: Hold, asked: Question, nowhere = NONE): Move[] {
+export function nearOf(moves: readonly Move[], hold: Hold, asked: Question, nowhere = NONE, sole?: (move: Move) => boolean): Move[] {
   if (asked.spots.size > FEW + 1) return []; // the open board stands for one of them
-  const made = [...asked.spots.keys()].map((spot) => answer(moves, hold, spot, nowhere)).flatMap((a) => (a?.kind === 'move' ? [a.move] : []));
+  const made = [...asked.spots.keys()].map((spot) => answer(moves, hold, spot, nowhere, sole)).flatMap((a) => (a?.kind === 'move' ? [a.move] : []));
   const each = [...new Set(made)];
   return each.length > FEW ? [] : each;
 }
@@ -190,6 +191,10 @@ export function refusedAt(moves: readonly Move[], hold: Hold, spot: Spot): strin
   const at = [...hold.picked, spot];
   return moves.find((m) => !can(m) && m.source === hold.source && spotsOf(m).join() === at.join())?.why_not ?? null;
 }
+
+/** The spots it is refused at so, each with the move that says why. */
+export const refusedSpots = (moves: readonly Move[], { source, picked }: Hold): ReadonlyMap<Spot, readonly Move[]> => new Map(
+  picked.length ? [] : moves.filter((m) => !can(m) && m.source === source && spotsOf(m).length === 1).map((m): [Spot, Move[]] => [spotsOf(m)[0], [m]]));
 
 /** Moves that stand on no thing or place: end the turn, pass, yes and no. */
 export function bare(moves: readonly Move[]): Move[] {

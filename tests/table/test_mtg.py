@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import itertools
 import random
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -11,18 +12,23 @@ from src.ai.core.fork import fork, fork_for_seat
 from src.ai.core.port import Action
 from src.ai.mtg import advice
 from src.ai.mtg.port import PORT
+from src.cards.mtg import CARDS
+from src.engine.priority import parse_optional_cost
 from src.engine.steady import steady
 from src.engine.types import EventType, Interceptor, InterceptorPriority, ZoneType
 from src.table.game import Setup, table_game
+from src.table.games._as_cast import as_cast
+from src.table.games._mtg_board import SAID
 from src.table.games.mtg import _by_hand
 from src.table.guest import Guest, Seat
 from src.table.ids import Counter, counted
+from tests.client import client_source
 from tests.table.mtg_table import Hard, Passer, do, foe_moves, labels, names, table
 
 
 def moves(match) -> list[str]:
     """What the person may do, without the settings and the taps by hand."""
-    return [l for l in labels(match) if not l.startswith(("Tap ", "Stop at", "Do not stop", "Keep priority"))]
+    return [l for l in labels(match) if not l.startswith(("Tap ", "Stop at", "Do not stop", "Stop after"))]
 
 
 def story(match, since: int = 0) -> list[tuple]:
@@ -162,6 +168,31 @@ def test_a_land_that_comes_back_when_it_dies_is_shown_to_die():
     assert fight["lanes"][0]["dies"]
 
 
+def test_what_is_shown_of_a_fight_is_what_comes():
+    """Each attack nobody blocked and each block of some matches, as it was shown and as it went. In 280 a land that was a
+    creature dies and comes back, and the two life its owner never paid were shown gone (2026-12-24)."""
+    from scripts.table.foretold import mtg
+    fights, wrong = 0, []
+    for seed in (*range(1, 13), 280):
+        for shown, came in mtg(seed, "random"):
+            if shown.view != "attack that was blocked":    # shown as it ends if nobody blocks, and said so
+                fights += 1
+                wrong += [(seed, shown.view, said)] if (said := shown.against(*came)) else []
+    assert fights > 50 and wrong == []
+
+
+@pytest.mark.parametrize("holder, taken", [("Deep-Cavern Bat", "hand"), ("Seam Rip", "board")])
+def test_a_card_they_hold_in_exile_says_who_holds_it(holder, taken):
+    """Their Bat took a card, and in the pile it read like any other (2026-12-24)."""
+    lands = ["Swamp", "Swamp", "Plains"]
+    match = table({"board": lands, "hand": [holder]}, {taken: ["Llanowar Elves"]})
+    do(match, f"Cast {holder}")
+    if match.board()["ask"]["kind"] != "main":
+        do(match, next(l for l in labels(match) if "Llanowar Elves" in l))
+    assert names(match, "foe", "exile") == ["Llanowar Elves"]
+    assert next(c for c in match.board()["cards"].values() if c["name"] == "Llanowar Elves")["held_by"] == holder
+
+
 def test_combat_damage_tells_each_attackers_blows_and_what_strikes_back():
     match = table({"board": ["Sentinel of the Nameless City", "Llanowar Elves"]}, {"board": ["Demon Wall"]})
     do(match, "Attack with everything")
@@ -227,6 +258,34 @@ def test_whatever_is_offered_beside_the_blocks_can_be_done():
         assert result.ok, f"{move.label}: {result.reason}"
     do(match, "Cast Shock on their Badgermole Cub")
     assert names(match, "foe", "graveyard") == ["Badgermole Cub"] and match.ask() == "block"
+
+
+def _sent(match) -> list[str]:
+    board = match.board()
+    return sorted(board["cards"][lane["attacker"]]["name"] for lane in (board["combat"] or {"lanes": []})["lanes"])
+
+
+def test_who_can_no_longer_attack_is_no_longer_sent():
+    """A creature sent and then killed by one's own Shock stood in the attack: the button still said Attack, and pressing it
+    gave the turn's fight away for nothing (tutorial-mtg, 2026-12-24)."""
+    match = table({"board": ["Hired Claw", "Llanowar Elves", "Mountain"], "hand": ["Shock", "Llanowar Elves"]}, {})
+    without = {a.kind for a in match.legal()}
+    do(match, "Attack them with Hired Claw")
+    do(match, "Attack them with Llanowar Elves")
+    do(match, "Cast Shock on your Hired Claw")
+    assert _sent(match) == ["Llanowar Elves"] and "Declare the attack: Llanowar Elves" in labels(match)
+    do(match, "Tap Llanowar Elves")
+    assert _sent(match) == [] and {a.kind for a in match.legal()} <= without
+    assert not any(a.kind in ("attack", "home") for a in match.legal())
+
+
+def test_nobody_is_sent_at_a_planeswalker_that_is_gone():
+    match = table({"board": ["Hired Claw", "Llanowar Elves", "Mountain"], "hand": ["Shock"]},
+                  {"board": [("Ral, Crackling Wit", {"counters": {"loyalty": 2}})]})
+    do(match, "Attack their Ral, Crackling Wit with Hired Claw")
+    do(match, "Attack them with Llanowar Elves")
+    do(match, "Cast Shock on their Ral")
+    assert _sent(match) == ["Llanowar Elves"] and "Declare the attack: Llanowar Elves" in labels(match)
 
 
 def test_a_creature_killed_beside_the_blocks_is_out_of_the_fight():
@@ -303,7 +362,7 @@ def test_mistrise_village_shields_a_spell_while_an_ability_waits():
     """The spell its ability shields stopped the match when a triggered ability was waiting too."""
     match = table({"board": ["Hallowed Fountain"] * 8 + ["Mistrise Village", "Artist's Talent"],
                    "hand": ["Consult the Star Charts"] * 2}, {})
-    for start in ("Keep priority", "Cast Consult", "Mistrise Village: ", "Let Mistrise Village's", "Cast Consult"):
+    for start in ("Stop after your own spells", "Cast Consult", "Mistrise Village: ", "Let Mistrise Village's", "Cast Consult"):
         do(match, start)
     assert not match.faults and any(step.kind == "resolve" and step.label.startswith("Consult the Star Charts") for step in match.steps)
 
@@ -489,6 +548,17 @@ def test_the_board_says_how_fast_a_side_is_and_how_far_a_class_or_a_room_has_com
     assert [c.get("level") for c in match.board()["cards"].values() if c["name"] == "Artist's Talent"] == [2]
 
 
+def test_every_word_of_a_creature_has_its_sign():
+    """Burnout Bashtronaut at full speed struck twice, and no sign said so: the board called it "double_strike"."""
+    match = table({"board": ["Burnout Bashtronaut"]}, {})
+    match.game.state.players[match.game.state.active_player].speed = 4
+    bashtronaut, = (c for c in match.board()["cards"].values() if c["name"] == "Burnout Bashtronaut")
+    assert {"double strike", "menace"} <= set(bashtronaut["keywords"])
+    signs = set(re.findall(r"""^  (?:'([^']+)'|"([^"]+)"|(\w+)): 'M""", client_source("magic/signs.tsx"), re.M))
+    drawn = {word for found in signs for word in found if word}
+    assert set(SAID.values()) - drawn == {"flash", "hexproof"}, "flash is of no use on the table, and no card of the decks gives hexproof"
+
+
 def test_a_copy_of_a_card_has_the_cards_picture():
     match = table({"board": ["Island"] * 4 + ["Llanowar Elves"], "hand": ["Three Steps Ahead"]}, {})
     do(match, "Cast Three Steps Ahead on your Llanowar Elves")
@@ -672,6 +742,41 @@ def test_what_an_entering_card_aims_at_is_seen_before_it_happens():
     assert aimed["kind"] == "trigger" and [match.board()["cards"][t]["name"] for t in aimed["targets"]] == ["Hired Claw"]
     do(match, "Cast Shock on your Hired Claw")
     assert names(match, "you", "creatures") == ["Demon Wall"]
+
+
+def _waits(cast: str, land: str = "Mountain", foe=("Bear Cub",), **mine) -> tuple[dict, dict, dict]:
+    """(what waits on the stack, its card, the board after it) of a spell cast with six lands of one kind and more."""
+    match = table({"board": [land] * 6 + ["Forest"], **mine}, {"board": list(foe)})
+    since = len(match.steps)
+    do(match, cast)
+    board = next(s.board for s in match.steps[since:] if s.kind == "cast")
+    return board["stack"][0], board["cards"][board["stack"][0]["card"]], match.board()
+
+
+def test_a_spell_on_the_stack_says_all_that_was_chosen_as_it_was_cast():
+    """Reported 2026-12-24: the X of a Nature's Rhythm that waited for an answer stood nowhere; nor did a kicker."""
+    item, card, _ = _waits("Cast Nature's Rhythm with X = 2", "Forest", hand=["Nature's Rhythm"], library=["Bear Cub", "Forest"])
+    assert (item["x"], card["cost"], card["printed"]) == (2, "{2}{G}{G}", "{X}{G}{G}")
+    assert "mana value 2 or less" in card["text"] and "mana value 2 or less" in item["text"]
+    for name in ("Burst Lightning", "Firebending Lesson"):
+        for how, cost in (("", "{R}"), (" (kicker {4})", "{4}{R}")):
+            item, card, after = _waits(f"Cast {name}{how} on their Rune-Scarred Demon", hand=[name], foe=["Rune-Scarred Demon"])
+            hurt = next(c for c in after["cards"].values() if c["name"] == "Rune-Scarred Demon")["damage"]
+            assert (card["cost"], re.search(r"deals (\d+) damage", item["text"])[1]) == (cost, str(hurt)), name + how
+            assert item["text"] == card["text"] and "kick" not in card["text"].lower()
+    item, card, _ = _waits("Cast Three Steps Ahead: Draw two", "Island", hand=["Three Steps Ahead"])
+    assert (card["cost"], card["text"]) == ("{2}{U}", "Draw two cards, then discard a card.")
+
+
+def test_no_card_on_the_stack_leaves_open_what_was_chosen_as_it_was_cast():
+    offers = [c for c in CARDS.values() if parse_optional_cost(c.text) is not None]
+    assert {"Burst Lightning", "Requiting Hex", "Analyze the Pollen", "Deadly Cover-Up"} <= {c.name for c in offers}
+    for card in offers:
+        paid, not_paid = (as_cast(card.text, None, was) for was in (True, False))
+        assert paid != not_paid and not re.search(r"[Kk]ick|\bif (evidence|this spell)|you may pay|instead", paid + not_paid, re.I), card.name
+    for card in CARDS.values():
+        if "{X}" in (card.mana_cost or ""):
+            assert not re.search(r"(?<!\{)\bX\b", as_cast(card.text, 3)), card.name
 
 
 def test_one_attack_with_two_lizards_goes_off_once_for_each_claw():

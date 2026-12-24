@@ -1,4 +1,5 @@
 /** What is drawn on the page and not woven: blossoms, banners, the backs of cards, marks. */
+import { useId } from 'react';
 import { CROSS } from '../../magic/countered';
 import { Sign } from '../../magic/mana';
 import { CREAM, GOLD, INK, LAND, type Dye } from './cloth/dye';
@@ -21,17 +22,30 @@ export function Blossom({ dyes }: { dyes: Dye[] }) {
 }
 const Glyph = ({ of }: { of: Dye }) => (of === 'C' ? <svg viewBox="0 0 24 24"><path d="M12 3.500 19.500 12 12 20.500 4.500 12Z" fill="none" stroke="currentColor" strokeWidth="2.600" /></svg> : <Sign of={of} />);
 
+const pole = (from: number, to: number) => <>
+  <path d={`M18 ${to}V${from}`} stroke={INK} strokeWidth="12" strokeLinecap="round" /><path d={`M18 ${to}V${from}`} stroke="#b98a5c" strokeWidth="7.500" strokeLinecap="round" /><path d={`M16.500 ${to}V${from}`} stroke="#e0bb85" strokeWidth="2" />
+</>;
 const FRINGE = Array.from({ length: 9 }, (_, i) => `M${186 - (i < 5 ? i : 8 - i) * 5.4} ${24 + i * 13.5}l14 1.5`).join('');
-/** A player's banner on its pole. */
-export function Standard({ mine, short }: { mine: boolean; short: boolean }) {
-  const [cloth, thread] = mine ? [CREAM, '#2f6a5a'] : ['#2a1a33', '#a8393f'], foot = short ? 150 : 321;
+/** Where a banner is torn across: what stays on the pole, and what falls. */
+const RIP = 'L128 8L118 34L136 52L114 74L132 98L112 122L124 158', TORN = [`M0 -20${RIP}L0 170Z`, `M230 -20${RIP}L230 170Z`];
+/** A player's banner on its pole. `broken`: the pole has snapped where the band holds it and leans, and the outer half of the banner falls. */
+export function Standard({ mine, short, broken = false }: { mine: boolean; short: boolean; broken?: boolean }) {
+  const [cloth, thread] = mine ? [CREAM, '#2f6a5a'] : ['#2a1a33', '#a8393f'], foot = short ? 150 : 321, own = useId();
+  const top = <><path d="M18 18v7M18 146v6" stroke={GOLD} strokeWidth="10" /><path d="M18 -2l9 15-9 13-9-13z" fill={GOLD} stroke={INK} strokeWidth="2" /></>;
+  const flag = <>
+    <path d={FRINGE} stroke={GOLD} strokeWidth="3" />
+    <path className="ty-flag" d="M22 24C70 12 118 40 204 22L176 82 204 140C118 156 70 130 22 142z" fill={cloth} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+    <path d="M22 32C70 20 118 48 190 32L168 82 190 131C118 146 70 121 22 134" fill="none" stroke={GOLD} strokeWidth="3.500" /><path d="M22 41C70 29 118 56 178 42M22 125C70 112 118 137 178 122" fill="none" stroke={thread} strokeWidth="5" />
+  </>;
+  if (!broken) return <svg className="ty-pole" viewBox="0 0 220 330" aria-hidden>{pole(20, foot)}{top}{flag}</svg>;
   return (
     <svg className="ty-pole" viewBox="0 0 220 330" aria-hidden>
-      <path d={`M18 ${foot}V20`} stroke={INK} strokeWidth="12" strokeLinecap="round" /><path d={`M18 ${foot}V20`} stroke="#b98a5c" strokeWidth="7.500" strokeLinecap="round" /><path d={`M16.500 ${foot}V20`} stroke="#e0bb85" strokeWidth="2" />
-      <path d="M18 150v7M18 18v7M18 146v6" stroke={GOLD} strokeWidth="10" /><path d="M18 -2l9 15-9 13-9-13z" fill={GOLD} stroke={INK} strokeWidth="2" />
-      <path d={FRINGE} stroke={GOLD} strokeWidth="3" />
-      <path className="ty-flag" d="M22 24C70 12 118 40 204 22L176 82 204 140C118 156 70 130 22 142z" fill={cloth} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
-      <path d="M22 32C70 20 118 48 190 32L168 82 190 131C118 146 70 121 22 134" fill="none" stroke={GOLD} strokeWidth="3.500" /><path d="M22 41C70 29 118 56 178 42M22 125C70 112 118 137 178 122" fill="none" stroke={thread} strokeWidth="5" />
+      {TORN.map((d, i) => <clipPath key={d} id={`${own}${i}`}><path d={d} /></clipPath>)}
+      {!short && <>{pole(170, foot)}<path d="M12 174l1 -15 4 9 2 -17 3 14 2 -6v15z" fill="#e0bb85" stroke={INK} strokeWidth="2" /></>}
+      <g className="ty-snapped">
+        {pole(20, 142)}<path d="M12 140l2 13 3 -8 2 17 3 -15 2 7v-14z" fill="#e0bb85" stroke={INK} strokeWidth="2" />{top}
+        <g clipPath={`url(#${own}0)`}>{flag}</g><g className="ty-torn"><g clipPath={`url(#${own}1)`}>{flag}</g></g>
+      </g>
     </svg>
   );
 }
@@ -56,12 +70,28 @@ export const Blade = () => (
 
 /** What a spell will do to what it is aimed at, as one sign. */
 export const DOES = {
-  burn: 'M12.800 1.500c1.200 4.300-4.200 6.300-3.600 10.600.600 1.400 2.200 1 2.200-.400 0-1.800 1.400-2.900 1.500-4.500 3.800 2 6 5 6 8.300a6.900 6.900 0 0 1-13.800 0C5.100 9.800 11.300 7.800 12.800 1.500z',
-  kill: 'M12 2.500c-5.200 0-8.700 3.300-8.700 7.800 0 2.700 1.200 4.600 3.200 5.700v4.500h11V16c2-1.100 3.200-3 3.200-5.700 0-4.500-3.500-7.800-8.700-7.800zM8.400 8.800a2.100 2.300 0 1 1 0 4.600 2.100 2.300 0 0 1 0-4.600zm7.200 0a2.100 2.300 0 1 1 0 4.600 2.100 2.300 0 0 1 0-4.600z',
+  burn: 'M12 .800l2.500 6L19.900 4.100l-2.700 5.400 6 2.500-6 2.500 2.700 5.400-5.400-2.700-2.500 6-2.500-6-5.400 2.700 2.700-5.400-6-2.500 6-2.500L4.100 4.100l5.400 2.700Z', // a blow: the flame is red mana
+  kill: 'M3 1.500h18v6.700l-3.300 2.600 2.800 2.800-4 2.200-3.900-3.300-3.400 3.900-2.800-2.700L3 15.500z', // torn cloth, and its threads come loose (`LOOSE`): the skull is black mana
   counter: CROSS,
   back: 'M10 3 2.500 10 10 17v-4.500h5.500a3.500 3.500 0 0 1 0 7H10V22h5.500a6.200 6.200 0 0 0 0-12.200H10z',
   grow: 'M12 2l7.500 9h-4.700v10H9.200V11H4.500z',
   aim: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zm0 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm0 3.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5z',
 } as const;
 export type Does = keyof typeof DOES;
-export const DoesSign = ({ of }: { of: Does }) => <svg viewBox="0 0 24 24" aria-hidden><path d={DOES[of]} fillRule="evenodd" fill="currentColor" /></svg>;
+/** In words: `n` is how much, where it says so. */
+export function doesSays(does: Does, n = ''): string {
+  switch (does) {
+    case 'burn': return `${n && `${n} `}damage to what it is aimed at.`.replace(/^d/, 'D');
+    case 'kill': return 'It takes what it is aimed at from the table.';
+    case 'counter': return 'The spell it is aimed at does not happen.';
+    case 'back': return 'What it is aimed at goes back to where it came from.';
+    case 'grow': return n ? `What it is aimed at gets ${n}.` : 'What it is aimed at grows stronger.';
+    case 'aim': return 'It is aimed at this.';
+  }
+}
+const LOOSE = 'M4.700 17c.200 2.500 1.700 2.800 1.100 5.500M10.800 17c0 2.700-1 3.300.600 6M17.200 17.500c0 2.200 1.200 2.600.600 5';
+export const DoesSign = ({ of }: { of: Does }) => <svg viewBox="0 0 24 24" aria-hidden><path d={DOES[of]} fillRule="evenodd" fill="currentColor" />{of === 'kill' && <path d={LOOSE} fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" />}</svg>;
+/** Stop: an open hand. */
+export const Palm = () => <svg viewBox="0 0 24 24" aria-hidden><path d="M7.800 12V5.200M11.300 11V3.200M14.800 11V4.200M18.300 12.500V7" fill="none" stroke="currentColor" strokeWidth="2.700" strokeLinecap="round" /><path d="M6.500 10.500h13.200v4.800a6.700 6.700 0 0 1-6.700 6.700c-2.700 0-4.400-1-5.700-3L3.300 13.400c-.9-1.500 1-2.900 2.200-1.700l1 1z" fill="currentColor" /></svg>;
+/** A flag as it stands on the cord. */
+export const Flag = () => <svg viewBox="0 0 24 24" aria-hidden><path d="M5.500 2v20" fill="none" stroke="currentColor" strokeWidth="2.600" strokeLinecap="round" /><path d="M6 2.500 21 7.500 6 13.500z" fill="currentColor" /></svg>;

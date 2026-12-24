@@ -3,8 +3,8 @@ from src.cards.hearth.kit import *
 
 W = "Warrior"
 
-hero(W, "Tetsu the Smith", "kamigawa/honor_worn_shaku", "Melt what you burned into armour, steel and fire.",
-     across="They melt what they burned into armour, steel and fire.")
+hero(W, "Tetsu the Smith", "kamigawa/honor_worn_shaku", "Melt cards you have burned to gain Armor and deal damage: as much as the card costs.",
+     across="They melt cards they have burned to gain Armor and deal damage: as much as the card costs.")
 power(W, "Plate Up", 2, "Gain 3 Armor. If you melted a stone this turn, burn the top card of your deck.", "kamigawa/stand_together",
       lambda g, me, src, t: (g.armor(me, 3), g.sides[me].melts and g.burn_top(me)),
       across="They gain 3 Armor. If they melted a stone this turn, they burn the top card of their deck.")

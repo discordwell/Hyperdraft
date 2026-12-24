@@ -3,8 +3,8 @@ from src.cards.hearth.kit import *
 
 D = "Druid"
 
-hero(D, "Old Mossbeard", "kamigawa/boseiju_who_shelters_all", "Grow more stones than anyone. Then play what nobody should afford.",
-     across="They grow more stones than anyone. Then they play what nobody should afford.")
+hero(D, "Old Mossbeard", "kamigawa/boseiju_who_shelters_all", "Burn cards from the top of your deck too. You soon have the most mana, for the biggest minions.",
+     across="They burn cards from the top of their deck too. They soon have the most mana, for the biggest minions.")
 
 
 def _claw(g, me, src, t):
@@ -64,14 +64,8 @@ spell(D, "wild_swing", "Wild Swing", 4, "Deal {4} damage to an enemy and {1} dam
       across="They deal {4} damage to your hero or one of your minions and {1} damage to all the others.")
 
 
-def _shape(kw, hp):
-    def do(g, me, m, t):
-        g.buff(m, 0, hp, kw)
-    return do
-
-
 minion(D, "shape_walker", "Shape Walker", 5, 4, 4, "Choose one: Charge; or +3 Health and Taunt.", "ravnica/ghor_clan_rampager",
-       options=(Option("4/4 with Charge", _shape(4, 0)), Option("4/7 with Taunt", _shape(1, 3))),
+       options=(form("4/4 with Charge", kw="Charge"), form("4/7 with Taunt", hp=3, kw="Taunt")),
        across="They choose one: Charge; or +3 Health and Taunt.")
 
 minion(D, "grandfather_tree", "Grandfather Tree", 7, 5, 6, "Choose one: Draw 3 cards; or restore 8 Health to your hero.",

@@ -127,6 +127,29 @@ MANUAL = (
         ("Can I have more than {LIFE} life?", "Yes, as much as you can gain."),
         ("What if both fall to {ZERO} at once?", "Nobody wins."),
     ), "test_winning_as_the_wiki_tells_it"),
+    # Drawn by `frontend/src/table/games/draft/manual.tsx`, which has every sign of the match by its name.
+    ("signs", "The signs of a match", (
+        "Each sign and what it means. In a match, point at one or rest a finger on it, and it says what it means there.",
+        "Mana: {{W}}\u00a0white, {{U}}\u00a0blue, {{B}}\u00a0black, {{R}}\u00a0red, {{G}}\u00a0green. {{{TWO}}}\u00a0is two mana of any colour, {{X}}\u00a0is as much as you choose to pay, {{R/W}}\u00a0is either of the "
+        "two, and {{T}}\u00a0means that the card is tapped for it.",
+        "A land: {{open}}its window is open, it has mana for you. {{shut}}With the blind down it is tapped.",
+        "A player: {{die:{LIFE}}}your life, {{die:{LIFE}:foe}}theirs. After the arrow stands what an attack, or the card you hold, will leave of it: "
+        "{{later:{TWO}:down}}less, {{later:{LIFE}:up}}more, {{ends}}nothing. {{lamp}}The lamp is lit when the match waits for you.",
+        "A creature: {{plate:{TWO}/{TWO}}}how much damage it deals, and how much kills it. {{plate:{TWO}/{TWO}:up}}Blue is more than printed, "
+        "{{plate:{ONE}/{ONE}:down}}red is less. {{ball:{TWO}}}Its +{ONE}/+{ONE} counters, which are in its numbers already. {{wound:{ONE}}}Damage it has taken this turn.",
+        "What a creature has: {{isFlying}}flying, {{isReach}}reach, {{isFirstStrike}}first strike, {{isDoubleStrike}}double strike, {{isDeathtouch}}deathtouch, "
+        "{{isLifelink}}lifelink, {{isTrample}}trample, {{isVigilance}}vigilance, {{isHaste}}haste, {{isMenace}}menace, {{isIndestructible}}indestructible, "
+        "{{isShadow}}shadow, {{isDefender}}defender, {{isProwess}}prowess, {{isEvolve}}evolve, {{isRegenerate}}regenerate.",
+        "How it stands: {{snail}}it came this turn and cannot attack yet, {{isMustAttack}}it has to attack, {{isCantBlock}}it cannot block, {{isCantBeBlocked}}nobody can block it, "
+        "{{isCantBeBlockedByPowerOrLess}}nobody with power {TWO} or less can block it, {{isStaysTapped}}it will not stand up next turn, "
+        "{{isGoesBack}}it is only borrowed, {{isEvoked}}it leaves once it has done its thing.",
+        "In a fight: {{damage:{TWO}}}so much gets through to you, {{damage:{TWO}:foe}}and so much to them. {{crack}}It dies. {{gone}}It is exiled. {{perhaps}}It may die: that depends on what "
+        "is still to be chosen. {{takes:{ONE}}}It takes so much damage and lives.",
+        "On a card: {{tick}}it is chosen, {{crossed}}the spell is countered.",
+    ), (
+        ("Why is the skull on a mana sign?", "There it is black mana. Behind the arrow at a player’s life it means that nothing is left."),
+        ("Why do the numbers change while I hold a card?", "They show what they will be if you play it there."),
+    ), "test_the_signs_as_the_wiki_tells_it"),
 )
 
 _FIGHT, _CARDS, _CAST, _WORD = MANUAL[6][4], MANUAL[7][4], MANUAL[5][4], "test_the_words_as_the_wiki_tells_them"

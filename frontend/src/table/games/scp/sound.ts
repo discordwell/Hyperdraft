@@ -6,7 +6,7 @@
 import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { MODES, bubble, chain, creak, drone, embers, flame, glass, knock, paper, scrape, slap, splash, struck, thud } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
-import { outOf, sentOf } from './sent';
+import { outOf, sentOf } from './sent-ways';
 import { known, sideOf, type Scp } from './types';
 
 const v = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -299,6 +299,19 @@ const voices: Record<string, Voice> = {
     for (const [at, f, amp] of [[0, 220, 0.7], [0.13, 330, 1]]) struck(s, { at, f, ring: 0.55, peak: amp, modes: [1, 2, 3.01, 4.1], dull: 1.4 });
     thud(s, 0.13, 125, 0.16, 0.7);
   }, 1),
+  full: v(1300, -3, (s) => s.hall(0.6, 1300, -10, () => { // and with it the box is full: the same, lower and larger
+    for (const [at, f, amp] of [[0, 110, 1], [0, 165, 0.7], [0.09, 440, 0.6]]) struck(s, { at, f, ring: 1.1, peak: amp, modes: [1, 2, 3.01, 4.1], dull: 1.2 });
+    thud(s, 0, 92, 0.3, 1.1);
+    knock(s, 0, 1700, 0.8, 0.014);
+  }), 1),
+  lid: v(1000, 0, (s) => s.hall(0.9, 1300, -11, () => { // the lid of the box meets it, and its two hasps
+    thud(s, 0, 84, 0.34, 1.2);
+    slap(s, 0, 150, 1.1);
+    knock(s, 0, 780, 1.5, 0.03);
+    s.burst({ at: 0, dur: 0.12, type: 'bandpass', freq: 950, to: 320, q: 0.6, attack: 0.0006, peak: 1.4 });
+    bolt(s, 0.1, 520, 0.6);
+    bolt(s, 0.19, 470, 0.5);
+  }), 1),
   shutters: v(1050, 0, (s) => s.hall(0.9, 1500, -11, () => { // two shutters meet and are bolted
     thud(s, 0, 76, 0.4, 1.2);
     iron(s, 0, 148, 0.8, 1.1);
@@ -312,6 +325,12 @@ const voices: Record<string, Voice> = {
     struck(s, { at: 0, f: 300, ring: 0.2, peak: 0.6, modes: MODES.casting, dull: 1.3 });
   }, 2),
   ashes: v(1100, -6, (s) => cards(s, 0, 0.9), 2),
+  spill: v(900, -3, (s) => s.hall(0.5, 1800, -13, () => { // the seam of a full purse, and all that was in it on the floor
+    s.burst({ at: 0, dur: 0.1, type: 'bandpass', freq: 1500, to: 3600, q: 0.8, attack: 0.01, peak: 1 });
+    thud(s, 0.03, 118, 0.2, 0.8);
+    s.grains({ at: 0.05, span: 0.5, count: 26, dur: [0.004, 0.012], freq: [2300, 5200], q: 3, db: [-14, -4], accel: 1.2 });
+    for (let i = 0; i < 9; i++) struck(s, { at: 0.14 + i * 0.055 + s.between(0, 0.03), f: s.between(1700, 2900), ring: 0.2, peak: 0.6 - i * 0.04, modes: MODES.steel, dull: 1 });
+  }), 2),
 };
 
 const rooms = {

@@ -2,12 +2,13 @@
 import { say } from '../../audio';
 import { fromNow, still } from '../../kit/motion';
 import { asItMoves, burst, flash, lands, moves, shakes, type Shape } from './act';
-import { friendFrom } from './beats';
+import { friendFrom, type CatBeat, type Work } from './beats';
 import type { Share } from './count';
 import type { Bout } from './fight';
+import { COMES_MS, FALLS_MS, heardOf, whenAt, type Count } from './last-count';
 import { edgeAt, ringOf, type Layout } from './layout';
 import { coatOf } from './paint/coats';
-import type { Breed, CatCard, PlaceName, Who } from './types';
+import type { Breed, CatCard, CatsBoard, PlaceName, Who } from './types';
 import { growlsAt } from './wait';
 
 /** Where in the room something is heard: a little to its side. */
@@ -225,12 +226,23 @@ export function couchScene(cat: HTMLElement, up: boolean, nth: number, ms: numbe
   say('better', { after: ms / 1000, pitch: up ? step : -3 - step, gain: up ? 0 : -2, pan: panOf(x, at) });
 }
 
-const GOLD = ['#fff6d8', '#ffd978', '#ffc93c'];
-/** One of those that bring a house many points sits up with what it brings, heard a step higher than the one before it. `nth`: after how many others; null: it brings all of them, and has just come down. */
-export function countScene(room: Element | null, { who, cat }: Share, nth: number | null, at: Layout): void {
-  const thing = room?.querySelector<HTMLElement>(`.cats-thing[data-thing="${cat}"]:not([data-ghost])`), px = at.k * at.s * (who === 'foe' ? 0.6 : 1);
+/** A cat as it stands in a house, or its shade there. */
+const catIn = (room: Element | null, who: Who, cat: string): HTMLElement | null =>
+  room?.querySelector<HTMLElement>(`:is(.cats-thing[data-thing="${cat}"], .cats-shade[data-shade="${cat}"])[data-home^="${who}."]:not([data-ghost])`) ?? room?.querySelector<HTMLElement>(`.cats-thing[data-thing="${cat}"]:not([data-ghost])`) ?? null;
+
+const GOLD = ['#fff6d8', '#ffd978', '#ffc93c'], MOSS = ['#b8cf6a', '#8fae3c', '#6f8f35'];
+/** One of those that bring a house many points sits up with what it brings, heard a step higher than the one before it; one that costs it some goes flat, and is heard a step lower. `nth`: after how many others; null: it brings all of them, and has just come down. */
+export function countScene(room: Element | null, { who, cat, by }: Share, nth: number | null, at: Layout): void {
+  const thing = catIn(room, who, cat), px = at.k * at.s * (who === 'foe' ? 0.6 : 1);
   if (!thing) return;
   const x = thing.offsetLeft + thing.offsetWidth / 2, y = thing.offsetTop;
+  if (by < 0) {
+    burst(layerOf(room), { shape: 'crumb', n: 4, ink: MOSS, x, y: y + 14 * px, way: -90, wide: 150, far: 60 * px, sinks: 46 * px, size: 0.26 * Math.max(0.5, px), ms: 480 });
+    const down = moves(actOf(thing), [{ transform: 'translateY(-3%) scale(.96, 1.06)', easing: 'ease-in' }, { transform: 'scale(1.16, .74)', offset: 0.36, easing: 'cubic-bezier(.2, .8, .3, 1)' }, { transform: 'scale(.99, 1.02)', offset: 0.74 }, { transform: 'none' }], 320);
+    if (down) fromNow(down);
+    say('count', { pan: panOf(x, at), theirs: who === 'foe', pitch: [9, 7, 4, 2, 0][(nth ?? 0) % 5] - 12 * Math.floor((nth ?? 0) / 5) - (who === 'foe' ? 5 : 0), gain: who === 'foe' ? -4 : 0 });
+    return;
+  }
   burst(layerOf(room), { shape: 'spark', n: nth === null ? 9 : 5, ink: GOLD, x, y: y + 6 * px, way: -90, wide: 210, far: 84 * px, sinks: 10 * px, size: 0.46 * Math.max(0.5, px), ms: 460 });
   if (nth === null) return; // `points` says it
   const up = moves(actOf(thing), [{ transform: 'scale(1.1, .72)', easing: 'cubic-bezier(.2, .8, .3, 1)' }, { transform: `translateY(${(-17 * px).toFixed(1)}px) scale(.95, 1.1)`, offset: 0.42, easing: 'ease-in' }, { transform: 'scale(1.05, .94)', offset: 0.76 }, { transform: 'none' }], 270);
@@ -238,14 +250,20 @@ export function countScene(room: Element | null, { who, cat }: Share, nth: numbe
   say('count', { pan: panOf(x, at), theirs: who === 'foe', pitch: [0, 2, 4, 7, 9][nth % 5] + 12 * Math.floor(nth / 5) - (who === 'foe' ? 5 : 0), gain: who === 'foe' ? -4 : Math.min(3, nth * 0.6) });
 }
 
-/** All of them are counted: what they come to is heard as one, and shines. */
+/** All of them are counted: what they come to is heard as one, and shines, or falls. */
 export function sumScene(room: Element | null, who: Who, points: number, at: Layout): void {
   const { x, y, h } = at[who].score, px = h / 104;
+  if (points < 0) {
+    burst(layerOf(room), { shape: 'crumb', n: Math.min(16, 6 - points), ink: MOSS, x, y, way: 90, wide: 200, far: 90 * px, sinks: 120 * px, size: 0.5 * Math.max(0.4, px), ms: 620 });
+    say('lost', { pan: panOf(x, at), theirs: who === 'foe', pitch: -5, gain: (who === 'foe' ? -3 : 0) + Math.min(6, -points * 0.4) });
+    return;
+  }
   burst(layerOf(room), { shape: 'spark', n: Math.min(18, 6 + points), ink: GOLD, x, y, way: -90, wide: 360, far: 190 * px, sinks: 16 * px, size: 0.8 * Math.max(0.4, px), ms: 620 });
   say('sum', { pan: panOf(x, at), theirs: who === 'foe', pitch: who === 'foe' ? -5 : 0, gain: (who === 'foe' ? -5 : 0) + Math.min(3, (points - 4) * 0.3) });
 }
 
-const homes = (room: Element | null, home: string) => [...(room?.querySelectorAll<HTMLElement>(`.cats-thing[data-home^="${home}"]`) ?? [])];
+/** Who lies there, and the shades of those who count there. */
+const homes = (room: Element | null, home: string) => [...(room?.querySelectorAll<HTMLElement>(`:is(.cats-thing, .cats-shade)[data-home^="${home}"]`) ?? [])];
 const actOf = (thing: Element) => thing.querySelector('.cats-act');
 
 /** A cat is held over a place of yours: who is there already looks up, and the bowl is touched. */
@@ -255,6 +273,33 @@ export function overScene(room: Element | null, place: PlaceName): void {
     moves(cat.querySelector('.cats-nod'), [{ transform: 'none' }, { transform: 'translateY(-4px) rotate(-6deg)', offset: 0.3 }, { transform: 'translateY(-4px) rotate(-6deg)', offset: 0.7 }, { transform: 'none' }], 620, { delay: i * 35, easing: 'ease-in-out' });
   });
   if (place === 'bowl') moves(room?.querySelector('.cats-bowl[data-who=you]'), [0, 3, -2.4, 1.2, 0].map((n) => ({ transform: `rotate(${n}deg)` })), 300);
+}
+
+/** One sends another away: it gets up towards where that one runs, and so everybody sees whose doing it is. Who drives them off growls at it; else it is a paw. */
+export function sendScene(room: Element | null, { sent_by, cat, does }: CatBeat, at: Layout): void {
+  const [sends, goes] = [sent_by, cat].map((id) => room?.querySelector<HTMLElement>(`.cats-thing[data-thing="${id}"]:not([data-ghost])`));
+  if (!sends) return;
+  const mid = (thing: HTMLElement) => thing.offsetLeft + thing.offsetWidth / 2, x = mid(sends), way = goes && mid(goes) < x ? -1 : 1, foe = sends.dataset.home?.startsWith('foe') ?? false;
+  const drives = does === 'drives', much = drives ? 1 : 0.6, px = at.k * at.s * (foe ? 0.6 : 1), up = (part: number) => `translate(${(way * 12 * much * part * px).toFixed(1)}px, ${(-20 * much * part * px).toFixed(1)}px) rotate(${(way * 7 * much * part).toFixed(1)}deg)`;
+  moves(actOf(sends), [
+    { transform: 'scale(1.07, .86)', easing: 'cubic-bezier(.2, .8, .3, 1)' }, { transform: `${up(1)} scale(.96, ${1 + 0.18 * much})`, offset: 0.32 }, { transform: `${up(0.8)} scale(.97, ${1 + 0.15 * much})`, offset: 0.62, easing: 'ease-in' },
+    { transform: 'scale(1.06, .92)', offset: 0.84 }, { transform: 'none' },
+  ], 520);
+  if (drives) burst(layerOf(room), { shape: 'puff', n: 3, ink: ['#fbf4e2', '#e6d6ba'], x: x + way * sends.offsetWidth * 0.4, y: sends.offsetTop + sends.offsetHeight * 0.8, way: way > 0 ? -18 : -162, wide: 60, far: 90 * px, sinks: -8 * px, size: 0.7 * Math.max(0.5, px), ms: 480, after: 90 });
+  say(drives ? 'growl' : 'pad', { pan: panOf(x, at), theirs: foe, gain: drives ? 1 : -2 });
+}
+
+const LIT = [0, 0.16, 0.72, 1].map((offset, i) => ({ offset, filter: `drop-shadow(0 0 2px rgb(255 251 224 / ${i % 3 ? 1 : 0})) drop-shadow(0 0 ${i % 3 ? 14 : 0}px rgb(255 201 60 / ${i % 3 ? 1 : 0}))`, ...(i % 3 ? { opacity: 1 } : {}) })); // a shade is as clear as the cat for as long
+/** A cat does something in the house it does not lie in, or has filled a bowl: it jumps up, and it and its place there (its shade, or the sign of the couch) light up together, so that everybody sees whose doing it is. */
+export function didScene(room: Element | null, { cat, side, place }: Work, at: Layout, after = 0): void {
+  const does = room?.querySelector<HTMLElement>(`.cats-thing[data-thing="${cat}"]:not([data-ghost])`), there = place === 'couch' ? room?.querySelector<HTMLElement>(`.cats-sign[data-who=${side}][data-place-sign=couch]`) : catIn(room, side, cat);
+  if (!does) return;
+  for (const one of new Set([does, there])) {
+    const act = one && (actOf(one) ?? one), small = one?.dataset.home?.startsWith('foe') ? 1.5 : 1.16;
+    moves(act, LIT, 900, { delay: after });
+    moves(act, [{ transform: 'none' }, { transform: `scale(${small * 1.06}, ${small * 0.8})`, offset: 0.2, easing: 'cubic-bezier(.2, .8, .3, 1)' }, { transform: `translateY(-14%) scale(${small})`, offset: 0.5, easing: 'ease-in' }, { transform: 'scale(1.06, .92)', offset: 0.84 }, { transform: 'none' }], 420, { delay: after });
+  }
+  say('did', { after: after / 1000, pan: panOf(does.offsetLeft + does.offsetWidth / 2, at), theirs: does.dataset.home?.startsWith('foe') });
 }
 
 /** Everybody at that bowl heaves, three times, and then it comes. As long as the voices `sick` and `splat`. */
@@ -280,20 +325,91 @@ export const WAVES = 5;
 export const waveOf = (x: number, wide: number) => Math.max(0, Math.min(WAVES - 1, Math.floor((x / wide) * WAVES)));
 const WAVE_MS = 120;
 
-/** The match is over: in the house that won everybody sits up, wherever they lie (`wakes` is told which wave of them does), and jumps for joy, the head of the house with them, and the points; in the other they lie low. The light goes out there (`cats-out`). What comes back calls off what has not come yet. */
+const loserOf = (winner: Who): Who => (winner === 'you' ? 'foe' : 'you');
+const hop = (high: number): Keyframe[] => [{ transform: 'none' }, { transform: 'scale(1.09, .84)', offset: 0.18, easing: 'ease-out' }, { transform: `translateY(${-high}px) scale(.96, 1.07)`, offset: 0.5, easing: 'ease-in' }, { transform: 'scale(1.1, .84)', offset: 0.78, easing: 'ease-out' }, { transform: 'none' }];
+
+/** The last cat of the match lies: the heads of the two houses jump from their shelves to the sill, theirs over the hedge, and each brings the plate with its points, which is turned over on the way. Nobody else stirs from now on. */
+export function comesToCount(tally: HTMLElement, at: Layout): void {
+  const room = tally.closest('.cats'), { k, s } = at, ms = COMES_MS - 130;
+  room?.querySelectorAll('[data-stirs]').forEach((one) => one.removeAttribute('data-stirs'));
+  for (const who of ['foe', 'you'] as const) {
+    const { x, y } = at.tally[who], { head, score } = at[who], one = tally.querySelector(`[data-who=${who}]`), boss = one?.querySelector('.cats-tally-boss') ?? null, plate = one?.querySelector('.cats-tally-plate'), pan = panOf(x, at), theirs = who === 'foe';
+    /** In a bow from where it was to where it is. */
+    const way = (fx: number, fy: number, size: number, high: number, from: number): Keyframe[] => [
+      { translate: `${fx - x}px ${fy - y}px`, scale: size.toFixed(3) }, { translate: `${fx - x}px ${fy - y}px`, scale: `${(size * 1.08).toFixed(3)} ${(size * 0.84).toFixed(3)}`, offset: from },
+      ...Array.from({ length: 8 }, (_, i) => {
+        const t = (i + 1) / 8;
+        return { translate: `${((fx - x) * (1 - t)).toFixed(1)}px ${((fy - y) * (1 - t) - high * 4 * t * (1 - t)).toFixed(1)}px`, scale: (size + (1 - size) * t).toFixed(3), offset: from + (1 - from) * t };
+      }),
+    ];
+    moves(boss, way(head.x, head.y, head.u / at.tally.u, 110 * k * s, 0.16), ms, { fill: 'backwards' });
+    moves(plate, way(score.x, score.y + score.h / 2, score.h / at.tally.plate, 150 * k * s, 0.1), ms + 60, { fill: 'backwards' });
+    moves(plate?.querySelector('.cats-plate'), [0.3, 0.42, 0.54].map((offset, i) => ({ offset, transform: i === 1 ? 'scaleX(0)' : 'none' })), ms + 60);
+    say('play', { after: 0.06, pan: panOf(head.x, at), theirs, gain: 4 });
+    say('thump', { after: ms / 1000, pan, theirs, gain: theirs ? 0 : 3 });
+    say('stands', { after: (ms + 60) / 1000, pan, theirs, gain: theirs ? -3 : 0 });
+    if (boss) setTimeout(() => {
+      lands(boss.querySelector('.cats-act'), 0.7);
+      for (const side of [-168, -12]) burst(layerOf(room), { x: x + (side < -90 ? -40 : 40) * k * s, y: y - 5 * k * s, way: side, wide: 40, shape: 'puff', n: 3, ink: ['#fbf4e2', '#e9dcc0'], far: 70 * k * s, sinks: -8 * k * s, size: 0.7 * Math.max(0.62, k * s), ms: 420 });
+    }, still() ? 0 : ms);
+  }
+}
+
+/** Tone by tone from the first tick to the last, in half tones. */
+const LADDER = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+/** Both houses count at one pace: as long as both do, two strings are heard at every tick; the plate of who has less stands, and only the other string goes on, up to the last. */
+export function countsScene(count: Count, { you, foe }: CatsBoard, at: Layout): void {
+  const heard = heardOf(count).slice(0, -1); // the last is no tick: it is over there (`toldScene`)
+  heard.forEach((n, i) => {
+    const pitch = LADDER[Math.min(LADDER.length - 1, Math.floor((i / Math.max(1, heard.length)) * LADDER.length))];
+    for (const [who, { score }] of [['you', you], ['foe', foe]] as const) if (n <= score) say('count', { after: whenAt(count, n) / 1000, pitch: pitch - (who === 'foe' ? 5 : 0), pan: panOf(at.tally[who].x, at) * 2, theirs: who === 'foe', gain: (who === 'foe' ? -2 : 0) + (i / heard.length) * 3 });
+  });
+  const least = you.score < foe.score ? 'you' : 'foe', less = Math.min(you.score, foe.score);
+  if (less < count.top) say('stands', { after: Math.max(0.03, whenAt(count, less) / 1000), pan: panOf(at.tally[least].x, at) * 2, pitch: -7, gain: 3 });
+}
+
+/** It is over: the last number stands in the light, and in the house that lost the light goes out (`cats-out`). After this nothing moves until it falls (`endScene`). */
+export function toldScene(room: Element | null, winner: Who | null, at: Layout, counted = true): void {
+  if (counted) for (const who of winner ? [winner] : (['you', 'foe'] as const)) {
+    const { x, y } = at.tally[who], { plate } = at.tally;
+    flash(layerOf(room, true), x, y - plate * 0.7, plate * 7, 230, 0);
+    say('sum', { pan: panOf(x, at), theirs: who === 'foe', pitch: who === 'foe' ? -5 : 0, gain: winner === 'foe' ? 2 : winner ? 5 : 0 });
+  }
+  if (winner) say('dark', { after: counted ? 0.03 : 0, pan: winner === 'you' ? PAN_OUT : 0, theirs: winner === 'you', gain: winner === 'you' ? -5 : 1, pitch: winner === 'you' ? 0 : -4 });
+}
+const PAN_OUT = -0.25;
+
+/** Then it falls: in the house that won everybody sits up, wherever they lie (`wakes` is told which wave of them does), and jumps for joy, the head of the house with them, and the points; in the other they lie low. What comes back calls off what has not come yet. */
 export function endScene(room: Element | null, winner: Who, at: Layout, wakes: (wave: number) => void): () => void {
-  const loser: Who = winner === 'you' ? 'foe' : 'you', px = at.k * at.s * (winner === 'foe' ? 0.6 : 1), { you, foe } = at, house = winner === 'you' ? you : foe;
-  const hop = (high: number): Keyframe[] => [{ transform: 'none' }, { transform: 'scale(1.09, .84)', offset: 0.18, easing: 'ease-out' }, { transform: `translateY(${-high}px) scale(.96, 1.07)`, offset: 0.5, easing: 'ease-in' }, { transform: 'scale(1.1, .84)', offset: 0.78, easing: 'ease-out' }, { transform: 'none' }];
+  const loser = loserOf(winner), px = at.k * at.s * (winner === 'foe' ? 0.6 : 1), { you, foe } = at, house = winner === 'you' ? you : foe, tally = room?.querySelector(`.cats-tally-one[data-who=${winner}]`);
   const timers = Array.from({ length: WAVES }, (_, wave) => setTimeout(() => {
     wakes(wave + 1);
     if (wave === 0) say('pad', { pan: panOf(house.couch.x, at), theirs: winner === 'foe' });
     const all = [...homes(room, `${winner}.`), ...(room?.querySelectorAll<HTMLElement>(`[data-thing=${winner}_head]`) ?? [])];
     all.filter((cat) => waveOf(cat.offsetLeft + cat.offsetWidth / 2, at.W) === wave).forEach((cat, i) => moves(actOf(cat), hop((44 + (i % 3) * 9) * px), 450 + (i % 3) * 30, { delay: (i % 3) * 30, iterations: 3 }));
-  }, still() ? 0 : 60 + wave * WAVE_MS));
+  }, still() ? 0 : wave * WAVE_MS));
+  if (tally) for (const [part, high] of [['.cats-act', 62], ['.cats-plate', 34]] as const) moves(tally.querySelector(part), hop(high * at.k * at.s), 470, { iterations: 3 });
   homes(room, `${loser}.`).forEach((cat, i) => moves(actOf(cat), [{ transform: 'none' }, { transform: 'scale(1.05, .86)', offset: 0.3 }, { transform: 'scale(1.03, .92)' }], 700, { delay: 100 + i * 20, easing: 'ease-out', fill: 'forwards' }));
-  moves(room?.querySelector(`.cats-score[data-who=${winner}]`), [{ scale: '1' }, { scale: '1.4', rotate: '-4deg', offset: 0.3 }, { scale: '1.22', rotate: '3deg', offset: 0.55 }, { scale: '1.28' }], 620, { delay: 260, easing: 'ease-out', fill: 'forwards' });
+  if (tally) burst(layerOf(room), { shape: 'spark', n: 14, ink: GOLD, x: at.tally[winner].x, y: at.tally[winner].y - at.tally.plate, way: -90, wide: 300, far: 230 * at.k * at.s, sinks: 20 * at.k * at.s, size: 0.8 * Math.max(0.5, at.k * at.s), ms: 700 });
   for (const [i, x] of [house.couch.x + house.couch.w / 2, house.bowl.x, (house.couch.x + house.bowl.x) / 2].entries()) {
-    burst(layerOf(room), { shape: 'heart', n: 5, ink: ['#e04b72', '#f08ab0', '#ffd978'], x, y: house.couch.y - 40 * px, way: -90, wide: 110, far: 190 * px, sinks: -50 * px, size: 0.75 * Math.max(0.55, px), ms: 1300, after: 320 + i * 170 });
+    burst(layerOf(room), { shape: 'heart', n: 5, ink: ['#e04b72', '#f08ab0', '#ffd978'], x, y: house.couch.y - 40 * px, way: -90, wide: 110, far: 190 * px, sinks: -50 * px, size: 0.75 * Math.max(0.55, px), ms: 1300, after: 200 + i * 170 });
   }
   return () => timers.forEach(clearTimeout);
+}
+
+/** Both have as many: in both houses everybody sits up and looks across, yours first, and somebody asks. */
+export function acrossScene(room: Element | null, at: Layout, wakes: (wave: number) => void): () => void {
+  wakes(WAVES);
+  const middle = at.win.x + at.win.w / 2;
+  const timer = setTimeout(() => {
+    for (const [who, delay] of [['you', 0], ['foe', 240]] as const) for (const cat of homes(room, `${who}.`)) {
+      const way = Math.sign(middle - cat.offsetLeft - cat.offsetWidth / 2) || 1, turn = who === 'you' ? { x: 4 * way, y: -5, by: 9 * way } : { x: 3 * way, y: 5, by: 7 * way }, small = who === 'you' ? at.k * at.s : at.k * at.s * 0.6;
+      moves(cat.querySelector('.cats-nod'), [{ transform: 'none' }, { transform: `translate(${turn.x * small}px, ${turn.y * small}px) rotate(${turn.by}deg)` }], 260, { delay, easing: 'cubic-bezier(.3, 1.6, .5, 1)', fill: 'forwards' });
+    }
+    for (const [who, way] of [['foe', 1], ['you', -1]] as const) moves(room?.querySelector(`.cats-tally-one[data-who=${who}] .cats-nod`), [{ transform: 'none' }, { transform: `translate(${7 * way * at.k * at.s}px, ${3 * at.k * at.s}px) rotate(${11 * way}deg)` }], 260, { delay: who === 'you' ? 0 : 240, easing: 'cubic-bezier(.3, 1.6, .5, 1)', fill: 'forwards' });
+    say('turn', { pan: 0.2 });
+    say('turn', { after: 0.26, pan: -0.2, pitch: -4, theirs: true });
+    say('well', { after: FALLS_MS / 1000 + 0.1, gain: 2 });
+  }, 0);
+  return () => clearTimeout(timer);
 }

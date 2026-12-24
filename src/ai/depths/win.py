@@ -78,7 +78,7 @@ class Win:
         pool = [h.card for h in theirs.library] + [h.card for h in theirs.hand] + [b.card for b in shapes]
         self.shapes = {}
         for b in shapes:
-            guards = any([_can_guard(c) for c in pool if may_be(c, b)])
+            guards = any([can_guard(c) for c in pool if may_be(c, b)])
             self.shapes[b.id] = Card(f"?{b.card.torpedoes}/{b.card.sonar}", BOAT if guards else MINE, b.card.torpedoes, b.card.sonar,
                                      hull=99, top=b.depth, floor=b.depth)
         for b in shapes:
@@ -92,7 +92,7 @@ class Win:
         others = [b for b in sea.boats.values() if b.id != id_ and b.card is self.shapes.get(b.id)]
         found, met = [], set()
         for i, card in enumerate(pool):
-            if card.name in met or not may_be(card, shape) or guards and not _can_guard(card):
+            if card.name in met or not may_be(card, shape) or guards and not can_guard(card):
                 continue
             met.add(card.name)
             left = pool[:i] + pool[i + 1:]
@@ -263,6 +263,13 @@ def may_be(card: Card, shape: Boat) -> bool:
             and not card.shows and card.hull > shape.damage and (shape.loaded or "silent" in card.keys))
 
 
+def could_be(sea: Sea, shape: Boat) -> list[Card]:
+    """Every card that the dark ``shape`` may be: those of its side that the other one has not seen, and that fit."""
+    side = sea.sides[shape.side]
+    pool = [h.card for h in side.library + side.hand] + [b.card for b in shapes_of(sea, shape.side)]
+    return list({card.name: card for card in pool if may_be(card, shape)}.values())
+
+
 def shapes_of(sea: Sea, side: int) -> list[Boat]:
     """The boats of ``side`` that the other one does not know."""
     return sorted((b for b in sea.boats.values() if b.side == side and not b.known), key=lambda b: (-b.depth, b.contact))
@@ -312,7 +319,8 @@ def _hold(sea: Sea, side: int, cards: list[Card]) -> None:
     sea.sides[side].library, sea.sides[side].hand = [Held(f"?{i}", card) for i, card in enumerate(cards)], []
 
 
-def _can_guard(card: Card) -> bool:
+def can_guard(card: Card) -> bool:
+    """Whether a boat of this card may take a torpedo meant for another, as long as it is loaded."""
     return card.kind == BOAT and "aircraft" not in card.keys
 
 

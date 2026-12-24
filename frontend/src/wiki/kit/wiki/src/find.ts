@@ -1,0 +1,337 @@
+// Finding an entry of a wiki (entries.ts) by what a player types: a name, half of one, a number on a card, what the thing
+// looks like, or a whole question. The owner, 2026-12-24: "I like search features."
+//
+// An entry is a handful of fields that answer unequally well: its name, the ways a player has asked for it, what it looks
+// like, the line that says what it is, all it says besides. A question of the game's own is found by all the ways it was
+// asked before, by its answer and by the name of what it is about. Of both it is measured how much of what was typed they
+// answer, each word by how telling it is: "card" stands in half of all questions and says little of any. So the two can be
+// held against each other, and first stands what answers most of the line, unless the line names a thing outright.
+//
+// Browser-safe: it imports only entries.ts. No lookbehind in a pattern: older Safaris refuse the whole script.
+
+import type { Address, AnyEntry, Ask, Entries, SectionId, Turn } from "./entries.ts";
+import { SECTION_OF, allEntries, bare } from "./entries.ts";
+
+/** Words that carry nothing of what is asked. */
+const STOP = new Set("a an the and or of to in on at is are was be been am i im me my we you your it its this that these those do does did how what whats why when where which who whom with without for from by as if then than so can could will would should shall may might must have has had get got gets there their they them he she his her about into out up down any some all just only please tell show".split(" "));
+
+/** That something does not happen: told apart from its opposite, and said in many ways. */
+const NOT = new Set("not no nothing never none cant cannot wont dont doesnt didnt isnt arent wasnt couldnt wouldnt shouldnt havent hasnt aint unable".split(" "));
+
+/** Words of other games, and of every day, for what these games call otherwise: each leads to the word on its right as well. */
+const SAME: Readonly<Record<string, string>> = {
+  enemy: "foe", enemies: "foe", monster: "foe", monsters: "foe", opponent: "foe", mob: "foe", artifact: "relic", artifacts: "relic", trinket: "relic", item: "relic", items: "relic", trophy: "relic",
+  armor: "block", armour: "block", shield: "block", defense: "block", defence: "block", hp: "health", life: "health", lives: "health", heart: "health", cash: "money", coins: "money", coin: "money", gold: "money", price: "cost",
+  mana: "energy", kill: "damage", dmg: "damage", hurt: "damage", attack: "damage", campfire: "rest", heal: "health", healing: "health", merchant: "shop", store: "shop", vendor: "shop", buy: "shop",
+  upgraded: "upgrade", smith: "upgrade", improve: "upgrade", trash: "remove", delete: "remove", aoe: "every", everyone: "every", poison: "burn", strength: "damage", elite: "hard", miniboss: "hard",
+  chance: "odds", chances: "odds", probability: "odds", likely: "odds", percent: "odds", percentage: "odds",
+};
+
+/** Forms of a word that its ending does not tell. */
+const ONCE: Readonly<Record<string, string>> = {
+  laid: "lay", lain: "lay", lost: "lose", won: "win", took: "take", taken: "take", went: "go", gone: "go", burnt: "burn", broke: "break", broken: "break", built: "build", dealt: "deal", drew: "draw", drawn: "draw",
+  fell: "fall", fallen: "fall", held: "hold", kept: "keep", made: "make", paid: "pay", sold: "sell", spent: "spend", stood: "stand", threw: "throw", thrown: "throw", died: "die", dies: "die", dead: "die", ran: "run",
+  chose: "choose", chosen: "choose", grew: "grow", grown: "grow", gave: "give", given: "give", struck: "strike", beaten: "beat", lit: "light", bought: "buy", came: "come", saw: "see", seen: "see", found: "find", bit: "bite", bitten: "bite",
+  men: "man", women: "woman", people: "person", mice: "mouse", wolves: "wolf", knives: "knife", feet: "foot", teeth: "tooth", oxen: "ox", geese: "goose", better: "good", best: "good", worse: "bad", worst: "bad",
+};
+
+/** A word without its ending: "hits", "hitting" and "hit" are looked for as one. */
+export function stem(word: string): string {
+  const w = ONCE[word] ?? word;
+  const a = w.length >= 6 && w.endsWith("ies") ? `${w.slice(0, -3)}y` : w;
+  for (const end of ["ing", "ed", "es", "s", "e"]) if (a.length >= end.length + 3 && a.endsWith(end)) return a.slice(0, -end.length);
+  return a;
+}
+
+/** The words and numbers of a text, in lower case, accents left off. */
+export const tokens = (s: string): string[] => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'’]/g, "").match(/[a-z]+|\d+/g) ?? [];
+const plain = (s: string): string => tokens(s).join(" ");
+const noted = (t: string): string => (NOT.has(t) ? "not" : t);
+
+/** What of a line is looked for: its telling words, and whether something does not happen; all of it where it has no other. */
+function sought(line: string): readonly string[] {
+  const all = tokens(line).map(noted), telling = [...new Set(all.filter((t) => !STOP.has(t)))];
+  return telling.some((t) => t !== "not") ? telling : [...new Set(all)];
+}
+
+/** `is`: how much of a typed word it answers that stands in this field, of 1. */
+type Field = { readonly is: number; readonly long: boolean; readonly words: ReadonlySet<string>; readonly text: string };
+/** One way a thing was asked for: its words, the same with their endings off and by their other names, and what kind of question it is. */
+type Way = { readonly own: readonly string[]; readonly words: ReadonlySet<string>; readonly kind: string };
+export type Doc = { readonly to: Address; readonly entry: AnyEntry; readonly section: SectionId; readonly fields: readonly Field[]; readonly ways: readonly Way[] };
+/** `about`: the names of what the question is about. */
+type AskDoc = { readonly ask: Ask; readonly ways: readonly Way[]; readonly answer: ReadonlySet<string>; readonly about: ReadonlySet<string> };
+
+/** A wiki made ready to be searched. */
+export type Index = {
+  readonly docs: readonly Doc[];
+  readonly asks: readonly AskDoc[];
+  /** In how many entries and questions a word stands, by the word without its ending. */
+  readonly stands: ReadonlyMap<string, number>;
+  /** What this game has a word of its own for, by what its players call it: "wagon", "flatcar". */
+  readonly called: ReadonlyMap<string, readonly string[]>;
+};
+
+/** What kind of answer a question wants: a reason is no number, and "can I" is not "how do I". */
+function kindOf(line: string): string {
+  const [a = "", b = ""] = tokens(line);
+  if (a === "how") return /^(many|much|often|long)$/.test(b) ? "much" : "how";
+  if (a === "what" || a === "whats") return b === "if" || b === "happens" ? "if" : "what";
+  if (/^(can|could|does|do|is|are|will|should|may|did)$/.test(a)) return "whether";
+  return /^(why|when|where|which|who|if)$/.test(a) ? a : "";
+}
+
+const withStems = (ts: readonly string[]): ReadonlySet<string> => new Set(ts.flatMap((t) => [t, stem(t)]));
+const wayOf = (text: string): Way => {
+  const own = sought(text);
+  return { own, words: withStems(own.flatMap((t) => [t, SAME[t] ?? t])), kind: kindOf(text) };
+};
+/** From so many letters on, a text says much that nobody asks it for. */
+const LONG = 60;
+const field = (is: number, ...texts: readonly (string | undefined)[]): Field => {
+  const text = texts.filter((t) => t !== undefined && t !== "").map((t) => bare(t!)).join(" ").toLowerCase();
+  return { is, long: text.length > LONG, words: withStems(tokens(text).map(noted)), text };
+};
+
+const turnSays = (t: Turn): string => `${t.name ?? ""} ${t.signs.map((s) => s.say).join(" ")}`;
+
+/** What stands in its name, in the ways it is asked for, in what it looks like, in the line that says what it is, in what it belongs to, in the rest of its words, and in what only its page says. */
+const IS = { name: 1, asks: 0.95, looks: 0.85, line: 0.8, about: 0.6, text: 0.55, exact: 0.4 };
+
+function fieldsOf(e: Entries, x: AnyEntry, fights: ReadonlyMap<string, Entries["fights"][number]>, words: ReadonlyMap<string, string>): Field[] {
+  const { it } = x;
+  const own = [field(IS.name, it.name), field(IS.asks, ...(it.asks ?? [])), field(IS.looks, it.looks)];
+  const named = (ids: readonly string[] | undefined): string => (ids ?? []).map((id) => words.get(id) ?? "").join(" ");
+  switch (x.kind) {
+    case "c": {
+      const c = x.it;
+      return [...own, field(IS.line, ...c.tiers.flatMap((t) => t.text.map((s) => s.text))), field(IS.about, ...(c.does ?? []), c.rarity, c.kind, e.groups.find((g) => g.id === c.group)?.name, named(c.words)), field(IS.exact, ...(c.exact ?? []))];
+    }
+    case "e": {
+      const f = x.it;
+      const in_ = f.fights.map((id) => fights.get(id)).filter((g) => g !== undefined);
+      const rows = [...in_.flatMap((g) => g.rows.filter((r) => r.foe === f.id)), ...(f.alone === undefined ? [] : [f.alone])];
+      const does = rows.slice(0, 1).flatMap((r) => [...r.regular.turns, ...(r.regular.then?.moves ?? [])]).map(turnSays);
+      const aims = (f.aims ?? []).map((a) => field(IS.line, `hits attacks ${e.aims[a] ?? a}`));
+      return [...own, field(IS.line, f.rule), ...aims, field(IS.about, `act ${f.act} foe`, f.role, ...in_.map((g) => g.name), it.beside, f.hint), field(IS.exact, ...does, ...(f.exact ?? []))];
+    }
+    case "r": return [...own, field(IS.line, x.it.text), field(IS.about, x.it.rarity, ...(e.say.relic ?? ["relic", "relics"]), named(x.it.words)), field(IS.exact, ...(x.it.exact ?? []))];
+    case "t": return [...own, field(IS.line, x.it.plain, x.it.short), field(IS.about, x.it.sign), field(IS.exact, ...(x.it.exact ?? []))];
+    case "v": return [...own, field(IS.line, x.it.text), field(IS.text, x.it.says?.text, x.it.note, ...(x.it.ways ?? []).flatMap((w) => [w.name, w.asks, w.gives]), e.eventKinds.find((k) => k.id === x.it.kind)?.name)];
+    case "s": return [...own, field(IS.line, x.it.line), field(IS.text, ...(x.it.text ?? []))];
+    case "d": return [...own, field(IS.line, x.it.line), field(IS.text, ...(x.it.text ?? []))];
+    case "u": return [...own, field(IS.line, x.it.text[0]), field(IS.text, ...x.it.text.slice(1))];
+  }
+}
+
+/** Makes a wiki ready to be searched: once, as the file is read. */
+export function indexOf(e: Entries): Index {
+  const fights = new Map(e.fights.map((f) => [f.id, f]));
+  const words = new Map(e.words.map((w) => [w.id, w.name]));
+  const docs = allEntries(e).map((entry): Doc => ({ to: entry.to, entry, section: SECTION_OF[entry.kind], fields: fieldsOf(e, entry, fights, words).filter((f) => f.text !== ""), ways: (entry.it.asks ?? []).map(wayOf) }));
+  const at = new Map(docs.map((d) => [d.to, d.entry.it]));
+  const asks = e.asks.map((ask): AskDoc => {
+    const on = at.get(ask.on);
+    return { ask, ways: [ask.q, ...(ask.also ?? [])].map(wayOf), answer: withStems(tokens(bare(ask.a))), about: withStems([on?.name ?? "", ...(on?.asks ?? [])].flatMap(sought)) };
+  });
+  const stands = new Map<string, number>();
+  const count = (all: Iterable<string>): void => {
+    for (const s of new Set([...all].map(stem))) stands.set(s, (stands.get(s) ?? 0) + 1);
+  };
+  for (const d of docs) count(d.fields.flatMap((f) => [...f.words]));
+  for (const a of asks) count(a.ways.flatMap((w) => [...w.words]));
+  const called = new Map<string, string[]>();
+  for (const { kind, it } of docs.map((d) => d.entry)) {
+    if (kind !== "t") continue;
+    for (const [one, ...more] of (it.asks ?? []).map(tokens)) {
+      if (one === undefined || more.length > 0 || STOP.has(one)) continue;
+      called.set(stem(one), [...(called.get(stem(one)) ?? []), ...tokens(it.name).filter((t) => !STOP.has(t))]);
+    }
+  }
+  return { docs, asks, stands, called };
+}
+
+/** Whether one letter apart: "strenght" is a swap and so two apart, which a longer word forgives too. */
+function near(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let off = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    // Two letters the wrong way round count as one slip.
+    if (a[i] === b[j + 1] && a[i + 1] === b[j]) { i += 2; j += 2; if (++off > 1) return false; continue; }
+    if (++off > 1) return false;
+    if (a.length > b.length) i++;
+    else if (b.length > a.length) j++;
+    else { i++; j++; }
+  }
+  return off + (a.length - i) + (b.length - j) <= 1;
+}
+
+/** A typed word, made ready to be held against many: what it may stand for besides, and how telling it is. */
+type Typed = { readonly word: string; readonly stem: string; readonly same: readonly string[]; readonly tells: number };
+
+/** How well a typed word is met by a set of words: 1 as written, less for its ending, another word for it, its beginning, a slip. */
+function meets(t: Typed, words: ReadonlySet<string>): number {
+  if (words.has(t.word)) return 1;
+  if (t.stem.length > 2 && words.has(t.stem)) return 0.95;
+  if (t.same.some((s) => words.has(s))) return 0.8;
+  if (/\d/.test(t.word) || t.word === "not") return 0;
+  if (t.word.length >= 2) for (const w of words) if (w.startsWith(t.word)) return 0.7;
+  if (t.word.length >= 5) for (const w of words) if (w.length >= 4 && near(t.word, w)) return 0.5;
+  return 0;
+}
+
+/** That something does not happen tells half as much as what does; and a word nobody here has ever used says next to nothing of which of all this is meant. */
+const TELLS = { not: 0.5, unknown: 0.15 } as const;
+/** How telling a word is: one that stands everywhere says little of anything. */
+const tellsOf = (index: Index, w: string): number => Math.log(1 + (index.docs.length + index.asks.length) / (1 + (index.stands.get(stem(w)) ?? 0))) * (w === "not" ? TELLS.not : 1);
+
+function typed(index: Index, word: string): Typed {
+  const s = stem(word), same = [SAME[word] ?? SAME[s], ...(index.called.get(s) ?? [])].filter((x) => x !== undefined);
+  const known = (): boolean => {
+    for (const w of index.stands.keys()) if (w.startsWith(word) || (word.length >= 5 && w.length >= 4 && near(word, w))) return true;
+    return false;
+  };
+  return { word, stem: s, same: [...new Set(same.flatMap((x) => [x, stem(x)]))], tells: tellsOf(index, word) * (index.stands.has(s) || same.length > 0 || known() ? 1 : TELLS.unknown) };
+}
+
+/** `sum`: what it is sorted by. `exact`: the line is its name, or a way it has been asked for before, word for word. */
+export type Hit = { readonly doc: Doc; readonly sum: number; /** How much of the line it answers, of 1. */ readonly base: number; readonly exact: boolean };
+export type AskHit = { readonly ask: Ask; readonly sum: number; readonly exact: boolean };
+export type Found = {
+  readonly hits: readonly Hit[];
+  readonly asks: readonly AskHit[];
+  /** A question was typed, not a name. */
+  readonly asked: boolean;
+  /** Whom it asks for: the answer is one of the foes. */
+  readonly who: boolean;
+  /** The word whose meaning is asked for, and nothing else. */
+  readonly means: string | null;
+  readonly words: readonly string[];
+};
+
+const ASKS = /^(?:why|how|what|can|does|do|is|are|when|where|which|should|will|who|if)\b/i;
+
+/** How much a way of asking loses that has other words besides, and one that wants another kind of answer. */
+const OTHER = { words: 0.08, kind: 0.96 } as const;
+
+/** How much of a line a way of asking answers: all of the line's telling words, and none of its own left over. `besides`: how well a word it lacks is met elsewhere. */
+function answers(index: Index, line: readonly Typed[], kind: string, way: Way, besides: (t: Typed) => number = () => 0): number {
+  let got = 0;
+  let all = 0;
+  for (const t of line) {
+    all += t.tells;
+    got += t.tells * Math.max(meets(t, way.words), besides(t));
+  }
+  let used = 0;
+  let own = 0;
+  for (const w of way.own) {
+    const tells = tellsOf(index, w);
+    own += tells;
+    if (line.some((t) => t.word === w || t.stem === stem(w) || t.same.includes(w) || t.same.includes(stem(w)) || SAME[w] === t.word)) used += tells;
+  }
+  return all === 0 ? 0 : (got / all) * (1 - OTHER.words + OTHER.words * (own === 0 ? 0 : used / own)) * (kind !== "" && way.kind !== "" && kind !== way.kind ? OTHER.kind : 1);
+}
+
+/**
+ * How much of a line a question answers: by the way of asking it that is nearest (`answers`), and by all of them together,
+ * where a word counts the more the more of them have it (`full`: from how many on it has most of its weight). A word of its
+ * answer and of the name of what it is about counts so much of one in a way.
+ */
+const ALL = { share: 0.5, full: 1.2, answer: 0.5, about: 0.8, inWay: 0.6 } as const;
+function asksFor(index: Index, line: readonly Typed[], kind: string, a: AskDoc): number {
+  const inAnswer = (t: Typed): number => (a.answer.has(t.word) || a.answer.has(t.stem) ? 1 : 0);
+  const nearest = Math.max(...a.ways.map((w) => answers(index, line, kind, w, (t) => ALL.inWay * inAnswer(t))));
+  let got = 0;
+  let all = 0;
+  for (const t of line) {
+    const has = a.ways.reduce((n, w) => n + meets(t, w.words), 0) + ALL.answer * inAnswer(t) + ALL.about * meets(t, a.about);
+    all += t.tells;
+    got += (t.tells * has * (1 + ALL.full)) / (has + ALL.full);
+  }
+  return all === 0 ? 0 : (1 - ALL.share) * nearest + (ALL.share * got) / all;
+}
+
+/** "What does Drag do", "what is drag", "how does Drag work": the word itself is the answer. */
+function meansOf(line: string): string | null {
+  const m = /^\s*(?:what(?:'s| is| are| does| do)?|how do(?:es)?|explain|define|meaning of)\s+(?:an?\s+|the\s+)?(.+?)(?:\s+(?:do|does|mean|means|work|works|for|stand for))?\s*\??\s*$/i.exec(line);
+  return m === null ? null : m[1]!;
+}
+
+/** What an entry gains by its name: the line is its name, is a way it has been asked for, begins it, stands in it; and by having the line in its text as it stands. */
+const NAMED = { name: 2, asked: 1.5, begins: 0.6, has: 0.25, says: 0.18 } as const;
+/** What is found answers so much of the line at the least. A long text answers so much less of a question by having a word of it. Who does something is a foe, and nothing else to so much. */
+const LEAST = { asked: 0.3, named: 0.4 } as const, LONG_IS = 0.6, NOT_WHO = 0.6;
+
+/** What a typed line finds, the best first; null where it says nothing to look for. */
+export function find(index: Index, line: string): Found | null {
+  const words = sought(line);
+  if (words.length === 0) return null;
+  const asked = ASKS.test(line.trim()) || tokens(line).length >= 4, kind = kindOf(line), who = kind === "who";
+  const low = line.trim().toLowerCase(), whole = plain(line);
+  const looks = words.map((w) => typed(index, w)), tells = looks.reduce((n, t) => n + t.tells, 0);
+  const hits: Hit[] = [];
+  for (const doc of index.docs) {
+    let sum = 0;
+    for (const t of looks) sum += t.tells * Math.max(...doc.fields.map((f) => (asked && f.long ? LONG_IS : 1) * f.is * meets(t, f.words)));
+    if (sum === 0) continue;
+    const base = Math.max(sum / tells, ...doc.ways.map((w) => IS.asks * answers(index, looks, kind, w)));
+    const { it } = doc.entry, name = it.name.toLowerCase(), isName = plain(name) === whole, isAsked = (it.asks ?? []).some((a) => plain(a) === whole);
+    if (base < (asked ? LEAST.asked : LEAST.named)) continue;
+    const named = isName ? NAMED.name : isAsked ? NAMED.asked : name.startsWith(low) ? NAMED.begins : name.includes(low) ? NAMED.has : 0;
+    const said = low.length > 5 && doc.fields.some((f) => f.text.includes(low)) ? NAMED.says : 0;
+    hits.push({ doc, sum: (base + named + said) * (who && doc.entry.kind !== "e" ? NOT_WHO : 1), base: base * (who && doc.entry.kind !== "e" ? NOT_WHO : 1), exact: isName || isAsked });
+  }
+  hits.sort((a, b) => b.sum - a.sum);
+  const asks: AskHit[] = [];
+  for (const a of index.asks) {
+    const sum = asksFor(index, looks, kind, a) * (who && !a.ways.some((w) => w.kind === "who") ? NOT_WHO : 1);
+    if (sum > LEAST.asked) asks.push({ ask: a.ask, sum, exact: [a.ask.q, ...(a.ask.also ?? [])].some((q) => plain(q) === whole) });
+  }
+  asks.sort((a, b) => Number(b.exact) - Number(a.exact) || b.sum - a.sum);
+  return { hits, asks, asked, who, means: meansOf(line), words };
+}
+
+// ---- what of it is shown ---------------------------------------------------------------------------------------------
+
+/** How many of a section stand in the answer to a name typed. */
+const MOST: Readonly<Record<SectionId, number>> = { how: 2, cards: 5, decks: 3, foes: 4, relics: 3, events: 3, words: 4, hints: 0, plan: 0 };
+/** Of the entries that a question finds, so many of a section; and of the foes, where it asks who. */
+const FEW = 2, WHO = 4;
+
+export type FoundGroup = { readonly section: SectionId; readonly hits: readonly Hit[]; /** How many there are in all, where it is worth going to the list of them. */ readonly all?: number };
+/** The answer as it is read: small questions and entries by section, in the order the eye goes. */
+export type Shown = { readonly asks: readonly AskHit[]; readonly asksFirst: boolean; readonly groups: readonly FoundGroup[]; readonly many: number };
+
+/**
+ * A question of the game's own is shown from so much of the line on that it answers (`least`), and where it answers clearly
+ * less than the best of them, not (`share`); more of them where a question was typed.
+ */
+const SHOWS = { asked: { least: 0.36, most: 4 }, named: { least: 0.6, most: 2 }, share: 0.72 } as const;
+/** An entry answers so much of the best one at the least to be shown, where a question was typed and where a name was. */
+const ENTRY = { asked: 0.7, named: 0.6 } as const;
+/** The questions stand first where one was typed and the best of them answers so much of it, or no entry answers so much more of it; where a name was typed, only where one answers that much more than any entry; and where it asks who, where one answers more than any foe. */
+const FIRST = { sure: 0.8, less: 1.3, more: 0.3 } as const;
+
+/** What of the found is worth showing: a few of each section, the best section first, and what answers most of the line before all others. */
+export function shownOf(f: Found): Shown {
+  const best = Math.max(0, ...f.hits.map((h) => h.base));
+  const topAsk = f.asks[0]?.sum ?? 0, { least, most } = f.asked ? SHOWS.asked : SHOWS.named;
+  const asks = f.asks.filter((a) => a.exact || (a.sum > least && a.sum > topAsk * SHOWS.share)).slice(0, most);
+  // "What does Drag do" wants the word itself; every other question wants its answer.
+  const word = f.means === null ? undefined : f.hits.find((h) => h.doc.section === "words" && stem(tokens(h.doc.entry.it.name).join("")) === stem(tokens(f.means!).join("")));
+  const leads = f.who ? topAsk > best : f.asked ? topAsk >= FIRST.sure || topAsk * FIRST.less >= best : topAsk > best + FIRST.more;
+  const asksFirst = asks.length > 0 && word === undefined && (f.asks[0]?.exact === true || (f.hits[0]?.exact !== true && leads));
+  const by = new Map<SectionId, Hit[]>();
+  for (const h of f.hits) by.set(h.doc.section, [...(by.get(h.doc.section) ?? []), h]);
+  const groups = [...by].map(([section, hits]) => ({ section, hits: word !== undefined && section === "words" ? [word, ...hits.filter((h) => h !== word)] : hits }))
+    .sort((a, b) => (word === undefined ? 0 : Number(b.section === "words") - Number(a.section === "words")) || b.hits[0]!.sum - a.hits[0]!.sum)
+    .flatMap(({ section, hits }): FoundGroup[] => {
+      const fit = hits.filter((h) => h.exact || h.sum > best * (f.asked ? ENTRY.asked : ENTRY.named));
+      const cut = fit.slice(0, !f.asked ? MOST[section] : f.who && section === "foes" ? WHO : FEW);
+      return cut.length === 0 ? [] : [{ section, hits: cut, ...(!f.asked && section === "cards" && fit.length > cut.length ? { all: fit.length } : {}) }];
+    });
+  return { asks, asksFirst, groups, many: asks.length + groups.reduce((n, g) => n + g.hits.length, 0) };
+}

@@ -38,7 +38,7 @@
 .ty-end-ways > span > button:hover { background: rgb(243 232 204 / .16); }
 
 /* The match is over: the cards in both hands are put away, and what the loser had is off the loom. */
-.t-table:has(.ty-end) .ty :is(.ty-fan, .ty-banner) { opacity: 0; visibility: hidden; transition: opacity .25s; }
+.t-table:has(.ty-end) .ty :is(.ty-fan, .ty-banner, .ty-gets) { opacity: 0; visibility: hidden; transition: opacity .25s; }
 .t-table:has(.ty-end) .ty .ty-fig[data-doom] { opacity: 0; }
 .t-table:has(.ty-end:not([data-mood=lost])) .ty-backs { opacity: 0; transition: opacity .25s; }
 

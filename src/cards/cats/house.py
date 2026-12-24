@@ -83,7 +83,7 @@ class ShowsTheDoor(Power):
 
     def chose(self, h, t, move):
         side, place = h.where(move >> 2)
-        h.move(move >> 2, side, place, side, move & 3)
+        h.move(move >> 2, side, place, side, move & 3, sent_by=t.best)
 
 
 class HerCouch(Power):
@@ -187,7 +187,7 @@ class DoctorsOrders(Power):
 
     def lands(self, h, side, place, cat):
         for eater in h.lie[side][BOWL][:]:
-            h.move(eater, side, BOWL, side, SUNBEAM)
+            h.move(eater, side, BOWL, side, SUNBEAM, sent_by=cat)
 
 
 class Squishes(Power):
@@ -212,12 +212,13 @@ class Large(Power):
 class RuinsTheCouch(Power):
     says = "{nap}When he lands {sofa}on a couch, {off:all}everyone else runs off it."
     short = "Clears the couch he lands on"
+    does = "drives"
 
     def lands(self, h, side, place, cat):
         if place == COUCH:
             for other in h.lie[side][COUCH][:]:
                 if other != cat:
-                    h.leave(other, side, COUCH)
+                    h.leave(other, side, COUCH, sent_by=cat)
 
 
 class Yowls(Power):
@@ -238,11 +239,12 @@ class BlocksTheSun(Power):
 class Loud(Power):
     says = "{nap}When he lies down, {on}the others there run on to the next place."
     short = "Lies down: the others there move on"
+    does = "drives"
 
     def lands(self, h, side, place, cat):
         for other in h.lie[side][place][:]:
             if other != cat:
-                h.move(other, side, place, side, (place + 1) % 3)
+                h.move(other, side, place, side, (place + 1) % 3, sent_by=cat)
 
 
 class EatsNextDoor(Power):
@@ -259,7 +261,7 @@ class EatsNextDoor(Power):
         for cat in (t.other, t.best):
             home = h.where(cat)
             if home is not None and home[0] == t.winner:
-                h.move(cat, *home, 1 - t.winner, BOWL)
+                h.move(cat, *home, 1 - t.winner, BOWL, sent_by=t.best)
 
 
 class CloseEnough(Power):
@@ -279,9 +281,9 @@ class TradesPlaces(Power):
     def won(self, h, t, side):
         place, mine, theirs = t.place, h.lie[side][t.place][:], h.lie[1 - side][t.place][:]
         for cat in mine:
-            h.move(cat, side, place, 1 - side, place)
+            h.move(cat, side, place, 1 - side, place, sent_by=t.best)
         for cat in theirs:
-            h.move(cat, 1 - side, place, side, place)
+            h.move(cat, 1 - side, place, side, place, sent_by=t.best)
 
 
 class SpoilsTheBowl(Power):
@@ -328,7 +330,7 @@ class SacrificesWereMade(Power):
 
     def chose(self, h, t, move):
         side, place = h.where(move >> 2)
-        h.leave(move >> 2, side, place)
+        h.leave(move >> 2, side, place, sent_by=t.best)
         h.score_more(side, self.price, t.best)
 
 
@@ -343,6 +345,7 @@ class DoNotPet(Power):
     says = "{torn}When she loses, {off:theirs}the cat that beat her runs off."
     theirs = "{torn}When she loses, {off}your cat that beat her runs off."
     short = "Loses: the winner runs off"
+    does = "drives"
     leaves_with_winner = True
 
 
@@ -376,6 +379,7 @@ class Burgles(Power):
     says = "{rosette}When she wins, {steal}take one cat from their house."
     theirs = "{rosette}When she wins, {steal:theirs}they take one cat from your house."
     short = "Wins: steal a cat"
+    does = "takes"
     offers = ("Take {cat} from their {place}", "Take nobody")
 
     def asks(self, h, t):
@@ -383,7 +387,7 @@ class Burgles(Power):
 
     def chose(self, h, t, move):
         side, place = h.where(move >> 2)
-        h.move(move >> 2, side, place, t.winner, place)
+        h.move(move >> 2, side, place, t.winner, place, sent_by=t.best)
 
 
 class LooksLikeNothing(Power):
@@ -522,16 +526,16 @@ def _deck(name: str, line: str, head: str, cats: str) -> CatDeck:
 
 
 DECKS: dict[str, CatDeck] = {d.name: d for d in (
-    _deck("Couch Empire", "Fill the couch early and win everything after.", "karen",
+    _deck("Couch Empire", "Get cats onto your couch first. Each one there makes your other cats 2 better, so you win more rounds.", "karen",
           "mittens crumpet ottoman snuggles toby brigadier whiskers primadonna pomf twin inkblot duchess burglar bartholomew"),
-    _deck("Naptime Tyrants", "Pile them up in the sunbeam, where nothing can go wrong.", "reginald",
+    _deck("Naptime Tyrants", "Fill the sunbeam: 2 points for each cat, and there your cats come home even when they lose.", "reginald",
           "bartholomew loafington landlord pomf marshmallow toby doctor biscuit whiskers tabitha crumpet snuggles knives delilah"),
-    _deck("Snack Rush", "Eat more than anybody should.", "mayhem3",
+    _deck("Snack Rush", "Win rounds for the bowl. It gives the most points, and yours feeds 7 cats before they get sick.", "mayhem3",
           "snuggles cinnamon dinners kevin mayhem pomf landlord earl whiskers brigadier carnage delilah toby eclipse"),
-    _deck("Shadow Cats", "You see every cat they hold. They see a blanket.", "gary",
+    _deck("Shadow Cats", "You see their hand, so you know which rounds you can win. Your cats steal, hide and come back.", "gary",
           "unobserved landlord twin knives whispertoes shadowloaf burglar eclipse pancake dinners mayhem phantom eduardo doctor"),
-    _deck("Greg's Diary", "Lose well, then win big.", "greg",
+    _deck("Greg's Diary", "Lose a round with a cat that is good at losing. You lead the next one, 2 better.", "greg",
           "tufts phantom knives crumpet cinnamon brigadier inkblot loafington pillow kevin burglar tabitha mayhem garyjunior"),
-    _deck("Naptime Denial", "Their house is the one that suffers.", "zoomies",
+    _deck("Naptime Denial", "Spoil their house: the sunbeam gives them 1 point a cat, and an overfull bowl costs them points.", "zoomies",
           "eclipse hairball earl kevin inkblot landlord dinners phantom snuggles mayhem shadowloaf whispertoes stranger doctor"),
 )}

@@ -32,7 +32,7 @@ it('a heart, a paw and a mark are told by what they say, and not by the creature
   await waitFor(() => expect(document.querySelectorAll('.kin-being')).toHaveLength(4));
   const root = document.querySelector('.t-table')!, behind = document.querySelector('[data-place=front_foe], .kin-front')!;
   const told = (el: Element) => {
-    document.elementsFromPoint = () => [el, ...(el.parentElement ? [el.parentElement] : []), el.closest('.kin-being')!, behind];
+    document.elementsFromPoint = () => [el, el.closest('.kin-num')!, el.closest('.kin-at')!, el.closest('.kin-being')!, behind];
     const at = toldAt(root, 0, 0, true, (id) => id in board.cards);
     return at && 'sign' in at ? tellOf(at.sign).text : null;
   };
@@ -45,6 +45,13 @@ it('a heart, a paw and a mark are told by what they say, and not by the creature
   }
 });
 
+it('a move of theirs on a creature of yours is told to the one who reads the log', async () => {
+  const game = (await loadGame('kindling'))!;
+  const said = (by: string) => game.tell!({ ...page.steps[0], n: 1, by, kind: 'play', label: 'Play Firecracker on their Sizzle' } as unknown as Step, board as never);
+  expect(said('foe')).toBe('plays Firecracker on your Sizzle');
+  expect(said('you')).toBe('plays Firecracker on their Sizzle');
+});
+
 it('what else a move did is a sentence in the log, and never "lights 4 → 5"', async () => {
   const game = (await loadGame('kindling'))!, cards = { ...board.cards, x: { name: 'Temper', kind: 'charm', art: '', text: '' } };
   const step = (kind: string, more: object) => ({ ...page.steps[0], n: 1, by: 'you', kind, label: kind, board: { ...board, cards }, ...more }) as unknown as Step;
@@ -53,4 +60,7 @@ it('what else a move did is a sentence in the log, and never "lights 4 → 5"', 
     { kind: 'attack', who: 'you', id: 'a1', on: 'b1', n: 0 }, { kind: 'hurt', id: 'b1', by: 'a1', n: 3 }, { kind: 'hurt', id: 'b2', by: 'a1', n: 1 }, { kind: 'draw', who: 'foe' }, { kind: 'candles', who: 'foe', n: 1, left: 3 }] })))
     .toEqual(['Windup takes 1 damage', 'Storm in a Jar draws a card', 'One of their candles goes out']);
   expect(lines(step('feed', { source: 'x', placement: 'mouth_a1', beats: [{ kind: 'feed', who: 'you', id: 'x', to: 'a1' }, { kind: 'light', id: 'a1', lights: ['ember'] }] }))).toEqual([]);
+  const eaten = { ...cards, g: { name: 'Ghost of Twiglet', kind: 'ghost', art: '', text: '', haunt: { name: 'Glow', text: '' } } };
+  expect(insideOf(step('feed', { source: 'g', placement: 'mouth_a1', beats: [{ kind: 'eat', who: 'you', id: 'g', to: 'a1' }] }), { ...board, cards: eaten } as never, game, page as unknown as Page).map((l) => l.says)).toEqual(['Sizzle has Glow now']);
+  expect(insideOf(step('grow', { source: 'a1', beats: [{ kind: 'eat', who: 'you', id: 'g', to: 'a1' }] }), { ...board, cards: eaten } as never, game, page as unknown as Page).map((l) => l.says)).toEqual(['Sizzle is fed the ghost of Twiglet and has Glow now']);
 });

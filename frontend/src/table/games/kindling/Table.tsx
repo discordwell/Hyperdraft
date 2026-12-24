@@ -1,6 +1,6 @@
 /** The whole table. The two rows of creatures, the shadows one of them throws on the wall, the candles, the ghosts, and what lies by your hand. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { Controls, Hand, Pile, Place, usePlay } from '../../kit';
+import { Hand, Pile, Place, usePlay } from '../../kit';
 import { say } from '../../audio';
 import { fromNow, still } from '../../kit/motion';
 import type { BoardProps } from '../../module';
@@ -10,12 +10,14 @@ import { burning, quickness, sideOf } from './beat';
 import { Chooses } from './Chooses';
 import { Fx } from './Fx';
 import { Ghosts } from './Ghosts';
+import { useLets } from './Halves';
 import { keepsTheWall } from './keeps';
 import { Kin, type Points } from './Kin';
-import { PlanHere, at, u, underLights, usePlan, usePlanOfWindow } from './layout';
-import { Candles, PlaceOnWall, Room } from './Room';
-import { Bell, Candle, Flame, Match, Spool, Wisp } from './signs';
+import { PlanHere, at, u, usePlan, usePlanOfWindow } from './layout';
+import { Candles, Night, PlaceOnWall, Room } from './Room';
+import { Candle, Flame, Match, Wisp } from './signs';
 import { Back, Slip } from './Slip';
+import { StrikeSays, Tools } from './Tools';
 import { BENCH, SIDES, known, type KinBoard } from './types';
 import { Wall } from './Wall';
 import { figuresOf, warm, warmPhotos } from './warm';
@@ -26,7 +28,8 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
   const [dawns] = useState(() => steps.length < 2); // the candles are lit as the match begins
   const ended = lookingBack ? null : over;
   const won = ended ? (ended.won === null ? undefined : ended.won ? 'you' : 'foe') : undefined;
-  const room = useRef<HTMLDivElement>(null);
+  const dark = SIDES.filter((w) => !board[w].candles), last = !!coming && SIDES.some((w) => !coming.board[w].candles) && beats.some((b) => /^(hurt|fall|candles)$/.test(b.kind));
+  const room = useRef<HTMLDivElement>(null), lets = useLets();
   // One unit of the plan, also for what the frame draws over the board: the held card, a creature as it falls.
   useLayoutEffect(() => {
     const el = room.current;
@@ -56,8 +59,8 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
   }, [steps, seen]);
   return (
     <PlanHere.Provider value={plan}>
-      <div ref={room} className="kin" data-own-blow="" data-own-spent="" data-own-light="" data-wide={plan.wide ? '' : undefined} data-whose={board.whose} data-turn={board.turn_of ?? board.whose} data-dawns={dawns ? '' : undefined} data-won={won} data-over={ended ? '' : undefined} data-asks={board.deciding ?? undefined}
-        data-aims={aimed?.kind} data-does={coming ? `${coming.by} ${coming.kind}` : undefined} data-beats={beats.length ? '' : undefined} data-held-up={coming?.by === 'you' && !page?.watch ? 'never' : beats.some((b) => b.comes || b.kind === 'place' || (b.burnsOn && !still())) ? 'left' : beats.some((b) => /^(fall|candles)$/.test(b.kind)) ? 'spent' : undefined}><On board={board} /></div>
+      <div ref={room} className="kin" data-own-blow="" data-own-spent="" data-own-light="" data-wide={plan.wide ? '' : undefined} data-whose={board.whose} data-turn={board.turn_of ?? board.whose} data-dawns={dawns ? '' : undefined} data-won={won} data-over={ended ? '' : undefined} data-dark={dark.join(' ') || undefined} data-last={last ? '' : undefined} data-asks={board.deciding ?? undefined}
+        data-lets={lets} data-aims={aimed?.kind} data-does={coming ? `${coming.by} ${coming.kind}` : undefined} data-beats={beats.length ? '' : undefined} data-held-up={coming?.by === 'you' && !page?.watch ? 'never' : beats.some((b) => b.comes || b.kind === 'place' || (b.burnsOn && !still())) ? 'left' : beats.some((b) => /^(fall|candles)$/.test(b.kind)) ? 'spent' : undefined}><On board={board} /></div>
     </PlanHere.Provider>
   );
 }
@@ -107,7 +110,6 @@ function usePointed(board: KinBoard): [string | null, Points] {
 }
 
 function On({ board }: { board: KinBoard }) {
-  const plan = usePlan();
   const [pointed, point] = usePointed(board);
   const shown = useShown(board, pointed);
   return (
@@ -123,8 +125,10 @@ function On({ board }: { board: KinBoard }) {
       <Piles who="you" />
       {SIDES.map((who) => <Matches key={who} who={who} board={board} />)}
       <Hand className="kin-hand" fan={9} />
-      <div className="kin-tools" style={{ top: underLights(plan) }}><Controls /><i className="kin-tool-pictures" aria-hidden><Spool /><span className="kin-rings" title="The bell ends your turn, once you have answered what you are asked."><Bell /></span></i></div>
+      <Tools />
+      {SIDES.map((who) => !board[who].candles && <Night key={who} who={who} />)}
       <Asked board={board} />
+      <StrikeSays />
       <Fx />
       <Chooses />
     </>

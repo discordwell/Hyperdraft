@@ -7,15 +7,15 @@
  * What it is made of is the game's: `games/<id>/read.css`.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { useWikiHere } from '../../wiki/here';
 import { usePlay } from '../here';
 import { aboutOf, saysOf } from '../module';
 import { refusalOf, thing } from './acting';
-import { CloseSign } from './icons';
+import { BookSign, CloseSign } from './icons';
 import { awayBy, still } from './motion';
 import type { Box } from './clear';
 import { amongOf, besideOf, roomsBeside, small, type Way } from './read';
-import { tellOf, wholeOf, wornBy } from './signs';
+import { saidIn, tellOf, wholeOf, wornBy } from './signs';
 import { Words, termsIn } from './Words';
 
 const PHONE = 700;
@@ -96,10 +96,10 @@ function fitted(it: HTMLElement, up: boolean, height: number, width: number): { 
 }
 
 export function Inspect() {
-  const { looking, hold, by, game, board, card: find, look, el, pointer, table, readAt, notes } = usePlay();
+  const { looking, hold, by, game, board, card: find, look, el, pointer, table, readAt, notes } = usePlay(), wiki = useWikiHere();
   const box = useRef<HTMLDivElement>(null);
   const [asked, setAsked] = useState<string[]>([]);
-  const pinned = !!looking?.pinned, id = hold && !(pinned && by !== 'drag') ? null : looking?.id ?? null; // a finger may ask about something with a card taken up
+  const pinned = !!looking?.pinned, id = hold && (by === 'drag' || !(pinned || looking?.id === '')) ? null : looking?.id ?? null; // a finger may ask about anything with a card taken up, a mouse about signs
   const at = id === null ? null : looking?.at?.isConnected ? looking.at : id ? el(thing(id)) : null;
   const mark = id === '' && at ? tellOf(at) : null;
   // One the log names may be gone from the board: as it was last seen.
@@ -127,26 +127,25 @@ export function Inspect() {
   const own = game.terms ?? {}, spoken = game.spoken ?? own; // what the card has, and what its text speaks of
   const told = useMemo((): Told | null => {
     if (!about || !card || id === null) return null;
-    const said = mark || bare ? [] : (up ? undefined : at?.dataset.says?.split(' ')) ?? saysOf(game, card, up ? 'hand' : way), words = [mark?.name, about.text, about.now], of = (about.terms ?? []).filter((t) => t in own);
+    const said = mark || bare ? [] : (up ? undefined : at?.dataset.says?.split(' ')) ?? saysOf(game, card, up ? 'hand' : way), lead = !mark && looking?.on ? tellOf(looking.on).text : '', first = lead && ![card.name, about.line, about.text, about.now].some((one) => one && saidIn(lead, one)) ? lead : null, words = [mark?.name, first, about.text, about.now], of = (about.terms ?? []).filter((t) => t in own);
     const worn = mark || !at ? { lines: [], terms: [] } : wornBy(at, [card.name, about.line, ...words, ...[...of, ...termsIn(words.join('\n'), spoken)].flatMap((t) => [t, own[t] ?? spoken[t]])], own), has = [...of, ...worn.terms];
-    const text = [said.includes('text') ? null : about.text, about.now, ...worn.lines].filter(Boolean).join('\n') || undefined, used = termsIn([...words, ...worn.lines].join('\n'), spoken);
+    const text = [first, said.includes('text') ? null : about.text, about.now, ...worn.lines].filter(Boolean).join('\n') || undefined, used = termsIn([...words, ...worn.lines].join('\n'), spoken);
     // Of a sign its sentence is enough, and a word in it is explained when it is touched: the list knows nothing of the moment. One with no more than a name, or that is only such a word, means what the list says.
-    const first = mark ? used.filter((t) => !mark.text || t.toLowerCase() === mark.text.toLowerCase()) : [...new Set([...has, ...used])].filter((t) => !game.plain?.includes(t) || (pinned && !used.includes(t)));
+    const listed = mark ? used.filter((t) => !mark.text || t.toLowerCase() === mark.text.toLowerCase()) : [...new Set([...has, ...used])].filter((t) => !game.plain?.includes(t) || (pinned && !used.includes(t)));
     const say = pinned ? (term: string) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined;
-    const wiki = game.wiki ? `/draft/${game.id}/wiki` : null;
     return {
       name: said.includes('name') || !card.name ? undefined : card.name, line: said.includes('line') ? undefined : about.line, text, made: about.made,
       why: table.yours && !table.lookingBack ? refusalOf(table.moves, id) : null,
-      means: about.glance && !pinned ? [] : [...first, ...asked.filter((t) => !first.includes(t))].map((term) => ({
+      means: about.glance && !pinned ? [] : [...listed, ...asked.filter((t) => !listed.includes(t))].map((term) => ({
         term, words: <Words text={has.includes(term) ? own[term] : spoken[term]} terms={without(spoken, term)} draw={game.signs} onTerm={say} />,
       })),
       foot: pinned ? <>
         {about.flavour && <p className="t-read-flavour">{about.flavour}</p>}
-        {wiki && <Link className="t-read-wiki" to={about.wiki ? `${wiki}#${about.wiki}` : wiki} target="_blank">Wiki</Link>}
+        {game.wiki && about.wiki && <button type="button" className="t-read-wiki" onClick={() => wiki.open(about.wiki)}><BookSign />Wiki</button>}
       </> : undefined,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, at, card, board, way, up, bare, pinned, asked, table.yours, table.moves, table.lookingBack, game]);
+  }, [id, at, looking?.on, card, board, way, up, bare, pinned, asked, table.yours, table.moves, table.lookingBack, game]);
   const shown = !!told && !!card && (up || hasWords(told));
 
   const first = useRef<unknown>(null); // what was read when it was last laid out
@@ -197,7 +196,7 @@ export function Inspect() {
     const left = Math.max(room.left, Math.min(room.left + room.width - w, middle - w / 2)), top = under ? room.top : Math.max(room.top, foot - it.offsetHeight);
     Object.assign(it.style, { left: `${left}px`, top: `${top}px` });
     it.dataset.side = under ? 'below' : 'above';
-    if (!touch) for (const [side, much] of [['top', slot.top - top], ['left', slot.left - left], ['right', left + w - slot.right]] as const) at.style.setProperty(`--read-${side}`, `${Math.round(much)}px`);
+    if (!touch) for (const [side, much] of [['left', slot.left - left], ['right', left + w - slot.right]] as const) at.style.setProperty(`--read-${side}`, `${Math.round(much)}px`);
     const face = it.querySelector<HTMLElement>('.t-read-face');
     if (!face) return null;
     return new DOMRect(left + face.offsetLeft, top + face.offsetTop, face.offsetWidth, face.offsetHeight);
@@ -221,7 +220,7 @@ export function Inspect() {
     return () => {
       delete at.dataset.read;
       if (!own) return;
-      for (const side of ['top', 'left', 'right'] as const) at.style.removeProperty(`--read-${side}`);
+      for (const side of ['left', 'right'] as const) at.style.removeProperty(`--read-${side}`);
       const to = at.isConnected && typeof at.animate === 'function' && !still() && !('carried' in at.dataset) ? at.getBoundingClientRect() : null;
       if (!to?.width) return;
       const big = own.width / to.width, { x, y } = awayBy(at, own.left + own.width / 2 - to.left - to.width / 2, own.top + own.height / 2 - to.top - to.height / 2, big);
@@ -243,6 +242,8 @@ export function Inspect() {
   }, [told]);
 
   if (id === null || !card || !told) return null;
+  // A word whose sentence stands there already has nothing more to tell when it is touched ("Haste" under the sign of Haste).
+  const unsaid = Object.fromEntries(Object.entries(spoken).filter(([, says]) => !told.text?.includes(says)));
   const { Face } = game, close = pinned && <button type="button" className="t-icon t-close" aria-label="Close" onClick={() => look(null)}><CloseSign /></button>;
   return (
     <>
@@ -250,7 +251,7 @@ export function Inspect() {
       {shown && (
         <div ref={box} key={`${id} ${up}`} className="t-read" data-way={way} data-up={up ? '' : undefined} data-pinned={pinned ? '' : undefined} role={pinned ? 'dialog' : 'tooltip'} aria-label={card.name}>
           {up && <div className="t-read-face"><Face id={id} card={card} size="large" /></div>}
-          {hasWords(told) && <Strip told={{ ...told, again: notes?.at === thing(id) && notes.words === told.why ? notes.n : undefined }} draw={(text) => <Words text={text} terms={spoken} draw={game.signs} onTerm={pinned ? (term) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined} />} close={close} />}
+          {hasWords(told) && <Strip told={{ ...told, again: notes?.at === thing(id) && notes.words === told.why ? notes.n : undefined }} draw={(text) => <Words text={text} terms={unsaid} draw={game.signs} onTerm={pinned ? (term) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined} />} close={close} />}
           {!hasWords(told) && close}
         </div>
       )}

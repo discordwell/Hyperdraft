@@ -118,13 +118,14 @@ MANUAL = (
         "What will come of it: {{to}}stands between what is and what will be, {{skull}}means that a boat sinks. {{dashed}}Dashed is what may come of it, if another boat steps in. "
         "{{depths}}is what a shot loses on its way. {{again}}Nothing has happened yet: one more tap there does it.",
         "At a shot: {{shield}}this boat can take it and fire back. {{asks}}Perhaps this one can: nobody knows what lies there. {{later}}This one can as soon as you have found who fired. "
-        "{{nobody}}Nobody can guard this turn.",
+        "{{nobody}}Nobody can guard this turn. While you choose what to fire, {{shield}}stands on each of your own boats that can guard on their turn, and one that fires loses it.",
         "The water: {{sun}}the light reaches down to here, and in so many rounds it goes one depth deeper. {{pennant:{PERISCOPE_AT}}}{PERISCOPE}, {{pennant:{MID_AT}}}{MID}, "
         "{{pennant:{DEEP_AT}}}{DEEP}, {{pennant:{CRUSH_AT}}}{BOTTOM}.",
         "Beside it: {{glass}}Sonar, {{brass}}Torpedoes, {{chart}}a deck, or a hand, {{wreck}}boats that have sunk and orders that are done. "
         "On a card {{reach}}says which depths the boat can go to, from the {SURFACE} on the left to {BOTTOM} on the right.",
     ), (
-        ("Why does a shield stand on my own boat while I aim?", "Somebody of theirs may step in and fire back. The number beside it is the hull it may be left with."),
+        ("Why does my boat lose its shield while I aim with it?", "It will have no torpedo left, so it cannot guard before your next turn."),
+        ("Why does a dashed number stand on my own boat while I aim?", "Somebody of theirs may step in and fire back. It is the hull that your boat may be left with."),
     ), "test_the_signs_as_the_wiki_tells_it"),
     ("winning", "Winning", (
         "Sink the enemy Flagship. It has {HULL} hull, and is a boat like the others: it hides, moves, fires and guards.",

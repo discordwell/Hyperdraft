@@ -30,6 +30,7 @@ const middle = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height /
 
 const FALL_MS = 120; // let go over its place, it is down there before the answer can have come
 const HOME_MS = 260;
+const VAST = 0.3; // of the window
 const FINGER = 0.34; // of its height a card is held above the finger that would cover it
 
 /** What the pointer has been carrying: whose card, on which step, and how it hung there last. */
@@ -157,7 +158,7 @@ function Line({ from, to, under, follow = false, sure = false, good = false, qui
     let frame = 0;
     let was: string | null = null, lay = '';
     const draw = () => {
-      const a0 = ends.current.from();
+      const lies = ends.current.from(), a0 = lies?.width ? lies : null; // a card on its way out of the page has no place: the line came from the page's corner
       const b0 = ends.current.to();
       const p = pointer.current;
       if (own.current) own.current.style.visibility = a0 && (b0 || follow) ? '' : 'hidden';
@@ -359,7 +360,7 @@ export function Announce() {
   const about = held && face && !own ? aboutOf(game, face, held.id, then) : undefined;
   const text = about?.announced === undefined ? about?.text : about.announced;
   const spots = beat ? (beat.targets ?? []).map(thing)
-    : coming.beats.length ? [] : [...coming.targets.map(thing), ...(coming.placement !== null && !played ? [placeOf(coming)] : [])];
+    : coming.beats.length || coming.kind === 'alone' ? [] : [...coming.targets.map(thing), ...(coming.placement !== null && !played ? [placeOf(coming)] : [])];
   const from = beat ? (beat.source ?? null) : id;
   const lines = [...new Set(spots)].filter((spot) => from === null || spot !== thing(from)); // two blows of one fight may fall on one creature
   const origin = () => (from === (held?.id ?? id) && card.current) || (from !== null && el(thing(from))) || card.current || el('foe');
@@ -444,7 +445,9 @@ export function Notes() {
     const p = pointer.current;
     const about = notes.at && notes.at !== POINTER ? el(notes.at) : null;
     // A card of the hand that a finger has let go is still up over the table: it is said where it goes back to.
-    const at = notes.at === POINTER ? new DOMRect(p.x, p.y - 12, 0, 0) : !about ? undefined : p.touch ? atRest(about, () => about.getBoundingClientRect()) : about.getBoundingClientRect();
+    const there = !about ? undefined : p.touch ? atRest(about, () => about.getBoundingClientRect()) : about.getBoundingClientRect();
+    // Half the table is no spot to say it at: then it is said at the pointer too.
+    const at = notes.at === POINTER || (there && there.width * there.height > window.innerWidth * window.innerHeight * VAST) ? new DOMRect(p.x, p.y - 12, 0, 0) : there;
     place(box, at);
     // On a phone everything stands close: it goes to the nearest place where it lies on no card of the table, no button and no number of yours.
     const board = box.closest('.t-table')?.querySelector('.t-board');
@@ -452,7 +455,7 @@ export function Notes() {
     const cards = keys().filter((key) => key.startsWith('thing:')).flatMap((key) => el(key) ?? []), rects = (hand: boolean) => cards.filter((e) => !!e.closest('[data-hand]') === hand).map((e) => e.getBoundingClientRect()).filter((r) => r.width);
     const home = { left: parseFloat(box.style.left), top: parseFloat(box.style.top), width: box.offsetWidth, height: box.offsetHeight }, to = clearOf(home, [...neededOf(play, board), ...rects(false)], roomIn(box.closest('.t-table')), rects(true));
     if (to !== home) Object.assign(box.style, { left: `${to.left}px`, top: `${to.top}px` });
-  }, [notes, el, keys, pointer]);
+  }, [notes, said, el, keys, pointer]);
   // It goes with the next touch, wherever that is.
   useEffect(() => {
     if (!notes) return;

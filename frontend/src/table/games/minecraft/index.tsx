@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { slug } from '../../kit/Inspect';
+import { toReader } from '../../kit/sides';
 import { defineGame } from '../../module';
 import { Bits, Picture, Sign, ahead, landOf, picture } from './art';
 import { beat, goesOn, tell } from './beats';
-import { MOBS, STUFFS, bare, type Kind, type McBoard, type McCard } from './board';
+import { MOBS, STUFFS, bare, dies, type Kind, type McBoard, type McCard } from './board';
 import { Ending } from './Ending';
 import { Face } from './Face';
 import { isPhone, isSmall } from './scene/places';
@@ -98,7 +99,7 @@ function Night() {
 export default defineGame<McBoard>({
   id: 'minecraft',
   name: 'Minecraft',
-  line: 'Dig by day, hold your base by night.',
+  line: 'Dig for materials, build, and send your mobs at their base. At night, monsters can come onto any square you left dark.',
   theme: {
     '--t-ground': '#d9ecec', '--t-ink': '#231a33', '--t-panel': '#fff6df', '--t-panel-ink': '#231a33', '--t-accent': '#2c7a45', '--t-accent-ink': '#fffaf0',
     '--t-can': '#ffd45a', '--t-aim': '#e23245', '--t-good': '#1f8f4d', '--t-bad': '#c3203a', '--t-display': "Blockhand, 'Geist', sans-serif", '--t-radius': '3px', '--t-card-w': '124px',
@@ -117,7 +118,7 @@ export default defineGame<McBoard>({
   signs: withSigns,
   uses: ({ name }) => usesOf(name),
   about: (card) => ({
-    text: card.says || (card.keywords.includes('Bed') ? words.keywords.Bed : ''),
+    text: toReader({ text: card.says || (card.keywords.includes('Bed') ? words.keywords.Bed : ''), across: card.across }),
     line: [
       ...(card.side ? plateOf(card) : []), KINDS[card.kind], bare(card) ? null : /block|building/.test(card.kind) ? 'takes strikes for what is behind it' : card.side ? null : COMES[card.comes ?? ''],
       card.kind === 'folk' && card.comes === 'light' && card.keywords.includes('Worker') ? 'works in the light' : null,
@@ -129,14 +130,16 @@ export default defineGame<McBoard>({
   emptyDeck: 'An empty deck costs you nothing: you draw no more, that is all.',
   ends: (steps) => (steps[steps.length - 1]?.label === 'conceded' ? 500 : 1000), // they fall and jump (`Stage.fell`)
   intro: [
-    { title: 'You stand in it yourself', text: 'Once a turn, pick yourself up. Put down on the forest, you bring home wood. Put down on their wall, you strike it. Out there they can strike you too, until your next turn.', picture: <Day /> },
-    { title: 'Then night falls', text: 'Monsters come where it is dark and empty, inside your base too. A torch keeps them out until somebody strikes it. They are after your Bed: it is your second life.', picture: <Night /> },
+    { title: 'You are a figure on the board', text: 'Once a turn, drag yourself somewhere. In the forest you get wood. On a mob or a wall of theirs, you strike it. Out there they can strike you too, until your next turn.', picture: <Day /> },
+    { title: 'At night, monsters come', text: 'At night they can put a monster on any dark, empty square of your base. A torch lights the squares around it. When your health is gone you wake up in your Bed, once. Without a Bed you have lost.', picture: <Night /> },
   ],
+  // Whom a Skinwalker becomes, where a Wall goes up: Undo takes it back. A finger sees first what comes of it.
+  atOnce: (move, { asked }, touch) => !touch && !move.chance && asked?.seat === 'you',
   beat,
   goesOn,
   lesson,
   tell,
   banner: (board) => (board.clock.turns_until_next === 1 && board.clock.now === 'day' ? 'Your turn. Night is next' : 'Your turn'),
   cause: (over) => (/oil/.test(over.cause) ? (over.won ? 'They are compleated' : 'You are compleated') : over.won ? 'They fell, with no Bed to wake in' : 'You fell, with no Bed to wake in'),
-  dies: (from, to) => /mobs|base|bed/.test(from) && (to === null || /graveyard/.test(to)),
+  dies,
 });

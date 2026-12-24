@@ -1,6 +1,6 @@
 ## The plan
 
-Hide traps in your fire and let the pack run at their throat.
+Burn traps, which go off when the enemy attacks or plays a minion. Attack with beasts every turn.
 
 Early, a trap is the best burn there is: mana and a threat in one card. Put a minion out beside it, because a trap alone does not win.
 

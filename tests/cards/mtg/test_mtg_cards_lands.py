@@ -1,6 +1,10 @@
 """Lands of the eight decks, on the engine's play path (tests/cards/mtg/mtg_card_kit.py)."""
 
+import re
+
 from mtg_card_kit import MTG, Table
+from mtg_small_cards import CARDS
+from src.cards.card_factories import make_land
 from src.engine.queries import get_power, get_toughness, is_creature
 from src.engine.types import CardType, ZoneType
 from src.wiki.testing import card_test, covers, play
@@ -190,3 +194,49 @@ def test_demolition_field_trades_itself_for_a_nonbasic_and_both_players_fetch():
     t.resolve(answers=[lambda c: c.options[:1]] * 2)
     assert (field.zone, theirs.zone, basic.zone) == (ZoneType.GRAVEYARD, ZoneType.GRAVEYARD, ZoneType.BATTLEFIELD)
     assert mine.zone == yours.zone == ZoneType.BATTLEFIELD
+
+
+def test_a_land_that_is_a_creature_already_still_wakes_itself():
+    """Reported 2026-12-24: a Soulstone Sanctuary that Badgermole Cub had made a creature had lost its {4}."""
+    wakes = [name for name, card in CARDS.items() if "land becomes a" in (card.text or "")]
+    assert {"Soulstone Sanctuary", "Restless Cottage", "Restless Anchorage", "Restless Reef"} <= set(wakes)
+    for name in wakes:
+        t = Table()
+        land, city = t.card(name), t.card("Ba Sing Se")
+        for basic in ("Plains", "Island", "Swamp", "Forest"):
+            t.lands(basic, 4)
+        t.activate(city, "Earthbend 2")
+        t.resolve(answers=[[land.id]])
+        assert (get_power(land, t.state), get_toughness(land, t.state)) == (2, 2)
+        t.activate(land, "becomes a")
+        t.resolve()
+        power, toughness = CARDS[name].text.split("becomes a ")[1].split()[0].split("/")
+        assert (get_power(land, t.state), get_toughness(land, t.state)) == (int(power) + 2, int(toughness) + 2), name
+        assert not [la for la in t.offered(land) if "becomes a" in la.description], f"{name} is that creature already"
+
+
+def test_what_taps_itself_for_its_ability_pays_none_of_the_mana():
+    """Reported 2026-12-24: Demolition Field went off with one other land, its own mana paying for the second. Every card
+    of the decks and every small one that can be tapped for mana and taps itself for an ability with a cost in mana."""
+    rainbow, seen = make_land(name="Rainbow", text="{T}: Add one mana of any color."), set()
+
+    def offered(name: str, nth: int, lands: int) -> bool:
+        t = Table()
+        thing = t.card(name)
+        for other in (t.opp, t.you):  # to aim at, or to tap for the cost
+            t.card(GROUND, owner=other)
+            t.card("Restless Reef", owner=other).state.tapped = True
+        for _ in range(lands):
+            t.put(rainbow)
+        return f"activated:{nth}" in [la.ability_id for la in t.offered(thing)]
+
+    for name, card in CARDS.items():
+        if not re.search(r"\}, \{T\}", card.text or ""):
+            continue
+        for nth, ability in enumerate(Table().card(name).state.activated_abilities):
+            if ability.requires_tap and ability.mana_cost:
+                needs = ability.mana_cost.mana_value
+                assert offered(name, nth, needs), f"{name}: {needs} other lands pay for it"
+                assert not offered(name, nth, needs - 1), f"{name}: {needs - 1} other lands do not"
+                seen.add(name)
+    assert {"Demolition Field", "Promising Vein", "Agna Qel'a", "Ba Sing Se", "Mistrise Village"} <= seen

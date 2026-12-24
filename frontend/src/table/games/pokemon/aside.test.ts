@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { Step } from '../../types';
 import { isAside, lane } from './aside';
 import { beat, striker } from './beat';
-import { insideOf } from '../../Log';
+import { insideOf, toYou } from '../../Log';
 import pokemon from './index';
 import type { PkBeat, PokemonBoard } from './types';
 
@@ -67,7 +67,19 @@ it('says in words what a step of theirs did', () => {
   const grown = { ...board, foe: { ...board.foe, bench: [...board.foe.bench, 'new1', 'new2'] }, cards: { ...board.cards, theirs: mon('Gardevoir ex'), new1: mon('Ralts'), new2: mon('Ralts') } };
   expect(says('pick', [], { label: '2 Ralts', board: grown })).toBe('puts 2 Ralts on the Bench');
   expect(says('pick', [], { label: 'Evolve Kirlia (Active)', targets: ['theirs'], board: grown })).toBe('evolves Kirlia into Gardevoir ex');
-  expect(says('stop', [{ kind: 'ko', on: 'mine' }], { label: 'Strike for 360' })).toBe('strikes for 360 and Knocks Out Iron Hands ex');
+  expect(says('stop', [{ kind: 'ko', on: 'mine' }], { label: 'Strike for 360' })).toBe('strikes for 360, and Iron Hands ex is Knocked Out');
+  expect(says('pick', [{ kind: 'strike' }, { kind: 'damage', on: 'benched', n: 0, held: 'monkey' }], { label: 'Hit their Raikou (Bench 1)' })).toBe('hits their Raikou: Munkidori lets no damage through');
+});
+
+// "You attack with Arm Press: 160 damage, and Knocks Out Scream Tail": only the first word is turned for the one who did it (2026-12-24).
+it('is right too when you are the one who did it', () => {
+  const says = (kind: string, beats: Partial<PkBeat>[], more: object = {}) => toYou(pokemon.tell!(step(kind, beats, { by: 'you', source: 'benched', ...more }), board));
+  const blow = (on: string): Partial<PkBeat>[] => [{ kind: 'damage', on, n: 160, left: 0 }, { kind: 'ko', on }];
+  expect(says('attack', blow('theirs'), { label: 'Arm Press: 160 damage to Kirlia (100 → 0)', targets: ['theirs'] })).toBe('attack with Arm Press: 160 damage, and Kirlia is Knocked Out');
+  expect(says('attack', [...blow('monkey'), ...blow('monkey2')], { label: 'Shred' })).toBe('attack with Shred: 160 to Munkidori, 160 to Munkidori, and 2 Munkidori are Knocked Out');
+  expect(says('ability', [{ kind: 'ko', on: 'theirs' }], { label: '' })).toBe('use an Ability: Kirlia is Knocked Out');
+  expect(says('play', [{ kind: 'find', seat: 'you', names: ['Switch'] }])).toBe('play Raikou, which finds Switch');
+  expect(says('play', [{ kind: 'nothing' }])).toBe('play Raikou, which finds nothing');
 });
 
 // "Gone: Drifloon" of one in the discard pile, "80 hp left", and what the step's own line had said, said again (2026-12-23).
