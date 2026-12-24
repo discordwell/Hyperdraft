@@ -52,8 +52,8 @@ const wallHealth = (tier: number): number => fight([["wall", tier]], LONG).work(
 
 // ---- the run between the fights ----------------------------------------------------------------------------------------
 
-const keysOf = (s: GameState): string[] => legalActions(pack, s).map((l) => actionKey(l.action));
-function take(s: GameState, key: string): GameState {
+export const keysOf = (s: GameState): string[] => legalActions(pack, s).map((l) => actionKey(l.action));
+export function take(s: GameState, key: string): GameState {
   const l = legalAction(pack, s, key);
   if (l === null) throw new Error(`${key} is not legal here: ${keysOf(s).join(", ")}`);
   const r = step(pack, s, l.action);
@@ -65,7 +65,7 @@ const course = (s: GameState): CourseRun => s.run.mech![COURSE] as unknown as Co
 const deckWith = (cards: readonly Card[]) => cards.map((c) => (typeof c === "string" ? ([c, 1] as const) : c)).map(([k, tier]) => ({ card: kindId(k), upgraded: tier > 1, tier }));
 
 /** A run with this deck on the map of an act, on the board, `at` the stop it has just left. */
-function onMap(act: ActNo, at: (stops: readonly MapStop[]) => MapStop | undefined, o: { readonly deck?: readonly Card[]; readonly n?: number } = {}): GameState | null {
+export function onMap(act: ActNo, at: (stops: readonly MapStop[]) => MapStop | undefined, o: { readonly deck?: readonly Card[]; readonly n?: number } = {}): GameState | null {
   const s = cloneState(newRun(pack, { seed: seed(o.n ?? 5), difficulty: "regular", ...(o.deck === undefined ? {} : { deck: deckWith(o.deck) }) }));
   s.screen = { screen: "board" };
   s.run.act = act;
@@ -89,7 +89,7 @@ function atStall(deck: readonly Card[], gold: number, removals = 0): GameState {
   return s;
 }
 /** A run come to this event in this act, with this deck and as much gold and health as it is given. */
-function atEvent(id: string, act: ActNo, o: { readonly deck?: readonly Card[]; readonly gold?: number; readonly hp?: number } = {}): GameState {
+export function atEvent(id: string, act: ActNo, o: { readonly deck?: readonly Card[]; readonly gold?: number; readonly hp?: number } = {}): GameState {
   for (let n = 1; n <= 400; n++) {
     const s = onMap(act, (stops) => stops.find((x) => x.kind === "bench" && x.row > 0), { n, ...(o.deck === undefined ? {} : { deck: o.deck }) });
     if (s === null) continue;
@@ -99,7 +99,7 @@ function atEvent(id: string, act: ActNo, o: { readonly deck?: readonly Card[]; r
   }
   throw new Error(`no run of 400 comes to ${id} in act ${act}`);
 }
-const optionOf = (event: string, label: string): string => {
+export const optionOf = (event: string, label: string): string => {
   const def = EVENTS.find((e) => e.id === event)!;
   return `mech:${COURSE}:${choicePayload(def, def.choices.findIndex((c) => c.label === label))}`;
 };
@@ -112,6 +112,8 @@ type PageRun = {
   act(key: string): { readonly ok: boolean };
   undo(): boolean;
   undoDepth(): number;
+  /** The fight the run was lost in, which "Why did I lose?" is asked about; null while it goes on. */
+  lostFight(): unknown;
   obs(): unknown;
 };
 type Sessions = {
@@ -134,9 +136,10 @@ const SESSION = join(import.meta.dirname, "../../../../packages/shell/src/sessio
 const loadPage = () => loadClientWith<Sessions, Awaited<ReturnType<typeof loadClientWith>>["client"], Saves>(readManifest("delve"), join(SESSION, "session.ts"), join(SESSION, "save.ts"), [noPictures]);
 let loaded: ReturnType<typeof loadPage> | undefined;
 /** The page's engine and its saves; the client takes seconds to load, so every proof reads one load of it. */
-async function page() {
+export async function page() {
   const { client, other, also } = await (loaded ??= loadPage());
-  const own = { id: client.id, ns: client.ns, engine: client.engine }, { fresh } = client.engine.profiles;
+  // It keeps the fight a run was lost in as the page does: for a game that can look back at one (game.ts `lookback`).
+  const own = { id: client.id, ns: client.ns, engine: client.engine, lookback: (client as { readonly lookback?: unknown }).lookback }, { fresh } = client.engine.profiles;
   return {
     /** A run begun on the page, its first choice taken: the first fight, with nothing laid. `first`: its first page, `took`: what undo had to take back once the card was taken. */
     begun(difficulty: Difficulty) {
@@ -156,11 +159,11 @@ async function page() {
     at: (s: GameState): PageRun => other.Session.fixture(own, { inner: s, row: [] }, fresh),
   };
 }
-function press(run: PageRun, key: string): void {
+export function press(run: PageRun, key: string): void {
   if (!run.act(key).ok) throw new Error(`${key} was refused`);
 }
 /** Lays one more card, or lifts one where no more goes on; false where neither can be done. */
-function layOne(run: PageRun): boolean {
+export function layOne(run: PageRun): boolean {
   const next = run.legal().find((l) => l.action.t === "lay") ?? run.legal().find((l) => l.action.t === "lift");
   if (next !== undefined) press(run, next.key);
   return next !== undefined;
