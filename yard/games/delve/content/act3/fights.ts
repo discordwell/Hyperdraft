@@ -26,7 +26,7 @@ import { actionId, caseId } from "../../../../packages/core/src/index.ts";
 import type { CourseCaseData, NoiseCaseData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
 import { KIT, gives } from "../kit.ts";
-import { LAST, second } from "../second.ts";
+import { LAST, second, sooner } from "../second.ts";
 import { BOSS_SAYS } from "../told.ts";
 import type { TurnOne } from "../turn-one.ts";
 import type { Act3Key, InActThree } from "./foes.ts";
@@ -54,7 +54,7 @@ export type Act3Fight = {
   readonly then?: readonly Act3Key[];
   /** The turn that wave is in the room at the latest, whether the first has fallen or not (core `WaveDef.turn`). */
   readonly by?: number;
-  /** On Hard, that turn (core `WaveDef.hardTurn`). */
+  /** On Hard, that turn (core `WaveDef.hardTurn`); at `LAST` they sit it out (content/second.ts). */
   readonly hardBy?: number;
   /** Who comes in on turn two on Hard, front first, in place of who does by its slot (content/second.ts). */
   readonly hard?: readonly Act3Key[];
@@ -127,7 +127,9 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // at Miner, Hound and Mender, 11.4 health lost before he dug, 15.5 with both, 11.9 without the second.
   // 2026-12-22 (the first turn): he raises his cudgel on turn one, and takes his card, and strikes with it from turn two.
   // With the Miner's pick it was 42 on Hard with nothing laid.
-  { n: 303, slot: "pool", kind: "normal", name: "A Dry Fountain", scene: "a3.fountain", foes: ["household", "toll"], turnOne: { 1: { opensWith: [actionId("toll_4")] } }, then: ["hungry"] },
+  // On Hard the Lamp-eater is there on turn three, or as the others are down before, and strikes from turn four (2026-12-24, as
+  // asked, a question from turn three on): so the Toll-taker's row has to leave a light for it while he still stands.
+  { n: 303, slot: "pool", kind: "normal", name: "A Dry Fountain", scene: "a3.fountain", foes: ["household", "toll"], turnOne: { 1: { opensWith: [actionId("toll_4")] } }, then: ["hungry"], hardBy: LAST },
   // Three Stone Hounds, two and then one: many small bites. The third comes on turn two at most, so a row that fells the
   // two at once meets it whole (2026-12-22: all three stood from the start, and 9 rows of 18 felled them in one Work).
   // 2026-12-22 (the first turn): the first bites on turn one and the one behind it growls. All three bites were 48 on
@@ -184,7 +186,7 @@ function caseOf(f: Act3Fight): CaseDef {
   // Who else comes on Hard (content/second.ts).
   const joins = f.hard ?? (f.kind === "elite" ? [HALL_SENDS.plain] : f.kind === "normal" && f.by === undefined ? [f.foes[0]!] : []);
   const hardWaves: WaveDef[] = [...(joins.length === 0 ? [] : [second(act3Slots(joins, f.hardOpens), f.hardTurn)]), ...(f.hardThen === undefined ? [] : [{ ...second(act3Slots(f.hardThen), LAST), hardLate: true as const }])];
-  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: act3Slots(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null, ...(f.hardBy === undefined ? {} : { hardTurn: f.hardBy }) }];
+  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: act3Slots(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null, ...(f.hardBy === undefined ? {} : f.hardBy === LAST ? sooner(LAST + 1) : { hardTurn: f.hardBy }) }];
   return {
     id, name: f.name, act: 3, tier: f.kind, street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: [] },

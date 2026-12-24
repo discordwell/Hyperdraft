@@ -186,6 +186,25 @@ describe("the one more foe on Hard", () => {
     expect(ownOf(s).map((e) => [game.content.enemies[e.enemy]!.name, e.hp === e.maxHp, e.justIn])).toEqual([[last, true, false]]);
   });
 
+  // As asked, 2026-12-24: a question from turn three on. Slow rows had met those of the second wave one after another, and quick ones alone.
+  it.each([
+    ["A Dry Fountain", ["Lamp-eater"]],
+  ] as const)("%s on Hard: its second wave, %j, is there all of turn three without a move and acts from turn four; on Regular only the cleared room brings it in", (name, last) => {
+    const by = (difficulty: Difficulty) => {
+      let s = open(name, difficulty);
+      return Array.from({ length: 4 }, () => {
+        const now = ownOf(s).filter((e) => e.origin.startsWith("w0")).map((e) => [game.content.enemies[e.enemy]!.name, e.justIn]);
+        s = bareTurn(whole(s));
+        return now;
+      });
+    };
+    expect(by("hard")).toEqual([[], [], last.map((n) => [n, true]), last.map((n) => [n, false])]);
+    expect(by("regular")).toEqual([[], [], [], []]);
+    // Named on turn one as who comes once the room is cleared, and told on turn two.
+    const s = open(name, "hard");
+    expect([fightOf(s)!.ifCleared?.comes.map((c) => c.name), coming(bareTurn(s))]).toEqual([last, last]);
+  });
+
   it("an ordinary room cleared on turn one still brings in its own second wave, and then the one more", () => {
     const s = open("Out of the Lake", "hard");
     expect([coming(s), fightOf(s)!.ifCleared?.comes.map((c) => c.name)]).toEqual([["Lake Eel"], ["Lake Eel"]]);
