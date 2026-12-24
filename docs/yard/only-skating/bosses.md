@@ -268,8 +268,8 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where the pots' numbers
   side, two Greedyguts before it, and the Cook behind it with his cleaver.
 - **The rule:** nobody lands on Suet while a pot hangs. She lands on the pot, and a line that comes to its heat tips it: she
   hits it, over it goes, and what was in it comes down on each of them, him too, for just its heat. A line that has the next
-  pot's heat as well goes on into that one: 150 tips one, 370 two, 660 three, 1,020 all four, and what is left after the last
-  goes into him. What it had over a pot and not enough for the next is gone.
+  pot's heat as well goes on into that one: 150 tips one, 370 two, 660 three, 1,020 all four. What it had over and not enough
+  for the next is gone.
 - **It splashes.** As it goes over she loses 1 health for each whole 100 of heat, and no Block meets that.
 - **The next one:** as that turn ends a Greedygut pushes it in, hotter than the last, and hits her for 5 as he comes. 150, 220,
   290, 360. One she leaves hanging is 25 hotter each turn. After the fourth there are no more, and he stands in the open.
@@ -286,7 +286,10 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where the pots' numbers
 - **It asks a small deck** which turn: 150 now, with a Greedygut who hits as he brings the next one, or 175 next turn, when the
   dip is a turn nearer.
 - **It asks a big deck** when to have him alone: every pot it skips is a man who doesn't come, and a turn sooner that the cleaver does.
-- **A turn-1 kill** is 1,690 in one landing.
+- **No turn-1 kill** but for a deck that lands twice in a turn: all four pots are 1,020 of his 1,690.
+- **Counted** on 24 December, twelve decks from the Prizefighter's doors, careful, Hard: 14.8 health (median 10) in 4.1 turns, nobody falls
+  and nobody pays less than 3. With what is left after the last pot going into him as well: 9.5 in 2.9 turns, and four of the twelve have
+  him down by turn 2; the same with 2,300 health, 16.5 in 3.6, one falls and one pays nothing; with 2,700, 22.8 in 4.2.
 - **To make it harder or easier:** `POT.more` and `POT.swing` for a deck that is only just big enough; how many `pots` for one
   that is far too big, since nothing else asks it anything.
 

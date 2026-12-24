@@ -279,8 +279,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // way as soon as she has had that one over. No number gets past a pot: each is a landing of its own.
   "a2-boss": {
     says: (hard) => cooks(hard),
-    rule: (hard) => `Land on the pot for its heat or more, and it goes over: that much on each of them, and 1 on you for each 100 of it, which Block doesn't stop. A landing with the next pot's heat as well goes on into that one, and what is left after the last goes into Suet. You can't land on him while a pot hangs. A Greedygut brings the next one as your turn ends, hotter than the last, and hits you for ${POT.swing[+hard]!} as he comes; after ${numberWord(potsOf(hard))} there are no more, and he swings his cleaver every turn, twice. Each turn a pot hangs it is ${POT.grows[+hard]!} hotter. Every third turn Suet dips you in it, for ${POT.dip[+hard]!} for each 100 of heat. When it goes over you're out of anybody's hands.`,
-    more: "A landing with the next pot's heat as well goes on into that one, and what is left after the last goes into Suet. Each 100 of heat splashes you for 1, past your Block.",
+    rule: (hard) => `Land on the pot for its heat or more, and it goes over: that much on each of them, and 1 on you for each 100 of it, which Block doesn't stop. A landing with the next pot's heat as well goes on into that one. You can't land on him while a pot hangs. A Greedygut brings the next one as your turn ends, hotter than the last, and hits you for ${POT.swing[+hard]!} as he comes; after ${numberWord(potsOf(hard))} there are no more, and he swings his cleaver every turn, twice. Each turn a pot hangs it is ${POT.grows[+hard]!} hotter. Every third turn Suet dips you in it, for ${POT.dip[+hard]!} for each 100 of heat. When it goes over you're out of anybody's hands.`,
+    more: "A landing with the next pot's heat as well goes on into that one. Each 100 of heat splashes you for 1, past your Block.",
     now: ({ es, now }) => ({ says: now.on[0]! >= potsOf(isHard(es)) ? "Nothing stands before him now. Land on him." : cooks(isHard(es)) }),
     name: "Over it goes",
     thing: "pot",
@@ -306,8 +306,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       if (end.t !== "thing") return null;
       const { pots, each } = tips(at, end.landing.deals), left = potsOf(isHard(at.es)) - at.now.on[0]! - pots;
       const over = pots === 1 ? "Over it goes" : `${numberWord(pots).replace(/^./, (c) => c.toUpperCase())} go over`;
-      const on = end.landing.left === undefined ? "" : `, and the ${end.landing.left.n} left over lands on Suet`;
-      return { n: each, says: `${over}${on}.${end.landing.endsFight ? "" : left === 0 ? " Now he swings his cleaver every turn, twice." : ` ${left === 1 ? "One more" : `${left} more`} to come.`}` };
+      return { n: each, says: `${over}.${end.landing.endsFight ? "" : left === 0 ? " Now he swings his cleaver every turn, twice." : ` ${left === 1 ? "One more" : `${left} more`} to come.`}` };
     },
     // Nobody stands that near a pot as big as a lane and stays dry: what no line is too good for.
     landCosts: (_, landing) => (landing.items.some((i) => i.what === "thing") && splash(landing.deals) > 0 ? { n: splash(landing.deals), says: `It splashes: you lose ${splash(landing.deals)} health.` } : null),
@@ -550,11 +549,9 @@ function tips(at: SpotAt, comes: number): { readonly pots: number; readonly each
   }
   return { pots, each };
 }
-/** What comes down as they go over; with the last of them over, what is left of the landing goes on into him. */
 function tipped(at: SpotAt, comes: number): Falls {
-  const { pots, each } = tips(at, comes), cook = cookOf(at);
-  const left = pots > toCome(at).length && cook !== null ? comes - each : 0;
-  return { each, words: pots === 1 ? `the pot's ${each} on each` : `${numberWord(pots)} pots' ${each} on each`, ...(left > 0 ? { left: { foe: cook!, n: left } } : {}) };
+  const { pots, each } = tips(at, comes);
+  return { each, words: pots === 1 ? `the pot's ${each} on each` : `${numberWord(pots)} pots' ${each} on each` };
 }
 const cookOf = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "cook")[0] ?? null;
 const placeOf = (es: EncSim, uid: number): number => es.enc.enemies.findIndex((e) => (e.uid as number) === uid);

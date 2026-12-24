@@ -632,8 +632,6 @@ export type Landing = {
   readonly hurts: Readonly<Record<number, number>>;
   /** What Dead Hang holds that this landing pays: 0 when it ends the fight (promise 14). */
   readonly heldLands: number;
-  /** What of it went past the thing it is on, and on whom that lands besides. */
-  readonly left?: { readonly foe: number; readonly n: number };
   /** It puts the Receiver down, or brings it out of her, and this many cards of the line are its for a turn. */
   readonly keeps?: number;
   /** The spot's trick, where this landing does it. */

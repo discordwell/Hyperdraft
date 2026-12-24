@@ -400,19 +400,13 @@ describe("Suet the Cook", () => {
     expect(words).toContain("Suet the Cook");
     expect(endTurn(game, s, "thing").state.run.lastEncounter?.result).toBe("victory");
   });
-  it("goes on into each next pot a landing has the heat for, and what is left after the last goes into him: the button says all of it, and it is what happens", () => {
+  it("goes on into each next pot a landing has the heat for, and he has that much and no more: the button says all of it, and it is what happens", () => {
     const [one_, two, three, four] = [150, 370, 660, 1020];
     for (const [points, pots, falls] of [[two - 1, 1, one_], [two, 2, two], [four - 1, 3, three], [four, 4, four], [1500, 4, four]] as const) {
       const s = having(start("a2-boss"), 200, points), thing = viewOf(s).thing!, after = endTurn(game, s, "thing").state;
-      const left = pots === 4 ? points - four : 0;
-      expect([thing.each, thing.landing.hurts[cook(s).uid], thing.landing.left?.n ?? 0], `${points}`).toEqual([falls, falls + left, left]);
-      expect([cook(s).hp - cook(after).hp, 90 - after.run.hp, heat(after)], `${points}`).toEqual([falls + left, Math.floor(falls / 100), pots === 4 ? null : POT.heat[1] + pots * POT.more[1]]);
+      expect([thing.each, thing.landing.hurts[cook(s).uid]], `${points}`).toEqual([falls, falls]);
+      expect([cook(s).hp - cook(after).hp, 90 - after.run.hp, heat(after)], `${points}`).toEqual([falls, Math.floor(falls / 100), pots === 4 ? null : POT.heat[1] + pots * POT.more[1]]);
     }
-  });
-  it("is the end of him on turn 1 for a landing that has it all, and the button says so", () => {
-    const s = having(start("a2-boss"), 0, cook(start("a2-boss")).hp);
-    expect(viewOf(s).thing!.landing.endsFight).toBe(true);
-    expect(endTurn(game, s, "thing").state.run.lastEncounter?.result).toBe("victory");
   });
   it("leaves him nothing to cook: from then on he swings his cleaver every turn, twice, and harder each time, as his sign has it", () => {
     let s = endTurn(game, having(start("a2-boss"), 200, 1020), "thing").state;
