@@ -49,11 +49,15 @@ it("says what the turn costs as it is once the mouse is on it, and that is what 
   await page.click(inHand);
   await page.tells("pointermove", mouse(l.stage.x + l.stage.w / 2, l.stage.y + 60));
   expect([drags.get()?.carried, costs()], "over the room, what it would be with the card played").not.toEqual([true, asItIs]);
+  const seen = (): number => Number(page.styles("data-drag-ghost")[0]!["opacity"]);
+  expect(seen(), "whole over the room").toBe(1);
   await page.tells("pointermove", onEnd);
   // Off the card's place first, as the mouse goes: this page tells of one it comes onto from nowhere alone.
   await page.point("data-none");
   await page.point("data-control", "end-turn", onEnd);
   expect([drags.get()?.carried, costs(), page.styles("data-preview-of").length]).toEqual([true, asItIs, 0]);
+  // Regression (2026-12-24): the card in the air lay over the key and its price.
+  expect(seen(), "the key and its price are read through the card").toBeLessThan(0.5);
   await page.press("data-control", "end-turn", { ...onEnd, buttons: 1 });
   await page.click({ ...onEnd, timeStamp: performance.now() });
   expect([whole - hp(), drags.get()]).toEqual([Number(asItIs[0]), null]);
