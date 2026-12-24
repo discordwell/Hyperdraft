@@ -80,19 +80,18 @@ type Moments = {
  * Of a boss, whose rule turns its fight once: `later` says how, and what comes then, until it has; `turned` is the first turn
  * that comes otherwise, null until it is known; `holder` is the follower that has his sword, and the power that gives it;
  * `at` is the health it turns at, where it turns at one and has not yet; `bled` is the health each of the two has lost this
- * turn, where his pack goes by it. `hushed`: the last turn it does not count in, while a card of hers hushes it. `stops`: a card
- * that hushes it for one round would stop something now.
+ * turn, where his pack goes by it. `hushed`: for how many rounds more it does not count, this one with them, for a card of hers that hushed it; 0 while it counts.
  */
 export type OwnView = {
   readonly word: OwnWord; readonly says: string; readonly count: OwnCount | null; readonly now: string | null; readonly figure: number | null; readonly next: number | null; readonly inside: readonly string[]; readonly until: number | null; readonly grown: number; readonly owes: number | null; readonly ahead: readonly number[] | null;
   readonly later: string | null; readonly turned: number | null; readonly holder: { readonly f: number; readonly n: number } | null;
   readonly at: number | null;
   readonly bled: { readonly her: number; readonly him: number } | null;
-  readonly hushed: number | null; readonly stops: boolean;
+  readonly hushed: number;
 };
 type Word<R> = {
-  /** Nothing of it can be hushed now: its sentence only tells its turns, or what it says is done for good. */
-  readonly idle?: (at: At<R>) => boolean;
+  /** Nothing of it can be hushed: its sentence only tells its turns, or what it says is done for good by now. */
+  readonly idle?: "tells" | ((at: At<R>) => boolean);
   /**
    * What of it goes on while it does not count (Says Who?): what it did already stays, and what it keeps count of for later.
    * Nothing, where none is given. Its turn is then the one written, where it picks a form and none is given here.
@@ -229,7 +228,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
   ring: {
-    count: (at) => ({ n: floorNow(at.es, at.s), of: fallTuning(at.es.game).floor, what: "places" }),
+    count: ({ es, own }) => ({ n: ringPlaces(es.enc.turn, own.least, fallTuning(es.game).floor), of: fallTuning(es.game).floor, what: "places" }),
     // The ring is drawn in by so many places.
     figure: (at) => fallTuning(at.es.game).floor - floorNow(at.es, at.s),
     places: ({ es, own }, all) => ringPlaces(es.enc.turn, own.least, all),
@@ -244,7 +243,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       });
     },
   },
-  told: { idle: () => true },
+  told: { idle: "tells" },
   // The food is counted once, as the hunt's turn begins: what her guards drop as they sink is for the turn after.
   smells: {
     count: ({ s }) => ({ n: s.fall, of: null, what: "food" }),
@@ -496,7 +495,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
   tires: {
-    idle: () => true,
+    idle: "tells",
     // -1 before it has come; then 0 with all its strength, and up to 2 as that goes, a little further every turn.
     figure: ({ es, e }) => {
       const strength = (a: ActionDef | null): number => (a?.effect ?? []).reduce((n, op) => n + (op.op === "attack" ? Number(op.amount) : 0), 0);
@@ -1020,14 +1019,18 @@ function ownWritten(es: EncSim, s: FallState): { readonly word: Word<OwnRule>; r
 
 // ---- what the fall asks --------------------------------------------------------------------------------------------------
 
-/** Whether a card that hushes it for `n` rounds would stop something. */
-export function ownStops(es: EncSim, s: FallState, n: number): boolean {
+/** What a card that hushes it for `n` rounds comes to: it stops it, or why there is nothing to stop. */
+export type Hush = "stops" | "bare" | "tells" | "done" | "already";
+export function ownHush(es: EncSim, s: FallState, n: number): Hush {
   const r = ownWritten(es, s);
-  return r !== null && r.word.idle?.(r.at) !== true && !hushedIn(s, es.enc.turn + n - 1);
+  if (r === null) return "bare";
+  const { idle } = r.word;
+  if (idle === "tells") return "tells";
+  return idle?.(r.at) === true ? "done" : hushedIn(s, es.enc.turn + n - 1) ? "already" : "stops";
 }
 /** Her card hushes it for `n` rounds, this one first. It then shows the turn it has without its rule. */
 export function hushes(es: EncSim, s: FallState, n: number, cause: Cause): void {
-  if (!ownStops(es, s, n)) return;
+  if (ownHush(es, s, n) !== "stops") return;
   const { e } = ownWritten(es, s)!.at;
   s.flags[HUSH] = es.enc.turn + n - 1;
   ownHears(es, s, "stilled");
@@ -1038,16 +1041,16 @@ export function hushes(es: EncSim, s: FallState, n: number, cause: Cause): void 
 export function ownShown(es: EncSim, s: FallState): OwnView | null {
   const r = ownWritten(es, s);
   if (r === null) return null;
-  const hushed = hushedIn(s, es.enc.turn) ? s.flags[HUSH]! : null;
+  const hushed = hushedIn(s, es.enc.turn) ? s.flags[HUSH]! - es.enc.turn + 1 : 0;
   const count = r.word.count?.(r.at) ?? null;
   const turned = s.flags[TURNED] ?? null;
   return {
-    word: r.at.own.word, says: r.at.own.says, count, now: hushed === null ? (r.word.now?.(r.at) ?? null) : null, figure: hushed !== null && r.word.open === true ? 0 : (r.word.figure?.(r.at) ?? count?.n ?? null), next: ownNext(es, s),
-    inside: r.word.keeps === undefined ? insideOf(s) : (s.mouth ?? []).map((f) => f.key), until: r.word.until?.(r.at) ?? null, grown: s.flags[FED] ?? 0, owes: hushed === null ? (r.word.owes?.(r.at) ?? null) : null, ahead: r.word.ahead?.(r.at) ?? null,
+    word: r.at.own.word, says: r.at.own.says, count, now: hushed === 0 ? (r.word.now?.(r.at) ?? null) : null, figure: hushed > 0 && r.word.open === true ? 0 : (r.word.figure?.(r.at) ?? count?.n ?? null), next: ownNext(es, s),
+    inside: r.word.keeps === undefined ? insideOf(s) : (s.mouth ?? []).map((f) => f.key), until: r.word.until?.(r.at) ?? null, grown: s.flags[FED] ?? 0, owes: r.word.owes?.(r.at) ?? null, ahead: r.word.ahead?.(r.at) ?? null,
     later: turned === null ? laterSaid(r.at.own, (hard) => onHealth(es, r.at.e, hard)) : null, turned, holder: swordOf(s),
     at: turned === null && r.word.later !== undefined && "at" in r.at.own ? onHealth(es, r.at.e, r.at.own.at) : null,
     bled: r.word.goesAt === undefined ? null : { her: s.ledger.turn.bled, him: s.ledger.turn.hunterbled },
-    hushed, stops: ownStops(es, s, 1),
+    hushed,
   };
 }
 /** What the count has come to by the end of this turn, in the turn and once the hunt has had its own; null where the turn's end alone does not change it. */

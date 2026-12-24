@@ -35,9 +35,10 @@ import { CONTROL, DROP, FIG, KEY, SPARED, THING, VALUE, ZONE } from "../shape.ts
 import { ORDER, RISE } from "../foes.ts";
 import { TERM, besideLanes, handRow, layoutFor, slotsOf, statusChips, termShort } from "../table.tsx";
 import { game } from "../../content/index.ts";
-import type { BlindView, EatView, HunterView, PlateNumbers } from "../../mechanics/fall/observe.ts";
+import type { BlindView, EatView, HandView, HunterView, PlateNumbers } from "../../mechanics/fall/observe.ts";
 import { TURNS_AS, eatSaid } from "../../mechanics/fall/observe.ts";
 import { ahead, orderOf, putAt, sameOrder } from "../turn.tsx";
+import type { Hush } from "../../mechanics/fall/own.ts";
 import { countWhat } from "../../mechanics/fall/own.ts";
 import { COLOURS } from "../../mechanics/types.ts";
 import { actKeyOn, riseKey } from "./act.ts";
@@ -62,6 +63,7 @@ import { DOOM, LOSS, PLATE, TAKES, heapAt } from "./skin-paint.ts";
 import type { Pin } from "./pins.ts";
 import { boxesOf, marksOf, nextTags, restPins, tagOf, tagged } from "./pins.ts";
 import type { Corner } from "./stings.ts";
+import { RULE_BACK, Struck, useCrossing, whyNot } from "./crossed.tsx";
 import { LentRow, REACHED, reached } from "./lent.tsx";
 import { FIRST_CORNER, markSize, stepAside, stingCorners } from "./stings.ts";
 import type { LaneWay, Rest } from "./stand.ts";
@@ -83,8 +85,8 @@ type Props = {
   readonly stage: Rect;
   readonly measure: Measure;
   readonly turn: TurnView | null;
-  /** What each empty place gives by the card in her hand that is held; 0 for none. */
-  readonly rooms: number;
+  /** What the card in her hand that is held lights in the water: what each empty place gives by it, and the hunter's own rule that it crosses out. */
+  readonly held: Pick<HandView, "rooms" | "hushes"> | null;
 };
 
 /** An element that rides on the animals: at its place at rest until the stage moves it. */
@@ -580,6 +582,7 @@ export function Water(props: Props) {
       style={{ ...at(stage), overflow: "hidden", pointerEvents: "none", touchAction: "none" }}
     >
       {looming !== null && <style>{LOOMS}</style>}
+      <style>{RULE_BACK}</style>
       {/* Where a held fish may be let go, each as its own box, and how far `below` the place itself: read by a drag's test, and by a screen reader through its button. */}
       {b.fish.length > 0 && placesOf(b, u, ways, rest).map((q) => <div key={q.drop} data-drop={q.drop} data-below={(goesTo(q.rect) - q.rect.y) * k} aria-hidden="true" style={{ ...at(scaled({ ...(q.order.kind === "g" ? besideFish(q.rect) : q.rect), y: goesTo(q.rect) }, k)), pointerEvents: "none" }} />)}
       {b.fish.some((f) => f.act !== null) && <div data-drop={DROP.act} aria-hidden="true" style={{ ...at(scaled({ ...onButton, y: goesTo(onButton) }, k)), pointerEvents: "none" }} />}
@@ -600,7 +603,7 @@ export function Water(props: Props) {
         <FishAnchor key={f.id} f={f} box={boxes.get(f.fig)} pin={pin(`fig:${f.fig}`)} k={k} planning={b.planning} line={fishSaid(f, b, (id) => names.get(id) ?? "a follower", { guard: b.lanes.some((l) => may(f.id, { kind: "g", guards: l.ref })) })} n={i + 1} picked={pick === f.id} naming={naming} send={props.send} onDown={grab(f)} onPick={() => props.send({ kind: "local", msg: { t: "pick", follower: pick === f.id ? null : f.id } })} />
       ))}
 
-      <Rooms board={b} u={u} k={k} size={small} held={props.rooms} />
+      <Rooms board={b} u={u} k={k} size={small} held={props.held?.rooms ?? 0} />
 
       {/* Those that ride on them, each right over its host: what it brings is read here, and a hand on it is a hand on its host. */}
       {b.fish.flatMap((f) => f.riders.map((g) => (
@@ -715,7 +718,7 @@ export function Water(props: Props) {
       {b.swift.map((x, i) => x.back > 0 && <Pinned key={i} name={`back:${i}`} at={pin(`back:${i}`)} k={k} style={{ zIndex: 5 }}><Tag size={size} tone="loss" attrs={{ "data-swift-back": `${x.who}<${x.foe}` }}>−{x.back}</Tag></Pinned>)}
       {lights.held}
       <MarenLife m={m} board={b} u={u} />
-      {b.hunter !== null && <HunterLife board={b} u={u} telling={m.shell.replayKind !== null} />}
+      {b.hunter !== null && <HunterLife board={b} u={u} hushes={props.held?.hushes ?? null} telling={m.shell.replayKind !== null} />}
     </div>
 
     {/* The hand as a place: lit while one that may rise is held, with an empty place at its end that says what its card then costs. */}
@@ -1216,7 +1219,7 @@ function Named(props: { readonly name: string; readonly u: Measure }) {
   return <span data-named aria-hidden="true" className="display" style={{ position: "absolute", left: 10, bottom: "100%", fontSize: letter(u, 17, 11), fontWeight: 800, lineHeight: 1.25, letterSpacing: ".04em", whiteSpace: "nowrap", color: "var(--paper)", pointerEvents: "none", textShadow: PLATE.name }}>{props.name}</span>;
 }
 
-function HunterLife(props: { readonly board: Board; readonly u: Measure; /** A step is being told, the first cards dealt. */ readonly telling: boolean }) {
+function HunterLife(props: { readonly board: Board; readonly u: Measure; /** The card in her hand crosses out the hunter's own rule, or finds nothing to. */ readonly hushes: Hush | null; /** A step is being told, the first cards dealt. */ readonly telling: boolean }) {
   const { board: b, u } = props;
   const h = b.hunter!;
   const size = letter(u, 27, 15);
@@ -1245,8 +1248,8 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** A s
   const carmine = h.own !== null && ["smallest", "whale", "inks"].includes(h.own.word);
   const row = h.fate?.word === "inks" && h.fate.lie.length > 0 ? "His ink takes these" : h.own?.word === "whale" && !h.own.turned ? "He eats of the whale" : undefined;
   const rule = h.own === null || over ? null
-    : h.boss ? <OwnRule own={h.own} blind={h.blind} line={ruleSaid(h.own, b)} row={row} telling={props.telling} size={word} width={folds(b, u) ? null : u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />
-    : <RuleSign h={h} sign={sign} words={h.greets} size={letter(u, 16, 11.5)} letter={word} width={life.w} />;
+    : h.boss ? <OwnRule own={h.own} held={props.hushes} blind={h.blind} line={ruleSaid(h.own, b)} row={row} telling={props.telling} size={word} width={folds(b, u) ? null : u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />
+    : <RuleSign h={h} sign={sign} held={props.hushes} words={h.greets} size={letter(u, 16, 11.5)} letter={word} width={life.w} />;
   // One whose own rule is a meal says it there, and what it has grown by it from the next turn on.
   const eatsBy = h.eats !== null && sign?.left.some((x) => x.mark === "eat" && x.most === undefined) === true;
   const strong = over ? null : grownSign(eatsBy ? { ...h, eats: null, grown: { now: h.grown.now, then: h.grown.now } } : h);
@@ -1393,23 +1396,24 @@ function useWaits(telling: boolean): boolean {
 }
 
 /** A boss's own rule: one line of it, how his fight turns, and what it counts by its side; what is left out is told whoever points at it. With no `width` it is one row, in the words of `row` where they are given; a tap says the rest. */
-function OwnRule(props: { readonly own: Own; readonly blind: BlindView | null; readonly line: string; readonly row: string | undefined; readonly telling: boolean; readonly size: number; readonly width: number | null }) {
-  const { count, then, turns } = props.own;
+function OwnRule(props: { readonly own: Own; readonly held: Hush | null; readonly blind: BlindView | null; readonly line: string; readonly row: string | undefined; readonly telling: boolean; readonly size: number; readonly width: number | null }) {
+  const { count, then, turns, hushed } = props.own;
   const { says, later } = plateOf(props.own);
   const waits = useWaits(props.telling);
-  const tip = useTip({ title: "Its own rule", line: props.line });
+  const { attrs, ring } = useCrossing({ held: props.held, hushed });
+  const tip = useTip({ title: "Its own rule", line: `${whyNot(props.held)}${props.line}` });
   if (props.width === null) {
     return (
-      <span {...tip} data-region="own-rule" className="display" style={{ ...ROW, height: "1.7em", fontSize: props.size, fontWeight: 750, background: "var(--ink)", color: "var(--game-hunt)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
-        {props.blind !== null && spentAny(props.blind) ? <Spent blind={props.blind} size={props.size} /> : count === null || count.what === "health to go" ? (props.row ?? rowOf(props.own)) : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? countWhat({ ...count, n: then ?? count.n }) : `of ${count.of}${props.own.word === "clasp" ? ` ${count.what}` : ""}`}`}
+      <span {...tip} {...attrs} data-region="own-rule" className="display" style={{ ...ROW, height: "1.7em", fontSize: props.size, fontWeight: 750, background: "var(--ink)", color: "var(--game-hunt)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto", ...ring }}>
+        <Struck on={hushed > 0}>{props.blind !== null && spentAny(props.blind) ? <Spent blind={props.blind} size={props.size} /> : count === null || count.what === "health to go" ? (props.row ?? rowOf(props.own)) : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? countWhat({ ...count, n: then ?? count.n }) : `of ${count.of}${props.own.word === "clasp" ? ` ${count.what}` : ""}`}`}</Struck>
       </span>
     );
   }
   return (
-    <span {...tip} data-region="own-rule" className="display" style={{ display: "flex", flexDirection: "column", gap: ".25em", width: "min-content", minWidth: props.width, padding: ".3em .7em", boxSizing: "border-box", borderRadius: 10, fontSize: props.size, fontWeight: 650, lineHeight: 1.2, textWrap: "balance", textAlign: "center", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
-      <span style={says.length * props.size * 0.7 <= props.width * 1.12 ? { whiteSpace: "nowrap" } : undefined}>{says}</span>
+    <span {...tip} {...attrs} data-region="own-rule" className="display" style={{ display: "flex", flexDirection: "column", gap: ".25em", width: "min-content", minWidth: props.width, padding: ".3em .7em", boxSizing: "border-box", borderRadius: 10, fontSize: props.size, fontWeight: 650, lineHeight: 1.2, textWrap: "balance", textAlign: "center", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto", ...ring }}>
+      <span style={says.length * props.size * 0.7 <= props.width * 1.12 ? { whiteSpace: "nowrap" } : undefined}><Struck on={hushed > 0}>{says}</Struck></span>
       {/* The owner, 2026-12-21, of each of the three bosses: how its fight will turn stands here from turn 1, and lights up when this turn does it. As it comes in it is the other sentence alone (2026-12-23), and this one's place is kept. */}
-      {later !== null && <span data-own-later="" data-waits={waits ? "" : undefined} data-turns={turns ? "" : undefined} style={{ opacity: waits ? 0 : 1, transition: waits ? undefined : "opacity calc(.4s * var(--pace, 1)) ease-out", margin: ".1em -.7em -.3em", padding: ".25em .7em .3em", borderTop: "1.6px solid var(--game-hunt)", borderRadius: "0 0 8px 8px", ...(turns ? { background: "var(--game-hunt)", color: "var(--ink)", fontWeight: 800 } : { color: "var(--game-hunt)" }) }}>{later}</span>}
+      {later !== null && <span data-own-later="" data-waits={waits ? "" : undefined} data-turns={turns ? "" : undefined} style={{ opacity: waits ? 0 : 1, transition: waits ? undefined : "opacity calc(.4s * var(--pace, 1)) ease-out", margin: ".1em -.7em -.3em", padding: ".25em .7em .3em", borderTop: "1.6px solid var(--game-hunt)", borderRadius: "0 0 8px 8px", ...(turns ? { background: "var(--game-hunt)", color: "var(--ink)", fontWeight: 800 } : { color: "var(--game-hunt)" }) }}><Struck on={hushed > 0}>{later}</Struck></span>}
       {props.blind !== null && <Spent blind={props.blind} size={props.size} />}
       {count !== null && count.what !== "health to go" && (
         <span style={{ display: "flex", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: "0 .5em", fontWeight: 800, whiteSpace: "nowrap", color: "var(--game-hunt)", fontVariantNumeric: "tabular-nums" }}>

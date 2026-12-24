@@ -9,7 +9,7 @@
 import { andList, enemyDef } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { foeOf, idOf } from "../../mechanics/fall/data.ts";
-import { eatSaid } from "../../mechanics/fall/observe.ts";
+import { eatSaid, hushedSaid } from "../../mechanics/fall/observe.ts";
 import { reachOf } from "../../mechanics/fall/own.ts";
 import type { OwnRule, OwnWord } from "../../mechanics/types.ts";
 import { FALL } from "../../mechanics/types.ts";
@@ -168,7 +168,10 @@ export function signOf(b: Board): Sign | null {
   const rule = h === null ? null : ruleOf(h);
   if (h === null || h.own === null || rule === null) return null;
   const n = h.own.count?.n ?? 0;
-  return (SIGNS[rule.word] as ((at: At<OwnRule>) => Sign | null) | null)?.({ b, h, own: h.own, rule, n, to: h.own.then ?? n }) ?? null;
+  const { hushed } = h.own;
+  // Crossed out it is as it was, and does nothing of what it says.
+  const sign = (SIGNS[rule.word] as ((at: At<OwnRule>) => Sign | null) | null)?.({ b, h, own: h.own, rule, n, to: hushed > 0 ? n : (h.own.then ?? n) }) ?? null;
+  return sign === null || hushed === 0 ? sign : { ...sign, by: undefined, lit: false, now: hushedSaid(hushed) };
 }
 
 /**

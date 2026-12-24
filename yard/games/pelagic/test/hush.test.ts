@@ -84,8 +84,8 @@ describe("a hunter's own rule, in a round that Says Who? hushes it and in one it
   it("is not crossed out where it only tells its turns, or has nothing left to do", () => {
     for (const hunt of ["a1-gannets", "a1-mackerel", "a1-shark", "a1-thresher", "a2-blackfish"]) {
       const w = new Water({ hunt, hand: HAND });
-      expect(own(w), hunt).toMatchObject({ stops: false, hushed: null });
-      expect(own(w.cast("says-who")), hunt).toMatchObject({ hushed: null });
+      expect(view(w).hand.find((x) => x.name === "Says Who?")!.hushes, hunt).toBe("tells");
+      expect(own(w.cast("says-who")), hunt).toMatchObject({ hushed: 0 });
       // It still draws her card.
       expect(w.hand, hunt).toHaveLength(1);
     }
@@ -105,9 +105,9 @@ describe("a round after the hush", () => {
   });
   it("practised, two rounds go by without the rule", () => {
     const w = new Water({ hunt: "a1-humpback", hand: ["says-who+"] }).end().end().cast("says-who+");
-    expect([own(w).hushed, floorNow(w.es, w.s)]).toEqual([4 + 1, 6]);
+    expect([own(w).hushed, floorNow(w.es, w.s)]).toEqual([2, 6]);
     expect(floorNow(w.end().es, w.s)).toBe(6);
-    expect([floorNow(w.end().es, w.s), own(w).hushed]).toEqual([3, null]);
+    expect([floorNow(w.end().es, w.s), own(w).hushed]).toEqual([3, 0]);
   });
   it("a mark on the hunter's health that was passed meanwhile is passed then", () => {
     const w = new Water({ hunt: "boss-2", health: 130, hand: [...HAND, "hot-plume"], food: 20 });
@@ -126,7 +126,7 @@ describe("a round after the hush", () => {
   it("the seal that is awake stays awake, and there is nothing to hush", () => {
     const w = new Water({ hunt: "a2-seal", hand: [...HAND, "hot-plume"], food: 2 }).cast("hot-plume");
     const strikes = comes(w);
-    expect(own(w).stops).toBe(false);
+    expect(view(w).hand.find((x) => x.name === "Says Who?")!.hushes).toBe("done");
     expect(comes(w.cast("says-who"))).toEqual(strikes);
   });
 });

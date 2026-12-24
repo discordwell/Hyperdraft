@@ -5,7 +5,7 @@
 
 import { andList } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { bodyWord } from "../../mechanics/fall/observe.ts";
+import { bodyWord, hushedSaid } from "../../mechanics/fall/observe.ts";
 import { fallTuning } from "../../mechanics/fall/tuning.ts";
 import { numberWord } from "../../mechanics/fall/words.ts";
 import type { StrikeRef } from "../../mechanics/types.ts";
@@ -252,5 +252,5 @@ export function ruleSaid(own: Own, b: Board): string {
   const bites = own.word === "blood" ? b.kin.filter((k) => goesFor(b, k.uid) !== null).map((k) => k.view.now.power) : [];
   const [least, most] = [Math.min(...bites), Math.max(...bites)];
   const each = bites.length === 0 ? own.says : own.says.replace(/\.$/, `, for ${least === most ? least : `${least} to ${most}`}${bites.length > 1 ? " each" : ""}.`);
-  return [each, own.now, own.later].filter((x) => x !== null).join(" ");
+  return [each, own.hushed > 0 ? hushedSaid(own.hushed) : own.now, own.later].filter((x) => x !== null).join(" ");
 }
