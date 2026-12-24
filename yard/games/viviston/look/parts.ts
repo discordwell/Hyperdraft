@@ -23,7 +23,7 @@ const PICTURE: Readonly<Record<string, string>> = {
   boa: 'arm-constrictor', lastGasp: 'arm-final-cramp', milkTeeth: 'arm-budding-palm', heaveHo: 'arm-linked-shoulder', fatLip: 'arm-callus', midwife: 'arm-scar-bud',
   badBlood: 'arm-shared-vein', phantomLimb: 'arm-phantom-limb', tantrum: 'arm-spasm', ticklishBit: 'arm-startle-reflex', hush: 'arm-submission-hold', welcomeAboard: 'arm-graft-bed',
   growingPains: 'arm-mimic-bud', wisdomTooth: 'arm-late-bud', seam: 'arm-suture', sling: 'arm-sling', afterYou: 'arm-offering-hand', greatArm: 'arm-great-arm',
-  lap: 'arm-cradle', finger: 'arm-finger', neverLetGo: 'arm-locking-tendon', newborn: 'arm-new-hand', itStuck: 'arm-settling-copy', softSpot: 'arm-thin-skin', gullet: 'arm-gullet',
+  lap: 'arm-cradle', finger: 'arm-finger', neverLetGo: 'arm-locking-tendon', newborn: 'arm-new-hand', itStuck: 'arm-settling-copy',
 };
 /**
  * New ones: the picture each is to have, and the one that stands there until it does. When it comes, its row under `PAINTED` is all it needs
@@ -33,6 +33,9 @@ const SOON: Readonly<Record<string, readonly [its: string, until: string]>> = {
   breastbone: ['arm-breastbone', 'arm-settling-copy'],
   cargoVise: ['cargo-vise', 'jaw'],
   inTow: ['in-tow', 'pair-line'],
+  deadAhead: ['arm-dead-ahead', 'arm-locking-tendon'], falseRib: ['arm-false-rib', 'arm-training-fibre'],
+  softSpot: ['arm-thin-skin', 'arm-callus'], gullet: ['arm-gullet', 'arm-feeding-palm'],
+  pileUp: ['pile-up', 'wound-plug'], convoyLine: ['convoy-line', 'pair-line'], burningGlass: ['burning-glass', 'reprisal'],
 };
 /**
  * Those that are painted, in dots of the picture; every one of them lies in its file with its forearm coming from below, and all their hands are of one size (asked for so, 2026-12-23):

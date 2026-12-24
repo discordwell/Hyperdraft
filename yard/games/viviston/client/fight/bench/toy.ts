@@ -14,6 +14,7 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
   ends: (f) => R.step(f, "end"),
   power: (f, a, on) => R.power(f, a, on),
   gripOn: (f, id) => R.gripOn(f, id),
+  tows: () => [],
   pull: (_f, x) => { const p = R.FOES[x.kind]!.pull; return p > 50 ? null : p; },
   guarded: () => false,
   caught: (f, x) => R.caught(f, x),

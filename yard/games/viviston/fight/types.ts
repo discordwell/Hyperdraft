@@ -521,7 +521,7 @@ export type FoeHooks<N = Numbers> = {
  */
 export type PartWay<N> = { readonly name: string; readonly text: string; readonly n?: Partial<N>; readonly grip?: number; readonly places?: number; readonly on?: Hooks<N>; readonly now?: Showing<N>; readonly seat?: Seat<N>; /** Grown so, it gives something wherever it is put. */ readonly gives?: "anywhere" };
 /** What the words cannot say because it changes: a line under them, its numbers counted from the state. null: there is nothing to say now. */
-export type Showing<N> = { readonly text: string; n(c: C, a: Hand, n: N): Numbers | null };
+export type Showing<N> = { readonly text: string; n(c: C, a: Hand, n: N): Numbers | null; /** What stands there instead for as long as `n` says null. */ readonly or?: string };
 /**
  * Where a ship or a thing has to stand for the words of a part to do something. Asked of every hand of hers, whatever it holds, on the board as it
  * would be (`seats` in engine.ts): `id` stands where it would stand, and `c` answers as it would then. The page lights those bays before it is let go.
@@ -708,6 +708,8 @@ export interface C {
   weaken(f: SeenFoe, x: number): void;
   /** It, or its wreck, fires what it was about to, at a foe; without `at`, each shot at whoever is weakest then. */
   firesAt(f: SeenFoe | SeenThing, at?: SeenFoe): void;
+  /** These blows meet before that bay, and all at once each lands on the ship it is told for: a ship that breaks by one has struck too. */
+  cross(rib: number, blows: readonly { readonly by: string; readonly at: string; readonly n: number }[]): void;
   /** It breaks, as if its hull were gone. */
   breakFoe(f: SeenFoe, by: Hand | string): void;
   /** Another foe comes; six at the most. */

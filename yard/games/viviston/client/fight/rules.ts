@@ -260,6 +260,14 @@ export const rules: Rules = {
   gripOn: (f, id) => ask(f).gripOn(id),
   // A foe that nothing holds says so with a pull no hands can reach.
   pull: (f, x) => { const p = ask(f).pull(x.id); return p >= NEVER ? null : p; },
+  tows: (f) => {
+    const { arms, foes } = state(f), all = new Map<string, { from: string; to: string }>();
+    for (const a of arms) if ([a, ...a.learned].some((l) => l.card === "convoyLine") && foes.some((g) => g.id === a.on)) {
+      const most = ask(f).pull(a.on as string);
+      for (const g of foes) if (g.id !== a.on && g.pull < NEVER && (g.pull > most || Number(g.memo["towed"] ?? 0) > 0)) all.set(g.id, { from: a.on as string, to: g.id });
+    }
+    return [...all.values()];
+  },
   guarded: (f, x) => ask(f).pull(x.id) >= GUARDED,
   caught: (f, x) => ask(f).caught(x.id),
   reach(f, foe) {

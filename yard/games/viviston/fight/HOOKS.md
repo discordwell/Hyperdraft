@@ -41,7 +41,7 @@ export const hug = part({
   with `Instead:`, in their place. The printer makes the first letter of a sentence large. The other fields: `n`, `grip`, `places`, `on`. A hook in it takes the place of the part's hook
   of that name; the others stay. To take one away, give one that does nothing. A number only a way uses stands in the part's `n` too.
   A part can have grown **both ways** (`a.way === "both"`): where both ways give the same hook, both run, `own` first. So ask `a.way === "own" || a.way === "both"`, never `=== "own"` alone.
-- `now: { text: "+{sum} now.", n: (c, a, n) => ({ sum: ... }) }` is a line under the words for what the board changes.
+- `now: { text: "+{sum} now.", n: (c, a, n) => ({ sum: ... }) }` is a line under the words for what the board changes. `or`: what stands there instead while `n` answers null (Burning Glass: "Not again in this fight.").
 - `seat: { bays: () => [2], text: "Pull {was} to {is}", n: (c, a, n, id) => ... }` for words that ask where something stands. `bays`: those its words speak of. `n`: its numbers if `id` stands
   where it stands now, or null; it is asked of every hand on the board as it would be, `seats(k, s, id)`, so it never works out an "as if". The page lights those bays while the ship or the thing is in the hand.
 - `bruises: (c, a, n, x, rib, by) => ...`: a blunt blow of `x` has got through there. Answer how large a wound it opens instead of taking blood; 0: none. The first hand that answers more does it, once. It is a question, and the page asks it, too:
@@ -134,10 +134,11 @@ the one whose act it is. `tosses`: an empty hand that nobody holds can be thrown
 
 ## The verbs of `c`
 
-Foes: `hurt mendFoe breakFoe pull weaken bleedFoe still keep loose setActs firesAt enter leave seize drops stick out`. Her: `heal lose wound close hit`. Hands: `give swap letGo draw more born fetch asThing away grip refresh plus tire rest again
+Foes: `hurt mendFoe breakFoe pull weaken bleedFoe still keep loose setActs firesAt cross enter leave seize drops stick out`. Her: `heal lose wound close hit`. Hands: `give swap letGo draw more born fetch asThing away grip refresh plus tire rest again
 squeeze hurl become learn memo ever`. Things: `wreck shell guard gun scrap crate hang like grow change remove smash stand stow loft words bundle fire point pays`. The rest: `lure tally count note noted darken earn carry win`. To read: `c.s` (the state), `foe thing hand
 holders held power gripOn pullOf caught front openWounds bareRib adrift bleeding back hulled weakest nextFoe lets emptyHands taken part own roll`. Each has its line in `types.ts`.
 
+- `cross(rib, blows)`: blows that meet before a bay; each lands on the ship it names (False Rib). `hurt(f, x, "ram")` is she herself, `"city"` the city's fire: an event of that name is told before the hurt, and the page shows it.
 - `remove` is gone without a break, `smash` is a break. `letGo(a, "made", id)` opens a hand; `swap(a, from, to)` changes what it holds without opening it.
 - What a hand's words leave behind goes on the thing: `c.words(x, a)`, then the part's `aloft`, `lands`, `flung` are asked of that thing, by any hand. `loft(x, on, 1)`: down at the end of the next turn; what is left of it drifts.
 - Flags the engine reads, set with `c.memo`: on a hand `free` 1 (takes no place while it holds); on a thing `dry` 1 (standing alone, the wound behind it does not bleed), `each` 1 (every wreck in the bundle pays), `free` 1, `swift` 1 (a hand can throw it the turn it took it); on a thing a foe has (`seize`): `gift` 1 (it
