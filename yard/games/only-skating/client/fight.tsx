@@ -62,8 +62,9 @@ import { BoardSign, noLanding } from "./board-sign.tsx";
 import { costsOf, leftsOf, struckBy } from "./costs.ts";
 import { OverHim, overWide, rowsApart } from "./does.tsx";
 import { Pile, Undo, Wheel } from "./grip.tsx";
-import { Asked, LandComes, LandMark, NoLanding, SKATE_H, SkateMark, besides, landLook, nearest } from "./land.tsx";
+import { Asked, LandComes, LandMark, NoLanding, SKATE_H, SkateMark, besides, landLook, landRoom, nearest } from "./land.tsx";
 import { Board, RideOn } from "./tail.tsx";
+import { tailW } from "./way-on.tsx";
 import { u, unit } from "./unit.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { BossName, bossName } from "./boss-name.tsx";
@@ -74,7 +75,7 @@ import { type SmallCard, smallCard } from "./card-plus.tsx";
 import { Companion } from "./quits.tsx";
 import { TurnedUp } from "./trace.tsx";
 import { LiftFlight } from "./lifted.tsx";
-import { SignAnswers } from "./answers.tsx";
+import { SignAnswers, goesOut } from "./answers.tsx";
 import { ThrownCards } from "./thrown.tsx";
 import { LetOff, saidThen } from "./let-off.tsx";
 import { PayFlight, PaysHere, SpotMoves, SpotThing, WayUp, guardOf, wakes, wouldDo } from "./spot-board.tsx";
@@ -718,7 +719,7 @@ export function Fight(props: Props) {
   const theirs = m.shell.replayKind === "other", rides = rideLeaves(o, asksRide && !theirs);
   const aim = m.aim;
   const { asked, costs, lefts, lost, stops, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe, ...(onWhom !== null && onEach.has(onWhom) ? {} : { each: onEach }) });
-  const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, false, besides([...lands.values()], costs), nearest(l.foes) / l.u);
+  const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, false, besides([...lands.values()], costs), nearest(l.foes) / l.u, landRoom(l, box.size.w - tailW(box)));
   // What each will do, over his head: nobody's over another's, nor under the place's sign.
   const deed = look.size === "wide" ? 42 : 34, does = new Map(foes.map((e) => [e.uid as number, overHead(e, enc, { costs, lost })]));
   const rows = rowsApart(foes.map((e) => ({ f: placeOf(l, e.uid as number), uid: e.uid as number })).map(({ f, uid }) => ({ uid, x: f.intent.x, foot: f.intent.y, wide: overWide(does.get(uid)!, costs.blows.get(uid), stops.has(uid), BLOW_H, deed) * l.u, high: BLOW_H * l.u, from: overFrom(l, f, place) })), box.size.w - 8, 8 * l.u);
@@ -868,7 +869,7 @@ export function Fight(props: Props) {
             {taking !== null && <TakesRing place={DROP.foe(uid)} at={{ x: f.land.x, y: f.land.y + LAND_OVER_FEET }} wide={AIM_RING * l.u} takes={taking} />}
             {/* What he meant to do is over on the frame that fells him, or pays him. */}
             {plate.hp > 0 && !walksOff(m.said, uid) && (
-              <span data-goes="out" {...BESIDE_HIM} data-tip-clear="others" style={{ position: "absolute", left: rows.get(uid)!, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
+              <span data-goes="out" {...BESIDE_HIM} data-tip-clear="others" style={{ position: "absolute", left: rows.get(uid)!, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...goesOut(m.draws, uid) }}>
                 {mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} />}
                 <OverHim figure={plate.figure} uid={uid} intent={does.get(uid)!} over={costs.blows.get(uid)} stops={stops.has(uid)} h={BLOW_H} deed={deed} />
                 <PaysHere traits={e.traits} />
