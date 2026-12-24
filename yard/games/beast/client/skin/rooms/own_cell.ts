@@ -1,12 +1,12 @@
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
-import { light as shines, twitch } from "../moves.ts";
+import { light as shines, twitch, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk } from "./strokes.ts";
 
-// The Drain (2026-12-23): his own cell, at night. It has a bed that was never made for him and gave way in the middle, and
+// Behind the Shields (2026-12-23): his own cell, at night. It has a bed that was never made for him and gave way in the middle, and
 // no view; so he has drawn himself one in pink marker, from wall to wall, with a gate in it. The moon comes in by the window
-// at our backs and lies on the gate, at the far end from his bed (asked for, 2026-12-23: on the right). His blanket has been
-// pulled off the bed, toward the hole in the floor.
+// at our backs and lies on the gate, at the far end from his bed (asked for, 2026-12-23: on the right). In the light stand
+// the shadows of two tall shields (2026-12-24, asked for so).
 
 const { deep, light } = ROOM_INKS.own_cell;
 const PINK = "#ff4fb2", FAR = "#c9489c";
@@ -60,7 +60,7 @@ function gate(pen: Pen): void {
   drawn(pen, PINK, 10, lines);
 }
 
-/** His bed: on two chains, made for a man; and he is not one. The blanket goes over its edge and away along the floor. */
+/** His bed: on two chains, made for a man; and he is not one. The blanket lies on it. */
 function bed(b: Brush): void {
   const { x0, x1, y } = BED, mid = (x0 + x1) / 2 + 14;
   for (const x of [x0 + 14, x1 - 14]) for (let k = 0; k < 7; k++) b.stroke(k % 2 === 0 ? "#9db6c4" : "#5c7a8c", 6, [x, 330 + k * 25 + 4], [x, 330 + k * 25 + 20]);
@@ -74,6 +74,9 @@ function bed(b: Brush): void {
   b.form(b.shade(y - 40, y + 140, "#d4e6f0", "#93adbe", "#4d6578"), `M${x0 - 6} ${y - 32}C${x0 + 60} ${y - 26} ${mid - 80} ${y + 92} ${mid} ${y + 96}C${mid + 80} ${y + 92} ${x1 - 60} ${y - 26} ${x1 + 6} ${y - 32}V${y + 6}C${x1 - 60} ${y + 20} ${mid + 60} ${y + 140} ${mid} ${y + 144}C${mid - 60} ${y + 140} ${x0 + 60} ${y + 20} ${x0 - 6} ${y + 6}Z`, 0, 0, 1);
   for (let k = 0; k < 6; k++) { const u = (k + 0.7) / 6.4, x = x0 + (x1 - x0) * u, d = 122 * Math.sin(Math.PI * u) ** 1.5; b.stroke("#7f9ab080", 5, [x - 4, y - 24 + d], [x + 4, y + 6 + d]); }
   b.form(b.shade(y - 70, y - 10, "#e6f4fc", "#9fb8c8"), `M${x0 + 2} ${y - 34}C${x0 - 10} ${y - 72} ${x0 + 20} ${y - 80} ${x0 + 56} ${y - 62}C${x0 + 92} ${y - 52} ${x0 + 116} ${y - 28} ${x0 + 104} ${y + 6}C${x0 + 70} ${y + 4} ${x0 + 30} ${y - 18} ${x0 + 2} ${y - 34}Z`, 0, 0, 1);
+  // The blanket, thrown back to the foot of it, one side over the edge.
+  b.form(b.shade(y - 40, y + 190, "#c876a8", "#a03f82", "#4e1d50"), `M${mid - 78} ${y + 62}C${mid - 20} ${y + 96} ${mid + 60} ${y + 82} ${x1 - 70} ${y - 22}C${x1 - 40} ${y - 48} ${x1 - 10} ${y - 48} ${x1 + 10} ${y - 38}L${x1 + 16} ${y + 34}C${x1 - 40} ${y + 60} ${mid + 100} ${y + 178} ${mid + 6} ${y + 186}C${mid - 40} ${y + 180} ${mid - 84} ${y + 130} ${mid - 78} ${y + 62}Z`, 0, 0, 1);
+  for (const [dx, dy] of [[-22, 92], [58, 72], [116, 12]] as const) b.form("#0000", `M${mid + dx} ${y + dy}Q${mid + dx + 22} ${y + dy + 44} ${mid + dx + 14 + dx * 0.12} ${y + dy + 90}`, 0, 0, 1, ["#e6b6d2", 8]);
 }
 
 function wall(pen: Pen): void {
@@ -111,7 +114,7 @@ function wall(pen: Pen): void {
 export const own_cell: Room = {
   wall,
   tints: { slab: "#4d6a80", joint: "#0b1420", moon: "#cfe9ff" },
-  // Bare concrete falling a little toward the hole in the middle of it. Its grate lies beside it, and the blanket's end is in it.
+  // Bare concrete falling a little toward the drain in the middle of it, its grate shut.
   floor: `vec3 ground(vec2 pos, float near, float grit){
     vec3 color = slab * (.07 + .13*near);
     color *= .9 + .12*sin(pos.x*1.4+sin(pos.y*2.1))*sin(pos.y*1.6+pos.x*.4);
@@ -122,25 +125,20 @@ export const own_cell: Room = {
     color = mix(color, vec3(.002,.004,.008), 1.-smoothstep(.62-wide,.62,d));
     float wet = exp(-max(d-.7,0.)*1.5);
     color += shine(pos + .01*sin(pos.yx*9.), vec2(.006,.03)) * (.08 + .3*wet);
-    vec2 off = (pos - vec2(-.95,-4.7)) * vec2(1.,2.35);
-    float lid = length(off), bars = step(.32, fract((off.x*.9+off.y*.4)*3.6));
-    float iron = max((1.-smoothstep(.72,.72+wide,lid))*bars, smoothstep(.6-wide,.6,lid)*(1.-smoothstep(.72,.72+wide,lid)));
+    float lid = d, bars = step(.32, fract((to.x*.9+to.y*.4)*3.6));
+    float iron = max((1.-smoothstep(.62,.62+wide,lid))*bars, smoothstep(.56-wide,.56,lid)*(1.-smoothstep(.64,.64+wide,lid)));
     color = mix(color, moon*(.09+.05*near), iron);
     float over = length(vec2(pos.x - 13.2, (pos.y + 5.4)*1.3));
     color += moon * .05 * exp(-over*over*.2);
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
   moves: [
-    // Clouds go over the moon; and something under the floor has the blanket by its end, and pulls.
-    {
-      w: 330, h: 250, at: [BED.x1 - 170, BED.y - 14], hold: [20, 30], does: twitch({ down: 5, wide: 0.03, tall: 0.05, every: 8, times: 2 }),
-      paint(pen) {
-        const b = brush(pen, ROOM_INKS.own_cell);
-        b.form("#07101a80", "M18 40C70 20 150 6 196 10C214 60 214 120 250 170C280 206 310 226 328 246H200C170 216 160 180 140 150C104 128 60 96 18 40Z", 6, 6, 1);
-        b.form(b.shade(0, 250, "#c06a9e", "#97357a", "#451848"), "M18 34C70 16 150 0 196 6C214 56 214 116 250 166C280 202 306 226 326 250H196C170 212 160 176 140 146C104 124 60 92 18 34Z", 0, 0, 1);
-        for (const [a, c, d, e] of [[[60, 24], [96, 70], [152, 104], [190, 170]], [[112, 12], [142, 60], [186, 110], [226, 190]], [[158, 6], [180, 60], [204, 116], [262, 200]]] as const) b.stroke("#d9a3c4", 7, a, c, d, e);
-      },
-    },
+    // Clouds go over the moon; and those with the shields shift from one foot to the other.
+    ...[[1172, 392, 1, 0], [1432, 350, 1.06, 0.45]].map(([x, y, size, late]): Part => ({
+      w: 170 * size!, h: 330 * size!, at: [x!, y!], does: twitch({ right: 9, turn: 0.012, every: 13, times: 1, about: true, late: late! }),
+      // Its slot lets the light through, and the top of a helmet is over it.
+      paint(pen) { pen.scale(size!, size!); pen.transform(1, -0.12, 0.13, 1, 0, 14); const shadow = new Path2D("M44 60C42 26 60 8 78 8C96 8 114 26 112 60H120Q136 60 136 78V292H14V78Q14 60 30 60ZM36 96V128H114V96Z"); pen.fillStyle = "#16263af0"; pen.fill(shadow, "evenodd"); },
+    })),
     { w: 560, h: 560, at: [MOON.x + 220, MOON.y + 190], color: light, lit: true, does: shines({ seen: 0.09, by: 0.05, every: 17 }) },
   ],
 };
