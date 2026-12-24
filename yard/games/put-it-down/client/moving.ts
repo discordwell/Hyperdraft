@@ -96,6 +96,8 @@ const FRAME = 1000 / 60;
 const onFrame = (t: number): number => Math.ceil(t / FRAME) * FRAME;
 /** How long a number that fell can be read, whatever the pace. */
 const READ = 900;
+/** What flies goes behind what is said (board.tsx `Person`), and a number that falls before everything: on a phone the aunt's skirt stood before "-4" (12-24). */
+const FLIES = 5, READS = 9;
 /** So far under the bar a number stands at least: it comes down on a bounce. */
 const LANDS = 14;
 /** Where each number stands that is still to be read. */
@@ -161,7 +163,7 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
   /** A thing of the air: there for as long as it moves. */
   const fly = (style: Partial<CSSStyleDeclaration>, ms: number, at: (t: number) => Keyframe, text = ""): HTMLElement => {
     const el = document.createElement("div");
-    Object.assign(el.style, { position: "absolute", left: "0", top: "0" }, style);
+    Object.assign(el.style, { position: "absolute", left: "0", top: "0", zIndex: String(FLIES) }, style);
     el.textContent = text;
     air.append(el);
     film(el, ms, at, true)!.onfinish = () => el.remove();
@@ -217,10 +219,10 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
     el.textContent = `-${n}`;
     // Where it comes from: so many places, and what each took off at this slope.
     if (sum !== null) el.append(Object.assign(document.createElement("div"), { textContent: sum, style: `font-size: ${cage?.small ?? SUM.size * q}px; -webkit-text-stroke-width: ${6 * q}px; color: ${INK.lacquer}` }));
-    Object.assign(el.style, { position: "absolute", left: `${x - 80 * q}px`, top: `${top}px`, width: `${160 * q}px`, textAlign: "center", fontSize: `${size}px`, lineHeight: "1", color: "var(--hot)", webkitTextStroke: `${7 * q}px ${INK.ivory}`, paintOrder: "stroke fill" });
+    Object.assign(el.style, { position: "absolute", zIndex: String(READS), left: `${x - 80 * q}px`, top: `${top}px`, width: `${160 * q}px`, textAlign: "center", fontSize: `${size}px`, lineHeight: "1", color: "var(--hot)", webkitTextStroke: `${7 * q}px ${INK.ivory}`, paintOrder: "stroke fill" });
     air.append(el);
     const delay = from / rate, soon = (a: Animation): Animation => (delay > 0 && waits.push({ a, delay }), a);
-    const a = soon(el.animate(glides ? [{ opacity: 1, transform: "translateY(26px) scale(.5)" }, { opacity: 1, transform: "translateY(-6px) scale(1.18)", offset: 0.08 }, { opacity: 1, transform: "none", offset: 0.17 }, { opacity: 1, transform: "none", offset: 0.82 }, { opacity: 0, transform: "translateY(-14px)" }] : [{ opacity: 1 }, { opacity: 1 }], { duration: READ, delay, fill: "forwards" }));
+    const a = soon(el.animate(glides ? [{ opacity: 1, transform: "translateY(10px) scale(.5)" }, { opacity: 1, transform: "translateY(-6px) scale(1.18)", offset: 0.08 }, { opacity: 1, transform: "none", offset: 0.17 }, { opacity: 1, transform: "none", offset: 0.82 }, { opacity: 0, transform: "translateY(-14px)" }] : [{ opacity: 1 }, { opacity: 1 }], { duration: READ, delay, fill: "forwards" }));
     if (delay > 0) soon(el.animate([{ visibility: "hidden" }, { visibility: "visible" }], { duration: delay + 1, easing: "steps(1, end)" }));
     // What others say where it stands goes for as long as it can be read.
     const over = (): void => {
@@ -320,7 +322,7 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
     const [body, under] = [box.cloneNode(true) as HTMLElement, shade.cloneNode(true) as HTMLElement];
     // Whoever goes down with the lift stands behind its doors as they shut.
     if (ev.t === "lift") for (const el of [under, body]) el.style.zIndex = "2", root.append(el);
-    else air.append(under, body);
+    else for (const el of [under, body]) el.style.zIndex = String(FLIES), air.append(el);
     const home = ev.t === "go" ? goesHome(l, was, b, ev.uids.indexOf(b.uid), ev.last === true) : { ms, pose: (t: number) => moves.body(b, t) };
     carry(b, home.ms, true, body, under, from(b, home.pose));
     for (const el of [body, under]) for (const a of el.getAnimations()) a.onfinish = () => el.remove();

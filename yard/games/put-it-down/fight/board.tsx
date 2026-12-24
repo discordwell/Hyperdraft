@@ -34,6 +34,11 @@ const named = (w: Body): string => `who-${w.uid}`;
 /** Where one stands, sits or hangs while nothing moves; and where his feet would be for what he says to stand over him. */
 const poseOf = (l: Lay, f: Pick<Fight, "who" | "lift"> & { readonly h: Two }, w: Body): Pose => (w.hung === true ? hangsAt(l, f, w, gripOf) : stand(spotOf(l, f, w)));
 const saidAt = (p: Pose): { readonly x: number; readonly y: number } => p.said ?? p;
+/** How high the sign stands of whoever is hit or hands a push on: on the piano's front, under his feet, for his numbers are over them; it lay on "106 \u2192 102" (12-24). On the floor it stands on his body, under what he says. */
+const signAt = (w: Body, at: { readonly y: number }): number => (w.place >= 0 ? at.y + 36 : at.y - 0.7 * BODY);
+/** How wide such a sign is with one head, in px, and where the one stands of whoever hands it on, `x` under the one he sends: clear of the signs of those who are hit. */
+const SIGN = 74;
+export const handAt = (x: number, dir: -1 | 1, hits: readonly number[], q: number): number => hits.reduce((at, h) => ((h - at) * dir >= 0 && (h - at) * dir < SIGN * q + 4 ? h - dir * (SIGN * q + 4) : at), x);
 /** A crate on the lid stands before the number of whoever hangs under it, so his words go clear of it ("344" was seen as "4", 12-24). None while nobody hangs. */
 export const cratesOver = (l: Lay, f: Pick<Fight, "lift"> & { readonly h: Two }, who: readonly Body[]): readonly Box[] =>
   (who.some((w) => w.hung === true) ? who.filter((w) => isThing(w) && w.place >= 0) : []).map((w) => { const at = saidAt(poseOf(l, { ...f, who: [...who] }, w)), half = (looks(w, null).at(-1)?.p.w ?? BODY) / 2; return [at.x - half, at.y - BODY - over(w, null), at.x + half, at.y]; });
@@ -308,8 +313,9 @@ function Person(props: { readonly w: Body; readonly pose: Pose; readonly left: n
   /** It slopes, and he stays where he is. */
   const stays = holds(props.slides) && !props.told;
   // All the numbers are in front of all the people: the next one's body stood on the signs of who sat beside him (a phone, 12-24). One whose words are held up over another's says them
-  // behind his, so that what points down to his head goes behind that one's number too; and a crate on the floor stands behind everybody.
-  const own = props.inside !== null || props.worn !== null, behind = props.talk.up > 24 ? 1 : 0, [body, words] = own ? [2, 3] : w.place >= 0 ? [high ? 8 : 2, 10 - behind] : [isThing(w) ? 1 : 2, 4 - behind];
+  // behind his, so that what points down to his head goes behind that one's number too; and a crate on the floor stands behind everybody. What flies (5, ../client/moving.ts) goes behind
+  // every number that is worn or said over the lid or from under it, and a number that falls (9) before all of them. The bar is 7, and a key that is held or read stands over all of it (10).
+  const own = props.inside !== null || props.worn !== null, behind = props.talk.up > 24 ? 1 : 0, [body, words] = props.worn !== null ? [2, 6] : own ? [2, 3] : w.place >= 0 ? [high ? 8 : 2, 9 - behind] : [isThing(w) ? 1 : 2, (w.hung === true ? 6 : 4) - behind];
   return (
     <div data-body={w.uid} style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
       <div aria-hidden="true" data-shade={w.uid} style={{ ...SHADE, transform: shadeAt(pose), transition: glide }} />
@@ -551,21 +557,21 @@ export function Board(props: { readonly shown: Shown; /** What a card that is he
       {then !== null && now !== f && <Grand l={l} h={end.h} glide="0ms" ghost down={end.down !== null} />}
       <Level l={l} f={now} asked={now.lid.includes("bowl")} fit={fit} />
       {ENDS.map((e) => <Ladder key={e} l={l} e={e} f={f} now={now} end={end} prefix={props.prefix} look={props.look} fit={fit} opens={phone?.opens} waits={then === null} />)}
-      <Behind f={now} wide={phone === undefined ? [12, props.rect.w + 2 * props.rect.x - 12] : [8, phone.page.w - 8]} top={bar + 10} fit={fit} />
+      <Behind f={now} goes={goers.filter((w) => w.side === 0 && !isThing(w)).length} wide={phone === undefined ? [12, props.rect.w + 2 * props.rect.x - 12] : [8, phone.page.w - 8]} top={bar + 10} fit={fit} />
       {f.lesson !== true && <Middle l={l} fit={fit} many={countedIn(now).reduce((n, c) => n + (c.what !== "slide" ? 1 : c.first === undefined ? 1.35 : 1.7), 0)} between={[reaches(l, 0, then?.weigh ?? null, now, (then === null ? f : end).owe[0], fit.q), reaches(l, 1, then?.weigh ?? null, now, (then === null ? f : end).owe[1], fit.q)]}>{countedIn(now).map((c) => <CountPlate key={c.what} c={c} />)}{then !== null && <Tires f={now} />}</Middle>}
       {ENDS.map((e) => <Scale key={e} l={l} e={e} weigh={then?.weigh ?? (ev?.t === "weigh" ? ev : null)} f={now} down={then !== null && end.down === e} owes={(then === null ? f : end).owe[e]} fit={fit} />)}
       {/* Where they will be, behind all who are there now. Who only goes down with the piano is not shown twice: the dashed piano says it. */}
       {f.who.map((w) => ((x) => x !== undefined && ((to, is) => Math.abs(to.x - is.x) + Math.abs(to.y - is.y) > BODY / 2 && <Pale key={w.uid} w={x} pose={to} />)(poseOf(l, soon, x), poseOf(l, drawnNow, w)))(then === null ? undefined : soon.who.find((x) => x.uid === w.uid)))}
       {/* Whom one of them runs into, or falls on, and who does: there where it happens. */}
       {then !== null && now !== f && soon.who.filter((x) => (then.how[x.uid]?.hit ?? 0) > 0).map((x) => ((s, by) => (
-        <span key={x.uid} data-blow={x.uid} data-by={by.map((w) => w.uid).join(" ")} aria-hidden="true" style={{ position: "absolute", left: s.x, top: s.y - 0.7 * BODY, transform: `translate(-50%, -50%) scale(${q})`, display: "flex", alignItems: "center", height: 40, borderRadius: 20, background: "var(--hot)", color: INK.ivory, border: `3px solid ${INK.ivory}`, zIndex: 5, pointerEvents: "none" }}>
+        <span key={x.uid} data-blow={x.uid} data-by={by.map((w) => w.uid).join(" ")} aria-hidden="true" style={{ position: "absolute", left: s.x, top: signAt(x, s), transform: `translate(-50%, -50%) scale(${q})`, display: "flex", alignItems: "center", height: 40, borderRadius: 20, background: "var(--hot)", color: INK.ivory, border: `3px solid ${INK.ivory}`, zIndex: 8, pointerEvents: "none" }}>
           {by.slice(0, 2).map((w) => <span key={w.uid} style={{ width: 34, height: 34, borderRadius: "50%", overflow: "hidden", background: INK.ivory, display: "grid", placeItems: "center" }}><Head id={w.id} size={34} /></span>)}
           <span style={{ width: 34, display: "grid", placeItems: "center" }}><Glyph name="hitBy" size={26} /></span>
         </span>
       ))(saidAt(poseOf(l, soon, x)), then.how[x.uid]!.by.flatMap((uid) => f.who.find((w) => w.uid === uid) ?? [])))}
       {/* And who hands the push on that he gets, to whoever sits before him. The one who goes stood there with a number, and nothing said why it was he (12-24). */}
       {then !== null && then.hands !== null && (({ from, to, dir }, by) => ((s, w) => (
-        <span data-hands={from} data-to={to} aria-hidden="true" style={{ position: "absolute", left: s.x + dir * 12, top: s.y - 0.55 * BODY, transform: `translate(-50%, -50%) scale(${q})`, display: "flex", flexDirection: dir > 0 ? "row" : "row-reverse", alignItems: "center", height: 40, borderRadius: 20, background: INK.lacquer, color: INK.ivory, border: `3px solid ${INK.ivory}`, zIndex: 5, pointerEvents: "none" }}>
+        <span data-hands={from} data-to={to} aria-hidden="true" style={{ position: "absolute", left: handAt(s.x, dir, soon.who.flatMap((x) => (x.uid !== to && (then.how[x.uid]?.hit ?? 0) > 0 ? [saidAt(poseOf(l, soon, x)).x] : [])), q), top: signAt(by(to), s), transform: `translate(-50%, -50%) scale(${q})`, display: "flex", flexDirection: dir > 0 ? "row" : "row-reverse", alignItems: "center", height: 40, borderRadius: 20, background: INK.lacquer, color: INK.ivory, border: `3px solid ${INK.ivory}`, zIndex: 8, pointerEvents: "none" }}>
           <span style={{ width: 34, height: 34, borderRadius: "50%", overflow: "hidden", background: INK.ivory, display: "grid", placeItems: "center" }}><Head id={w.id} size={34} /></span>
           <span style={{ width: 34, display: "grid", placeItems: "center" }}><Glyph name="push" size={26} style={dir > 0 ? {} : { transform: "scaleX(-1)" }} /></span>
         </span>
@@ -577,8 +583,8 @@ export function Board(props: { readonly shown: Shown; /** What a card that is he
       {goers.map((w) => <Goer key={w.uid} w={w} ev={ev} />)}
       {then !== null && soon.who.filter((x) => f.who.every((w) => w.uid !== x.uid)).map((x) => <Pale key={x.uid} w={x} pose={poseOf(l, soon, x)} />)}
       {won && <div className="display" data-won="" style={{ position: "absolute", left: "50%", top: wonAt(l, bar), transform: "translateX(-50%)", padding: "10px 34px", borderRadius: 14, background: INK.lacquer, color: INK.lamp, border: `3px solid ${INK.lamp}`, fontSize: 44, lineHeight: 1.2, whiteSpace: "nowrap", zIndex: 6 }}>{f.cage === undefined ? WON : "IN IT GOES"}</div>}
-      <div ref={air} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5 }} />
-      {then !== null && f.tips > 0 && ENDS.map((e) => <div key={e} aria-hidden="true" data-end={e} data-tip-clear="" {...drag(e)} style={at({ x: l.x[e] + (e === 0 ? 44 : -44) - grip / 2, y: yOf(l, now.h[e]) - THICK / 2 - grip / 2, w: grip, h: grip }, { zIndex: 4, pointerEvents: "auto", borderRadius: "50%", cursor: "ns-resize", touchAction: "none", background: HUE[e], border: `4px solid ${INK.ivory}`, boxShadow: `0 3px 8px ${INK.shade}`, display: "flex", alignItems: "center", justifyContent: "center" })}><svg width={26 * (grip / 60)} height={34 * (grip / 60)} viewBox="0 0 26 34"><path d={now.h[e] === lowest(f, e) ? "M13 0l11 13H2ZM1 24h24v6H1Z" : now.h[e] < START ? "M13 0l11 13H2ZM13 34l11-13H2Z" : "M13 29l13-16H0Z"} fill={INK.ivory} /></svg>{phone !== undefined && <span style={{ position: "absolute", inset: -11 / fit.k, borderRadius: "50%" }} />}</div>)}
+      <div ref={air} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }} />
+      {then !== null && f.tips > 0 && ENDS.map((e) => <div key={e} aria-hidden="true" data-end={e} data-tip-clear="" {...drag(e)} style={at({ x: l.x[e] + (e === 0 ? 44 : -44) - grip / 2, y: yOf(l, now.h[e]) - THICK / 2 - grip / 2, w: grip, h: grip }, { zIndex: 7, pointerEvents: "auto", borderRadius: "50%", cursor: "ns-resize", touchAction: "none", background: HUE[e], border: `4px solid ${INK.ivory}`, boxShadow: `0 3px 8px ${INK.shade}`, display: "flex", alignItems: "center", justifyContent: "center" })}><svg width={26 * (grip / 60)} height={34 * (grip / 60)} viewBox="0 0 26 34"><path d={now.h[e] === lowest(f, e) ? "M13 0l11 13H2ZM1 24h24v6H1Z" : now.h[e] < START ? "M13 0l11 13H2ZM13 34l11-13H2Z" : "M13 29l13-16H0Z"} fill={INK.ivory} /></svg>{phone !== undefined && <span style={{ position: "absolute", inset: -11 / fit.k, borderRadius: "50%" }} />}</div>)}
     </div>
     </>
   );

@@ -30,15 +30,15 @@ function Head({ id, h }: { readonly id: string; readonly h: number }) {
 const FALLS = { from: 700, ms: 1150 } as const;
 const FALLS_CSS = "@keyframes pid-note-falls { 0% { transform: rotate(-3deg) } 9% { transform: rotate(23deg) } 17% { transform: rotate(15deg) } 25% { transform: translate(6px, 8px) rotate(19deg) } 48% { transform: translate(46px, 32%) rotate(-24deg) } 72% { transform: translate(8px, 66%) rotate(20deg) } 100% { transform: translate(30px, calc(100% + var(--lies))) rotate(-8deg) scale(1, .34) } }";
 
-/** The note of the man underneath. It hangs where no number ever is; and while somebody stands before it who has one over his head, it is not seen. */
-function Note({ f, top, fit }: { readonly f: Fight; readonly top: number; readonly fit: Fit }) {
+/** The note of the man underneath. It hangs where no number ever is; and while somebody stands before it who has one over his head, or `goes` in this moment and leaves it in the air, it is not seen. */
+function Note({ f, goes, top, fit }: { readonly f: Fight; readonly goes: number; readonly top: number; readonly fit: Fit }) {
   const box = useDesignBox()?.size, { busy } = useSnap().shell, pace = usePace(1), p = painted("note.house"), tip = useTip({ title: NOTE, line: "" });
   /** An end that is only tried may send the last of them home too: nothing falls before it is so. */
   const fell = useRef(false), won = over(f) === "won";
   fell.current = won && (fell.current || busy);
   if (box === undefined || p === null) return null;
   const phone = fit.k < 1, rect = phone ? phoneFight(box).rect : { x: 16, y: BAR_H + 12 + (f.lesson ? 96 : 0), w: box.w - 32, h: box.h - 286 - BAR_H - 24 };
-  const l = layIn(rect), at = noteAt({ floor: l.floor, wide: rect.w + 2 * rect.x, under: top + 52 * fit.q + 6, q: fit.q, stand: f.who.filter((w) => w.place < 0 && w.side === 0 && !isThing(w) && w.hung !== true).length }, p.w / p.h);
+  const l = layIn(rect), at = noteAt({ floor: l.floor, wide: rect.w + 2 * rect.x, under: top + 52 * fit.q + 6, q: fit.q, stand: f.who.filter((w) => w.place < 0 && w.side === 0 && !isThing(w) && w.hung !== true).length + goes }, p.w / p.h);
   const down = l.floor + 34 - at.y - at.h, falls: CSSProperties = !fell.current ? {} : pace === 0 ? { opacity: 0 } : { animation: `pid-note-falls ${FALLS.ms * pace}ms cubic-bezier(.4, .1, .6, 1) ${FALLS.from * pace}ms both` };
   return (
     <>
@@ -52,7 +52,7 @@ function Note({ f, top, fit }: { readonly f: Fight; readonly top: number; readon
 }
 
 export const Behind = (props: Parameters<typeof Waits>[0]) => <><Note {...props} /><Waits {...props} /></>;
-function Waits({ f, wide, top, fit }: { readonly f: Fight; /** From its left edge to its right one. */ readonly wide: readonly [number, number]; readonly top: number; readonly fit: Fit }) {
+function Waits({ f, wide, top, fit }: { readonly f: Fight; /** How many go by the red door in this moment. */ readonly goes: number; /** From its left edge to its right one. */ readonly wide: readonly [number, number]; readonly top: number; readonly fit: Fit }) {
   const [one, ...rest] = f.waits, tip = useTip(one === undefined ? { title: "", line: "" } : saysOf(f.waits));
   if (one === undefined) return null;
   return (
