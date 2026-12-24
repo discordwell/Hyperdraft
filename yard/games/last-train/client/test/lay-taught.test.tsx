@@ -28,6 +28,7 @@ import { IDLE_LINE } from "../words.tsx";
 import { deadCar, flatcarCards, laysOf, presentedHand } from "../table.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { drawnAt, frameOf } from "./page-at.tsx";
+import { entries } from "../../wiki/entries.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import { terms } from "../../wiki/terms.ts";
 import client from "../index.tsx";
@@ -117,7 +118,7 @@ describe("the words for a card on a carriage and for the train at work", () => {
   it("are couple in the wiki's own words", () => {
     const pages = terms.terms.flatMap((t) => t.page.map((line) => [t.id, line] as const));
     const answers = Object.values(QUESTIONS).flat().map((x) => [x.id, `${x.q} ${x.a}`] as const);
-    expect(says(LAY, [...pages, ...answers])).toEqual([]);
+    expect(says(LAY, [...pages, ...answers, ["entries", JSON.stringify(entries)]])).toEqual([]);
   });
 });
 
