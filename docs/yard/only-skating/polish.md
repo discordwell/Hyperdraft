@@ -196,7 +196,7 @@ Why: today the name is the only thing on the page that nobody drew.
 
 **3. REGULAR and HARD (1).**
 One press begins the run: she pushes off, 120, and rides out of the picture to the right in 420, and the first picture comes from behind her. A press before the script is here is kept, with the stroke under it, and done as it comes.
-While a run is saved the first press asks, in the button's own place: START ON HARD? with what is given up in small letters under it ("Gives up your run in Act 2, and your 4 wins in a row on Hard."). The second press begins. A press elsewhere, Escape, or 4 seconds with the pointer elsewhere (8 for a finger) and it is the button again; a second press sooner than 500 is a double click's and answers nothing. Nothing else on the page moves meanwhile.
+While a run is saved the first press asks, in the button's own place: START ON HARD? with what is given up in small letters under it ("Gives up your run in Act 2, and your 4 wins in a row on Hard."). The second press begins. A press elsewhere, Escape, or 4 seconds with the pointer elsewhere (8 for a finger) and it is the button again; a second press sooner than 500 is a double click's and answers nothing. The others stand on beside it, TUTORIAL too.
 Whoever has boards of Wheels's to choose from begins a run on Hard with their page. The name goes up to .5 of its size at the top left in 200 (`view-transition-name`), the old words leave to the left in 120, the new ones ride in from the left in 160, 35 apart.
 TUTORIAL never begins by itself, and is left by Skip or Escape at any moment, for the title with REGULAR lit.
 Files: `title.tsx`, `gives-up.ts`, `cover.tsx`, `skin/cover.tsx`, `turns.ts`.

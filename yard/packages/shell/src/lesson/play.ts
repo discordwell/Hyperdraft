@@ -26,11 +26,14 @@ export type Lesson<G extends GameShape = GameShape, S extends Turns = any> = {
 
 /** What it is called, on every title and in Settings (the owner, 2026-12-24: "as well as a tutorial that you can click on"). */
 export const LESSON_LABEL = "TUTORIAL";
-export const LESSON_TIP = { title: "Tutorial", line: "A few short steps that show you how to play. A saved run waits." } as const;
+export const LESSON_TIP = { title: "Tutorial", line: "A few short steps that show you how to play." } as const;
 
-/** The same, where pictures of the story have gone by here, which asking for the lesson brings back (`askLesson`). */
-export const lessonTip = (store: Store<GameShape>): { readonly title: string; readonly line: string } =>
-  store.tells ? { ...LESSON_TIP, line: `${LESSON_TIP.line} The story's pictures come again.` } : LESSON_TIP;
+/** The same as it stands here: a run to go on with waits, and pictures of the story that have gone by come again, which asking for the lesson brings back (`askLesson`). */
+export function lessonTip(store: Store<GameShape>): { readonly title: string; readonly line: string } {
+  const { save } = store.getSnapshot().shell;
+  const more = [...(save.kind === "ok" && !save.won ? ["Your run waits."] : []), ...(store.tells ? ["The story's pictures come again."] : [])];
+  return { ...LESSON_TIP, line: [LESSON_TIP.line, ...more].join(" ") };
+}
 
 /** A press on the control: the lesson, and from then on the pictures of the story's way again. */
 export function askLesson(store: Store<GameShape>): void {

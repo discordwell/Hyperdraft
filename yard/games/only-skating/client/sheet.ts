@@ -22,19 +22,21 @@ const BARE = "background: none; border: none; border-radius: 4px; padding: 0 4px
 const PLATE = "background: var(--paper); border: none; border-radius: 6px; color: var(--on-paper); letter-spacing: 0.04em; opacity: 1";
 
 /** A stroke of the can, pulled under a word. */
-const STROKE = `content: ""; position: absolute; inset: auto -8px -5px; height: 14px; background: var(--game-spray); mask: ${PULL} 0 0 / 100% 100%; animation: skate-pull var(--short) var(--ride-ease) both; pointer-events: none;`;
+const STROKE = `content: ""; position: absolute; inset: auto -8px var(--stroke, -5px); height: var(--stroke-high, 14px); background: var(--game-spray); mask: ${PULL} 0 0 / 100% 100%; animation: skate-pull var(--short) var(--ride-ease) both; pointer-events: none;`;
+/** The title's smallest lines: as large as the rest of it is drawn, but never under 13 px of the glass (`--k`, cover.tsx). */
+const LINE = "max(18px, calc(13px / var(--k, 1)))";
 const WAYS = `${TITLE} [data-row="ways"]`, QUIET = `${TITLE} [data-row="quiet"]`, SAID = `${TITLE} [data-row="said"]`;
 
 /**
  * The title (title.tsx), laid out under the name (cover.tsx) in the px of a page 1728 by 934: the ways to begin in one row,
  * the lit one on the plate and the others in bare letters, TUTORIAL a step smaller; the can marks the one under the hand,
- * the one that asks, and one pressed before the script stood. Nothing moves as one of them asks: the row keeps its height,
- * and those after it stand back.
+ * the one that asks, and one pressed before the script stood. While one asks, the others stand on beside it, and what is
+ * given up lies under the row.
  */
 const title = `
-${TITLE} { display: flex; flex-direction: column; align-items: flex-start; inset: 548px 0 0 100px !important; text-align: left; }
+${TITLE} { position: absolute; inset: 548px 0 0 100px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
 ${TITLE} h1, ${NEW_RUN} h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-${TITLE} p { margin: 0; max-width: 880px !important; text-align: left !important; font: 400 18px/24px var(--font-body) !important; }
+${TITLE} p { margin: 0; max-width: 880px !important; text-align: left !important; font: 400 ${LINE}/1.33 var(--font-body) !important; }
 ${TITLE} > p { max-width: none !important; font: 400 25px/34px var(--font-body) !important; white-space: nowrap; }
 ${WAYS} { display: flex; align-items: center; gap: 34px; height: 74px; margin-top: 58px; }
 ${WAYS} button { ${BARE}; position: relative; flex: none; opacity: 1; font-size: ${gothic(40)}; white-space: nowrap; }
@@ -42,15 +44,13 @@ ${WAYS} [${WAY}="tutorial"] { font-size: ${gothic(34)}; }
 ${WAYS} [${LIT}]:not([data-asks]) { ${PLATE}; width: 270px; height: 74px; margin-inline: 0; font-size: ${gothic(52)}; }
 ${WAYS} [${WAY}="continue"][${LIT}] { width: 340px; }
 ${WAYS} button:has(> [data-region="goes-on"]) { line-height: 1; font-size: ${gothic(42)} !important; }
-${WAYS} :is(button:focus-visible, [data-kept-press]):not([data-asks])::after, ${QUIET} [data-kept-press]::after { ${STROKE} }
-@media (hover: hover) { ${WAYS} button:hover:not([data-asks])::after { ${STROKE} } }
+${WAYS} [data-region="goes-on"] { font-size: ${LINE}; line-height: 1.15; }
+${WAYS} :is(button:focus-visible, [data-kept-press], [data-asks])::after, ${QUIET} [data-kept-press]::after { ${STROKE} }
+@media (hover: hover) { ${WAYS} button:hover::after { ${STROKE} } }
 ${TITLE} [data-kept-press] { translate: 0 2px; }
-${WAYS} [data-asks] { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; color: var(--game-bone); text-align: left; }
-${WAYS} [data-asks] > span { position: relative; line-height: 1; }
-${WAYS} [data-asks] > span::after { ${STROKE} }
-${WAYS} [data-asks] > small { max-width: 400px; white-space: normal; letter-spacing: normal; text-transform: none; font: 400 18px/22px var(--font-body); }
-${WAYS} [data-asks] ~ button { visibility: hidden; }
-${SAID} { min-height: 24px; margin-top: 18px; }
+${WAYS} [data-asks] { color: var(--game-bone); }
+${WAYS} [data-asks] > small { position: absolute; left: 4px; top: calc(100% + 8px); width: max-content; max-width: 400px; white-space: normal; letter-spacing: normal; text-align: left; text-transform: none; font: 400 ${LINE}/1.2 var(--font-body); }
+${SAID} { min-height: calc(${LINE} * 1.33); margin-top: 18px; }
 ${QUIET} { display: flex; align-items: center; gap: 34px; margin-top: 10px; }
 ${QUIET} button { ${BARE}; position: relative; font-size: ${gothic(28)}; }
 ${TITLE} [data-region="past"] { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 14px; }
@@ -58,8 +58,8 @@ ${TITLE} [data-region="past"] { display: flex; flex-direction: column; align-ite
 /* PLAN A RUN and THE STORY stand in the title's row. */
 body:has(${TITLE}) [data-region="page-rules"] button { display: none; }
 body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline: 8px; font-size: ${gothic(26)}; }
-[data-form="phone"] ${TITLE} { inset: var(--under-name) 0 0 24px !important; }
-[data-form="phone"] ${TITLE} p { max-width: 460px !important; font: 400 14px/18px var(--font-body) !important; }
+[data-form="phone"] ${TITLE} { inset: var(--under-name) 0 0 24px; --stroke: 0px; --stroke-high: 9px; }
+[data-form="phone"] ${TITLE} p { max-width: 500px !important; font: 400 13px/18px var(--font-body) !important; }
 [data-form="phone"] ${TITLE} > p { max-width: none !important; font: 400 15px/22px var(--font-body) !important; }
 [data-form="phone"] ${WAYS} { gap: 22px; height: 50px; margin-top: 4px; }
 [data-form="phone"] ${WAYS} button { font-size: ${gothic(26)}; }
@@ -68,8 +68,7 @@ body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline:
 [data-form="phone"] ${WAYS} [${WAY}="continue"][${LIT}] { width: 190px; height: 50px; }
 [data-form="phone"] ${WAYS} button:has(> [data-region="goes-on"]) { font-size: ${gothic(27)} !important; }
 [data-form="phone"] ${TITLE} [data-region="goes-on"] { font-size: 14px; line-height: 16px; }
-[data-form="phone"] ${WAYS} [data-asks] { gap: 4px; }
-[data-form="phone"] ${WAYS} [data-asks] > small { max-width: 250px; font: 400 14px/16px var(--font-body); }
+[data-form="phone"] ${WAYS} [data-asks] > small { top: calc(100% + 2px); max-width: 330px; font: 400 14px/16px var(--font-body); }
 [data-form="phone"] ${SAID} { min-height: 18px; margin-top: 4px; }
 [data-form="phone"] ${QUIET} { gap: 22px; margin-top: 0; }
 [data-form="phone"] ${QUIET} button { font-size: ${gothic(20)}; }
@@ -80,12 +79,12 @@ body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline:
 
 /** The page of boards a run on Hard may begin with: hers under the name, the wall of them all, and the way back in bare letters at the foot. */
 const newRun = `
-${NEW_RUN} { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; inset: 330px auto 80px 100px !important; width: 860px; }
+${NEW_RUN} { position: absolute; inset: 330px auto 80px 100px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; width: 860px; }
 ${NEW_RUN} :is(p, .small) { max-width: 560px !important; text-align: left !important; font: 400 18px/24px var(--font-body) !important; }
 ${NEW_RUN} [data-region="deals"] { justify-content: flex-start !important; }
 ${NEW_RUN} [data-region="deal-wall"] { background: none !important; padding: 0 !important; }
 ${NEW_RUN} [data-control="back"] { ${BARE}; margin-top: auto; font-size: ${gothic(28)}; }
-[data-form="phone"] ${NEW_RUN} { inset: var(--under-name) auto 12px 24px !important; width: auto; gap: 4px; }
+[data-form="phone"] ${NEW_RUN} { inset: var(--under-name) auto 12px 24px; width: auto; gap: 4px; }
 [data-form="phone"] ${NEW_RUN} :is(p, .small) { font: 400 15px/19px var(--font-body) !important; max-width: 460px !important; }
 [data-form="phone"] ${NEW_RUN} [data-control="back"] { font-size: ${gothic(20)}; }
 `;

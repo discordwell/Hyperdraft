@@ -15,7 +15,7 @@ import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
 import { inputKind } from "../../../packages/shell/src/app/input.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import type { Difficulty } from "../../../packages/shell/src/game.ts";
-import { LESSON_TIP, askLesson, hasPlayed, lessonLeft } from "../../../packages/shell/src/lesson/play.ts";
+import { askLesson, hasPlayed, lessonLeft, lessonTip } from "../../../packages/shell/src/lesson/play.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
 import { DealOffer, DealWall } from "../../../packages/shell/src/ui/Deals.tsx";
@@ -109,7 +109,7 @@ function Begins(props: { readonly way: Difficulty; readonly lit: boolean; readon
     >
       {up ? (
         <>
-          <span>{`START ON ${name.toUpperCase()}?`}</span>
+          {`START ON ${name.toUpperCase()}?`}
           <small data-region="replaces-save">{asks}</small>
         </>
       ) : (
@@ -145,7 +145,7 @@ function Ways(props: { readonly ride: RidesOut }) {
       )}
       <Begins way="regular" lit={lit === "regular"} {...both} onBegin={begin("regular")} />
       <Begins way="hard" lit={lit === "hard"} {...both} onBegin={begin("hard")} />
-      <TipButton words={LESSON_TIP} {...way("tutorial")} onClick={() => askLesson(store)}>
+      <TipButton words={lessonTip(store)} {...way("tutorial")} onClick={() => askLesson(store)}>
         TUTORIAL
       </TipButton>
     </div>
