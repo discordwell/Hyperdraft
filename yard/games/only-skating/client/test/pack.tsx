@@ -55,7 +55,7 @@ export function plainCards(): CardKey[] {
  * A copy of a fight whose hand holds exactly these cards (each the first of its key not already taken, wherever it was:
  * a missing one is added to the deck), the rest of its hand put back on the draw pile, and her energy set.
  */
-export function plantHand(s: GameState, keys: readonly (CardKey | "pebble")[], energy = 9): GameState {
+export function plantHand(s: GameState, keys: readonly string[], energy = 9): GameState {
   const c = structuredClone(s);
   if (c.screen.screen !== "encounter") throw new Error("no fight to plant a hand in");
   const deck = c.run.deck as unknown as Record<number, { uid: number; card: string; upgraded: boolean; tier: number; origin: string }>;

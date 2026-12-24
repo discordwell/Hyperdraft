@@ -135,7 +135,9 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
         f.falls = true;
       } else if (!r.theirs || r.over || r.says === "debt") {
         // One of them who goes on his own move is no work of this end's; one whose debt a landing in the middle of their hits pays is.
-        Object.assign(foeAt(r, e.enemy), r.theirs ? { late: true } : { goes: true }, { by: r.says ?? "place" });
+        // Up again from the landing by then (Encore), he is gone all the same.
+        const f = foeAt(r, e.enemy);
+        Object.assign(f, r.theirs ? { late: true } : { goes: true }, { by: r.says ?? "place" }, f.up > 0 ? { falls: false, up: 0 } : {});
         if (r.says === "debt") r.says = null;
       }
       return;
