@@ -389,7 +389,7 @@ export const voice = {
 }
 /** what a hand does: whoever does one of these is there */
 const STIRS = new Set(['laid', 'taken', 'pressed', 'lifted', 'dead', 'lies', 'loads'])
-for (const [name, say] of Object.entries(voice)) voice[name] = (...what) => { const was = level, under = lies, row = ROW[name] ? `${name} ${ROW[name](...what)}` : name; level = times(LEVEL[row] ?? 0); lies = name === 'groan' || name === 'ice'; if (STIRS.has(name)) song?.stirs(); say(...what); level = was; lies = under }
+for (const [name, say] of Object.entries(voice)) voice[name] = (...what) => { const was = level, under = lies, row = ROW[name] ? `${name} ${ROW[name](...what)}` : name; level = times(LEVEL[row] ?? 0); lies = name === 'groan' || name === 'ice'; if (STIRS.has(name)) song?.stirs(); const gives = say(...what); level = was; lies = under; return gives }
 Object.defineProperty(voice, 'later', { get: () => shift }) // in how many seconds what is said now is heard: for whoever writes it down
 let summed = -9, far = {}, tore = {}, broke = -9, said = 0 // when the last of these was heard: many at once are one. said: when the page last answered a press
 /** What is seen somewhere else, by kind: what of it is played, dry. A swarm that sets off asks for each of its ships: one hears a few of them */
