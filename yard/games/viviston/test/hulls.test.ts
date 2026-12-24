@@ -4,6 +4,7 @@ import { stand, Strikes } from "../client/fight/strikes.ts";
 import { fitsIn, leftOf, slidOver, standing, turnedBy } from "../look/hull.ts";
 import { SLAPS } from "../look/moves.ts";
 import { hangsAt, kinOf, shipOf } from "../look/ships.ts";
+import { createCovers } from "../ship-painted/covers.ts";
 import { createHulls, inOrder } from "../ship-painted/hulls.ts";
 import { offHull } from "../ship-painted/shield.ts";
 
@@ -30,6 +31,16 @@ test("draws nothing for the first time when a ship strikes, a line parts or a sh
     hulls.draw([ship, { ...ship, id: "f1~", ghost: true }], 1.1, true); expect(hulls.shields?.()).toHaveLength(1); hulls.breaks("f1", null); hulls.draw([], 1.2, true);
     expect([opened > 1, met.size]).toEqual([true, opened]);
   } finally { vi.unstubAllGlobals(); }
+});
+
+// A canvas that grows waits for all that the graphics card has still to do. Both were made small as a fight ended, so that every fight but the first opened with the page standing still for it (found 2026-12-24).
+test.each([["the ships", createHulls], ["the shields", createCovers]] as const)("%s have a canvas as large as the page before the next fight opens, and nothing of the last one on it", (_, make) => {
+  let grew = 0, full = false; const of = { width: 1, height: 1 }, side = (k: "width" | "height") => ({ get: () => of[k], set: (n: number) => { grew++; of[k] = n; } });
+  const does: Record<string, unknown> = { clear: () => { full = false; }, drawElements: () => { full = true; }, getParameter: () => [0, 0, 1, 1], getShaderParameter: () => true, getProgramParameter: () => true };
+  const card = new Proxy({}, { get: (_t, k) => does[String(k)] ?? (/^[A-Z]/.test(String(k)) ? k : String(k).startsWith("create") ? () => ({}) : () => null) }), canvas = Object.defineProperties({ getContext: () => card }, { width: side("width"), height: side("height") }) as unknown as HTMLCanvasElement;
+  const it = make(canvas); it.size(400, 300, 1); it.draw([], 1, true); expect([of.width, of.height, grew]).toEqual([400, 300, 2]);
+  full = true; it.rest(); expect([full, grew]).toEqual([false, 2]);
+  it.size(400, 300, 1); it.draw([], 2, true); expect(grew).toBe(2);
 });
 
 // The Peregrine turned its point a little past straight down as it dived, and was only two thirds as large from then on: its steel stopped above her back (found on 2026-12-23).

@@ -51,7 +51,9 @@ export const groupsOf = (b: Lists, act: number, rank: Rank): string[] => Object.
 export const BESIDE: readonly (readonly number[])[] = [[0, 0, 0, 1], [0.337, 0.503, 0.152, 0.008], [0.337, 0.503, 0.152, 0.008]];
 /** How often a group that stands late (`late`) is dealt to a fight, against one that may stand anywhere but beside the way in. Counted as the numbers above are. */
 export const LATE = 0.23;
-const oftenOf = (b: Lists, group: string): number => (b.groups[group]?.late === undefined ? 1 : LATE);
+const oftenOf = (b: Lists, group: string): number => (b.groups[group]?.late === undefined || b.groups[group]?.soft === true ? 1 : LATE);
+/** Whether it may be the very first fight of an act: a soft one that asks for none before it. */
+const opens = (b: Lists, group: string): boolean => b.groups[group]?.soft === true && b.groups[group]?.late === undefined;
 const besideIn = (act: number): readonly number[] => BESIDE[act - 1] ?? [];
 /** How many fights an act has, and how often. */
 const fightsIn = (b: Lists): readonly (readonly [n: number, p: number])[] => {
@@ -275,7 +277,8 @@ export function reckon(b: Lists, route: Route, means: Means): Map<string, Chance
   /** What the unnamed fights of an act miss, when nobody is met twice: the one she makes first lies beside the way in. */
   const missing = (act: number, first: boolean, later: number, q: (g: string) => number): number => {
     const all = open(act, "fight"), soft = all.filter(isSoft).map(q), others = all.filter((g) => !isSoft(g)), hard = others.map(q), often = others.map((g) => oftenOf(b, g)), one = first ? 1 : 0;
-    return softLater(b, act, soft.length, often.reduce((x, y) => x + y, 0), first, later).reduce((sum, p, n) => sum + (p === 0 ? 0 : p * meanProduct(soft, one + n) * meanWeighed(hard, often, later - n)), 0);
+    const begins = first ? all.filter((g) => opens(b, g)) : [], ofSoft = (n: number): number => (begins.length === 0 ? meanProduct(soft, one + n) : begins.reduce((sum, g) => sum + q(g) * meanProduct(all.filter((x) => isSoft(x) && x !== g).map(q), n), 0) / begins.length);
+    return softLater(b, act, soft.length, often.reduce((x, y) => x + y, 0), first, later).reduce((sum, p, n) => sum + (p === 0 ? 0 : p * ofSoft(n) * meanWeighed(hard, often, later - n)), 0);
   };
   const ports = Array.from({ length: numbers.acts }, (_, i) => atPort(b, i + 1));
   const graves = Array.from({ length: numbers.acts }, (_, i) => among(b, poolOf(b, "graveyard", i + 1), numbers.graveyard.parts));
@@ -377,7 +380,7 @@ const shuffled = <T>(d: Die, of: readonly T[]): T[] => {
 function asDealt(b: Lists, d: Die, act: number, all: readonly string[], soft: (g: string) => boolean, first: boolean): string[] {
   const pick = (of: readonly (readonly [number, number])[]): number => { let at = d() * of.reduce((x, [, p]) => x + p, 0); return (of.find(([, p]) => (at -= p) < 0) ?? of.at(-1))?.[0] ?? 0; };
   const near = pick(besideIn(act).map((p, n) => [n, first && n === 0 ? 0 : p] as const)), count = pick(fightsIn(b));
-  const beside = all.filter(soft).slice(0, near), others = all.filter((g) => !beside.includes(g)).map((g) => ({ g, when: -Math.log(1 - d()) / oftenOf(b, g) })).sort((x, y) => x.when - y.when).map((x) => x.g);
+  const mild = all.filter(soft), opening = first ? mild.find((g) => opens(b, g)) : undefined, beside = (opening === undefined ? mild : [opening, ...mild.filter((g) => g !== opening)]).slice(0, near), others = all.filter((g) => !beside.includes(g)).map((g) => ({ g, when: -Math.log(1 - d()) / oftenOf(b, g) })).sort((x, y) => x.when - y.when).map((x) => x.g);
   const met = [...(first ? beside.slice(1) : beside), ...others.slice(0, Math.max(0, count - beside.length))];
   return [...others.slice(Math.max(0, count - beside.length)), ...shuffled(d, met), ...(first ? beside.slice(0, 1) : [])];
 }
