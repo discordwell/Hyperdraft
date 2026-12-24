@@ -8,16 +8,18 @@
 import type { ActionDef, EncSim, EnemyDef, EnemyState } from "../../../../packages/core/src/index.ts";
 import { actionDef, andList, enemyByUid, enemyDef, enemyId, healEnemy, patternOf, turnUp } from "../../../../packages/core/src/index.ts";
 import type { FallState, Follower, OwnRule, OwnWord, Was, Who } from "../types.ts";
-import { FALL_EV } from "../types.ts";
+import { COLOUR_WORD, COLOURS, FALL_EV } from "../types.ts";
 import { foeOf, idOf } from "./data.ts";
 import { strikePower, struck } from "./block.ts";
 import { foeMark, foeRead, isKin, lastOf, leftOf, powerOf, smallest, stands, theHunter, topOf } from "./floor.ts";
 import { HUNTS, TURNED, blotted, foeCause, foeGrows, goesWithout, growsNow, huntLeaves, joinsHunt, keptAway, onHealth, rakes, ruleCause, showMarks, shownAction, takesForm, turnsHunt, writtenFor } from "./foes.ts";
 import { bodyOf, partsOf } from "./parts.ts";
+import { blindNext, lostTo } from "./mana.ts";
 import { ENDED, makeRoom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 import { cheaper, eatsSmallest, frees, goesIn, heldAtFirst, letsGoFirst, sink, swimOut } from "./verbs/join.ts";
 import { dearestNow, lies, moveCard } from "./verbs/card.ts";
+import { BLIND, blindTo } from "./verbs/ground.ts";
 import { numberWord } from "./words.ts";
 
 /** The hunt with its hunter and the rule, as a word reads them. */
@@ -746,7 +748,33 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       tell(es, s, FALL_EV.broods, harderNow(at), { foe: { e: e.uid }, cause: ruleCause("own") });
     },
   },
+  // Nothing of hers is lost and nobody is hurt: it is mana that she may have now or next turn. So one spends as much on one
+  // colour as on another, or all on one and next turn all on the other.
+  blinds: {
+    later: (own, at) => `At ${at(own.at)} health her second lamp opens, and she takes two colors at a time. Then she frenzies.`,
+    now: ({ es, s }) => ((cs) => (cs.length === 0 ? null : `You are blind to ${andList(cs)} this turn: no mana from ${cs.length === 1 ? "it" : "them"}.`))(COLOURS.filter((c) => blindTo(es, s, c)).map((c) => COLOUR_WORD[c])),
+    // How many of her lamps are open.
+    figure: ({ s }) => (s.flags[TURNED] === undefined ? 1 : 2),
+    begins: ({ es, s, e }) => {
+      const blind = blindNext(es, s);
+      if (blind.length > 0 && blotted(es, s)) return goesWithout(es, s, e);
+      for (const c of blind) {
+        s.flags[`${BLIND}${c}`] = es.enc.turn + 1;
+        tell(es, s, FALL_EV.blinds, lostTo(s, [c]), { who: { e: e.uid }, colour: c, cause: ruleCause("own") });
+      }
+    },
+    hurt: ({ es, s, e, own }) => {
+      if (s.flags[TURNED] !== undefined || e.hp > onHealth(es, e, own.at)) return;
+      turnsHunt(es, s);
+      tell(es, s, FALL_EV.secondLamp, 0, { who: { e: e.uid }, cause: ruleCause("own") });
+    },
+  },
 };
+/** How many colours the hunter blinds her to as its turn begins; 0 for one that does not. */
+export function lampsNow(es: EncSim, s: FallState): number {
+  if (ownNow(es, s)?.at.own.word !== "blinds") return 0;
+  return (s.flags[TURNED] ?? Infinity) <= es.enc.turn ? 2 : 1;
+}
 /** The flags of a hunter of several bodies: how many they were, the turn its own fell, and how much harder the brood has made every strike. */
 const BODIES = "own.bodies";
 export const OWN_FELL = "own.fell";

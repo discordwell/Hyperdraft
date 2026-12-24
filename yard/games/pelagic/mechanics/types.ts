@@ -425,6 +425,10 @@ export type FallFoe = {
  * - `parts`: it is several bodies (mechanics/fall/parts.ts), and each strike of those that stand is `each` stronger for every
  *   one that has fallen. One of them, the brood, strikes nobody: each turn it makes every strike of the others 1 stronger
  *   for good, and 1 more for every one that has fallen.
+ * - `blinds`: as the hunt's turn begins she blinds Maren to the colour Maren has spent most mana on this turn, by the colours
+ *   of the cards cast: through her next turn no source of that colour gives any, nor a stone. Of two she has spent as much on
+ *   it is neither; a card of two colours counts for both, and one of none for none; a source of two gives the other. With
+ *   `at` health left (Hard's number) her second lamp opens: from the next turn on it is the two colours; that turns it.
  */
 export type OwnRule = { readonly says: string } & (
   | { readonly word: "fewer"; readonly each: number }
@@ -465,9 +469,10 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "inks"; readonly cards: number; readonly each: number }
   | { readonly word: "steals"; readonly at: number }
   | { readonly word: "parts"; readonly each: number }
+  | { readonly word: "blinds"; readonly at: number }
 );
 export type OwnWord = OwnRule["word"];
-export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "cuts", "jets", "lights", "lamps", "tires", "holds", "barrels", "cannibal", "bites", "smells", "crowds", "arms", "buried", "ribbons", "breath", "keeps", "feeds", "wards", "curls", "carries", "tall", "hooks", "slimes", "sword", "mouth", "smallest", "blood", "clasp", "whale", "inks", "steals", "parts"];
+export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "cuts", "jets", "lights", "lamps", "tires", "holds", "barrels", "cannibal", "bites", "smells", "crowds", "arms", "buried", "ribbons", "breath", "keeps", "feeds", "wards", "curls", "carries", "tall", "hooks", "slimes", "sword", "mouth", "smallest", "blood", "clasp", "whale", "inks", "steals", "parts", "blinds"];
 /**
  * A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. `rest`
  * is a hunter's quiet turn; `tail` stuns each follower that struck this turn, which stays tapped through her next; `swallow`
@@ -611,6 +616,8 @@ export const FALL_EV = {
   drops: "drops", // he drops every card he took; n: how many. A `back` each follows: at once in her turn, else as his begins
   partFell: "part-fell", // one of the bodies the hunter is has fallen: `who`; about.foe: the hunter; n: how much harder each strike of the others is from now on than it was written
   broods: "broods", // the brood makes every strike of the others harder for good; n: how much harder each is from now on than it was written
+  blinds: "blinds", // she blinds Maren to a colour, which gives no mana next turn: about.colour; n: how many of her sources and stones that is
+  secondLamp: "second-lamp", // her second lamp opens: from the next turn on she blinds Maren to two colours; n: 0
   meal: "meal", // he eats a creature, hers or his own: about.foe; n: the power it gives each strike of his this turn; `was` in own. The `sink` follows
   bare: "bare", // nothing is left of the whale as he has eaten, and he frenzies from the next turn; n: 0
   covers: "covers", // a card of her draw pile is gone under his ink, for the fight: `who`; n: how much more damage to him would have cleared it

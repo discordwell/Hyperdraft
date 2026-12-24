@@ -492,6 +492,10 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${t.who !== undefined && "e" in t.who && t.was === undefined ? "its sail" : who} is down, and every strike of the others is ${n} harder by now`;
     case FALL_EV.broods:
       return `the brood makes every strike of the others harder: ${n} by now`;
+    case FALL_EV.blinds:
+      return `${hunterName(es)} blinds you to ${t.colour === undefined ? "a color" : COLOUR_WORD[t.colour]}: ${n === 0 ? "none of your sources gives it" : `${numberWord(n)} of your sources ${n === 1 ? "gives" : "give"} no mana next turn`}`;
+    case FALL_EV.secondLamp:
+      return "her second lamp opens, and from the next turn she blinds you to two colors at once";
     case FALL_EV.meal: {
       const more = n === 0 ? "nothing more on his strikes" : `+${n} on each of his strikes this turn`;
       return who === "" ? `what ${hunterName(es)} ate as he fell is ${more}` : `${hunterName(es)} eats ${who}${t.was === undefined ? "" : `, ${t.was.power}/${t.was.toughness}`}: ${more}`;

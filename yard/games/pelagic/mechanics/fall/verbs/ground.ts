@@ -23,10 +23,22 @@ export function gain(es: EncSim, s: FallState, n: number, cause: Cause, colour?:
   tell(es, s, FALL_EV.mana, n, { cause });
 }
 
-/** What a source gives, into the pool: a source of two colours keeps its mana until a cost chooses one of them (mana.ts). */
-export function gives(s: FallState, x: Source): void {
-  if (x.colours.length === 1) s.mana[x.colours[0]!] += 1;
-  else if (x.colours.length > 2) s.mana.any += 1;
+/** The flag of the turn a colour gives her no mana in: the hunter has blinded her to it (own.ts `blinds`). */
+export const BLIND = "own.blind.";
+export const blindTo = (es: EncSim, s: FallState, c: Colour): boolean => s.flags[`${BLIND}${c}`] === es.enc.turn;
+
+/**
+ * What a source gives, into the pool: a source of two colours keeps its mana until a cost chooses one of them (mana.ts). Of
+ * a colour she is blind to it gives none; one of two gives the other then, and there is nothing left to choose.
+ */
+export function gives(es: EncSim, s: FallState, x: Source): void {
+  const seen = x.colours.filter((c) => !blindTo(es, s, c));
+  if (x.colours.length > 2) s.mana.any += 1;
+  else if (seen.length === x.colours.length && seen.length === 2) return;
+  else {
+    if (seen.length === 1) s.mana[seen[0]!] += 1;
+    x.rested = seen.length < x.colours.length;
+  }
 }
 
 /**
@@ -39,7 +51,7 @@ export function lay(es: EncSim, s: FallState, card: number, cause: Cause, named:
   moveCard(es, s, card, "floor", cause);
   const x: Source = { card, colours: c.data.colours, laid: es.enc.turn, rested: c.data.source?.rested === true };
   s.sources.push(x);
-  if (!x.rested) gives(s, x);
+  if (!x.rested) gives(es, s, x);
   const who = { c: card };
   tell(es, s, FALL_EV.lay, card, { who, cause });
   atOnce(es, s, { what: "lays", who, n: 1, cause });
