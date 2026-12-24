@@ -1,7 +1,7 @@
 // The Doorman at the end of every map of the run (2026-12-24, asked for so): small, before an open door, and in the door
 // what he brings this time: whom he walked past, the thing on its seven chains, or the burning man (content/act3/ways.ts).
 // A deck is built towards it, so it is there from the first map on, in the lower right corner of every one, and says
-// nothing until it is pointed at. Its place is `placeOf`'s alone, so the plan may lie or stand as it likes.
+// nothing until it is pointed at. Its place is `placeOnLine`'s on a desk's map page and `placeOnPlan`'s on a phone's.
 
 import type { ReactNode } from "react";
 import type { Rect, Size } from "../../../packages/shell/src/game.ts";
@@ -9,14 +9,15 @@ import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts
 import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { WAYS } from "../content/act3/ways.ts";
-import { caseDataOf } from "../mechanics/cage/data.ts";
 import type { GateWay } from "../mechanics/types.ts";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
 import { look } from "./art.tsx";
-import { bagOf } from "./bag.tsx";
 import { lastActOf, lastCaseOf } from "./behind.ts";
+import { comesTip, wayIn } from "./boss-says.ts";
 import { corners, underCorners } from "./corners.ts";
 import { layerOf } from "./grid.tsx";
+import type { PlanGeometry } from "./plan-lies.ts";
+import { sheetOf } from "./plan-lies.ts";
 import type { BeastObs, Model } from "./shape.tsx";
 import { PALETTE } from "./skin/palette.ts";
 import { stills } from "./skin/site.tsx";
@@ -33,16 +34,15 @@ export function placeOnLine(size: Size): Rect {
   return { x: route.x + route.w - DESK.w - page.x, y: route.y - DESK.h - page.y, ...DESK };
 }
 
-/** In the corner of a plan the last two rooms leave free, `last` their boxes: under them where it lies, beside them where it stands. */
-export function placeOnPlan(plan: Rect, last: readonly Rect[]): Rect | null {
-  const right = plan.x + plan.w - AIR;
+/** In the lower right corner of the plan as `geometry` lays it (plan-lies.ts): under its last two rooms, which stand in the middle. */
+export function placeOnPlan(map: MapFacts, geometry: PlanGeometry): Rect | null {
+  const { paper, rooms } = sheetOf(map, geometry);
+  const last = lastRooms(map).flatMap((s) => rooms.get(s.id)?.box ?? []);
   if (last.length === 0) return null;
-  const lies = new Set(last.map((r) => r.y)).size === 1;
-  const x = lies ? Math.min(...last.map((r) => r.x)) : Math.max(...last.map((r) => r.x + r.w)) + AIR;
-  const y = lies ? Math.max(...last.map((r) => r.y + r.h)) + AIR : plan.y + AIR;
-  const foot = lies ? plan.y + plan.h - AIR : Math.max(...last.map((r) => r.y + r.h));
+  const right = paper.w - AIR, foot = paper.h - AIR;
+  const x = Math.min(...last.map((r) => r.x)), y = Math.max(...last.map((r) => r.y + r.h)) + AIR;
   const scale = Math.min(1, (right - x) / CORNER.w, (foot - y) / CORNER.h), w = Math.round(CORNER.w * scale), h = Math.round(CORNER.h * scale);
-  return { x: right - w, y: foot - h, w, h };
+  return { x: paper.x + right - w, y: paper.y + foot - h, w, h };
 }
 
 /** The last two rooms of an act's plan: each alone in its row, in the middle (the rest room and the boss's). */
@@ -54,13 +54,7 @@ export function lastRooms(map: MapFacts): readonly MapStopFacts[] {
 /** How the Doorman comes at this run's last fight, or null in a game where he does not. */
 export function wayOf(o: BeastObs): GateWay | null {
   const g = gameAt(o), last = lastCaseOf(g, o, lastActOf(g));
-  return last === undefined ? null : (caseDataOf(g, last.id).gate?.comes ?? null);
-}
-
-/** What he says of himself when pointed at. */
-export function comesTip(o: BeastObs, way: GateWay): { readonly title: string; readonly line: string } {
-  const bag = bagOf(o);
-  return { title: "Your last fight: the Doorman", line: `${WAYS[way].says}${bag === null ? "" : ` He lets ${bag.free} cards in free, and each one over makes every hit of his 1 harder.`}` };
+  return wayIn(g, last);
 }
 
 // ---- what stands in his door --------------------------------------------------------------------------------------------
@@ -150,11 +144,11 @@ export function DoormanComes(props: { readonly way: GateWay; readonly w: number;
 /** Him on a map, at `at`; nothing in a game where he does not stand at the end. */
 export function HowHeComes(props: { readonly o: BeastObs; readonly at: Rect | null }) {
   const way = wayOf(props.o);
-  const tip = useTip(way === null ? { title: "", line: "" } : comesTip(props.o, way), { focusable: false, page: foePage(BOSSES_LATER.enemies.doorman) });
+  const tip = useTip(way === null ? { title: "", line: "" } : comesTip(gameAt(props.o), way), { focusable: false, page: foePage(BOSSES_LATER.enemies.doorman) });
   if (way === null || props.at === null) return null;
   const { x, y, w, h } = props.at;
   return (
-    <div {...tip} role="img" aria-label={`${comesTip(props.o, way).title}. ${WAYS[way].says}`} data-region="how-he-comes" data-comes={way} style={{ position: "absolute", left: x, top: y, width: w, height: h }}>
+    <div {...tip} role="img" aria-label={`${comesTip(gameAt(props.o), way).title}. ${WAYS[way].says}`} data-region="how-he-comes" data-comes={way} style={{ position: "absolute", left: x, top: y, width: w, height: h }}>
       <DoormanComes way={way} w={w} h={h} />
     </div>
   );

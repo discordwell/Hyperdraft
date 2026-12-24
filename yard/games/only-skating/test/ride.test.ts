@@ -11,11 +11,12 @@ import type { CaseDef, EncSim, EnemyDef, EventBlock, Game, GameState, IncomingHi
 import { actionId, caseId, enemyId, indexById } from "../../../packages/core/src/index.ts";
 import { STARTER } from "../content/keys.ts";
 import { line } from "../mechanics/line/index.ts";
+import { ridePrice } from "../mechanics/line/observe.ts";
 import { lineAfterHit, lineTurnStart } from "../mechanics/line/ride.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { Bar, CaseLine, FoeLine, LineState } from "../mechanics/types.ts";
-import { LINE, emptyBar } from "../mechanics/types.ts";
+import { LINE, LINE_EV, emptyBar } from "../mechanics/types.ts";
 import { edit, endTurn, fightOf, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
 import { failsAsExample, fixture, foesOn, handUid, plantHand, withLine, withTuning } from "./helpers/fixture.ts";
 
@@ -190,6 +191,19 @@ function promise8(game: Game): void {
 describe("Grip and the wipe-out", () => {
   it("promise 8: while a line rides, a turn of theirs that takes her health spends 1 Grip, one for the whole turn; with no Grip she wipes out: 4 more health and one energy less next turn, and the line is kept", () => {
     promise8(G);
+  });
+
+  // Regression (2026-12-24): from the turn they have had enough, when no Block stops it, it took her health and nothing
+  // else: a line rode on through it for ever with no Grip.
+  it("the closing-in hit alone takes a Grip or her footing on every turn alike, the last ones too, and RIDE ON says so before", () => {
+    const { enough } = lineTuning(G).closing;
+    for (const turn of [1, enough - 1, enough, enough + 2]) {
+      const at = (grip: number, points = 6): GameState => edit(G, plant(G, fightOf(G, FX.wall, STARTER), { points, grip, block: 0 }), (es) => void (es.enc.turn = turn));
+      const after = (s: GameState): readonly unknown[] => { const x = endTurn(G, s, "ride"); return [lineIn(G, x.state).grip, mechEvents(x.events).some((e) => e.ev === LINE_EV.wipedOut)]; };
+      const says = (s: GameState): readonly unknown[] => { const { grip, wipeOut } = ridePrice(read(G, s), lineIn(G, s)); return [grip, wipeOut]; };
+      expect([after(at(2)), after(at(0)), after(at(0, 0))], `turn ${turn}`).toEqual([[1, false], [0, true], [0, false]]);
+      expect([says(at(2)), says(at(0)), says(at(0, 0))], `turn ${turn}, before`).toEqual([[1, false], [0, true], [0, false]]);
+    }
   });
 
   it("break: a Grip spent for each hit, caught by promise 8", () => {

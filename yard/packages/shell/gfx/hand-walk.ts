@@ -19,6 +19,7 @@ import type { Gesture, ShellHooks } from "../src/page.ts";
 import { seenPoint } from "./drive.ts";
 import type { Finger } from "./input/finger.ts";
 import { finger, tap } from "./input/finger.ts";
+import { holding } from "./holding.ts";
 
 type Win = { __yard: ShellHooks };
 type Point = { readonly x: number; readonly y: number };
@@ -288,7 +289,7 @@ export async function walkCard(page: Page, hand: Hand, card: HandRead["cards"][n
     const to: Point | null = where === "over the hand" ? at : await awayPoint(page);
     if (where !== "over the hand") away = to;
     // With nowhere to let it go, it goes back over the hand: the drag must end.
-    for (const p of between(up, to ?? at, 6)) await hand.move(p);
+    for (const p of between(up, to === null || to === at ? at : await holding(page, to), 6)) await hand.move(p);
     await hand.up();
     await page.waitForTimeout(AFTER_MS);
     if (to === null) continue;
@@ -305,9 +306,10 @@ export async function walkCard(page: Page, hand: Hand, card: HandRead["cards"][n
   const play = card.plays[0]!;
   at = (await cardPoint(page, sel)) ?? at;
   await hand.down(at);
-  for (const p of between(at, await liftTo(page, at), 4)) await hand.move(p);
+  const up = await liftTo(page, at);
+  for (const p of between(at, up, 4)) await hand.move(p);
   const to = await dropPoint(page, play.to);
-  if (to !== null) for (const p of between(await liftTo(page, at), to, 6)) await hand.move(p);
+  if (to !== null) for (const p of between(up, await holding(page, to), 6)) await hand.move(p);
   await page.waitForTimeout(60);
   await hand.up();
   const drag = to !== null && (await played(page, before));

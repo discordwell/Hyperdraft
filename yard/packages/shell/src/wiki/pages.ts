@@ -14,14 +14,29 @@ import { allEntries, isOpen } from "../../../wiki/src/entries.ts";
 import type { AskFile, AskPage, CompiledTerms, GameTerms } from "../../../wiki/src/registry.ts";
 import { ownPage, pageOf, pagesAt } from "../../../wiki/src/registry.ts";
 import type { CardFace } from "../game.ts";
+import type { MapStopFacts } from "../page.ts";
 import { askFile } from "./ask.ts";
 import { ENTRIES } from "./entries.ts";
 import { compiledTerms, termNamed, termPage } from "./terms.ts";
 
-/** The pages known now: their ids, and each card page's id by its title in lower case. */
-export type Pages = { readonly ids: ReadonlySet<string>; readonly cards: ReadonlyMap<string, string> };
+/** The pages known now. */
+export type Pages = {
+  readonly ids: ReadonlySet<string>;
+  /** Each card's page, by its title in lower case. */
+  readonly cards: ReadonlyMap<string, string>;
+  /**
+   * The page of whatever else has a name of its own in the entries, by that name in lower case: a foe, a relic, an event, a
+   * stop, a fight (its foremost foe's). A name two of them share is none of them's.
+   */
+  readonly named: ReadonlyMap<string, string>;
+  /** Of the run's map: a stop's page by its kind's id, and the foe an act ends with by its fight's id. */
+  readonly stops: ReadonlyMap<string, string>;
+  readonly cases: ReadonlyMap<string, string>;
+};
 
-const NONE: Pages = { ids: new Set(), cards: new Map() };
+const NONE: Pages = { ids: new Set(), cards: new Map(), named: new Map(), stops: new Map(), cases: new Map() };
+
+const low = (name: string): string => name.trim().toLowerCase();
 
 /**
  * A line of a foe's page as a player on Hard needs it: Hard's own numbers and no others, where the file gives both
@@ -53,7 +68,7 @@ export function termPages(terms: GameTerms): AskPage[] {
 /** The pages of a wiki file, else of the game's terms alone. */
 export function pagesOf(file: AskFile | null, terms: GameTerms | undefined): Pages {
   const pages = file?.pages ?? (terms === undefined ? [] : termPages(terms));
-  return { ids: new Set(pages.map((p) => p.id)), cards: new Map(pages.filter((p) => p.kind === "card").map((p) => [p.title.toLowerCase(), p.id])) };
+  return { ...NONE, ids: new Set(pages.map((p) => p.id)), cards: new Map(pages.filter((p) => p.kind === "card").map((p) => [low(p.title), p.id])) };
 }
 
 /** The furthest act a run in this browser has come to, the foes that have stood in one (as pages), and the pages pressed open before theirs. */
@@ -89,7 +104,31 @@ export const reachedNow = (): Reached => ({ act: reached, met: new Set([...stood
 /** The pages of the entries every game's frame is filled with: all of them but the ones nobody is told of yet. */
 export function entryPages(e: Entries, at: Reached): Pages {
   const all = allEntries(e).filter(({ it }) => it.waits?.unsaid !== true || isOpen(it.waits, at));
-  return { ids: new Set(all.map(({ to }) => to)), cards: new Map(e.cards.map((c) => [c.name.toLowerCase(), `c:${c.id}`])) };
+  const ids = new Set<string>(all.map(({ to }) => to));
+  // Regression (2026-12-24): a sign that led to a page another entry tells now ("Hits a carriage", once a rule's) had no way to the wiki.
+  for (const [was, to] of Object.entries(e.moved)) if (to !== undefined && ids.has(to)) ids.add(was);
+  // A fight is looked up at whoever leads it, for a fight has no page of its own; one told as an event, at the event.
+  const roles = new Map(e.foes.map((f) => [f.id, f.role]));
+  const fights = e.fights.flatMap((f) => {
+    const lead = f.rows.find((r) => roles.get(r.foe) === f.kind) ?? f.rows[0];
+    const to = f.event !== undefined ? `v:${f.event}` : lead === undefined ? "" : `e:${lead.foe}`;
+    return ids.has(to) ? [{ id: f.id, name: f.name, to }] : [];
+  });
+  const named = new Map<string, string | null>();
+  const say = (name: string, to: string): void => {
+    const was = named.get(low(name));
+    named.set(low(name), was === undefined || was === to ? to : null);
+  };
+  for (const { kind, to, it } of all) if (kind === "e" || kind === "r" || kind === "v" || kind === "s") say(it.name, to);
+  const own = new Set(named.keys());
+  for (const f of fights) if (!own.has(low(f.name))) say(f.name, f.to);
+  return {
+    ids,
+    cards: new Map(e.cards.map((c) => [low(c.name), `c:${c.id}`])),
+    named: new Map([...named].flatMap(([name, to]) => (to === null ? [] : [[name, to] as const]))),
+    stops: new Map(e.stops.map((s) => [s.id, `s:${s.id}`])),
+    cases: new Map(fights.map((f) => [f.id, f.to])),
+  };
 }
 
 /** A run has come to this act: its pages open, and those of the acts before it. */
@@ -175,7 +214,7 @@ export const hasPage = (id: string | null | undefined): id is string => id != nu
 /** A card's page: `c:<id>` where the face names its id, else the card page of its title (an upgrade's "+" left off). */
 export function cardPage(face: CardFace, pages: Pages = now): string | null {
   if (face.id !== undefined) return `c:${face.id}`;
-  const t = face.title.trim().toLowerCase();
+  const t = low(face.title);
   return pages.cards.get(t) ?? pages.cards.get(t.replace(/\s*\++$/, "")) ?? null;
 }
 
@@ -193,8 +232,21 @@ export function setThingPages(next: ((title: string) => string | null) | undefin
   thingPage = next;
 }
 
-/** The page of the thing a tooltip's title names: the term it names whole, else what the game says of it; null for none. */
-export const thingPageNamed = (word: string): string | null => termPageNamed(word) ?? thingPage?.(word) ?? null;
+/** The page of the thing a tooltip's title names: the term it names whole, else what the game says of it, else the one entry of that name; null for none. */
+export const thingPageNamed = (word: string): string | null => termPageNamed(word) ?? thingPage?.(word) ?? now.named.get(low(word)) ?? null;
+
+/**
+ * The page of a stop of the run's map (page.ts `MapStopFacts`), `word` its kind's word there. Where the map says what
+ * stands at it, that thing's own page: the foe an act ends with, an event or a fight a relic or a rider has shown, one the
+ * run has been through. Else its kind's. An unknown stop has the page of its kind, with all that can stand at one: which
+ * of them it will be is told no sooner than the map tells it.
+ *
+ * The owner's Mac, 2026-12-24: "whatever says a name on the page can be looked up from there, the map included."
+ */
+export function stopPage(stop: Pick<MapStopFacts, "kind" | "name" | "case">, word: string, pages: Pages = now): string | null {
+  const ways = [pages.cases.get(stop.case ?? ""), pages.named.get(low(stop.name ?? "")), pages.stops.get(stop.kind), pages.named.get(low(word)), thingPageNamed(word)];
+  return ways.find((to) => to != null && pages.ids.has(to)) ?? null;
+}
 
 /** Forgets the file, the terms and how far the player has come, for tests. */
 export function forgetPages(): void {

@@ -49,6 +49,7 @@ import type { PageRead } from "../packages/shell/gfx/facts.ts";
 import { serve } from "../packages/shell/gfx/serve.ts";
 import { loadShellClient } from "../packages/shell/node/load.ts";
 import { replayShellRun } from "../packages/shell/node/replay.ts";
+import type { Namespace } from "../packages/shell/src/game.ts";
 import type { ShellHooks } from "../packages/shell/src/page.ts";
 import type { ActionKey, Difficulty, Engine, GameShape, StateOf } from "../packages/shell/src/engine.ts";
 import { gameRefOf, loadGame, makeBot, parseFlags } from "../packages/sim/src/index.ts";
@@ -76,7 +77,7 @@ const RECORD_WAIT_MS = 15_000;
 const PLAYER = "the sim's expert (--skill expert: T2's turn search and the fitted run policy), told the page's state through the headless copy held equal to it";
 
 /** What the test reads of the game's client module in Node: its engine, and the numbers its facts say a screen shows. */
-export type Client = { readonly id: string; readonly engine: Engine<GameShape>; readonly facts: { truth(obs: unknown): Readonly<Record<string, number>> } };
+export type Client = { readonly id: string; readonly ns: Namespace; readonly engine: Engine<GameShape>; readonly facts: { truth(obs: unknown): Readonly<Record<string, number>> } };
 
 const json = (v: unknown): unknown => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
 export const sizeOf = (s: string): { readonly width: number; readonly height: number } => {
@@ -254,6 +255,8 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
         n++;
         act = Math.max(act, player.packState(s).run.act as number);
         if (act > UNTIL) break run;
+        // A pointer left where it pressed rests on whatever comes to lie there: a card of the next hand, and the page then shows what that card would do.
+        await page.mouse.move(1, 1);
         await still(page);
         await pastPanels(page);
         await sawPage();

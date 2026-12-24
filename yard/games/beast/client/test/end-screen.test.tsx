@@ -112,3 +112,18 @@ describe("the end screen of a won fight", () => {
     for (const [from, to] of [["fight", "reward"], ["fight", "lockers"], ["lockers", "reward"]] as const) expect(moveOf(from, to)).toBe("freezes");
   });
 });
+
+describe("a run's last page", () => {
+  it("has the corner's signs, each once: the shell lays none there, and its own key to the rules stands down beside his bar", () => {
+    const frames = client.frames.scripted(null);
+    for (const id of ["ending-lost", "ending-won"])
+      for (const [form, box] of Object.entries(BOXES)) {
+        const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+        store.loadFixture(structuredClone(frames.find((f) => f.id === id)!.save) as Shape["state"]);
+        store.settleNow();
+        const markup = pageOf(store, box);
+        for (const sign of ["map", "rules", "settings"]) expect(markup.split(`data-control="${sign}"`).length - 1, `${id}, ${form}: ${sign}`).toBe(1);
+        expect(markup, `${id}, ${form}: nothing goes back from here`).not.toContain('data-control="undo"');
+      }
+  });
+});

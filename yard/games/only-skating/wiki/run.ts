@@ -11,7 +11,7 @@ import { game } from "../content/index.ts";
 import { part, wayOf } from "../content/keys.ts";
 import { MAP } from "../content/map.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
-import { debtPrice } from "../mechanics/debt/price.ts";
+import { debtPrice, moreEach } from "../mechanics/debt/price.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
 import { caseLineOf, lineOffersRelic } from "../mechanics/line/data.ts";
@@ -108,7 +108,7 @@ export const runParts: readonly OwnPart[] = [
     lines: [
       "Only a blessing puts you in debt: you owe the god who gives it. Until you pay, that god's Bailiff comes to every fight.",
       ...ACTS.filter((a) => a !== LAST).map(bailiff),
-      `He hits ${d.bailiff.times === 2 ? "twice" : `${numberWord(d.bailiff.times)} times`} as hard each turn. For each blessing you already had when you took his, he hits for as much again. Knock him out and he is back in the next fight.`,
+      `He hits ${d.bailiff.times === 2 ? "twice" : `${numberWord(d.bailiff.times)} times`} as hard each turn. For each blessing you already had when you took his, he hits for ${moreEach(d)}. Knock him out and he is back in the next fight.`,
     ],
   },
   { title: "What pays a debt", lines: ["Land what the god asks in one line. It counts whether his Bailiff is standing there or not.", ...KINDS.map(pays)] },

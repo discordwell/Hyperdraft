@@ -138,9 +138,11 @@ describe("a turn of the page", () => {
   });
 
   // Regression (2026-12-24, a player's look): a card taken, and UNDO while the map it led to still came: the map went by its own turn.
+  // The page gone back to, or forward to again, comes by the shell's own plain turn (`backTurn`), whichever way he went there.
   it("is none of the game's when a choice is taken back, a replay that still runs or not", async () => {
+    const list = (s: ReturnType<typeof testStore>["store"]): boolean => (s.openWay(null as never), s.goTo(0));
     const views = { ...tiny.views, route: (_: unknown, s: ShellState): Route => (s.undoDepth === 0 ? { view: "reward" } : { view: "run" }) };
-    for (const runs of [true, false]) {
+    for (const [runs, back] of [[true, (s) => s.undo()], [false, (s) => s.undo()], [true, list]] as [boolean, typeof list][]) {
       const t = turning({ views }, { replayer: createReplayer });
       t.atOnce(() => t.store.newRun("regular", { seed: 1, mode: "fixture" }));
       expect(t.store.press(t.store.getSnapshot().legal.find((l) => l.key.startsWith("play:"))!.key)).toBeNull();
@@ -149,8 +151,10 @@ describe("a turn of the page", () => {
       await t.gone();
       if (!runs) t.store.settleNow();
       expect([t.on(), t.store.getSnapshot().shell.busy]).toEqual(["run", runs]);
-      expect(t.store.undo()).toBe(true);
-      expect([t.on(), t.store.turning, t.begun.length], runs ? "in a replay" : "after it, by the shell's own plain turn back").toEqual(runs ? ["reward", null, 1] : ["run", "goes", 2]);
+      expect(back(t.store)).toBe(true);
+      expect([t.on(), t.store.turning, t.begun.length]).toEqual(["run", "goes", 2]);
+      await t.picture();
+      expect([t.on(), t.dressed.at(-1)]).toEqual(["reward", `back > back ${TURN_MS.over}`]);
     }
   });
 

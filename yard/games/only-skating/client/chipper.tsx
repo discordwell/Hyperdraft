@@ -25,6 +25,7 @@ import { CONTROL, DRAWN_SHARE, DROP, FEET_DROP, ZONE } from "./shape.tsx";
 import type { PartPop } from "./pops.tsx";
 import { KIND_INK } from "./skin.tsx";
 import { faceOf, type HandCard } from "./table.tsx";
+import { TakesRing, type Takes } from "./takes.tsx";
 
 const PART = "wood_chipper";
 /** The pictures (client/skin/render/parts.ts): each `wide` times the machine's own width, for the heap under its neck, and `high` of its own; `mouth`: where the machine's neck ends, as shares of its place. */
@@ -95,10 +96,10 @@ function Eaten(props: { readonly face: CardFace; readonly w: number; readonly h:
 const restLine = (fed: boolean): string => (fed ? "It has had its card. It's hungry again next fight." : partWords(PART, lineTuning(game)));
 
 /**
- * The machine. `takes`: the act that feeds it the card held now, by a drag or picked up, or null; `picked`: the name of a
+ * The machine. `takes`: the act that feeds it the card held now, by a drag or picked up, or null; `mark`: how it is marked for that; `picked`: the name of a
  * card picked up, whose next click may be on it; `over`: a card is held over it; `meal`: the face of the card held.
  */
-export function Chipper(props: { readonly view: ChipperView; readonly layout: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb">; readonly pops: readonly PartPop[]; readonly takes: ActionKey | null; readonly picked: string | null; readonly over: boolean; readonly meal: CardFace | null; readonly touch?: boolean }): ReactNode {
+export function Chipper(props: { readonly view: ChipperView; readonly layout: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb">; readonly pops: readonly PartPop[]; readonly takes: ActionKey | null; readonly mark: Takes | null; readonly picked: string | null; readonly over: boolean; readonly meal: CardFace | null; readonly touch?: boolean }): ReactNode {
   const { view, takes, picked, over, touch = false } = props;
   const r = placeOf(props.layout);
   // What a card can be let go on: the machine, its open lid, and the air over its mouth.
@@ -126,6 +127,7 @@ export function Chipper(props: { readonly view: ChipperView; readonly layout: Pi
         <style>{FRAMES}</style>
         {/* Where a card flies to, and what comes out flies from: its mouth. */}
         <div data-zone={ZONE.chipper} style={{ position: "absolute", left: r.w * (MOUTH.x - MOUTH.card / 2), top: r.h * MOUTH.lip - r.w * MOUTH.card, width: r.w * MOUTH.card, height: r.w * MOUTH.card }} />
+        {props.mark !== null && <TakesRing place={DROP.chipper} at={{ x: r.w * 0.5, y: r.h * 0.96 }} wide={r.w * 1.1} takes={props.mark} phone={touch} />}
         {!drawn && (
           <>
             {/* What it stands on is dark under it. */}

@@ -199,6 +199,8 @@ export const cancel = (l: Local): Local | null => {
   if ((l.night ?? null) !== null) return { ...l, night: null, nightPick: null };
   return l.aim === null ? null : { ...l, aim: null };
 };
+/** What only a page's films are told by. A page gone back to has none of it, as after a reload, and stands finished (as asked, 2026-12-24). */
+const TOLD = { walk: null, passes: null, given: null, paid: null, dug: null, took: null } as const;
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
@@ -233,6 +235,7 @@ export const slice: Slice<Shape> = {
     refused: i.local.refused ?? null,
     walk: i.local.walk ?? null,
     took: i.local.took ?? null,
+    ...(i.shell.back === true ? TOLD : {}),
     shell: i.shell,
   }),
   update: (local, msg) => {

@@ -9,6 +9,7 @@ import { askModel, cutQuestion, hostedPage } from "../../ask-site.ts";
 import { Head, Plain, Row, To } from "../bits.tsx";
 import { shutBy, untold } from "../made.ts";
 import { Answered, askedAt } from "../Found.tsx";
+import type { LitPage } from "../state.ts";
 import { useFrame, useReading } from "../state.ts";
 
 /** What was answered on this page: going back to a question asks nothing twice. */
@@ -57,7 +58,7 @@ function Said(props: { readonly said: ModelAnswer }) {
   );
 }
 
-export function QuestionPage(props: { readonly q: string }) {
+export function QuestionPage(props: { readonly q: string; readonly lit: LitPage }) {
   const { w, reached } = useFrame(), { opened } = useReading();
   const q = cutQuestion(props.q);
   const { said, waits } = useModel(q, reached.act, null);
@@ -69,7 +70,7 @@ export function QuestionPage(props: { readonly q: string }) {
   const best = own.asks[0];
   let answer: ReactNode;
   if (said !== null && (said.held || best === undefined)) answer = <Said said={said} />;
-  else if (best !== undefined) answer = <Answered ask={best.ask} />;
+  else if (best !== undefined) answer = <Answered ask={best.ask} lit={props.lit} />;
   else answer = waits ? null : <p className="wk-big">The wiki has no answer to that. These may help.</p>;
   return (
     <div className="wk-prose">

@@ -17,6 +17,7 @@ import { listLay } from "../../../../packages/shell/src/ui/CardList.tsx";
 import { wideDrawer } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
+import { SIGNS_H } from "../corners.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
@@ -84,7 +85,7 @@ describe("the deck on a desk", () => {
     for (const [w, h] of SIZE_GRID) {
       const box = boxFor({ w, h }, "desk", client.fillsWindow);
       if (!box.ok) continue;
-      const room = wideDrawer(box.box.size), lay = listLay(room, LIST, 1);
+      const room = wideDrawer(box.box.size, SIGNS_H), lay = listLay(room, LIST, 1);
       const [now, then] = ["now", "then"].map((z) => sizes(deckOf(STARTER.map(kindId), box.box).large, z)[0]!) as [{ w: number; h: number }, { w: number; h: number }];
       expect(now, `${w} by ${h}`).toEqual(then);
       expect(now.w, `${w} by ${h}`).toBeGreaterThanOrEqual(LIST.listed.least);
