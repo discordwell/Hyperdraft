@@ -13,11 +13,12 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { FillAt } from "../../../packages/shell/src/ui/plate/Fill.tsx";
 import { fillTo } from "../../../packages/shell/src/ui/plate/Fill.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
-import { HpNumbers } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { HpNumbers, valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { PresenceContext } from "../../../packages/shell/src/ui/presence.ts";
 import { useMoves } from "./door.tsx";
 import { GLASS } from "./keys.ts";
 import { isAfraid, lowPlate } from "./low-health.tsx";
+import { HERO } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 
 /** The health in one cell. */
@@ -41,7 +42,7 @@ const NUB_W = 6;
 
 const BREATHES = "@keyframes beast-cells-breathe { 50% { opacity: .5; } } @media (prefers-reduced-motion: reduce) { [data-cells] * { animation: none !important; } }";
 
-/** The cells: what he has is lit, and of it what the turn takes is hatched, as on any plate's bar. */
+/** The cells: what he has is lit, and of it what an end of the turn takes is hollow (as asked, 2026-12-24). */
 function Cells(props: { readonly hp: number; readonly max: number; readonly after: number | undefined; readonly u: number; readonly label: string }) {
   const max = Math.max(1, props.max), hp = Math.max(0, Math.min(props.hp, max)), sure = Math.max(0, Math.min(props.after ?? hp, hp));
   const moves = useMoves();
@@ -61,11 +62,21 @@ function Cells(props: { readonly hp: number; readonly max: number; readonly afte
       {Array.from({ length: count }, (_, i) => (
         <span key={i} style={{ position: "relative", flex: Math.min(CELL, max - i * CELL), overflow: "hidden", background: `${PALETTE.paper}2E` }}>
           <span style={{ position: "absolute", inset: 0, ...(breathes ? { animation: "beast-cells-breathe 3.2s ease-in-out infinite" } : {}) }}>
-            <span style={lit(i, hp, { opacity: 0.6, background: "repeating-linear-gradient(-55deg, var(--hp-hero) 0 3px, transparent 3px 6px)" })} />
+            <span style={lit(i, hp, { boxSizing: "border-box", border: "1.5px solid var(--hp-hero)" })} />
             <span style={lit(i, sure, { background: "var(--hp-hero)" })} />
           </span>
         </span>
       ))}
+    </span>
+  );
+}
+
+/** The same number with what an end of the turn leaves him of it, in the place of the most he can have: "58 → 4" (as asked, 2026-12-24). */
+function HpThen(props: { readonly hp: number; readonly after: NonNullable<PlateModel["after"]>; readonly u: number }) {
+  const { hp, after, u } = props;
+  return (
+    <span className="display" style={{ fontSize: healthPx(u), lineHeight: 1, whiteSpace: "nowrap", flex: "none", color: "var(--on-plate)", padding: `${u}px ${4 * u}px` }}>
+      <span data-value-of={valueField.hp(HERO)}>{hp}</span> → <span data-after-of={HERO} data-after={after.hp ?? "?"} style={{ color: "var(--hot)" }}>{`${after.mark ?? ""}${after.hp ?? "?"}`}</span>
     </span>
   );
 }
@@ -78,7 +89,8 @@ const ON_GLASS = { "--on-plate": PALETTE.paper, "--hp-back": "transparent", "--h
  * so it has no frame of its own (keys.ts). It stands on every page, so in a fight it waits for nobody to walk in. Regression (filmed, 2026-12-23): his health went out for near half a second as each fight opened.
  */
 export function Battery(props: { readonly plate: PlateModel; readonly rect: Rect; readonly u?: number }) {
-  const { rect, plate } = props;
+  const { rect } = props;
+  const { after, ...plate } = props.plate;
   const u = props.u ?? U, sign = Math.round(22 * (u / U));
   const health = `health ${plate.hp} of ${plate.maxHp}`;
   return (
@@ -92,8 +104,8 @@ export function Battery(props: { readonly plate: PlateModel; readonly rect: Rect
             said: health,
             drawn: (
               <>
-                <HpNumbers figure={plate.figure} hp={plate.hp} max={plate.maxHp} u={u} />
-                <Cells hp={plate.hp} max={plate.maxHp} after={plate.after?.hp ?? undefined} u={u} label={`You: ${health}`} />
+                {after === undefined ? <HpNumbers figure={plate.figure} hp={plate.hp} max={plate.maxHp} u={u} /> : <HpThen hp={plate.hp} after={after} u={u} />}
+                <Cells hp={plate.hp} max={plate.maxHp} after={after?.hp ?? undefined} u={u} label={`You: ${health}`} />
               </>
             ),
           },
