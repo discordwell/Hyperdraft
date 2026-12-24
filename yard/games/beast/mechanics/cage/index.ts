@@ -55,6 +55,7 @@ import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
 import { GATE_ENTER, GATE_WRITTEN, afterDoors, atDoor, gateCleared, gateOf, gateStart, gateTurnEndAfter, gateTurnEndBefore, gateTurnStart, gateView, hangKey } from "./gate.ts";
 import { closeOneHand, endOneHand, oneHandView, oneHandWorth, openOneHand, playedIn, staysPut } from "./one-hand.ts";
 import { cageOffer } from "./pays.ts";
+import { goesOn } from "./to-come.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
 import { cageCardWorth, cageRelicWorth, cageValue, cellPay } from "./value.ts";
 import { CAGE_RULES, CAGE_TROPHY_KEYS, ENTER_REFUSED, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageRulesAt, cageTell, cageTrophyText, endForecast, enemyOpText, gateEndName, payloadName, walksNow } from "./words.ts";
@@ -223,8 +224,10 @@ function nothingWhy(face: CardFace): string {
 function refusedByPool(es: EncSim, s: CageState, face: CardFace): string | null {
   const port = cagePort(es, null);
   const ctx = ruleCtx(es);
+  // Under One More Crisp the one card he holds is played for nobody too, or no next one would come up.
+  const more = holdsOne(es.game) || goesOn(es, s);
   for (const { ev, n } of cageOps(face.effect)) {
-    const why = poolRefusal(ev, { s, port, ctx, n: Number.isFinite(n) ? n : 0 });
+    const why = poolRefusal(ev, { s, port, ctx, n: Number.isFinite(n) ? n : 0, more });
     if (why !== null) return why;
   }
   return null;
