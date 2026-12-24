@@ -70,7 +70,7 @@ const FOES: OwnEntries["foes"] = {
     looks: "clown barrel big shoes",
   },
   bronc_rider: {
-    rule: "Every second turn he goes for the carriage that just hit hardest.",
+    rule: "Every second turn he goes for the carriage that hits hardest.",
     looks: "cowboy brown horse bucking",
   },
   brand_inspector: {
@@ -191,7 +191,7 @@ const FOES: OwnEntries["foes"] = {
     looks: "welder goggles torch fire mask",
   },
   coyote: {
-    rule: `They leap onto your back carriage, and then onto the one that hit hardest. Beat one and the other goes mad: from then on each of its hits does ${ACT3_FOES.coyote.data.mad} more.`,
+    rule: `They leap onto your back carriage, and then onto the one that hits hardest. Beat one and the other goes mad: from then on each of its hits does ${ACT3_FOES.coyote.data.mad} more.`,
     looks: "fox wolf red scarf",
   },
   hound: {
@@ -243,7 +243,7 @@ const FOES: OwnEntries["foes"] = {
     looks: "crane spool thread winch red needle",
   },
   devil: {
-    rule: "He makes two moves a turn: a hit and 1 Drag on one turn, and on the next he destroys the carriage that hit hardest, hits you and hides behind Block.",
+    rule: "He makes two moves a turn: a hit and 1 Drag on one turn, and on the next he destroys the carriage that hits hardest, hits you and hides behind Block.",
     looks: "devil satan horse rider boss final act 3",
   },
   devil_aboard: {
@@ -319,7 +319,7 @@ const PLAIN: Readonly<Record<TermId, string>> = {
   caboose: "The wagon at the very end of your train. It holds no card, and no foe can hit it.",
   swap: "Two cards on your train change places, so they go to work in another order.",
   "coupled-last": "The card you put on your train most recently.",
-  "hit-hardest": "The card on your train that did the most damage when the train last went to work.",
+  "hits-hardest": "The card on your train that will do the most damage the next time it goes to work.",
   "most-block": "The card on your train that shielded you the most when the train last went to work.",
   "carriage-short": "The Hangman Express has taken a place of your train away. You get it back when you beat it.",
   model: "Something the Company Town builds and sends after you. Each one costs the Town some of its own health.",
@@ -341,7 +341,7 @@ const WORD_GROUPS: OwnEntries["wordGroups"] = [
   { id: "your-turn", name: "Your turn", words: ["play", "couple", "energy", "block", "deck", "draw-pile", "discard-pile", "extra-card", "next-turn", "start-of-turn", "end-of-turn", "upgraded", "colour"] },
   { id: "your-train", name: "Your train", words: ["train", "carriage", "locomotive", "caboose", "pass", "activate", "repeat", "swap", "move", "loaded", "sit-out", "drag", "cows-aboard", "knocked-loose", "uncouple", "aim"] },
   { id: "fire-and-steam", name: "Fire and steam", words: ["heat", "highball", "wide-open", "alight", "cinder", "ash-pan", "dead-carriage"] },
-  { id: "which-carriage", name: "Which carriage", words: ["front-carriage", "back-carriage", "third-carriage", "middle-carriage", "carriage-ahead", "coupled-last", "hit-hardest", "carriage-short"] },
+  { id: "which-carriage", name: "Which carriage", words: ["front-carriage", "back-carriage", "third-carriage", "middle-carriage", "carriage-ahead", "coupled-last", "hits-hardest", "carriage-short"] },
   { id: "foes", name: "Foes", words: ["intent", "health", "grit", "exposed", "shaken", "ahead", "alongside", "aboard", "in-the-way", "smoke", "hook", "model"] },
   { id: "the-run", name: "The run", words: ["map", "fight", "hard-fight", "boss", "pick-up", "rider", "wreck", "water", "shop", "unknown", "fitting", "berth", "money", "bill-of-sale", "hard"] },
 ];
@@ -528,7 +528,7 @@ function goes(to: Address): readonly Row[] {
 }
 
 const AIMS = {
-  front: "your front carriage", back: "your back carriage", third: "your third carriage", middle: "your middle carriage", newest: "the one you coupled last", best: "the one that hit hardest",
+  front: "your front carriage", back: "your back carriage", third: "your third carriage", middle: "your middle carriage", newest: "the one you coupled last", best: "the one that hits hardest",
   blue: "your first blue one", white: "your first white one", yellow: "your first yellow one", money: "your money", heat: "your Heat", all: "every loaded carriage", order: "the order of your train",
 } as const;
 const AT: Readonly<Record<string, keyof typeof AIMS>> = {

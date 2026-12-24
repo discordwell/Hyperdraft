@@ -213,7 +213,8 @@ describe("what the page promises, played", () => {
   });
 
   it("a burn-up: the carriages that go, the foe one of them fells before it can act, and what is left of the other", () => {
-    const s = fromPan(done(game, slag(), ":wo").state);
+    // The first with health enough that the burns ahead of the Powder Car's do not fell it.
+    const s = edit(fromPan(done(game, slag(), ":wo").state), (es) => void (es.enc.enemies[0]!.hp = 20), game);
     const [first, second] = uids(s) as [number, number];
     const said = turnAhead(game, s, "")!;
     expect(said.fire!.gone.map((g) => [g.at, g.card])).toEqual(carsOf(s).map((c) => ["this", c]));
@@ -263,15 +264,17 @@ describe("what the page promises, played", () => {
   it("cows: aboard which carriage, and into the cab with none left, for the next one laid", () => {
     const s = done(game, slag(), ":wo").state;
     const cars = carsOf(s);
-    const aboard = trainOf(s)!.cows[String(cars[0]!)]!;
+    const [aboard, more] = cars.map((c) => trainOf(s)!.cows[String(c)] ?? 0) as [number, number];
     const said = turnAhead(game, s, "")!;
-    expect(said.cows.map((c) => [c.when, c.card, c.n])).toEqual([...cars.slice(1), null].map((c) => ["burnUp", c, aboard]));
-    const next = keeps(game, said, s, "");
-    expect(trainOf(next)!.cab).toBe(aboard);
+    expect(said.cows.map((c) => [c.when, c.card, c.n])).toEqual([...cars.slice(1), null].map((c, i) => ["burnUp", c, aboard + (i === 0 ? 0 : more)]));
+    const burnt = keeps(game, said, s, "");
+    expect(trainOf(burnt)!.cab).toBe(aboard + more);
+    // A foe the next card does not fell, so the fight goes on.
+    const next = edit(burnt, (es) => void es.enc.enemies.forEach((e) => (e.hp = 60)), game);
     const laid = handOf(next).find((u) => keyOf(next, u) !== "cinder")!;
     const lay = turnAhead(game, next, `${laid}@1`)!;
-    expect(lay.cows[0]).toEqual({ when: "laid", card: laid, flatcar: 1, n: aboard });
-    expect(trainOf(keeps(game, lay, next, `${laid}@1`))!.cows[String(laid)]).toBeGreaterThanOrEqual(aboard);
+    expect(lay.cows[0]).toEqual({ when: "laid", card: laid, flatcar: 1, n: aboard + more });
+    expect(trainOf(keeps(game, lay, next, `${laid}@1`))!.cows[String(laid)]).toBeGreaterThanOrEqual(aboard + more);
   });
 
   it("a moved sight: the pass's hits on the foe in it, and the other foe not hit", () => {

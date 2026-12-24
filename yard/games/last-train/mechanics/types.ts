@@ -204,9 +204,9 @@ export type CaseData = { readonly trouble: Trouble; readonly bringsBackCar?: tru
 /**
  * A carriage as a foe's word names it, read on the train as its turn began (foes.ts `flatcarNamed`):
  * - `rear`, `front`, `third` (the third loaded one from the front, or your last if there are fewer), `middle` (the middle
- *   loaded one, the one nearer the front of two), `newest` (the one coupled last), `hardest` (the one that dealt the most
- *   in the last pass, the front one if none did), `blocker` (the one that gained the most Block in it, the back one if
- *   none did), `mine` (the one the foe stands on), `beside` (the one on the last of your places beside it, nobody if that is empty);
+ *   loaded one, the one nearer the front of two), `newest` (the one the player coupled last), `hardest` (the one whose hits
+ *   come to the most the next time it works, the front one if none hits: works-now.ts `hitsFirst`), `blocker` (the one that
+ *   gained the most Block in the last pass, the back one if none did), `mine` (the one the foe stands on), `beside` (the one on the last of your places beside it, nobody if that is empty);
  * - `blue`, `white`, `yellow`: the first of that paint, and nobody if there is none.
  * A hit on a carriage nobody has lands on Daisy.
  */
@@ -330,6 +330,8 @@ export type EndStep = "laid" | "lever" | "end" | "hand";
  *   tells the hit.
  * - `hitFoes`: the foes something hit this turn (the smoke lifts, 3.9). `reached`: the health each foe's hits have taken
  *   from Daisy since the turn began, by the foe (`rob` asks whether any of its hit got to her).
+ * - `hits`: the damage each carriage hits for as this turn's end was begun, by its card, or null before it: whom "the
+ *   carriage that hits hardest" means. Absent in a fight saved before it was kept.
  * - `lineup`: the coupled cards as the foes' turn began, front to back (set as the whistle ends), or null before it. A
  *   foe's word that names a car by its place (a hit on the rear, front or third car, the hook, the Devil's reach, a
  *   fire) reads the car so named here, so it lands on the car its intent named, wherever that car stands by then: a
@@ -354,6 +356,7 @@ export type TurnTally = {
   highballed: number;
   hitFoes: number[];
   reached: Record<string, number>;
+  hits?: Readonly<Record<string, number>> | null;
   lineup: number[] | null;
   newest: number | null;
   aimed: boolean;
@@ -442,7 +445,7 @@ export type Promised = { draw: number; energy: number; block: number; hand: numb
  * - `thrown`: the foe that was thrown (`FoeData.throws`), the turn it was thrown in, and whether it has come down (`down`):
  *   until then nothing reaches it. Absent until one is, once a fight.
  * - `boss`: the Town or the Hangman's engine, noted while it stands, so the word that its helpers leave can name it (absent in a fight with neither).
- * - `lastRun`: the damage each car dealt in the last whole run, by card uid as text (the Devil's Reach reads the most).
+ * - `lastRun`: the damage each car dealt in the last whole run, by card uid as text: what its words say it last dealt.
  *   `lastBlock`: the Block each gained in it (a Vulture's hook reads the most); absent before the fight's first, and in a
  *   fight saved before it was kept, until its next.
  * - `lined`: the cards whose carriage has done its Play line since it last coupled; absent for none.
@@ -714,6 +717,8 @@ export type TrainPort = {
   readonly names: (foe: number) => readonly number[];
   /** The place in its order, from 0, of the move a foe shows; null for one that shows none, or one it makes only once. */
   readonly shown: (foe: number) => number | null;
+  /** The damage each carriage hits for the next time it works, if the turn is ended so, by its card (works-now.ts); of a carriage that is not in it, and with no foe standing who goes by it, none. */
+  readonly hits: (w: Whistle) => Readonly<Record<string, number>>;
   readonly hand: () => readonly HandCard[];
   /** How many more cards the hand can hold. */
   readonly room: () => number;

@@ -214,6 +214,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
       const now = real.shown(uid);
       return now === null ? null : now + Math.max(0, at.turns - 1);
     },
+    hits: () => ({}),
     hand: () => at.hand,
     room: () => Infinity,
     energy: () => leaf.energy + at.ran.energy,

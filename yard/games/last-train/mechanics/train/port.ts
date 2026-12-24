@@ -62,6 +62,7 @@ import { foeWordOf, foeWordRow } from "./foe-words/table.ts";
 import { carFlag } from "./hits.ts";
 import { trainTuning } from "./tuning.ts";
 import { trainTell } from "./tells.ts";
+import { hitsFirst } from "./works-now.ts";
 
 /** A card's kind as the train reads it: its train data's key, "cinder" for the Cinder, its id for any other junk. */
 export function kindOf(def: CardDef): { readonly key: string; readonly cinder: boolean } {
@@ -237,6 +238,7 @@ export function portOf(es: EncSim): TrainPort {
       const at = then.kind === "cycle" ? then.order.indexOf(e.intent.action) : -1;
       return at < 0 ? null : at;
     },
+    hits: (w) => hitsFirst(es, w),
     hand: (): readonly HandCard[] =>
       es.enc.piles.hand.map((h) => {
         const def = defOf(es.game, es.run, h.uid);

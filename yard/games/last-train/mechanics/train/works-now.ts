@@ -9,11 +9,15 @@
 // each act of a carriage is written down as it is done (types.ts `Sees`). A carriage that works again after that, in a
 // second pass or as the next turn starts, adds nothing: a sum of several passes is no number that any one of them has.
 
-import type { EnemyUid, Game, GameState } from "../../../../packages/core/src/index.ts";
-import { UNHURT, createLog, encSim, endTurn, intentHidden } from "../../../../packages/core/src/index.ts";
-import type { EndStep, RunTally, TrainCtx } from "../types.ts";
+import type { EncSim, EnemyDef, EnemyUid, Game, GameState } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, endTurn, enemyDef, intentHidden, redrawPiles } from "../../../../packages/core/src/index.ts";
+import type { EndStep, RunTally, TrainCtx, Whistle } from "../types.ts";
+import { TRAIN } from "../types.ts";
 import { amount } from "./acts.ts";
+import { foeWordOf } from "./foe-words/table.ts";
+import { carFlag } from "./hits.ts";
 import { holding } from "./holds.ts";
+import { payloadOf } from "./payload.ts";
 import { ctxOf, trainIn } from "./port.ts";
 import { foesOf, hitNow } from "./strike.ts";
 
@@ -68,10 +72,11 @@ export function addWork(works: Record<string, Partial<Record<WorkKind, number[]>
  * What each carriage does the first time it works once the turn is ended on `payload`: as its card couples, in the lever's
  * pass, as the turn ends, or, with none of these to come for it, as the next turn starts. Each kind by itself, for a
  * carriage may answer to something before its own turn in a pass comes; but a kind that its first activation makes none of
- * is none of its first. `copy`: a public copy of the fight, spent by it.
+ * is none of its first. `copy`: a public copy of the fight, spent by it. `depth`: how many readings this one is asked in (`hitsFirst`).
  */
-export function firstWorks(game: Game, copy: GameState, payload: string): Works {
+export function firstWorks(game: Game, copy: GameState, payload: string, depth = 0): Works {
   const es = encSim({ game, state: copy, log: createLog(false) });
+  asked.set(es, depth + 1);
   const s = trainIn(es);
   if (s === null) return {};
   // What a foe hides stays hidden, and so does the card on top of the draw pile (types.ts `blind`).
@@ -103,4 +108,38 @@ export function firstWorks(game: Game, copy: GameState, payload: string): Works 
     for (const e of es.enc.enemies) e.justIn = true;
   });
   return works;
+}
+
+/** How many readings a copy of the fight is played within: none for the fight itself. */
+const asked = new WeakMap<EncSim, number>();
+
+/** Whether any of a foe's moves goes by the hits: a hit, a word that names its carriage, or the word that always means that one. */
+const byHits = new WeakMap<EnemyDef, boolean>();
+function goesByHits(def: EnemyDef): boolean {
+  let goes = byHits.get(def);
+  if (goes === undefined) {
+    const by = (effect: EnemyDef["pattern"]["actions"][number]["effect"]): boolean =>
+      effect.some((op) => {
+        if (op.op === "if") return by(op.then) || by(op.else);
+        if (op.op === "attack") return (op.flags ?? []).some((flag) => carFlag(flag) === "hardest");
+        const said = op.op === "mech" && op.id === TRAIN ? foeWordOf(op.ev) : null;
+        return said?.car === "hardest" || said?.word === "pull";
+      });
+    byHits.set(def, (goes = def.pattern.actions.some((a) => by(a.effect))));
+  }
+  return goes;
+}
+
+/**
+ * The damage each carriage's number says for this end of the turn, its hits added up, by its card: what "the carriage that
+ * hits hardest" goes by (foe-words/cars.ts). Read only while a foe who goes by it stands. A carriage can count the
+ * carriages the foes go for, and so ask for this in the middle of its own reading: there, two readings in, no number is
+ * known, and the front carriage is the one.
+ */
+export function hitsFirst(es: EncSim, w: Whistle): Readonly<Record<string, number>> {
+  const depth = asked.get(es) ?? 0;
+  if (depth > 1 || !es.enc.enemies.some((e) => e.hp > 0 && goesByHits(enemyDef(es.game.content, e.enemy)))) return {};
+  const copy = cloneState(es.state);
+  redrawPiles(copy, SCREEN_SEED);
+  return Object.fromEntries(Object.entries(firstWorks(es.game, copy, payloadOf(w), depth)).flatMap(([card, { hit }]) => (hit === undefined ? [] : [[card, hit.reduce((a, b) => a + b, 0)]])));
 }

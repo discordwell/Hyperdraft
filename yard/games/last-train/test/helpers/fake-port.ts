@@ -56,6 +56,8 @@ export type FakeFight = {
   maxHp: number;
   money: number;
   turn: number;
+  /** The damage each carriage hits for the next time it works, by its card: what a foe who goes for the hardest hitter goes by. */
+  hits: Record<string, number>;
   /** The game's fittings bolted on, by key, and any rules besides (a rider's, a test's own fitting). */
   fittings: Set<FittingKey>;
   bolted: Bolted[];
@@ -75,6 +77,7 @@ export function fakeFight(foes: readonly { readonly key: string; readonly hp: nu
     hand: [],
     draws: [],
     discard: [],
+    hits: {},
     coupled: [],
     burned: [],
     pan: 0,
@@ -146,6 +149,7 @@ export function fakePort(f: FakeFight): TrainPort {
     foes: () => f.foes.filter((x) => x.hp > 0).map(view),
     names: (foe) => f.foes.find((x) => x.uid === foe && x.hp > 0)?.names ?? [],
     shown: (foe) => f.foes.find((x) => x.uid === foe && x.hp > 0)?.shown ?? null,
+    hits: () => f.hits,
     hand: () =>
       f.hand.map((uid): HandCard => {
         const c = f.cards.get(uid)!;

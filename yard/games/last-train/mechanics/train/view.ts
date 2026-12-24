@@ -41,7 +41,7 @@ export type FlatcarView = {
   readonly copied?: number;
   /** It is not beside the foe's train, and can't touch it (foe-words/beside.ts); absent for one that can. */
   readonly far?: true;
-  /** The damage this carriage dealt in the last whole pass (count `hardest`: the Devil's Reach takes the most). */
+  /** The damage this carriage dealt in the last whole pass (its words in the text game). */
   readonly last: number;
 };
 

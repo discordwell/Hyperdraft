@@ -83,19 +83,17 @@ const meaning = (s: GameState, moves: readonly string[]): GameState =>
       if (a !== undefined) e.intent = { ...e.intent!, action: a.id };
     }
   }, game);
-/** These cards coupled from the front, out of wherever they are, and what each dealt in the last pass. */
-function coupled(s: GameState, cars: readonly Kind[], dealt: readonly number[] = []): GameState {
+/** These cards coupled from the front, out of wherever they are. */
+function coupled(s: GameState, cars: readonly Kind[]): GameState {
   return edit(s, (es, t) => {
     const { piles } = es.enc;
-    const uids = cars.map((k) => {
+    for (const k of cars) {
       const uid = Object.values(es.run.deck).find((c) => c.card === card(k as CardKey) && !Object.values(t.cars).includes(c.uid))!.uid;
       for (const p of ["hand", "unseen", "window", "discard"] as const) (piles[p] as unknown[]).splice(0, piles[p].length, ...(piles[p] as readonly unknown[]).filter((x) => (typeof x === "object" ? (x as { uid: number }).uid : x) !== uid));
       piles.exhausted.push(uid);
       t.cars[String(Object.keys(t.cars).length + 1) as never] = uid;
       t.order.push(uid);
-      return uid;
-    });
-    t.lastRun = Object.fromEntries(uids.map((uid, i) => [String(uid), dealt[i] ?? 0]));
+    }
   }, game);
 }
 const DECK: readonly Kind[] = ["brace", "train_robbery", "coal_shovel", "ear_tag", "headbutt", "headbutt", "brace", "brace"];
@@ -105,7 +103,7 @@ describe("the carriage that will be hit says so itself", () => {
   // Regression (a player's run, 2026-12-23): she laid an Ear Tag at the back as a buffer against the Bronc Rider, who goes
   // for the hardest hitter in the middle. Thin corners stood round that one, and nothing at it said a blow or its loss.
   it("a buffer at the back takes nothing from a foe that goes for the hardest hitter: the number stands on that one, its card torn", () => {
-    const s = at(meaning(coupled(started("a1_paint", DECK), ["brace", "train_robbery", "coal_shovel", "ear_tag"], [0, 6, 0, 0]), ["Break the Wild One"]));
+    const s = at(meaning(coupled(started("a1_paint", DECK), ["brace", "train_robbery", "coal_shovel", "ear_tag"]), ["Break the Wild One"]));
     const said = client.engine.observe(s).fight!.end!;
     const act = said.acts.find((a) => a.hits.some((h) => h.struck !== null))!;
     for (const { form, box } of boxes) {

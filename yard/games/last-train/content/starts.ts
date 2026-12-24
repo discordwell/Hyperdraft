@@ -14,17 +14,19 @@
 import type { CardUid, Difficulty, EncSim, EventBlock, Game, GameState, Json, Mechanic } from "../../../packages/core/src/index.ts";
 import { SCHEMA, contentHash, createLog, deckCards, initialRun, makeMap, seed, startDay, step, toExhausted } from "../../../packages/core/src/index.ts";
 import { ctxOf } from "../mechanics/train/port.ts";
+import { climb } from "../mechanics/train/run.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import type { TrainRun, TrainState } from "../mechanics/types.ts";
 import { TRAIN, at } from "../mechanics/types.ts";
 import type { CardKey, FightKey } from "./keys.ts";
 import { FIGHTS, card, fight } from "./keys.ts";
 
-/** A fight opened by itself. `coupled` stands on the train from the front, `hand` is the first hand, `rest` the draw pile, shuffled. */
+/** A fight opened by itself. `coupled` stands on the train from the front, with `cows` aboard by carriage, `hand` is the first hand, `rest` the draw pile, shuffled. */
 export type Start = {
   readonly fight: FightKey;
   readonly flatcars: number;
   readonly coupled: readonly CardKey[];
+  readonly cows?: Readonly<Record<number, number>>;
   readonly hand: readonly CardKey[];
   readonly rest: readonly CardKey[];
 };
@@ -34,8 +36,8 @@ export type StartId = "slag" | "milk" | "tutorial";
 /**
  * The Slag Run's train and deck, chosen so the first turns show what is new.
  * - Coupled, from the front: Cowhand, whose cows grow its hits and climb back to Buckshot when it burns up; Buckshot, the
- *   gun each cow counts three times on; Powder Car, which blows up when it goes; Kerosene, which sets the Powder Car
- *   alight on the first pass. One Ladle burns the front carriage and the other the one that hit hardest, so on turn 1
+ *   gun each cow counts three times on, with one aboard; Powder Car, which blows up when it goes; Kerosene, which sets the Powder Car
+ *   alight on the first pass. One Ladle burns the front carriage and the other the one that hits hardest, so on turn 1
  *   they name two carriages, Cowhand and Buckshot.
  * - The sight has two foes to choose between, and every carriage but the Powder Car's blast hits the one in it.
  * - Two empty carriages, and a first hand with something to lay, something to play and the energy to pull the lever
@@ -56,6 +58,8 @@ export const STARTS: Readonly<Record<StartId, Start>> = {
     fight: "a2_slag",
     flatcars: 6,
     coupled: ["cowhand", "buckshot", "powder_car", "kerosene"],
+    // Without it the Cowhand's next hit and the Buckshot's three come to the same, and both Ladles go for the front.
+    cows: { 2: 1 },
     hand: ["headbutt", "brace", "cowhand", "trip_hammer", "coal_shovel"],
     rest: ["kitchen_car", "well_done", "ash_blanket", "cow_tipping", "coal_shovel", "bellows", "mail_car", "headbutt", "brace", "brace"],
   },
@@ -87,11 +91,12 @@ function standing(game: Game, start: Start): Game {
     const uids = deckCards(es.run).map((c) => c.uid);
     const coupled = uids.slice(0, start.coupled.length);
     const hand = uids.slice(start.coupled.length, start.coupled.length + start.hand.length);
-    const { port } = ctxOf(es, s);
+    const ctx = ctxOf(es, s), { port } = ctx;
     coupled.forEach((uid: CardUid, i) => {
       toExhausted(es, uid);
       s.cars[at(i + 1)] = uid;
       port.emit("couple", 0, { card: uid, flatcar: i + 1 });
+      climb(ctx, i + 1, start.cows?.[i + 1] ?? 0);
     });
     es.enc.piles.unseen = [...hand, ...es.enc.piles.unseen.filter((uid) => !hand.includes(uid))];
   };
