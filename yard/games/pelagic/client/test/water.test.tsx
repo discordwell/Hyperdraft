@@ -83,12 +83,18 @@ function storeOf(s: PgState): Store<Shape> {
   store.settleNow();
   return store;
 }
-const modelOf = (s: PgState): Model => storeOf(s).getSnapshot().model;
+/** What a thing makes of another, made once: the same water is read here at nine sizes and more. */
+const once = <K extends object, V>(make: (k: K) => V): ((k: K) => V) => {
+  const made = new WeakMap<K, V>();
+  return (k) => { if (!made.has(k)) made.set(k, make(k)); return made.get(k)!; };
+};
+const modelOf = once((s: PgState): Model => storeOf(s).getSnapshot().model);
 const htmlOf = (m: Model, store: Store<Shape>, box = DESK): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Fight, { model: m, send: () => null, box }))));
 
+const boardOnce = once((m: Model): Board => boardOf(m)!);
 /** The board as the page draws it at a box, with its measures. */
 function at(m: Model, box = DESK): { readonly b: Board; readonly u: Measure } {
-  const b = boardOf(m)!;
+  const b = boardOnce(m);
   return { b, u: measureOf(layoutFor(m, box)!.stage, box.form === "phone", tallOf(b.hunter)) };
 }
 
@@ -726,9 +732,10 @@ describe("where everyone stands", () => {
     type R = { readonly what: string; readonly l: number; readonly t: number; readonly r: number; readonly b: number };
     const faults: string[] = [];
     let read = 0;
+    const waters = [...[...crowds, ...laden].flatMap((q) => [q, spread(q, 1), spread(q, 2)]), inDark];
     for (const [form, sizes] of [["desk", SIZE_GRID], ["phone", PHONE_GRID]] as const) for (const [w, h] of sizes) {
       const box = boxOf(w, h, form);
-      for (const [n, s] of [...[...crowds, ...laden].flatMap((q) => [q, spread(q, 1), spread(q, 2)]), inDark].entries()) {
+      for (const [n, s] of waters.entries()) {
         const { b, u } = at(modelOf(s), box);
         const rest = restOf(b, u, new Map());
         const carry = b.fish.some((f) => f.riders.length > 0);
