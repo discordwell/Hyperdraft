@@ -132,5 +132,12 @@ export function lootAt(s: Site, i: number): Rect {
   const [x, y, b, gap] = lootOf(s), left = x + (i % 3) * (b + gap), top = y + Math.floor(i / 3) * (b + gap);
   return [left, top, left + b, top + b];
 }
+/** The box over the heads of the two who carry it, or of the one there is: how far it goes there, and how far the second steps on, so that both are seen under it. */
+export function lifted(s: Pick<Site, 'phone'>, two: readonly Rect[]): { x: number; y: number; apart: number } {
+  if (!two.length) return { x: 0, y: 0, apart: 0 };
+  const [left, top, b, gap] = lootOf(s), size = 3 * b + 2 * gap, mids = two.map(([x0, , x1]) => (x0 + x1) / 2), last = mids[mids.length - 1];
+  const apart = two.length > 1 ? Math.max(0, (s.phone ? 56 : 108) - (last - mids[0])) : 0;
+  return { x: (mids[0] + last + apart) / 2 - (left + size / 2), y: Math.min(...two.map((r) => r[1])) + (s.phone ? 7 : 13) - (top + size), apart };
+}
 /** A place of the plan in pixels of the board. */
 export const onBoard = (s: Site, [x0, y0, x1, y1]: Rect) => ({ x: s.x + x0 * s.u, y: s.y + y0 * s.u, w: (x1 - x0) * s.u, h: (y1 - y0) * s.u });
