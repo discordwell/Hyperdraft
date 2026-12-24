@@ -159,7 +159,7 @@ export function stillWords(game: Game, key: string, tier: number, place: Place, 
     if (still.length === 0) return "";
     return ` ${lead}: ${whose}${still.length === acts.length ? sideWords(d, "coupled", tierOf(tier), t, a, place) : faceWords(still, "coupled", t, place, a)}`;
   };
-  return said("on", "It needs no activation for this") + said("outside", "Outside the pass it still works");
+  return said("on", "This still works") + said("outside", "Except while your train activates, this still works");
 }
 
 /** A fitting's words: its own sentence where it has one, else its rules', as a carriage would say them. */
