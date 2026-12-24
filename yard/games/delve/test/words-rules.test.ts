@@ -1,4 +1,4 @@
-// Five places where a card's words and what it did disagreed, found by playing a player's questions through the rules
+// Places where a card's words and what it did disagreed, found by playing a player's questions through the rules
 // (2026-12-24). For each the ruling was that the rule follows the words.
 
 import { describe, expect, it } from "vitest";
@@ -73,6 +73,14 @@ describe("Brittle Ground has each hit to its right add Cracks", () => {
     const wall = { stands: { kind: "wall", health: 900 } } as const, back = { stands: "buttress" } as const, brittle = { stands: "brittle" } as const;
     const none = cracksAfter([null, back, wall]);
     expect([cracksAfter([brittle, back, wall]) > none, cracksAfter([back, brittle, wall])]).toEqual([true, none]);
+  });
+});
+
+describe("with Mossy Cairn a Cairn on the last block digs each turn", () => {
+  it("one laid there too, which stands", () => {
+    const f = foeFight([{ key: "hod" }], [null, null, null, null, "cairn"], { before: (es, c) => { seamOf(9)(es, c); holding("mossy")(es); } });
+    const first = asShown(f), second = asShown(nextTurn(f, first.next, [])), dug = courseIn(first.next, game).dug;
+    expect([dug > 0, stands(first.next).map(([k, at]) => [k, at]), courseIn(second.next, game).dug]).toEqual([true, [["cairn", 4]], 2 * dug]);
   });
 });
 
