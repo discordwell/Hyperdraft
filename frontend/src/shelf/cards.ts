@@ -43,7 +43,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'The Tutorial begins with a plain round', at: '2026-12-24T12:50:37Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'The Tutorial: a match you can win', at: '2026-12-24T12:50:37Z' } },
+    news: { said: 'Drones fire one after another without a wait', at: '2026-12-24T13:40:09Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'The guards hide monsters and traps in their cells, and score by locking the monsters up. The thieves break in to steal them.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'Ask the wiki how to get past a door, or how to spot a lie', at: '2026-12-24T13:29:57Z' } },
