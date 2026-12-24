@@ -40,8 +40,6 @@ export type InHand = {
   /** How large it is and the hand that has it, 1 as the others: it grows and shrinks from its wrist up. `breathes`: a little more and a little less, slowly. */
   readonly grows?: number;
   readonly breathes?: boolean;
-  /** So much larger it can become: that stands behind it, faintly. Only for a picture of its own (`whole`). */
-  readonly becomes?: number;
   /** Where it is as it comes, on the screen, and how large beside its size on the page; without it, down behind her. */
   readonly from?: () => (Spot & { readonly s: number }) | null;
   /** Nothing stands beyond it towards her bow: her hand comes to it from there. */
@@ -185,7 +183,7 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, bef
       const { wounds, bays, w: wide } = FLANK, dot = (bow.x - stern.x) / (wounds[0]!.x - wounds[4]!.x), astern = bays === undefined ? (ship.place("arm:0/1000")?.x ?? stern.x) : stern.x + (FEET.back.from * wide - wounds[4]!.x) * dot, brow = bays === undefined ? (ship.place("arm:999/1000")?.x ?? bow.x) : stern.x + (FEET.back.to * wide - wounds[4]!.x) * dot, along = { from: astern, to: brow + 0.11 * (brow - astern) }, posts = POSTS === 0 ? [] : [along.from, ...Array.from({ length: POSTS }, (_, i) => ship.place(`arm:${i}/${POSTS}`)?.x ?? stern.x), along.to], feet = feetOf(holds.map(({ has: [t] }) => { const { hand } = t.whole ?? plain, other = isOther(t, box), size = sizeOf(t, hand) * k, at = { x: t.thing.x * k + box.offset.x + (t.whole === null ? (other ? 0.3 : -0.3) * t.thing.w * k : 0), y: t.thing.y * k + box.offset.y + downOf(t, hand, size / k) * k }, turn = t.waits === true ? (other ? -LIES : LIES) : (t.leans ?? 0), wrist = onPage({ hand, at, turn, size, other }, hand.wrist); return { wrist, turn, back: backAt(wrist.x).y }; }), { ...along, apart: APART * k, posts });
       const drawn = holds.flatMap(({ arm, has }, i): (Reach & { readonly cuff: Cuff; readonly before: boolean })[] => {
         const [mine] = has, { whole } = mine, { hand } = whole ?? plain, up = mine.id === lifted, fronted = mine.id === out, host = fronted ? beforeHer : behindHer;
-        const was = stood.get(arm), other = was?.of === mine.id ? was.other : isOther(mine, box), dot = sizeOf(mine, hand), size = dot * k, down = downOf(mine, hand, dot), long = Math.hypot(hand.wrist.x - hand.pinch.x, hand.wrist.y - hand.pinch.y) * size, own = feet[i]!, /* none comes up before the doors beside it stand */ waits = !still && was === undefined && ship.grown?.(own) === 0, all = [...host.querySelectorAll<HTMLImageElement>(`[data-hand="${arm}"] > img`)], imgs = all.filter((el) => el.dataset["ghost"] === undefined);
+        const was = stood.get(arm), other = was?.of === mine.id ? was.other : isOther(mine, box), dot = sizeOf(mine, hand), size = dot * k, down = downOf(mine, hand, dot), long = Math.hypot(hand.wrist.x - hand.pinch.x, hand.wrist.y - hand.pinch.y) * size, own = feet[i]!, /* none comes up before the doors beside it stand */ waits = !still && was === undefined && ship.grown?.(own) === 0, imgs = [...host.querySelectorAll<HTMLImageElement>(`[data-hand="${arm}"] > img`)];
         const seen = host.querySelector<HTMLElement>(`[data-hand="${arm}"]`); if (seen !== null) seen.style.visibility = waits ? "hidden" : ""; if (waits) return [];
         let g: Spot = { x: 0, y: 0 }, over = 0;
         has.forEach((q, j) => {
@@ -215,8 +213,6 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, bef
         stood.set(arm, { of: mine.id, other, turn, grows, stands: wants, side, dim });
         const pose: Pose = { hand, at: g, turn, size: large, other };
         for (const el of imgs) el.style.transform = laidOn(pose);
-        const wristAt = onPage(pose, hand.wrist), much = mine.becomes ?? 1;
-        for (const el of all) if (el.dataset["ghost"] !== undefined) el.style.transform = laidOn({ ...pose, size: large * much, at: between(wristAt, g, much) });
         const cuff = imgs[0] === undefined ? null : wristIn(imgs[0], hand);
         if (cuff === null) return [];
         const begins = onPage(pose, cuff.begins), ends = onPage(pose, cuff.whole), half = [cuff.begins.half * large, cuff.whole.half * large] as const, far = Math.max(1, Math.hypot(ends.x - begins.x, ends.y - begins.y)), [x, y] = [(ends.x - begins.x) / far, (ends.y - begins.y) / far];
@@ -240,7 +236,6 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, bef
     const { whole } = has[0], lit = has.some((t) => t.id === lifted), quiet = lifted === null && (has[0].quiet === true || (near !== null && !has.some((t) => t.id === near)));
     return (
       <span key={has[0].id} data-hand={arm} className="hf-hold-hand" {...(whole === null ? {} : { "data-whole": "" })} {...(lit ? { "data-lit": "" } : lifted !== null ? { "data-off": "" } : quiet ? { "data-quiet": "" } : {})} style={{ "--dims": has[0].quiet === true ? STILL / QUIET : dims } as CSSProperties}>
-        {arm >= 0 && whole !== null && has[0].becomes !== undefined && <img data-ghost="" src={whole.src} alt="" decoding="sync" />}
         {arm >= 0 && <img src={(whole ?? slim.plain).src} alt="" decoding="sync" />}
         {has.map((t) => <span key={t.id} data-find={t.id} className="hf-hold-seen" {...(lifted === t.id ? { "data-lit": "" } : {})} style={{ width: t.thing.w * box.scale, height: t.thing.h * box.scale, "--more": t.more ?? 1, /* until it has its place */ transform: "translate(-999px, -999px)" } as CSSProperties}>{whole === null && t.looks}</span>)}
         {arm >= 0 && whole === null && <img src={handPicture(true)} alt="" decoding="sync" />}

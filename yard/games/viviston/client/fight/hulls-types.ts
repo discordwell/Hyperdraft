@@ -65,8 +65,8 @@ export type Hull = {
   readonly load?: { readonly wreck: string | null; draw(g: CanvasRenderingContext2D): void } | null;
   /** Only its outline: where it will stand as it strikes. */
   readonly ghost?: boolean;
-  /** It comes later (asked for so, 2026-12-23). `dark`: 1 it is an outline without a light but the point of its engine, 0 it is here; `as`: what its outline is called. */
-  readonly late?: { readonly dark: number; readonly as: string };
+  /** It comes later (asked for so, 2026-12-23). `dark`: 1 it is an outline without a light but the point of its engine, 0 it is here; `as`: what its outline is called. `plate`: it lies plate to plate with the others that have that, 1 without a gap to 0. */
+  readonly late?: { readonly dark: number; readonly as: string; readonly plate?: number };
   /** How plainly it is seen, 0 to 1: a thing that drifts off fades, and so does what is not being talked about. */
   readonly alpha: number;
 };
