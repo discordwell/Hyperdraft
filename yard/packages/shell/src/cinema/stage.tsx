@@ -100,9 +100,11 @@ export function makeStage(style:Cinema) {
       if (at === undefined) landed.set(took,at = scene.metAt(took.by,who));
       return at;
     }
-    /** Whoever better stands ready for by now (scene.tsx `Cast.stale`) stands in that from here, each between two movements of his own; `starts`: who begins one now. */
+    /** Whether better stands ready for one by now (scene.tsx `Cast.stale`) and he is between two movements of his own, or `starts` one now. */
+    const due = (rig:Rig, stamp:number, starts = false) => scene.stale(rig.who) && director.between(rig,stamp,starts);
+    /** Whoever is due stands in that from here. */
     function renew(stamp:number, starts:readonly string[] = []) {
-      for (const rig of director.rigs.values()) if (scene.stale(rig.who) && director.between(rig,stamp,starts.includes(rig.who))) {
+      for (const rig of director.rigs.values()) if (due(rig,stamp,starts.includes(rig.who))) {
         scene.renew(rig.who);
         director.renewed(rig,stamp);
       }
@@ -244,7 +246,9 @@ export function makeStage(style:Cinema) {
     clock.loop(() => {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }
-      const moving = facts.moving || director.moving(driver.time.now()) || nearing();
+      const stamp = driver.time.now();
+      // A stage where nothing moves (motion off, a still scene) is drawn again for whoever's file is here by now.
+      const moving = facts.moving || director.moving(stamp) || nearing() || [...director.rigs.values()].some(rig => due(rig,stamp));
       const {quiet} = latest.current.scene;
       const lives = quiet === undefined || quiet.alive.length > 0;
       if (moving || (lives && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && clock.now()-previous >= (quiet ? QUIET.every : 32))) {
