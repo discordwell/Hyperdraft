@@ -88,14 +88,14 @@ export function inRow(says: readonly Say[], name: string, ways: number, room: nu
 }
 
 /** The least room the ledge keeps for a row, a card's name over three lines: as many rows stand at one height on every page after a fight, whatever their cards say. */
-const LEDGE_ROW = 87;
+const LEDGE_ROW = 95;
 
 /** The forge's cards on the ledge of a won fight, `room` wide: their columns, as even as they go, and about how tall their rows stand. What a raise made on this page adds does not count, so the ledge stays where it was. */
 export function onLedge(o: DelveObs, tiles: readonly ForgeTile[], raised: Raised | null, room: number): { readonly cols: number; readonly w: number; readonly h: number } {
   const stands = forgeStands(o, tiles, raised?.places), first = stands.slice(0, raised?.opened ?? stands.length);
   const fit = Math.max(1, Math.floor((room + GAP) / (FORGE_W + GAP))), cols = Math.max(1, Math.ceil(first.length / Math.max(1, Math.ceil(first.length / fit))));
   const inner = FORGE_W - STRIP.pic - STRIP.round;
-  const tall = first.map((t) => Math.max(LEDGE_ROW, 14 + 18 * (lineW(nameOf(t), STRIP.name, "display") + TAKES_W > inner ? 2 : 1) + 18.3 * wrap(textOf(saysOf(t, o.inner)), STRIP.words, inner).lines));
+  const tall = first.map((t) => Math.max(LEDGE_ROW, 14 + 20 * (lineW(nameOf(t), STRIP.desk, "display") + TAKES_W > inner ? 2 : 1) + 20.2 * wrap(textOf(saysOf(t, o.inner)), STRIP.desk, inner).lines));
   const rows = Array.from({ length: Math.ceil(tall.length / cols) }, (_, i) => Math.max(...tall.slice(i * cols, (i + 1) * cols)));
   return { cols, w: FORGE_W, h: Math.ceil(rows.reduce((a, h) => a + h + GAP, 0) - GAP + 4) };
 }
