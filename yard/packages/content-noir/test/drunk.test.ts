@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import type { Effect, ForcedRoll, GameState, RelicDef, RngKey } from "@yard/core";
 import { spendableCards } from "@yard/mechanics";
-import { cardId, caseDef, caseId, cloneState, contentHash, createLog, drunkChances, encounterKey, encSim, endTurnThroughEnemyTurn, finishEndedEncounters, initialRun, legalActions, observe, parseSpendPayload, progressSteps, relicId, rngKeys, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
+import { cardId, cardUid, caseDef, caseId, cloneState, contentHash, createLog, drunkChances, encounterKey, encSim, endTurnThroughEnemyTurn, finishEndedEncounters, initialRun, legalActions, observe, parseSpendPayload, progressSteps, relicId, rngKeys, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
 import { act, BARTENDER, caseOf, edit, enc, end, flatEvents, gameWith, play, POST, start, symbolsGoal } from "./verify/helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -173,7 +173,7 @@ describe("rule 167: a miss", () => {
 describe("Drunk and Disorderly: a miss hits the whole room", () => {
   const drunkRoom = (deck: string[], miss: number[], up = false, relics: string[] = []) => {
     const s = end(G, rolls(withDrunk(begin([...DUCKS, "drunk_and_disorderly", ...deck], relics, "d_two"), 3), [NONE, ...miss], five(NONE)));
-    return play(G, up ? edit(s, (c) => void (c.run.deck[6 as never]!.tier = 1)) : s, 6);
+    return play(G, up ? edit(s, (c) => void Object.assign(c.run.deck[cardUid(6)]!, { tier: 1 })) : s, 6);
   };
   const card = (s: GameState, uid: number) => { const v = observe(G, s).screen; return v.view === "encounter" ? v.hand.find((h) => h.uid === uid)! : null!; };
   const lost = (s: GameState) => enc(s).enemies.map((e) => 200 - e.hp);

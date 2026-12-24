@@ -8,7 +8,7 @@ import type { CardSymbol } from "./symbols.ts";
 import { idivCeil } from "./math.ts";
 import { inSymbolOrder } from "./symbols.ts";
 import type { Effect, Op, StepRef, Trigger } from "./ops.ts";
-import type { CaseProgress, RunState, StepState } from "./state.ts";
+import type { CaseProgress, GameState, RunState, StepState } from "./state.ts";
 
 /** Every operation in an effect, depth first, with those inside `if`, `delay` and a rewritten step's on-fill effect. */
 export function opsIn(effect: Effect): Op[] {
@@ -114,6 +114,23 @@ export function openBeatIndex(beats: readonly { readonly steps: readonly { reado
 export function openSteps(progress: CaseProgress): StepState[] {
   const beat = progress.beats[openBeatIndex(progress.beats)];
   return beat === undefined || beat.nextTurn === true ? [] : beat.steps.filter((s) => !s.filled);
+}
+
+/** The steps that can be marked to go first: every one that takes symbols and is not full yet, open now or waiting, and the optional one. */
+export function markable(progress: CaseProgress): readonly StepKey[] {
+  const { optional } = progress;
+  const steps = progressSteps(progress).filter((s) => !s.filled && s.def.goals.some((g) => g.goal === "symbols" && g.worth === undefined));
+  return [...steps.map((s) => s.key), ...(optional === null || optional.filled ? [] : [optional.def.key])];
+}
+
+/** The step marked to go first, for as long as it takes anything; null with none marked. */
+export const firstStep = (progress: CaseProgress): StepKey | null => (progress.first !== undefined && markable(progress).includes(progress.first) ? progress.first : null);
+
+/** The run with this step marked to go first, or none. The mark does nothing by itself: it says where what comes next goes. */
+export function withFirst(state: GameState, key: StepKey | null): GameState {
+  if (state.screen.screen !== "encounter") return state;
+  const { first: _, ...progress } = state.screen.enc.progress;
+  return { ...state, screen: { ...state.screen, enc: { ...state.screen.enc, progress: key === null ? progress : { ...progress, first: key } } } };
 }
 
 /** What a man's own step takes while any symbol goes on him: how many his health is, and what each is worth (content `DefeatGoal.symbolWorth`); null for every other step, and for his while it takes none. */

@@ -13,8 +13,9 @@ import { costsOf } from "../costs.ts";
 import { beatenOf } from "../diary.ts";
 import { engine } from "../engine.tsx";
 import { upOf } from "../plank.ts";
-import { liveThings } from "../spot-board.tsx";
-import { foesLaid, intentOf } from "../table.tsx";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { chalkedAt, liveThings } from "../spot-board.tsx";
+import { foesLaid, intentOf, layoutFor } from "../table.tsx";
 
 const at = (left: number, right: number): GameState =>
   edit(game, fightOf(game, fight("a2-plank"), Array.from({ length: 10 }, () => "brace"), { difficulty: "hard" }), (es) => void [left, right].forEach((hp, i) => (es.enc.enemies[i]!.hp = hp)));
@@ -24,6 +25,13 @@ const encOf = (s: GameState) => {
   return o.screen;
 };
 const ups = (left: number, right: number): readonly (number | null)[] => ((foes) => foes.map((e) => upOf(e, foes)))(encOf(at(left, right)).enemies);
+
+const DESKS = [[1728, 934], [1280, 720]] as const, PHONES = [[844, 390], [932, 430], [667, 375]] as const;
+const laid = ([w, h]: readonly [number, number], left: number, right: number) => {
+  const b = boxFor({ w, h }, w < 1000 ? "phone" : "desk");
+  if (!b.ok) throw new Error(`${w}x${h} has no box`);
+  return layoutFor(b.box, encOf(at(left, right)));
+};
 
 describe("the Two Brothers' plank", () => {
   it("has whoever has more health left lower than the other, both alike while they are level, and whoever is left alone on the ground", () => {
@@ -47,6 +55,34 @@ describe("the Two Brothers' plank", () => {
   it("keeps what stands over a head by the head: lower over whoever is lower", () => {
     const heads = foesLaid(encOf(at(900, 300))).map((f) => f.head ?? 1);
     expect(heads[0]).toBeLessThan(heads[1]!);
+  });
+
+  // Regression (2026-12-24, seen on a phone at 844 by 390): the lower brother's number stood beside his head, over his brother.
+  it("keeps each one's number over his own head on a phone, whichever way the plank lies", () => {
+    for (const size of PHONES)
+      for (const [left, right] of [[900, 900], [900, 100], [100, 900], [900, 0], [0, 900]] as const)
+        for (const { uid, feet, intent } of laid(size, left, right).foes) expect(intent.x, `${size}: ${left} and ${right}, ${uid}`).toBe(feet.x);
+  });
+
+  // Regression (2026-12-24, seen on a phone at 844 by 390): it was written on the kerb under the right brother, for its place was one spot of the picture and theirs is not.
+  it("has what the one has more than the other on the barrel, midway between them", () => {
+    for (const size of [...DESKS, ...PHONES]) {
+      const l = laid(size, 900, 100), phone = PHONES.includes(size as never), at = chalkedAt("a2-plank", 0, l, phone)!, [a, b] = l.foes;
+      expect(at.x - a!.feet.x, `${size}`).toBeCloseTo(b!.feet.x - at.x, 5);
+      expect(at.y, `${size}`).toBeLessThanOrEqual(l.kerb.y);
+    }
+  });
+
+  // Regression (2026-12-24): as the right one went up his number came under the signs at the page's corner, and everybody on the stage was drawn a fifth smaller from then on.
+  it("draws nobody smaller or larger, nor anywhere else, whichever way it lies", () => {
+    for (const size of [...DESKS, [1024, 768] as const, ...PHONES]) {
+      const stand = (left: number, right: number) => laid(size, left, right).foes.map((f) => [f.uid, f.height, f.feet.x, f.feet.y]);
+      const level = stand(900, 900);
+      expect(stand(900, 100), `${size}`).toEqual(level);
+      expect(stand(100, 900), `${size}`).toEqual(level);
+      // Whoever is left alone keeps his place.
+      expect(level, `${size}`).toEqual(expect.arrayContaining(stand(900, 0)));
+    }
   });
 
   it("shows the blow over the one who has more, and over the other that he doesn't hit, and why", () => {
