@@ -90,7 +90,7 @@ function Badge({ id }: { id: string }) {
 
 export const SNAIL = <Snail className="ty-snail" />;
 
-const waits = (card: Card | undefined, mine: boolean) => !!card?.sick && mine && !card.keywords?.includes('haste');
+const waits = (card: Card | undefined, mine: boolean) => !!card?.sick && !card.tapped && mine && !card.keywords?.includes('haste');
 
 /** What a plate needs of the row at least, in units. */
 export function tagOf(card: Card | undefined, phone: boolean, mine: boolean): number {

@@ -26,6 +26,28 @@
 .fi-dusk { position: absolute; inset: 30% 0 0; pointer-events: none; background: linear-gradient(to top, rgb(22 14 60 / .62), rgb(22 14 60 / .3) 50%, transparent); opacity: 0; transition: opacity .5s; }
 .fi-dusk-ledge { z-index: 17; inset: auto 0 0; height: var(--ledge); background: rgb(14 8 44 / .38); }
 .fi-dusk[data-on] { opacity: 1; }
+/* The last blow (2026-12-24): from its wind-up on the street comes nearer to the banner it goes for, which alone hangs in the light. As it lands a flash goes over all of
+   it and the weather turns at once; a breath long not even the rain falls (`BREATH` in blow.ts); and as the banner comes off its pole the street goes back. Where nothing
+   moves, and where the match was given up, only the light answers. Who is out keeps the night. */
+.fi-eye { position: absolute; inset: 0; z-index: 43; pointer-events: none; transition: background-color .3s; }
+.fi[data-out=lost] .fi-eye { background-color: rgb(10 10 46 / .36); }
+.fi[data-out] .fi-street { transition-delay: .25s; } .fi[data-out] .fi-street[data-on] { transition: opacity .25s; }
+.fi[data-out] .fi-street[data-on] ~ .fi-crowd { transition-delay: .25s; animation-delay: 0s, .25s; }
+@media (prefers-reduced-motion: no-preference) {
+  .fi { --eye: calc(100% - 95 * var(--u)) calc(92 * var(--u)); --nearer: 1.16; transform-origin: 100% 0; transition: scale .8s cubic-bezier(.45, 0, .25, 1); }
+  .fi[data-loses=you] { --eye: calc(109 * var(--u)) calc(310 * var(--u)); transform-origin: 0 34%; }
+  .fi[data-phone] { --eye: calc(100% - 28 * var(--u)) calc(44 * var(--u)); --nearer: 1.22; }
+  .fi[data-phone][data-loses=you] { --eye: calc(30 * var(--u)) calc(44% + 44 * var(--u)); transform-origin: 0 52%; }
+  .fi[data-ends] { scale: var(--nearer); transition: scale .4s cubic-bezier(.4, 0, .3, 1); }
+  .fi-eye::before, .fi-eye::after { content: ''; position: absolute; inset: 0; opacity: 0; }
+  .fi-eye::before { background: radial-gradient(circle at var(--eye), transparent calc(110 * var(--u)), rgb(12 8 42 / .4) calc(300 * var(--u)), rgb(12 8 42 / .7) calc(760 * var(--u))); transition: opacity .6s; }
+  .fi[data-ends] .fi-eye::before { opacity: 1; animation: fi-there .4s; }
+  .fi-eye::after { background: radial-gradient(circle at var(--eye), #fffbe6, rgb(255 232 160 / .8) 26%, rgb(255 214 120 / .4)); }
+  .fi[data-out=lost] .fi-eye::after { background: radial-gradient(circle at var(--eye), #f2f4ff, rgb(170 190 255 / .6) 26%, rgb(90 110 220 / .3)); }
+  .fi[data-ends][data-out] .fi-eye::after { animation: fi-flashes .36s ease-out; }
+  .fi[data-ends][data-out] :is(.fi-body, .fi-rain, .fi-paper) { animation-play-state: paused; }
+}
+@keyframes fi-flashes { from { opacity: 1; } }
 :is(.fi-bits, .fi-coins) { position: absolute; inset: 0; pointer-events: none; }
 .fi-bits { z-index: 45; } .fi-coins { z-index: 34; }
 .fi-bit { position: absolute; left: 0; top: 0; margin: calc(-10 * var(--u)) 0 0 calc(-10 * var(--u)); }
@@ -148,7 +170,7 @@
 .fi-orders { display: flex; gap: calc(4 * var(--u)); }
 .fi .fi-order { width: calc(62 * var(--u)); height: calc(52 * var(--u)); }
 .fi-inside { position: absolute; inset: 12% 22% 26%; filter: drop-shadow(0 1px 2px rgb(20 10 40 / .5)); }
-.fi-their { position: absolute; z-index: 14; right: calc(206 * var(--u)); top: calc(34 * var(--u)); width: calc(200 * var(--u)); height: calc(120 * var(--u)); }
+.fi-their { position: absolute; z-index: 14; right: calc(206 * var(--u)); width: calc(200 * var(--u)); height: calc(100 * var(--u)); } /* how low it hangs: `counts` in layout.ts */
 .fi-bunch { position: absolute; left: 50%; top: 0; }
 .fi-bunch span { position: absolute; width: calc(38 * var(--u)); height: calc(48 * var(--u)); left: calc(var(--at) * 19 * var(--u) - 19 * var(--u)); top: calc(var(--up) * var(--up) * 1.5 * var(--u)); transform-origin: 50% calc(108 * var(--u)); transform: rotate(calc(var(--at) * 4deg)); }
 .fi-bunch i { position: absolute; left: 50%; top: 96%; width: 1.5px; height: calc(56 * var(--u)); background: #f3e2bd; }
@@ -183,7 +205,7 @@
 .fi-trader[data-ghost] > *, .fi[data-pulls] .fi-trader[data-held] > * { pointer-events: none !important; }
 .fi .fi-trader::after { display: none; }
 /* Balloons may stand before each other, their numbers never: the bodies are laid at --z, every row above all of them. */
-.fi .fi-trader:is(:hover, [data-aimed], [data-held], [data-acting], [data-struck], :focus-visible) { z-index: 24; }
+.fi .fi-trader:is(:hover, [data-aimed], [data-held], [data-acting], [data-does], [data-struck], :focus-visible) { z-index: 24; }
 .fi-body { position: absolute; z-index: var(--z); left: 0; right: 0; top: 0; height: var(--h); animation: fi-sway 5s steps(20) var(--sway) infinite alternate; transform-origin: 50% 160%; pointer-events: none; }
 /* Whoever of theirs strikes, or steps in between, turns to you. */
 .fi-body { transition: scale .2s ease-in-out, translate .2s ease-in-out; } .fi-trader[data-turned] .fi-body { scale: -1 1; }
@@ -217,7 +239,7 @@ button.fi-pin { cursor: pointer; }
 .fi-sign { display: grid; place-items: center; width: calc(24 * var(--u)); aspect-ratio: 1; border-radius: 50%; background: var(--cream); box-shadow: 0 1px 3px rgb(20 10 40 / .5); }
 .fi-sign svg { width: 72%; fill: none; stroke: var(--ink-dark); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .fi-name { position: absolute; left: 50%; top: calc(100% + 2px); z-index: 5; padding: 2px 9px 3px; border-radius: 6px; background: var(--ink-dark); color: var(--cream); font: 700 calc(15 * var(--u)) / 1.15 var(--t-display); white-space: nowrap; opacity: 0; transform: translateX(-50%); pointer-events: none; transition: opacity .1s; }
-:is(.fi-trader, .fi-kept):is(:hover, [data-aimed], [data-held], [data-acting], :focus-visible) > .fi-name { opacity: 1; }
+:is(.fi-trader, .fi-kept):is(:hover, [data-aimed], [data-held], [data-acting], [data-does], :focus-visible) > .fi-name { opacity: 1; }
 /* What has struck it was too much: it bursts in a moment, and its numbers go before it does. */
 .fi-trader[data-goes] :is(.fi-row, .fi-signs, .fi-doomed) { opacity: 0; transition: opacity .1s .13s; }
 .fi-trader[data-goes] .fi-air { animation: fi-goes .09s linear infinite alternate; }
@@ -391,9 +413,8 @@ button.fi-pin { cursor: pointer; }
 .fi-owing .fi-credit { position: absolute; left: 50%; bottom: -4%; transform: translateX(-50%); }
 
 /* ---- the wiki: a balloon is shown whole, against its sky */
-[data-game=finance] .wiki-art { object-fit: contain; object-position: 50%; }
-[data-game=finance] :is(.wiki-card-art, .wiki-deck-art) { padding: 3%; background: linear-gradient(#6fbcf0, #d3eaf8); }
-[data-game=finance] .wiki-deck-art { border-radius: 10px; }
+[data-game=finance] .gw-art img { object-fit: contain; object-position: 50%; }
+[data-game=finance] .gw-art { padding: 3%; background: linear-gradient(#6fbcf0, #d3eaf8); }
 
 /* A card they play is held up on their side, not over your Capital. */
 @media (min-width: 701px) { .t-table:has(.fi) .t-announce-card { left: auto; right: calc(16 * var(--u, 1px)); top: 57%; translate: 0 -54%; } }
@@ -410,12 +431,12 @@ button.fi-pin { cursor: pointer; }
 /* What was painted on it has gone off on its way: the string has let go of the paper. */
 .fi-papers { position: absolute; inset: 0; z-index: 0; pointer-events: none; } .fi-wrapper { position: absolute; } .fi-wrapper .fi-card-sky .fi-fitted { visibility: hidden; }
 /* What you play goes on from where you let it go: you know what is on it. */
-.t-table:has(.fi[data-mine]) .t-announce-card, .t-table:has(.fi[data-mine]) .t-announce-card ~ .t-line { display: none; }
+.t-table:has(.fi[data-mine]) .t-announce-card, .t-table:has(.fi[data-mine]:not([data-does])) .t-announce-card ~ .t-line { display: none; }
 .t-announce-card .fi-card-sky .fi-fitted { animation: fi-sway 1.9s ease-in-out .4s infinite alternate; }
+/* Who blocks swings over to the one it blocks: no line has to say so. But where one on the street does something by his text (`data-does`), the line comes from him. */
+.t-table:has(.fi[data-turn=you]:not([data-does]) .fi-trader[data-fights]) .t-line:not([data-quiet]) { display: none; }
 /* What an order does has been thrown from it at each of them: no line says so again. */
-/* Who blocks swings over to the one it blocks: no line has to say so. */
-.t-table:has(.fi[data-turn=you] .fi-trader[data-fights]) .t-line:not([data-quiet]) { display: none; }
-@media (prefers-reduced-motion: no-preference) { .t-table[data-game=finance] .t-announce-card ~ .t-line, .t-table:has(.fi[data-beat=hurt]) .t-line:not([data-quiet]) { display: none; } }
+@media (prefers-reduced-motion: no-preference) { .t-table:has(.fi:not([data-does])) .t-announce-card ~ .t-line, .t-table:has(.fi[data-beat=hurt]) .t-line:not([data-quiet]) { display: none; } }
 
 /* The words are on the card that is held up. */
 .t-table:has(.fi) .t-announce-words { display: none; }
@@ -478,7 +499,7 @@ button.fi-pin { cursor: pointer; }
   .fi-plank { flex-direction: column; border-bottom-width: 4px; padding: 0; }
   .fi .fi-kept { width: calc(38 * var(--u)); height: calc(34 * var(--u)); } .fi-kept .fi-coin { font-size: calc(12 * var(--u)); }
   .fi-orders { flex-direction: column; gap: 2px; } .fi .fi-order { width: calc(38 * var(--u)); height: calc(30 * var(--u)); }
-  .fi-their { right: calc(56 * var(--u)); top: calc(75 * var(--u)); width: calc(108 * var(--u)); height: calc(34 * var(--u)); }
+  .fi-their { right: calc(56 * var(--u)); width: calc(108 * var(--u)); height: calc(34 * var(--u)); }
   .fi-bunch { left: 34%; } .fi-bunch span { width: calc(17 * var(--u)); height: calc(21 * var(--u)); left: calc(var(--at) * 8 * var(--u) - 8 * var(--u)); top: 0; } .fi-bunch i { height: calc(14 * var(--u)); }
   .fi-their-cash { left: auto; right: 0; bottom: calc(10 * var(--u)); width: calc(22 * var(--u)); font-size: calc(13 * var(--u)); }
   .fi-their .fi-pile { bottom: auto; top: calc(8 * var(--u)); left: calc(-76 * var(--u)); } .fi-their .fi-pile + .fi-pile { left: calc(-38 * var(--u)); }

@@ -34,9 +34,9 @@ Vault Bracer takes no mount: it goes over the gun of a robot that is full.
 
 Forge: Recall for the one robot they have put everything on. A big gun of theirs from the yard on a robot of yours wins most of these matches.
 
-Ethos is the hard one. Mortar Lieutenant, Embankment and Bastion Frame belong in your first four turns there: with a Lieutenant by then you win three of five, without one of five. Vault Chassis makes each of their programs cost 1 more while it is ready, so do not attack with it; but it and the Sergeant come after those three.
+Ethos: Mortar Lieutenant, Embankment and Bastion Frame belong in your first four turns there, the Lieutenant above all. Vault Chassis makes each of their programs cost 1 more while it is ready, so do not attack with it; but it and the Sergeant come after those three.
 
-Mirth: Workshop Sprinkler. Dig for it in the first hand: with it by your fourth turn you win five of six, without it one of four. It does nothing worth 3 compute against the others.
+Mirth: Workshop Sprinkler. Laid as soon as you can pay for it, you win six of ten; never laid, one of three. It is empty after four attacks, and one small robot sent alone uses one up, so build while it lasts. Then Repair Subroutine breaks what they have kept at home. The Sprinkler does nothing worth 3 compute against the others.
 
 ## Traps
 

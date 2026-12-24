@@ -25,3 +25,10 @@ it.each([['struck', 'Let it come'], ['one', 'Block'], ['two', 'Block with 2'], [
   const { board, moves } = recorded.turns[scene];
   expect(endWord(game.endMove!(moves as never)!, board as unknown as FinanceBoard)).toBe(word);
 });
+
+// "Take one" wanted a second click on the card, as often as it was asked (a critic, 2026-12-24).
+it('one click takes a card that lies there to choose from; a finger sees first what cannot be taken back', () => {
+  const pick = { kind: 'pick', chance: false } as never, turnsUp = { kind: 'pick', chance: true } as never, at = {} as never;
+  expect([game.atOnce!(pick, at, false), game.atOnce!(pick, at, true), game.atOnce!(turnsUp, at, false), game.atOnce!(turnsUp, at, true)]).toEqual([true, true, true, false]);
+  expect(game.atOnce!({ kind: 'play', chance: false } as never, at, false)).toBe(false);
+});

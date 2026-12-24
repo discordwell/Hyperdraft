@@ -245,7 +245,8 @@
 .kin-hand .t-hand-card:not([data-can]) .kin-slip, .kin-hand .t-hand-card[data-can=no] .kin-slip { filter: brightness(.9) saturate(.85); }
 .kin-hand .t-fate { display: none; }
 .kin[data-over] .kin-hand { translate: 0 130%; transition: translate .5s .55s cubic-bezier(.5, 0, .9, .6); pointer-events: none; } /* it is over: the theatre stands there */
-@media (hover: hover) { .kin-hand .t-hand-card:hover:not([data-held]) { transform: translate(var(--up-x), -12%) scale(1.14); z-index: 29 !important; } }
+/* Not while something is carried: a card that rose under the pointer lay over the feet of the one in front, and what was let go there went back to the hand (2026-12-24). */
+@media (hover: hover) { .t-table:not(:has(.t-held:not([hidden]))) .kin-hand .t-hand-card:hover:not([data-held]) { transform: translate(var(--up-x), -12%) scale(1.14); z-index: 29 !important; } }
 /* Over whoever may have it the card is small, so that what it changes there is seen; at a mouth its edge glows already. */
 .t-table[data-game=kindling] .t-held[data-aimed] .t-held-card { scale: .52; transition: scale .16s; }
 /* What letting go does stands at the card itself (`useLets`), as large there as at a creature, however small or large the card is drawn. */

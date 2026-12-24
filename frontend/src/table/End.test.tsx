@@ -22,7 +22,10 @@ const games = Object.entries(recorded as unknown as Record<string, Kept>);
 const pageOf = ({ board, steps, ...page }: Kept, more: Partial<Page> = {}): Page => ({ ...page, steps: steps.map((s) => ({ ...s, board })), ...more });
 
 let now: Page, answers: number, asked: string[];
+let still: number | undefined; // the page's clock, stopped: on a busy machine the press "at once" came late enough to count (2026-12-24)
 beforeEach(() => {
+  const runs = performance.now.bind(performance);
+  vi.spyOn(performance, 'now').mockImplementation(() => still ?? runs());
   localStorage.clear();
   asked = [];
   answers = 200;
@@ -32,7 +35,7 @@ beforeEach(() => {
     return answers === 200 ? new Response(JSON.stringify({ ...now, id: 'next', over: null })) : new Response('{}', { status: answers });
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { still = undefined; vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 async function end(page: Page) {
   now = page;
@@ -45,12 +48,14 @@ async function end(page: Page) {
 const later = () => act(() => new Promise<void>((then) => { setTimeout(then, 650); }));
 
 it.each(games)('%s: won, it says so and why, and Again deals the match again', async (_, kept) => {
+  still = performance.now();
   const it_is = await end(pageOf(kept));
   expect(it_is.getByRole('heading', { name: 'You won' })).toBeInTheDocument();
   const again = it_is.getByRole('button', { name: 'Again on Regular' });
   await waitFor(() => expect(again).toHaveFocus());
   fireEvent.click(again);
   expect(asked).toEqual([]);
+  still = undefined;
   await later();
   expect(it_is.getByRole('button', { name: 'Other decks' })).toBeInTheDocument();
   expect(it_is.queryByLabelText(/^Your last/)).toBeNull(); // the first match: it would only say its own result again

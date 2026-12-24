@@ -146,7 +146,8 @@ function useSwing(air: MutableRefObject<HTMLSpanElement | null>, blocks: boolean
   }, [blocks]);
 }
 
-export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: boolean; spot: Spot; lay: Layout; z: number; stood: MutableRefObject<Map<string, Stood>> }) {
+/** `along`: the stroke that holds another one has taken it, and it goes with him. */
+export function Trader({ id, ghost, spot, lay, z, stood, along = false }: { id: string; ghost: boolean; spot: Spot; lay: Layout; z: number; stood: MutableRefObject<Map<string, Stood>>; along?: boolean }) {
   const { board, table, preview, card: find } = usePlay<FinanceBoard>();
   const card = drawn(find(id));
   const own = useComing(id, ghost || !card, card?.cost ?? 1, lay.u, stood), air = useRef<HTMLSpanElement>(null);
@@ -157,7 +158,7 @@ export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: 
   const then = preview?.board as FinanceBoard | undefined;
   const debt = num(then?.cards[id]?.debt) ?? card.debt ?? 0;
   const attack = then?.attack === undefined || isUnsure(then.attack) ? board.attack : then.attack;
-  const lined = !!attack && list(attack.line).includes(id);
+  const lined = along || (!!attack && list(attack.line).includes(id));
   const active = board.active === who;
   const rest = !lined && !table.over && (card.spent || (card.just_came && active && !card.can_attack)) && !ghost;
   const doomed = !!attack?.as_it_stands && list(attack.as_it_stands.die).includes(id);
@@ -178,6 +179,7 @@ export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: 
     <Thing
       id={id} ghost={ghost} className="fi-trader" data-who={who} data-lined={lined ? '' : undefined} data-fights={comes === null ? undefined : comes === who ? 'attacks' : 'blocks'} data-turned={turned ? '' : undefined} data-rest={!rest ? undefined : card.just_came && !card.spent ? 'new' : ''}
       data-goes={table.beat?.kind === 'hurt' && list(table.beat.goes).includes(id) ? '' : undefined}
+      data-does={list(table.beat?.doers).includes(id) ? '' : undefined}
       data-leap={table.beat?.taken === id ? Math.round(170 * u) : undefined}
       label={`${card.called ?? card.name}, ${card.attack} Attack, ${card.health} Health, ${debt} Debt`}
       style={{ left: phone ? Math.max(3 * u, Math.min(lay.W - wide - 3 * u, spot.x - wide / 2)) : spot.x - wide / 2, top: spot.y + step - h, width: wide, height: h + foot, '--z': z, '--h': `${h}px`, '--rope': `${who === 'you' ? lay.ledge - spot.y - step + h * 0.2 : 230 * u}px` } as CSSProperties}

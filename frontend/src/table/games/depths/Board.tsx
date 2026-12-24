@@ -3,6 +3,7 @@
  * `Stage`; what stands here is what a hand can take hold of, and the numbers that ride on the boats.
  */
 import { Component, createRef, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { isAside } from '../../aside';
 import { say } from '../../audio';
 import { Controls, Hand, Painting, Pile, Place, Skull, Stat, Thing, useArrival, usePlay, type Play } from '../../kit';
 import { TABLE, refusedAt } from '../../kit/acting';
@@ -835,7 +836,7 @@ function useLens(root: React.RefObject<HTMLDivElement>) {
         lay(move, true);
       }
     };
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') back(); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !isAside()) back(); };
     el.addEventListener('pointerdown', down, true);
     window.addEventListener('pointerup', up);
     window.addEventListener('keydown', key);

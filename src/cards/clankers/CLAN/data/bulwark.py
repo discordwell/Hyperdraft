@@ -119,7 +119,7 @@ DECKS = (
                "Vault Chassis", (
         *["Embankment"] * 3, *["Bastion Frame"] * 2, *["Containment Sergeant"] * 2, *["Mortar Lieutenant"] * 3,
         *["Vault Chassis"] * 3, *["Sentinel Crane"] * 2, *["Counterweight Walker"] * 2, *["Riot Baton"] * 3,
-        *["Stunner Arm"] * 1, *["Riot Mortar"] * 3, "Vault Bracer", *["Reactive Shielding"] * 3,
-        *["Containment Lining"] * 2, *["Bunker Cradle"] * 2, "Coolant Cradle", *["Repair Subroutine"] * 2,
+        *["Stunner Arm"] * 1, *["Riot Mortar"] * 3, "Vault Bracer", *["Reactive Shielding"] * 2,
+        *["Containment Lining"] * 2, *["Bunker Cradle"] * 2, "Coolant Cradle", *["Repair Subroutine"] * 3,
         "Containment Recall", "Burnout Protocol", "Containment Baffle", *["Workshop Sprinkler"] * 2)),
 )
