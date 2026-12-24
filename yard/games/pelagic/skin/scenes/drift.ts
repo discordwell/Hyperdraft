@@ -60,9 +60,9 @@ export const drift: Scenes = {
     const r = sequence(5)
     const flakes = [[170,200,50],[350,110,40],[390,330,54],[590,180,50],[1010,190,50],[1240,120,42],[1220,330,54],[1450,220,52],[120,460,40],[1500,480,42]] as const
     const drift = Array.from({ length: 13 },(_,i) => food(Math.round(131*i+15+30*r()),Math.round(770+40*r()),Math.round(54+24*r()),i%3 ? p.cream : p.pink)).join('')
-    return flakes.map(([x,y,w],i) => falling(x,y,w,w*2.6,i%3 === 1 ? p.pink : p.cream)).join('') + shape('M300 900C260 540 460 400 800 400S1340 540 1300 900Z',coat('#5e8f9c','#c9dfe0')) +
-      eye(440,540,70,[.12,-.4],'#e9d77e') + eye(1160,540,70,[-.12,-.4],'#e9d77e') + shape('M540 540C580 420 1020 420 1060 540C1060 680 950 740 800 740S540 680 540 540Z','#7a2348',16) +
-      shape('M640 620C640 540 960 540 960 620C960 770 900 810 800 810S640 770 640 620Z','#e8799a',13) + stroke('M800 640V730','#b84d72',12) + food(738,610,48,p.pink) + food(858,604,52) + falling(800,280,82,220) + drift
+    return flakes.map(([x,y,w],i) => falling(x,y,w,w*2.6,i%3 === 1 ? p.pink : p.cream)).join('') + shape('M300 850C260 490 460 350 800 350S1340 490 1300 850Z',coat('#5e8f9c','#c9dfe0')) +
+      eye(440,490,70,[.12,-.4],'#e9d77e') + eye(1160,490,70,[-.12,-.4],'#e9d77e') + shape('M540 490C580 370 1020 370 1060 490C1060 630 950 690 800 690S540 630 540 490Z','#7a2348',16) +
+      shape('M640 570C640 490 960 490 960 570C960 720 900 760 800 760S640 720 640 570Z','#e8799a',13) + stroke('M800 590V680','#b84d72',12) + food(738,560,48,p.pink) + food(858,554,52) + falling(800,235,82,200) + drift
   }),p.foam),
   // She stirs the mud like soup, and what was at the bottom comes up.
   stir_the_silt: () => scene(['#d9cdea','#c3acd0','#a98ba8'],inked('sparks',() => {
@@ -71,11 +71,12 @@ export const drift: Scenes = {
       [[330,430,66,0],[560,590,82,1],[1010,600,76,0],[1290,470,64,1],[480,350,44,1],[1180,340,40,0]].map(([x,y,r,c]) => food(x!,y!,r!,c ? p.pink : p.cream) + stroke(`M${x!-r!*1.3} ${y!+r!*.66}Q${x} ${y!+r!*1.3} ${x!+r!*1.3} ${y!+r!*.66}`,'#e0bcb8',16)).join('') +
       arm([[1360,-60],[1240,80],[1080,130],[930,220],[850,360],[790,480]],96,52,1) + stroke('M690 500Q790 560 900 490',"#e0bcb8",24)
   }),p.foam),
-  // The dead swim up out of the dark, and the nearer the light, the more of each is there again.
-  whale_fall: () => scene(['#b7c8ee','#565aa0','#171332'],inked('sparks',() => glow(800,20,900,460,'#f7ffc8') + beams(900,900,6) + `<defs><g id="dead">${bones()}</g></defs>` +
-    ([[400,200,-70,.62],[1200,200,-110,.62],[800,580,-90,1.08],[310,500,-60,.9],[1290,500,-120,.9],[490,680,-74,1],[1110,680,-106,1],[650,790,-82,.95],[950,790,-98,.95]] as const)
+  // The dead swim up out of the dark, and the nearer the light, the more of each is there again. The middle row tells it by itself,
+  // from left to right: the words of this card leave its picture no more than that.
+  whale_fall: () => scene(['#a9b8e6','#565aa0','#171332'],inked('sparks',() => glow(1250,60,860,560,'#f7ffc8') + beams(1200,900,6) + `<defs><g id="dead">${bones()}</g></defs>` +
+    ([[150,440,-34,.95],[470,420,-38,1.05],[560,140,-44,.7],[250,170,-40,.6],[330,690,-40,1],[680,700,-46,1],[1010,690,-50,.95],[1330,700,-54,.85],[60,720,-36,.8]] as const)
       .map(([x,y,a,k]) => `<use href="#dead" transform="translate(${x} ${y}) rotate(${a}) scale(${k})"/>`).join('') +
-    at(800,210,swimmer('#e0713f','#ffd9a0','#b0444a'),-86,1.04) + at(555,345,risen('#3f9aa6','#c9ecd8'),-72,1.05) + at(1050,355,risen('#c46ab0','#f6cfe6'),-106,1.05)),lilac),
+    at(815,405,risen('#3f9aa6','#c9ecd8'),-42,1.2) + at(850,110,risen('#c46ab0','#f6cfe6'),-48,.75) + at(1170,390,swimmer('#e0713f','#ffd9a0','#b0444a'),-44,1.1) + at(1470,350,swimmer('#c46ab0','#f6cfe6','#8a3f7c'),-46,.9) + at(1180,90,swimmer('#3f9aa6','#c9ecd8','#26647a'),-50,.62)),lilac),
   // Three open mouths and one fall, and each of them is given all of it.
   what_falls: () => scene(['#7f6bb4','#5f4d92','#3b2c66'],inked('sparks',() => {
     const beak = (skin: string, belly: string) => shape('M-190 560C-260 330 -270 130 -210 -60Q-90 40 0 210Q90 40 210 -60C270 130 260 330 190 560Z',coat(skin,belly)) + shape('M-196 -30Q-90 60 0 230Q90 60 196 -30Q150 -76 0 -70T-196 -30Z','#d8567e',10) + path('M-120 26Q-60 90 0 200Q60 90 120 26Q60 -10 0 -8T-120 26Z','#7a2348') +

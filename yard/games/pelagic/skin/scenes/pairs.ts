@@ -39,10 +39,10 @@ export const pairs: Scenes = {
       stroke('M880 90L960 170M1080 190L1130 280M1290 390L1310 480',p.foam,14,.6)
   }),lilac),
   // It goes off twice, the same both times, and then it is gone. No second fish: that was read as two new ones (a stranger, 2026-12-24).
-  carve_the_marrow: () => scene(['#d79aa0','#8a4f7a','#2f1a3c'],inked('sparks',() => glow(800,200,800,360,'#ffe0a8') +
-    path('M760 600Q690 480 640 215Q720 440 800 600ZM840 600Q910 480 960 215Q880 440 800 600Z','#ffe38acc') +
-    `<defs><g id="bang">${shape(burst(0,0,10,200,110,.2),'#ffd23a') + path(burst(0,0,10,124,68,.2),p.foam)}</g></defs><use href="#bang" x="628" y="200"/><use href="#bang" x="972" y="200"/>` +
-    at(800,630,swimmer('#3f9aa6','#c9ecd8','#26647a',true),156,1.4) + bubbles([520,560,34],[460,480,22],[1110,550,30],[1150,460,20]))),
+  carve_the_marrow: () => scene(['#d79aa0','#8a4f7a','#2f1a3c'],inked('sparks',() => glow(800,240,860,380,'#ffe0a8') +
+    path('M740 540Q640 470 490 270Q640 390 830 470ZM860 540Q960 470 1110 270Q960 390 770 470Z','#ffe38acc') +
+    `<defs><g id="bang">${shape(burst(0,0,10,210,116,.2),'#ffd23a') + path(burst(0,0,10,130,72,.2),p.foam)}</g></defs><use href="#bang" x="503" y="275"/><use href="#bang" x="1097" y="275"/>` +
+    at(800,520,swimmer('#3f9aa6','#c9ecd8','#26647a',true),160,1.4) + bubbles([420,600,34],[350,520,22],[1190,610,30],[1260,520,20]))),
   // Three lamps on one crumb, and it catches fire.
   hot_light: () => scene(['#2f3d24','#5c5f26','#8f7a2c'],(() => {
     const lamps = [[300,170,16],[220,420,0],[330,660,-15]] as const
