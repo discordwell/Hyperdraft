@@ -39,6 +39,8 @@ function allFixed<T>(save: T): T {
     if (x === null || typeof x !== "object") return;
     const c = x as { readonly card?: unknown; tier?: unknown };
     if (typeof c.card === "string" && typeof c.tier === "number" && game.content.cards[c.card as CardId] !== undefined && cardDef(game.content, c.card as CardId).type !== "junk") c.tier = topTier(game);
+    // What is said of a run lost is written down as it is lost (client/diary.ts), with the card as it was then.
+    if ("hindsight" in x) x.hindsight = null;
     for (const v of Object.values(x)) visit(v);
   };
   visit(copy);

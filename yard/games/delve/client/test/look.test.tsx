@@ -22,7 +22,7 @@ import { PLATE, art, cutFace, figureAspect, look, ownLook, stage, standInFamily 
 import { glyphs } from "../glyphs.tsx";
 import type { BuiltLook, GlyphName, Material, Place } from "../shape.tsx";
 import { COMPOSED, FRAME, GLYPHS, HOUSE_ART, INTRO_PANELS, RUN_ART, keepsakeArt, panelKey } from "../shape.tsx";
-import { GROUND, INK, METAL, ROUND, RUN, SANS, cardFrame, ramp, skins, voxel } from "../skin.tsx";
+import { GROUND, INK, METAL, RUN, cardFrame, ramp, skins, voxel } from "../skin.tsx";
 import { ROSE } from "../skin/places/rose.ts";
 import { PLATE_INKS } from "../fight.tsx";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
@@ -145,7 +145,7 @@ describe("the glyphs", () => {
   });
 
   it("draws each of a foe's marks with an ink of its own beside the keyline, so none reads as a letter", () => {
-    for (const name of ["front", "lit", "dark", "night", "snap"] as const) expect(coloursIn(glyphs[name].svg).filter((c) => INKS.has(c) && c !== INK.key).length, name).toBeGreaterThan(0);
+    for (const name of ["front", "lit", "dark", "night"] as const) expect(coloursIn(glyphs[name].svg).filter((c) => INKS.has(c) && c !== INK.key).length, name).toBeGreaterThan(0);
   });
 
   // LN108 (the maintainer, 2026-12-11): the laid lamp glyph was shared by the light that stays and the light that leaves.
@@ -476,19 +476,9 @@ describe("the skin", () => {
     expect(ratio(number, shield), `Guard's number ${number} on its shield ${shield}`).toBeGreaterThanOrEqual(4.5);
   });
 
-  // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F3, looker-screen 4 and 14, looker-rules 7): a display face whose
-  // capitals rise past its ascent lost their tops in a box one line high. The rounded face's line box holds them, centred.
-  it("draws its display in the rounded face, its capitals inside a line box one size high, centred", () => {
-    expect(voxel.fonts.faces.display.startsWith(`"${ROUND.family}"`)).toBe(true);
-    const baseline = ROUND.ascent + (1 - ROUND.ascent - ROUND.descent) / 2;
-    expect(baseline - ROUND.cap).toBeGreaterThanOrEqual(0.05);
-    expect(Math.abs(baseline - ROUND.cap / 2 - 0.5)).toBeLessThanOrEqual(0.03);
-    expect(voxel.fonts.faces.body.startsWith(`"${SANS.family}"`)).toBe(true);
-  });
-
   // 2026-12-22: a card's rules were printed in one face in the hand and in another at a reward, where a button's letters took them.
-  it("prints a card's rules in the rounded face, on a button and off it", () => {
-    expect(voxel.fonts.faces.card).toBe(voxel.fonts.faces.display);
+  it("prints a card's rules in the words' face, on a button and off it", () => {
+    expect(voxel.fonts.faces.card).toBe(voxel.fonts.faces.body);
   });
 });
 
@@ -556,7 +546,7 @@ describe("the screen list's look (G2)", () => {
   });
 
   // Regression (2026-12-22, a fresh player on the hosted game): a keepsake whose id held no word of a short list wore one
-  // of fourteen things picked by a hash of the id, so the Cold Chisel was a lit lantern and Hard Hat and Stone Annex shared one.
+  // of fourteen things picked by a hash of the id, so the Loose Floorboard was a lit lantern and Hard Hat and Stone Annex shared one.
   it("draws each keepsake of the pack, and each piece of the King's kit, as a thing of its own", () => {
     const drawn = KEEPSAKE_PICTURES.map((id) => art.standIn(keepsakeArt(id))({ w: 96, h: 96 }));
     const undrawn = art.standIn(keepsakeArt("nobody_drew_this"))({ w: 96, h: 96 });

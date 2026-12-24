@@ -3,6 +3,7 @@
 // before its blow, the layout knew only how wide it is at rest, and the last one of every full row was cut by the edge. From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/whole-row.test.tsx
 
+import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { CaseId } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
@@ -10,19 +11,20 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { FOES, keyOf } from "../../mechanics/cage/foes/index.ts";
-import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { FOES, keyOf, staysIn } from "../../mechanics/cage/foes/index.ts";
+import { foeFight, playIn } from "../../test/helpers/foe-fight.ts";
 import { figureFeet, look } from "../art.tsx";
 import { DRESS } from "../dress.tsx";
 import client from "../index.tsx";
 import type { Model, Shape } from "../shape.tsx";
-import { HERO } from "../shape.tsx";
+import { HERO, thingFigure } from "../shape.tsx";
 import type { Stance } from "../skin/foe-acts.ts";
-import { DOORMAN_READY, READY, stanced } from "../skin/foe-acts.ts";
+import { DOORMAN_READY, LEAPS, READY, stanced } from "../skin/foe-acts.ts";
 import { SIDE_DOOR } from "../skin/names.ts";
 import { CAST_RIGHT } from "../skin/reach.ts";
+import { inFight } from "../skin/theatre.tsx";
 import { fightLayout, sceneWith } from "../table.tsx";
-import { drawnOf } from "./drawn.ts";
+import { MIDDLE, UNIT, drawnOf } from "./drawn.ts";
 
 const SIZES = [[1728, 934, "desk"], [1440, 900, "desk"], [844, 390, "phone"], [667, 331, "phone"]] as const;
 const BOXES = SIZES.map(([w, h, form]) => {
@@ -73,17 +75,43 @@ describe("everybody in a fight", () => {
   }, 120_000);
 });
 
+describe("the way SCP-939 comes for him", () => {
+  // Asked for so (2026-12-24): its way to him must not pass through the cage's front.
+  it("goes over the top of the cage, there and home", () => {
+    const m = modelOf(playIn(foeFight(["scp_939"], ["hello"]), 0).s), who = m.obs!.screen.view === "encounter" ? thingFigure(m.obs!.screen.enemies[0]!.uid) : HERO;
+    for (const { size, box } of BOXES) {
+      const l = fightLayout(DRESS, m, box)!, s = l.stands.get(who)!, him = l.stands.get(HERO)!, unit = s.height * UNIT;
+      const { root, animate } = inFight(sceneWith(DRESS)(m, box)!.figures.find((x) => x.id === who)!.art), built = root.clone(false), over: number[] = [];
+      let nearest = Number.POSITIVE_INFINITY;
+      for (let k = 0; k <= 60; k++) {
+        root.position.copy(built.position);
+        root.quaternion.copy(built.quaternion);
+        root.scale.copy(built.scale);
+        animate(3 + k / 60, 0, 0, { name: LEAPS, began: 3, at: k / 60, to: { across: (him.feet.x - s.feet.x) / unit, up: 0, tall: him.height / s.height }, blows: { landed: k < 30 ? 0 : 1, of: 1, next: 0 } });
+        root.updateMatrixWorld(true);
+        const { min, max } = new THREE.Box3().setFromObject(root, true), left = s.feet.x + min.x * unit, right = s.feet.x + max.x * unit;
+        nearest = Math.min(nearest, left);
+        if (left < l.cage.x + l.cage.w && right > l.cage.x) over.push(s.feet.y - MIDDLE * s.height - min.y * unit - l.cage.y);
+      }
+      expect(over.length, `${size}: over it`).toBeGreaterThan(10);
+      expect(Math.max(...over), `${size}: its lowest foot under the cage's top, in px`).toBeLessThanOrEqual(2);
+      expect(nearest, `${size}: at him`).toBeLessThan(him.feet.x + 0.3 * him.height);
+    }
+  });
+});
+
 /** How a thing stands in the row by its own rule (table.tsx `stanceOf`), beside how it stands before a blow (`READY`). */
 const BY_RULE: Readonly<Record<string, readonly Stance[]>> = {
   hands: ["holds"], clerk: ["snaps"], copy: ["apes"], vents: ["hides"], kennel_dog: ["listens"], head: ["order"], big_moth: ["leans"], spider: ["thins"],
-  scp_096: ["sobs", "seen"], scp_173: ["watched"], scp_035: ["fell"], scp_049: ["writes"], scp_106: ["in_wall"], scp_914: ["ajar", "gapes", "fine", "veryFine", "rough", "coarse"],
-  gate_one: Object.values(DOORMAN_READY), gate_two: Object.values(DOORMAN_READY),
+  scp_2006: ["seen_it"], scp_1471: ["lays_by"], scp_939: ["hears"], scp_3199: ["egg"], scp_096: ["sobs", "seen"], scp_173: ["watched"], scp_035: ["fell"], scp_049: ["writes"], scp_106: ["in_wall"], scp_914: ["ajar", "gapes", "fine", "veryFine", "rough", "coarse"],
+  gate_one: Object.values(DOORMAN_READY), gate_two: Object.values(DOORMAN_READY), gate_chains: Object.values(DOORMAN_READY), gate_fire: Object.values(DOORMAN_READY),
 };
 
 describe("the room a figure leaning back is given", () => {
   // The line to write in skin/reach.ts for a figure whose shape or stance changed, or a new one, is in the failure.
   it("is as far right as it is drawn, however it stands", () => {
-    const measured = Object.keys(game.content.enemies).map((id) => {
+    // One that stays in the cage is drawn there and never in the row.
+    const measured = Object.keys(game.content.enemies).filter((id) => !staysIn(id)).map((id) => {
       const art = look.figureArt(id), ready = READY[keyOf(id)] ?? [];
       const ways = [...(typeof ready === "string" ? [ready] : Object.values(ready)), ...(BY_RULE[keyOf(id)] ?? [])];
       const right = Math.max(...[art, ...ways.map((so) => stanced(art, so)), stanced(art, ...ways.slice(0, 2))].map((key) => drawnOf(key).right));

@@ -27,6 +27,7 @@ import { NEXT_TITLE, darkActing, nextLine } from "../fight.tsx";
 import client from "../index.tsx";
 import type { DelveState, Laid, Shape } from "../shape.tsx";
 import { HERO, VALUE, foeFigure } from "../shape.tsx";
+import { INK } from "../skin.tsx";
 import { turnOf, waits } from "../turn.tsx";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { firstFight } from "./first-fight.tsx";
@@ -179,6 +180,28 @@ describe("Wren's tag before End Turn (ADDENDUM-13 item 1, LN446)", () => {
     expect(nextLine({ ...h, struck: 0, hits: 0, next: 60 }, false, 1)).toBe("The one in the dark may hit you.");
   });
 
+  // Regression (a stranger, 2026-12-24): "I lost 19. The small '→ 51' had said so; I trusted my own sum." As asked: "as large as
+  // her health itself, right behind it (70 → 51 read in one glance, desk and phone), in the colour of harm as soon as it falls".
+  it("stands right behind her health, as large as it, in the colour of harm as soon as it falls", () => {
+    const f = foeFight([{ key: "wolf", hp: 60 }], ["wall"], { meadow: true, lit: true, len: 4 });
+    const at = (row: DelveState["row"]) => {
+      const page = render({ inner: f.s, row }), from = page.indexOf(`data-value-of="${HERO}.hp"`);
+      return page.slice(from, page.indexOf(`data-value-of="${HERO}.maxHp"`, from));
+    };
+    const { next } = turnOf(game, f.s, [])!.after.hero, bare = at([]);
+    expect(next).toBeLessThan(70);
+    expect(bare.replace(/<[^>]*>/g, "").replace(/^[^>]*>/, "")).toMatch(new RegExp(`^70→${next}`));
+    // It takes the size of the number it stands behind: it sets none of its own.
+    expect(bare).toContain('data-next-health="harm"');
+    expect(bare).toContain(`color:${INK.rose}`);
+    expect(bare).not.toContain("font-size");
+    // A wall that takes the blow: nothing falls, and nothing is red.
+    const walled = at(rowOf(f.payload)!);
+    expect(turnOf(game, f.s, rowOf(f.payload)!)!.after.hero.next).toBe(70);
+    expect(walled).not.toContain('data-next-health="harm"');
+    expect(walled).not.toContain(INK.rose);
+  });
+
   // Regression (a stranger, 2026-12-23): "Boss: hit of 22, wall of 16, and the sign said I lose 12. The rest was "Snaps
   // back", a tiny 6." As asked: "beside his blow over his head, as large as his blow, as long as this Work will bring it".
   it("draws what a foe snaps back for beside its blow over its head, while the Work as laid brings it", () => {
@@ -186,12 +209,13 @@ describe("Wren's tag before End Turn (ADDENDUM-13 item 1, LN446)", () => {
       const f = foeFight([{ key: "wolf", hp: 60 }], row, { meadow: true, lit: true, len: 4 });
       const page = render({ inner: f.s, row: rowOf(f.payload) ?? [] });
       const head = page.split(`data-intent-of="${foeFigure(f.foes[0]!)}"`)[1]!.split("</div>")[0]!;
-      return { chips: [...head.matchAll(/data-chip-glyph="([^"]*)"(?: data-chip-n="(\d+)")?[^>]*data-chip-times="(\d+)"/g)].map((x) => x.slice(1)), plate: /data-mark="snap"/.test(page) };
+      return { chips: [...head.matchAll(/data-chip-glyph="([^"]*)"(?: data-chip-n="(\d+)")?[^>]*data-chip-times="(\d+)"/g)].map((x) => x.slice(1)), plate: /data-rule="snap"/.test(page) };
     };
     const none = heads([]), blow = none.chips[0]!;
     expect(blow[0]).toBe("hit");
-    expect(none).toEqual({ chips: [blow], plate: false });
-    expect(heads(["pick"])).toEqual({ chips: [blow, ["snap", "6", "1"]], plate: false });
+    // Its rule's own sign stands under it from the first turn on (2026-12-24).
+    expect(none).toEqual({ chips: [blow], plate: true });
+    expect(heads(["pick"])).toEqual({ chips: [blow, ["snap", "6", "1"]], plate: true });
     expect(heads(["pick", "pick"]).chips.at(-1)).toEqual(["snap", "6", "2"]);
     // A wall that stands before the hit stops it.
     expect(heads(["wall", "pick"]).chips.map((c) => c[0])).not.toContain("snap");

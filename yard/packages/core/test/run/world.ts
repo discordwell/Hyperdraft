@@ -31,6 +31,10 @@ import { encSim } from "../../src/engine/lookup.ts";
 import { initialRun } from "../../src/run/new-run.ts";
 import type { RunSetup } from "../../src/run/new-run.ts";
 import { closeCase, rewardAction } from "../../src/run/rewards.ts";
+// After the run layer: the two load each other, and asked for first these would hand it the real encounter for the stand-in.
+import { ifOp } from "../../src/ops/if.ts";
+import { reward } from "../../src/ops/reward.ts";
+import { setFlag } from "../../src/ops/setFlag.ts";
 import { testLog } from "./fakes.ts";
 import type { TestLog } from "./fakes.ts";
 
@@ -233,10 +237,10 @@ export function world(o: { cases?: CaseDef[]; leads?: LeadDef[]; acts?: ActDef[]
     starterDeck: [cardId("jab"), cardId("jab"), cardId("duck")],
     hardJunk: cardId("hangover"),
   } as unknown as Content;
-  // The run-level tests read no operation, goal or mechanic, but a run's start asks the game's modules for their state
+  // The run-level tests read no goal and no mechanic, and of the operations the three a case closes with. But a run's start asks the game's modules for their state
   // (core mechanic.ts initRunMech), so the stand-in has a defining module that keeps none.
   const none: Mechanic = { id: "none", role: "defining", secondWay: true, writes: [], tuning: {}, rules: [], check: () => [], hooks: {} };
-  return { content, rules: { mechanics: { defining: none } } as unknown as Rules };
+  return { content, rules: { mechanics: { defining: none }, ops: { setFlag, reward, if: ifOp } } as unknown as Rules };
 }
 
 /** Pool leads p1..pN with the given lifespans, each to its own normal case. */

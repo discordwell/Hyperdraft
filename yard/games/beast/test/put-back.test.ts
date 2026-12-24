@@ -1,7 +1,7 @@
 // A card's draw takes only from below the cards put back (cage.put-back; L26; A1's rules unit, 2026-12-17). Regression: the
-// second Read Me the Rules of a turn drew the card the first had put back, so a second put-back undid the first and the
+// second New Plan of a turn drew the card the first had put back, so a second put-back undid the first and the
 // next hand opened on one card put back, not two. Played through the real `step` on the pack's Hall Moths fight, by Give
-// It Away, which draws two and puts one back as Read Me the Rules did until 2026-12-22.
+// It Away, which draws two and puts one back as New Plan did until 2026-12-22.
 
 import { describe, expect, it } from "vitest";
 import type { CardLabel, DeckEntry, ModuleExample } from "../../../packages/core/src/index.ts";
@@ -46,8 +46,8 @@ describe("cage.put-back: a card's draw takes only from below the cards put back"
     expect(report.failures).toEqual([]);
   });
 
-  // Regression (A1 r2, the verifier's finding 2): with nothing below them a card's draw took the cards put back, so Read
-  // Me the Rules' "it waits for your next hand" was false on a thin pile.
+  // Regression (A1 r2, the verifier's finding 2): with nothing below them a card's draw took the cards put back, so
+  // New Plan's "it waits for your next hand" was false on a thin pile.
   it("with nothing below them, a card's draw takes nothing, and the cards put back wait for the next hand", () => {
     // Six cards: five in hand and S1 below. GiveA draws S1 and finds nothing more (no discard to shuffle), and puts S2
     // back; GiveB finds nothing below S2 (GiveA stays out of a shuffle this turn), so it draws nothing, and puts S1 back.

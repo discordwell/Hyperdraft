@@ -38,8 +38,9 @@ const EDGE = 12;
 /** How often a note that stands looks whether its thing is still where it was. */
 const LOOKS_MS = 200;
 
-/** A note of more letters than this takes two lines on a phone (style.ts). */
+/** A note of more letters than the first takes two lines on a phone, of more than the second on a desk too (style.ts). */
 const LONG_NOTE = 36;
+const VERY_LONG_NOTE = 52;
 
 type Placed = { /** The thing's own box, and the note's size, as it was put there for. */ readonly by: string; readonly n: Note; readonly line: string; readonly el: HTMLElement; readonly note: Box; readonly from: Point; readonly to: Point };
 
@@ -86,7 +87,7 @@ export function Margin() {
       const line = typeof n.line === "string" ? n.line : n.line(store.game.content.tuning, snap);
       const w = box.current?.offsetWidth || line.length * 8 + 24;
       const tilt = tiltOf(w);
-      const size = { w, h: (box.current?.offsetHeight || 30) + tilt };
+      const size = { w, h: (box.current?.offsetHeight || 30) + tilt, tilt };
       const faces = [...document.querySelectorAll(FACES)].filter(shown).map((e) => faceOf(boxOf(e)));
       const rule = [...document.querySelectorAll(RULE)].filter(shown).map(boxOf);
       const presses = [...document.querySelectorAll(PRESSES)].filter((e) => apart(e) && shown(e)).map(boxOf);
@@ -96,10 +97,7 @@ export function Margin() {
       if (placed !== null && placed.by === by && placed.el === el && placed.line === line && !never.some((k) => cross(placed.note, k))) return;
       const at = placeNote(thing, size, keep, { x: EDGE, y: EDGE, w: appW - 2 * EDGE, h: appH - 2 * EDGE }, never);
       if (at === null) continue;
-      // The arrow starts at the paper's edge, which the turn puts higher at its right end and lower at its left.
-      const off = tilt / 2 - tiltOf(at.from.x - (at.note.x + w / 2));
-      const from = at.from.y === at.note.y ? { ...at.from, y: at.from.y + off } : at.from.y === at.note.y + size.h ? { ...at.from, y: at.from.y - tilt + off } : at.from;
-      const next: Placed = { by, n, line, el, ...at, from, note: { ...at.note, y: at.note.y + tilt / 2 } };
+      const next: Placed = { by, n, line, el, ...at, note: { ...at.note, y: at.note.y + tilt / 2 } };
       setPlaced((was) => (was !== null && same(was, next) ? was : next));
       return;
     }
@@ -133,7 +131,7 @@ export function Margin() {
   const head = (turn: number) => `L ${to.x - 10 * (ux * Math.cos(turn) - uy * Math.sin(turn))} ${to.y - 10 * (uy * Math.cos(turn) + ux * Math.sin(turn))}`;
   return (
     <>
-      <div ref={box} className="margin-note" data-region="margin-note" data-note={placed.n.id} data-note-at={placed.n.at} data-long={placed.line.length > LONG_NOTE ? "true" : undefined} style={{ left: placed.note.x, top: placed.note.y }}>
+      <div ref={box} className="margin-note" data-region="margin-note" data-note={placed.n.id} data-note-at={placed.n.at} data-long={placed.line.length > VERY_LONG_NOTE ? "very" : placed.line.length > LONG_NOTE ? "true" : undefined} style={{ left: placed.note.x, top: placed.note.y }}>
         {placed.line}
       </div>
       <svg className="margin-arrow" style={{ left: 0, top: 0, width: 1, height: 1 }} aria-hidden="true">

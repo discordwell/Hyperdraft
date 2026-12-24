@@ -2,7 +2,7 @@
 // (fights.md). Each test plays the real game through the real `step`.
 
 import { describe, expect, it } from "vitest";
-import type { EncounterView, GameState } from "@yard/core";
+import type { CardUid, EncounterView, GameState } from "@yard/core";
 import { SCHEMA, cardUid, caseDef, caseId, coming, contentHash, createLog, effectiveCase, endTurnPlan, enemyDef, enemyId, enemyMaxHp, foldEvents, initialRun, leadId, legalActions, observe, progressSteps, projectView, publicSample, seed, spendPayload, startEncounter, spendAction, statusTableOf } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
 import { noir } from "../src/index.ts";

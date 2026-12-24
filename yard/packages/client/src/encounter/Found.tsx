@@ -56,7 +56,14 @@ export function besideBand(from: number, right: number, n: number, u: number): {
   return { down: w < SLIP.least * u, w };
 }
 
-export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; /** fx.ts `sinceStamp`. */ readonly since: (step: StepKey) => number | null; readonly panel: RefObject<HTMLDivElement | null>; /** The band's corner, and how far right the strip is empty. */ readonly room: Rect; readonly fit: number; readonly u: number; readonly phone: boolean; readonly reduced: boolean }) {
+/**
+ * Where a slip that hangs under the band begins: right of the sign of the fight's rule where that hangs there, and of his health, which hangs there on a phone.
+ * Regression (somebody new to the Other Mr. Sloane, 2026-12-24): "He signed it" lay under his health for the rest of the fight.
+ */
+export const hangsFrom = (corner: number, sign: number, health: Rect | undefined, u: number): number =>
+  Math.max(corner, sign, health === undefined ? 0 : health.x + health.w) + SLIP.pad * u;
+
+export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; /** fx.ts `sinceStamp`. */ readonly since: (step: StepKey) => number | null; readonly panel: RefObject<HTMLDivElement | null>; /** The band's corner, and how far right the strip is empty. */ readonly room: Rect; /** Where his health hangs under the band. */ readonly health: Rect | undefined; readonly fit: number; readonly u: number; readonly phone: boolean; readonly reduced: boolean }) {
   const { told, since, panel, room, fit, u } = props;
   // The right edge and height of what it comes out from under: the band, or what stands beside it, the sign of the fight's
   // rule and the list of what the case pays (Says.tsx). Measured again after the paint, for the list finds its place after its first drawing.
@@ -105,7 +112,7 @@ export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; 
       {slips.map((slip, i) => {
         const shown = leaving ? Math.min(out(slip.key), 1 - (stamping / GONE) ** 2) : out(slip.key);
         const box = down
-          ? { left: Math.max(room.x, edge.hangs) + SLIP.pad * u, top: room.y + edge.full - 2 + i * SLIP.tall * u, width: SLIP.line * u, height: SLIP.tall * u }
+          ? { left: hangsFrom(room.x, edge.hangs, props.health, u), top: room.y + edge.full - 2 + i * SLIP.tall * u, width: SLIP.line * u, height: SLIP.tall * u }
           : { left: from + i * beside, top: room.y, width: beside, height: edge.h };
         return (
           // The pay list may come up beside the band while he reads: the slip is pushed along by it, and does not jump.

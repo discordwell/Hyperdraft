@@ -14,7 +14,7 @@ import { useLater as useShellLater } from "../../../../shell/src/app/later.ts";
 import { hostedPage } from "../../../../shell/src/wiki/ask-site.ts";
 import { ENTRIES } from "../../../../shell/src/wiki/entries.ts";
 import type { CardLook, Draw, PicLook, SignLook } from "../../../../shell/src/wiki/frame/draw.ts";
-import { madeOf, untold } from "../../../../shell/src/wiki/frame/made.ts";
+import { madeOf, nowAt, untold } from "../../../../shell/src/wiki/frame/made.ts";
 import type { Nav } from "../../../../shell/src/wiki/frame/Root.tsx";
 import { WikiRoot } from "../../../../shell/src/wiki/frame/Root.tsx";
 import type { LitPage } from "../../../../shell/src/wiki/frame/state.ts";
@@ -186,7 +186,7 @@ function Framed(props: { readonly state: WikiState; readonly entries: Entries })
   const obs: Observation | null = snap.shown ?? snap.obs;
   const enc = obs?.screen.view === "encounter" ? obs.screen : null;
   // What was lit as it opened stands for as long as it is open; the entries may have come after it.
-  const things = useMemo(() => lit.filter((t) => w.at.has(t.to) && !untold(w.at.get(t.to), reached)), [w]);
+  const things = useMemo(() => lit.map((t) => ({ ...t, to: nowAt(w, t.to) })).filter((t) => w.at.has(t.to) && !untold(w.at.get(t.to), reached)), [w]);
   const on = useMemo(
     (): LitPage => ({
       things,

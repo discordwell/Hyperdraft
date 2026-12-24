@@ -16,13 +16,15 @@ import { SETTINGS_DRAWER } from "../src/app/store.ts";
 import type { DesignBox, GameShape, Views } from "../src/game.ts";
 import { boxOf } from "../src/layout/screens.ts";
 import { createReplayer } from "../src/stage/timeline.ts";
+import { skinCss } from "../src/theme/css.ts";
 import { Corner, CornerLayer } from "../src/ui/Corner.tsx";
 import { fullDrawer } from "../src/ui/Drawer.tsx";
 import { drags } from "../src/ui/drag.ts";
 import { RunBar } from "../src/ui/RunBar.tsx";
 import { Tips } from "../src/ui/Tip.tsx";
+import { UndoButton } from "../src/ui/UndoButton.tsx";
 import type { TinyShape } from "./fixture/engine.ts";
-import { tiny } from "./fixture/game.tsx";
+import { tiny, tinySkin } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 import { mounted } from "./mounted.ts";
 
@@ -66,7 +68,7 @@ describe("the corner", () => {
     expect(at()).toBe(true);
     expect(hasCorner(tiny.views, store.getSnapshot())).toBe(false);
     const ended: Views<TinyShape> = { ...store.game.views, route: () => ({ view: "ending" }) };
-    expect(hasCorner(ended, store.getSnapshot())).toBe(false);
+    expect(hasCorner(ended, store.getSnapshot())).toBe(true);
     store.toTitle();
     expect(at()).toBe(false);
   });
@@ -113,6 +115,26 @@ describe("the corner", () => {
 
   // Regression (a player's look at a phone, 2026-12-24): with a stop's words open on the map, the first press on the map's
   // sign shut the words alone, and the sign seemed dead.
+  // Regression (2026-12-24, walked): a pile looked through in a fight was gone once the map opened over it was shut.
+  it("gives back the pile it was opened over once it is shut, by the same press, Escape or a press beside it", () => {
+    const store = inRun(withCorner());
+    for (const shut of [() => store.openDrawer("map"), () => store.cancel(), () => store.openDrawer(null)]) {
+      store.openDrawer("discard");
+      store.openDrawer("deck");
+      store.openDrawer("map");
+      shut();
+      expect(drawer(store)).toBe("discard");
+      store.cancel();
+      expect(drawer(store)).toBeNull();
+    }
+    store.openDrawer("discard");
+    store.openDrawer(SETTINGS_DRAWER);
+    store.toTitle();
+    store.openDrawer(SETTINGS_DRAWER);
+    store.cancel();
+    expect(drawer(store), "the run is left").toBeNull();
+  });
+
   it("has a finger's press on the deck's and the map's sign do its own while an explanation is open, and shut that too", () => {
     const store = inRun(withCorner());
     store.openDrawer("map");
@@ -131,6 +153,20 @@ describe("the corner", () => {
       return { words: tips.get(), lost: down.defaultPrevented || click.defaultPrevented };
     };
     for (const name of ["deck", "map"]) expect(pressed(name), name).toEqual({ words: null, lost: false });
+  });
+
+  // Seen in a game, 2026-12-24: its own UNDO hung over the sign that shuts the open deck.
+  it("shows no UNDO over an open drawer, not the game's own either, and shows it again once that is shut", () => {
+    const own = createElement(UndoButton, {}), store = inRun(withCorner(undefined, { corner: () => own }));
+    const [, covered] = /\[data-region="corner"\]\[([\w-]+)\] \[data-control="undo"\] \{ visibility: hidden; \}/.exec(skinCss(tinySkin))!;
+    const shows = (): boolean => {
+      const drawn = render(store, layer(store));
+      expect(signs(drawn)).toEqual(["undo"]);
+      return !tagsWith(drawn, { "data-region": "corner" })[0]!.includes(covered!);
+    };
+    const at = [shows()];
+    for (const open of ["deck", null, SETTINGS_DRAWER, null]) at.push((store.openDrawer(open), shows()));
+    expect(at).toEqual([true, false, true, false, true]);
   });
 
   it("has its place kept free at the bar's end, where a bar without one has the wiki and the menu", () => {
@@ -202,7 +238,7 @@ describe("the corner's keys", () => {
     expect(keyed(inRun(withCorner()), press("m"))).toBe("map");
   });
 
-  it("end a replay the player did not start, as a press on the sign does", () => {
+  it("leave a replay the player did not start where it is, as a press on the sign does", () => {
     const { store, clock } = testStore({ game: withCorner(), speed: "normal", replayer: createReplayer });
     store.newRun("regular", { seed: 1, mode: "fixture" });
     while (store.getSnapshot().shell.busy) clock.advance(10);
@@ -210,8 +246,12 @@ describe("the corner's keys", () => {
     expect(store.press("end")).toBeNull();
     expect(store.interceptsInput()).toBe(true);
     expect(keyed(store, press("m"))).toBe("map");
-    expect(store.interceptsInput()).toBe(false);
-    expect(store.getSnapshot().shell.inert).toBe(false);
+    // A press on the map is the map's, and Space hurries nothing under it.
+    expect([store.interceptsInput(), store.getSnapshot().shell.busy]).toEqual([false, true]);
+    routeKey(store, press(" "));
+    expect(store.getSnapshot().shell.busy).toBe(true);
+    expect(keyed(store, press("m"))).toBeNull();
+    expect(store.interceptsInput()).toBe(true);
   });
 });
 

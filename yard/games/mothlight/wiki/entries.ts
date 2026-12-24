@@ -15,7 +15,7 @@ import { glowCards } from "../content/cards/glow.ts";
 import { guardCards } from "../content/cards/guard.ts";
 import { tideCards } from "../content/cards/tide.ts";
 import { wingCards } from "../content/cards/wing.ts";
-import { cardKey } from "../content/cards.ts";
+import { GONE, cardKey } from "../content/cards.ts";
 import { MONEY, buttons } from "../content/economy.ts";
 import { game } from "../content/index.ts";
 import { lanterns } from "../content/relics.ts";
@@ -23,6 +23,7 @@ import { BED, SALE, road, wreck } from "../content/road.ts";
 import type { Trait } from "../mechanics/foes.ts";
 import { caseParts } from "./foes.ts";
 import { once } from "./once.ts";
+import { EVENT_QUESTIONS } from "./questions.ts";
 import { WICK_TUNING, flameOf } from "../mechanics/wick.ts";
 
 const { content } = game, { economy: eco, tuning } = content;
@@ -275,15 +276,16 @@ const SHOWS: OwnEntries["shows"] = {
 export const entries: OwnEntries = {
   say: {
     relic: ["relic", "relics"], upgraded: "Upgraded", money: MONEY,
-    acts: content.acts.map((a, i) => ({ name: a.name, ground: `ground/moth_${i + 1}_shore` })),
+    acts: content.acts.map((a, i) => ({ name: a.name, ground: i === 0 ? "panel/sea" : `panel/sea-${i + 1}` })),
     relicHow: { common: "In hard fights, wrecks and shops.", uncommon: "In hard fights, wrecks and shops.", rare: "The same places, less often.", boss: "Only a boss leaves them. Most take something, too." },
     helper: { name: "Pip", pic: "panel/pip" },
     examples: ["what does Flame do", "how do I keep Block", "crab", "why did my lantern go out", "11 damage", "how do I heal"],
   },
   sections: {
-    how: { pic: "panel/pip" }, cards: { pic: `c:${cardKey("shark")}` }, foes: { pic: "e:moth_1_master" }, relics: { pic: "r:moth_jar" }, events: { pic: "panel/sea" }, words: { pic: "glyph:lantern" },
+    how: { pic: "panel/pip" }, cards: { pic: `c:${cardKey("shark")}` }, foes: { pic: "e:moth_1_master" }, relics: { pic: "r:moth_jar" }, events: { pic: "panel/dark-cat" }, words: { pic: "glyph:lantern" },
     hints: { line: "None of them wins alone. Take the best card on offer, and mix.", pic: "panel/harbour" }, plan: { pic: "glyph:map" },
   },
+  without: Object.fromEntries(GONE.map((id) => [`c:${id}`, "only a saved run still holds it"])),
   how: HOW,
   plain: PLAIN,
   shows: SHOWS,
@@ -327,6 +329,7 @@ export const entries: OwnEntries = {
     { id: "keep-or-play", on: "t:wick", q: "Should I play one more card, or keep the energy?", a: `If the foe won't fall this turn and its hit is blocked, keep it. ${spark} Flame counts in every hit you land from then on.`, also: ["is it worth ending on one energy", "when do I keep one energy"] },
     { id: "heal-how", on: "t:health", q: "How do I heal?", a: `Rest at a [[s:cove|cove]] for ${percent(eco.restHeal)} of your health, or pay for the warm bed there. A win that puts your lantern out heals ${warm} for each light in it.`, also: ["get health back", "where can I heal"] },
     { id: "lantern-more", on: "t:lantern", q: "What do more lights give?", a: `Each fight in a row won with 1 energy left starts the next with ${more} Flame more. At a beacon each light gives you ${beacon} max health.`, also: ["how do I get more flame at the start", "winning streak"] },
+    ...Object.entries(EVENT_QUESTIONS).flatMap(([on, qs]) => qs.map((q) => ({ ...q, on: on as `v:${string}` }))),
   ],
   signs: keyOfSigns(RISES),
 };

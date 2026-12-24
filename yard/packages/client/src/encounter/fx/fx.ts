@@ -295,6 +295,17 @@ export class EncounterFx {
       dragOf(store).caught(null);
       this.letGo();
     });
+    // He went back: the page is another turn's or case's, and nothing told of the one he left is on it. Regression (seen,
+    // 2026-12-24): out of a lost run or a reward back into the fight, its table stayed cleared, with no hand and no UNDO.
+    store.timeline.onDrop(() => {
+      this.letGo();
+      this.items = [];
+      this.deeds.clear();
+      this.ending = null;
+      this.boss = null;
+      this.holds(store.timeline.view());
+      this.bump();
+    });
   }
 
   /** The screen tells the effects what it draws now. */
@@ -557,6 +568,12 @@ export class EncounterFx {
     });
   }
 
+  /** The tray as `view` has it. */
+  private holds(view: View): void {
+    const held = view.encounter?.held;
+    this.tray = held === undefined ? { symbols: [], wilds: 0 } : { symbols: [...held.symbols], wilds: held.wilds };
+  }
+
   /**
    * From here on it hears this replay, `view` the page as it stands: from its first cue, or in the middle of one where the page draws its
    * first fight. Regression (2026-12-24, somebody who opened the page again on the eve of the boss): made in the middle, it began again
@@ -566,8 +583,7 @@ export class EncounterFx {
     this.replay = replay;
     this.awaitBoss();
     // A replay starts on a block or its first event, before any `held` has folded: the tray as it stood.
-    const held = view.encounter?.held;
-    this.tray = held === undefined ? { symbols: [], wilds: 0 } : { symbols: [...held.symbols], wilds: held.wilds };
+    this.holds(view);
   }
 
   private onCue(d: Delivered): void {
@@ -829,7 +845,9 @@ export class EncounterFx {
         const plate = this.locate(his ? "[data-region=player-plate]" : `[data-enemy-uid="${who}"]`);
         const chest = stageReach(this.store).get()?.chest(who) ?? (plate === null ? null : { x: plate.x + plate.w / 2, y: plate.y - 160, w: 60, h: 250, side: his ? (1 as const) : (-1 as const) });
         if (chest === null) return;
-        const size = (req.blocked ? 40 : lossSize(req.n, his)) * Math.max(0.6, this.page.w / 1440);
+        const small = Math.max(0.6, this.page.w / 1440);
+        const size = (req.blocked ? 40 : lossSize(req.n, his)) * small;
+        const rise = LOSS.rise * small;
         const wide = 0.3 * size * String(req.n).length;
         // On the side away from who struck him, Augie's own up beside his hat; or before him where his guard stopped it.
         const over = his && !req.blocked;
@@ -837,15 +855,15 @@ export class EncounterFx {
         const out = away * (over ? chest.h * 0.1 + wide : chest.w * 0.35 + size * 0.45);
         const place = (x: number, y: number): Point => {
           const at = { x: Math.min(this.page.w - size, Math.max(size, x)), y: Math.max(size, y) };
-          // Never over what another of them is about to do: under it.
+          // Never over what one of them is about to do, himself or another: under it.
           for (const e of this.enc?.enemies ?? []) {
-            const says = e.uid === who ? null : this.locate(`[data-intent-of="${e.uid}"]`);
+            const says = this.locate(`[data-intent-of="${e.uid}"]`);
             if (says !== null && at.x + wide > says.x && at.x - wide < says.x + says.w && at.y + size / 2 > says.y && at.y - size / 2 < says.y + says.h) at.y = says.y + says.h + size / 2 + 4;
           }
           return at;
         };
         // Those of one deed on one man fan out from where the first stands, though he is driven back under them.
-        const wing: NonNullable<EncounterFx["fan"]> = req.nth > 0 && this.fan?.who === who && this.fan.away === away ? this.fan : { who, away, x: chest.x + out, y: chest.y - (req.blocked ? 0 : over ? chest.h * 0.3 : LOSS.rise) };
+        const wing: NonNullable<EncounterFx["fan"]> = req.nth > 0 && this.fan?.who === who && this.fan.away === away ? this.fan : { who, away, x: chest.x + out, y: chest.y - (req.blocked ? 0 : over ? chest.h * 0.3 : rise) };
         this.fan = wing;
         const reach = 1.75 * size * (req.blocked ? 1.7 : 1);
         let at = place(wing.x, wing.y);
@@ -853,7 +871,7 @@ export class EncounterFx {
           at = place(wing.x + away * reach * (far * Math.cos(turn) - 1), wing.y - reach * far * Math.sin(turn));
           if (this.clear({ at, n: req.n, size, blocked: req.blocked })) break;
         }
-        const starts = req.blocked ? at : over ? { x: chest.x + chest.side * chest.w * 0.3, y: chest.y } : { x: at.x, y: at.y + LOSS.rise };
+        const starts = req.blocked ? at : over ? { x: chest.x + chest.side * chest.w * 0.3, y: chest.y } : { x: at.x, y: at.y + rise };
         this.items.push({ kind: "loss", id: this.id("loss"), who, n: req.n, size, blocked: req.blocked, his, starts, at, from: t0, until: t0 + (over ? LOSS.his : LOSS.up) + LOSS.stays + LOSS.goes });
         return;
       }

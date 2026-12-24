@@ -243,6 +243,10 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   let_it_ride: { name: "Let It Ride", rarity: "common", kind: "hands", cost: same(1), points: same(8), symbols: sym({ hands: 1 }, { hands: 2 }), fx: same([when("ride", does("mult", 1, "ridden"))]) },
   hung_up: { name: "Hung Up", rarity: "common", kind: "grind", cost: same(1), points: same(4), symbols: sym({ grind: 1 }), block: same(4), fx: [[when("while", stays("this"))], [when("while", stays("pair"))]] },
   stomp: { name: "Stomp", rarity: "uncommon", kind: null, cost: same(0), aims: true, fx: [[when("play", does("land"))], [when("play", does("land"), does("draw", 2))]] },
+  // What a turn is for, turned round: a ride's gifts with no ride, their next hit as her multiplier, and the cards nobody multiplies.
+  lap_of_honour: { name: "Lap of Honour", rarity: "uncommon", kind: null, cost: same(0), fx: [[when("play", does("lap"))], [when("play", does("lap", 2))]] },
+  any_second_now: { name: "Any Second Now", rarity: "uncommon", kind: "flip", cost: same(1), points: same(2), symbols: sym({ flip: 1 }), fx: [[when("while", does("closingTimes"))], [when("while", does("closingTimes", 2))]] },
+  back_to_basics: { name: "Back to Basics", rarity: "common", kind: null, cost: same(1), points: same(8), symbols: sym({}), fx: [[when("while", does("plainTimes"))], [when("while", does("plainTimes"), does("plainAdds"))]] },
   cannonball: { name: "Cannonball", rarity: "rare", kind: "hands", cost: less(2), points: same(0), symbols: sym({ hands: 3 }), fx: same([when("play", does("landAll"))]) },
 
   // The hand as a price: what she cannot pay for this turn.
@@ -343,8 +347,8 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   owe_it: { name: "Count Your Blessings", rarity: "uncommon", kind: null, cost: less(1), points: same(5), symbols: sym({}), reader: reads("blessings", "points", 5) },
   // Pay Them Back reads debts let go this run (draft-2's +5); fixed, it draws a card.
   pay_them_back: { name: "Pay Them Back", rarity: "uncommon", kind: null, cost: same(1), points: same(5), symbols: sym({}), reader: reads("debtsLetGo", "points", 6), draw: adds(1) },
-  // Long Way Round reads the rides on this line (draft-2's +4); fixed, it stays in her hand until the ride has paid.
-  long_way_round: { name: "Long Way Round", rarity: "uncommon", kind: null, cost: same(1), points: same(0), symbols: sym({}), block: same(7), fx: same([when("play", does("mult", 3, "ridden"))]), pocket: [false, true] },
+  // Long Way Round reads the rides on this line (draft-2's +4); fixed, it stays in her hand until the ride has paid. Out of the offers since Any Second Now: it and Let It Ride were the closest pair of the pool.
+  long_way_round: { name: "Long Way Round", rarity: OUT, kind: null, cost: same(1), points: same(0), symbols: sym({}), block: same(7), fx: same([when("play", does("mult", 3, "ridden"))]), pocket: [false, true] },
   // Lean On It adds half the Block of the grind tricks in the line (LN141, LN607); fixed, it costs nothing. 2026-12-20, the
   // T4 r4 fixer: it read the Block she held, which the starter and the plain Tuck and Roll give (promise 18, LN297).
   lean_on_it: { name: "Lean On It", rarity: "uncommon", kind: null, cost: less(1), points: same(4), symbols: sym({}), reader: reads("grindBlock", "points", 1), block: same(3) },

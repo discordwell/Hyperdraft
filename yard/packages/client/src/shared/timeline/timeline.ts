@@ -287,6 +287,7 @@ export class Timeline {
   private id = 0;
   private readonly listeners = new Set<(d: Delivered) => void>();
   private readonly settleListeners = new Set<(s: Settled) => void>();
+  private readonly dropListeners = new Set<() => void>();
   speed: Speed = "normal";
   /** The last replay's fold check (SPEC §14.2 foldOk). */
   lastFoldOk = true;
@@ -342,6 +343,12 @@ export class Timeline {
     return () => this.settleListeners.delete(fn);
   }
 
+  /** `fn` is called whenever what was told is taken back (`drop`): no cue says so. */
+  onDrop(fn: () => void): () => void {
+    this.dropListeners.add(fn);
+    return () => this.dropListeners.delete(fn);
+  }
+
   /** Snaps to a view with no replay: a load, an undo, a new session. */
   reset(view: View): void {
     this.end();
@@ -355,6 +362,7 @@ export class Timeline {
     this.stopped = false;
     this.current = null;
     this.reset(view);
+    for (const fn of this.dropListeners) fn();
   }
 
   /** Starts a replay from the presented View. A replay still running jumps to its end first. */

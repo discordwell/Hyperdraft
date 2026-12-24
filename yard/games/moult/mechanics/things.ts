@@ -338,8 +338,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   };
   const COUNTS: { readonly [K in ThingCount]: (es: EncSim, s: Fought) => number } = { shut: (_es, s) => (s.things.shut ? 1 : 0), wound: (_es, s) => s.things.wound };
 
-  /** Why no moult can be made now, while the chalk is wet. */
-  const dries = (es: EncSim, s: Json): string | null => (of(s).things.wet === es.enc.turn ? "The chalk is still wet." : null);
+  /** Why no moult can be made now, while the plaster is wet. */
+  const dries = (es: EncSim, s: Json): string | null => (of(s).things.wet === es.enc.turn ? "The plaster is still wet." : null);
   /** Why an attack cannot be played now, with a cast standing in its way. */
   const barred = (es: EncSim, s: Json, card: CardUid): string | null => (of(s).things.behind === es.enc.turn && of(s).stand !== null && defOf(es.game, es.run, card).type === "attack" ? "Your old shell stands in the way." : null);
   /** Whether the Camp Bed keeps Shell off her for the rest of this turn. */
@@ -420,7 +420,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   const shop: ThingHub = {
     ...hub,
     atFence: true,
-    shelf: (game, run) => shelf(game, run, run.mech?.[MOULT] ?? null).map(({ jar, payload, price }) => ({ id: jar.id, price, key: full(run) || run.gold < price ? null : `mech:${MOULT}:${payload}`, not: full(run) ? "No room for it." : null })),
+    shelf: (game, run) => shelf(game, run, run.mech?.[MOULT] ?? null).map(({ jar, payload, price }) => ({ id: jar.id, price, key: full(run) || run.gold < price ? null : `mech:${MOULT}:${payload}`, not: full(run) ? `You already carry ${RACK} jars.` : null })),
     menu: (game, run, r, at) => {
       if (at?.screen !== "fence") return hub.menu(game, run, r, at);
       if (full(run)) return [];

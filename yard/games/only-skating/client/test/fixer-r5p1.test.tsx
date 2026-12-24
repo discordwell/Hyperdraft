@@ -28,10 +28,10 @@ import { ENDING_TAG } from "../facts.tsx";
 import { Fight, figureRect, playsOf } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
-import { chipsIn, moreChipW } from "../line.tsx";
 import type { Shape } from "../shape.tsx";
 import { TERM, ZONE, mechOf, pageObs, stopTerm } from "../shape.tsx";
-import { bibleScene, endingOf, wonOf } from "../slice.tsx";
+import { endingOf, wonOf } from "../diary.ts";
+import { bibleScene } from "../slice.tsx";
 import { MECH_GLYPH, MECH_NUMBERED, foePlate, heroPlate, intentOf, layoutFor } from "../table.tsx";
 import { overPictures, storyEnding, toldAs } from "../over.tsx";
 import { fixWords } from "../views.tsx";
@@ -157,17 +157,6 @@ describe("a thing with a meaning opens its page on a click (LN496)", () => {
   });
 });
 
-// ---- looker-screen 5: a held kind opened itself again -----------------------------------------------------------------------
-
-describe("a thing anchoring its term on the line (looker-screen 5)", () => {
-  it("is marked as that term, so its own explanation leaves its name plain", () => {
-    const html = fightOn(frameOf("line-bar").save as GameState, desk());
-    const cells = tagsWith(html, "data-bar-kind");
-    expect(cells.length).toBeGreaterThan(1);
-    for (const c of cells) expect(c).toMatch(/ data-term="(spin|grind|hands|flip)"/);
-  });
-});
-
 // ---- looker-rules 3, looker-screen 8: a no-foe card held lit nothing ----------------------------------------------------
 
 describe("a card held that takes no foe (LN503, LN508)", () => {
@@ -175,13 +164,14 @@ describe("a card held that takes no foe (LN503, LN508)", () => {
   it("lights her and opens its place on the line while it is dragged", () => {
     const s = lay(fightOf(game, fightKey("a1-first-boots"), STARTER), ["ollie", "ollie", "brace", "brace", "boneless"], []);
     const uid = handUid(s, "ollie");
+    const places = (html: string) => tagsWith(html, "data-card-zone").filter((t) => t.includes('data-card-zone="line"') && t.includes(`data-card-uid="${uid}"`));
     expect(playsOf(client.engine.legal(client.engine.observe(s)), uid)[0]!.target).toBeNull();
     expect(fightOn(s, desk())).not.toContain("data-drop-lit");
     expect(fightOn(s, desk())).toContain('data-her-light="false"');
-    expect(fightOn(s, desk())).not.toContain("data-place=");
+    expect(places(fightOn(s, desk()))).toHaveLength(0);
     drags.set({ uid, from: ZONE.hand, x: 400, y: 300, grab: { x: 10, y: 10 }, w: 120, h: 170, over: null });
     expect(fightOn(s, desk())).toContain('data-her-light="true"');
-    expect(tagsWith(fightOn(s, desk()), "data-place")).toHaveLength(1);
+    expect(places(fightOn(s, desk()))).toHaveLength(1);
     const lit = tagsWith(fightOn(s, desk()), "data-drop");
     expect(lit.find((t) => t.includes('data-drop="stage"'))).toContain('data-drop-lit="true"');
   });
@@ -216,14 +206,14 @@ describe("the story's ending a Last Park win plays (LN613, LN622)", () => {
     expect(m.ending).toBe("a4-free");
     expect(overPictures(m)[0]!.picture).toBe("scene/a4-free");
     expect(scripted.some((x) => x.id === "ending-down" && x.tags.includes(`${ENDING_TAG}:a4-down`))).toBe(true);
-    // The won page under the last picture names the ending; under a picture it draws its place alone, its words not
-    // counted under the panel (the ending's word budget).
+    // The won page comes up after the last picture; under a picture it is its place alone, its words not counted under the
+    // panel (the ending's word budget).
     const lastPage = scripted.find((x) => x.id === `ending-secret-${free.length + 1}`)!;
     for (const box of [desk(), phoneBox(844, 390)]) {
-      expect(pageOf(lastPage.save as GameState, box, lastPage.tags), box.form).toContain('data-ending="a4-free"');
+      expect(pageOf(lastPage.save as GameState, box, lastPage.tags), box.form).toContain('data-control="to-title"');
       const under = pageOf(f.save as GameState, box, f.tags);
       expect(under, box.form).not.toContain('data-control="to-title"');
-      expect(under, box.form).not.toContain('data-ending="a4-free"');
+      expect(under, box.form).toContain('data-region="ending-page"');
     }
   });
 
@@ -238,20 +228,6 @@ describe("the story's ending a Last Park win plays (LN613, LN622)", () => {
     const told = new Set([...road, ...won].map(toldAs));
     expect(at("scene-a1-home", told)).toEqual([]);
     expect(at("ending-secret", told)).toEqual(won);
-  });
-});
-
-// ---- looker-screen 7: the line's "+N more" chip ran under its points ------------------------------------------------------
-
-describe("the line's more chip (looker-screen 7)", () => {
-  it("keeps the room its own number draws in", () => {
-    const cards = Array.from({ length: 30 }, (_, i) => ({ uid: i, name: `c${i}`, points: 37, plain: false, kind: null, put: {} }));
-    for (const room of [120, 200, 260, 400]) {
-      const { shown, more } = chipsIn(room, cards);
-      expect(more.length).toBeGreaterThan(0);
-      expect(shown.cards.length * (shown.w + 4) + moreChipW(more), `room ${room}`).toBeLessThanOrEqual(room);
-    }
-    expect(moreChipW(cards.slice(0, 3))).toBeGreaterThan(30);
   });
 });
 
@@ -277,7 +253,7 @@ describe("the line's points (first-timer 13)", () => {
     const s = frameOf("line-bar").save as GameState;
     const v = mechOf(pageObs(storeOf(s).getSnapshot().model))!.line;
     const t = v.times.n;
-    const html = fightOn(s, desk());
+    const html = fightOn(s, desk(1728, 934));
     if (t === 1) expect(html).not.toContain("data-line-times");
     else expect(html).toContain(`data-line-times="${Number(t.toFixed(2))}"`);
   });

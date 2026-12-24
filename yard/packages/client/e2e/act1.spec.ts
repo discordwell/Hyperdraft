@@ -13,15 +13,13 @@ import { writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Difficulty } from "@yard/core";
-import type { SoundLog } from "../src/audio/engine.ts";
-import type { AudioHooks } from "../src/audio/install.ts";
 import { CUE_ROWS } from "../src/shared/hooks/cue-rows.ts";
 import { exampleIds } from "../src/shared/hooks/fixtures.ts";
 import { PATCHES } from "../src/audio/patches.ts";
-import { expected, shown } from "./displayed.ts";
-import { followMorning, followSeam, perform, performLook, waitIdle } from "./drive.ts";
-import { hooks, screenKind, shot, watchErrors } from "./helpers.ts";
+import { waitIdle } from "./drive.ts";
+import { hooks, shot } from "./helpers.ts";
 import { COLD_OPEN, Mirror, findSeed } from "./mirror.ts";
+import { check, collectRows, freshPage, playThrough, rows, sounds } from "./play.ts";
 import type { Plan } from "./policy.ts";
 
 test.describe.configure({ mode: "serial" });
@@ -29,105 +27,6 @@ test.describe.configure({ mode: "serial" });
 /** Off duty on the won run: the Fence first (a removal, a relic or a card), then Rest, then Study, then the Fence again. */
 const WIN_PLAN: Plan = { offDuty: ["fence", "rest", "study", "fence"] };
 const DEATH_PLAN: Plan = { offDuty: ["rest"] };
-
-const sounds = new Map<string, number>();
-const rows = new Map<string, number>();
-const soundProblems: SoundLog[] = [];
-
-const audio = <T>(page: Page, fn: (a: AudioHooks) => T): Promise<T> => page.evaluate(`(${fn.toString()})(window.__yardAudio)`) as Promise<T>;
-
-async function drainSounds(page: Page): Promise<void> {
-  for (const e of await audio(page, (a) => a.drain())) {
-    if (e.outcome === "played") sounds.set(e.sound, (sounds.get(e.sound) ?? 0) + 1);
-    if (e.outcome === "missing" || e.outcome === "locked") soundProblems.push(e);
-  }
-}
-
-async function collectRows(page: Page): Promise<void> {
-  const seen = await hooks(page, (y) => (y as unknown as { cues(): Record<string, number> }).cues());
-  for (const [k, n] of Object.entries(seen)) rows.set(k, Math.max(rows.get(k) ?? 0, 0) + n);
-}
-
-/** A fresh page on the title with an empty profile and sound started by a first press. */
-async function freshPage(page: Page): Promise<string[]> {
-  const errors = watchErrors(page);
-  // YARD_FLAT=1 plays without the drawn stage, for a machine with no graphics card, where drawing it takes most of the
-  // time: every control and every number is played, the picture is not.
-  await page.goto(`index.html?hooks=1${process.env["YARD_FLAT"] === "1" ? "&nowebgl=1" : ""}`);
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  await hooks(page, (y) => y.ready());
-  await page.mouse.click(5, 5);
-  await page.waitForFunction(() => (window as unknown as { __yardAudio: AudioHooks }).__yardAudio.state().context === "running");
-  return errors;
-}
-
-/** Every check of one settled moment. */
-async function check(page: Page, mirror: Mirror, errors: string[], at: string, room9: boolean): Promise<void> {
-  const obs = mirror.obs();
-  expect(await hooks(page, (y) => y.observation()), `observation ${at}`).toEqual(obs);
-  expect(await hooks(page, (y) => y.foldOk()), `fold ${at}`).toBe(true);
-  expect(await shown(page, obs), `what the page shows ${at}`).toEqual(expected(obs, room9));
-  expect(errors, `console ${at}`).toEqual([]);
-  expect(await hooks(page, (y) => y.errors()), `hook errors ${at}`).toEqual([]);
-  await drainSounds(page);
-  expect(soundProblems, `sounds ${at}`).toEqual([]);
-}
-
-/** Plays the mirror's actions through the real controls until the run or the script ends. */
-async function playThrough(page: Page, mirror: Mirror, errors: string[], label: string, capture: (kind: string) => Promise<void>, most = 3000): Promise<number> {
-  let steps = 0;
-  for (; steps < most; steps++) {
-    const kind = await screenKind(page);
-    await capture(kind);
-    if (mirror.obs().screen.view === "over" || mirror.done()) break;
-    const { key, action } = mirror.next();
-    if (action.t === "offDuty" && action.what !== "rest") {
-      // Study and the Fence are looked at first, and the first thing done there takes the day off (the owner, 2026-12-06).
-      mirror.apply(action);
-      const then = mirror.next();
-      await performLook(page, action.what, then.key, then.action);
-      mirror.apply(then.action);
-    } else {
-      await perform(page, key, action);
-      mirror.apply(action);
-    }
-    await waitIdle(page);
-    // Rule 186: an act's end plays the seam and holds the next act's cold open behind it; the player goes through it
-    // to the fight the observation already is (W3: no office on an act's day 1).
-    if ((await page.locator("body[data-seam]").count()) > 0) {
-      await capture("seam");
-      await followSeam(page);
-      await waitIdle(page);
-    }
-    if ((await page.locator("body[data-morning]").count()) > 0) {
-      await capture("morning");
-      await followMorning(page);
-    }
-    // Between cases the board's leads are read in the case file: home past the close and the walk to the office (Esc),
-    // then the case file open (W4: the office draws its arrivals and opens no page; the leads stand in the file).
-    if (mirror.obs().screen.view === "board") await toCaseFile(page);
-    await check(page, mirror, errors, `${label} after ${key} (step ${steps})`, true);
-  }
-  return steps;
-}
-
-/**
- * From the close or the walk home to the office, then its case file open (the board's leads, each with FOLLOW); or to
- * whoever calls at the office that morning, who is answered first.
- */
-async function toCaseFile(page: Page): Promise<void> {
-  const caller = page.locator("[data-region=caller]");
-  for (let i = 0; i < 4 && (await page.locator("[data-region=office]").count()) === 0 && (await caller.count()) === 0; i++) {
-    await page.keyboard.press("Escape");
-    await waitIdle(page);
-  }
-  if ((await caller.count()) > 0) return;
-  if ((await page.locator("[data-region=case-file]").count()) === 0) {
-    await page.keyboard.press("f");
-    await waitIdle(page);
-  }
-}
 
 async function wholeRun(page: Page, runSeed: number, difficulty: Difficulty, plan: Plan, label: string, most?: number): Promise<{ result: string; steps: number; screens: Set<string> }> {
   const errors = await freshPage(page);
