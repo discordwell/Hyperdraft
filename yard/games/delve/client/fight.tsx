@@ -73,7 +73,7 @@ import { OverCourse } from "./house-over.tsx";
 import { Frame, Under } from "./frame/frame.tsx";
 import { PhonePiles, Piles } from "./frame/piles.tsx";
 import { DIGIT_EM } from "./type.ts";
-import { READ, standsDark, aheadWords, withSnaps, darkHead, hourAt, foesDid, playedGame, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, HOUSED, isKing, onFeet, LINE_U, RULE_U, FOE_WORDS, wordsIn, foeSays, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, nearBlock, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksHere, metByWalls, noiseOf, pageObs, reachHeld, rosterOf, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, cutOf, asleepHead, sleepsOn } from "./table.tsx";
+import { READ, rowLights, standsDark, aheadWords, withSnaps, darkHead, hourAt, foesDid, playedGame, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, HOUSED, isKing, onFeet, LINE_U, RULE_U, FOE_WORDS, wordsIn, foeSays, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, nearBlock, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksHere, metByWalls, noiseOf, pageObs, reachHeld, rosterOf, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, cutOf, asleepHead, sleepsOn } from "./table.tsx";
 import { movesRow, withMoves, withRule } from "./foe-moves.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -1531,7 +1531,7 @@ export function Fight(props: Props) {
   /** Its question in a sentence, and what it has of hers now. */
   const asksOf = (uid: number): Asks => {
     const foe = course?.foes.find((x) => x.uid === uid);
-    return { rule: marksAll.find((x) => x.uid === uid)?.rule?.tip.line ?? foe?.brief ?? foe?.says ?? "", has: foe?.has ?? "" };
+    return { rule: marksAll.find((x) => x.uid === uid)?.rule?.tip.line ?? foe?.brief ?? foe?.says ?? "", has: foe?.has ?? "", lights: phone === null && foe?.lit === false && after !== null && rowLights(o) };
   };
   /** A foe with its move as the row makes it, where it counts the row (2026-12-22, `Outcome.foes` counted), and what of its blow comes from behind her. */
   const readNow = (e: (typeof foes)[number]): (typeof foes)[number] => {

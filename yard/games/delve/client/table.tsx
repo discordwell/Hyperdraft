@@ -1202,10 +1202,10 @@ function moveWords(i: IntentView): string {
  * A foe's intent in sentences, for its figure's hover: the move's name once, then what each part does (T7 r2 fixer,
  * 2026-12-09, looker-rules 7: the Thaw's hover said "Breath of Rime" before each part).
  */
-export function intentLine(i: IntentView | null, hidden: boolean, justIn = false, next?: NextMove): string | null {
+export function intentLine(i: IntentView | null, hidden: boolean, justIn = false, next?: NextMove, lights = false): string | null {
   // What its next move does the row under these words shows (foe-moves.tsx).
   if (justIn) return hidden || i === null ? JUST_IN_LINE : i.hesitate || nothingIn(i) !== null ? justInLine(i, false) : `${JUST_IN_LINE.slice(0, -1)}, then uses ${i.name}.`;
-  if (hidden) return next === undefined ? UNREAD_LINE : darkNextLine(next);
+  if (hidden) return next === undefined ? (lights ? UNREAD_TILL : UNREAD_LINE) : darkNextLine(next, lights);
   // A move with no effect (the Lamp-eater's Creep In) has no intent.
   if (i === null || i.hesitate) return LOST_LINE;
   const none = nothingIn(i);
@@ -1261,6 +1261,8 @@ function nothingIn(i: IntentView): string | null {
 
 /** What a hidden intent's stamp says; the dark mark beside it says what the dark costs (marksOf). */
 export const UNREAD_LINE = "You can't see what it will do from where you stand.";
+/** The same with a light laid that will light it. */
+const UNREAD_TILL = "You can't see what it will do until the light on your blocks activates.";
 
 /**
  * A foe in the dark whose next move the pack marks all the same (core `MovesView.next`; content `firstMoveShown`, LN94:
@@ -1268,14 +1270,18 @@ export const UNREAD_LINE = "You can't see what it will do from where you stand."
  * p1, looker-rules 6): on the Menders' opening turn the hover said "You can't see what it will do from where you stand."
  * and then "Next is Hammer.", and the chip said "Its next move is hidden." Regression (a fresh player, 2026-12-23): over a
  * Shield-bearer whose rule says what Set the Shield does stood a closed eye alone, and "Next is Set the Shield. In the dark
- * you can't see what it does." The dark hides how hard it hits, and no more.
+ * you can't see what it does." The dark hides how hard it hits, and no more. `lights`: a light laid on her blocks reaches it
+ * in this Work, and the sentence says that in the dark's place. Regression (2026-12-24): the dark's own row under these words
+ * says it, but by its name alone where a foe's 45 words are used up, so a desk's hover said nothing of the light laid.
  */
-export const darkNextLine = (next: NextMove): string => `Its next move is ${next.name}${next.hits ? "; in the dark you can't see how hard it hits" : ""}.`;
+export const darkNextLine = (next: NextMove, lights = false): string => `Its next move is ${next.name}${lights ? "; the light on your blocks lights it when it activates" : next.hits ? "; in the dark you can't see how hard it hits" : ""}.`;
 
-/** The head of a foe whose "?" says what the dark there does, in the words of its plate's own mark (`marksOf`). */
+/** The head of a foe whose "?" says what the dark there does, in the words of its plate's own mark (`marksOf`), and one whose move is told what a light laid on her blocks does. */
 export const darkHead = (over: Intent | null, marks: readonly Mark[]): Intent | null => {
   const dark = marks.find((k) => k.glyph === "dark");
-  return over?.unread !== true || dark === undefined ? over : { ...over, says: dark.tip.line };
+  if (over === null || dark === undefined) return over;
+  if (over.unread) return { ...over, says: dark.tip.line };
+  return !dark.tip.line.endsWith(LIGHT_COMES) ? over : { ...over, chips: over.chips.map((c) => (c.glyph === "unread" ? { ...c, tip: `${c.tip} ${LIGHT_COMES}` } : c)) };
 };
 
 /** A hidden move the foes' order tells: its name, and whether it hits. */
@@ -1622,7 +1628,7 @@ export function figuresOf({ inner: o, turn }: Pick<DelveObs, "inner" | "turn">):
 export const heroSaid = (hp: number, maxHp: number): { readonly title: string; readonly line: string } => ({ title: "Wren", line: `You have ${hp} of ${maxHp} health.` });
 
 /** What a foe asks of her in one sentence (course/foes `brief`), and what it has of hers now, in as many as there are. */
-export type Asks = { readonly rule: string; readonly has: string };
+export type Asks = { readonly rule: string; readonly has: string; /** It stands in the dark, and a light laid on her blocks reaches it in this Work. */ readonly lights?: boolean };
 /** The most words a foe's explanation has. */
 export const FOE_WORDS = 45;
 export const wordsIn = (s: string): number => s.split(/\s+/).filter((w) => w !== "").length;
@@ -1635,7 +1641,9 @@ export const wordsIn = (s: string): number => s.split(/\s+/).filter((w) => w !==
  * beside its sentence (`withRule`).
  */
 export function foeSays(intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView, asks: Asks = { rule: "", has: "" }, enemy?: EnemyId): { readonly next: string; readonly rule: string } {
-  const next = intentLine(intent, hidden, justIn, hidden && enemy !== undefined ? nextInDark(enemy, moves) : undefined) ?? "";
+  const says = (lights: boolean): string => intentLine(intent, hidden, justIn, hidden && enemy !== undefined ? nextInDark(enemy, moves) : undefined, lights) ?? "";
+  // The light laid where there is room for it; the "?" over his head says it anyway (`darkHead`).
+  const next = says(asks.lights === true && wordsIn(`${says(true)} ${asks.rule}`) <= FOE_WORDS);
   return { next, rule: asks.has.split(/(?<=\.)\s+/).reduce((said, s) => (s === "" || wordsIn(`${next} ${said} ${s}`) > FOE_WORDS ? said : `${said} ${s}`), asks.rule).trim() };
 }
 export function foeSaid(name: string, ...of: Parameters<typeof foeSays>): { readonly title: string; readonly line: string } {
