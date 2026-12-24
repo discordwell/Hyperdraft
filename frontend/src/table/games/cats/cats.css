@@ -297,7 +297,8 @@
 .cats-story-rounds button::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px solid rgb(58 45 69 / .16); }
 .cats-story-rounds [data-told] { background: rgb(58 45 69 / .11); }
 .cats-story-cat { transition: scale .14s cubic-bezier(.3, 1.7, .5, 1); }
-.cats-story-rounds [data-told] .cats-story-cat { scale: 1.28; z-index: 2; }
+.cats-story-cat > * { scale: var(--head, .84); } /* painted as large as a phone shows it */
+.cats-story-rounds [data-told] .cats-story-cat { scale: var(--told, 1.28); z-index: 2; }
 .cats-story-rounds [data-told][data-way=you] .cats-story-cat { transform-origin: 50% 100%; }
 .cats-story-rounds [data-told][data-way=foe] .cats-story-cat { transform-origin: 50% 0; }
 .cats-story-rounds .cats-token { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 1; filter: none; animation: none; }
@@ -420,10 +421,10 @@
 .cats-end[data-phone] .cats-end-lap { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 7px; padding: 12px 8px 7px; }
 .cats-end[data-phone] .cats-end-record { text-align: center; line-height: 1.1; }
 .cats-end[data-phone] .cats-end-patch { padding: 7px 9px 8px; border-radius: 10px; outline-offset: -4px; }
-.cats-end[data-phone] .cats-end-patch .cats-story-rounds { height: 86px; }
+.cats-end[data-phone] .cats-end-patch .cats-story-rounds { height: 108px; --head: 1; --told: 1.16; }
 .cats-end[data-phone] .cats-end-patch .cats-story-line { font-size: 15px; min-height: 36px; }
 .cats-end[data-phone] .cats-end-patch .cats-story-rounds button { --long: calc(var(--far) * 6px + 1px); }
-.cats-end[data-phone] .cats-end-patch .cats-story-cat { width: 22px; height: 22px; margin-left: -11px; }
+.cats-end[data-phone] .cats-end-patch .cats-story-cat { width: 30px; height: 30px; margin-left: -15px; } /* as wide as a round: whoever it is can be told at a glance */
 .cats-end[data-phone] .cats-end-ways { flex-wrap: nowrap; gap: 6px; }
 .cats-ending .cats-end[data-phone] .cats-end-ways > button { flex: 0 1 auto; min-height: 50px; padding: 0 11px; font-size: 15.5px; border-radius: 10px; outline-offset: -4px; }
 .cats-ending .cats-end[data-phone] .cats-end-ways > .t-end-again { flex: 1 1 auto; font-size: 19px; }
