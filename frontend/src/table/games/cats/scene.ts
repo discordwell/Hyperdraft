@@ -2,7 +2,7 @@
 import { say } from '../../audio';
 import { fromNow, still } from '../../kit/motion';
 import { asItMoves, burst, flash, lands, moves, shakes, type Shape } from './act';
-import { friendFrom, type CatBeat } from './beats';
+import { friendFrom, type CatBeat, type Work } from './beats';
 import type { Share } from './count';
 import type { Bout } from './fight';
 import { edgeAt, ringOf, type Layout } from './layout';
@@ -225,12 +225,23 @@ export function couchScene(cat: HTMLElement, up: boolean, nth: number, ms: numbe
   say('better', { after: ms / 1000, pitch: up ? step : -3 - step, gain: up ? 0 : -2, pan: panOf(x, at) });
 }
 
-const GOLD = ['#fff6d8', '#ffd978', '#ffc93c'];
-/** One of those that bring a house many points sits up with what it brings, heard a step higher than the one before it. `nth`: after how many others; null: it brings all of them, and has just come down. */
-export function countScene(room: Element | null, { who, cat }: Share, nth: number | null, at: Layout): void {
-  const thing = room?.querySelector<HTMLElement>(`.cats-thing[data-thing="${cat}"]:not([data-ghost])`), px = at.k * at.s * (who === 'foe' ? 0.6 : 1);
+/** A cat as it stands in a house, or its shade there. */
+const catIn = (room: Element | null, who: Who, cat: string): HTMLElement | null =>
+  room?.querySelector<HTMLElement>(`:is(.cats-thing[data-thing="${cat}"], .cats-shade[data-shade="${cat}"])[data-home^="${who}."]:not([data-ghost])`) ?? room?.querySelector<HTMLElement>(`.cats-thing[data-thing="${cat}"]:not([data-ghost])`) ?? null;
+
+const GOLD = ['#fff6d8', '#ffd978', '#ffc93c'], MOSS = ['#b8cf6a', '#8fae3c', '#6f8f35'];
+/** One of those that bring a house many points sits up with what it brings, heard a step higher than the one before it; one that costs it some goes flat, and is heard a step lower. `nth`: after how many others; null: it brings all of them, and has just come down. */
+export function countScene(room: Element | null, { who, cat, by }: Share, nth: number | null, at: Layout): void {
+  const thing = catIn(room, who, cat), px = at.k * at.s * (who === 'foe' ? 0.6 : 1);
   if (!thing) return;
   const x = thing.offsetLeft + thing.offsetWidth / 2, y = thing.offsetTop;
+  if (by < 0) {
+    burst(layerOf(room), { shape: 'crumb', n: 4, ink: MOSS, x, y: y + 14 * px, way: -90, wide: 150, far: 60 * px, sinks: 46 * px, size: 0.26 * Math.max(0.5, px), ms: 480 });
+    const down = moves(actOf(thing), [{ transform: 'translateY(-3%) scale(.96, 1.06)', easing: 'ease-in' }, { transform: 'scale(1.16, .74)', offset: 0.36, easing: 'cubic-bezier(.2, .8, .3, 1)' }, { transform: 'scale(.99, 1.02)', offset: 0.74 }, { transform: 'none' }], 320);
+    if (down) fromNow(down);
+    say('count', { pan: panOf(x, at), theirs: who === 'foe', pitch: [9, 7, 4, 2, 0][(nth ?? 0) % 5] - 12 * Math.floor((nth ?? 0) / 5) - (who === 'foe' ? 5 : 0), gain: who === 'foe' ? -4 : 0 });
+    return;
+  }
   burst(layerOf(room), { shape: 'spark', n: nth === null ? 9 : 5, ink: GOLD, x, y: y + 6 * px, way: -90, wide: 210, far: 84 * px, sinks: 10 * px, size: 0.46 * Math.max(0.5, px), ms: 460 });
   if (nth === null) return; // `points` says it
   const up = moves(actOf(thing), [{ transform: 'scale(1.1, .72)', easing: 'cubic-bezier(.2, .8, .3, 1)' }, { transform: `translateY(${(-17 * px).toFixed(1)}px) scale(.95, 1.1)`, offset: 0.42, easing: 'ease-in' }, { transform: 'scale(1.05, .94)', offset: 0.76 }, { transform: 'none' }], 270);
@@ -238,14 +249,20 @@ export function countScene(room: Element | null, { who, cat }: Share, nth: numbe
   say('count', { pan: panOf(x, at), theirs: who === 'foe', pitch: [0, 2, 4, 7, 9][nth % 5] + 12 * Math.floor(nth / 5) - (who === 'foe' ? 5 : 0), gain: who === 'foe' ? -4 : Math.min(3, nth * 0.6) });
 }
 
-/** All of them are counted: what they come to is heard as one, and shines. */
+/** All of them are counted: what they come to is heard as one, and shines, or falls. */
 export function sumScene(room: Element | null, who: Who, points: number, at: Layout): void {
   const { x, y, h } = at[who].score, px = h / 104;
+  if (points < 0) {
+    burst(layerOf(room), { shape: 'crumb', n: Math.min(16, 6 - points), ink: MOSS, x, y, way: 90, wide: 200, far: 90 * px, sinks: 120 * px, size: 0.5 * Math.max(0.4, px), ms: 620 });
+    say('lost', { pan: panOf(x, at), theirs: who === 'foe', pitch: -5, gain: (who === 'foe' ? -3 : 0) + Math.min(6, -points * 0.4) });
+    return;
+  }
   burst(layerOf(room), { shape: 'spark', n: Math.min(18, 6 + points), ink: GOLD, x, y, way: -90, wide: 360, far: 190 * px, sinks: 16 * px, size: 0.8 * Math.max(0.4, px), ms: 620 });
   say('sum', { pan: panOf(x, at), theirs: who === 'foe', pitch: who === 'foe' ? -5 : 0, gain: (who === 'foe' ? -5 : 0) + Math.min(3, (points - 4) * 0.3) });
 }
 
-const homes = (room: Element | null, home: string) => [...(room?.querySelectorAll<HTMLElement>(`.cats-thing[data-home^="${home}"]`) ?? [])];
+/** Who lies there, and the shades of those who count there. */
+const homes = (room: Element | null, home: string) => [...(room?.querySelectorAll<HTMLElement>(`:is(.cats-thing, .cats-shade)[data-home^="${home}"]`) ?? [])];
 const actOf = (thing: Element) => thing.querySelector('.cats-act');
 
 /** A cat is held over a place of yours: who is there already looks up, and the bowl is touched. */
@@ -269,6 +286,19 @@ export function sendScene(room: Element | null, { sent_by, cat, does }: CatBeat,
   ], 520);
   if (drives) burst(layerOf(room), { shape: 'puff', n: 3, ink: ['#fbf4e2', '#e6d6ba'], x: x + way * sends.offsetWidth * 0.4, y: sends.offsetTop + sends.offsetHeight * 0.8, way: way > 0 ? -18 : -162, wide: 60, far: 90 * px, sinks: -8 * px, size: 0.7 * Math.max(0.5, px), ms: 480, after: 90 });
   say(drives ? 'growl' : 'pad', { pan: panOf(x, at), theirs: foe, gain: drives ? 1 : -2 });
+}
+
+const LIT = [0, 0.16, 0.72, 1].map((offset, i) => ({ offset, filter: `drop-shadow(0 0 2px rgb(255 251 224 / ${i % 3 ? 1 : 0})) drop-shadow(0 0 ${i % 3 ? 14 : 0}px rgb(255 201 60 / ${i % 3 ? 1 : 0}))` }));
+/** A cat does something in the house it does not lie in, or has filled a bowl: it jumps up, and it and its place there (its shade, or the sign of the couch) light up together, so that everybody sees whose doing it is. */
+export function didScene(room: Element | null, { cat, side, place }: Work, at: Layout, after = 0): void {
+  const does = room?.querySelector<HTMLElement>(`.cats-thing[data-thing="${cat}"]:not([data-ghost])`), there = place === 'couch' ? room?.querySelector<HTMLElement>(`.cats-sign[data-who=${side}][data-place-sign=couch]`) : catIn(room, side, cat);
+  if (!does) return;
+  for (const one of new Set([does, there])) {
+    const act = one && (actOf(one) ?? one), small = one?.dataset.home?.startsWith('foe') ? 1.5 : 1.16;
+    moves(act, LIT, 900, { delay: after });
+    moves(act, [{ transform: 'none' }, { transform: `scale(${small * 1.06}, ${small * 0.8})`, offset: 0.2, easing: 'cubic-bezier(.2, .8, .3, 1)' }, { transform: `translateY(-14%) scale(${small})`, offset: 0.5, easing: 'ease-in' }, { transform: 'scale(1.06, .92)', offset: 0.84 }, { transform: 'none' }], 420, { delay: after });
+  }
+  say('did', { after: after / 1000, pan: panOf(does.offsetLeft + does.offsetWidth / 2, at), theirs: does.dataset.home?.startsWith('foe') });
 }
 
 /** Everybody at that bowl heaves, three times, and then it comes. As long as the voices `sick` and `splat`. */

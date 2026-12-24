@@ -66,6 +66,18 @@ it('nobody on a couch lies over its edge, where the house rule hangs and the poi
   }
 });
 
+it('who eats in both houses has its shade at the other bowl, and is sick there with the rest', () => {
+  Object.assign(cats, { dinners: { key: 'dinners', name: 'Two Dinners', number: 7, says: '{both}Eats at both houses.' } });
+  Object.assign(here, { 'foe.bowl': ['dinners', 'tabitha'], 'you.bowl': ['kevin', 'bun'] });
+  side.sick = true;
+  const eats = renderHook(() => useSpots(at, null, false)).result.current.filter((s) => s.place === 'bowl');
+  expect(eats.map((s) => [s.id, s.who, !!s.guest])).toEqual([['bun', 'you', false], ['dinners', 'foe', false], ['dinners', 'you', true], ['kevin', 'you', false], ['tabitha', 'foe', false]]);
+  expect(new Set(eats.map((s) => `${s.x} ${s.y}`)).size).toBe(5);
+  expect(eats.every((s) => s.mood === 'sick')).toBe(true);
+  side.sick = false;
+  Object.assign(here, { 'foe.bowl': [], 'you.bowl': [] });
+});
+
 it('nobody who eats lies half out of a phone', () => {
   here['you.bowl'] = ['kevin', 'tabitha', 'phantom', 'bun'];
   const phone = layoutOf(390, 800), eats = renderHook(() => useSpots(phone, null, false)).result.current.filter((s) => s.place === 'bowl');

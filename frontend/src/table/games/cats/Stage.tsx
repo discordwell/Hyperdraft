@@ -13,11 +13,11 @@ import { friendFrom, landsMs, type CatBeat } from './beats';
 import { arrives, nears, stalks, type Bout } from './fight';
 import { HOP_UP, LOOKS, couchScene, downScene, friendComes, hopMs, outOfBasket, overHedge, unveilScene, waitScene, waveOf } from './scene';
 import { Cat, Drawing, bodyOf, catJob, tagAt } from './Drawn';
-import { edgeAt, ringOf, seats, type Layout, type Seat } from './layout';
+import { LEAST, edgeAt, ringOf, seats, type Layout, type Seat } from './layout';
 import type { Mood } from './paint/cat';
 import type { PoseName } from './paint/poses';
 import rules from './rules.json';
-import { Marks, comesTrue, rowsUnder } from './Marks';
+import { Mark as Sign, Marks, comesTrue, rowsUnder } from './Marks';
 import { Patch, Tag } from './Signs';
 import { PLACES, type CatCard, type CatsBoard, type Mark, type PlaceName, type Who } from './types';
 import { STALKS, stageOf, type Stage } from './wait';
@@ -28,6 +28,8 @@ export const Z = { foe: 2, ears: 6, hedge: 7, gone: 8, sill: 9, stand: 11, words
 export interface Spot extends Seat {
   id: string;
   ghost: boolean;
+  /** It lies in the other house, and counts at this place as well: here is its shade. */
+  guest?: boolean;
   card: CatCard | undefined;
   where: 'hand' | 'sill' | 'house' | 'ears' | 'gone';
   who: Who;
@@ -55,6 +57,12 @@ export interface Spot extends Seat {
   couch?: number;
 }
 
+/** Whether it counts at its place in the other house as well. */
+const inBoth = (card: CatCard | undefined): boolean => !!card?.says?.includes('{both}');
+const OTHER: Record<Who, Who> = { you: 'foe', foe: 'you' };
+/** Who is fed at the bowl of a house, in the order of their seats. */
+export const eatersAt = (board: CatsBoard, who: Who): string[] => [...board[who].bowl, ...board[OTHER[who]].bowl.filter((id) => inBoth(board.cards[id]))];
+
 /** Whether it makes the power of the other cat nothing. */
 export const hushes = (card: CatCard | undefined): boolean => !!card?.says?.includes('{hushed}');
 const inVain = (card: CatCard | undefined, { wins = null, why, parts = [] }: Mark, place: PlaceName | null, hushed: boolean) =>
@@ -69,12 +77,12 @@ export function numberOf(mark: Mark | undefined, card: CatCard | undefined, over
   return Math.max(...all) === least ? least : `${least}+`;
 }
 
-/** Where the cats of a house's place lie, those a preview would bring among them. `awake`: so many waves of them have sat up. `sits`: who has sat up for a moment, on the part of the page where it lies: nothing goes anywhere. */
+/** Where the cats of a house's place lie, those a preview would bring among them, and the shades of those who count there from the other house. `awake`: so many waves of them have sat up. `sits`: who has sat up for a moment, on the part of the page where it lies: nothing goes anywhere. */
 function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], find: (id: string) => CatCard | undefined, who: Who, awake: number, sits: ReadonlySet<string>): Spot[] {
   const house = at[who], out: Spot[] = [];
   for (const place of PLACES) {
-    const all = zone(`${who}.${place}`), standing = all.filter((c) => !c.ghost), ghosts = all.filter((c) => c.ghost);
-    const cats = [...standing, ...ghosts], sick = place === 'bowl' && board[who].sick;
+    const guests = zone(`${OTHER[who]}.${place}`).filter((c) => inBoth(find(c.id))).map((c) => ({ ...c, guest: true }));
+    const all = [...zone(`${who}.${place}`).map((c) => ({ ...c, guest: false })), ...guests], cats = [...all.filter((c) => !c.ghost), ...all.filter((c) => c.ghost)], sick = place === 'bowl' && board[who].sick;
     const seat = seats(house, place, cats.map((c) => c.id), (id) => find(id)?.key ?? id, sick);
     // Nobody lies half out of the window, nor over what hangs beside the couch: there they sit closer from the third on.
     const [left, right] = place === 'couch' ? [house.couch.x, house.couch.x + house.couch.w] : who === 'you' ? [4, at.W - 4] : [at.win.x, at.win.x + at.win.w];
@@ -85,7 +93,7 @@ function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], fi
       const [bx, by, w, h] = bodyOf(card?.key ?? 'tabitha', s.pose, s.u * at.s, s.flip);
       s = { ...s, x: s.x + Math.max(0, left - s.x - bx) - Math.max(0, s.x + bx + w - right) };
       out.push({
-        ...s, ...(counted ? { pose: 'sit' as const } : {}), id: c.id, ghost: c.ghost, card, where: 'house', who, place, mood: sick && !up && !counted ? 'sick' : 'up',
+        ...s, ...(counted ? { pose: 'sit' as const } : {}), id: c.id, ghost: c.ghost, guest: c.guest, card, where: 'house', who, place, mood: sick && !up && !counted ? 'sick' : 'up',
         z: (who === 'you' ? Z.you : Z.foe) + Math.max(0, Math.min(rows, Math.round(((s.y - top) / (end - top)) * rows))),
         box: { x: s.x + bx, y: s.y + by, w, h },
       });
@@ -154,7 +162,7 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
     out.push({ id: c.id, ghost: c.ghost, card, where: 'gone', who: 'foe', x, y, u, flip: right, pose: 'loaf', mood: 'back', z: Z.gone, box: { x: x + bx, y: y + by, w, h } });
   });
   // One order for all, so that no element is ever moved in the page: that would stop what is moving in it.
-  return out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : Number(a.ghost) - Number(b.ghost)));
+  return out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : Number(a.ghost) - Number(b.ghost) || Number(!!a.guest) - Number(!!b.guest)));
 }
 
 /** The number on a cat's collar, as it is shown. In the hand one that has changed stays until its cat hops (`turnScene`, `couchScene`), and is turned over then: `way`, upwards or downwards. */
@@ -326,5 +334,16 @@ export function Stander({ spot, at, bout, order, waits, stands, veiled }: { spot
         </>
       )}
     </Thing>
+  );
+}
+
+/** A cat that lies in the other house, and counts at this place too: its shade among those who lie here. It tells of the cat it is. `late`: when that one is down there, ms. */
+export function Shade({ spot: { id, who, place, ghost, card, box, x, y, u, pose, mood, flip, z }, at, late }: { spot: Spot; at: Layout; late: number }) {
+  if (!card) return null;
+  return (
+    <span className="cats-shade" data-shade={id} data-home={`${who}.${place}`} data-ghost={ghost ? '' : undefined} data-look={id} data-small="no" style={{ left: box.x, top: box.y, width: box.w, height: box.h, zIndex: z, '--late': `${late}ms` } as CSSProperties}>
+      <span className="cats-act" style={{ left: x - box.x, top: y - box.y }}><Cat k={card.key} pose={pose} mood={mood} u={u * at.s} flip={flip} live={false} /></span>
+      <Sign of="both" size={Math.max(LEAST, 30 * u * at.s)} />
+    </span>
   );
 }
