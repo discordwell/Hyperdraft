@@ -524,8 +524,8 @@ export type Local = {
    * Absent: none.
    */
   readonly gained?: Gained | null;
-  /** Who lies in the room after a fight won (slabs.tsx), while its reward stands. Absent: nobody known. */
-  readonly fell?: Fell | null;
+  /** Who lies in the room after a fight won (slabs.tsx), while its reward stands: "nobody" where the last of them left. Absent: nobody known. */
+  readonly fell?: Fell | "nobody" | null;
   /** The health a night asleep just mended, while the page it led to stands (0: none). */
   readonly rested: number;
   /** What a night at the bunk was just spent on in place of sleep, while the page it led to stands (2026-12-22). Absent: nothing. */
@@ -677,8 +677,8 @@ export type Model = {
   readonly linePassed?: string | null;
   readonly healed?: number;
   readonly gained?: Gained | null;
-  /** Who lies in the room after a fight won (slabs.tsx), while its reward stands. Absent: nobody known. */
-  readonly fell?: Fell | null;
+  /** Who lies in the room after a fight won (slabs.tsx), while its reward stands: "nobody" where the last of them left. Absent: nobody known. */
+  readonly fell?: Fell | "nobody" | null;
   readonly rested: number;
   /** As `Local`'s; absent: none, and shut. */
   readonly spent?: Spent | null;

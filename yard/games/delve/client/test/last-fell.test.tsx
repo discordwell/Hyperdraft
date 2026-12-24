@@ -11,7 +11,7 @@ import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { FELLED, FIGHT_WON, HURLS } from "../foe-looks.ts";
 import { liesAfter, stageOf, underRows } from "../last-fell.tsx";
-import type { DelveState, Gained, Model, Shape } from "../shape.tsx";
+import type { DelveState, Fell, Gained, Model, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 import { drawLies } from "../skin/rock.ts";
 import { FightStage } from "../skin/stage.ts";
@@ -63,7 +63,7 @@ function wins(foes: readonly FoePut[], row: Row, [w, h, form]: readonly [number,
   const frames: { readonly t: number; readonly drawn: readonly Drawn[] }[] = [], scene = stageOf(model(), box)!, lies = liesOf(scene), there = liesAfter(model(), box);
   while (replay.progress() !== null && frames.length < 3000) frames.push({ drawn: frame(), t: now });
   const unit = unitOf(scene.rect), his: Drawn[] = [];
-  if (lies !== null) drawLies((_, x, y, wide, high, alpha = 1) => void his.push({ x: x * unit, y: y * unit, w: wide * unit, h: high * unit, alpha }), { art: look.figureArt(local.fell!.enemy), x: lies.x / unit, y: lies.y / unit, tall: lies.tall / unit }, { x: 0, y: 0 });
+  if (lies !== null) drawLies((_, x, y, wide, high, alpha = 1) => void his.push({ x: x * unit, y: y * unit, w: wide * unit, h: high * unit, alpha }), { art: look.figureArt((local.fell as Fell).enemy), x: lies.x / unit, y: lies.y / unit, tall: lies.tall / unit }, { x: 0, y: 0 });
   return { frames, seen, before, after, ...local, lies, there, his, over: now, foot: there === null ? 0 : scene.rect.h + underRows(layoutOfModel(model(), box).stage, there) * unit };
 }
 const near = (a: Drawn, b: Drawn): boolean => a.w === b.w && a.h === b.h && a.alpha === b.alpha && Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01;
@@ -94,6 +94,13 @@ describe("whoever falls last", () => {
   it("is the one the page after the fight has lying there, wherever in the line he stood", () => {
     expect(wins([{ key: "watch", hp: 2 }, { key: "wolf", hp: 2 }], ["chisel", "pick"]).fell).toMatchObject({ enemy: "delve_watch", i: 0, of: 2 });
     expect(wins([{ key: "watch", hp: 2 }, { key: "wolf", hp: 2 }], ["pick", "pick"]).fell).toMatchObject({ enemy: "delve_wolf", i: 1, of: 2 });
+  });
+
+  // Regression (See You Downstairs seen on the page, 2026-12-24): he dropped down the hole, and lay dead on the page after it.
+  it("is nobody where the last of them dropped down a hole, and he who fell before him in the same Work where one did", () => {
+    const { fell, lies, there } = wins([{ key: "wolf", hp: 16 }], ["downstairs", null]);
+    expect([fell, lies, there]).toEqual(["nobody", null, null]);
+    expect(wins([{ key: "watch", hp: 2 }, { key: "wolf", hp: 16 }], ["pick", "downstairs", null]).fell).toMatchObject({ enemy: "delve_watch" });
   });
 });
 
