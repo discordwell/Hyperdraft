@@ -21,16 +21,18 @@ import { StopFigure, bossFoe, standsAt } from "./stop-figure.tsx";
 const NAME = 0.085, FEET = 0.8;
 /** The most a stop is, and how tall and broad whoever stands there is on it, in stops; the act's last one is so much larger. */
 const MOST = { desk: 76, phone: 34 } as const, STANDS = { tall: 1.5, broad: 1.65 } as const, LAST = 1.25;
+/** How far over a line its tallest is, and under it the bases, in stops. */
+const HEAD = STANDS.tall * LAST, UNDER = 0.35;
 
 export type LaidStop = { readonly stop: Stop; readonly x: number; readonly y: number; readonly size: number };
 /** Where everything of the road is on a sheet of `w` by `h`: a line an act, all of them of one length of stops, and the first of them under the signs at the page's corner, which end `top` px down the sheet. */
 export function roadLay(acts: readonly Walked[], w: number, h: number, top: number, phone: boolean): { readonly stop: number; readonly lines: readonly { readonly act: number; readonly y: number; readonly stops: readonly LaidStop[] }[] } {
   const high = (h - top) / acts.length, long = Math.max(...acts.map((a) => a.stops.length), 1), from = w * NAME, apart = (w - from) / (long + 0.3);
-  const stop = Math.min(MOST[phone ? "phone" : "desk"], apart / STANDS.broad, high / (STANDS.tall * LAST + 0.35));
+  const stop = Math.min(MOST[phone ? "phone" : "desk"], apart / STANDS.broad, high / (HEAD + UNDER));
   return {
     stop,
     lines: acts.map(({ act, stops }, i) => {
-      const y = Math.round(top + high * i + Math.min(high * FEET, high - stop * 0.4));
+      const y = Math.round(top + high * i + Math.min(Math.max(high * FEET, stop * HEAD), high - stop * UNDER));
       return { act, y, stops: stops.map((s, k) => ({ stop: s as Stop, x: Math.round(from + apart * (k + 0.5)), y, size: stop * (s.kind === LAST_STOP ? LAST : 1) })) };
     }),
   };
