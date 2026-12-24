@@ -5,6 +5,7 @@ import { fitsIn, leftOf, slidOver, standing, turnedBy } from "../look/hull.ts";
 import { SLAPS } from "../look/moves.ts";
 import { hangsAt, kinOf, shipOf } from "../look/ships.ts";
 import { createHulls, inOrder } from "../ship-painted/hulls.ts";
+import { offHull } from "../ship-painted/shield.ts";
 
 test("the last ship stays behind its windows while a hand is held over it", () => {
   const hull = (id: string, kind: string): Hull => ({ id, kind, wreck: false }) as Hull, drawn = (...h: Hull[]): string => inOrder(h).map((x) => x.id).join(" ");
@@ -51,6 +52,12 @@ test("what a hand holds of a ship lies along, nowhere higher than it is long, or
     const s = shipOf(kind, 0)!, both = typeof s.left === "object" && "painted" in s.left ? s.left.painted : undefined; if (typeof both !== "object") continue;
     const [, , , w, h] = both.bow, [long, high] = standing(s) ? [h, w] : [w, h], /* a block of stone stands in the hand as it stood in its ship, so wide that the hand does not hide it: in parts of its ring (asked for so, 2026-12-24) */ wide = s.level === true && typeof s.left === "object" && "kept" in s.left ? (long / s.w) * s.long.far * (s.left.kept ?? 1) : 0; if (wide < 1) expect(high / long, kind).toBeLessThan(1.1);
   }
+});
+
+test("a place far from a ship is far from it, however small that is seen", () => {
+  // Without a pointer on the page the Champion was pointed at while it came on from far, and its words stood there (found 2026-12-24).
+  const field = { deep: new Float32Array(112 * 112).fill(-0.4), unit: 1, box: [-1, -1, 1, 1] as const, toJSON: () => "field" };
+  expect(offHull({ at: { x: 1400, y: 190 }, turn: 0.5, R: 15, field }, { x: -999, y: -999 })).toBeGreaterThan(2600);
 });
 
 test("a ship that strikes several bays is told of each of them, and that it reached them one after the other", () => {
