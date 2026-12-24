@@ -274,6 +274,8 @@ export function phonePerchOf(box: DesignBox, foes: readonly { readonly uid: numb
 export const LEAST_HERO = 1 / 14;
 /** The least the tallest of a fight's foes is, up to three of them. */
 const LEAST_FOE = 1 / 7;
+/** Whose face is the fight: as large as the page has room for up to so much of its height, and what he does beside him, so far from his middle in shares of his height. */
+const FACES: Readonly<Record<string, { readonly high: number; readonly side: number }>> = { town_clock: { high: 0.32, side: 0.3 } };
 
 function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, perch: Perched, /** Whoever stands under the signs at the page's corner: his intent is under them. */ low: ReadonlySet<number>): FightLayout {
   const { w: W, h: H } = box.size;
@@ -303,7 +305,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const under = (top: (uid: number) => number): number => foes.reduce((a, f) => Math.min(a, (contactOf(f.uid) - top(f.uid) - stage.y) / (scale.get(f.uid)! * crest.get(f.uid)!)), Math.max(1, hero.y - TOP.foot));
   let u = Math.max(
     under((uid) => over(uid) + (asking.has(uid) ? OVER_HORNS : 0)),
-    Math.min(Math.max(LEAST_HERO, LEAST_FOE / Math.max(...foes.map((f) => scale.get(f.uid)!))) * H + 1, under((uid) => (low.has(uid) ? underCorner(W, true) : 0))),
+    Math.min(Math.max(LEAST_HERO, LEAST_FOE / Math.max(...foes.map((f) => scale.get(f.uid)!)), ...foes.map((f) => (FACES[f.enemy]?.high ?? 0) / scale.get(f.uid)!)) * H + 1, under((uid) => (low.has(uid) ? underCorner(W, true) : 0))),
   );
   const rooms = foes.reduce((a, f) => a + scale.get(f.uid)! * wide(f.uid), 0);
   if (rooms > 0) {
@@ -327,10 +329,13 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const headOf = (p: (typeof placed)[number]): number => p.contact - p.drawn * crest.get(p.uid)! * heads.get(p.uid)!;
   const onHead = order.map((p) => Math.round(Math.max(stage.y + over(p.uid), Math.min(headOf(p), kerb.y - AT_FEET))));
   const intentY = new Map(order.map((p, i) => [p.uid, foes.length >= CROWDED && i % 2 === 1 ? Math.max(onHead[i]!, onHead[i - 1]!, onHead[i + 1] ?? 0) + room : onHead[i]!]));
-  /** Over his head; and where that would lie on his face (the page's corner, or a boss twice her height), beside it, if nobody's stands there. */
+  /** Over his head; and where that would lie on his face (the page's corner, or a boss twice her height), beside it, on whichever side nobody's stands. */
   const intentAt = (p: (typeof placed)[number]): FightLayout["foes"][number]["intent"] => {
-    const y = intentY.get(p.uid)!, x = p.x - HEAD_SIDE * p.drawn - OVER_HEAD.half, before = Math.max(part.from - OVER_HEAD.half, ...order.filter((o) => o.x < p.x).map((o) => o.x + OVER_HEAD.half));
-    return y > headOf(p) + 2 && x - OVER_HEAD.half >= before ? { x: Math.round(x), y, ends: true } : { x: Math.round(p.x), y };
+    const y = intentY.get(p.uid)!, face = FACES[foes.find((f) => f.uid === p.uid)!.enemy], off = (face?.side ?? HEAD_SIDE) * p.drawn + OVER_HEAD.half;
+    const free = (x: number): boolean => x >= part.from && x + OVER_HEAD.half <= W && order.every((o) => (o.x - p.x) * (x - p.x) <= 0 || Math.abs(o.x - x) >= 2 * OVER_HEAD.half);
+    if (y <= headOf(p) + 2) return { x: Math.round(p.x), y };
+    if (free(p.x - off)) return { x: Math.round(p.x - off), y, ends: true };
+    return { x: Math.round(face !== undefined && free(p.x + off) ? p.x + off : p.x), y };
   };
   // Where a crowd's feet stand closer than their health's figures need, the plates stand apart as little as holds them.
   const each = Math.min(PLATE_HOLDS + apart, (part.to - part.from) / Math.max(1, order.length));

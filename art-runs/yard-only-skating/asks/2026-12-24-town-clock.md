@@ -2,7 +2,7 @@
 
 For whoever paints and models it (2026-12-24). Five pictures for one new boss of Act 1. The words for the hand are in `2026-12-24-town-clock.json` beside this, one job a picture: `what` goes to the hand as it is, `keep_out` is for whoever judges the picture and is never sent.
 
-The fight is in the game already, with a dark cut-out of him built in code: `?start=a1-clock`. Until the pictures come it stands as it is.
+All five are painted and in the game (`?start=a1-clock`): 1, 2 and 3 are the figure, cut into the pieces that move; 4 is the square it stands in; 5 is the print beside its name once it is down.
 
 | | Picture | In one sentence | At 120 px, in black | Size |
 |---|---|---|---|---|

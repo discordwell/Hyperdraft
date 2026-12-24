@@ -12,6 +12,7 @@ import type { CSSProperties, ReactNode, RefObject } from "react";
 import { useLayoutEffect, useRef } from "react";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
+import { hasCorner } from "../app/corner.ts";
 import { SETTINGS_DRAWER } from "../app/store.ts";
 import { PLAN_PAGE, openWiki } from "../wiki/store.ts";
 import type { BarDress, DressItem, ProgressLine } from "../game.ts";
@@ -58,8 +59,8 @@ export function BarItem(props: { readonly glyph: string; readonly n?: number | s
 /** What the settings' button says when pointed at, on the run bar and the title. */
 export const SETTINGS_TIP = { title: "Settings", line: "Replay speed, motion, names and recording runs." } as const;
 
-/** What a game that draws a bar of its own gives its two buttons: a drawing (`children`) in the shell's sign's place, and how they look. */
-type OwnButton = { readonly children?: ReactNode; readonly className?: string; readonly style?: CSSProperties };
+/** What a game that draws a bar or a corner of its own gives its buttons: a drawing (`children`) in the shell's sign's place, and how they look. */
+export type OwnButton = { readonly children?: ReactNode; readonly className?: string; readonly style?: CSSProperties };
 
 /** The settings' button, a glyph with its words a tooltip like every other control (ask T7-settings-tip). */
 export function SettingsButton(props: OwnButton) {
@@ -70,6 +71,22 @@ export function SettingsButton(props: OwnButton) {
     <button type="button" {...tip} data-control="settings" className={props.className} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...props.style }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} aria-label="Settings">
       {props.children ?? "≡"}
     </button>
+  );
+}
+
+/**
+ * The bar's end: the way to the rules and the settings, or, for a game whose corner the shell lays over its pages
+ * (ui/Corner.tsx), the place of that corner, kept free. `--corner-w` is how wide the corner stands, its edge and the bar's
+ * own padding in it.
+ */
+function BarEnd() {
+  const store = useStore();
+  if (hasCorner(store.game.views, useSnap())) return <span aria-hidden="true" data-corner-room="" style={{ flex: "none", width: "calc(var(--corner-w, 12px) - 12px)" }} />;
+  return (
+    <>
+      {store.game.words.terms !== undefined && <RulesButton />}
+      <SettingsButton />
+    </>
   );
 }
 
@@ -262,13 +279,12 @@ export function Progress(props: { readonly line: ProgressLine; readonly style?: 
 
 /**
  * The bar: `left` and `right` are the game's items; `variant` the run's variant (null: the default or none). The
- * settings' button is always the last thing on it. `dress` (with `middle`) dresses it, and its progress line stands
+ * settings' button is always the last thing on it, or the corner's place (`BarEnd`). `dress` (with `middle`) dresses it, and its progress line stands
  * under it, inside the height the caller gives the bar. `gap`: between its items, for a game that reckons its row itself:
  * every item then keeps its whole width. Regression (the Beast at 1024 by 768, 2026-12-22): a row wider than the bar
  * squeezed its buttons under their own counts, so the deck's "17/25" was cut and the row read as narrower than it was. `dealNamed` false: the run's deal by its mark alone.
  */
 export function RunBar(props: { readonly left?: ReactNode; readonly right?: ReactNode; readonly variant?: string | null; readonly style?: CSSProperties; readonly dress?: BarDress; readonly middle?: ReactNode; readonly gap?: number; readonly dealNamed?: boolean }) {
-  const store = useStore();
   const snap = useSnap();
   const dress = props.dress;
   // On a phone the bar is never shorter than PHONE.bar (theme/css.ts), so the buttons that fill it are a tap's size.
@@ -284,9 +300,8 @@ export function RunBar(props: { readonly left?: ReactNode; readonly right?: Reac
         <VariantMark name={props.variant ?? null} named={props.dealNamed !== false} />
         <span style={{ flex: 1 }} />
         {props.right}
-        {store.game.words.terms !== undefined && <RulesButton />}
-        <SettingsButton />
         {unsaved}
+        <BarEnd />
       </div>
     );
   const items = dress?.items ?? [];
@@ -303,9 +318,8 @@ export function RunBar(props: { readonly left?: ReactNode; readonly right?: Reac
       ))}
       {items.length > 0 && <span aria-hidden="true" style={{ alignSelf: "stretch", margin: "8px 0", borderLeft: "var(--stroke-hair) solid var(--line)", ...(items.every((it) => it.waits === true) ? { visibility: "hidden" } : {}) }} />}
       {props.right}
-      {store.game.words.terms !== undefined && <RulesButton />}
-      <SettingsButton />
       {unsaved}
+      <BarEnd />
     </div>
   );
   return (

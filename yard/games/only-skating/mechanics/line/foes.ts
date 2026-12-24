@@ -523,13 +523,16 @@ export function polish(es: EncSim, s: LineState, k: number, by: EnemyUid | null)
   emitMech(es, LINE, FOE_EV.polished, taken.length, () => `${foeName(es, by)} takes ${names} off your line.`, { own: { cards: taken.map((c) => c.uid) } satisfies Polished });
 }
 
+/** Who has a trick of hers in his frame, for the page to hang it there as he does it. */
+export type Hung = { readonly by: number };
+
 /** The framer takes the best trick of a riding line that no one has in a frame: it scores only when she lands on him, or once he falls. */
 function frame(es: EncSim, s: LineState, by: EnemyUid): void {
   if (!riding(s)) return;
   const best = s.cards.filter((c) => !c.plain && c.points > 0 && c.framed === undefined).sort((a, b) => b.points - a.points)[0];
   if (best === undefined) return;
   best.framed = by as number;
-  emitMech(es, LINE, FOE_EV.framed, best.uid, () => `${foeName(es, by)} frames ${cardName(es, best.uid)}: it scores only if you land on it.`);
+  emitMech(es, LINE, FOE_EV.framed, best.uid, () => `${foeName(es, by)} frames ${cardName(es, best.uid)}: it scores only if you land on it.`, { own: { by: by as number } satisfies Hung });
 }
 
 /** The net: a riding line of `k` points or more loses 1 Grip. */
