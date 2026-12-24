@@ -2382,7 +2382,11 @@ export class Stage {
   /** Several blows at one ship at nearly the same time: their numbers stand side by side. */
   private besides<T extends Fx & { readonly k: "say" }>(fx: T): T {
     const z = this.z, now = this.fx.filter((e) => e.k === "say" && fx.from - e.from < e.life), /* nor does what a container took stand on the hull number of the ship held beside it (asked for so, 2026-12-24) */ hulls = (this.view?.foes ?? []).filter((f) => handsOn(this.view as Fight, f.id).length > 0).map((f) => this.mark(f));
-    const free = [0, -44].flatMap((y) => [0, 62, -62, 124, -124].map((x) => ({ x: fx.x + x * z, y: fx.y + y * z }))).find((q) => hulls.every((m) => Math.abs(m.x - q.x) > 50 * z || Math.abs(m.y - q.y) > 30 * z) && now.every((e) => e.k !== "say" || Math.abs(e.x - q.x) > 58 * z || Math.abs(e.y - q.y) > 40 * z));
+    const reads = (q: Spot): boolean => hulls.every((m) => Math.abs(m.x - q.x) > 50 * z || Math.abs(m.y - q.y) > 30 * z), all = [0, -44].flatMap((y) => [0, 62, -62, 124, -124].map((x) => ({ x: fx.x + x * z, y: fx.y + y * z })));
+    // On the side of the container away from the ship, at the height of what it has left: over or beside the hull number it was the ship's.
+    const held = (this.view?.foes ?? []).find((f) => handsOn(this.view as Fight, f.id).length > 0), out = held !== undefined && this.p(held.id).x < fx.x ? 1 : -1, by = hulls.some((m) => Math.abs(m.x - fx.x) < 120 * z && Math.abs(m.y - fx.y) < 110 * z);
+    const shown = now.flatMap((e) => (e.k !== "say" ? [] : [e.of === undefined || isWound(e.of.id) ? e : { x: this.p(e.of.id).x + e.of.x, y: this.p(e.of.id).y + e.of.y }]));
+    const free = [...(by ? [{ x: fx.x + out * 74 * z, y: fx.y + 46 * z }] : []), ...all].find((q) => reads(q) && shown.every((e) => Math.abs(e.x - q.x) > 58 * z || Math.abs(e.y - q.y) > 40 * z));
     return free === undefined ? fx : { ...fx, ...free, ...(fx.of === undefined ? {} : { of: { ...fx.of, x: fx.of.x + free.x - fx.x, y: fx.of.y + free.y - fx.y } }) };
   }
   /** It goes down into this bay whole, and is there in `lead` seconds (Gullet: asked for so, 2026-12-24). */
