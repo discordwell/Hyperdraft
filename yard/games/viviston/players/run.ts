@@ -124,10 +124,10 @@ export function play(seed: number, difficulty: Difficulty, choice: (s: RunState)
     const r = run.step(s, key);
     if (!r.ok) throw new Error(`seed ${seed}, after ${steps} steps: ${r.why}`);
     const n = r.state;
-    if (n.place.at === "fight" && n.asks.length === 0 && entered === null) { entered = n; took = []; stowed = 0; }
     if (key === "f:end" && s.place.at === "fight") took.push(bloodOf(s) - bloodOf(n));
     if (key.startsWith("f:stow:")) stowed++;
-    if (entered && n.place.at !== "fight" && entered.place.at === "fight") {
+    // The second of the last ships comes in the step that breaks the first.
+    if (entered && entered.place.at === "fight" && !(n.place.at === "fight" && n.place.group === entered.place.group)) {
       const { rank, group } = entered.place;
       const [ask] = n.asks;
       fights.push({
@@ -136,7 +136,9 @@ export function play(seed: number, difficulty: Difficulty, choice: (s: RunState)
         deck: entered.deck.map(named), people: entered.people.map((h) => h.id), day: entered.day, empty: freeRacks(entered), containers: entered.containers, left: n.containers, took, stowed,
       });
       entered = null;
+      turns = 0;
     }
+    if (n.place.at === "fight" && n.asks.length === 0 && entered === null) { entered = n; took = []; stowed = 0; }
     // An act ends with the press that leaves it, once the wrecks of its boss are dealt with.
     if (n.act !== s.act) {
       close(s);

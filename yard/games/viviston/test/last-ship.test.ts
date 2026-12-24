@@ -1,4 +1,4 @@
-// Who lies before the city is known from the first day of a run, and is the one she meets there.
+// Who lies before the city is known from the first day of a run, and is the one she meets there; on Hard another one lies behind it.
 
 import { expect, test } from "vitest";
 import { book, run } from "../content/index.ts";
@@ -32,4 +32,29 @@ test("a run saved before that knows of nobody until its last act, and draws one 
   expect(quick.observe(old).last).toBeNull();
   const there = atLast(old);
   expect(LAST).toContain(endOf(there)); expect(quick.observe(there).last).toBeNull();
+});
+
+/** The run as the fight with the last ship stands. */
+const before = (s: RunState): RunState => {
+  const there = atLast(s), { stops } = there.chart, end = stops.find((x) => x.kind === "boss")!, next = stops.find((x) => x.lanes.some((l) => l.to === end.id))!;
+  return press({ ...there, at: next.id, been: [...there.been, next.id] }, `go:${end.id}`);
+};
+const fights = (s: RunState): string | null => (s.place.at === "fight" ? s.place.group : null);
+
+test("on Hard another of the last ships lies behind the first, and comes as soon as that one is broken, with nothing mended between the two", () => {
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const s = begin(seed), { last, second } = quick.observe(s);
+    expect(LAST.filter((id) => id !== last)).toContain(second);
+    const first = before({ ...s, blood: 41, containers: 2 }); expect(fights(first)).toBe(last); expect(first.blood).toBeLessThan(first.bloodMax);
+    const then = press(first, "f:graze");
+    expect([fights(then), then.asks, quick.ended(then)]).toEqual([second, [], null]);
+    // What the first left her is what she meets the other with.
+    const left = [first.blood - 10, first.containers - 1]; expect([then.blood, then.containers]).toEqual(left);
+    const { setup } = (then.place as unknown as { fight: { setup: { blood: number; containers: number; group: string } } }).fight; expect([setup.group, setup.blood, setup.containers]).toEqual([second, ...left]);
+    expect(quick.ended(press(then, "f:hold"))).toBe("won"); expect(quick.ended(press(then, "f:lose"))).toBe("lost");
+  }
+});
+test("on Regular, and in a run saved before there were two, the first is the last", () => {
+  const { second, ...old } = begin(4); expect(second).toBeDefined();
+  for (const s of [begin(4, "regular"), old as RunState]) { expect(quick.observe(s).second).toBeNull(); expect(quick.ended(press(before(s), "f:hold"))).toBe("won"); }
 });
