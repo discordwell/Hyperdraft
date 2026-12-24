@@ -54,8 +54,9 @@ describe("how large the words stand", () => {
   it("is said on the page while it is not the normal one", () => {
     const at = new Map<string, string>();
     const root = { getAttribute: (k: string) => at.get(k) ?? null, setAttribute: (k: string, v: string) => void at.set(k, v), removeAttribute: (k: string) => void at.delete(k) } as unknown as HTMLElement;
-    showText("largest", root);
+    expect(showText("largest", root)).toBe(true);
     expect([...at]).toEqual([["data-text", "largest"]]);
+    expect(showText("largest", root)).toBe(false);
     showText("normal", root);
     expect(at.size).toBe(0);
   });

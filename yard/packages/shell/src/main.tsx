@@ -178,7 +178,8 @@ installSkin(store.skin);
 // Before the app reads the store, so what is measured as it is drawn anew is measured at the size it has.
 const sizeWords = () => showText(store.getSnapshot().shell.settings.text);
 sizeWords();
-store.subscribe(sizeWords);
+// What was pressed stays in sight, where the rows over it have grown.
+store.subscribe(() => void (sizeWords() && requestAnimationFrame(() => document.activeElement?.scrollIntoView({ block: "nearest" }))));
 keepStills(leftStills());
 leftPictures().here.forEach(hasLanded);
 if (game.art.small !== undefined) keepSmall(game.art.small);

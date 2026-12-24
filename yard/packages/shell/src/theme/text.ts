@@ -24,10 +24,11 @@ export const textPx = (px: number, text: TextSize): number => px + Math.min(px, 
 export const sheetAsText = (css: string, still?: RegExp): string =>
   css.replace(/([^{}]*)\{([^{}]*)\}/g, (rule, on: string, says: string) => (still?.test(on) ? rule : `${on}{${says.replace(/(font-size: ?|font: ?(?:[^;()]|var\([\w-]+\))*?)(\d+(?:\.\d+)?)px/g, (_, said: string, px: string) => said + asText(Number(px)))}}`));
 
-/** Says it on the page. */
-export function showText(text: TextSize, root: HTMLElement = document.documentElement): void {
+/** Says it on the page; whether that is news there. */
+export function showText(text: TextSize, root: HTMLElement = document.documentElement): boolean {
   const say = text === "normal" ? null : text;
-  if (say === root.getAttribute(TEXT_ATTR)) return;
+  if (say === root.getAttribute(TEXT_ATTR)) return false;
   if (say === null) root.removeAttribute(TEXT_ATTR);
   else root.setAttribute(TEXT_ATTR, say);
+  return true;
 }
