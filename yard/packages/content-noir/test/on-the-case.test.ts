@@ -160,7 +160,7 @@ describe("a man who goes for the case is answered in the turn he shows it", () =
 
   it("a man who makes such a move every turn is answered for either, each for its own card", () => {
     const { s, uid } = shows({ case: "the_other_mr_sloane", who: "", move: "signs_your_name", answer: "boot", step: "which_of_us_signed_it" });
-    const keys = new Set(legalActions(game, s).map((l) => l.key));
+    const keys = new Set<string>(legalActions(game, s).map((l) => l.key));
     const card = enc(s).piles.hand[0]!.uid;
     expect([keys.has(`answer:e${uid}:${card}:ahead`), keys.has(`answer:e${uid}:${card}`)]).toEqual([true, of(s, uid).answer !== undefined]);
   });
