@@ -327,6 +327,8 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const hand = useInHand(m);
   const spot = hand?.places.get(SLOT);
   const over = spot !== undefined && hand!.held?.zone === "spend" && hand!.held.step == null;
+  // The next slot, or for a card taken out of its slot that slot.
+  const takes = hand !== null && staged.includes(hand.uid) ? staged.indexOf(hand.uid) : staged.length;
   const limit = enc.spendLimit;
   const nSlots = Math.max(limit, staged.length, after?.spendLimit ?? 0);
   const slots = (layout.phone === true ? phoneSlotRects : spendSlotRects)(layout.clip, layout.spendSlot, nSlots);
@@ -398,10 +400,15 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
     <>
       {/* A press beside its slots is meant for them. */}
       <div data-region="clip" className="enc-file" onClick={() => toSpend !== null && store.stage(toSpend)} style={at(layout.phone === true ? { x: layout.clip.x - 3, y: layout.clip.y - 5, w: layout.clip.w + 6, h: layout.clip.h + 10 } : layout.clip, { outline: over ? "var(--stroke-heavy) solid var(--spot)" : undefined })} />
-      {slots.map((r, i) => {
+      {slots.flatMap((r, i) => {
         const uid = staged[i];
-        if (uid !== undefined && m.faceOf(uid) !== null) return <SlotCard key={uid} m={m} uid={uid} r={r} i={i} struck={struck.on.get(uid)} waste={s !== null && wasted.includes(uid) ? wasteWhy(s, enc, m.faceOf(uid)!.symbols) : null} hidden={dragging?.uid === uid} reduced={reduced} />;
-        return <EmptySlot key={`slot${i}`} i={i} r={r} closes={i >= limit - cracked && i < limit} opens={i >= limit} lit={spot !== undefined && i === staged.length ? { hot: over, strong: spot.strong } : null} u={u} reduced={reduced} />;
+        const slot = <EmptySlot key={`slot${i}`} i={i} r={r} closes={i >= limit - cracked && i < limit} opens={i >= limit} lit={spot !== undefined && i === takes ? { hot: over, strong: spot.strong } : null} u={u} reduced={reduced} />;
+        if (uid === undefined || m.faceOf(uid) === null) return [slot];
+        const lifted = dragging?.uid === uid;
+        return [
+          <SlotCard key={uid} m={m} uid={uid} r={r} i={i} struck={struck.on.get(uid)} waste={s !== null && wasted.includes(uid) ? wasteWhy(s, enc, m.faceOf(uid)!.symbols) : null} hidden={lifted} reduced={reduced} />,
+          ...(lifted ? [slot] : []),
+        ];
       })}
       {layout.phone !== true && slots.map((r, i) => <Clip key={`wire${i}`} className="enc-paper-clip" style={{ left: r.x + r.w / 2 - 12, top: r.y - 32 }} />)}
       {/* On the phone the last man's plate stands over END TURN: the rule and the pay go under the bar, over the heads,

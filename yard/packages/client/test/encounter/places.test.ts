@@ -18,7 +18,7 @@ import { testStore } from "../shared/store-runs.ts";
 import { assets, enc, frameAt, phoneFrame, render, tagsWith } from "./helpers.ts";
 
 /** Fights of every kind of place: men, a barred one, boxes of this turn and the next, steps side by side, an optional one. */
-const FIGHTS = ["the_undertaker", "glass_plates", "the_raid_wagon_act2", "the_wake_for_augie_sloane", "twelve_dollars_and_a_watch", "last_call_at_the_gilded_bell", "somebodys_been_in_her_room", "three_kings_and_a_queen", "five_chairs"].filter((id) => id in noir.content.cases);
+const FIGHTS = ["the_undertaker", "glass_plates", "the_raid_wagon_act2", "the_wake_for_augie_sloane", "twelve_dollars_and_a_watch", "last_call_at_the_gilded_bell", "somebodys_been_in_her_room", "yes_or_no", "five_chairs"];
 const CARDS = ["jab", "duck", "snoop", "sweet_talk", "low_blow", "shot_of_rye", "haymaker", "weed_out", "case_file", "roundhouse"];
 
 /** Who owes him one: his card is carried as a hand's is. */
@@ -136,6 +136,18 @@ describe("a card in his hand", () => {
     });
     expect(said).toBeGreaterThan(100);
   }, 120_000);
+
+  it("taken out of its slot goes back into that one, which is the one marked", () => {
+    const store = open("the_undertaker", 1);
+    const [one, two] = [...store.spendable()] as [CardUid, CardUid];
+    store.stage(one);
+    store.stage(two);
+    const lit = (uid: CardUid) => {
+      dragOf(store).set({ uid, from: "clip", x: 800, y: 500, took: HAND, home: HAND, zone: null, target: null });
+      return tagsWith(render(store), { "data-lit": "true" }).flatMap((t) => /data-slot="(\d)"/.exec(t)?.[1] ?? []);
+    };
+    expect([lit(one), lit(two)]).toEqual([["0"], ["1"]]);
+  });
 });
 
 // Regression (2026-12-24): the pointer decided the place, so a card taken at its foot and brought over a man was let go

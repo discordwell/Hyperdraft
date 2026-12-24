@@ -45,9 +45,17 @@ const IN_HAND = "[data-hand-uid], [data-raised]";
 /**
  * Where an explanation `tip` big stands for its anchor in a box `room` big, never past the box's edges: above it, centred,
  * when there is room, else below; where it fits neither, or where its words ask (`TipWords.side`) or it is a hand card's
- * (`beside`: above the hand stand the enemies), at its side where a side has the room.
+ * (`beside`: above the hand stand the enemies), at its side where a side has the room. A card he has up lies in the place he
+ * points at (`lies`, DragLayer.tsx): beside the two of them, where it would cover that.
  */
-export function placeTip(anchor: Box, tip: Size, room: Size, want: { readonly beside?: boolean | undefined } = {}): At {
+export function placeTip(anchor: Box, tip: Size, room: Size, want: { readonly beside?: boolean | undefined; readonly lies?: Box | undefined } = {}): At {
+  if (want.lies !== undefined) {
+    const at = placeTip(anchor, tip, room, { beside: want.beside });
+    if (!meets({ ...at, ...tip }, want.lies)) return at;
+    const [x, y] = [Math.min(anchor.x, want.lies.x), Math.min(anchor.y, want.lies.y)];
+    const both = { x, y, w: Math.max(anchor.x + anchor.w, want.lies.x + want.lies.w) - x, h: Math.max(anchor.y + anchor.h, want.lies.y + want.lies.h) - y };
+    return placeTip(both, tip, room, { beside: true });
+  }
   const inX = (x: number) => Math.max(GAP, Math.min(room.w - tip.w - GAP, x));
   const inY = (y: number) => Math.max(GAP, Math.min(room.h - tip.h - GAP, y));
   const above = anchor.y - GAP - tip.h;
@@ -519,7 +527,8 @@ export function TipLayer(props: { readonly height: number }) {
         const own = rel(over.getBoundingClientRect());
         const column = root.words.side === undefined ? [] : [...document.querySelectorAll(root.words.side)].map((el) => rel(el.getBoundingClientRect()));
         const anchor = { ...own, w: Math.max(own.w, ...column.map((c) => c.x + c.w - own.x)) };
-        out.push({ id: o.id, box: { ...placeTip(anchor, size, room, { beside: root.words.side !== undefined || (root.words.card !== undefined && root.el.closest?.(IN_HAND) != null) }), ...size } });
+        const lies = all(host, "[data-lying]")[0];
+        out.push({ id: o.id, box: { ...placeTip(anchor, size, room, { beside: root.words.side !== undefined || (root.words.card !== undefined && root.el.closest?.(IN_HAND) != null), lies }), ...size } });
         continue;
       }
       // The word, inside the one before, where that one stands now.
