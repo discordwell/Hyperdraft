@@ -142,6 +142,13 @@ export function putOn(session: Session | null, options: readonly PlayOption[]): 
   return out;
 }
 
+/** What each man a card can be pinned on would then be worth to the case (Pin It on Him), with what is on him already. */
+export function pinnedOn(session: Session | null, options: readonly PlayOption[]): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const o of session === null ? [] : options) for (const { e } of eventsOf(session!.previewPlay(o.key)?.events ?? [])) if (e.e === "pinned") out.set(e.enemy, e.total);
+  return out;
+}
+
 /** The enemies a play sends off (rule 58, Talk Him Down): their plates say so where a blow's cut would stand. */
 export function sentOff(session: Session | null, options: readonly PlayOption[]): Set<number> {
   const out = new Set<number>();

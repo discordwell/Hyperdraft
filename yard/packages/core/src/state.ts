@@ -367,6 +367,8 @@ export type EnemyState = {
   falls?: number;
   /** The move it shows next is stopped already, a turn before it (engine/answer.ts): it Hesitates then, and this is gone. */
   nextStopped?: true;
+  /** What it is worth to the case the next time it falls or you make it flee (Pin It on Him), in wilds; absent for nothing. */
+  pinned?: number;
 };
 
 /** Somebody beaten who gets up again (engine/down.ts), and the turn he stands on. */
@@ -514,6 +516,10 @@ export type TurnState = {
   blockStays?: true;
   /** Every symbol on a card in your hand is a wild (the `thisTurn` operation), the Both cards played this turn too. Absent while not so. */
   allWild?: true;
+  /** You mean to sleep on it (the `sleepOn` operation): end this turn with none of its spend limit used, and the next counts twice what this names. Absent while you do not. */
+  sleepsOn?: CountsTwice;
+  /** You slept on it: what counts twice this turn. Absent for nothing. */
+  twice?: CountsTwice;
   /** The cards spent this turn, those pitched in the middle of it too. Absent for none. */
   spentNow?: readonly CardUid[];
   /** The symbols each card showed that you spent in the middle of this turn over the limit: the Hunch and the Floor at its end count them. Absent for none. */
@@ -660,6 +666,9 @@ export type Choice =
 /** A module's word that asks for cards of the hand: the module, and the word its card said to it. */
 export type ModuleWord = { readonly id: MechanicId; readonly ev: string };
 
+/** What counts twice on the case the turn after you slept on it: the symbols on the cards you spend, or every wild and Fill besides. */
+export type CountsTwice = "symbols" | "all";
+
 /** V11: an effect stored to happen at the end of rule 13 on `turn`. */
 /**
  * `turns`: how many turns it still happens on, 1 where absent. `target`: the enemy its card was played on, where the
@@ -702,6 +711,8 @@ export type EncounterState = {
   spentLast?: readonly CardUid[];
   /** How much of last turn's spend limit was left and is kept for this one (the `roomCarry` rule), as the turn goes over. Absent for none. */
   roomLeft?: number;
+  /** You ended the last turn as the `sleepOn` operation asks, and this is what counts twice in the next, as the turn goes over. Absent where you did not. */
+  sleptOn?: CountsTwice;
   /** The symbols each thing in play that waits for a first one (the `symbolSpent` hook) has had, by Habit card or relic. Absent for none. */
   symbolsSeen?: Readonly<Record<string, readonly Sym[]>>;
   /** Those lying where they fell, who will get up (engine/down.ts); absent until somebody has. */
@@ -726,6 +737,8 @@ export type EncounterState = {
   lostDay?: { heals: number };
   /** Every enemy's origin in the order they arrived, the defeated included: an enemy's uid is its place here, from 1. */
   arrived: EnemyOrigin[];
+  /** Whoever was pinned and has just gone, and his wilds, which the case places once the steps his going fills are filled (the case's settle). Absent for none. */
+  pinsDue?: { readonly enemy: EnemyUid; readonly n: number }[];
   /** Rule 35: every enemy defeated so far (rule 58: a fled one included), in order, so a Defeat step fills on a kill made before it became current. */
   defeated: { readonly enemy: EnemyId; readonly cast: string | null; readonly caged?: EnemyUid; /** He walked out on his own feet. */ readonly left?: true }[];
   scene: SceneState;
