@@ -44,7 +44,8 @@ import { Fight, lineChips } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client, { termsOf } from "../index.tsx";
 import { lieIn, piled } from "../kerb-line.tsx";
-import { afterLine, offSign } from "../line.tsx";
+import { afterLine } from "../bill-words.ts";
+import { offSign } from "../line.tsx";
 import { NEXT_FOOT, NextIn, nextAt, nextShown, nextWide } from "../next-in.tsx";
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
@@ -167,7 +168,7 @@ describe("a foe's intent and plate", () => {
     for (const c of hits) expect(c.tip).toContain("The Levy");
   });
 
-  // Rules 17: a Sister's hit and her penance were two like bells. One sword is every hit, and one that is more than a hit differs from it.
+  // Rules 17: a Sister's hit and her penance were two like bells. One splash is every hit, and one that is more than a hit differs from it.
   it("draw a hit that does more than hit apart from a plain one", () => {
     const drawn = ["hit", "hit_coin", "cue", "penance", "spares"].map((g) => glyphs[g]!.svg);
     expect(new Set(drawn).size).toBe(drawn.length);
@@ -242,7 +243,7 @@ describe("the words of the line and the turn", () => {
     expect(ride.bill.parts.find((x) => x.why === "closes")).toEqual({ why: "closes", n: 2 });
     const m = rideOn(s);
     expect(m).toContain(`−${ride.after!.takes}`);
-    expect(m).toContain(`They hit you for ${ride.after!.takes - 2}`);
+    expect(m).toContain(`${ride.after!.takes - 2} from their hits and 2 as they close in.`);
     expect(m).toContain("They close in for 2");
   });
 
