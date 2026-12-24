@@ -161,7 +161,7 @@ describe("the second man of a trade", () => {
     await initAssets(noir.content, async () => null, async () => null);
   });
 
-  it("is another person in his own clothes, where he waits, as he comes in and as he fights; the third is the first in a coat", async () => {
+  it("is another person in his own clothes, where he waits, as he comes in and as he fights", async () => {
     await painted("ragpicker", "ragpicker_2");
     const m = herRoom();
     const [first] = row(m);
