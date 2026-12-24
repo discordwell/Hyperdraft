@@ -26,7 +26,7 @@ const offeredAt = (book: Book<Mine>, s: RunState<Mine>) => restsOf(book, s).filt
 
 export const book: Book<Mine> = {
   tongue: words, cards: CARDS, groups: GROUPS, door,
-  starter: ["heave", "heave", "brace", "grip", "shove", "hoist", "hoist", "hoist", "startle", "foot"],
+  starter: ["carry", "carry", "push", "push", "box", "carries", "carries", "soap", "sing", "andback"],
   // Twelve floors and the boss on the thirteenth: every floor is somebody's, so every floor is a stop. The fifth is the shop and on the eighth
   // nobody is home, whichever way one goes; between them the ways part and meet at nearly every floor. They lay slanting across the house
   // before, which left most runs one single way from the third floor on, and up to five floors without a fight (a stranger, 12-23).

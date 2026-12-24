@@ -49,6 +49,12 @@ export type Piano = {
   stay(what: Stay, n: number): void;
   just(what: Just, n: number): void;
   draw(n: number): void;
+  tips(n: number): void;
+  /** Everybody to the middle. */
+  sing(): void;
+  chorus(n: number): void;
+  push(n: number, push: number): void;
+  slam(end: End, n: number): void;
 };
 
 type N = { readonly n: number };
@@ -103,6 +109,16 @@ export const FIGHT_VERBS = {
   worn: stays("worn", (p) => `for every 2 rungs broken every slide counts ${p.n === 1 ? "1 place" : `${p.n} places`} more`, 9, { reads: ["broken"] }),
   wornHold: stays("wornHold", (p) => `both hold ${p.n} more for every 4 rungs broken`, 6, { reads: ["broken"] }),
   tune: verb<N & { readonly more: number }, Piano>({ run: (c, p) => { c.stay("tune", p.n); c.stay("tuneUp", p.more); }, words: (p) => `From now on, when a turn ends level, everybody on it wants it ${p.n} less, and ${p.more} more each time`, worth: (p) => p.n + p.more, reads: ["level"] }),
+  carry: verb<E & N, Piano>({ run: (c, p) => c.hold(p.e, p.n), words: (p) => `${He(p.e)} carries ${p.n} more this turn`, worth: (p) => p.n * 1.6 }),
+  soap: verb<N, Piano>({ run: (c, p) => c.just("soap", p.n), words: (p) => `This turn every slide counts ${p.n} places more`, worth: (p) => p.n * 1.6 }),
+  door: verb<N, Piano>({ run: (c, p) => c.just("door", p.n), words: (p) => `The next ${p.n === 1 ? "one" : p.n} who falls off this turn gets on again at the other end`, worth: (p) => p.n * 3 }),
+  more: verb<N, Piano>({ run: (c, p) => c.tips(p.n), words: () => "You may tip it once more this turn", worth: () => 8 }),
+  letgo: verb<N, Piano>({ run: (c, p) => c.just("down", p.n), words: (p) => `In a tip this turn the low end goes ${p.n} further down`, worth: (p) => p.n * 3 }),
+  sing: verb<object, Piano>({ run: (c) => c.sing(), words: () => "Everybody on it goes to the middle and sits down there", worth: () => 7 }),
+  push: verb<N & { readonly push: number }, Piano>({ aims: "foe", run: (c, p) => c.push(p.n, p.push), words: (p) => `One of them goes ${p.n} places away from the end he is nearer to. Each place takes ${p.push} off him and off whoever he runs into`, worth: (p) => p.n * p.push * 0.4 }),
+  smash: verb<N, Piano>({ run: (c, p) => c.just("crash", p.n), words: (p) => `This turn whoever a crate hits wants it ${p.n} less besides`, worth: (p) => p.n * 0.8 }),
+  chorus: verb<N, Piano>({ run: (c, p) => c.chorus(p.n), words: (p) => `Everybody on it wants it ${p.n} less for each one who sits on it`, worth: (p) => p.n * 1.4 }),
+  slam: verb<E & N, Piano>({ run: (c, p) => c.slam(p.e, p.n), words: (p) => `The one nearest ${him(p.e)} wants it ${p.n} less`, worth: (p) => p.n * 0.3 }),
   draw: verb<N, Piano>({ run: (c, p) => c.draw(p.n), words: (p) => `Draw ${p.n}`, worth: (p) => p.n * 3 }),
 };
 
@@ -128,6 +144,29 @@ export const CARDS: Readonly<Record<string, Key>> = {
   startle: key("starter", "starter", "hers", 1, [{ v: "startle" }], { does: [{ v: "startle", level: true }] }),
   foot: key("starter", "starter", "hers", 1, [{ v: "shut", e: 1 }], { does: [{ v: "shut", e: 1 }, { v: "draw", n: 1 }] }),
 
+  carry: key("starter", "starter", "his", 1, [{ v: "carry", e: 0, n: 3 }], {}),
+  carries: key("starter", "starter", "hers", 1, [{ v: "carry", e: 1, n: 3 }], {}),
+  push: key("starter", "starter", "his", 1, [{ v: "push", n: 3, push: 4 }], {}),
+  box: key("starter", "starter", "his", 1, [{ v: "choose" }, { v: "crate", e: "chosen", n: 1 }], {}),
+  soap: key("starter", "starter", "hers", 1, [{ v: "soap", n: 3 }], {}),
+  sing: key("starter", "starter", "hers", 1, [{ v: "sing" }], {}),
+  andback: key("starter", "starter", "hers", 2, [{ v: "mount" }, { v: "more", n: 1 }], {}),
+  // there and back
+  backagain: key("common", "rock", "hers", 1, [{ v: "mount" }, { v: "more", n: 1 }], {}),
+  letgo: key("common", "rock", "his", 1, [{ v: "letgo", n: 2 }, { v: "draw", n: 1 }], {}),
+  waxed: key("uncommon", "rock", "hers", 1, [{ v: "far", n: 3 }], {}, once),
+  dizzy: key("uncommon", "rock", "his", 1, [{ v: "again", n: 8 }], {}),
+  // crates
+  moving: key("common", "crates", "his", 1, [{ v: "choose" }, { v: "crate", e: "chosen", n: 2 }], {}),
+  safe: key("common", "crates", "his", 1, [{ v: "smash", n: 14 }, { v: "draw", n: 1 }], {}),
+  heavy: key("uncommon", "crates", "hers", 1, [{ v: "hit", n: 9 }], {}, once),
+  // music
+  waltz: key("common", "music", "hers", 1, [{ v: "sing" }, { v: "carry", e: 0, n: 1 }, { v: "carry", e: 1, n: 1 }], {}),
+  tuned: key("uncommon", "music", "hers", 1, [{ v: "tune", n: 6, more: 4 }], {}, once),
+  encore: key("common", "music", "his", 1, [{ v: "chorus", n: 5 }], {}),
+  // holding
+  strap: key("uncommon", "one", "his", 2, [{ v: "straps", n: 1 }], {}, once),
+  wrongdoor: key("common", "one", "his", 1, [{ v: "door", n: 2 }, { v: "draw", n: 1 }], {}),
   andup: key("common", "rock", "his", 1, [{ v: "up", e: 0, n: 2 }, { v: "draw", n: 1 }], { does: [{ v: "up", e: 0, n: 2, back: 1 }, { v: "draw", n: 1 }] }),
   overto: key("common", "rock", "his", 0, [{ v: "trade", e: 0, n: 2 }], { does: [{ v: "choose" }, { v: "trade", e: "chosen", n: 2 }] }),
   shoulder: key("common", "rock", "his", 1, [{ v: "shut", e: 0 }, { v: "draw", n: 1 }], { cost: 0 }),
