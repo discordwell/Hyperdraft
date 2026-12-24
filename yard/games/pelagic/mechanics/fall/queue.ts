@@ -305,7 +305,7 @@ const ENOUGH = "turn.enough";
 
 /** The first thing a follower does as it joins, or as it sinks, in a turn. */
 const FIRST = { joins: "first joins", sinks: "first sinks" } as const;
-/** The follower whose joining lines happen three times (Three Weights), by its id. */
+/** The follower whose joining lines happen three times (Diver's Weight), by its id. */
 export const THRICE = "thrice";
 
 function begin(es: EncSim, s: FallState, w: Waiting): void {
