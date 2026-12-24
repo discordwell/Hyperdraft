@@ -807,6 +807,7 @@ const EMPTY_LINES: Readonly<Partial<Record<Count | CourseOp["op"], string>>> = {
   packWalls: "You have no wall.",
   putBack: "You have dug no ore yet.",
   bone: "Nothing sleeps here.",
+  drop: "No foe stands in front.",
   lost: "Last turn took nothing from you or your walls, so it heals nothing and hits for nothing.",
 };
 

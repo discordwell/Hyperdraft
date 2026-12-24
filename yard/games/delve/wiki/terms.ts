@@ -258,6 +258,7 @@ const OP_SAYS: OpSays = {
   hush: () => ({ reads: [T.noise] }),
   braceDoor: () => ({ makes: [T.guard], reads: [T.arrival] }),
   bone: () => ({ reads: [T.arrival] }),
+  drop: () => NONE,
 };
 
 function opSays(o: CourseOp): Says {

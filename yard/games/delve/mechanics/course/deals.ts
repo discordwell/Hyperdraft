@@ -83,18 +83,9 @@ export const risesWith = (health: number): number => Math.ceil(health * UP_WITH)
 
 const stood = (es: EncSim): readonly StoodFoe[] => es.enc.enemies.map((e) => ({ uid: e.uid, enemy: e.enemy, hp: e.maxHp }));
 
-/** The foes felled since the course last looked, but not those that ran as a boss fell: they stand after it in the fight's list. */
-function felled(es: EncSim, c: CourseState): readonly StoodFoe[] {
-  const gone = (c.stood ?? []).filter((f) => !es.enc.enemies.some((e) => e.uid === f.uid));
-  const { cases, enemies, bossFallEnds } = es.game.content;
-  if (bossFallEnds !== true || es.enc.outcome !== "victory" || cases[es.enc.caseId]!.tier !== "boss") return gone;
-  const last = es.enc.defeated.findLastIndex((d) => enemies[d.enemy]!.role === "boss");
-  for (const ran of es.enc.defeated.slice(last + 1)) {
-    const at = gone.findLastIndex((f) => f.enemy === ran.enemy);
-    if (at !== -1) gone.splice(at, 1);
-  }
-  return gone;
-}
+/** The foes felled since the course last looked, but not those that ran as a boss fell, nor one that dropped down a hole. */
+const felled = (es: EncSim, c: CourseState): readonly StoodFoe[] =>
+  (c.stood ?? []).filter((f) => c.felled?.[f.uid] !== undefined && !es.enc.enemies.some((e) => e.uid === f.uid));
 
 /** The card a foe becomes: its own body, at the noise level whose health it had. */
 function bodyOf(game: Game, foe: StoodFoe): { readonly card: CardId; readonly health: number } {

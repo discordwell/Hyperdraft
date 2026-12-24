@@ -34,7 +34,7 @@ import type { About, AtBlock, Built, CourseCardData, CourseOp, CourseState, Deal
 import { FROM_HAND, STATUS_WORDS } from "../types.ts";
 import { driveHits, foldGives, goesBeside, perCount, temperTiers, toppleHits } from "./standing.ts";
 import { atWorkStart, openFace, startTiers } from "./keepsakes.ts";
-import { closedUp } from "./foes/holds.ts";
+import { closedUp } from "./foes/gaps.ts";
 import { covered, shade, shieldOver, shutBlocks } from "./foes/index.ts";
 import { trodden } from "./foes/steps.ts";
 import { breakStones } from "./foes/stones.ts";

@@ -11,6 +11,9 @@
 import type { EncSim, FallenFoe, FoeAttack } from "../../../../../packages/core/src/index.ts";
 import type { AtBlock, Built, CourseCardData, CourseState, Dealt, FoeHit, FoeRef, FoeSign, FoeState, LaidAt, OnBlocks, Tallied } from "../../types.ts";
 
+/** Whether the foe that left the board last left it felled by nobody: it ran, or dropped down a hole. */
+export const ranOff = (es: EncSim): boolean => es.enc.defeated.at(-1)?.left === true;
+
 /** What every hook of a foe is given. */
 export type FoeCtx = {
   readonly es: EncSim;

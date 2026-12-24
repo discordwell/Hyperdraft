@@ -5,6 +5,7 @@
 import type { EnemyState, FallenFoe } from "../../../../../packages/core/src/index.ts";
 import { raiseFallen } from "../../../../../packages/core/src/index.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
+import { ranOff } from "./foe.ts";
 
 const MENDERS: readonly string[] = ["delve_tender", "delve_tender2"];
 
@@ -36,6 +37,8 @@ export const tender: Foe = {
   has: (me) => (!me.lying?.length ? null : me.lying.length === 1 ? "One lies fallen for him to get up." : `${me.lying.length} lie fallen for him to get up.`),
   readies: (x) => keep(x, own(x)),
   sees: (x, fallen) => {
+    // One that left lies nowhere (See You Downstairs, 2026-12-24).
+    if (ranOff(x.es)) return;
     if (his(x, fallen.was)) keep(x, { lying: [...lying(x), fallen], raised: own(x).raised });
   },
   acts: (x) => {

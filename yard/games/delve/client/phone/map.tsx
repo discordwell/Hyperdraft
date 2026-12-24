@@ -15,7 +15,7 @@ import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { AtBoss, AtNext, MapHeads, WalkEvent } from "../shape.tsx";
 import { metalInk } from "../bar.tsx";
 import { mapWho, whoSaid } from "../heads.tsx";
-import { WaitMark } from "../waits.tsx";
+import { WaitMark, WaitMarks } from "../waits.tsx";
 import { Arrives, StandsIn } from "../walk.tsx";
 import { PayMark, mapGlyphs, markH, paysAhead, stopPays, wayWords } from "../grid.tsx";
 import type { HillPlaces } from "../hillmap.tsx";
@@ -121,12 +121,13 @@ export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonl
       {here !== undefined && <StandsIn at={here} />}
       {goes !== undefined && <Arrives at={goes} size={size} />}
       {props.atBoss !== undefined && <WaitMark comes at={props.atBoss} h={WAIT_H} beside style={{ position: "absolute", left: beside.x + beside.w / 2, top: beside.y, transform: "translateX(-50%)" }} />}
+      {props.atNext?.boss !== undefined && <WaitMarks comes who={props.atNext.boss} h={WAIT_H} beside style={{ position: "absolute", left: beside.x + beside.w / 2, top: beside.y + (props.atBoss === undefined ? 0 : WAIT_H + 6), transform: "translateX(-50%)" }} />}
       {props.atNext?.stops.map((id) => {
         const at = signs.get(id);
         if (at === undefined) return null;
         // Under the sign, no taller than the rock down to the next one: over the act's first row stands the place's name.
         const from = at.y + size / 2, to = Math.min(places.foot + 6, ...[...signs.values()].filter((p) => p.x === at.x && p.y > at.y).map((p) => p.y - size / 2));
-        return <WaitMark comes key={id} at={props.atNext!} h={Math.min(WAIT_H, Math.round(to - from))} beside style={{ position: "absolute", left: at.x, top: from, transform: "translateX(-50%)" }} />;
+        return <WaitMarks comes key={id} who={props.atNext!.who} h={Math.min(WAIT_H, Math.round(to - from))} beside style={{ position: "absolute", left: at.x, top: from, transform: "translateX(-50%)" }} />;
       })}
     </div>
   );

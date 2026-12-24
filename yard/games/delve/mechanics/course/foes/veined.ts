@@ -5,6 +5,7 @@
 import { emitAbout } from "../port.ts";
 import { oreBeyondOf } from "../ops/dig.ts";
 import type { Foe } from "./foe.ts";
+import { ranOff } from "./foe.ts";
 import { pebble } from "./pebble.ts";
 
 /** The ore in each. */
@@ -33,7 +34,8 @@ export const veined: Foe = {
     const { es, c, me, foe } = x;
     const { by = -1, from = -1, to = -1 } = (me.own ?? {}) as { by?: number; from?: number; to?: number };
     const n = me.n ?? 0;
-    if (n === 0) return;
+    // One that drops down a hole (See You Downstairs, 2026-12-24) takes its ore with it, and has it in her next fight.
+    if (n === 0 || ranOff(es)) return;
     if (es.enc.phase !== "player" || me.at === undefined || me.at < from || me.at > to) {
       x.sign("crumbles", { foe }, n);
       return;

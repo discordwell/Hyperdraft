@@ -38,7 +38,7 @@ import { bufferSize } from "./skin/theatre.tsx";
 import { faceOf, pageObs } from "./table.tsx";
 import { keepsakePage } from "./things.tsx";
 import { CARD_BUTTON, Gain, Leftover, ON_SLAB, leftOver, pageLegal } from "./views.tsx";
-import { WaitFigure, nextWords } from "./waits.tsx";
+import { WaitFigure, WaitMarks } from "./waits.tsx";
 import { enamel } from "./enamel.ts";
 import { BlockSigns, WaySigns } from "./choice-signs.tsx";
 import { edgeOf } from "./answers.ts";
@@ -244,17 +244,12 @@ function Noise(props: { readonly noise: DigView["noise"]; readonly place: Place;
 }
 
 /** Who has gone on to the next fight. */
-function InNext(props: { readonly who: NonNullable<DigView["next"]>; readonly h: number }) {
-  const { who } = props;
-  const words = nextWords(who);
-  const tip = useTip(words, { focusable: false });
-  return (
-    <span {...tip} role="img" aria-label={`${words.title}. ${words.line}`} data-next-wait="" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-      <Glyph name="fight" size={Math.round(props.h * 0.5)} />
-      <WaitFigure who={who} h={props.h} />
-    </span>
-  );
-}
+const InNext = ({ who, h }: { readonly who: readonly NonNullable<DigView["next"]>[]; readonly h: number }) => (
+  <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+    <Glyph name="fight" size={Math.round(h * 0.5)} />
+    <WaitMarks who={who} h={h} />
+  </span>
+);
 
 /** How large a thing found stands on the slab, and `bare`, as on a phone, without its name beside it. */
 type FoundLook = { readonly size: number; readonly bare: boolean };
@@ -380,7 +375,12 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
   const foot = phone ? small.foot : Math.max(l.face.y + l.face.h, her.y + her.h + pad + gap + (ev.gave.length + 1) * (56 + gap));
   // Who woke is seen going before it stands among those who wait. Its place is there from the blow on; on a phone from the press, since what is found stands beside it and flies from there (gave.tsx).
   const early = come === 2 ? null : swung, waits = early === null ? v.next : early.was.next ?? (phone ? v : sees).next;
-  const next = waits === null ? null : <span style={{ display: "inline-flex", ...(early?.was.next === null ? UNSEEN : {}) }}><InNext who={waits} h={phone ? PHONE_SLAB.found : 60} /></span>, found = o === null ? null : <FoundHere gave={ev.gave} comes={comes} o={o} size={phone ? PHONE_SLAB.found : 56} bare={phone} />;
+  const next = waits === null && v.down.length === 0 ? null : (
+    <>
+      {waits !== null && <span style={{ display: "inline-flex", ...(early?.was.next === null ? UNSEEN : {}) }}><InNext who={[waits]} h={phone ? PHONE_SLAB.found : 60} /></span>}
+      {v.down.length > 0 && <InNext who={v.down} h={phone ? PHONE_SLAB.found : 60} />}
+    </>
+  ), found = o === null ? null : <FoundHere gave={ev.gave} comes={comes} o={o} size={phone ? PHONE_SLAB.found : 56} bare={phone} />;
   const way = (
     <span onClickCapture={climbs} style={{ ...edgeOf(place), display: "inline-flex" }}>
       <ActionButton actionKey={out} tip={outTip} moveOn="leave" label={`${outWords.title}. ${outWords.line}`} attrs={{ "data-place-spot": "" }} style={{ ...CARD_BUTTON, display: "flex", alignItems: "center", minHeight: phone ? TAP : 0, opacity: 1 }}>

@@ -7,11 +7,11 @@ import type { CardUid, EncSim } from "../../../../../packages/core/src/index.ts"
 import { emitMech, removeFromHand, toDiscard, toExhausted, zoneOf } from "../../../../../packages/core/src/index.ts";
 import type { CourseState, FoeState } from "../../types.ts";
 import { COURSE } from "../../types.ts";
-import { gapsOf, isGap, mark } from "../ops/marks.ts";
+import { isGap } from "../ops/marks.ts";
 import { letGo, rowPort } from "../ops/row.ts";
 import { LEAST } from "../row.ts";
 import type { FoeCtx } from "./foe.ts";
-import { stepAside } from "./steps.ts";
+import { burning, closeUp } from "./gaps.ts";
 
 /** Whether the King or a Hall Miner holds nothing: `holds` is the card, `n` the blocks. */
 export const armsEmpty = (me: FoeState | undefined): boolean => (me?.holds ?? []).length === 0 && (me?.n ?? 0) === 0;
@@ -56,56 +56,6 @@ export function takeCard(x: FoeCtx, uid: number, at: number): Pick<FoeState, "ho
     closeUp(c, at);
   }
   return { holds: used ? [] : [uid], n: block ? 1 : 0 };
-}
-
-/**
- * The course is a block shorter: everything right of `at` moves one to the left, with what lies on the blocks, a foe's gas
- * and the frost too. A foe that has marked a block keeps the place it marked, and what stands there now is under it. Of one
- * that lies along the course, the piece over the block goes into the next, or into the one before the last.
- */
-function closeUp(c: CourseState, at: number): void {
-  const shut = <T>(on: { [block: string]: T }): { [block: string]: T } => Object.fromEntries(Object.entries(on).flatMap(([b, v]) => (Number(b) === at ? [] : [[Number(b) > at ? Number(b) - 1 : b, v]])));
-  const moved = (blocks: readonly number[]): number[] => blocks.flatMap((b) => (b === at ? [] : [b > at ? b - 1 : b]));
-  c.len -= 1;
-  for (const b of c.built) if (b.at > at) b.at -= 1;
-  if (c.sand !== undefined) c.sand = shut(c.sand);
-  if (c.stones !== undefined) c.stones = shut(c.stones);
-  if (c.rime.at !== undefined) c.rime = { ...c.rime, n: c.rime.n - (c.rime.at.includes(at) ? 1 : 0), at: moved(c.rime.at) };
-  for (const me of Object.values(c.foes ?? {})) {
-    if (me.gas !== undefined) me.gas = moved(me.gas);
-    if (me.pieces !== undefined && at < me.pieces.length) {
-      const [over] = me.pieces.slice(at, at + 1), left = me.pieces.filter((_, b) => b !== at), next = Math.min(at, left.length - 1);
-      me.pieces = left.map((n, b) => (b === next ? n + over! : n));
-    }
-  }
-  if (gapsOf(c).length > 0) mark(c, { gaps: gapsOf(c).map((g) => (g.block > at ? { ...g, block: g.block - 1 } : g)) });
-  stepAside(c, at);
-}
-
-/** The blocks that have burnt this turn, each once, the last first. */
-const burning = (c: CourseState): readonly number[] => [...new Set(gapsOf(c).flatMap((g) => (g.block < 0 ? [] : [g.block])))].sort((a, b) => b - a);
-
-/**
- * What burnt in her turn is gone as her next one starts, before anything else in it (Burn That Bridge, 2026-12-24): the
- * course closes up over each block. Until then the gap is there, so the foes run into it, and every block keeps the number
- * her Work and the foes knew it by. Returns the blocks gone, each with the card that burnt it.
- */
-export function closeGaps(c: CourseState): readonly { readonly card: number; readonly block: number }[] {
-  const gone = burning(c).slice(0, Math.max(0, c.len - LEAST)).map((block) => ({ card: gapsOf(c).find((g) => g.block === block)!.card, block }));
-  for (const { block } of gone) closeUp(c, block);
-  if (gone.length > 0) {
-    c.burntBlocks = (c.burntBlocks ?? 0) + gone.length;
-    mark(c, { gaps: [] });
-  }
-  return gone;
-}
-
-/** The course as it will be once what has burnt is gone: `c` itself where nothing has. */
-export function closedUp(c: CourseState): CourseState {
-  if (gapsOf(c).length === 0) return c;
-  const next = structuredClone(c);
-  closeGaps(next);
-  return next;
 }
 
 /** What the King or a Hall Miner has, as his hover says it; null with nothing. */
