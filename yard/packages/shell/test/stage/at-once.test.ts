@@ -28,6 +28,16 @@ it("is in its new place at once, and is as still there as a picture", () => {
   expect(seen({}, 3000, true)[4], "any other breathes").not.toBe(0);
 });
 
+it("stands as straight as ever once it is down", () => {
+  const lean = (goes: { readonly goes?: "at once" }): number => {
+    const d = new Director({ poses: () => ["idle"], looks: () => ({ hit: "own", defeat: "stays", ...goes }), pictured: () => false });
+    d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [{ ...figure(600, 700, 400), kind: "down" }] }, 0);
+    return Math.abs(d.sampleOf(d.rigs.get("e1")!, 3000, { now: 3000, reduced: false, scale: 1, idles: false, level: "lively" }).skew);
+  };
+  expect(lean({})).toBeGreaterThan(0.1);
+  expect(lean({ goes: "at once" })).toBe(0);
+});
+
 it("ends a move of its own as it goes: that was made where it stood", () => {
   const d = new Director({ poses: () => ["idle"], looks: () => ({ hit: "own", defeat: "stays", goes: "at once" }), pictured: () => true, plays: () => true });
   const place = (f: StageFigure, t: number) => d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f] }, t);
