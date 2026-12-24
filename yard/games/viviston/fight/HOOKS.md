@@ -87,7 +87,8 @@ the siege (`rules/siege.ts`: +1 to +4 by the lights left), to every act with a `
 `in` on any act: it waits, `in` falls by one each turn, and at 0 it is done; while a foe has one that waits, `plan` is not asked. `if: foeId`: only while that foe is there and was not caught as the turn ended. `always: true`: done though this foe is caught. `light: true` on the record: once caught it can be thrown the same turn. `look` comes after every act of hers and as a turn begins, once
 the foes have planned. In `putsOff`, `c.s.did` has every act of this turn before this one, those that were put off too. A foe that brings others when it is hurt or broken says so in `owes` (their kinds), or the test players leave it whole; what it says of its `call` is `calls` ("The next in the queue steps up."), or "Calls a Clerk."; it is not said when nobody can come; one that keeps another out of reach has `bars: 1` (less when only some things cannot reach it), or they never see to it. Foe hooks (`FoeHooks`): `canGrab`, `canHit`, `caught`, `squeezed`, `hurts`, `pull`, `thrownAt`,
 `putsOff`, `forbids`, `room`, `weight` (thrown), `tire` (a hand on it), and the moments `enter`, `look`, `turn`, `grab`, `letGo`, `threw`, `hurt`, `after`, `broke`, `anyBroke`, `night`. A counter: `c.memo(f, "k", v)`,
-`f.memo["k"]`. `meek: true`: the fight is won without breaking it.
+`f.memo["k"]`. `meek: true`: the fight is won without breaking it. `rooted: true`: held, it still cannot be set before another bay, being fast at both ends. `felt(c, f, n, x, by)`: so much
+came at it, asked before `hurts` says what it loses by that; for one that hands it on, as the chain of the Capstan does.
 
 **Places:** one for each arm the run gives her: 5 in act 1, 6 after the first boss, 7 after the second. **Containers** lie on ribs 0, 1, 3, 4, 2, 0, 1, ... in that order: nine are stacks of
 2, 2, 1, 2, 2; only the top of a stack can be taken; each is 7.

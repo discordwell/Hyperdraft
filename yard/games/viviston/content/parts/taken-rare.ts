@@ -188,30 +188,40 @@ export const bilgePump = part({
 // ---------------------------------------------------------------------------
 // With one place of their own.
 
+/** What it weighs when it is drawn: `fell`: how often it was thrown or broke in this fight; `iron`: what it took from the ships it broke. */
+const weighs = (a: Hand | Card, n: { readonly x: number; readonly more: number }): number => n.x + n.more * Number(a.ever["fell"] ?? 0) + Number(a.ever["iron"] ?? 0);
 export const paperweight = part({
-  id: "paperweight", name: "Hull Iron", family: "taken", rarity: "common", looks: "plate", grip: 0, places: 1, n: { x: 15, more: 7 },
-  text: "Can't grab. Another hand can grab it and throw it in the same turn, like a missile of {x}. It comes back when it is drawn again.",
+  id: "paperweight", name: "Hull Iron", family: "taken", rarity: "common", looks: "plate", grip: 0, places: 1, n: { x: 7, more: 7 },
+  // It counts by its own throws (asked for so, 2026-12-24): the first is one container's, the third is three.
+  text: "Can't grab. Another hand can grab it and throw it in the same turn, like a missile of {x}. Each time it is thrown, it comes back {more} larger.",
   job: "the stone that comes home",
   // The engine does the rest: such a thing takes a place, and goes among the spent when it breaks or nobody holds it.
   on: {
     drawn: (c, a, n) => {
-      // `fell`: how often it was thrown or broke in this fight.
-      const x = c.asThing(a, n.x + (has(a, "paperweight", "metal") ? n.more * Number(a.ever["fell"] ?? 0) : 0));
+      c.ever(a, "soon", 0);
+      const x = c.asThing(a, weighs(a, n));
       if (x) c.memo(x, "swift", 1);
       if (x && has(a, "paperweight", "own")) c.memo(x, "free", 1);
     },
+    goesHome: (c, card, n, broke, back) => {
+      const iron = has(card, "paperweight", "metal") ? broke : 0;
+      c.ever(card, "soon", 1);
+      if (iron > 0) c.ever(card, "iron", Number(card.ever["iron"] ?? 0) + iron);
+      if (back) c.grow(back, n.more + iron);
+      return weighs(card, n);
+    },
   },
-  own: { name: "Hung Outside", n: { x: 18 }, text: "While it is held, it takes no place." },
-  metal: { name: "Gathers Iron", text: "Each time it breaks or is thrown, it comes back {more} larger." },
+  own: { name: "Hung Outside", text: "While it is held, it takes no place." },
+  metal: { name: "Gathers Iron", text: "And larger by the wreck of each ship it breaks." },
 });
 
 /** Her hands that hold a ship, whichever ship it is. */
 const onShips = (c: C): number => c.s.arms.filter((b) => c.held(b).some((id) => c.foe(id) !== undefined)).length;
-/** How often a Quick Spur squeezes the ship it holds as this turn ends. */
+/** How often a Triple Edge squeezes the ship it holds as this turn ends. */
 const spurs = (c: C, a: Hand, id: string): number => onShips(c) + (has(a, "politeCough", "own") ? c.holders(id).length - 1 : 0);
 export const politeCough = part({
   // One squeeze for each hand on a ship, where it was three whatever the others did: what it is worth hangs on the hands beside it (asked for so, 2026-12-24).
-  id: "politeCough", name: "Quick Spur", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: {},
+  id: "politeCough", name: "Triple Edge", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: {},
   // That it catches with its grip alone stands on the card, because the owner asked whether it does (2026-12-23).
   text: "Squeezes its ship once for each hand that holds a ship, this one too. For catching, its grip stays as it is.",
   job: "the more hands hold ships, the more often it squeezes",
@@ -262,7 +272,7 @@ export const sundayBest = part({
 /** Hurts this turn of the foe it holds, counted since it held it. */
 const cuts = (c: C, a: Hand): number => (a.memo["cut"] === c.s.turn ? Number(a.memo["cuts"]) : 0);
 export const goodSilver = part({
-  id: "goodSilver", name: "Flaying Edge", family: "taken", rarity: "uncommon", looks: "claw", grip: 2, places: 1, n: { x: 1, more: 2, pull: 1 },
+  id: "goodSilver", name: "Flaying Edge", family: "taken", rarity: "uncommon", looks: "claw", grip: 2, places: 1, n: { x: 2, more: 3, pull: 1 },
   text: "Each hurt to the ship it holds takes {x} more hull for each hand on it.",
   job: "pays for how often, not how hard",
   on: { hurts: (c, _a, n, x, f) => (x > 0 ? x + n.x * c.holders(f.id).length : x) },
@@ -282,23 +292,54 @@ export const goodSilver = part({
 
 /** Never Let Go keeps this, and it does not pay. */
 const kept = (c: C, x: SeenThing): boolean => c.holders(x.id).some((h) => has(h, "neverLetGo") && !has(h, "neverLetGo", "metal"));
-/** These wrecks pay so often, for a day; none that another Slice has done already. */
-const slices = (c: C, ids: readonly string[], times: number, days: number): void => {
-  const wrecks = ids.flatMap((id) => { const x = c.thing(id); return x?.kind === "wreck" && x.memo["sliced"] !== 1 && !kept(c, x) ? [x] : []; });
-  if (wrecks.length === 0 || isLast(c)) return;
-  for (const x of wrecks) {
-    c.memo(x, "sliced", 1);
-    c.pays(x, times);
-  }
-  c.earn({ v: "days", n: days });
+/** Cuts this wreck in two halves: one stays where it is, the other goes to a cubicle, or drifts if none is free. */
+const saws = (c: C, x: SeenThing): void => {
+  if (x.of === null || x.memo["sawn"] === 1) return;
+  const half = c.wreck(x.of, x.n / 2);
+  if (x.n > 1) c.grow(x, -half.n);
+  for (const y of [x, half]) c.memo(y, "sawn", 1);
+  if (x.memo["pays"] !== undefined) c.memo(half, "pays", x.memo["pays"]);
+  c.stow(half);
 };
+/** The one wreck a fight that is its own to cut. As the turn ends, instead of its squeeze: answers whether it did. */
+const sawsOwn = (c: C, a: Hand, id: string): boolean => {
+  const x = c.thing(id);
+  if (x?.kind !== "wreck" || x.memo["sawn"] === 1 || a.ever["sawed"] === 1) return false;
+  c.ever(a, "sawed", 1);
+  saws(c, x);
+  return true;
+};
+/** Wrecks in her hands that are whole as the fight ends: there is no turn left to cut them in, so each pays as its two halves would. */
+const sawsLast = (c: C, ids: readonly string[]): void => {
+  for (const id of ids) {
+    const x = c.thing(id);
+    if (x?.kind !== "wreck" || x.memo["sawn"] === 1 || kept(c, x)) continue;
+    c.memo(x, "sawn", 1);
+    c.pays(x, 2 * Number(x.memo["pays"] ?? 1));
+  }
+};
+const inOthers = (c: C, a: Hand): readonly string[] => [...new Set(c.s.arms.filter((b) => b.id !== a.id && !b.limp).flatMap((b) => c.held(b)))];
 export const fishSlice = part({
-  id: "fishSlice", name: "Breaker's Saw", family: "taken", rarity: "uncommon", looks: "claw", grip: 6, places: 2, n: { x: 2, days: 1 },
-  text: "The wreck it holds when the fight ends pays {x:times}, and costs her a day.",
-  job: "sells days for parts",
-  on: { fightEnd: (c, a, n) => slices(c, c.held(a), n.x, n.days) },
-  own: { name: "Full Strip", grip: 7, text: "All other wrecks she holds pay {x:times}, too, for the same day.", on: { fightEnd: (c, a, n) => { if (c.held(a).some((id) => c.thing(id)?.kind === "wreck")) slices(c, [...new Set(c.s.arms.flatMap((h) => c.held(h)))], n.x, n.days); } } },
-  metal: { name: "Loose Plate", grip: 7, text: "The hull it squeezes off a ship drifts as a missile of that size. A hand can grab it next turn.", on: { work: (c, _a, _n, id, g) => { const f = c.foe(id); if (f && g > 0) c.shell(Math.min(g, f.hull)); } } },
+  // The day it cost is gone, and it cuts in the fight (asked for so, 2026-12-24).
+  id: "fishSlice", name: "Breaker's Saw", family: "taken", rarity: "uncommon", looks: "claw", grip: 6, places: 2, n: {},
+  text: "Once a fight, as a turn or the fight ends, it cuts a wreck it holds in half. Both halves pay.",
+  job: "makes two wrecks of one",
+  now: { text: "Not again in this fight.", n: (_c, a) => (a.ever["sawed"] === 1 ? {} : null) },
+  on: {
+    work: (c, a, _n, id) => (sawsOwn(c, a, id) ? 0 : undefined),
+    fightEnd: (c, a) => { if (a.ever["sawed"] !== 1) sawsLast(c, c.held(a).slice(0, 1)); },
+  },
+  own: {
+    name: "Full Strip", grip: 7, text: "It cuts each wreck that another hand holds, too.",
+    on: {
+      after: (c, a) => { if (!a.limp) for (const id of inOthers(c, a)) { const x = c.thing(id); if (x?.kind === "wreck") saws(c, x); } },
+      fightEnd: (c, a) => sawsLast(c, [...(a.ever["sawed"] === 1 ? [] : c.held(a).slice(0, 1)), ...inOthers(c, a)]),
+    },
+  },
+  metal: {
+    name: "Loose Plate", grip: 7, text: "The hull it squeezes off a ship drifts as a missile of that size. A hand can grab it next turn.",
+    on: { work: (c, a, _n, id, g) => { if (sawsOwn(c, a, id)) return 0; const f = c.foe(id); if (f && g > 0) c.shell(Math.min(g, f.hull)); return undefined; } },
+  },
 });
 
 export const afterYou = part({
