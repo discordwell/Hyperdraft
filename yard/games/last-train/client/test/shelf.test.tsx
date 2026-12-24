@@ -18,7 +18,7 @@ describe("wiki shelf", () => {
   it("declares and draws all eight section pictures at desk and phone sizes", () => {
     const drawnNames = new Set(entries.drawn ?? []);
     for (const section of SECTIONS) {
-      const pic = entries.sections?.[section]?.pic;
+      const pic = entries.sections?.[section]?.pic ?? "";
       expect(pic, section).toBe(`section/${section}`);
       expect(drawnNames, section).toContain(pic);
       for (const [w, h] of [[81, 62], [39, 30]] as const) {
@@ -28,6 +28,7 @@ describe("wiki shelf", () => {
         expect(html, `${section} ${w}x${h}`).toMatch(/<img[^>]+src="[^"]+"/);
         expect(html, `${section} ${w}x${h}`).not.toContain('src=""');
         expect(html, `${section} ${w}x${h}`).toContain('aria-hidden="true"');
+        expect(html, `${section} ${w}x${h}`).not.toContain("<style");
       }
     }
   });
