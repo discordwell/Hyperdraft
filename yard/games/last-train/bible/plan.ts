@@ -70,7 +70,7 @@ const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[keyof typeof SCALE_COUN
   [SCALE_COUNTS.hits]: /\bfor each carriage that just did damage\b|\bwhenever a carriage deals damage\b|\beach time (?:a|the) carriage (?:ahead )?hits a foe\b/i,
   [SCALE_COUNTS.walls]: /\bfor each carriage that just gained you Block\b/i,
   [SCALE_COUNTS.cows]: /\b(?:a|each|every) cow (?:climbs?|aboard)\b|\b(?:\d+|two) cows (?:climbs?|aboard)\b|\bgains (?:a cow|\d+ cows)\b/i,
-  [SCALE_COUNTS.lost]: /\bfor each (?:carriage destroyed this fight|carriage destroyed since your last turn|time it has been destroyed this fight)\b|\beach carriage destroyed since last turn generates\b|\beach time it's destroyed\b|\bwhen(?:ever)? (?:a|another) carriage is destroyed\b/i,
+  [SCALE_COUNTS.lost]: /\bfor each (?:carriage destroyed this fight|carriage destroyed since your last turn|time it has been destroyed this fight)\b|\beach carriage destroyed since last turn generates\b|\beach time it's destroyed\b|\bwhen(?:ever)? (?:a|another) carriage (?:is destroyed|burns up)\b/i,
   [SCALE_COUNTS.cars]: /\bfor each loaded carriage\b|\bfor each colour\b/i,
   [SCALE_COUNTS.laid]: /\bfor each (?:other )?card coupled this turn\b|\bwhenever you couple (?:a|another) card\b/i,
   [SCALE_COUNTS.hand]: /\bfor each (?:other )?card in your hand\b|\bdiscard your hand\b.*\bthat many cards\b/i,
