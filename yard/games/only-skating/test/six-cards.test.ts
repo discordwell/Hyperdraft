@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
-import { cardTextAt, observe } from "../../../packages/core/src/index.ts";
+import { cardTextAt, endTurnPlan, observe } from "../../../packages/core/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import type { CardKey, FIGHTS, PartKey } from "../content/keys.ts";
 import { STARTER, card, fight, part } from "../content/keys.ts";
@@ -110,6 +110,14 @@ describe("From the Top", () => {
     expect(points(all(better, ["kickflip", "from_the_top"]))).toBe(points(all(plain, ["kickflip", "from_the_top"])) + 6);
     const won = land(edit(game, all(better, ["kickflip", "from_the_top"]), (es) => es.enc.enemies.forEach((e) => void (e.hp = 1))));
     expect(lineRunOf(won.run)?.notches ?? {}).toEqual({});
+  });
+
+  // Regression (2026-12-24, seen on the page): with a trick of the line shuffled back into the draw pile, LAND said "−?" and that their next moves were hidden.
+  it("tells what the landing costs her where the line's tricks lie in the draw pile already", () => {
+    const s = edit(game, played(["kickflip", "nine_hundred", "from_the_top"]), ({ enc: { piles } }) => void piles.unseen.push(...piles.discard.splice(0)));
+    expect(read(game, s).enc.piles.unseen.map((uid) => read(game, s).run.deck[uid]!.card as string)).toEqual(expect.arrayContaining(["kickflip", "nine_hundred", "from_the_top"]));
+    expect(endTurnPlan(game, s, `land:${foes(s)[0]!}`)!.unknown).toEqual([]);
+    expect(handKeys(land(s)).slice(0, 3)).toEqual(["from_the_top", "kickflip", "nine_hundred"]);
   });
 
   it("comes on top after a landing in the middle of a turn, where the next draw finds it", () => {
