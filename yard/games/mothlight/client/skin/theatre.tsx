@@ -621,6 +621,7 @@ export function Crossing(props: StageProps) {
           if (struck.through > 0) sway.goes(b.who, t + after, weight === "boss" ? pressed(struck.heft, hold) : thrown(struck.heft, hold, weight, falls), false);
         }
         if (b.beat === "own" && bled !== null) says(bled[1] as "bleeds" | "burns", b.who, Number(bled[2]));
+        if (b.beat === "own" && b.move === say.misses) says("missed", b.who, 0);
         if (b.beat === "own" && b.move === say.hush) quake.hush(t + dur - HUSH_MS, t + dur);
         if (b.beat === "own" && b.move === say.awaits) rises.awaits(t);
         if (b.beat === "heal" || b.beat === "guard") says(b.beat, b.who, b.amount);

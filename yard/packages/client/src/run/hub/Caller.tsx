@@ -13,8 +13,10 @@ import { Art } from "../../shared/ui/Art.tsx";
 import { Calls } from "../../shared/ui/Calls.tsx";
 import { NameLabel } from "../../shared/ui/NameUnder.tsx";
 import { HisThings } from "../../shared/ui/His.tsx";
+import { useTip } from "../../shared/ui/Tip.tsx";
 import { undoPlace, undoThere } from "../../shared/ui/Undo.tsx";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
+import { pageOfCall } from "../../shared/wiki/pages.ts";
 import { OfficeStill } from "./Office.tsx";
 import { Face } from "./parts.tsx";
 
@@ -36,6 +38,24 @@ const HAND_AT_LEFT: ReadonlySet<string> = new Set(["dayoff/precinct"]);
 /** Whether an action is an answer given to whoever called (core run/callers.ts `callerAct`). */
 export const isAnswer = (a: Action): boolean => a.t === "mech" && a.payload.startsWith("caller:");
 
+type Way = NonNullable<BoardView["caller"]>["ways"][number];
+
+/** What an answer costs and brings, in sentences: held, each word of it can be asked in its turn. */
+const saidOf = (w: Way): string => [w.pays === "" ? "" : `Costs ${w.pays}.`, w.gets === "" ? "" : `${capital(w.gets)}.`, w.later ?? ""].filter((s) => s !== "").join(" ");
+
+function Answer(props: { readonly way: Way; readonly given: boolean }) {
+  const w = props.way;
+  const tip = useTip({ page: null, title: w.label, line: saidOf(w), only: null });
+  return (
+    <ActionButton actionKey={w.key} className={props.given ? "caller-way given" : "caller-way"} tip={tip}>
+      <b>{w.label}</b>
+      {w.pays !== "" && <span data-side="pays">Costs {w.pays}</span>}
+      {w.gets !== "" && <span data-side="gets">{capital(w.gets)}</span>}
+      {w.later !== undefined && <i>{w.later}</i>}
+    </ActionButton>
+  );
+}
+
 export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]>; readonly run: Pick<RunView, "act" | "day">; readonly frame: Frame }) {
   const { act, day } = props.run;
   const { name, by, at, says, ways } = props.caller;
@@ -56,7 +76,7 @@ export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]
         {at === undefined ? <OfficeStill frame={props.frame} act={act} day={day} /> : <Art assetKey={at} act={act} fit="cover" />}
       </div>
       <HisThings />
-      <div className="caller" data-there={there} data-words-at={words}>
+      <div className="caller" data-thing={pageOfCall(name) ?? undefined} data-there={there} data-words-at={words}>
         <div className="caller-who">
           {there === undefined && <Face art={by} act={act} className="caller-face" />}
           <h1>{name}</h1>
@@ -65,12 +85,7 @@ export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]
         </div>
         <div className="caller-ways" style={{ paddingRight: clear === undefined ? undefined : `calc(${clear}px - var(--caller-side))` }}>
           {ways.map((w) => (
-            <ActionButton key={w.label} actionKey={w.key} className={w.key !== null && w.key === given.current ? "caller-way given" : "caller-way"}>
-              <b>{w.label}</b>
-              {w.pays !== "" && <span data-side="pays">Costs {w.pays}</span>}
-              {w.gets !== "" && <span data-side="gets">{capital(w.gets)}</span>}
-              {w.later !== undefined && <i>{w.later}</i>}
-            </ActionButton>
+            <Answer key={w.label} way={w} given={w.key !== null && w.key === given.current} />
           ))}
         </div>
       </div>

@@ -10,17 +10,20 @@ export type Clock = {
   loop(frame: () => boolean): void;
   /** Whether time is held, so the loops run only when a test moves it. */
   frozen(): boolean;
+  /** Time stands until what this returns is called, and the loops go on: the page under the open wiki. */
+  stand?(): () => void;
 };
 
 /** The browser's clock, which tests can freeze and step (SPEC §14.2 `clock`). */
 export class BrowserClock implements Clock {
   private offset = 0;
   private frozenAt: number | null = null;
+  private stood: { readonly at: number } | null = null;
   private readonly loops = new Set<() => boolean>();
   private scheduled = false;
 
   now(): number {
-    return this.frozenAt ?? performance.now() + this.offset;
+    return this.frozenAt ?? this.stood?.at ?? performance.now() + this.offset;
   }
 
   loop(frame: () => boolean): void {
@@ -30,6 +33,18 @@ export class BrowserClock implements Clock {
 
   freeze(): void {
     if (this.frozenAt === null) this.frozenAt = this.now();
+    this.stood = null;
+  }
+
+  stand(): () => void {
+    if (this.frozenAt !== null || this.stood !== null) return () => {};
+    const mine = (this.stood = { at: this.now() });
+    return () => {
+      // A test has frozen it meanwhile: it holds the time now.
+      if (this.stood !== mine) return;
+      this.stood = null;
+      this.offset = mine.at - performance.now();
+    };
   }
 
   /** Moves frozen time forward and runs the frame loops once. */

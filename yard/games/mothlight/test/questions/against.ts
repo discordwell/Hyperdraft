@@ -113,7 +113,7 @@ export const PROOFS: Proofs = {
     says: "yes", shows: "every card of the game, on both sides, and every relic, against a foe with 9 Flame, over the next turn too; and its hit when Shaken",
     run: () => {
       const HAS = 9;
-      const burning = (s: GameState): GameState => { for (const e of enc(s).enemies) e.statuses.grit = HAS; Object.assign(enc(s).player.statuses, { grit: 3, bleeding: 2 }); return withEnergy(s, 9); };
+      const burning = (s: GameState): GameState => { for (const e of enc(s).enemies) Object.assign(e.statuses, { grit: HAS }), (e.block = 1); Object.assign(enc(s).player.statuses, { grit: 3, bleeding: 2 }); return withEnergy(s, 9); };
       const has = (s: GameState): number => Math.min(...enc(s).enemies.map((e) => e.statuses.grit));
       let played = 0;
       for (const c of Object.values(game.content.cards)) for (const side of ["", "+"]) {
@@ -148,7 +148,8 @@ export const PROOFS: Proofs = {
       for (const c of Object.values(game.content.cards)) {
         if (c.type === "junk") continue;
         const x = lay(fight([c.id.replace("moth_", ""), ...FILL, ...FILL, ...FILL], { room: "1_reef", foes: [900, 900], lit: 1 }));
-        enc(x).player.statuses.grit = 1;
+        enc(x).player.statuses.grit = 2;
+        for (const e of enc(x).enemies) e.block = 1;
         let o = play(x, at1(x, 1));
         for (let i = 0; i < 9 && page(o).pending !== null; i++) o = play(o, legal(o).find((k) => k.startsWith("chooseCard")) ?? legal(o)[0]!);
         if (on(o).some((k) => k < 3)) off.push(c.name);
