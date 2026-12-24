@@ -334,6 +334,12 @@ describe("what a game draws in the wiki itself", () => {
     expect(m).not.toContain('data-art="relic/cup"');
   });
 
+  it("is what stands for a section on the shelf, by the section's name: a picture as it is, where a card is the first of a pile", () => {
+    const shelf = (pic: string) => drawn({ Pic: (p) => createElement("i", { "data-own-pic": p.pic }) }, { ...entries, sections: { cards: { pic } } } as unknown as Entries);
+    expect(tagsWith(shelf("section/cards"), { "data-own-pic": "section/cards" })).toHaveLength(1);
+    expect([shelf("section/cards"), shelf("c:brace")].map((m) => m.includes('class="wk-tab wk-tab-cards'))).toEqual([false, true]);
+  });
+
   it("is the shell's card and the game's table of pictures where its dress says nothing", () => {
     const m = drawn({});
     expect(m).toContain('class="card');

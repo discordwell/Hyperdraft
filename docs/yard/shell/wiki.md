@@ -106,10 +106,16 @@ The dress is one object, `WikiFrame` in `yard/packages/shell/src/game.ts`. Every
 | `css` | The sheet: the properties below, set on `.wk`, and what this game draws otherwise |
 | `Eyes` | What a foe has its eye on, drawn, on its page. It is handed ids of the file's `aims`: Last Train lights those carriages of a small train |
 | `Placed` | A card as it lies once it is played, beside the card on its page. Null for a card that leaves nothing |
+| `Card` | The card as your own pages draw it, where that is more than the shell's: one that asks for its picture as it is first shown |
+| `Pic` | A picture you draw yourself, by an entry's address or a name of your own. Give back `otherwise` for all the rest |
 | `bare` | Pages of things that get no name tag on the lit page, for they say their name themselves or are a number the tag would cover: `["t:catch", "t:round"]` |
 
 A dress of ten lines is a whole one. Copy `games/last-train/client/skin-wiki.tsx`, which is mostly properties.
 `games/moult` and `games/pelagic` have longer ones: a painted book, and paper with stones on it.
+
+The shelf is a thing of your world too: call the picture of a section `section/<id>` (`section/cards`, `section/foes`, …) in
+`sections` of your entries, name it in their `drawn`, and draw it in `Pic`. The frame dims it a little and lights the chosen one.
+Under 40 px high draw it simpler: a phone held upright asks for 39 by 30. A section with no such name keeps the picture it has.
 
 ### What it gets without asking
 
