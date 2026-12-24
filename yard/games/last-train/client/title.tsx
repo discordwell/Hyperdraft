@@ -128,7 +128,7 @@ export function Title(props: Props) {
       <PaintedPlace>
         <Painted W={size.w} H={size.h} l={l} rides={model.asks === "hard"} />
       </PaintedPlace>
-      {isTrial() && <Trial left={l.line.x} top={l.line.y + 3 * l.line.px} />}
+      {isTrial() && <Trial left={l.line.x} top={l.line.y + 5.5 * l.line.px} />}
       <div data-region="title-head" style={{ position: "absolute", inset: 0 }}>
         {ready !== undefined ? (
           <CutTitle as="h1" px={l.says.px} style={{ position: "absolute", left: l.says.x, top: l.says.y, margin: 0, whiteSpace: "nowrap" }}>

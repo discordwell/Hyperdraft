@@ -84,6 +84,7 @@ export function doorOf(boss: Boss, from: number): GameState {
   const map = makeMap(game, run, boss.act);
   const last = map.stops.find((s) => s.kind === LAST_STOP)!;
   const before = map.stops.find((s) => s.to.includes(last.id))!;
+  run.day = last.row + 1;
   run.map = { ...map, at: before.id, taken: [before.id] };
   return { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
 }
