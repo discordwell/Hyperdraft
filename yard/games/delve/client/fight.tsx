@@ -11,7 +11,7 @@
 // turn number: numbers and glyphs at rest, their sentences in tooltips (L74; LN34).
 
 import type { CSSProperties, HTMLAttributes, PointerEvent, ReactNode } from "react";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { EnemyId, EnemyView, IntentView, MovesView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, FigureId, PlateModel, Rect, StatusChip as StatusChipModel, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -68,7 +68,7 @@ import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
 import { AtNotch, NotchCalls } from "./waits.tsx";
 import { Frame, Under } from "./frame/frame.tsx";
 import { PhonePiles, Piles } from "./frame/piles.tsx";
-import { READ, aheadWords, withSnaps, darkHead, hourAt, foesDid, playedGame, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, VILLAIN, LINE_U, RULE_U, FOE_WORDS, wordsIn, foeSays, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, nearBlock, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, metByWalls, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
+import { DIGIT_EM, READ, aheadWords, withSnaps, darkHead, hourAt, foesDid, playedGame, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, VILLAIN, LINE_U, RULE_U, FOE_WORDS, wordsIn, foeSays, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, nearBlock, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, metByWalls, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
 import { movesRow, withMoves, withRule } from "./foe-moves.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -201,47 +201,76 @@ function WrenLine(props: { readonly chips: readonly StatusChipModel[]; readonly 
   );
 }
 
-/** Where Wren's tag stands on her plate: at its foot, right-aligned. On a phone it is ink alone, so its box cuts nothing off her health over it, and takes no press (her column lists it). */
-const tagAt = (r: Rect, phone: boolean): CSSProperties => ({ position: "absolute", left: r.x + r.w - (phone ? 7 : 4), top: r.y + r.h - 4, transform: "translate(-100%, -100%)", zIndex: "var(--z-live)", ...(phone ? { minHeight: 0, padding: 0, border: 0, background: "none", pointerEvents: "none" } : {}) });
-
 /** A tag's chip at scale `u`: the plate's ground and ink, a display face. */
 const tagStyle = (u: number, least: number): CSSProperties => ({ display: "inline-flex", alignItems: "center", gap: 3 * u, minHeight: 26 * u, boxSizing: "border-box", padding: `${1 * u}px ${5 * u}px`, fontSize: Math.max(18 * u, least), lineHeight: 1, background: "var(--plate)", color: "var(--on-plate)", border: `${1.5 * u}px solid var(--plate)`, borderRadius: 6 * u });
 
+/** How long her next health's step takes, in ms at Normal, and how far it goes, in px. */
+const NEXT_STEP = { ms: 240, px: 6 } as const;
+type HeroNext = { readonly hero: Outcome["hero"]; readonly won: boolean };
+
 /**
- * Wren's tag (ADDENDUM-13 item 1, 2026-12-20; LN446, "a preview as accurate as the fight"): her health as her next turn
- * starts, the Work and then the foes' shown hits past her Guard and walls. It drew her health once the course fired,
- * before the foes act, and a tester read →70 as the turn's end and ended it at 69. When the foes' shown hits fell her, it draws what they take (T7 r6 fixer, 2026-12-09, looker-first-timer F1).
+ * Wren's health as her next turn starts (ADDENDUM-13 item 1, 2026-12-20; LN446, "a preview as accurate as the fight"): the
+ * Work and then the foes' shown hits past her Guard and walls. It drew her health once the course fired,
+ * before the foes act, and a tester read →70 as the turn's end and ended it at 69.
  * As asked, 2026-12-23, after a stranger who read "→≤69" as a loss of 1 and lost 11: where a foe in the dark will act it
  * draws no number, only the arrow and the dark's own sign, and its words say what is known (`nextLine`).
+ * As asked, 2026-12-24: "as large as her health itself, right behind it (70 → 51 read in one glance, desk and phone), in the
+ * colour of harm as soon as it falls, and it moves (a short step, no sound) whenever a card laid or taken back changes it."
+ * No word stands beside it.
  */
-function NextTag(props: { readonly hero: Outcome["hero"]; readonly dark: number; readonly won: boolean; readonly r: Rect }) {
-  const { hero, won } = props;
-  const { dark, title, line } = nextSaid(hero, props.dark, won);
-  const falls = won ? undefined : heroFalls({ hero, won });
-  const arrived = useArrived(HERO);
+function NextHealth(props: { readonly on: HeroNext | null; readonly hp: number; readonly dark: number; readonly u: number }) {
+  const { on, u } = props, phone = useForm() === "phone", pace = usePace();
+  const { dark, title, line } = on === null ? { dark: 0, title: "", line: "" } : nextSaid(on.hero, props.dark, on.won);
   const tip = useTip({ title, line });
-  // 2026-12-23, as asked: "'→ 0' is red and large."
-  const last = hero.next <= 0, u = last ? 1.25 : 0.8;
-  // On a phone it is hidden from a finger's reading too, as it takes no press: her column lists it.
-  const phone = useForm() === "phone";
+  const box = useRef<HTMLSpanElement>(null), said = on === null ? "" : dark > 0 ? "?" : String(on.hero.next), was = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const from = was.current;
+    was.current = said;
+    if (from === null || from === said || pace === 0) return;
+    box.current?.animate([{ transform: "none" }, { transform: `translateX(${NEXT_STEP.px * u}px) scale(1.16)`, offset: 0.35 }, { transform: "none" }], { duration: NEXT_STEP.ms * pace, easing: "ease-out" });
+  }, [said, pace, u]);
+  if (on === null) return null;
+  const { hero } = on;
+  // On a phone it is hidden from a finger's reading, as it takes no press: her column lists it.
   return (
-    <span {...tip} role="img" aria-label={dark > 0 ? `${title}. ${line}` : `${title}: ${hero.next} health. ${line}`} aria-hidden={phone || undefined} className="display" style={{ ...tagStyle(u, phone ? 0 : READ), ...tagAt(props.r, phone), ...(last ? { color: INK.rose } : {}), ...arrivedStyle(arrived) }}>
+    <span ref={box} {...tip} data-next-health={dark > 0 ? "dark" : hero.next < props.hp ? "harm" : "whole"} role="img" aria-label={dark > 0 ? `${title}. ${line}` : `${title}: ${hero.next} health. ${line}`} aria-hidden={phone || undefined} style={{ display: "inline-flex", alignItems: "baseline", gap: 4 * u, margin: `0 ${4 * u}px 0 ${6 * u}px`, ...(dark === 0 && hero.next < props.hp ? { color: INK.rose } : {}), ...(phone ? { pointerEvents: "none" } : {}) }}>
       <span aria-hidden="true">→</span>
       {dark > 0 ? (
-        <span data-after-dark={HERO} aria-hidden="true" style={{ display: "inline-flex" }}>
+        <span data-after-dark={HERO} aria-hidden="true" style={{ display: "inline-flex", alignSelf: "center" }}>
           <Glyph name="unread" size={Math.max(16, 22 * u)} />
         </span>
       ) : (
         <span data-value-of={VALUE.afterHp(HERO)}>{hero.next}</span>
       )}
-      {falls !== undefined && (
+    </span>
+  );
+}
+
+/** Whether her plate at scale `u` holds the most she has too, behind her health and what her next turn finds of it: her Guard's shield, the numbers, and her bar at its least. */
+const holdsWhole = (w: number, u: number, hp: number, max: number, next: number, guard: number): boolean => {
+  const digits = (digitsOf(hp) + digitsOf(next)) * DIGIT_EM * 22 * u, most = (1 + digitsOf(max)) * DIGIT_EM * Math.max(12, 14 * u);
+  return (guard > 0 ? 24 + 9 * digitsOf(guard) : 3 * u) + digits + 40 * u + most + 6 * u + 36 + 3 * u <= w;
+};
+
+/** Where what else her next turn finds stands on her plate: at its foot, right-aligned. On a phone it is ink alone and takes no press (her column lists it). */
+const tagAt = (r: Rect, phone: boolean): CSSProperties => ({ position: "absolute", left: r.x + r.w - (phone ? 7 : 4), top: r.y + r.h - 4, transform: "translate(-100%, -100%)", zIndex: "var(--z-live)", ...(phone ? { minHeight: 0, padding: 0, border: 0, background: "none", pointerEvents: "none" } : {}) });
+
+/** At her plate's foot: what the foes' shown hits take when they fell her (T7 r6 fixer, 2026-12-09, looker-first-timer F1), or the Guard she starts her next turn with (2026-12-22, Standing Stone). */
+function NextTag(props: { readonly hero: Outcome["hero"]; readonly dark: number; readonly won: boolean; readonly r: Rect }) {
+  const { hero, won } = props;
+  const { dark, title, line } = nextSaid(hero, props.dark, won);
+  const falls = won ? undefined : heroFalls({ hero, won });
+  const arrived = useArrived(HERO), phone = useForm() === "phone", u = 0.8;
+  const tip = useTip({ title, line });
+  if (falls === undefined && (hero.kept === 0 || dark > 0)) return null;
+  return (
+    <span {...tip} aria-hidden="true" className="display" style={{ ...tagStyle(u, phone ? 0 : READ), ...tagAt(props.r, phone), ...(falls === undefined ? {} : { color: INK.rose }), ...arrivedStyle(arrived) }}>
+      {falls !== undefined ? (
         <span data-after-falls={HERO} style={{ display: "inline-flex", alignItems: "center", gap: 2 * u }}>
           <Glyph name="hit" size={Math.max(12, 16 * u)} />
           <span data-value-of={VALUE.afterHit(HERO)}>{falls}</span>
         </span>
-      )}
-      {/* 2026-12-22 (Standing Stone): the Guard she starts that turn with. */}
-      {hero.kept > 0 && falls === undefined && dark === 0 && (
+      ) : (
         <span data-after-kept={HERO} style={{ display: "inline-flex", alignItems: "center", gap: 2 * u }}>
           <Glyph name="guard" size={Math.max(12, 16 * u)} />
           <span>{hero.kept}</span>
@@ -1556,6 +1585,7 @@ export function Fight(props: Props) {
   // Wren's health as her next turn starts, when it differs from what she has (her tag; her column lists it too).
   const wren = heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block, course?.lights ?? null);
   const heroNext = after !== null && (after.hero.next !== hp || after.hero.block !== v.block || after.hero.kept > 0 || dark > 0) ? after : null;
+  const wrenU = phone !== null ? PHONE.u : 1;
   const heroRows = chipsListed(null, wren.statuses, [], heroNext === null ? null : nextListed(heroNext.hero, dark, heroNext.won));
   return (
     <SheetRoom.Provider value={phone?.phone.sheet ?? null}>
@@ -1573,7 +1603,7 @@ export function Fight(props: Props) {
       {course?.behind !== undefined && <HoleTip stage={l.stage} hero={hero} says={course.behind.says} />}
       {/* Wren's plate, her Guard, and her health as her next turn starts with the row as laid (ADDENDUM-13 item 1). */}
       {/* A4 r2 (2026-12-18, LN444): the lights lit, the one count of light, on Wren's plate at the page's left. */}
-      <Plate plate={moving(phone !== null ? { ...wren, statuses: [] } : wren, phone !== null ? PHONE.u : 1)} name="Wren" rect={hero.plate} clear {...(phone !== null ? { u: PHONE.u, ...plateLists(heroRows), style: { ...plateStyle, ...shieldRoom(wren.block, PHONE.u) } } : { style: plateStyle })} />
+      <Plate plate={moving(phone !== null ? { ...wren, statuses: [] } : wren, wrenU, { next: <NextHealth on={heroNext} hp={hp} dark={dark} u={wrenU} />, whole: heroNext === null || holdsWhole(hero.plate.w, wrenU, hp, wren.maxHp, heroNext.hero.next, wren.block) })} name="Wren" rect={hero.plate} clear {...(phone !== null ? { u: PHONE.u, ...plateLists(heroRows), style: { ...plateStyle, ...shieldRoom(wren.block, PHONE.u) } } : { style: plateStyle })} />
       {phone !== null && <WrenLine chips={wren.statuses} plate={hero.plate} />}
       {heroNext !== null && <NextTag hero={heroNext.hero} dark={dark} won={heroNext.won} r={hero.plate} />}
       {foes.map((e, i) => {

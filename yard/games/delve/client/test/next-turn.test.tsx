@@ -27,6 +27,7 @@ import { NEXT_TITLE, darkActing, nextLine } from "../fight.tsx";
 import client from "../index.tsx";
 import type { DelveState, Laid, Shape } from "../shape.tsx";
 import { HERO, VALUE, foeFigure } from "../shape.tsx";
+import { INK } from "../skin.tsx";
 import { turnOf, waits } from "../turn.tsx";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { firstFight } from "./first-fight.tsx";
@@ -177,6 +178,28 @@ describe("Wren's tag before End Turn (ADDENDUM-13 item 1, LN446)", () => {
     const h = { hp: 60, block: 0, snapped: 0, struck: 8, hits: 8, next: 52, kept: 0 };
     expect([nextLine(h, false), nextLine(h, false, 1), nextLine(h, false, 2)]).toEqual(["The foes' hits take 8.", "The foes' hits take 8. More if the one in the dark hits you.", "The foes' hits take 8. More if the 2 in the dark hit you."]);
     expect(nextLine({ ...h, struck: 0, hits: 0, next: 60 }, false, 1)).toBe("The one in the dark may hit you.");
+  });
+
+  // Regression (a stranger, 2026-12-24): "I lost 19. The small '→ 51' had said so; I trusted my own sum." As asked: "as large as
+  // her health itself, right behind it (70 → 51 read in one glance, desk and phone), in the colour of harm as soon as it falls".
+  it("stands right behind her health, as large as it, in the colour of harm as soon as it falls", () => {
+    const f = foeFight([{ key: "wolf", hp: 60 }], ["wall"], { meadow: true, lit: true, len: 4 });
+    const at = (row: DelveState["row"]) => {
+      const page = render({ inner: f.s, row }), from = page.indexOf(`data-value-of="${HERO}.hp"`);
+      return page.slice(from, page.indexOf(`data-value-of="${HERO}.maxHp"`, from));
+    };
+    const { next } = turnOf(game, f.s, [])!.after.hero, bare = at([]);
+    expect(next).toBeLessThan(70);
+    expect(bare.replace(/<[^>]*>/g, "").replace(/^[^>]*>/, "")).toMatch(new RegExp(`^70→${next}`));
+    // It takes the size of the number it stands behind: it sets none of its own.
+    expect(bare).toContain('data-next-health="harm"');
+    expect(bare).toContain(`color:${INK.rose}`);
+    expect(bare).not.toContain("font-size");
+    // A wall that takes the blow: nothing falls, and nothing is red.
+    const walled = at(rowOf(f.payload)!);
+    expect(turnOf(game, f.s, rowOf(f.payload)!)!.after.hero.next).toBe(70);
+    expect(walled).not.toContain('data-next-health="harm"');
+    expect(walled).not.toContain(INK.rose);
   });
 
   // Regression (a stranger, 2026-12-23): "Boss: hit of 22, wall of 16, and the sign said I lose 12. The rest was "Snaps
