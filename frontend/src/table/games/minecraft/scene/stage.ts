@@ -245,7 +245,7 @@ export class Stage {
   /** And goes back. */
   onFar: (() => void) | null = null;
   /** A figure is not where it stands but so many pixels off it: carried, or gone out to strike. What hangs over it goes with it. */
-  onAway: ((id: string, x: number, y: number) => void) | null = null;
+  onAway: ((id: string, dx: number, dy: number, x: number) => void) | null = null;
 
   constructor(private skyCanvas: [HTMLCanvasElement, HTMLCanvasElement], private canvas: HTMLCanvasElement) {
     this.painter = typeof WebGL2RenderingContext === 'undefined' ? null : makePainter(canvas);
@@ -715,7 +715,7 @@ export class Stage {
     this.wake(1900);
   }
 
-  /** Tells how far a figure is drawn from where it stands, and once that it is home again. */
+  /** Tells how far a figure is drawn from where it stands and how far from the left edge, and once that it is home again. */
   private tellAway(id: string, l: Live, at: P3, up: number, size: number, away: boolean) {
     if (!away && !l.away) return;
     l.away = away;
@@ -723,7 +723,7 @@ export class Stage {
     const { cam } = this.places!;
     const [x, y] = cam.project([at[0], at[1] + up + size / 2, at[2]]);
     const [hx, hy] = cam.project([a.at[0], a.at[1] + a.up + a.size / 2, a.at[2]]);
-    this.onAway?.(id, away ? x - hx : 0, away ? y - hy : 0);
+    this.onAway?.(id, away ? x - hx : 0, away ? y - hy : 0, x);
   }
 
   /** The match is over: who won it comes out of its lane to the front of the land, to a point of the page, as high there as `high`
