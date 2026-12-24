@@ -151,6 +151,9 @@
 .clk-core, .clk-machine { position: absolute; z-index: var(--row); }
 .clk-machine { filter: brightness(1.02) saturate(.82); }
 .clk-machine > .clk-cut { position: absolute; inset: 0; }
+.clk-water { position: absolute; left: 50%; bottom: -.3em; translate: -50%; }
+.clk-water > .clk-does { margin: 0; }
+.clk-does[data-ahead] { outline: .16em dashed #fffaf0; outline-offset: .18em; border-radius: .5em; } /* what an attack leaves in it: chalk, as every number that lies ahead */
 .clk-ai { position: absolute; z-index: 1; }
 .clk-box, .clk-front-box { position: absolute; left: 0; right: 0; bottom: 0; }
 .clk-box { background: linear-gradient(#2b2f30, #1f2324); clip-path: polygon(8% 0, 92% 0, 100% 30%, 100% 100%, 0 100%, 0 30%); }

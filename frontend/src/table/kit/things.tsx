@@ -173,6 +173,9 @@ export interface MoveButtonProps {
   /** On a phone the first tap shows what it does and the second does it. Off: press and hold to see. `card`: it is drawn as
    * a card, which a mouse too may click only to look at. */
   twice?: boolean | 'card';
+  /** Of a card: what the second click does with it ("Take"), which stands under it from the first look on. Without it the move's
+   * label comes with the first click. */
+  verb?: string;
   autoFocus?: boolean;
   /** What pressing it does, explained as every sign is. */
   says?: string;
@@ -182,7 +185,7 @@ const NEW_MS = 300; // the click that brought a button up, or the second half of
 const NEAR = 24; // one so soon after it came, and no further from where the last press before it was
 
 /** A button for one move: resting on it previews it. Pressed and slid off, it does nothing. */
-export function MoveButton({ move, children, className = '', twice = false, autoFocus, says }: MoveButtonProps) {
+export function MoveButton({ move, children, className = '', twice = false, verb, autoFocus, says }: MoveButtonProps) {
   const play = usePlay();
   const { rest, make, bind, aimed, pointer, pressedAt } = play;
   const touched = useRef(false);
@@ -242,7 +245,7 @@ export function MoveButton({ move, children, className = '', twice = false, auto
       }}
     >
       {children ?? move.label}
-      {ready && (twice === 'card' ? <b className="t-again">{move.label}</b> : <small className="t-again-word">Tap again</small>)}
+      {twice === 'card' ? (ready || verb) && <b className="t-again" data-yet={ready ? undefined : ''}>{verb ?? move.label}</b> : ready && <small className="t-again-word">Tap again</small>}
     </button>
   );
 }

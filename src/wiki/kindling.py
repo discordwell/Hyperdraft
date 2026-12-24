@@ -80,6 +80,8 @@ MANUAL = (
          "why did i lose two candles", "lose 2 candles for one creature", "three candles went out", "why did so many candles go out"),
         ("Why did a candle go out?", "A creature of yours fell, or you were attacked with nobody in front, or your turn began with an empty deck.",
          "how do candles go out", "a candle went out and nobody attacked", "candle went out by itself", "what are the candles", "what are the candles for"),
+        ("How do I win?", "Put out their {CANDLES} candles. When a creature of theirs falls, some go out: {SMALL} for a small one, {GROWN} for a grown one, {VAST} for a vast"
+         " one. One also goes out when you attack while nobody stands in front on their side."),
     ), "test_the_candles_as_the_wiki_tells_it"),
     ("attacking", "Attacking", (
         "The creature in front attacks the one across from it, and that ends your turn.",
@@ -107,6 +109,9 @@ MANUAL = (
         ("Who fights whom?", "Only the two in front. Those on the bench wait.",
          "why dont the ones at the back fight", "the bench does not attack", "can the bench attack", "who attacks whom", "who gets hit",
          "attack the ones behind"),
+        ("How do I attack?", "Drag your creature in front onto theirs. A small one attacks for free, a larger one when it holds as many lights as its attack asks for. It ends "
+         "your turn, so do it last.",
+         "how do i strike", "make my creature fight"),
     ), "test_attacking_as_the_wiki_tells_it"),
     ("bench", "In front, and on the bench", (
         "One creature stands in front, and up to {BENCH} wait on the bench. You lay small creatures from your hand, as many as there is room for.",
@@ -127,6 +132,8 @@ MANUAL = (
         ("How many creatures can I have?", "One in front and {BENCH} on the bench.",
          "cant put any more creatures down", "no more room for a creature", "bench is full", "how many creatures fit on the bench",
          "cant lay another creature"),
+        ("How do I block?", "Nobody blocks here: an attack hits the creature in front. Put one there that can take it, and let a hurt one step back to the bench.",
+         "protect my creature", "defend my creature"),
     ), "test_the_bench_as_the_wiki_tells_it"),
     ("ghosts", "Ghosts", (
         "What falls leaves a ghost on the table. You may feed it to a creature instead of a card, and so may the other side.",

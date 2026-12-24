@@ -6,7 +6,7 @@ import { say } from '../../audio';
 import type { Who } from '../../types';
 import { cutOf, hangOf } from './art';
 import { clockOf, lossOf, strikesAs, styleOf, type SetsOut } from './beat';
-import { Does, DoesAgain, Hangs, Wards, doingOf, type Ahead } from './does';
+import { Does, DoesAgain, Hangs, Left, Wards, doingOf, type Ahead } from './does';
 import { fades } from './fades';
 import type { Foreseen } from './foresee';
 import type { Struck } from './Board';
@@ -264,7 +264,7 @@ export function machineSize(card: Card, phone: boolean): { w: number; h: number 
   const cut = cutOf(card) ?? { w: 1, h: 1 }, w = Math.min(((phone ? 58 : 176) * cut.w) / cut.h, phone ? 60 : 190);
   return { w, h: (w * cut.h) / cut.w };
 }
-export function MachineAt({ id, i, who, board, hall }: { id: string; i: number; who: Who; board: Clankers; hall: Hall }) {
+export function MachineAt({ id, i, who, board, hall, next }: { id: string; i: number; who: Who; board: Clankers; hall: Hall; /** What the attack at hand leaves in it. */ next?: number }) {
   const card = board.cards[id], cut = card && cutOf(card);
   if (!card || !cut) return null;
   const { s, phone } = hall, { w, h: high } = machineSize(card, phone);
@@ -272,6 +272,7 @@ export function MachineAt({ id, i, who, board, hall }: { id: string; i: number; 
   return (
     <Thing id={id} className="clk-machine" style={{ left: (x - w / 2) * s, top: (y - high) * s, width: w * s, height: high * s, '--row': 290 - i } as CSSProperties}>
       <Cutout card={card} shade className="clk-cast" /><Cutout card={card} />
+      <span className="clk-marks" style={{ fontSize: Math.max(9, (phone ? 9 : 17) * s) }}><Left card={card} next={next} /></span>
     </Thing>
   );
 }

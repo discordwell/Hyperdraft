@@ -37,6 +37,7 @@ export declare const ATTR: {
     readonly dragGhost: "data-drag-ghost";
     readonly arrow: "data-arrow";
     readonly drop: "data-drop";
+    readonly dropBy: "data-drop-by";
     readonly veil: "data-veil";
     readonly valueOf: "data-value-of";
     readonly valueWaits: "data-value-waits";
@@ -345,6 +346,13 @@ export type ShellHooks = {
         readonly x: number;
         readonly y: number;
     }): boolean;
+    holding?(to: {
+        readonly x: number;
+        readonly y: number;
+    }): {
+        readonly x: number;
+        readonly y: number;
+    };
     settle(): Promise<void>;
     setSpeed(speed: "normal" | "fast" | "instant"): void;
     readonly clock: {

@@ -95,13 +95,15 @@
 .t-choice-one { flex-direction: column; min-height: 52px; padding: 8px 18px; }
 .t-choice-one small { font-size: 14.5px; font-weight: 500; }
 .t-choice-one .t-face { width: var(--t-card-w); }
-.t-stuff .t-choice-one.t-choice-one:has([data-look]) { padding: 5px; border-radius: 12px; background: none; box-shadow: none; }
+.t-stuff .t-choice-one.t-choice-one:has([data-look]) { padding: 5px; border-radius: 12px; background: none; color: inherit; box-shadow: none; }
+.t-stuff .t-choice-one [data-look] { color: var(--key-ink, inherit); }
 .t-stuff .t-choice-one.t-choice-one[data-aimed] { box-shadow: 0 0 0 3px var(--t-aim); }
 .t-goes [data-taken] { visibility: hidden; } .t-goes:has([data-taken]) { z-index: 0 !important; } /* it is on its way already, and seen going */
 /* The card that asks, laid beside what it holds out to you. */
 .t-choice.t-stuff > .t-choice-by { position: absolute; right: calc(100% + 18px); top: 50%; width: calc(var(--t-card-w) * 1.5); translate: 0 -50%; rotate: -3deg; }
 .t-choice-by > * { width: 100% !important; }
 .t-again { display: block; margin-top: 6px; padding: 5px 10px; border-radius: 8px; background: var(--t-accent); color: var(--t-accent-ink); font-size: 14px; max-width: calc(var(--t-card-w) * 1.1); }
+.t-again[data-yet] { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 55%, transparent); color: inherit; } /* it stands there from the first look, and the first click lights it */
 .t-again-word { padding: 2px 9px; border-radius: 8px; background: var(--t-accent); color: var(--t-accent-ink); }
 .t-choice-number { min-width: 1.4em; font: 800 22px/1 var(--t-display); text-align: center; }
 .t-choice[data-at] { padding: var(--rim, 8px); border-radius: 14px; max-width: min(560px, calc(100vw - 16px)); }
