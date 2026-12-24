@@ -116,7 +116,7 @@ function ManaCup(props: { readonly fall: FallView; readonly then: Left | null; r
         )}
         {props.quiet && kindsIn}
         <Count n={fall.manaNow} title="Mana" line={manaLine(fall)} field={VALUE.manaNow} thing={THING.term(TERM.mana)} size={big} quiet={props.quiet} style={{ minWidth: 0, minHeight: 0, ...(then === null ? {} : { color: "var(--paper)", fontSize: props.quiet ? big : Math.round(big * 0.8) }) }} />
-        {then !== null && <span className="display" data-mana-then={then} style={{ whiteSpace: "nowrap" }}>→ {then}</span>}
+        {then !== null && <span className="display" data-mana-then={then} style={{ whiteSpace: "nowrap", marginLeft: ".08em", wordSpacing: "-.1em" }}>→ {then}</span>}
       </span>
       {!props.quiet && kindsIn !== null && <div style={{ position: "absolute", display: "flex", left: "4%", right: "4%", top: "57%", gap: few || kinds > 3 ? 3 : 6, justifyContent: "center", alignItems: "center", lineHeight: 1 }}>{kindsIn}</div>}
     </div>
