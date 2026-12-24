@@ -105,11 +105,11 @@ function broken(art: Art, p: Parting, made: Stone, d: number): readonly Chunk[] 
 /** Stone cracks clean through, its light is out, and its pieces part slowly (asked for so, 2026-12-24). */
 function cracks(g: G, art: Art, p: Parting, made: Stone, since: number, d: number): void {
   const t = since - p.holds, pulls = p.holds === 0 ? 0 : hauledTo(since) * p.k * p.s.w; if (t < 0) { g.setTransform(d, 0, 0, d, p.at.x * d, (p.at.y + pulls) * d); g.rotate(p.turn); g.scale(p.k, p.k); g.translate(-p.s.mid[0], -p.s.mid[1]); paintShip(g, art, p.s, { ...QUIET, lit: 1 - clamp(since / 0.2) }); return; }
-  const { s, k } = p, z = (k * s.w) / 420, all = chunks.get(p) ?? broken(art, p, made, d); chunks.set(p, all);
+  const { s, k } = p, z = (k * s.w) / 420, lasts = p.lasts - p.holds, all = chunks.get(p) ?? broken(art, p, made, d); chunks.set(p, all);
   for (const { im, bright, from, size, at, v, spin, slow } of all) {
-    const far = drifts(t, slow), draws = (it: HTMLCanvasElement): void => g.drawImage(it, from[0] - at[0], from[1] - at[1], size[0], size[1]); g.setTransform(d, 0, 0, d, p.at.x * d, (p.at.y + pulls) * d); g.rotate(p.turn); g.translate(v[0] * far * z, v[1] * far * z); g.scale(k, k);
+    /* what they have hauled off goes on the way they hauled it */ const off = p.holds === 0 ? 0 : 95 * t * z, far = drifts(t, slow), draws = (it: HTMLCanvasElement): void => g.drawImage(it, from[0] - at[0], from[1] - at[1], size[0], size[1]); g.setTransform(d, 0, 0, d, p.at.x * d, (p.at.y + pulls + off) * d); g.rotate(p.turn); g.translate(v[0] * far * z, v[1] * far * z); g.scale(k, k);
     // The crack is there at once, and after that everything takes its time.
-    g.translate(at[0] - s.mid[0] + (bright === null ? 0 : Math.sign(v[0]) * 3 * clamp(t / 0.05)), at[1] - s.mid[1]); g.rotate(spin * far); g.globalAlpha = 1 - clamp((t - 0.6 * p.lasts) / (0.4 * p.lasts)); draws(im); const lit = 1 - clamp(t / 0.22); if (bright !== null && lit > 0) { g.globalAlpha = lit; draws(bright); }
+    g.translate(at[0] - s.mid[0] + (bright === null ? 0 : Math.sign(v[0]) * 3 * clamp(t / 0.05)), at[1] - s.mid[1]); g.rotate(spin * far); g.globalAlpha = 1 - clamp((t - 0.6 * lasts) / (0.4 * lasts)); draws(im); const lit = 1 - clamp(t / 0.22); if (bright !== null && lit > 0) { g.globalAlpha = lit; draws(bright); }
   }
   g.globalAlpha = 1;
 }

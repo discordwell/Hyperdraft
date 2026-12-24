@@ -12,6 +12,8 @@ export class Bringing {
   /** From here it is brought somewhere else, `after` so many seconds; one that still hangs in its ship goes there from the start. */
   turns(id: string, by: string, from: Spot, now: number, after: number): void { const one = this.all.get(id); if (one !== undefined && now < one.since) return; this.all.set(id, { from, comes: () => 0, grip: null, since: now + after, takes: HAULS, by, hands: new Map(), told: false }); }
   drops(id: string): void { this.all.delete(id); }
+  /** Whether this hand is on a hull that comes down whole in the hands on it, and has not torn yet. */
+  hauls(hand: string, now: number): boolean { return [...this.all.values()].some((one) => now < one.since && one.comes(one.since) > 0 && (one.by === hand || one.hands.has(hand))); }
   has(id: string | null): boolean { return id !== null && this.all.has(id); }
   /** How much of its time has gone by, 0 to 1; 1 once it is there. */
   part(id: string, now: number): number { const one = this.all.get(id); return one === undefined ? 1 : Math.max(0, Math.min(1, (now - one.since) / one.takes)); }
