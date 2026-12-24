@@ -114,7 +114,7 @@ describe("Old Bessemer's signs", () => {
         if (sign !== undefined) seen.add(sign[1]!);
       }
     }
-    expect([...seen].sort()).toEqual([1, 2]);
+    expect([...seen].sort()).toEqual([2, 3]);
   });
 
   it("count the Cinders it bursts at now: 8, and 12 once it has", () => {

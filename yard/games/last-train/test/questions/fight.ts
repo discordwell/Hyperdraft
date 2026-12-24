@@ -13,7 +13,7 @@ import type { CardUid, Difficulty, ExampleSetup, GameState, Json, StopKind } fro
 import { LAST_STOP, UNKNOWN_STOP, buildExampleState, cloneState, createLog, deckCards, initialRun, legalAction, legalActions, makeMap, newRun, observe, seed, standOnStop } from "../../../../packages/core/src/index.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { FITTINGS } from "../../content/fittings.ts";
-import { FOES, RATTLED, STRENGTH, startOf } from "../../content/foes.ts";
+import { FOES, PRESS, RATTLED, STRENGTH, startOf } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import { BERTH, CINDER, FIGHTS, FIGHT_KEYS, foe } from "../../content/keys.ts";
@@ -140,7 +140,8 @@ const COYOTES = { CoyoteA: 1, CoyoteB: 2 };
 const VULTURES = { VultureA: 1, VultureB: 2, VultureC: 3 };
 const HANGMAN = { Engine: 1, Hook: 2 };
 const FURNACE = { Furnace: 1 };
-/** The Cinders Old Bessemer drops into the ash pan on its first turn. */
+/** The Strength each move of Old Bessemer's gives it, with less than `PRESS` there yet, and the Cinders it drops into the ash pan on its first turn. */
+const GAINS = FOES.bessemer.cycle[0]!.grow!;
 const LUMPS = FOES.bessemer.cycle[0]!.does.flatMap((d) => ("train" in d && d.train === "ash" ? [d.n ?? 0] : []))[0]!;
 const INSPECTOR = { Inspector: 1 };
 const BULL = { Bull: 1 };
@@ -1219,16 +1220,16 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "With no Highball it drops its Cinders on turns 1 and 4, and has 1 Strength for each beside what it gains by its moves. A Highball drops one more, and it hits 1 harder that turn.",
     plays: [
-      { setup: fightOf("a2_furnace", FURNACE, spare(30)), script: [end(), now(panIs(LUMPS), strength("Furnace", LUMPS + 1)), end(), now(panIs(LUMPS)), end(), now(panIs(LUMPS)), end(), now(panIs(2 * LUMPS))] },
-      { setup: fightOf("a2_furnace", FURNACE, [c("Head", "headbutt"), ...spare(29)]), script: [end("{Head}@1:hb"), now(hp(HP - blow("bessemer", 1) - 1), panIs(LUMPS + 1), strength("Furnace", LUMPS + 1 + 1))] },
+      { setup: fightOf("a2_furnace", FURNACE, spare(30), { hp: 900 }), script: [end(), now(panIs(LUMPS), strength("Furnace", LUMPS + GAINS)), end(), now(panIs(LUMPS)), end(), now(panIs(LUMPS)), end(), now(panIs(2 * LUMPS))] },
+      { setup: fightOf("a2_furnace", FURNACE, [c("Head", "headbutt"), ...spare(29)]), script: [end("{Head}@1:hb"), now(hp(HP - blow("bessemer", 1) - 1), panIs(LUMPS + 1), strength("Furnace", LUMPS + 1 + GAINS))] },
     ],
   },
   "furnace-cool": {
     says: "fact",
     shows: "Clinker's Rake burns one out of the pan, and it has 1 Strength less at once. When the draw pile runs out and the pan is shuffled in, it has none for the pan.",
     plays: [
-      { setup: fightOf("a2_furnace", FURNACE, [...spare(5), c("Rake", "clinkers_rake"), ...spare(24, 6)]), script: [end(), now(panIs(LUMPS), strength("Furnace", LUMPS + 1)), play("Rake", "Furnace"), now(panIs(LUMPS - 1), strength("Furnace", LUMPS))] },
-      { setup: fightOf("a2_furnace", FURNACE, spare(10)), script: [end(), end(), now(ashEvents("tipped:4"), panIs(0), strength("Furnace", 1 + 1))] },
+      { setup: fightOf("a2_furnace", FURNACE, [...spare(5), c("Rake", "clinkers_rake"), ...spare(24, 6)]), script: [end(), now(panIs(LUMPS), strength("Furnace", LUMPS + GAINS)), play("Rake", "Furnace"), now(panIs(LUMPS - 1), strength("Furnace", LUMPS - 1 + GAINS))] },
+      { setup: fightOf("a2_furnace", FURNACE, spare(10)), script: [end(), end(), now(ashEvents("tipped:4"), panIs(0), strength("Furnace", 2 * GAINS + Math.floor((LUMPS + GAINS) / PRESS)))] },
     ],
   },
   "furnace-burst": {
