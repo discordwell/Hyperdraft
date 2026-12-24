@@ -159,9 +159,10 @@ export const WAITING = {
 } as const;
 
 /**
- * The decided pool (A3 r1 synthesis 5 and 6), its waiting things in: the starter's 4 kinds and 124 reward kinds (38
- * common, 55 uncommon, 31 rare; the probe's 49 kept and 75 new, the last three of 2026-12-24. 2026-12-22, a build starts on more than rares: Everybody
- * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
+ * The decided pool (A3 r1 synthesis 5 and 6), its waiting things in: the starter's 4 kinds and 124 reward kinds (40
+ * common, 53 uncommon, 31 rare; the probe's 49 kept and 75 new, the last three of 2026-12-24. 2026-12-22, a build starts on more than rares: Everybody
+ * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common, and so did
+ * Wall of Sound and Brace Yourself on 2026-12-24, as easy to use with no partner in the deck); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on the Shop's own shelf; the probe's 15 kept and 47 new: A3 r2 adds
  * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 82 scalers (2026-12-24: Tug of War, Brace Yourself; 2026-12-24, shorter faces: Take
  * Cover, Quiet on Set!, Thumbnail Face, Double Dare and Seeing Double read no count now; 2026-12-23: Nightmare Fuel doubles

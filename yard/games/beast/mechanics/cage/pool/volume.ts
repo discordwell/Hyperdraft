@@ -22,7 +22,7 @@ export const VOLUME_KINDS = {
   air_horn: { name: "Echo", group: "volume", route: "volume", role: "reader", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("scareLoose", 3), c("scareByNoise", 3)), upgraded: face(0, c("scareLoose", 3), c("scareByNoise", 4)) },
   // 2026-12-24: played before the loud cards, where it was one more reader played after them: this turn their noise pays the
   // cage's bill in place of raising it.
-  wall_of_sound: { name: "Wall of Sound", group: "volume", route: "volume", role: "converter", aimed: false, rarity: "uncommon", base: face(0, c("wall", 1)), upgraded: face(0, c("wall", 2)) },
+  wall_of_sound: { name: "Wall of Sound", group: "volume", route: "volume", role: "converter", aimed: false, rarity: "common", base: face(0, c("wall", 1)), upgraded: face(0, c("wall", 2)) },
   // B3, TT-0.1 (synthesis 3, 10): copies on one thing stack, and with Make Some Noise! they add and never multiply. `louder`
   // is P-rules' (rules.ts). 2026-12-24: aimed. The rest of the turn's noise lands on that one thing alone, so the room or the
   // big one is his to choose, and the cage keeps still where it is loose.

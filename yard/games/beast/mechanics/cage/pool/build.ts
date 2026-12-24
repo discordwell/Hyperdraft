@@ -36,7 +36,7 @@ export const BUILD_KINDS = {
   // bars a door did not need for a turn, which is Scaffolding's act.
   measure: { name: "No Bar Wasted", ...route, role: "maker", aimed: false, rarity: "common", base: face(0, c("bars", 5), c("spareExact")), upgraded: face(0, c("bars", 5), c("spareExact", 1)) },
   // 2026-12-24: every Block card of the turn is a bars card too, and guards him all the same. It made a held door cheaper, which is Doorstop's.
-  brace: { name: "Brace Yourself", ...route, role: "reader", aimed: false, rarity: "uncommon", base: face(0, block(6), c("blockHolds")), upgraded: face(0, block(10), c("blockHolds")) },
+  brace: { name: "Brace Yourself", ...route, role: "reader", aimed: false, rarity: "common", base: face(0, block(6), c("blockHolds")), upgraded: face(0, block(10), c("blockHolds")) },
   // The fixer's F7: the least pusher goes back out at half its nerve, not Cornered and no burst (d2 388). Better, it is out
   // for this door and back in at a whisper. 2026-12-22: its push goes up as bars for what stays in, so it is worth the
   // most on a cage that would burst; it was taken once in 110 offers.
