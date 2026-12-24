@@ -66,7 +66,8 @@ deck, a folded map, a zine with a question on its cover, the radio. The zine is 
 the map shuts it. D and M open and shut the deck and the map, each from the other's drawer too. On the map's own page its sign stands lit and M does nothing. The first lesson, the
 introduction and the end of a run have none. `cornerSizes` in `client/margins.ts` says how large they are and where what is under them begins; a foe who
 would have his intent up there has it lower (`clearOfSigns` in `client/table.tsx`), and who is next in stands before them. On a phone it
-stands beside his head where there is no room over it (`intentAt` in `client/phone/table.ts`).
+stands beside his head where there is no room over it (`intentAt` in `client/phone/table.ts`), and what pays a Bailiff's debt stands by the counter
+then, by its god's mark.
 
 **The map over a page.** The act's map lies over the whole page down to the kerb, where the map's own page has it (`views.full`, `client/map-over.tsx`), only looked at:
 her stop, the ways open next lit, the boss at the end, everything saying what it is. The sign, M, Escape or a press on the kerb put it away, and the page
