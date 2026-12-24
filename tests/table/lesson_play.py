@@ -1,6 +1,6 @@
 """Plays a game's first lesson (``frontend/src/table/games/<id>/lesson.json``) on the real rules, as somebody does who follows it.
 
-``frontend/src/table/lesson.ts`` says what the file holds and reads it for the page; ``meets`` here reads an act the same way.
+``frontend/src/table/lesson-steps.ts`` says what the file holds and reads it for the page; ``meets`` here reads an act the same way.
 Rules and decks change; when a lesson no longer holds, look for a deal in which it does:
 
     python -m tests.table.lesson_play kindling [how many seeds]
@@ -15,14 +15,15 @@ from typing import Any, Iterable, Optional
 
 from src.table.game import Setup, table_game
 from src.table.match import Match
+from tests.client import client_source
 
 GAMES = Path(__file__).resolve().parents[2] / "frontend" / "src" / "table" / "games"
-LETS = 2  # turns of yours in which you do other things than the step says, before the lesson ends itself (``lesson.ts``)
+LETS = 2  # turns of yours in which you do other things than the step says, before the lesson ends itself (``lesson-steps.ts``)
 ENDS = ("end_turn", "end", "pass", "done")
 
 
 def lesson_of(game: str) -> dict[str, Any]:
-    return json.loads((GAMES / game / "lesson.json").read_text())
+    return json.loads(client_source(f"games/{game}/lesson.json"))
 
 
 def taught() -> list[str]:
@@ -36,7 +37,7 @@ def _listed(one: Any) -> list[str]:
 def _at(board: dict[str, Any], path: str) -> Any:
     here: Any = board
     for key in path.split("."):
-        here = here.get(key) if isinstance(here, dict) else None
+        here = here.get(key) if isinstance(here, dict) else len(here) if key == "length" and isinstance(here, (list, tuple)) else None
     return here
 
 

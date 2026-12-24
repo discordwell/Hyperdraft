@@ -8,7 +8,7 @@
 import type { Cue, Palette, Voice } from '../../audio';
 import { bell, bubble, chain, creak, drone, knock, MODES, note, paper, scrape, slap, splash, struck, thud, wood } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
-import { howSeen, isBoat, sideOf, type Card, type DepthsBoard } from './board';
+import { howSeen, isBoat, sideOf, type Card, type DepthsBoard } from './board-state';
 import type { Heard } from './scene/stage';
 
 const v = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });

@@ -140,10 +140,10 @@ MANUAL = (
         "What a creature has: {{isFlying}}flying, {{isReach}}reach, {{isFirstStrike}}first strike, {{isDoubleStrike}}double strike, {{isDeathtouch}}deathtouch, "
         "{{isLifelink}}lifelink, {{isTrample}}trample, {{isVigilance}}vigilance, {{isHaste}}haste, {{isMenace}}menace, {{isIndestructible}}indestructible, "
         "{{isShadow}}shadow, {{isDefender}}defender, {{isProwess}}prowess, {{isEvolve}}evolve, {{isRegenerate}}regenerate.",
-        "How it stands: {{isMustAttack}}it has to attack, {{isCantBlock}}it cannot block, {{isCantBeBlocked}}nobody can block it, "
+        "How it stands: {{snail}}it came this turn and cannot attack yet, {{isMustAttack}}it has to attack, {{isCantBlock}}it cannot block, {{isCantBeBlocked}}nobody can block it, "
         "{{isCantBeBlockedByPowerOrLess}}nobody with power {TWO} or less can block it, {{isStaysTapped}}it will not stand up next turn, "
         "{{isGoesBack}}it is only borrowed, {{isEvoked}}it leaves once it has done its thing.",
-        "In a fight: {{damage:{TWO}}}so much gets through to you, {{damage:{TWO}:foe}}and so much to them. {{crack}}It dies. {{perhaps}}It may die: that depends on what "
+        "In a fight: {{damage:{TWO}}}so much gets through to you, {{damage:{TWO}:foe}}and so much to them. {{crack}}It dies. {{gone}}It is exiled. {{perhaps}}It may die: that depends on what "
         "is still to be chosen. {{takes:{ONE}}}It takes so much damage and lives.",
         "On a card: {{tick}}it is chosen, {{crossed}}the spell is countered.",
     ), (

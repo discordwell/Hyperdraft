@@ -1,7 +1,7 @@
 /** What happened inside a move, as the core logged it (`beats()` on the server), in the frame's terms. */
 import { patched } from '../../kit/compare';
 import type { Beat, Step, Who } from '../../types';
-import { BED_MS, COMING_MS, blasts, comingOf, known, other, type BedAt, type Mats, type McBoard } from './board';
+import { BED_MS, COMING_MS, blasts, comingOf, known, other, type BedAt, type Mats, type McBoard, type McCard } from './board';
 
 type Log = {
   is: string; id?: string; side?: Who; lane?: number; was?: number; target?: string; n?: number; left?: number; now?: number;
@@ -29,15 +29,9 @@ function into(board: McBoard, id: string, side: Who, place: string): Record<stri
   return { [`${place.startsWith('sq') ? 'you' : 'foe'}.base.${n}.piece`]: id };
 }
 
-/** What a strike of `by` down a lane meets first when it is aimed at the base: a square of the column, or the player. */
-export function meets(board: McBoard, by: Who, lane: number): string {
-  const side = board[other(by)];
-  for (const q of [lane, lane + 3, lane + 6]) {
-    const id = side.base[q].piece;
-    if (id && board.cards[id]?.side !== by) return id;
-  }
-  return side.id;
-}
+/** What a strike of `by` down a lane meets first when it is aimed at the base, as the rules say: a square of the column, or the player. */
+export const meets = (board: McBoard, by: Who, lane: number, striker?: McCard): string =>
+  board[by].meets?.[striker?.keywords.includes('Climbs') ? 'climbs' : 'walks'][lane] ?? board[other(by)].id;
 
 /** What a blow does is told as one: who is struck strikes back in the same moment, though the core logs it last. */
 interface Part {
@@ -208,7 +202,7 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
       const at = log.target ?? 'base';
       const n = board.lanes.findIndex((l) => l.name === board.cards[id]?.lane);
       if (at === 'torch') return { kind: 'swing', source: id, lasts: OWN[own ? 0 : 1], ...onYou(by) };
-      const met = at === 'you' ? figure(other(by)) : at === 'base' ? meets(board, by, Math.max(0, n)) : at;
+      const met = at === 'you' ? figure(other(by)) : at === 'base' ? meets(board, by, Math.max(0, n), board.cards[id]) : at;
       return { kind: 'strike', source: id, lasts: way(met), bed, ...onYou(by), n: log.n, back: also?.n, targets: [met], into: at === 'base' && met === figure(other(by)) ? openBase(board, log, other(by)) : undefined };
     }
     case 'hit': {

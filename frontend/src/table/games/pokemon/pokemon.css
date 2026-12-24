@@ -300,6 +300,11 @@
 .pk-once > span[data-used] { opacity: .3; filter: grayscale(1); scale: .8; }
 .pk-once > span[data-can] { box-shadow: 0 0 0 calc(4 * var(--u)) var(--t-can), 0 3px 9px rgb(20 35 60 / .35); }
 .pk-once > span[data-uses] { scale: 1.18; box-shadow: 0 0 0 4px var(--t-can); }
+.pk-once > [role=button] { position: relative; cursor: pointer; touch-action: manipulation; outline-offset: 4px; }
+.pk-once > [role=button][data-can]:hover { scale: 1.1; }
+/* What a retreat takes, over its sign while the Active is taken up. */
+.pk-price { position: absolute; left: 50%; bottom: calc(100% + 10 * var(--u)); translate: -50% 0; display: flex; align-items: center; gap: calc(5 * var(--u)); padding: calc(3 * var(--u)) calc(5 * var(--u)) calc(3 * var(--u)) calc(12 * var(--u)); border-radius: calc(20 * var(--u)); background: #fff; color: var(--t-ink); font-size: calc(26 * var(--u)); font-weight: 900; line-height: 1; box-shadow: 0 3px 10px rgb(20 35 60 / .4); pointer-events: none; animation: t-in .12s; }
+.pk-price .pk-bead { --size: calc(32 * var(--u)); }
 
 /* ---- a question */
 .pk-asked { position: absolute; left: 50%; top: calc(624 * var(--u)); z-index: 20; margin-left: var(--gives, 0px); translate: -50% 0; display: flex; align-items: center; gap: calc(12 * var(--u)); padding: calc(7 * var(--u)) calc(10 * var(--u)) calc(7 * var(--u)) calc(22 * var(--u)); min-height: calc(48 * var(--u)); border-radius: calc(30 * var(--u)); background: var(--edge); color: #fff; box-shadow: 0 6px 20px rgb(20 35 60 / .4); font-size: calc(20 * var(--u)); white-space: nowrap; animation: t-rise .18s; }
@@ -570,6 +575,8 @@
   .pk-once { min-height: 0; gap: calc(7 * var(--p)); }
   .pk-once > span { width: calc(32 * var(--p)); height: calc(32 * var(--p)); }
   .pk-once > span:first-child .pk-bead { --size: calc(30 * var(--p)); }
+  .pk-price { left: calc(100% + 6 * var(--p)); bottom: calc(100% + 2 * var(--p)); translate: none; /* beside the number of the Prize cards */ gap: calc(3 * var(--p)); padding: calc(2 * var(--p)) calc(3 * var(--p)) calc(2 * var(--p)) calc(8 * var(--p)); border-radius: calc(14 * var(--p)); font-size: calc(18 * var(--p)); }
+  .pk-price .pk-bead { --size: calc(22 * var(--p)); }
   .pk-end .t-controls { flex: 1; justify-content: flex-end; }
   .pk-end .t-controls .t-button { min-height: calc(42 * var(--p)); font-size: calc(14 * var(--p)); border-radius: calc(13 * var(--p)); }
   .pk-end .t-controls .t-end { flex: none; width: calc(118 * var(--p)); padding: 0 calc(6 * var(--p)); font-size: calc(17 * var(--p)); line-height: 1.05; white-space: normal; text-wrap: balance; } /* as wide whatever it says: Undo beside it stays where it is */

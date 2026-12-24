@@ -143,6 +143,14 @@ function onPokemon(mon: HTMLElement | null, f: Press, e: { pointerId: number; po
   else say('pointerup', f.x, f.y);
 }
 
+/** Taken up as by a press on it, whatever stands for it elsewhere was pressed. */
+export function takeUp(mon: HTMLElement | null, touch: boolean) {
+  const r = mon?.getBoundingClientRect();
+  if (!r) return;
+  const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  onPokemon(mon, { x, y, touch }, { pointerId: 1, pointerType: touch ? 'touch' : 'mouse', clientX: x, clientY: y }, 'tap');
+}
+
 /**
  * A sign on a Pokémon that is told by itself, and not with the rest of the card. It has the touch only to be read: a pull and a short press there mean
  * its Pokémon, and so does everything while something is taken up or that Pokémon is asked for.
