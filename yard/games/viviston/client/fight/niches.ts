@@ -17,6 +17,8 @@ export const walled = (v: Fight): boolean => v.foes.some((f) => f.kind === HAS_W
 /** In pixels of a page 1728 wide; its pictures are as fine as they like. A new picture of it needs these: how large it is, where each opening and the door stand in it, and where one third ends. */
 const HEAD = { w: 300, h: 330, r: 144 }, WALL = { w: 1240, h: 330, floor: 262, cut: 46 };
 const NICHES = [{ x: 190, w: 276, top: 66 }, { x: 544, w: 276, top: 42 }, { x: 898, w: 276, top: 18 }] as const;
+/** The two leaves are one picture, as wide as an opening and as high as the highest: a lower one hides their foot. */
+const LEAVES = { w: 276, h: 244 } as const;
 /** Where one third ends and the next begins. */
 const THIRDS = [[0, 367], [367, 721], [721, 1240]] as const;
 /** From its left end to its right one: its last part lies in the dark, behind the city. */
@@ -164,9 +166,9 @@ export class Niches {
   leaves(t: CanvasRenderingContext2D, page: Page, alpha: number): void {
     const im = this.art.get("appeal-shut"), q = ease(this.shut); if (im === undefined || q === 0) return;
     this.at.forEach(({ is }, i) => {
-      if (is !== "waits") return; const n = NICHES[i]!, half = n.w / 2 + 2, { k } = page;
+      if (is !== "waits") return; const n = NICHES[i]!, half = LEAVES.w / 2, wide = im.naturalWidth / 2, { k } = page;
       t.save(); t.globalAlpha = alpha; t.translate(left(page) + HEAD.w * k, top(page)); t.scale(k, k); this.opening(t, n); t.clip();
-      for (const side of [-1, 1]) t.drawImage(im, (side < 0 ? n.x - half : n.x) * (im.naturalWidth / WALL.w), 0, half * (im.naturalWidth / WALL.w), im.naturalHeight, (side < 0 ? n.x - half : n.x) + side * half * (1 - q), 0, half, WALL.h);
+      for (const side of [-1, 1]) t.drawImage(im, side < 0 ? 0 : wide, 0, wide, im.naturalHeight, (side < 0 ? n.x - half : n.x) + side * half * (1 - q), n.top, half, LEAVES.h);
       t.restore();
     });
   }
