@@ -800,7 +800,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       && live.current.moves.some((m) => m.source === id && m.why_not === null);
 
     const laidHere = ({ hold: held, asked: q, ways: which }: typeof live.current, id: string | null, on: Element) => !!held?.source && !which && hasThings(q)
-      && held.picked.some((p) => !isUse(p)) && (id === held.source || (id === null && held.picked.some((p) => el(p)?.contains(on))));
+      && held.picked.some((p) => !isUse(p)) && (id === held.source || (id === null && held.picked.includes(`place:${dataset(on, 'place')}`)));
 
     const overBoard = (e: PointerEvent) => {
       const under = document.elementFromPoint(e.clientX, e.clientY);

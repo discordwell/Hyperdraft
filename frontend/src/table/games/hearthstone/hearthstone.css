@@ -131,12 +131,12 @@
 .t-hand > .t-hand-card:is(:last-child, [data-raised], [data-held]) { --free: 200cqw; } /* it lies over the others */
 .t-hand .hs-card .hs-health { --over: max(0px, (57cqw - var(--free)) * 99); right: auto; left: max(-4cqw, min(104cqw - var(--g), var(--free) - var(--g) + 1cqw) - var(--over)); bottom: clamp(-4cqw, var(--over) - 4cqw, 25cqw); }
 .t-hand .hs-plate { left: min(50cqw, var(--free) / 2 + max(0px, var(--free) - 70cqw)); box-sizing: border-box; flex-wrap: wrap; gap: 1.5cqw min(7cqw, var(--free) * .08); min-width: min(44cqw, var(--free)); max-width: calc(var(--free) + 2cqw); padding-inline: min(8cqw, var(--free) * .06); font-size: clamp(12px, var(--free) * .86 / var(--wide), 19cqw); }
-.t-hand .hs-tab { max-width: calc(var(--free) + 2cqw); box-sizing: border-box; flex-wrap: wrap; justify-content: center; }
-.t-hand .hs-effect { flex-wrap: wrap; justify-content: center; }
+.t-hand .hs-tab { max-width: calc(var(--free) + 2cqw); box-sizing: border-box; flex-wrap: wrap; justify-content: center; padding-inline: min(3cqw, var(--free) * .05); row-gap: 1px; }
+.t-hand .hs-plate .hs-effect { flex-wrap: wrap; justify-content: center; }
 .hs-plate, .hs-tab, .hs-piles .t-pile-count { font-family: var(--t-display); }
 .hs-tabs { position: absolute; left: -2cqw; top: 31cqw; z-index: 2; display: grid; justify-items: start; gap: 3cqw; }
-.hs-tab { display: flex; align-items: center; gap: 2cqw; padding: 2cqw 3cqw; border-radius: 0 3cqw 3cqw 0; font-size: 14cqw; line-height: 1; color: #fff3d6; background: #a5300c; box-shadow: 0 0 0 1.2cqw var(--came); }
-.hs-tab .hs-effect { font-size: 13cqw; }
+.hs-tab { display: flex; align-items: center; gap: 2cqw; padding: 2cqw 3cqw; border-radius: 0 3cqw 3cqw 0; font-size: max(12px, 14cqw); line-height: 1; color: #fff3d6; background: #a5300c; box-shadow: 0 0 0 1.2cqw var(--came); }
+.hs-tab .hs-effect { font-size: max(12px, 13cqw); }
 .hs-tab[data-tab=glow] { background: #a87708; }
 .hs-tab[data-tab=trap] { background: #4a2d7a; }
 .hs-held:not([data-lit]) .hs-gem-body { filter: brightness(.72) saturate(.7); }
@@ -288,7 +288,7 @@
 .hs-grille[data-off] { opacity: 0; transition: opacity .5s .25s; }
 .hs-bed { position: absolute; background: radial-gradient(#ffd98a, #e58f2a); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%, 5% 50%, 50% 95%, 95% 50%, 50% 5%, 5% 50%, 0 50%); opacity: .75; }
 .hs-trough[data-can=spot] .hs-bed { clip-path: var(--kite); animation: hs-goes .7s infinite alternate-reverse; }
-.hs-kiln { border-radius: 0; cursor: pointer; }
+.hs-kiln { border-radius: 0; cursor: pointer; touch-action: none; } /* the card that asks is drawn on from here: the browser would take the finger for scrolling */
 .hs-kiln[data-place]::after { content: none; }
 .hs-kiln-brick { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .hs-mouth { position: absolute; overflow: hidden; background: radial-gradient(ellipse at 50% 100%, #ffb44a, #b3380e 45%, #3a0f0a 85%); }
