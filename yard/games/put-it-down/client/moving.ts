@@ -11,7 +11,7 @@ import { type Painted, figureOf, painted, shapeOf } from "./art.tsx";
 import { INK } from "./skin.tsx";
 
 /** The classes of what moves by itself, while the board says it may (`on`). */
-export const IDLE = { on: "pid-on", body: "pid-body", mover: "pid-mover", piano: "pid-piano", rests: "pid-rests", waits: "pid-waits", stuck: "pid-stuck" } as const;
+export const IDLE = { on: "pid-on", body: "pid-body", mover: "pid-mover", piano: "pid-piano", rests: "pid-rests", waits: "pid-waits" } as const;
 const STYLE = `
 @keyframes pid-breathe { to { scale: 1.014 .972 } }
 @keyframes pid-shift { 0%, 38% { rotate: 0deg; translate: 0 } 44%, 60% { rotate: 2.6deg; translate: 3px 0 } 66%, 82% { rotate: -1.8deg; translate: -2px 0 } 90%, 100% { rotate: 0deg; translate: 0 } }
@@ -19,11 +19,9 @@ const STYLE = `
 @keyframes pid-sway { from { rotate: -.11deg; translate: 0 -.7px } to { rotate: .11deg; translate: 0 .9px } }
 @keyframes pid-other { 0%, 74.9% { visibility: hidden } 75%, 95% { visibility: visible } 95.1%, 100% { visibility: hidden } }
 @keyframes pid-same { 0%, 74.9% { visibility: visible } 75%, 95% { visibility: hidden } 95.1%, 100% { visibility: visible } }
-@keyframes pid-stuck { 0%, 100% { translate: 0 } 20%, 60% { translate: -5px 0 } 40%, 80% { translate: 5px 0 } }
 .${IDLE.waits} { visibility: hidden }
 /* What they mean to do is said again in the lift once no number that fell stands there any more. */
 [data-region="board"]:has([data-caged]) [data-caged-says] { visibility: hidden }
-.${IDLE.on} .${IDLE.stuck} { animation: pid-stuck .32s linear }
 .${IDLE.on} .${IDLE.waits} { animation: pid-other 9s step-end infinite }
 .${IDLE.on} .${IDLE.rests} { animation: pid-same 9s step-end infinite }
 .${IDLE.on} .${IDLE.body} { animation: pid-breathe 1.55s ease-in-out infinite alternate, pid-shift 11s ease-in-out infinite }

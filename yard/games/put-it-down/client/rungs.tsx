@@ -33,7 +33,7 @@ export function Rungs(props: { readonly f: Fight; readonly e: End; readonly size
           </span>;
           const style = { position: "relative", display: "block", width: "100%", height: each, minWidth: 0, minHeight: 0, padding: 0, border: "none", borderRadius: 0, background: "transparent", boxShadow: "none" } as const;
           return by === 0 ? <button key={h} type="button" aria-label="It stays here" onClick={close} style={style}>{rung}</button>
-            : <ActionButton key={h} actionKey={keyOf(h)} tip={null} label={`${e === 0 ? "His" : "Her"} end to ${h}${by > 0 ? `, costs ${by} strength` : ""}`} onPressed={close} style={style}>{rung}</ActionButton>;
+            : <ActionButton key={h} actionKey={keyOf(h)} tip={null} label={`${e === 0 ? "His" : "Her"} end to ${h}`} onPressed={close} style={style}>{rung}</ActionButton>;
         })}
       </div>
     </div>

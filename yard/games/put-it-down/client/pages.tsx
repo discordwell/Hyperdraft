@@ -2,7 +2,7 @@
 // the piano whose act can't be done now lies pressed down.
 
 import type { ReactNode } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -13,6 +13,8 @@ import { AgainButton, ChooseButton } from "../../../packages/shell/src/ui/Again.
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { ListSizes } from "../../../packages/shell/src/ui/CardList.tsx";
+import { wideDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
+import { wiki } from "../../../packages/shell/src/wiki/store.ts";
 import { EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
@@ -117,10 +119,39 @@ export function MapPage(props: Props) {
 }
 
 /** As wide as the drawer is within its edges (the shell's `drawerWidth`). At 620 it lost its right half, and the lift with it (12-23). */
+/**
+ * What the keyboard opens from every page of a run, and shuts again. The owner, 2026-12-24: "You should always have a map button that you can pull up
+ * because sometimes when you're taking a card, you have to decide on the map."
+ */
+export const DRAWER_KEYS: Readonly<Record<string, string>> = { d: "deck", m: "map" };
+/** While a drawer is open the page hears no keys of the game's: its own key shuts it here, and so does a press beside it. */
+function useShuts(drawer: string): void {
+  const store = useStore();
+  useEffect(() => {
+    const press = (e: KeyboardEvent): void => {
+      if (e.repeat || e.metaKey || e.altKey || e.ctrlKey || wiki.isOpen() || DRAWER_KEYS[e.key.toLowerCase()] !== drawer) return;
+      e.stopPropagation();
+      store.openDrawer(null);
+    };
+    const beside = (e: MouseEvent): void => {
+      if (wiki.isOpen() || !(e.target instanceof Element) || e.target.closest(`[data-region="drawer-${drawer}"]`) !== null) return;
+      e.stopPropagation();
+      store.openDrawer(null);
+    };
+    window.addEventListener("keydown", press, { capture: true });
+    window.addEventListener("click", beside, { capture: true });
+    return () => {
+      window.removeEventListener("keydown", press, { capture: true });
+      window.removeEventListener("click", beside, { capture: true });
+    };
+  }, [store, drawer]);
+}
+/** The whole house over the page, as on the map itself; nothing on it is gone to. */
 export const MapDrawer = (props: Props) => {
-  const map = mapOf(props.model), { w, h } = props.box.size;
-  const phone = useForm() === "phone", wide = phone ? Math.max(360, w * 0.64) : Math.min(384, w * 0.34);
-  return map === undefined || props.model.obs === null ? null : <House map={map} act={props.model.obs.act} open={{}} w={Math.floor(wide) - 28} h={phone ? phoneHigh(map) : Math.max(480, h - 140)} spent={spentOf(props.model)} />;
+  useShuts("map");
+  const map = mapOf(props.model), { w, h } = wideDrawer(props.box.size);
+  const phone = useForm() === "phone";
+  return map === undefined || props.model.obs === null ? null : <House map={map} act={props.model.obs.act} open={{}} w={phone ? Math.floor(Math.max(360, props.box.size.w * 0.64)) - 28 : w} h={phone ? phoneHigh(map) : h} spent={spentOf(props.model)} />;
 };
 
 // ---------------------------------------------------------------------------
@@ -446,7 +477,10 @@ export function EndPage(props: Props) {
   );
 }
 
-export const DeckDrawer = (props: Props) => <Pile cards={props.model.obs?.deck ?? []} zone="deck" />;
+export const DeckDrawer = (props: Props) => {
+  useShuts("deck");
+  return <Pile cards={props.model.obs?.deck ?? []} zone="deck" />;
+};
 /** A pile of the fight, in no order. */
 export const pileOf = (which: "draw" | "gone") => (props: Props) => {
   const f = props.model.view?.moment?.fight as Fight | undefined;

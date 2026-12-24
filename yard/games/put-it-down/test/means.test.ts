@@ -17,7 +17,7 @@ const now = (f: Fight): number => { const [a, b] = loadOf(f); return a + b; };
 
 test("the squares beside each one's sign are the weight that comes when the turn ends", () => {
   for (const id of Object.keys(KINDS).filter((k) => KINDS[k]!.thing !== true && k !== "lift")) for (const place of [-1, 1]) for (let turn = 1; turn < 6; turn++) {
-    const f = landing([5, 5], []);
+    const f = landing([7, 7], []);
     // Somebody else is there, on the floor at the other end, so that those who stay on the floor do.
     const w = add(f, id, 0), other = add(f, "aunt", 1);
     w.place = place, w.n = turn;
@@ -31,7 +31,7 @@ test("the squares beside each one's sign are the weight that comes when the turn
 });
 
 test("one who has settled has no sign, and says so", () => {
-  const f = landing([5, 5], []), w = add(f, "sitter", 0);
+  const f = landing([7, 7], []), w = add(f, "sitter", 0);
   Object.assign(w, { place: 3, weight: KINDS["sitter"]!.weight + 2 });
   plan(f);
   expect(meansOf(f, w.uid)).toBeNull();
@@ -41,7 +41,7 @@ test("one who has settled has no sign, and says so", () => {
 test("two who mean to do different things never wear the same sign", () => {
   const signs = new Map<string, string>();
   for (const id of Object.keys(KINDS).filter((k) => KINDS[k]!.thing !== true && k !== "lift")) for (let n = 1; n < 6; n++) {
-    const f = landing([5, 5], []), w = add(f, id, 0), other = add(f, "aunt", 1);
+    const f = landing([7, 7], []), w = add(f, id, 0), other = add(f, "aunt", 1);
     w.place = 1, w.n = n, other.place = 6;
     plan(f);
     const means = meansOf(f, w.uid);
@@ -55,7 +55,7 @@ test("two who mean to do different things never wear the same sign", () => {
 });
 
 test("whoever fell says at which end he gets on again", () => {
-  const back = (id: string): unknown => { const f = act(landing([5, 5], [[id, 7, 90]]), "lift:0=8"), m = meansOf(f, "w1"); return [f.who[0]!.side, m?.glyph, m?.back]; };
+  const back = (id: string): unknown => { const f = act(landing([7, 7], [[id, 7, 90]]), "lift:1=3"), m = meansOf(f, "w1"); return [f.who[0]!.side, m?.glyph, m?.back]; };
   // The sign points to her end as it is painted, and to his where it is turned round.
   expect([back("sitter"), back("boy")]).toEqual([[1, "geton", true], [1, "runs", true]]);
 });

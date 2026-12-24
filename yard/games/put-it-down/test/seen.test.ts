@@ -27,7 +27,7 @@ const heavy = (f: Fight): void => void ((f.who[0]!.weight = 9), (f.reach = [2, 0
 
 // The page as it stands afterwards was laid over the last moment as that began, so the last slide of a step, and the piano coming down, were never seen (12-23).
 test("the last moment of a step has its whole time before the page after it", () => {
-  for (const [step, change, key] of [[0, () => {}, "lift:0=4"], [3, heavy, "end"]] as const) {
+  for (const [step, change, key] of [[0, () => {}, "lift:0=3"], [3, heavy, "end"]] as const) {
     const { cues, total } = seen(step, change, key);
     const last = cues.findLast((c) => c.e.e === "moment")!, shown = (last.e as unknown as { shown: Shown }).shown;
     const next = cues.slice(cues.indexOf(last) + 1);
@@ -39,7 +39,7 @@ test("the last moment of a step has its whole time before the page after it", ()
 });
 
 test("a blow is heard as it lands, and nothing is heard that the table has not", () => {
-  const { cues } = seen(1, (f) => void (add(f, "crate", 1).place = 7), "lift:0=4");
+  const { cues } = seen(1, (f) => void (add(f, "crate", 1).place = 7), "lift:0=3");
   const slides = cues.flatMap((c) => (c.e.e === "moment" && c.e.shown.ev?.t === "slide" ? [{ ...c, ev: c.e.shown.ev }] : []));
   expect(slides.length).toBeGreaterThan(1);
   for (const { ev, heard } of slides) expect(heard.find((s) => s.sound === (ev.off === undefined ? "hit" : "fall"))?.after).toBe(when(ev).land);
@@ -70,7 +70,7 @@ test("a key that has them do something sounds its own note, and not the pedal of
 
 // Sending the last one home in a step ended its fight, the page went on to the reward, and the lesson waited for ever (12-23).
 test("every step of the lesson goes on once it is played, its fight won or lost or neither", () => {
-  const right = [["lift:1=4"], ["lift:1=4"], ["play:c1@w1", "lift:1=4"], ["play:c1", "end"]];
+  const right = [["lift:1=5"], ["lift:1=3"], ["play:c1@w1", "lift:0=2"], ["lift:0=3", "play:c1", "end"]];
   lesson.steps().forEach((step, i) => {
     let state = lesson.run(step.state);
     for (const key of right[i]!) {

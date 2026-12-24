@@ -4,7 +4,7 @@
 
 import { type CardInDeck, type Dice, type FightAct, type FightDoor, die, loose, newDice, some } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
-import { type Body, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, add, back, clone, crack, downBy, go, health, heldBy, isThing, leave, levels, loadOf, mirror, mount, onIt, other, over, people, plan, prop, put, rewind, signOf, sing, spare, tell, tips, turnOver } from "./beam.ts";
+import { type Body, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, add, back, clone, crack, go, health, heldBy, isThing, leave, levels, loadOf, lowest, mirror, mount, onIt, other, over, people, plan, prop, pull, put, rewind, signOf, sing, tell,  turnOver } from "./beam.ts";
 import { CARDS, type Piano, type Which } from "./cards.ts";
 import { KINDS, TRIPS } from "./foes.ts";
 
@@ -41,7 +41,7 @@ function drawCards(f: Fight, n: number): void {
 /** What he and she can spend on keys in a turn. */
 export const BREATH = [2, 2] as const;
 const NO_STAY: Readonly<Record<Stay, number>> = { far: 0, fro: 0, straps: 0, round: 0, tune: 0, tuneUp: 0, hit: 0, slick: 0, worn: 0 };
-const NO_JUST: Readonly<Record<Just, number>> = { soft: 0, quiet: 0, one: 0, again: 0, soap: 0, door: 0, down: 0, crash: 0, up: 0, full0: 0, full1: 0 };
+const NO_JUST: Readonly<Record<Just, number>> = { soft: 0, quiet: 0, one: 0, again: 0, soap: 0, door: 0, down: 0, crash: 0, full0: 0, full1: 0 };
 /** The strength of a new turn, and nothing left over from the last one. */
 function fresh(f: Fight): void {
   f.arms = [Math.max(0, f.rules["his"]! - f.owe[0]), Math.max(0, f.rules["hers"]! - f.owe[1])];
@@ -132,7 +132,7 @@ function play(f: Fight, uid: string, aim: string | null, log: Log): void {
       tell(f, onIt(f), n, log);
     },
     shut: (e) => void (f.shut[e] = true),
-    mount: () => void mount(f, log),
+    mount: () => (levels(f, log), void mount(f, log)),
     sing: () => sing(f, log),
     back: (w) => back(f, at(w), log),
     mirror: () => mirror(f, log),
@@ -141,7 +141,7 @@ function play(f: Fight, uid: string, aim: string | null, log: Log): void {
     stay: (what, n) => void (f.stay[what] += n),
     just: (what, n) => void (f.just[what] += n),
     draw: (n) => drawCards(f, n),
-    tips: (n) => void (f.tips += n),
+    tips: (n) => (levels(f, log), void (f.tips += n)),
   };
   words.run(hands as Parameters<typeof words.run>[0], faceOf(f, uid).does);
 }
@@ -175,7 +175,7 @@ function fills(f: Fight): number {
  * How many times what is written on them they want it on this floor: twice as much on the twelfth as on the first. The lift's people are their own measure.
  * Set so that on Hard a player who thinks each turn through climbs all of it with the first ten in 1 of 6 runs, and with a key of one way to win from every floor in 2 of 5 (12-24).
  */
-export const wants = (floor: number): number => 0.95 * (1 + (0.5 * Math.min(11, floor)) / 11);
+export const wants = (floor: number): number => 1 + 0.1 * Math.min(11, floor);
 export const door: FightDoor<Fight> = {
   start({ seed, foes, deck, artifacts, health: left, healthMax, rules, own }) {
     const dice = newDice(seed);
@@ -199,16 +199,8 @@ export const door: FightDoor<Fight> = {
     return f;
   },
   legal(f) {
-    // It is tipped by either end: one pulled down lets the other come up as far as it can, one taken up so far lets the other down. The number is how high the end hangs then that is moved.
-    const g = f.tips < 1 ? null : clone(f);
-    if (g !== null) levels(g, null);
-    const lifts = g === null ? [] : ENDS.flatMap((e): FightAct[] => {
-      const up = spare(g, e), name = e === 0 ? "His" : "Her";
-      return [
-        ...(g.tied === e ? [] : Array.from({ length: Math.min(g.h[e] - 1, downBy(g)) }, (_, i): FightAct => ({ key: `lift:${e}=${g.h[e] - 1 - i}`, kind: "lift", moves: true, text: `${name} end down ${i + 1}` }))),
-        ...(g.tied === e ? [] : Array.from({ length: up }, (_, i): FightAct => ({ key: `lift:${e}=${g.h[e] + 1 + i}`, kind: "lift", moves: true, text: `${name} end up ${i + 1}` }))),
-      ];
-    });
+    // Either end is pulled down as far as one likes, and back up while nobody has moved. The number is how high it hangs then.
+    const lifts = f.tips < 1 ? [] : ENDS.filter((e) => f.tied !== e).flatMap((e) => Array.from({ length: START - lowest(f, e) + 1 }, (_, i) => START - i).filter((h) => h !== f.h[e]).map((h): FightAct => ({ key: `lift:${e}=${h}`, kind: "lift", moves: true, text: `${e === 0 ? "His" : "Her"} end to ${h}` })));
     const plays = f.hand.flatMap((uid): FightAct[] => {
       if (whyNot(f, uid) !== null) return [];
       const a = (key: string): FightAct => ({ key, kind: "play", moves: true, text: words.name(cardOf(f, uid).id) });
@@ -229,11 +221,8 @@ export const door: FightDoor<Fight> = {
     }
     const does = readKey(act.key)!;
     if ("end" in does) {
-      f.tips--;
-      levels(f, log);
-      const by = does.to - f.h[does.end], o = other(does.end);
-      if (by < 0) tips(f, does.end, -by, f.tied === o ? 0 : spare(f, o), log);
-      else tips(f, o, f.tied === o ? 0 : Math.min(f.h[o] - 1, downBy(f)), by, log);
+      // One that moves nobody is not counted: he pulls on.
+      if (pull(f, does.end, does.to, log)) f.tips--;
     } else play(f, does.uid, does.aim, log);
     if (log.length === 0) log.push({ fight: clone(f), ev: { t: "stay" }, ms: 160 });
     return { state: f, events: log.map((m) => ({ ...m, fight: see(m.fight) })), reveals: f.hand.length > was.hand.length - ("uid" in does ? 1 : 0) };

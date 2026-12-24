@@ -18,7 +18,7 @@ import { FightPage } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { lesson } from "./lesson.ts";
 import { audio } from "./music.ts";
-import { DeckDrawer, EndPage, EventPage, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, mapOf, pileOf } from "./pages.tsx";
+import { DRAWER_KEYS, DeckDrawer, EndPage, EventPage, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, mapOf, pileOf } from "./pages.tsx";
 import { faceOf, uidOf } from "./parts.tsx";
 import { SettingsPage } from "./settings.tsx";
 import { skins } from "./skin.tsx";
@@ -102,11 +102,17 @@ export default defineGame<Shape>({
     ending: EndPage,
     settings: SettingsPage,
     drawers: { deck: DeckDrawer, map: MapDrawer, draw: pileOf("draw"), gone: pileOf("gone") },
+    wide: ["map"],
     route,
     layer: (m) => ((map) => ({ passed: [], open: [], ...(map === undefined ? {} : { map }) }))(mapOf(m)),
     over: () => null,
     stage: () => null,
     keys(e, m, send) {
+      const drawer = DRAWER_KEYS[e.key.toLowerCase()];
+      if (drawer !== undefined) {
+        send({ kind: "drawer", open: drawer });
+        return true;
+      }
       if (e.key.toLowerCase() !== "e" || !m.legal.has(`${FIGHT}end`)) return false;
       send({ kind: "act", key: `${FIGHT}end` as ActionKey });
       return true;

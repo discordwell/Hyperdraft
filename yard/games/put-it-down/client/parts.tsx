@@ -212,8 +212,8 @@ export function Bar(props: Props & { readonly clear?: boolean }) {
       }
       right={
         <>
-          <BarItem glyph="deck" n={o.deck.length} valueOf="deck" label={`Deck ${o.deck.length}`} control="deck" onClick={open("deck")} tip={{ title: `Your deck, ${o.deck.length} keys`, line: "Every key you have." }} />
-          <BarItem glyph="map" valueOf={undefined} label="Map" control="map" onClick={open("map")} tip={{ title: WAY.name, line: "Every stop, and the ways between them." }} />
+          <BarItem glyph="deck" n={o.deck.length} valueOf="deck" label={`Deck ${o.deck.length}`} control="deck" onClick={open("deck")} tip={{ title: `Your deck, ${o.deck.length} keys`, line: "Every key you have. D opens and shuts it." }} />
+          <BarItem glyph="map" valueOf={undefined} label="Map" control="map" onClick={open("map")} tip={{ title: WAY.name, line: "Every stop, and the ways between them. M opens and shuts it." }} />
         </>
       }
     />
