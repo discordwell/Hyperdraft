@@ -90,6 +90,8 @@ By the event, as today, but:
 | `stepFilled`; a spend, at most | 500; 1400 | dur 500, gap 260; 2200, its blows not counted |
 | a keepsake or a Habit that does its thing (24 December) | 250, then what it does | lit for 420 from the moment of what it does; the next 60 later; the same one again counts up in its light |
 | the keepsakes at a turn's end; a turn's start, at most (24 December) | as long as they took; 800 with every blow pressed into it | 500; 800: what is no blow and no fall, for these keep their time |
+| the next moves turn over (24 December) | 150, and the deal waits | 40 before the deal, and they turn on under it |
+| his cards after END TURN (24 December) | when the last is dealt and every keepsake has done | from the first card on; END TURN ends nothing until the hand lies, and pressed before that it hurries the deal |
 | `cardRemoved` | 400 each | dur 300, gap 60 |
 | `encounterEnded`, won; lost | 1200; 1600 | dur 1350, gap 650, coins and heal inside the rest; 1900 |
 | `runEnded`, lost | 2000 | 400 |
