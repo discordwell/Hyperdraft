@@ -142,13 +142,16 @@ export type AshPanProps = {
   readonly pace: number;
 };
 
+/** Whether it hangs aslant: only for what lies in it. */
+export const tipped = (p: Pick<AshPanProps, "n" | "tips">): boolean => p.tips && p.n > 0;
+
 /** The pan at the size of the page it is on, in a box of its own (`PAN`). */
 export function AshPan(p: AshPanProps) {
   const s = PAN[useForm() === "phone" ? "phone" : "desk"];
   const { falling, dip, pours } = usePanAir();
   const n = pours?.left ?? Math.max(0, p.n - falling - (p.takes === "out" ? 1 : 0));
-  // Emptied, it swings back; it leans only for what lies in it.
-  const lean = useSwing(pours?.lean ?? (p.tips && n > 0 ? LEANS.tips : 0), p.pace);
+  // Emptied, it swings back.
+  const lean = useSwing(pours?.lean ?? (tipped({ n, tips: p.tips }) ? LEANS.tips : 0), p.pace);
   const { half: h, lip, wall, lump } = s;
   const heap = lies(s, n, lean < SLIDES);
   const top = p.takes === "lit" || p.takes === "up" ? heap.at(-1) : undefined;

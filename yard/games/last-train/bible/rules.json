@@ -321,7 +321,7 @@
       ]
     },
     {
-      "id": "ash.pan",
+      "id": "ash.shuffle",
       "by": "ash",
       "text": "When you shuffle your discard pile into your draw pile, every Cinder in your ash pan goes in with it. With no discard pile there is no shuffle, and they stay in the pan.",
       "kind": "pile",
@@ -472,7 +472,7 @@
       "text": "A highball's Cinders, one for every carriage that ran in it, drop into the ash pan, and the next hand is real cards. They go into the draw pile when the discard pile is shuffled into it. What uses Cinders takes the hand's first, then the pan's. A Cinder in the hand as the turn ends burns away and costs 2 health before the foes act. Cinders are gone when the fight ends.",
       "rules": [
         "ash.throw",
-        "ash.pan",
+        "ash.shuffle",
         "ash.hand",
         "ash.burn",
         "ash.gone"

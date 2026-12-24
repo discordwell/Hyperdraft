@@ -393,13 +393,15 @@ export const terms: GameTerms = {
       // 2026-12-23, the owner's own words.
       short: "A Highball drops Cinders into your ash pan. They come back when you shuffle.",
       page: [
+        "Wide open drops them there too, and so do the cards that say so.",
         "The Cinders in it are in no pile. You don't draw them, and they don't burn you.",
         "When your draw pile runs out and your discard pile is shuffled into it, every Cinder in your ash pan goes in too. With nothing in your discard pile there is no shuffle, and they stay.",
+        "The pan tips when your next hand needs a shuffle.",
         "What burns, counts or discards Cinders takes those in your hand first, then those in your ash pan.",
         `With ${card("slingshot")} or ${fit("asbestos_gloves")} you can throw one out of your ash pan at a foe, for free.`,
         "It is empty when the fight ends.",
       ],
-      rules: ["ash.throw", "ash.pan", "ash.hand", "ash.gone"],
+      rules: ["ash.throw", "ash.shuffle", "ash.hand", "ash.gone"],
     }),
     row({
       id: T.dead,
@@ -497,7 +499,7 @@ export const terms: GameTerms = {
       forms: ["draw pile", "(?<=your next )draw(?= pile|\\b)", "(?<=you )shuffle"],
       short: "The cards you have still to draw. When it runs out, your discard pile is shuffled and becomes the new one.",
       page: [`You draw ${draws} cards at the start of each turn, one more with ${fit("mailbag")}, and hold ${numberWord(eco.handCap)} at most.`, "The Cinders in your ash pan are shuffled in with your discard pile.", "A card riding on your train is not in it."],
-      rules: ["ash.pan", "train.berth", "train.coupled"],
+      rules: ["ash.shuffle", "train.berth", "train.coupled"],
     }),
     row({
       id: T.discard,

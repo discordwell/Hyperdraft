@@ -150,6 +150,11 @@ describe("a foe's row in foes.json, as its pictures change", () => {
     expect(rowAfter({ gait: "legs", strikes: "right" }, "imp", false, ["attack"])).toEqual({ gait: "legs" });
     // So were the star in it and what was cut out of it.
     expect(rowAfter({ gait: "legs", burst: true, star: true, cut: { attack: [[[0, 0], [9, 0], [9, 9]]] } }, "imp", false, ["attack"])).toEqual({ gait: "legs" });
+    // And the hat outlined in the picture of its rest.
+    const hatted = { gait: "trolley", hat: { box: [0, 0, 9, 9], cut: [[0, 0], [9, 0], [9, 9]], under: [] } };
+    expect(rowAfter(hatted, "devil", false, ["hit"])).toEqual(hatted);
+    expect(rowAfter(hatted, "devil", false, ["idle"])).toEqual({ gait: "trolley" });
+    expect(rowAfter(hatted, "devil", true, [])).toEqual({ gait: "trolley" });
   });
 });
 

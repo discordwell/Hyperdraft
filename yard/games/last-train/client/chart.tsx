@@ -32,12 +32,13 @@ import type { Thing } from "../../../packages/shell/src/ui/Offer.tsx";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { PLOT_LINE, stopSays } from "../../../packages/shell/src/ui/RunMap.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
-import { CARRIAGE_SHORT, foePage } from "./wiki.tsx";
+import { CARRIAGE_SHORT, foePage, standingPage } from "./wiki.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { RIDERS } from "../content/riders.ts";
@@ -50,11 +51,12 @@ import type { Aboard, BerthAct, BerthSet, GlyphName, LtObs, Model, Shape } from 
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { Purse, SPENT_LINE } from "./clopper.tsx";
 import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
-import { HAND_LAY, SLOT } from "./layout.tsx";
+import { HAND_LAY, SLOT, UNDO } from "./layout.tsx";
 import { BILL, trainNow } from "./road.tsx";
 import { Standing, TrainAlone } from "./staged.tsx";
 import { startPage } from "./start.tsx";
 import { StopPage } from "./stop.tsx";
+import { toldExtra, waysInWords } from "./told.tsx";
 import { stopOf } from "./stopnow.ts";
 import { giftOver } from "./gift.tsx";
 import type { BarNumbers } from "./going.ts";
@@ -249,6 +251,9 @@ const FOES_DO: Readonly<Record<Trouble, string>> = { ahead: "most of them put Dr
 /** Who tells her what stands at the Unknown stops: the rider whose rule it is. */
 const TELLS = Object.values(RIDERS).find((r) => r.rules.some((x) => x.do === "while" && x.what === "knowsUnknown"))?.name;
 
+/** What the run knows of the stops ahead (shape.tsx `RoadObs.known`), and her health, which a price there is said against. */
+export type Knows = { readonly known: NonNullable<LtObs["road"]>["known"]; readonly hp: number };
+
 /** How a stop stands on the way she plans: marked on it, how many of its stops going there would close, whether she has marked one before, and whether the chart is only looked at. */
 export type Planned = Parameters<SheetProps["said"]>[2];
 
@@ -256,8 +261,11 @@ export type Planned = Parameters<SheetProps["said"]>[2];
  * What a stop of the chart says (`map` as `chartWords` has it): what is won there, where its foes stand and how it stands
  * for her now, in its tooltip and to a screen reader.
  */
-export function stopSaid(map: MapFacts, act: number, id: string, state: StopState, plan: Planned, bosses?: Bosses): StopSaid {
+export function stopSaid(map: MapFacts, act: number, id: string, state: StopState, plan: Planned, bosses?: Bosses, run?: Knows): StopSaid {
   const s = map.stops.find((x) => x.id === id)!;
+  // What can be done at an Unknown she has been told of, while a way leads there.
+  const there = KNOWN(s) && state !== "shut" ? run?.known?.[id] : undefined;
+  const ways = there === undefined ? undefined : toldExtra(there, run!.hp);
   const last = s.kind === LAST_STOP;
   const boss = last ? waitingAt(act, bosses) : null;
   const word = boss !== null ? boss.name : (map.kinds[s.kind] ?? s.kind);
@@ -274,7 +282,7 @@ export function stopSaid(map: MapFacts, act: number, id: string, state: StopStat
   const trouble = foesOf(s);
   const stand = trouble === null || !ahead ? foes : foes.map((x) => `${x}: ${FOES_DO[trouble]}`);
   const told = ahead && KNOWN(s) && TELLS !== undefined ? `${TELLS} knows what it is.` : "";
-  const line = [boss !== null ? `The boss at the end of Act ${act}.` : (s.name ?? ""), s.pays === undefined ? cap(says) : "", told, ...stand, s.left?.says ?? "", s.waits?.says ?? "", state === "taken" || state === "shut" || s.pays?.relic !== true ? "" : FITTING_LINE, now[state]].map(sentence).filter((x) => x !== "").join(" ");
+  const line = [boss !== null ? `The boss at the end of Act ${act}.` : (s.name ?? ""), s.pays === undefined && there === undefined ? cap(says) : "", told, ...stand, s.left?.says ?? "", s.waits?.says ?? "", state === "taken" || state === "shut" || s.pays?.relic !== true ? "" : FITTING_LINE, now[state]].map(sentence).filter((x) => x !== "").join(" ");
   const named = s.name === undefined || last ? word : `${word}, ${s.name}`;
   const where = foes.map((x) => `, ${x.toLowerCase()}`).join("");
   // To whoever cannot see it, the name says what is won there and what was left there too.
@@ -288,11 +296,14 @@ export function stopSaid(map: MapFacts, act: number, id: string, state: StopStat
     shut: `${stop}, no way goes there now`,
   };
   return {
-    tip: { title: s.pays === undefined || says === "" ? word : `${word}: ${says}`, line },
+    tip: { title: s.pays === undefined || says === "" ? word : `${word}: ${says}`, line, extra: ways },
     label: label[state],
     ...(boss === null ? {} : { page: boss.page }),
+    ...(there === undefined ? {} : { page: standingPage(there.key) }),
     // An Unknown she has been told of says what stands there while a way leads to it.
-    ...(KNOWN(s) && state !== "shut" ? { name: s.name! } : {}),
+    ...(KNOWN(s) && state !== "shut"
+      ? { named: { name: s.name!, tip: { title: s.name!, line: "", extra: ways }, label: `${s.name!}. ${there === undefined ? "" : waysInWords(there)}`.trim(), page: standingPage(there?.key) } }
+      : {}),
   };
 }
 
@@ -351,12 +362,19 @@ function Signs(props: Props & { readonly o: Observation; readonly deck: number }
   const { model: m, o } = props;
   const here = mapIsPage(m);
   const line = here ? "This is it: the whole act, and where Daisy is." : m.shell.drawer === CONTROL.map ? "Press to put it away." : "The whole act over this page, and where Daisy is.";
+  const phone = props.box.form === "phone";
+  // Between fights UNDO stands beside the corner while a choice can go back, on every stop's page and on the chart after it
+  // (stop-back.ts); a fight has its own, by the lever.
+  const back = o.screen.view !== "encounter" && m.shell.undoDepth > 0 && m.shell.drawer === null;
   return (
-    <Corner
-      h={props.box.form === "phone" ? PHONE_BAR : BAR_H}
-      deck={{ n: props.deck, field: VALUE.deck, tip: deckTip(barNumbers(m, o).deck) }}
-      map={mapOf(o) === null || pageObs(m)?.start !== undefined ? null : { here, tip: { title: "Map", line } }}
-    />
+    <span style={{ display: "flex", alignItems: "center", gap: phone ? 6 : 14 }}>
+      {back && <UndoButton named style={{ minWidth: phone ? TAP : UNDO.w, minHeight: phone ? TAP : 0, height: phone ? undefined : BAR_H - 2, padding: 0, border: "none", background: "transparent", boxShadow: "none", color: "var(--game-ink-bone)" }} />}
+      <Corner
+        h={phone ? PHONE_BAR : BAR_H}
+        deck={{ n: props.deck, field: VALUE.deck, tip: deckTip(barNumbers(m, o).deck) }}
+        map={mapOf(o) === null || pageObs(m)?.start !== undefined ? null : { here, tip: { title: "Map", line } }}
+      />
+    </span>
   );
 }
 
@@ -872,7 +890,7 @@ export function sheetOf(m: Model, o: Observation, map: MapFacts, parts: RunParts
     phone,
     boss: { ...waitingAt(act, bosses), hauls: act === 1 && pageObs(m)?.road?.train.hauled === true },
     foesOf: (id) => foesOf(map.stops.find((s) => s.id === id)!),
-    said: (id, state, plan) => stopSaid(said, act, id, state, plan, bosses),
+    said: (id, state, plan) => stopSaid(said, act, id, state, plan, bosses, { known: pageObs(m)?.road?.known, hp: o.run.hp }),
     runTo: to !== map.at ? to : null,
     late: () => pageLate(m),
     board: to !== null && to !== map.at ? null : boardOf(m, o, parts, phone, drink),

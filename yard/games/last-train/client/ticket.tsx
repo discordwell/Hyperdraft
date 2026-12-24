@@ -365,8 +365,8 @@ export function TicketFace(props: CardDrawn): ReactNode {
           </div>
         ) : (
           <div ref={text} className="card-text" style={{ position: "relative", flex: "none", ...(low ? { display: "flex" } : {}), "--covered": `${w - seen}px` } as CSSProperties}>
-            {(burnt ? [] : one ? [halves[0]!] : halves).map((half, i) => (
-              <div key={i} data-side={i} style={{ position: "relative", ...(low ? { flex: "1 1 0", minWidth: 0, padding: `2px ${beside(half, i)[1]}px 3px` } : {}), paddingLeft: beside(half, i)[0] }}>
+            {(one ? [halves[0]!] : halves).map((half, i) => (
+              <div key={i} data-side={parts === null ? "one" : i} style={{ position: "relative", ...(low ? { flex: "1 1 0", minWidth: 0, padding: `2px ${beside(half, i)[1]}px 3px` } : {}), paddingLeft: beside(half, i)[0] }}>
                 {half.price !== undefined && <LayPrice n={half.price} px={lay} price={paid || couples ? priceOf(!couples, rests) : undefined} style={{ position: "absolute", left: phone ? 3 : 6, top: 5 + (signs - lay) / 2 }} />}
                 <Signs signs={half.signs} px={signs} />
               </div>
