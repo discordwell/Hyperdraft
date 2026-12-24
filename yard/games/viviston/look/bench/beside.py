@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 L = sys.argv[1]; STEP, MANY = 40, 22; out, hands = [], []
 # Left, right and up from the wrist, measured by eye, where the thing has the colour of her hands (0: all of the picture is hand).
-SEEN = {'arm-dead-ahead': (223, 71, 318), 'arm-breastbone': (133, 143, 397), 'in-tow': (111, 75, 419), 'long-lance': (45, 50, 175), 'arm-phantom-limb': 0, 'magnet': 0}
+SEEN = {'arm-dead-ahead': (223, 71, 318), 'arm-breastbone': (133, 143, 397), 'in-tow': (111, 75, 419), 'keelhaul': (153, 127, 383), 'long-lance': (45, 50, 175), 'arm-phantom-limb': 0, 'magnet': 0}
 soft = lambda x: np.asarray(Image.fromarray((x * 255 + .5).clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2.5))).astype(np.float32) / 255
 def pieces(m):
     left = {(int(y), int(x)) for y, x in zip(*np.nonzero(m))}
