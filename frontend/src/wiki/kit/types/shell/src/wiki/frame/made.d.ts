@@ -43,6 +43,7 @@ export type Place = {
 } | {
     readonly on: "nothing";
 };
+export declare const nowAt: <P extends string | null>(w: Wiki, page: P) => P | string;
 export declare const sideOf: (cards: readonly string[]) => string;
 export declare function placeFrom(w: Wiki, asked: string | null): Place;
 export declare function addressOf(w: Wiki, asked: string | null): string;

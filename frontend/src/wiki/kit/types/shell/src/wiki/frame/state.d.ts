@@ -68,6 +68,11 @@ export type Frame = {
         readonly fight: string | null;
         readonly Button: ComponentType;
     } | null;
+    readonly tutorial?: {
+        readonly title: string;
+        readonly line: string;
+        readonly open: () => void;
+    };
 };
 export declare const FrameContext: import("react").Context<Frame | null>;
 export declare function useFrame(): Frame;

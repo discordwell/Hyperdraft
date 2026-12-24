@@ -29,10 +29,10 @@ export declare function Found(props: {
     readonly chosen: number;
     readonly lit: LitPage;
     readonly line: string;
-    readonly onChoose: (n: number) => void;
     readonly more?: (line: string) => ReactNode;
 }): import("react/jsx-runtime").JSX.Element;
 export declare function Answered(props: {
     readonly ask: Ask;
+    readonly lit: LitPage;
 }): import("react/jsx-runtime").JSX.Element;
 export {};
