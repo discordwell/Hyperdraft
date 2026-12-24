@@ -13,6 +13,7 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { DeckButton, MapButton } from "../../../packages/shell/src/ui/Corner.tsx";
 import { SettingsButton } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { SORT } from "../../../packages/shell/src/ui/sort.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { pagesNow } from "../../../packages/shell/src/wiki/pages.ts";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
@@ -105,6 +106,10 @@ function WikiButton(props: { readonly page: string | null; readonly s: CornerSiz
   );
 }
 
+/** A look at the draw pile (the shell's Sort.tsx) stands at a phone's top, up to `LOOK_SIDE` from its right edge, and its PEEK and DONE at the right of its first row: they end before the signs, which stand over it. */
+const LOOK_SIDE = 12;
+export const lookHead = (wide: number): string => `[data-region="${SORT.region}"] > .row:first-child { padding-right: ${Math.ceil(wide - cornerSizes(wide, true).x - LOOK_SIDE)}px; }`;
+
 /** The four signs (margins.ts `cornerSizes`). `isMap`: the page she is on is the map, and no scene lies over it. In the first lesson there are none: the map under it is no run's of hers. */
 export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
   const { model: m, isMap } = props, store = useStore(), o = pageObs(m);
@@ -114,6 +119,7 @@ export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
   const key = (of: keyof typeof CORNER_KEY): string => (phone ? "" : ` Click it or press ${CORNER_KEY[of]}.`);
   return (
     <div className="display" style={{ display: "flex", alignItems: "center", gap: s.gap, boxSizing: "content-box", height: s.h, padding: `${s.y}px ${s.edge}px 0 0`, color: "var(--game-bone)" }}>
+      {phone && <style>{lookHead(props.box.size.w)}</style>}
       <DeckButton n={n} opens={DRAWER.deck} tip={{ title: `Your deck, ${n} cards`, line: `Every card you own.${key("deck")}` }} style={bare(phone, s.off)}>
         <DeckSign deck={o.run.deck} owed={o.gods.owed.map((d) => d.god)} w={s.deck} />
         <span data-value-of={VALUE.deck} style={{ ...STENCIL, ...room(2), fontSize: s.n }}>{n}</span>

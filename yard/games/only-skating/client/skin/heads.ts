@@ -4,7 +4,7 @@ import { P, random } from './palette.ts';
 
 // The eyes are the datum on all nine heads. Each head can turn independently
 // of the collar and the shoulder line.
-export function human(p: Object3D, who: string, variant = false, net = false, eyesClosed = false) {
+export function human(p: Object3D, who: string, variant = false, eyesClosed = false) {
   const scuff = who === 'scuff', old = who === 'wheels', dealer = who === 'velvet';
   const skin = !dealer && !old && variant ? P.skin : P.face;
   const hair = old ? P.silver : P.hair;
@@ -136,14 +136,6 @@ export function human(p: Object3D, who: string, variant = false, net = false, ey
     ring(lens,P.steel,0,0,1,1.9,.35);
     egg(lens,P.ion,0,0,1,1.4,1.4,.6);
     cord(lens,P.deep,[[2,0,0],[4,0,-1],[7,-2,-5],[5,-6,-10]],.56);
-    if(net) for(const d of both) for(let i=0;i<10;i++){
-      const pts:Pt[]=[];
-      for(let j=0;j<=10;j++){
-        const t=j*.149,a=i*.628+d*t*1.21;
-        pts.push([9.4*Math.cos(t)*Math.sin(a),2+9.5*Math.sin(t),9.6*Math.cos(t)*Math.cos(a)]);
-      }
-      cord(helmet,P.khaki,pts,.31);
-    }
     for(const d of both) egg(p,P.hide,d*2.94,-1.07,5.56,1.44,.49,.41,.19*d);
     loft(helmet, P.iron, [[.96, variant ? 10 : 9, 10.9, 0, .5], [1.71, 10.33, 11.6, 0, .5], [2.53, 8.84, 9.21]], .83);
     ring(p, P.bronze, 0, 3.9, 0, 8.42, .45, true);
@@ -220,35 +212,29 @@ export function horn(p:Object3D, s:number, body:Paint, ridge:Paint) {
   }
 }
 
-export function beast(p: Object3D, demon: boolean) {
-  const skin = demon ? P.bruise : P.green, shade = demon ? P.vein : P.darkGreen;
+export function beast(p: Object3D) {
+  const skin = P.green, shade = P.darkGreen;
   loft(p, skin, [[-9, 4, 3, 0, 4], [-6, 7, 6, 0, 1], [-1, 8.1, 7], [5, 8, 7], [8, 5, 5], [9, 1, 2]], .8);
   for (const s of both) {
     plate(p, skin, [[s*5, -4], [s*9, -1], [s*13, 4], [s*6, 2]], 0, 1.6);
     egg(p, shade, s*3.8, .25, 6.27, 3, 1.9, 1, .41*s);
-    egg(p, demon ? P.violet : P.wax, s*3.86, 0, 7.2, demon ? 1.94 : 1.27, .68, .47, .35*s);
-    egg(p, demon ? P.fissure : P.deep, s*3.67, 0, 7.6, .38, .61, .35);
+    egg(p, P.wax, s*3.86, 0, 7.2, 1.27, .68, .47, .35*s);
+    egg(p, P.deep, s*3.67, 0, 7.6, .38, .61, .35);
     rod(p, skin, [s*.66, 1.19, 7.83], [s*7.4, 3.44, 4.87], 1.33, 2, 8);
     rod(p, skin, [s*6.9, -.81, 5], [s*3, -3.7, 6.4], 1.62, 1.2, 8);
-    if (demon) horn(p,s,P.horn,P.vein);
   }
-  egg(p, skin, 0, -2.47, 7.76, demon ? 1.54 : 3.55, 1.83, 2.06);
-  for (const s of both) egg(p, shade, s*(demon ? .78 : 1.8), -3, 9.33, demon ? .49 : .86, .57, .51);
-  if (demon) {
-    cord(p, P.fissure, [[-5, -5.55, 6.24], [0, -5.08, 7.92], [4, -5.7, 6.3]], .45);
-    rod(p, P.horn, [0, -8.6, 5], [0, -14, 7], 2.73, .15, 7);
-  } else {
-    box(p, P.deep, 0, -5.77, 6.8, 15.64, 4.16, 6.21, 2);
-    box(p, P.green, 0, -8.57, 5.61, 17.1, 7.32, 10.6, 3.3);
-    for (const s of both) {
-      rod(p, P.bone, [s*5.8, -6.42, 10.28], [s*6.42, -3.22, 11.2], 1.5, 1.01);
-      rod(p, P.wax, [s*6.42, -3.22, 11.2], [s*6.28, .45, 10.41], 1.03, .05);
-      for (let i = 0; i<3; i++) rod(p, P.bone, [s*(1+i*1.53), -5.88, 10.58], [s*(1+i*1.62), -4.21-(i%2)*.55, 10.64], .73, .19, 6);
-    }
-    for (let i = 0; i<3; i++) {
-      rod(p, P.stain, [3+i, 5, 5.87-i*.51], [4.46+i, 1, 6.74-i*.5], .24, .07);
-      rod(p, P.lightGreen, [3.37+i, 5, 5.87-i*.51], [4.75+i, 1, 6.74-i*.5], .12, .06);
-    }
-    ring(p, P.brass, 0, -3.87, 9.83, 1.67, .41);
+  egg(p, skin, 0, -2.47, 7.76, 3.55, 1.83, 2.06);
+  for (const s of both) egg(p, shade, s*1.8, -3, 9.33, .86, .57, .51);
+  box(p, P.deep, 0, -5.77, 6.8, 15.64, 4.16, 6.21, 2);
+  box(p, P.green, 0, -8.57, 5.61, 17.1, 7.32, 10.6, 3.3);
+  for (const s of both) {
+    rod(p, P.bone, [s*5.8, -6.42, 10.28], [s*6.42, -3.22, 11.2], 1.5, 1.01);
+    rod(p, P.wax, [s*6.42, -3.22, 11.2], [s*6.28, .45, 10.41], 1.03, .05);
+    for (let i = 0; i<3; i++) rod(p, P.bone, [s*(1+i*1.53), -5.88, 10.58], [s*(1+i*1.62), -4.21-(i%2)*.55, 10.64], .73, .19, 6);
   }
+  for (let i = 0; i<3; i++) {
+    rod(p, P.stain, [3+i, 5, 5.87-i*.51], [4.46+i, 1, 6.74-i*.5], .24, .07);
+    rod(p, P.lightGreen, [3.37+i, 5, 5.87-i*.51], [4.75+i, 1, 6.74-i*.5], .12, .06);
+  }
+  ring(p, P.brass, 0, -3.87, 9.83, 1.67, .41);
 }
