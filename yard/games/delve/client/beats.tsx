@@ -492,7 +492,7 @@ function bitten(cue: EventCue, at: At): readonly Beat[] {
   }
   if (act.children.find(isBite) !== e) return [];
   const uid = actorOf(act, cue.within.slice(0, -1), at), now: Beat = { beat: "hold", ms: 0 };
-  return [now, ...pastNotch(cue.event, [...biteIn(act).values()].reduce((n, x) => n + x, 0), at), ...answers(act, cue.event, at), ...[...biteIn(act).keys()].flatMap((foe) => goesDown(cue, foe, at)), ...(uid === null || fallsIn(act, uid) ? [] : startsAct(act, uid, at))];
+  return [now, ...pastNotch(e, [...biteIn(act).values()].reduce((n, x) => n + x, 0), at), ...answers(act, e, at), ...[...biteIn(act).keys()].flatMap((foe) => goesDown(cue, foe, at)), ...(uid === null || fallsIn(act, uid) ? [] : startsAct(act, uid, at))];
 }
 function strikesIn(act: Block<DelveEvent>, uid: number, at: At, struck?: number): readonly Beat[] {
   const who = foeFigure(uid);
