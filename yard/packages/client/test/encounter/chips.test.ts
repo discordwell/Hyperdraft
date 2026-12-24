@@ -67,6 +67,10 @@ it("a man's row too long for his place stands in two lines before it is drawn sm
   expect(rowFit(78, 108, 6, 245, 24)).toEqual({ lines: 1, natural: 192, k: 1 });
   expect(rowFit(200, 0, 6, 145, 24)).toEqual({ lines: 1, natural: 200, k: 0.725 });
   expect(rowFit(200, 320, 6, 100, 24)).toEqual({ lines: 2, natural: 320, k: 0.6 });
+  // On a phone the case's file ends in the first man's place: his second line keeps right of it, or he has one line.
+  expect(rowFit(62, 86, 5, 88, 19, 69)).toEqual({ lines: 2, natural: 86, k: 69 / 86 });
+  expect(rowFit(62, 86, 5, 88, 19, 40)).toEqual({ lines: 1, natural: 153, k: 0.6 });
+  expect(rowFit(62, 86, 5, 88, 19, null).lines).toBe(1);
 });
 
 describe("an intent's chips", () => {

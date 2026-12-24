@@ -123,20 +123,31 @@ it("a held man's panel on a phone has room for his name beside its two buttons, 
 });
 
 // Regression (2026-12-24, the pictures of this change): the rule's slip kept clear of one chip over each man's head, and
-// lay on the arrow of the next turn before it: "Drop >", at Dutch Albrecht's Funeral; on a phone at the Women at the Gate.
-it.each([["dutch_albrechts_funeral", false, 466, 96], ["the_women_at_the_gate", true, 576, 72]] as const)("the odd rule's slip lies on no man's row of chips, the arrow before it included: %s", (id, onPhone, w, h) => {
-  const { store, clock } = testStore();
-  store.load(firstTurnSession(noir, id, {}));
-  clock.advance(400);
-  const m = encounterModel(store.getSnapshot(), onPhone ? phoneFrame() : frameAt(1728, 934), noir.content)!;
-  const { layout } = m;
-  const letters = (noir.content.cases[id as CaseId]!.mech!["case"] as CaseRoom).says!.line.length;
-  const [size, top] = onPhone ? [SLIP.phone, PAYS.tabs * layout.u] : [SLIP.size * layout.u, 1.6 * PAYS.bare * layout.u];
-  const at = slipAt(m, [], letters, size, { w, h }, top);
-  const slip = { x: layout.band.x + at.x, y: layout.band.y + at.y, w: at.w, h: slipTall(letters, at.w, size, at.beside ? SLIP.foot * size : top) };
-  const rows = rowsAt(m);
-  expect(rows.some((r, i) => r.w > chipBox(layout.chips[i]!, layout.u).w)).toBe(true);
-  expect(rows.filter((r) => overlaps(slip, r))).toEqual([]);
+// the arrow of the next turn before it lay on the slip's words, "Drop >", at Dutch Albrecht's Funeral; on a phone, where
+// a head cost it as much as a chip, a row lay on it in many cases. The chips are drawn over it, so it goes over a head first.
+it("the odd rule's slip lies under no row of chips, a man's own, the room's or who comes in's, in any case that has a place for it", () => {
+  // Big Sal's row and his Goon's fill the strip, and the Mayor's four and the Undertaker's sons a phone's.
+  const nowhere = new Set(["desk big_sals_back_office", "phone the_mayors_special", "phone the_undertaker"]);
+  const on = new Set<string>();
+  for (const id of Object.keys(noir.content.cases)) {
+    const { store, clock } = testStore();
+    store.load(firstTurnSession(noir, id, {}));
+    clock.advance(400);
+    const letters = (noir.content.cases[id as CaseId]!.mech?.["case"] as CaseRoom | undefined)?.says?.line.length;
+    if (letters === undefined) continue;
+    const plan = store.currentSession()!.plan([], false)!;
+    // A short file and a long one, as the page measures them.
+    for (const [form, frame, w, h] of [["desk", frameAt(1728, 934), 466, 96], ["desk", frameAt(1728, 934), 880, 104], ["phone", phoneFrame(), 420, 76], ["phone", phoneFrame(), 576, 72]] as const) {
+      const m = encounterModel(store.getSnapshot(), frame, noir.content)!;
+      const { band, u } = m.layout;
+      const [size, top] = form === "phone" ? [SLIP.phone, PAYS.tabs * u] : [SLIP.size * u, 1.6 * PAYS.bare * u];
+      const ways = waysAt(m, noir.content, { plan, staged: false }, [{ x: band.x, y: band.y, w, h }]);
+      const at = slipAt(m, ways, letters, size, { w, h }, top);
+      const slip = { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(letters, at.w, size, at.beside ? SLIP.foot * size : top) };
+      if ([...rowsAt(m), ...ways].some((r) => overlaps(slip, r))) on.add(`${form} ${id}`);
+    }
+  }
+  expect([...on].filter((x) => !nowhere.has(x))).toEqual([]);
 });
 
 it("a phone's rule sign hangs right of what the band plays, and the slip with what he found right of the sign", () => {
@@ -145,5 +156,5 @@ it("a phone's rule sign hangs right of what the band plays, and the slip with wh
   clock.advance(400);
   const m = encounterModel(store.getSnapshot(), phoneFrame(), noir.content)!;
   expect(tuneEnd(m)).toBeGreaterThan(160);
-  expect(tuneEnd({ ...m, layout: { ...m.layout, phone: false } })).toBe(0);
+  expect(tuneEnd(encounterModel(store.getSnapshot(), frameAt(1728, 934), noir.content)!)).toBe(0);
 });
