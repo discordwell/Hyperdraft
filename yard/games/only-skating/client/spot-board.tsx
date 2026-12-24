@@ -28,7 +28,7 @@ import type { Priced, SeenPart } from "./costs.ts";
 import { ThingMark } from "./land.tsx";
 import { figure } from "./sum.tsx";
 import type { FightLayout, Landed, LineTurn, LineView, Paid, PlacePaid, Share, SkateObs } from "./shape.tsx";
-import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
+import { CONTROL, DROP, END, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
 import { type Chalk, type Where, asked, chalk, play, run, strike } from "./spot-play.ts";
 import { signOf, spotOfFight } from "./spots.ts";
@@ -132,8 +132,13 @@ export function guardOf(key: string, foes: readonly { readonly uid: unknown; rea
   return e === undefined ? null : (shown?.find((x) => x.uid === e.uid)?.block ?? e.block);
 }
 
-/** The things of a place that go by a foe's health, by what the page shows of it while a turn plays: the Two Brothers' plank goes over as her landing hits, and not when all of the turn has been shown. */
-export const liveThings = (trick: Pick<SpotTrickView, "key" | "who">, foes: Parameters<typeof liesNow>[1], shown: Parameters<typeof liesNow>[2] | undefined): SpotTrickView["things"] => {
+/**
+ * The things of a place that go by what the page shows at this moment, and not by the fight as it rests: the Two Brothers'
+ * plank goes over as her landing hits, by their health while a turn plays; and the Giant lifts the hammer for the end of
+ * the turn she points at (`asked`, by its key).
+ */
+export const liveThings = (trick: Pick<SpotTrickView, "key" | "who">, foes: Parameters<typeof liesNow>[1], shown: Parameters<typeof liesNow>[2] | undefined, asked: string | null): SpotTrickView["things"] => {
+  if (trick.key === "a1-giant") return { asks_lands: +(asked !== null && asked !== END.ride), asks_rides: +(asked === END.ride) };
   if (trick.key !== "a2-plank" || shown === undefined) return {};
   const lies = liesNow(trick.who, foes, shown);
   return { plank: lies, plank2: lies };

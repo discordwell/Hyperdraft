@@ -85,6 +85,22 @@ export function PayCoin(props: { readonly pay: LeadPay; readonly line?: string; 
   return <Fact sym="coin" n={min === max ? min : `${min}-${max}`} tip={{ title: dollars({ min, max }), line: props.line ?? "" }} {...(props.size === undefined ? {} : { size: props.size })} {...(props.focusable === undefined ? {} : { focusable: props.focusable })} {...(props.data === undefined ? {} : { data: props.data })} />;
 }
 
+/**
+ * A price as the coin and its number, a list price struck before it when cut; hot when you cannot pay it. `asked`: how
+ * often he has pressed for it all the same: then it says what he is short.
+ */
+export function Price(props: { readonly price: number; readonly list?: number | null; readonly short: number; readonly asked?: number }) {
+  const { asked = 0 } = props;
+  return (
+    <span className="price" data-price={props.price} data-short={props.short > 0 ? props.short : undefined}>
+      {props.list != null && props.list > props.price && <s>{props.list}</s>}
+      <Sym name="coin" size={20} />
+      <span>{props.price}</span>
+      {asked > 0 && props.short > 0 && <span className="short-by">${props.short} short</span>}
+    </span>
+  );
+}
+
 /** What else a case gives, by core's own words for it (ops/reward.ts `grantText`): its picture, and its number where it has one. */
 const GIVES: readonly (readonly [RegExp, SymbolName, ((said: string) => string)?])[] = [
   [/^\$(\d+)/, "coin", (t) => /\d+/.exec(t)![0]],
@@ -106,7 +122,7 @@ export function Given(props: { readonly said: string; readonly size: number }) {
 
 /** The kind of lead, stamped on its picture, in its words' own ink. `tips`: what the kind does is under the pointer on it, where nothing round it says so. */
 export function JobStamp(props: { readonly job: JobView; readonly tips?: boolean }) {
-  const tip = useTip({ page: null, title: props.job.name, line: props.job.says }, { focusable: props.tips === true });
+  const tip = useTip({ page: "t:lead", title: props.job.name, line: props.job.says }, { focusable: props.tips === true });
   const pad = useTapPad(true);
   const says = props.tips === true && props.job.says !== "";
   return (

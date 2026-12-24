@@ -53,10 +53,12 @@ const signed = ({ size }: LandLook): boolean => size === "crowd" || size === "cr
 /** How wide a strip is with the longest price a fight writes on it, three figures and whoever goes down with them, in the drawn page's px; the splash's points reach `landOut` beyond that at its right. */
 export const landWide = (look: LandLook): number => {
   const z = LOOKS[look.size];
-  return z.pad[0] + (signed(look) ? 1 : WORD) * z.f + z.pad[1] + (look.bare === true ? 1.3 : 2) * z.price - z.over - z.out + look.parts * (2.05 * z.part + 21) + (look.energy === true ? energyWide(z.part, 1, look.bolt) + NEXT_TO : 0);
+  return z.pad[0] + (signed(look) ? 1 : WORD) * z.f + z.pad[1] + (look.bare === true ? 1.3 : 2) * z.price - z.over - z.out + look.parts * (2.05 * z.part + 21) + (look.energy === true ? energyWide(z.part, 1, look.bolt) + NEXT_TO + (look.bolt === true ? 0 : THIN * z.part) : 0);
 };
 /** How near the word the energy stands. */
 const NEXT_TO = 3;
+/** So far, of how large the energy's sign is, its figure stands off the points of the splash; and so much nearer the word stands the bolt where it is alone, narrow in its place as it is. */
+const THIN = 0.25;
 export const landOut = (look: LandLook): number => LOOKS[look.size].out;
 /** How near each other the middles of two who stand beside each other are, at the nearest. */
 export const nearest = (foes: readonly { readonly plate: { readonly x: number; readonly w: number } }[]): number => {
@@ -174,12 +176,12 @@ function LandFace(props: { /** The landing it is, null for one that only comes w
   const flag = props.wins && <span data-wins="" style={{ display: "inline-flex", alignItems: "center", alignSelf: "stretch", margin: `0 ${u(2)} 0 ${u(-z.pad[0])}`, padding: `0 ${u(z.pad[0] * 0.6)}`, background: COSTS.ink, color: COSTS.bone }}><Glyph name="over" style={{ width: u(z.f), height: u(z.f) }} /></span>;
   return (
     <>
-      <Strip h={z.h} f={z.f} cannot={props.cannot} pad={`0 ${u(props.cannot || all ? z.pad[0] : z.pad[1])} 0 ${u(z.pad[0])}`}>
+      <Strip h={z.h} f={z.f} cannot={props.cannot} pad={`0 ${u(props.cannot || all ? z.pad[0] : z.pad[1] + (energy === undefined ? 0 : THIN * z.part))} 0 ${u(z.pad[0])}`}>
         {flag}
         {does}
         {signed(look) ? !props.wins && <Glyph name="land" style={{ width: "1em", height: "1em" }} /> : LAND}
         {props.on}
-        {energy !== undefined && <span style={{ display: "inline-flex", marginLeft: u(NEXT_TO - STRIP_GAP) }}><PartTold part={energy} h={z.part} thing={props.thing} all={false} paper bolt={look.bolt === true} /></span>}
+        {energy !== undefined && <span style={{ display: "inline-flex", marginLeft: u(NEXT_TO - (look.bolt === true ? THIN * z.part : 0) - STRIP_GAP) }}><PartTold part={energy} h={z.part} thing={props.thing} all={false} paper bolt={look.bolt === true} /></span>}
         {mark !== undefined && shown > 0 && (
           <span {...asks} data-land-asks={mark.does} style={{ ...beside, gap: u(3), color: COSTS.bone, fontSize: u(z.part * 0.86) }}>
             <Glyph name={mark.sign} style={{ width: "1.1em", height: "1.1em" }} />

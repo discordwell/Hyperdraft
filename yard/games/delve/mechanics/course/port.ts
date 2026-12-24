@@ -10,10 +10,11 @@ import { cameLate } from "./foes/arrive.ts";
 import { foesInWork, getsIn, meets, saysSnap } from "./foes/index.ts";
 import { atPoint } from "./keepsakes.ts";
 import { namesIn, namesNow } from "./names.ts";
-import { poolPort } from "./ops/index.ts";
+import { works } from "./ops/counts.ts";
+import { isPoolOp, poolPort, rideHit } from "./ops/index.ts";
 import { behindHits } from "./ops/row.ts";
 import { courseTuning } from "./tuning.ts";
-import { actText, edgeNames, fireText, noiseWords, tellAbout, tiered } from "./words.ts";
+import { actText, edgeNames, fireText, noiseWords, stillText, tellAbout, tiered } from "./words.ts";
 
 /** A card of the run by its name, with a + for each raise of its own ("Drive Home+"; core `cardLabel`), whatever level a Work lifts it to. */
 export function ownName(game: Game, deck: RunState["deck"], card: number): string {
@@ -96,10 +97,11 @@ function leaveHand(es: EncSim, card: number): void {
  */
 export type WorkWatch = {
   readonly fired: (at: number, card: number, tier: number, times: number) => void;
-  readonly acts: (at: number, card: number, tier: number, times: number) => void;
+  readonly acts: (at: number, card: number, tier: number, times: number, by?: number) => void;
   readonly hitting: (card: number, foe: number, deal: () => void, piece?: number) => void;
   readonly stopped: (card: number, foe: number, amount: number) => void;
   readonly lifts: NonNullable<WorkPort["lifts"]>;
+  readonly pairs: NonNullable<WorkPort["pairs"]>;
   readonly guarded: (gained: number, by?: number) => void;
   readonly counts: NonNullable<WorkPort["counts"]>;
 };
@@ -169,7 +171,7 @@ export function coursePort(es: EncSim): WorkPort {
       watch?.guarded(es.enc.player.block - was, by);
     },
     counts: (card, count, n) => watch?.counts(card, count, n),
-    ...(watch === null ? {} : { lifts: watch.lifts }),
+    ...(watch === null ? {} : { lifts: watch.lifts, pairs: watch.pairs }),
     stopped: (card, foe, n) => {
       const e = watch === null ? null : (enemyByUid(es, foe as EnemyUid) ?? (struck?.uid === foe ? struck : null));
       if (e !== null) watch!.stopped(card, foe, meets(es, courseState(es), e, n));
@@ -203,9 +205,10 @@ export function coursePort(es: EncSim): WorkPort {
         { card: card as CardUid, block: at },
       );
     },
-    acts: (at, card, tier, times) => {
-      watch?.acts(at, card, tier, times);
-      emitMech(es, COURSE, "acted", tier, () => actText(cardName(es, card), at, tier, byTier(es, card)), { card: card as CardUid, block: at });
+    acts: (at, card, tier, times, by) => {
+      watch?.acts(at, card, tier, times, by);
+      const say = (): string => (by === undefined ? actText(cardName(es, card), at, tier, byTier(es, card)) : stillText(cardName(es, card), at, cardName(es, by)));
+      emitMech(es, COURSE, "acted", tier, say, { card: card as CardUid, block: at, ...(by === undefined ? {} : { own: { by } }) });
     },
     over: () => es.enc.outcome !== null,
     // A3 r1 S38: what fells a foe now, its health and its Guard (a hit's overflow carries what passes it).
@@ -222,7 +225,11 @@ export function coursePort(es: EncSim): WorkPort {
 /** The source of a hit that no card makes: a blow that Wren's Guard alone sends back (deals.ts `sendBack`). */
 export const OF_THE_COURSE = 0;
 
-/** A hit made outside the Work, a Bounce Back's in the foes' turn or Get Behind the Wall's as Wren's turn starts: the foe it is for answers it as it answers the Work's (2026-12-22, course/foes). */
+/**
+ * A hit made outside the Work, a Bounce Back's in the foes' turn or Get Behind the Wall's as Wren's turn starts: the foe it is
+ * for answers it as it answers the Work's (2026-12-22, course/foes), and so does what stands to its left. Regression
+ * (2026-12-24): "each hit to its right gives a foe with Cracks 10 more", and Brittle Ground gave none for a Bounce Back's.
+ */
 export function hitOutside(es: EncSim, c: CourseState, foe: number, hit: FoeHit): void {
   const amount = getsIn(es, c, foe, hit);
   const port = coursePort(es);
@@ -232,6 +239,8 @@ export function hitOutside(es: EncSim, c: CourseState, foe: number, hit: FoeHit)
     const most = port.foesAsk!.most(foe, one);
     const dealt = most <= 0 ? null : port.hit(hit.card, foe, amount, most, piece);
     if (dealt !== null) port.foesAsk!.landed(foe, one, dealt);
+    for (const thing of c.built.filter(works))
+      for (const op of cardData(es.game, thing.card)?.ops ?? []) if (isPoolOp(op)) rideHit(op, { thing, port, r: { t: courseTuning(es.game) } }, { card: hit.card, block: hit.block, edge: hit.edge, foe, amount });
   }
 }
 

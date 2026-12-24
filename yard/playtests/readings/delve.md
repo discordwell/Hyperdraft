@@ -1,10 +1,10 @@
-# Delve!: her walls no longer stop the toad's blast in Bad Air (live since 12:58, bf0e03cbe), read by 13:02 UTC on 24 December 2026
+# Delve!: the King's house kicks while it lies (live since 15:13, 2809dc9fe6), read by 15:30 UTC on 24 December 2026
 
-- **A strong human should win a little more than half of the runs on Hard.** Our strongest test player, which chooses its cards by trial fights and looks three turns ahead, won 12 of 20 on the build before this one.
-- **Bad Air asks for Guard now.** One good wall used to meet every blast. Now walls stop the breath and the blow, and only Guard meets the blast. It costs 21 health where it cost 16, and three packs of seventeen get by for nothing where six did.
+- **A strong human should win a little more than half of the runs on Hard.** Our strongest test player, which chooses its cards by trial fights and looks three turns ahead, won 12 of 20 on the last build it played whole runs on.
+- **The King in His House can be felt now.** Whoever beats him pays 9 health where it was 5. He ends as many packs as before, about one in six.
+- **A quick pack still gets by him for nothing.** Half of those that pay nothing have him down by turn 3, before he has struck twice.
+- **Bad Air asks for Guard.** Walls stop the breath and the blow, and only Guard meets the blast. It costs 13 health where it cost 5 when a wall met everything.
 - **The Geode is still the dearest boss, and goes by the digging cards.** Every ore that comes out hurts it. That helps the packs that dig more than those it was made for: who hardly digs still pays nearly 60 health.
-- **The King in His House costs something now,** 8 health where he took nothing. Waiting does not beat him: his steps get twice as hard every turn.
 - **The Adder is the one boss that lets everybody by for nothing.** Eight packs met it.
-- **The three newest cards are seldom taken, and none carries a pack.** One Last Job and Elbow Grease are taken in about one offer of five, Both Hands never.
-- **What to change first:** let ore that a hit knocks out of the Geode take more than ore that is dug; that is being made. Then the Adder.
-- How: twenty whole runs on Hard by the strongest player on 1be741fbcc. Bad Air was fought by seventeen packs as they came to it, on this build and on that one; the Geode by fifteen packs with three players each. The player sees only what a player sees.
+- **What to change first:** let ore that a hit knocks out of the Geode take more than ore that is dug, and give the Adder something to ask. Both are being made. Then give the King something that comes before turn 3.
+- How: the King was fought twice by 33 packs and Bad Air twice by seventeen, as they came to the door, on this build and on the one before each change. The numbers this page gave for these two until today were too high: the packs were laid with weaker cards than they held. The Geode was fought by fifteen packs with three players each. The whole runs are from 1be741fbcc. The player sees only what a player sees.

@@ -218,6 +218,7 @@ const act1: Scene[] = [
   }),
   { key: "a1-boss", act: 1, day: 12, slot: "boss", title: "The Pay Wagon", fight: true, names: { people: ["boss-1"] } },
   { key: "a1-clock", act: 1, day: 12, slot: "boss", title: "The Town Clock", fight: true },
+  { key: "a1-giant", act: 1, day: 12, slot: "boss", title: "The Giant at the Gate", fight: true },
   // 8.2: the closing, through the gate. Where the Pay Wagon stood in it, it lies on its side.
   ...his("a1-boss", {
     key: "a1-close", act: 1, day: 13, slot: "cutscene", title: "Through the Gate", fight: false,
@@ -510,6 +511,7 @@ export const story: Bible = {
       // it names him, and no run is owed a reason for him (the owner, 2026-12-24). Act 3's is one man, whichever way he fights.
       { act: 1, boss: "boss-1", scene: "a1-boss", why: [] },
       { act: 1, boss: "town-clock", scene: "a1-clock", why: [] },
+      { act: 1, boss: "giant", scene: "a1-giant", why: [] },
       { act: 2, boss: "boss-2", scene: "a2-boss", why: [] },
       { act: 2, boss: "fighter", scene: "a2-ring", why: [] },
       { act: 2, boss: "pair", scene: "a2-plank", why: [] },

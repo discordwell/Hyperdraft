@@ -49,7 +49,7 @@ describe("enemy sentences", () => {
     const torpedo = noir.content.enemies[enemyId("torpedo")]!;
     expect(foeHealth(noir, torpedo)).toEqual({ regular: healthMet(noir, torpedo, "regular").join(" to "), hard: null, byDay: true });
     expect(foeHealth(noir, noir.content.enemies[BIG_SAL]!)).toEqual({ regular: expect.stringMatching(/^\d+ to \d+$/), hard: expect.stringMatching(/^\d+ to \d+$/), byDay: true });
-    expect(foeHealth(noir, noir.content.enemies[RAGMAN]!)).toEqual({ regular: "220", hard: "242", byDay: false });
+    expect(foeHealth(noir, noir.content.enemies[RAGMAN]!)).toEqual({ regular: "240", hard: "264", byDay: false });
     expect(healthBy(noir, torpedo)).toBe("How much depends on the case and the day you go in.");
     // Mothlight, 2026-12-22: a foe that stands alone has more, whatever the day.
     const cases = Object.fromEntries(Object.entries(noir.content.cases).map(([id, { grows: _g, ...c }]) => [id, c])) as typeof noir.content.cases;

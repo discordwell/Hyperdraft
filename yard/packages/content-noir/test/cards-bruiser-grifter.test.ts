@@ -103,7 +103,7 @@ const table: Row[] = [
   { id: "the_long_con", rarity: "uncommon", cost: 1, type: "habit", symbols: ["lips", "key"], text: "At the start of your turn, apply 4 Bleeding to all enemies.", upgraded: "Costs 0. At the start of your turn, apply 4 Bleeding to all enemies." },
   { id: "everybody_freeze", rarity: "rare", cost: 1, type: "skill", symbols: ["lips", "book"], text: "Make every enemy Hesitate. Exhaust.", upgraded: "Costs 0. Make every enemy Hesitate. Exhaust." },
   // The doubled pool's (2026-12-19), written from cardText and upgradeText as they print (T4).
-  { id: "the_old_one_two", rarity: "common", cost: 1, type: "attack", symbols: ["boot"], text: "Deal 6 damage. You may spend the card to the right of this, on top of your spend limit.", upgraded: "Deal 6 damage. You may spend the card on each side of this, on top of your spend limit." },
+  { id: "the_old_one_two", rarity: "common", cost: 1, type: "attack", symbols: ["boot"], text: "Deal 6 damage. You may spend the card on either side of this, on top of your spend limit.", upgraded: "Deal 6 damage. You may spend the card on each side of this, on top of your spend limit." },
   { id: "stare_down", rarity: "common", cost: 1, type: "skill", symbols: ["boot", "lips"], text: "Apply Shaken equal to your Grit.", upgraded: "Apply Shaken to all enemies equal to your Grit." },
   { id: "lead_with_your_chin", rarity: "common", cost: 0, type: "skill", symbols: ["boot"], text: "Gain 3 Grit. Gain 2 Exposed.", upgraded: "Gain 3 Grit. Gain 2 Exposed. Apply 2 Exposed to all enemies." },
   { id: "stiff_arm", rarity: "common", cost: 1, type: "attack", symbols: ["key"], text: "Deal damage equal to your Block.", upgraded: "Gain 4 Block. Deal damage equal to your Block." },
@@ -175,9 +175,9 @@ describe("Bruiser", () => {
     /** uids: 1 the card, 2 boot and lens, 3 lips and key, 4 a boot, 5 a key; in the hand in this order. */
     const dealt = (kase: string, order: number[], up = false) => setHand(begin(kase, [at("the_old_one_two", up), "bl_a", "lk_a", "boot_a", "key_a"]), order);
 
-    it("hits for 6, then the card on its right may go on the case at once, over the limit, and counts for the Hunch at the turn's end", () => {
+    it("hits for 6, then the card on either side of it, one of the two, may go on the case at once, over the limit, and counts for the Hunch at the turn's end", () => {
       const hit = play(G, dealt("bg_arena", [2, 1, 3, 4, 5]), 1, 1);
-      expect([hp(hit, 1), asks(hit)]).toEqual([194, [3]]);
+      expect([hp(hit, 1), asks(hit)]).toEqual([194, [2, 3]]);
       const s = choose(hit, 3);
       expect([caseShape(s), enc(s).pending, where(s, 1), where(s, 3), enc(s).spent]).toEqual([["2/40"], null, "discard", "discard", 1]);
       expect(observe(G, s).screen).toMatchObject({ spendLimit: 2 });
@@ -186,9 +186,9 @@ describe("Bruiser", () => {
       expect(caseShape(end(G, keep(hit), [2]))).toEqual(["2/40"]);
     });
 
-    it("asks nothing with nothing to its right, or only a card you could not spend; upgraded it asks for each side, one at a time", () => {
-      expect(asks(play(G, dealt("bg_arena", [2, 3, 4, 5, 1]), 1, 1))).toBe(null);
-      const dead = edit(dealt("bg_arena", [2, 1, 3, 4, 5]), (c) => void (enc(c).piles.hand[2]!.dead = true));
+    it("asks nothing with nothing beside it that you could spend; upgraded it asks for both, one at a time", () => {
+      expect(asks(play(G, dealt("bg_arena", [1]), 1, 1))).toBe(null);
+      const dead = edit(dealt("bg_arena", [1, 3, 4, 5]), (c) => void (enc(c).piles.hand[1]!.dead = true));
       expect(asks(play(G, dead, 1, 1))).toBe(null);
       const both = play(G, dealt("bg_arena", [2, 1, 3, 4, 5], true), 1, 1);
       expect([...asks(both)!].sort()).toEqual([2, 3]);
@@ -198,16 +198,30 @@ describe("Bruiser", () => {
       expect(caseShape(end(G, choose(one, 3), []))).toEqual(["5/40"]);
     });
 
-    it("is a spend for the bad hand too: with it, one more that fits nothing gives the turn its wild", () => {
-      const hit = play(G, dealt("bg_books", [2, 1, 4, 3, 5]), 1, 1);
-      expect(caseShape(end(G, choose(hit, 4), [5]))).toEqual(["1/40"]);
-      expect(caseShape(end(G, keep(hit), [5]))).toEqual(["0/40"]);
+    it("asks only for a card of which something would come: a step takes it, or it does something as it is spent", () => {
+      const beside = (card: string) => asks(play(G, setHand(begin("bg_books", [at("the_old_one_two"), card]), [1, 2]), 1, 1));
+      expect([beside("boot_a"), beside("book_a"), beside("haymaker")]).toEqual([null, [2], [2]]);
     });
 
     it("goes on the step you put it on, where two would take it", () => {
       const s = play(G, dealt("bg_two", [2, 1, 4, 3, 5]), 1, 1);
       const on = (step: string) => caseShape(act(G, s, { t: "chooseCard", card: cardUid(4), on: stepKey(step) }).state);
       expect([on("left"), on("right")]).toEqual([["1/5", "0/5"], ["0/5", "1/5"]]);
+    });
+
+    // Regression (a player, 2026-12-24): the choice was still open while the card was spent, so nothing that a spend sets off happened.
+    it("does the card's Spent: text at once, so Haymaker beside it gives its Grit for the next blow", () => {
+      const s = choose(play(G, setHand(begin("bg_arena", [at("the_old_one_two"), "haymaker", "boot_a"]), [1, 2, 3]), 1, 1), 2);
+      expect([me(s).statuses.grit, enc(s).pending]).toEqual([1, null]);
+    });
+
+    it("pays for a step the card fills, there and then: Closing Argument hits everybody", () => {
+      const s = edit(setHand(begin("bg_two", [at("the_old_one_two"), "boot_a", "closing_argument", "key_a"]), [1, 2]), (c) => {
+        enc(c).piles.habits.push(cardUid(3));
+        enc(c).progress.beats[0]!.steps[0]!.placed = 4;
+      });
+      const hit = play(G, s, 1, 1);
+      expect(hp(hit, 2) - hp(choose(hit, 2), 2)).toBe(14);
     });
   });
 
@@ -240,7 +254,7 @@ describe("Bruiser", () => {
   it("Combination in combat prints the number of hits", () => {
     const s = play(G, play(G, begin("bg_arena", ["combination", "book_a", "book_a"]), 2), 3);
     const v = observe(G, s).screen;
-    expect(v.view === "encounter" && v.hand.find((h) => h.uid === 1)?.text).toBe("Deal 5 damage twice (once for each card you played this turn).");
+    expect(v.view === "encounter" && v.hand.find((h) => h.uid === 1)?.text).toBe("Deal 5 damage twice.");
   });
 
   it.each([[false, 0, 4, 2], [false, 4, 16, 2], [true, 3, 15, 2], [true, 4, 18, 3]])("Iron Jaw (upgraded %s) with %i Grit gains %i Block and leaves %i energy", (u, grit, n, energy) => {

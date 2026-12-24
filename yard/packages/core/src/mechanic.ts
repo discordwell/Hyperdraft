@@ -64,8 +64,8 @@ export type MechAbout = {
  */
 export type MechEvent = { readonly by: MechanicId; readonly ev: string; readonly n: number; readonly about?: MechAbout };
 
-/** A foe as it left the board, and the foes that stood behind it in the line then, front to back. */
-export type FallenFoe = { readonly was: EnemyState; readonly behind: readonly EnemyUid[] };
+/** A foe as it left the board, the foes that stood behind it in the line then, front to back, and whether it walked (fled, or was taken) and was not put down. */
+export type FallenFoe = { readonly was: EnemyState; readonly behind: readonly EnemyUid[]; readonly left: boolean };
 
 /** A foe's attack as its move says it: what each hit deals before statuses, how many hits, and the words on it. */
 export type FoeAttack = { readonly amount: number; readonly times: number; readonly flags: readonly string[] };
@@ -96,7 +96,7 @@ export type FoeTrait = { readonly id: string; readonly name: string; readonly sa
 export type FoeRules<S = Json> = {
   /** It came in once the fight had opened (a wave, a summon, a module's arrival), before it shows a move. */
   readonly came?: (es: EncSim, s: S, foe: EnemyUid) => void;
-  /** It has left the board, felled or fled, whatever felled it; `was` is all the board held of it, for `raiseFallen`. */
+  /** It has left the board, felled or fled, whatever felled it, to get up again or not (engine/down.ts; `was.was.falls`: how often it fell before); `was` is all the board held of it, for `raiseFallen`. */
   readonly gone?: (es: EncSim, s: S, foe: EnemyUid, was: FallenFoe) => void;
   /** Who picks up what it held of yours (engine/taken.ts) as it leaves the board; null, and it comes back to you. Asked once it is off. */
   readonly heir?: (es: EncSim, s: S, foe: EnemyUid) => EnemyUid | null;
@@ -852,11 +852,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * core's one pause for up to n cards of the hand, on every screen, for every player and for undo, where the module
    * says what becomes of each card. `take` moves a chosen card out of the hand; `words` say the choice ("discard",
    * "discard no more"); `pick` is the test players' answer: the next card to choose, or null to stop. Where a card goes on
-   * the case, `steps` are those it may be put on by hand, and `take` is told which; not told, the module says.
+   * the case, `steps` are those it may be put on by hand, and `foes` the enemies it may be given to; `take` is told which;
+   * not told, the module says.
    */
   readonly handChoice?: {
-    readonly take: (es: EncSim, s: S, ev: string, card: CardUid, on?: StepKey) => void;
+    readonly take: (es: EncSim, s: S, ev: string, card: CardUid, on?: StepKey, to?: EnemyUid) => void;
     readonly steps?: (es: EncSim, s: S, ev: string, card: CardUid) => readonly StepKey[];
+    readonly foes?: (es: EncSim, s: S, ev: string, card: CardUid) => readonly EnemyUid[];
     /** One symbol comes off a step, where the word asks for those and not for cards (choose.ts `beginStepChoice`); `pickStep` is the test players' next. */
     readonly takeOff?: (es: EncSim, s: S, ev: string, step: StepKey) => void;
     readonly words: (ev: string) => HandChoiceWords;
@@ -1344,12 +1346,12 @@ function ownWrite<T>(game: Game, run: RunState, enc: EncounterState | null, body
 }
 
 /**
- * Asks `m` in a fight: its member `f` with its state and up to three things more, under `guardedAt`. A function and what it
+ * Asks `m` in a fight: its member `f` with its state and up to four things more, under `guardedAt`. A function and what it
  * is given, and no closure: a search plays without the comparison, and then nothing is made to ask.
  */
-function ask<T, A = undefined, B = undefined, C = undefined>(es: EncSim, m: Mechanic, hook: string, f: (es: EncSim, s: Json, a: A, b: B, c: C) => T, a?: A, b?: B, c?: C): T {
-  if (!comparing) return f(es, mechState(es, m), a as A, b as B, c as C);
-  return guardedAt(es.game, es.run, es.enc, m, hook, () => f(es, mechState(es, m), a as A, b as B, c as C));
+function ask<T, A = undefined, B = undefined, C = undefined, D = undefined>(es: EncSim, m: Mechanic, hook: string, f: (es: EncSim, s: Json, a: A, b: B, c: C, d: D) => T, a?: A, b?: B, c?: C, d?: D): T {
+  if (!comparing) return f(es, mechState(es, m), a as A, b as B, c as C, d as D);
+  return guardedAt(es.game, es.run, es.enc, m, hook, () => f(es, mechState(es, m), a as A, b as B, c as C, d as D));
 }
 
 /** The L62 fault: the message the engine throws when a risk module's hook changed the defining module's state. */
@@ -2290,9 +2292,9 @@ function handChoiceOf(game: Game, id: MechanicId): { readonly m: Mechanic; reado
 }
 
 /** A card chosen from the hand for a module's word: the module moves it out of the hand (choose.ts `chooseCard`). */
-export function mechTakeChosen(es: EncSim, by: ModuleWord, card: CardUid, on?: StepKey): void {
+export function mechTakeChosen(es: EncSim, by: ModuleWord, card: CardUid, on?: StepKey, to?: EnemyUid): void {
   const { m, choice } = handChoiceOf(es.game, by.id);
-  ask(es, m, "handChoice", choice.take, by.ev, card, on);
+  ask(es, m, "handChoice", choice.take, by.ev, card, on, to);
 }
 
 /** One symbol off a step for a module's word (choose.ts `chooseStep`). */
@@ -2308,6 +2310,14 @@ export function mechChoiceSteps(es: EncSim, card: CardUid): readonly StepKey[] {
   if (open?.choice !== "exhaustFromHand" || open.by === undefined) return [];
   const { m, choice } = handChoiceOf(es.game, open.by.id);
   return choice.steps === undefined ? [] : ask(es, m, "handChoice", choice.steps, open.by.ev, card);
+}
+
+/** The enemies a card the open choice may take can be given to; none where the choice gives nothing to anybody. */
+export function mechChoiceFoes(es: EncSim, card: CardUid): readonly EnemyUid[] {
+  const open = es.enc.pending?.choice;
+  if (open?.choice !== "exhaustFromHand" || open.by === undefined) return [];
+  const { m, choice } = handChoiceOf(es.game, open.by.id);
+  return choice.foes === undefined ? [] : ask(es, m, "handChoice", choice.foes, open.by.ev, card);
 }
 
 /** How the module says its choice (`HandChoiceWords`). */
