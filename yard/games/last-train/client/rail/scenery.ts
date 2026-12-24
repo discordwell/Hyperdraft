@@ -543,7 +543,10 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         pot.clear();
         lamp.clear();
       }
-      const moon = lamp.place(running.page !== "fight" || running.moon === undefined ? null : (JSON.parse(running.moon) as LampUp), stage, now);
+      // What was gone on from is what came before the fight: whoever comes, comes into it all the same. Regression (a film,
+      // 2026-12-24): opened by its address, the moon stood there as the map went, was gone as he spoke, and stood there again.
+      const comes = moving && (!still || was.page !== "fight" || was.fight !== running.fight);
+      const moon = lamp.place(running.page !== "fight" || running.moon === undefined ? null : (JSON.parse(running.moon) as LampUp), stage, !comes);
       if (running.page === "fight") for (const f of s.figures) arts.set(f.id, f.art);
       house.place(running.house === undefined ? null : (JSON.parse(running.house) as HouseUp), running.turn ?? 0, stage, now || running.page !== "fight");
       // Where she stands there at once his wreck is behind her too.
@@ -559,9 +562,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       river.place(boat === undefined ? null : { x: boat.feet.x, y: boat.feet.y, w: widthOf(boat), h: boat.height }, sails ?? null, stage);
       const chips = pot.place(running.pot === undefined ? {} : (JSON.parse(running.pot) as Pots), !moving || still, stage + (sails ?? 0));
       const dines = running.dines === undefined ? undefined : s.figures.find((f) => f.id === running.dines);
-      // What was gone on from is what came before the fight: he comes into it all the same.
       // The moon he walks into comes by itself.
-      arrival.place(running.comes === undefined || running.moon !== undefined ? null : (running.comes as Comer), s.figures, v, stage, moving && (!still || was.page !== "fight" || was.fight !== running.fight), dines === undefined ? 0 : Diner.before(widthOf(dines)));
+      arrival.place(running.comes === undefined || running.moon !== undefined ? null : (running.comes as Comer), s.figures, v, stage, comes, dines === undefined ? 0 : Diner.before(widthOf(dines)));
       plates.place(running.page === "fight" ? (running.block ?? 0) : 0, stage, now || was.page !== "fight" || was.fight !== running.fight, ourEngine);
       lost.holds(running.hooked === undefined ? {} : (JSON.parse(running.hooked) as Readonly<Record<string, readonly string[]>>), !now);
       const stands = now || was.page !== "fight" || was.fight !== running.fight;

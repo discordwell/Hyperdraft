@@ -482,6 +482,36 @@ describe("a boss on his way", () => {
     expect(seen[0]).toBeGreaterThan(1000);
     expect(seen.at(-1)).toBeLessThan(5);
   });
+
+  // Regression (a film, 2026-12-24): opened by its address, the moon stood there as the map went, was gone as he spoke, and stood there again.
+  it("comes up in the dark once, where it is the moon he stands in, on a page that went on to his fight at once", () => {
+    vi.stubGlobal("HTMLCanvasElement", FakeCanvas);
+    vi.stubGlobal("document", { createElement: () => new FakeCanvas() });
+    vi.stubGlobal("Path2D", FakePath);
+    vi.stubGlobal("Image", class {});
+    const scenery = makeScenery({ art: { ...NO_PICTURES, picture: () => null }, tokens: {} } as unknown as SceneryDeps);
+    const engine = { id: "engine", art: ART.engine, feet: { x: 200, y: 400 }, height: 200 } as unknown as StageFigure;
+    const moon = (comes?: number) => JSON.stringify({ who: "e1", x: 900, y: 200, r: 150, feet: 300, h: 220, light: comes === undefined ? 0 : 2, ...(comes === undefined ? {} : { comes }) });
+    const scene = (comes?: number) => ({ figures: [engine, { ...figure("e1", 900), art: ART.foe("devil_moon"), comes } as unknown as StageFigure], scenery: { page: "fight", act: 3, rail: 351, engine: 700, flatcars: 0, heat: 0, fight: 1, moon: moon(comes), ...(comes === undefined ? {} : { comes: "rises" }) } }) as unknown as StageScene;
+    const where = (id: FigureId) => (id === "engine" ? { x: 200, y: 400, height: 200 } : { x: 900, y: 400, height: 200 });
+    const frame = (t: number): void => scenery.frame({ now: t, t, dt: 100, level: "full", moving: true, where } as unknown as SceneryFrame);
+    /** How much of her own colour the engine has: the land is as dark as the moon is low. */
+    const lit = (): number => scenery.carry("engine" as FigureId)!.value!;
+    scenery.place({ ...scene(), scenery: { page: "run", act: 3, rail: 351, engine: 700, flatcars: 0, heat: 0 } } as unknown as StageScene, VIEW);
+    frame(0);
+    scenery.snap();
+    scenery.place(scene(4000), VIEW);
+    const seen: number[] = [];
+    for (let t = 100; t <= 4900; t += 300) {
+      frame(t);
+      seen.push(lit());
+      // What is his comes to the scene after him, and as late as he stands there.
+      scenery.place(scene(4000), VIEW);
+    }
+    expect(seen[0]).toBeLessThan(0.8);
+    expect(seen.at(-1)).toBe(1);
+    expect(seen).toEqual([...seen].sort((a, b) => a - b));
+  });
 });
 
 describe("a run lost", () => {

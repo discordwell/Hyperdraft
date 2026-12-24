@@ -595,13 +595,14 @@ function MarkedChip(props: { readonly count: TrainCount | undefined; readonly f:
  * A junk card's load on its bare flatcar, while its car has no painted picture: the card's own picture as a crate on
  * the deck, framed in its paint, so a laid card never looks like a free flatcar. Regression (T7 r1 p1, looker-screen
  * 4): a Cinder coupled on drew a bare flatcar, only the chip over it saying otherwise. Gone once the art run paints
- * `char.car_<kind>.idle` (run/art-handoff.md, "Still to paint").
+ * `char.car_<kind>.idle` (run/art-handoff.md, "Still to paint"). `leaps`: her train goes over the moon (rail/lamp.ts), and
+ * the crate, which is the page's, would stay behind in the air.
  */
-function CarLoad(props: { readonly flatcar: number; readonly card: TrainCard; readonly car: Rect }) {
+function CarLoad(props: { readonly flatcar: number; readonly card: TrainCard; readonly car: Rect; readonly leaps: boolean }) {
   const rect = crateRect(props.car);
   const { w, h } = rect;
   return (
-    <span data-car-load={props.flatcar} aria-hidden="true" style={{ ...at(rect), pointerEvents: "none", borderRadius: 3, overflow: "hidden", boxSizing: "border-box", border: `2px solid ${props.card.paint === null ? "var(--line)" : paintToken(props.card.paint)}` }}>
+    <span data-car-load={props.flatcar} aria-hidden="true" style={{ ...at(rect), ...(props.leaps ? { opacity: 0, transition: "opacity 140ms linear" } : {}), pointerEvents: "none", borderRadius: 3, overflow: "hidden", boxSizing: "border-box", border: `2px solid ${props.card.paint === null ? "var(--line)" : paintToken(props.card.paint)}` }}>
       <Art artKey={`card/${props.card.kind}`} w={w} h={h} fit="cover" alt="" />
     </span>
   );
@@ -1276,7 +1277,7 @@ export function Fight(props: Props) {
           <div key={f.flatcar} style={trainIn}>
             {/* On a phone a finger's size at least about its middle: ten flatcars at 750 by 340 stood 43.5 wide, 43 tall at 712 by 300 (last-train-phone verify r1). */}
             {f.coupled === null && f.marked === null && aim === null && <FreeFlatcar flatcar={f.flatcar} rect={phone === null ? spot.drop : pressed(spot.drop)} count={o.count} lost={lostSays(f.flatcar)} />}
-            {f.coupled !== null && isCrate(f.coupled) && <CarLoad flatcar={f.flatcar} card={f.coupled} car={spot.box} />}
+            {f.coupled !== null && isCrate(f.coupled) && <CarLoad flatcar={f.flatcar} card={f.coupled} car={spot.box} leaps={l.moon !== undefined && v !== null && v.enemies.length === 0} />}
             {/* Where a card that burned up on it comes back from (beats.tsx), with nothing on it any more. */}
             <span data-zone={ZONE.car(f.flatcar)} aria-hidden="true" style={{ ...at(spot.chip), pointerEvents: "none" }} />
             {/* The carriage pointed at: its words stand clear of its small card and of what it does over that. */}
