@@ -158,6 +158,7 @@
 .t-turns > b { top: 0; height: 46%; opacity: 0; background: linear-gradient(transparent, color-mix(in srgb, var(--lights) 42%, transparent) 50%, transparent); }
 .t-turns > b[data-to=foe] { --lights: var(--t-turn-foe, var(--t-bad)); }
 .t-banner { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; pointer-events: none !important; animation: t-banner .95s both; }
+.t-banner[data-brief] { animation-duration: .4s !important; } /* from the third turn on; the same time stands in `Banner` */
 .t-banner span { box-shadow: 0 0 46px color-mix(in srgb, var(--t-turn, var(--t-can)) 70%, transparent); padding: 10px 44px 12px; border-radius: 99px; background: var(--t-ink); color: var(--t-ground); font: 700 40px/1.1 var(--t-display); }
 
 /* ---- the card under the pointer (kit/Inspect.tsx). How it stands is here; what it is made of is the game's, `games/<id>/read.css`. */
