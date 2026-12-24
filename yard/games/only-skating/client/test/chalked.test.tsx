@@ -26,7 +26,7 @@ const meet = (a: Rect, b: Rect): boolean => a.x < b.x + b.w - 0.5 && b.x < a.x +
 
 /** What stands over each of them who stands, as wide as it is drawn. */
 function signsOver(l: FightLayout, o: SkateObs, W: number): readonly Rect[] {
-  const enc = encounterOf(o)!, { costs, lost, stops } = endsOn(o, enc, null, { theirs: false, line: null, ride: false, thing: false, foe: null });
+  const enc = encounterOf(o)!, { costs, moves, lost, stops } = endsOn(o, enc, null, { theirs: false, line: null, ride: false, thing: false, foe: null });
   const { does } = overRows(l, enc.enemies.map((e) => ({ uid: e.uid as number, intent: overHead(e, enc, { costs, lost, moves }), over: costs.blows.get(e.uid as number), stops: stops.has(e.uid as number) })), W);
   return [...does.values()].filter((d) => d.wide > 0).map((d) => ({ x: d.x - d.wide / 2, y: d.foot - d.high, w: d.wide, h: d.high }));
 }
