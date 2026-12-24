@@ -1013,7 +1013,7 @@ export function Fight(props: Props) {
   const bareOf = (e: EnemyView, place: FoePlace) => {
     const uid = e.uid as unknown as number;
     const now = fight?.struck?.[String(uid)];
-    const p = placed(carsNumbered(enemyPlate(now === undefined ? e : { ...e, intent: now }, v, enc.intentsHidden || e.intentHidden === true, hook, turn, holds, fight?.train.bets, fight?.coming[String(uid)]), { ...fight, blocker: takenBy(turn, uid) }), place);
+    const p = placed(carsNumbered(enemyPlate(now === undefined ? e : { ...e, intent: now }, v, enc.intentsHidden || e.intentHidden === true, hook, turn, holds, fight?.train.bets, fight?.coming[String(uid)], fight?.foes[String(e.enemy)]), { ...fight, blocker: takenBy(turn, uid) }), place);
     const why = fight?.unreached[String(uid)];
     return { ...p, tip: `${p.tip ?? ""}${why === undefined ? "" : `\n${why}`}` };
   };
