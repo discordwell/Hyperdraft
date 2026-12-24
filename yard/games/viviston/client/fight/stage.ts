@@ -1585,6 +1585,7 @@ export class Stage {
     // A container on her back lies where the one in this hand can be put: only on the box itself is it the box that is meant.
     const box = verb === "move" ? (thingOf(v, to)?.home ?? null) : null, covers = box !== null && this.legalFor(this.grab?.by ?? m.who).some((q) => q.verb === "put" && q.to === `r${box}`);
     const up = handOf(v, this.grab?.by ?? m.who), gives = up !== undefined && this.o.rules.forHand(up);
+    const mate = verb === "move" && !gives ? this.mates(up, to) : undefined, low = mate === undefined ? undefined : this.belowRing(mate); if (low !== undefined) return { ...low, r: 40 * z };
     const its = handOf(v, to), ship = its === undefined || !this.trial ? undefined : this.grasped(its.on), small = its !== undefined && ship !== undefined && this.takesHold(ship) !== undefined, at = this.p(to), wrist = small ? (this.onWrist(its) ?? at) : at, p = small && gives ? { x: (at.x + wrist.x) / 2, y: (at.y + wrist.y) / 2 } : wrist, r = covers ? 40 * z : isWound(to) ? WOUND * z : small ? (gives ? 44 * z + Math.hypot(at.x - wrist.x, at.y - wrist.y) / 2 : ON_NUMBER * z) : handOf(v, to) !== undefined ? 48 * z : this.radius(to) + 26 * z, twin = this.legalFor(this.grab?.by ?? m.who).filter((q) => q.to === to);
     // The middle of a ship always means to hold it, and the middle of a hand to take over what that one holds; whatever else can be done has a place of its own beside it (asked for so by the lead, 2026-12-22).
     // Of a hand whose gift is for a hand it is the middle that holds: put on that hand, as its sentence says, it took over what was in it (asked for so, 2026-12-23).
@@ -1596,6 +1597,10 @@ export class Stage {
     const sides = [1, -1].map((side) => ({ x: p.x + side * (far + Math.floor(Math.max(0, i - 1) / 2) * 2 * own), y: p.y })).filter((q) => q.x > own && q.x < this.w - own);
     return { ...(i > 1 && sides.length > 1 ? sides[(i - 1) % 2] as Spot : clearest(sides, others, r + 2 * own)), r: own };
   }
+  /** The hand of this name, if it is on the same ship as this one. */
+  private mates(a: Hand | undefined, to: string | null): Hand | undefined { const v = this.view as Fight, b = handOf(v, to); return a !== undefined && b !== undefined && b !== a && a.on === b.on && foeOf(v, a.on) !== undefined ? b : undefined; }
+  /** Its arm, just below the ring of the ship: there the one beside it takes hold of it. In the ring that one is back where it was (asked for so, 2026-12-24: brought back, it took hold of the other, and the ship came loose). */
+  private belowRing(a: Hand): Spot | undefined { const z = this.z, on = a.on as string, p = this.p(on), out = this.radius(on) + 44 * z; return Array.from({ length: 24 }, (_, i) => this.arms.along?.(a.id, (30 + 12 * i) * z) ?? null).find((q): q is Spot => q !== null && Math.hypot(q.x - p.x, q.y - p.y) > out); }
   /** A hand of hers is thrown from beside a ship only, also where it cannot take hold of it: the middle then says why. Taken up to be thrown, it is thrown wherever it is let go. */
   private flung(m: Move): boolean { const v = this.view as Fight; return m.verb === "throw" && this.grab?.only !== "throw" && handOf(v, m.who) !== undefined && foeOf(v, m.to) !== undefined; }
   /** Where the middle of what is carried is: it stays as far from the pointer as it was taken hold of, and it is that middle that decides which bay it goes to. Whoever took a long ship at its hook or its tail was a whole bay off (asked for so, 2026-12-24). */
@@ -1605,7 +1610,12 @@ export class Stage {
     const { grab, mouse: m } = this, top = herBack.at(m.x); if (!this.finger || !this.trial || top === null || grab === null || !this.legalFor(grab.by).some((q) => q.verb === "stow")) return this.carried;
     return m.y <= top ? m : { x: m.x, y: Math.max(top, m.y - LIFTS) };
   }
+  /** The act that letting go here would be. A hand that is pulled and is in the ring of its own ship is back there, also where another one of that ship lies under it. */
   private over(): Move | null {
+    const m = this.meant(), { grab } = this, a = grab === null || grab.id !== grab.hand || m?.verb !== "move" ? undefined : handOf(this.view as Fight, grab.hand);
+    return a !== undefined && !this.o.rules.forHand(a) && this.offWhat() === null && this.mates(a, m!.to) !== undefined ? null : m;
+  }
+  private meant(): Move | null {
     const { grab } = this;
     if (grab === null) return null;
     const alone = this.pressed(); if (alone !== null) return alone;
