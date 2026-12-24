@@ -46,7 +46,11 @@ shell would say "It beat you in act 2.", on the ending and in the mark's words.
 
 **The page needs nothing of you** on `packages/core`: the run is stepped once more by the build that played it, and read from what the
 page already knows (the map, rewards, shops, your names for what a button does). Fights come from the engine's `marks` and `opening`.
-A game with an observation of its own has its fights there and no offers.
+A game with an observation of its own has its fights there and no offers, till it hands the run over in the shape
+`src/kept/tell.ts` reads: `sort: { observation: (o) => ... }` in `defineGame`, with `run` (act, health, gold, deck, relics, the map
+and where on it) and `screen` (what stands open: a reward, a shop, a fight). Put It Down does it in 45 lines, in its
+`client/kept.ts`, and its page is whole. Do not call your fight's view `encounter`: by that name the shell takes it for one of
+`packages/core`.
 
 **A rule of yours over every drawer** (`[data-region^="drawer-"]`) leaves this page out: `:not([data-spread])`. It fills the window and has
 measures of its own, and one game's rule for a drawer at the side stretched it.

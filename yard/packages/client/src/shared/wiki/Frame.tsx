@@ -25,7 +25,7 @@ import { reachedNow } from "../../../../shell/src/wiki/pages.ts";
 import { PLAN_PAGE } from "../../../../shell/src/wiki/places.ts";
 import { Plan } from "../../../../shell/src/wiki/Planned.tsx";
 import { closes } from "../../../../shell/src/ui/click.ts";
-import { stoodBack } from "../../../../shell/src/wiki/room.ts";
+import { railOf, stoodBack } from "../../../../shell/src/wiki/room.ts";
 import { Z, awayOf, pageAway, useStepBack } from "../../../../shell/src/wiki/step-back.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { inputKind } from "../app/input.ts";
@@ -238,7 +238,7 @@ function Framed(props: { readonly state: WikiState; readonly entries: Entries })
       fight: enc === null ? null : { id: enc.case.id, turn: enc.turn },
       over: (who) => (obs === null ? null : (FIGHT.got()?.meantOver(obs, Number(who.replace(/^\D+/, "")))?.map(signOf) ?? null)),
     }),
-    [things, size.w, size.h, form, enc?.case.id, enc?.turn, obs],
+    [things, size.w, size.h, form, railOf(form), enc?.case.id, enc?.turn, obs],
   );
   // The page was read before anybody knew what has an entry, and nothing on it has.
   useEffect(() => {
