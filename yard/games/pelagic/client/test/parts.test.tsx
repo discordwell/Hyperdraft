@@ -52,7 +52,7 @@ describe("the Man o' War's four", () => {
   });
 
   it("in a turn that wins all four fall, the last one too", () => {
-    const w = new Water({ hunt: "boss-1d", floor: ["sperm-whale^90", "moray^90", "rockfish^90", "krill^90"] });
+    const w = new Water({ hunt: "boss-1d", floor: ["sperm-whale^90", "moray^90", "rockfish^90", "krill^90"], health: 66 });
     const orders = (["", "mouth", "tentacle", "brood"] as const).map((k, i) => ({ follower: w.s.followers[i]!.id, kind: "s" as const, ...(k === "" ? {} : { at: Number(w.foe(`kin-${k}-1`)) }) }));
     const b = boardOf(modelOf({ inner: w.state, draft: { ...NO_DRAFT, orders }, spending: false }))!;
     expect([b.hunter!.dies, ...b.kin.map((k) => k.dies)]).toEqual([true, "end", "end", "end"]);
