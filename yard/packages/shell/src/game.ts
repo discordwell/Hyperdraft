@@ -1236,7 +1236,7 @@ export type FaceReads = {
   /**
    * How high the words' part is at the least where a picture stands over it, with `one`: so all pictures are of one height
    * but those of the cards with more to say, whatever other cards lie beside them. Absent, each picture has all that its own
-   * card's words leave. A row's own level (ui/card/Card.tsx `CardsLevel`) is not asked for then.
+   * card's words leave.
    */
   readonly level?: number;
 };
