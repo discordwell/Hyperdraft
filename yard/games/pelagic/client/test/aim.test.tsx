@@ -218,12 +218,12 @@ describe("a guest", () => {
 });
 
 describe("a follower on a full floor", () => {
-  /** The start with copies of her first follower till no place is free. */
+  /** The start with copies of her first follower till no place is free, none of them a card: each is known by itself, as a ghost is. */
   const crowded = (): PgState => {
-    const inner = structuredClone(start.inner) as unknown as { screen: { enc: { mech: { fall: { followers: { id: number; guests: unknown[] }[] } } } } };
+    const inner = structuredClone(start.inner) as unknown as { screen: { enc: { mech: { fall: { followers: { id: number; card: number | null; guests: unknown[] }[] } } } } };
     const { followers } = inner.screen.enc.mech.fall;
     const { floor } = fallView(engine, start);
-    for (let id = 900; followers.length < floor; id++) followers.push({ ...structuredClone(followers[0]!), id, guests: [] });
+    for (let id = 900; followers.length < floor; id++) followers.push({ ...structuredClone(followers[0]!), id, card: null, guests: [] });
     return { ...start, inner: inner as unknown as PgState["inner"] };
   };
   // Regression (a stranger, 2026-12-23): "the game chooses WHICH: my Wreckfish that would become a 6/6 this turn."
