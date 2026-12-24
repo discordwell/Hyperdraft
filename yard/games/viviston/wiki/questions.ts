@@ -264,7 +264,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "phantom-no-slip", q: `Has ${phantom} slipped when it holds on at ${of("phantomLimb", "one")}?`, a: `No, so nothing happens that answers a slip: ${nameOf("luis")} adds no grip, and ${nameOf("ulla")} leaves no line.`, also: [`does ${phantom} count as a slip`, `does Luis work with ${phantom}`, `does Ulla leave a line for ${phantom}`] },
   ],
   "c:deadAhead": [
-    { id: "ram-uncaught", q: `Does the ship have to be caught for ${ahead}?`, a: `Yes, unless a ${hostage} holds it. A ship that is not caught stands in front of no bay, and you can't drag it there. A ${hostage} puts any ship in front of a bay, and there ${ahead} rams it.`, also: [`why does ${ahead} not ram`, `how do I get a ship in front of the bay at my head`, `does ${ahead} work with ${hostage}`] },
+    { id: "ram-uncaught", q: `Does the ship have to be caught for ${ahead}?`, a: `No. Drag any ship it holds in front of the bay nearest your head, and it is rammed each turn. A ship that is not caught still strikes, and it stands in front of no other bay.`, also: [`why does ${ahead} not ram`, `how do I get a ship in front of the bay at my head`, `does a ship that ${ahead} rams still strike`] },
     { id: "ram-containers-out", q: `Do containers in my hands add to the ram of ${ahead}?`, a: `No. Only the ones that stand in their places in your bays as the turn ends add to it. If a ${pouch} grabs one and stows it in the same turn, it is one of them again.`, also: [`does a container I throw count for ${ahead}`, "which containers count for the ram", "do containers in front of a bay count"] },
     { id: "ram-no-squeeze", q: `Is the ram of ${ahead} a squeeze?`, a: `No. A ${slick} takes only half from a squeeze, but all of the ram. And ${norm} has every hand on that ship squeeze when it is rammed.`, also: [`does ${ahead} work on a ${slick}`, `does ${norm} work with ${ahead}`, "is ramming a hit"] },
   ],
@@ -276,6 +276,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "c:pileUp": [
     { id: "pile-who-throws", q: `Does ${pileUp} have to throw the ship itself?`, a: "No. Any hand can throw it, as long as this one is out and hasn't let go this turn. It can be empty or hold something else.", also: [`does ${pileUp} need to hold the ship`, `what does ${pileUp} do while it is empty`] },
     { id: "pile-container", q: `Does ${pileUp} work when I throw a container at a ship?`, a: "No. It works only when you throw a ship.", also: ["does a thrown wreck stop a ship", `does ${pileUp} work with a missile`] },
+    { id: "pile-on", q: `Can I throw the ship that was hit at the next one with ${pileUp}?`, a: `Yes, with a hand that can throw a ship in the turn it is caught, as ${PARTS["sling"]!.metal!.name} can. Then that one is caught, too. Each hand throws once, so it ends with your hands.`, also: [`can ${pileUp} make a chain`, "how do I throw a ship I caught this turn", `does ${pileUp} work twice in one turn`] },
     { id: "pile-kept-blow", q: `Does the ship that ${pileUp} stopped strike twice as hard next turn?`, a: "No. The blow it had for this turn is gone, and next turn it does what it would have done anyway.", also: ["is the blow only put off", "when does the stopped ship strike again"] },
   ],
   "c:convoyLine": [

@@ -1675,10 +1675,10 @@ export class Stage {
   }
   /** What is pointed at. A number lies over a ship, and a hand over a number. */
   private pointedAt(v: Fight, at: Spot): string | null { const below = this.under(at); return this.signAt(v, at) ?? (below === null || foeOf(v, below) !== undefined ? this.numberAt(v, at) : null) ?? below; }
-  /** The caught ship in whose ring this is, if it can be taken somewhere itself. */
+  /** The ship in whose ring this is, if it can be taken somewhere itself: one that is caught, or that a Dead Ahead or a Hostage Line brings before a bay though it is not (asked for so, 2026-12-24: whoever took that one by its middle had the hand). */
   private ringed(v: Fight, at: Spot): string | null {
     const off = (f: Foe): number => { const p = this.p(f.id); return Math.hypot(p.x - at.x, p.y - at.y) / (this.radius(f.id) + 4 * this.z); };
-    return v.foes.filter((f) => !this.felled.has(f.id) && this.o.rules.caught(v, f) && off(f) < 1 && this.legalFor(f.id).some((m) => m.verb === "put" || m.verb === "throw")).toSorted((a, b) => off(a) - off(b))[0]?.id ?? null;
+    return v.foes.filter((f) => !this.felled.has(f.id) && off(f) < 1 && this.legalFor(f.id).some((m) => m.verb === "put" || m.verb === "throw")).toSorted((a, b) => off(a) - off(b))[0]?.id ?? null;
   }
   /** What is under the pointer: hands first, at the places where they belong and not where they are on their way. */
   under(at: Spot, ...but: readonly (string | null)[]): string | null {
@@ -1689,7 +1689,7 @@ export class Stage {
     const moves = this.trial && v.arms.some((a) => this.seenAt(a) !== null);
     // Whoever pulls at a hand at work means that hand, wherever it is seen, and not the ship under it (asked for so, 2026-12-24: a stranger pulled at a hand and had the ship).
     const shown = this.trial && but.length === 0, seen = shown ? this.handAt(v, at) : null, fast = shown && (seen === null || foeOf(v, handOf(v, seen)?.on ?? null) !== undefined) ? this.ringed(v, at) : null;
-    // Of a caught ship its ring and all inside it is the ship, the palms on it too: whoever took it by its middle took a hand off it. A hand is taken there by its arm, below the ring (asked for so, 2026-12-24).
+    // Of a ship that can be taken somewhere its ring and all inside it is the ship, the palms on it too: whoever took it by its middle took a hand off it. A hand is taken there by its arm, below the ring (asked for so, 2026-12-24).
     if (fast !== null && (seen === null || handOf(v, seen)?.on === fast)) return fast; if (seen !== null) return seen;
     for (const a of v.arms) if (shown && this.works(v, a) && this.fromHand(a, at) !== null) continue; else if (a.on !== null || !this.trial) test(a.id, a.on === null ? 62 * this.z : 38 * this.z); else if (moves && this.overBay(a) === null) test(a.id, 62 * this.z, this.drawn.get(a.id)?.palm); /* or its number, beside its wrist */ if (this.trial) for (const a of v.arms) if (a.on !== null) test(a.id, 20 * this.z, this.onWrist(a) ?? undefined);
     if (this.trial) for (const a of v.arms) if (this.overBay(a) !== null) test(a.id, 36 * this.u);

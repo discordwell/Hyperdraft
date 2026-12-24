@@ -12,7 +12,7 @@ export type Lies = { readonly x: number; readonly up: number; readonly w: number
 /** How somebody stands in a room of their own width: where the whole painting lies. What goes under the ground of the room is not seen, and of a picture with edges of its own not what goes up behind the bar (`cut`). */
 export type Stands = { readonly wide: number; readonly pic: Lies; readonly cut: number; /** They come in over this side of the page, so they stand first or last. */ readonly end: 'first' | 'last' | null };
 /** The room there is: so high, so far on from there to the upper edge of the page, of which the bar takes so much, and no wider than this. */
-export type Room = { readonly high: number; readonly above: number; readonly bar: number; readonly most: number };
+export type Room = { readonly high: number; readonly above: number; readonly bar: number; readonly most: number; /** All of the painting is seen, and it is smaller for that: on a desk, where it stands beside the hands (asked for so, 2026-12-24). */ readonly whole?: boolean };
 
 /** The edges the figure goes over, one by one. */
 export const over = (shot: Shot, edge: 'above' | 'below' | 'left' | 'right'): boolean => shot.over.split(' ').includes(edge);
@@ -20,10 +20,10 @@ export const over = (shot: Shot, edge: 'above' | 'below' | 'left' | 'right'): bo
 export const broad = (shot: Shot): boolean => over(shot, 'left') && over(shot, 'right');
 /** They come down from the upper edge of the page. */
 export const hangs = (shot: Shot): boolean => over(shot, 'above') && !over(shot, 'below');
-export function standsAt(shot: Shot, { high, above, bar, most }: Room): Stands {
+export function standsAt(shot: Shot, { high, above, bar, most, whole = false }: Room): Stands {
   const [w, h] = shot.size, tall = h / w, first = !broad(shot) && over(shot, 'left'), last = !broad(shot) && over(shot, 'right'), end = first ? 'first' : last ? 'last' : null;
   // Under the bar, and as large as what has to be seen of it has room; an object whole, with a little black round it.
-  const roof = high + above - bar, [, cy, , ch] = shot.whole !== undefined ? [0, 0, 1, tall] : (shot.body ?? shot.clear), k = Math.min(most, ((shot.whole !== undefined ? 0.92 : 0.98) * roof) / ch), pic = { w: k, h: k * tall };
+  const roof = high + above - bar, [, cy, , ch] = whole || shot.whole !== undefined ? [0, 0, 1, tall] : (shot.body ?? shot.clear), k = Math.min(most, ((shot.whole !== undefined ? 0.92 : whole ? 1 : 0.98) * roof) / ch), pic = { w: k, h: k * tall };
   // What must be seen of them stands in the middle; there is no gap over them and none under them.
   const up = shot.whole !== undefined ? (roof - pic.h) / 2 : hangs(shot) ? roof - pic.h : Math.min(0, Math.max(roof - pic.h, 0.5 * high - (tall - cy - ch / 2) * k));
   return { wide: k, pic: { x: 0, up, ...pic }, cut: Math.max(0, up + pic.h - roof), end };

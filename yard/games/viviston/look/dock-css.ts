@@ -18,7 +18,7 @@ export const LOOK_DOCK_CSS = `
 .lk-bust { position: absolute; inset: 0; overflow: hidden; } .lk-place { z-index: 2; } .lk-place[data-behind="true"] { z-index: 0; }
 .lk-place[data-end="first"] :is(.lk-name, .lk-says) { margin-left: 16px; } .lk-place[data-end="last"] :is(.lk-name, .lk-says) { margin-right: 16px; }
 .lk-empty { display: none; } .lk-held[data-bare="true"] > .lk-empty { display: block; }
-.lk-hand > .hf-grip-of { position: absolute; left: 2px; top: calc(var(--row) - var(--high) + 2px); color: #fff6ea; } .lk-hand > .hf-grip-of b { text-shadow: 0 0 3px #0d0310, 0 0 5px #0d0310, 0 0 9px #0d0310, 0 0 2px #0d0310; } .lk-hand > .hf-grip-of > span { filter: drop-shadow(0 0 2px #0d0310); }
+.lk-hand > .hf-grip-of { position: absolute; left: var(--number); top: calc(var(--row) - var(--tips)); color: #fff6ea; } .lk-hand > .hf-grip-of b { text-shadow: 0 0 3px #0d0310, 0 0 5px #0d0310, 0 0 9px #0d0310, 0 0 2px #0d0310; } .lk-hand > .hf-grip-of > span { filter: drop-shadow(0 0 2px #0d0310); }
 /* A hand comes up out of its collar when it is painted, one a little after the other, and all that is said of it comes with it (asked for so, 2026-12-23). */
 .lk-yet { pointer-events: none; } .lk-yet .lk-held { visibility: hidden; } .lk-place:nth-of-type(3n) { --after: .07s; } .lk-place:nth-of-type(3n + 1) { --after: .14s; }
 .lk-offer:not(.lk-yet) > .lk-hand > .lk-held { animation: lk-up .42s cubic-bezier(.2, .8, .3, 1.12) var(--after, 0s) backwards; } .lk-offer > :is(.lk-name, .lk-says, .lk-cost), .lk-hand > .hf-grip-of { animation: lk-said .26s ease-out calc(var(--after, 0s) + .14s) backwards; }

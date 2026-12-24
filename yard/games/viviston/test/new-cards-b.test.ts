@@ -4,6 +4,7 @@ import { describe, expect, test } from "vitest";
 import type { State } from "../fight/types.ts";
 import { allowed, ask, board, end, events, K, night, press } from "./board.ts";
 import { tell } from "../fight/words.ts";
+import { keys } from "../fight/engine.ts";
 
 const hull = (s: State, id: string): number | undefined => s.foes.find((f) => f.id === id)?.hull;
 const now = (s: State, id: string): string | undefined => tell(K, s, id).now;
@@ -36,6 +37,27 @@ describe("Dead Ahead", () => {
     expect(now(s, "a0")).toBe("Rams for 14 now.");
     expect(now(end(s), "a0")).toBe("Rams for 21 now.");
     expect(now(press(end(press(s, "put:f1:1")), "put:f1:0"), "a0")).toBe("Rams for 7 now.");
+  });
+});
+
+describe("Dead Ahead, on a ship that is not caught", () => {
+  const shot = (rib: number, n: number) => ({ t: "shot", rib, n }), wounds = (s: State): number[] => s.wounds.map((w) => w.n);
+  const on = (acts: readonly object[], more: readonly object[] = []): State => board({ hand: ["deadAhead"], foes: [{ hull: 60, pull: 30, acts: acts as never }, ...(more as never[])], crates: 9, on: { a0: "f1" } });
+  // It rammed only what was caught, and its words never said so: hardly a fight came to it (2026-12-24).
+  test("it goes to the bay by her head and to no other, is rammed there each turn, and strikes all the same", () => {
+    const s = on([shot(3, 8)]);
+    expect([0, 1, 2, 3, 4].map((r) => allowed(s, `put:f1:${r}`))).toEqual([true, false, false, false, false]);
+    expect(ask(s).seats("f1").map((q) => [q.rib, q.gains.map((g) => g.n["sum"]), q.loose])).toEqual([[0, [9], []]]);
+    const led = press(s, "put:f1:0"), after = end(led);
+    expect(now(led, "a0")).toBe("Rams for 9 now.");
+    expect([hull(night(led), "f1"), wounds(night(led))]).toEqual([60 - 2 - 9, [0, 0, 0, 8, 0]]);
+    expect(after.foes[0]!.rib).toBe(0);
+    expect(hull(night(after), "f1")).toBe(60 - 2 - 9 - 1 - 9);
+  });
+  test("its own blow at that bay goes past it, another ship's hits it; once the hand lets go it stands nowhere", () => {
+    const led = press(on([shot(0, 8)], [{ hull: 60, pull: 30, acts: [shot(0, 5)] }]), "put:f1:0");
+    expect([hull(night(led), "f1"), wounds(night(led))]).toEqual([60 - 2 - 9 - 5, [8, 0, 0, 0, 0]]);
+    expect(hull(night(press(led, "drop:a0")), "f1")).toBe(60);
   });
 });
 
@@ -81,6 +103,30 @@ describe("Pile-Up", () => {
   test("a hand that had let go before does nothing for it", () => {
     const s = press(end(board({ hand: ["palm:9", "pileUp"], foes: two, on: { a0: "f1", a1: "w0" }, wounds: { 0: 9 } })), "drop:a1", "throw:f1:f2");
     expect(s.foes[0]!.still).toBe(0);
+  });
+  // The one that was hit did nothing and could be thrown by nobody: a pile of two was the end (2026-12-24).
+  test("the ship that is hit is caught, so a hand that throws a ship at once throws it at the next: a chain of three, and no fourth throw", () => {
+    const foes = [{ hull: 30, pull: 3, acts: [shot(0, 5)] }, ...[1, 2, 3].map((rib) => ({ hull: 90, pull: 20, acts: [shot(rib, 8)] }))];
+    const chain = (first: string, sling: string): State => press(end(board({ hand: ["palm:9", first, sling, sling], foes, on: { a0: "f1", a1: "w0" }, wounds: { 0: 30 }, places: ["plain", "plain", "plain", "plain"] })), "throw:f1:f2");
+    let s = chain("pileUp", "sling+metal");
+    expect(ask(s).caught(s.foes.find((f) => f.id === "f2")!)).toBe(true);
+    const slings = (t: State): string[] => t.arms.filter((a) => a.card === "sling" && a.on === null && !a.acted).map((a) => a.id);
+    s = press(s, `grab:${slings(s)[0]}:f2`, "throw:f2:f3"); s = press(s, `grab:${slings(s)[0]}:f3`, "throw:f3:f4");
+    // Each that flew had less hull than the next, and broke.
+    expect(s.foes.map((f) => [f.id, ask(s).caught(f)])).toEqual([["f4", true]]);
+    expect(keys(K, s).filter((k) => k.startsWith("throw:"))).toEqual([]);
+    expect(night(s).wounds.slice(1)).toEqual(s.wounds.slice(1));
+    // Without the Pile-Up nobody holds the second ship, and a plain Sling throws no ship.
+    const bare = chain("palm", "sling+metal"), plain = chain("pileUp", "sling");
+    expect(allowed(press(bare, `grab:${slings(bare)[0]}:f2`), "throw:f2:f3")).toBe(false);
+    expect(allowed(press(plain, `grab:${slings(plain)[0]}:f2`), "throw:f2:f3")).toBe(false);
+  });
+  test("Head-On in a chain: what a ship had ready is fired once", () => {
+    const foes = [{ hull: 30, pull: 3, acts: [] }, { hull: 200, pull: 20, acts: [shot(1, 8)] }, { hull: 300, pull: 20, acts: [] }];
+    const s = press(end(board({ hand: ["palm:3", "pileUp+own:3", "sling+metal"], foes, on: { a0: "f1", a1: "f1" } })), "throw:f1:f2"), sling = s.arms.find((a) => a.card === "sling" && a.on === null)!.id;
+    const fired = events(press(s, `grab:${sling}:f2`), "throw:f2:f3") as { t: string }[];
+    expect((events(end(board({ hand: ["palm:3", "pileUp+own:3", "sling+metal"], foes, on: { a0: "f1", a1: "f1" } })), "throw:f1:f2") as { t: string }[]).filter((e) => e.t === "gun").length).toBe(1);
+    expect(fired.filter((e) => e.t === "gun").length).toBe(0);
   });
   test("Head-On: the last blows of the one that broke and its own hit the one that is left, once for two such hands", () => {
     const foes = [{ ...two[0]!, hull: 30 }, two[1]!], base = 50 - (30 - 3 - 3);
