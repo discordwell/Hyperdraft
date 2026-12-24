@@ -284,7 +284,7 @@ def test_the_position_can_be_told_in_words_also_where_a_preview_is_unsure():
     assert tell(agreed(boards[-4:]))
 
 
-@pytest.mark.parametrize("seed", range(3))
+@pytest.mark.parametrize("seed", [1, 6, 11])  # each of the four fleets
 def test_a_move_can_be_taken_back_exactly_when_it_shows_nothing(seed):
     """On 2026-12-24 a launch beside any dark shape could not be taken back, for "something hidden was shown", and nothing was. A move turns
     something up when it leads to different boards in the deals of what its side cannot see, or gives a shape its name."""
