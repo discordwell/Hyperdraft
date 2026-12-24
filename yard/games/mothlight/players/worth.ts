@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { createLog, legalAction, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import type { CardDef, GameState, RelicId } from "../../../packages/core/src/index.ts";
 import { makeBot, parseFlags, publicModel } from "../../../packages/sim/src/index.ts";
+import { GONE } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import { ownKind } from "../content/deck-kinds.ts";
 import { WICK } from "../mechanics/kinds.ts";
@@ -48,7 +49,7 @@ const only = flag("only")?.split(",") ?? null;
 const short = (id: string): string => id.slice("moth_".length);
 const wanted = (key: string): boolean => only === null || only.includes(key);
 /** Every card a deck can hold: a Firefly and a Shadow leave with their fight. */
-const cards = Object.values(game.content.cards).filter(({ id }) => !["firefly", "shadow"].includes(short(id)) && wanted(short(id)));
+const cards = Object.values(game.content.cards).filter(({ id }) => !GONE.includes(id) && !["firefly", "shadow"].includes(short(id)) && wanted(short(id)));
 const relics = Object.keys(game.content.relics).map(short).filter(wanted);
 const copies = (c: CardDef): number => (c.type === "habit" ? 1 : 2);
 

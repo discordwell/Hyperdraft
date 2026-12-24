@@ -146,7 +146,7 @@ describe("Borrow What You Like", () => {
     const r = work(s, payload, dealt);
     expect(courseEvents(r.events)).toContain("raised:1");
     expect([tierOf(r.state, "pick"), tierOf(r.state, "brace")]).toEqual([2, 1]);
-    // The Guide Stone fires it twice, at its new tier's 8 and not the old one's 5.
+    // The Twin Cairn fires it twice, at its new tier's 8 and not the old one's 5.
     expect(40 - read(r.state, dealt).enc.enemies.find((e) => e.uid === foeAt(s, 0, dealt))!.hp).toBe(16);
   });
 
@@ -333,14 +333,14 @@ describe("Pass It Down", () => {
     expect(fires([{ stands: "cairn" }, "pick", "pick", "pick"], game)).toEqual([[1, 1], [2, 1], [2, 1], [2, 1]]);
   });
 
-  it("Temper lifts the next card alone, a Sledge as much as a Pick, and nothing where it is no edge", () => {
+  it("Temper lifts the next card alone, a Sledgehammer as much as a Pick, and nothing where it is no edge", () => {
     // 2026-12-23: a stone Temper lifts by a tier for this Work and one for the Work it has stood.
     expect(fires([{ stands: "temper" }, "pick", "pick"])).toEqual([[1, 1], [1 + 2, 1], [1, 1]]);
     expect(fires([{ stands: "temper" }, "sledge", "pick"])).toEqual([[1, 1], [1 + 2, 1], [1, 1]]);
     expect(fires([{ stands: "temper" }, "brace", "pick"])).toEqual([[1, 1], [1, 1], [1, 1]]);
   });
 
-  it("a card that says either fires once, whatever stands before it; the rest fire twice behind Swing Through", () => {
+  it("a card that says either fires once, whatever stands before it; the rest fire twice behind Once More", () => {
     expect(fires(["swing", "swing", "shim", "pick"])).toEqual([[1, 1], [1, 1], [1, 1], [3, 3]]);
     expect(fires([{ stands: "guide" }, "chisel", "pick"])).toEqual([[1, 1], [1, 1], [2, 2]]);
     // Brace asks whether a card to the right digs, and says neither word.
@@ -375,7 +375,7 @@ describe("Pass It Down", () => {
     expect(back(game, 2)[1]).toBe(1);
   });
 
-  it("Buttress and Gatepost stand by the next wall and by no other", () => {
+  it("Bounce Back and Gatepost stand by the next wall and by no other", () => {
     const foes: readonly FoePut[] = [{ key: "bear", move: "Swipe", full: 900 }];
     const struck = (r: Row) => asShown(laid(r, dealt, foes)).hits;
     expect(struck([{ stands: "buttress" }, { stands: "wall" }]).length).toBe(1);
@@ -421,7 +421,7 @@ describe("Just the One", () => {
   it("the card fires once for each card left in the hand, and what stands fires once", () => {
     expect(damage(first(["mattock", "brace", "brace", "brace"], 0))).toEqual([12, 12, 12]);
     expect(damage(first(["pick", "brace"], 0))).toEqual([5]);
-    // A Guide Stone standing before it is one more, and its own fire is one.
+    // A Twin Cairn standing before it is one more, and its own fire is one.
     expect(damage(first([{ stands: "guide" }, "pick", "brace", "brace"], 1))).toEqual([5, 5, 5]);
     // The last card of a hand has none behind it, so it does nothing.
     expect(damage(first(["pick"], 0))).toEqual([]);

@@ -162,6 +162,7 @@ body {
 #root { position: relative; width: 100vw; height: 100vh; height: 100dvh; overflow: clip; }
 h1, h2, h3, .display { font-family: var(--font-display); font-weight: 400; letter-spacing: var(--track-display); text-transform: uppercase; margin: 0; }
 .mono { font-family: var(--font-mono); }
+input, textarea { font-family: inherit; }
 button {
   font-family: var(--font-display); font-size: var(--fs-lg); letter-spacing: var(--track-display); text-transform: uppercase;
   min-height: var(--tap-min); min-width: var(--tap-min); padding: 4px 12px; cursor: pointer;
@@ -247,8 +248,8 @@ body[data-page-kind="title"]:has([data-control="lesson"]:not([data-region="page-
 :where([data-region="lesson"][data-form="phone"]) { gap: 0 12px; padding: 2px 4px 2px 10px; font-size: var(--fs-md); }
 :where([data-region="lesson"][data-form="phone"][data-low][data-waits]) { top: auto; bottom: 48px; left: calc(50% - 32px); }
 body:has([data-region="lesson"]) :where([data-region="run-bar"], [data-region="corner"]) { visibility: hidden; }
-/* Nor is there an UNDO in the corner over the wiki, one of the game's own there included: what a step back changes could not be seen. */
-[data-region="corner"][data-over-wiki] [data-control="undo"] { visibility: hidden; }
+/* Nor is there an UNDO in the corner over the wiki or an open drawer, one of the game's own there included (ui/Corner.tsx): what a step back changes could not be seen. */
+[data-region="corner"][data-page-covered] [data-control="undo"] { visibility: hidden; }
 /* A lost turn that plays by itself (lookback/show.ts) has nothing to press but its box: what else there is belongs to the run that waits. It keeps its place, so nothing moves. */
 body:has([data-region="lesson"][data-shown]) :is([data-region="undo"], [data-region="page-rules"], [data-control="undo"], [data-control="deck"], [data-control="map"], [data-control="rules"], [data-control="settings"]) { visibility: hidden; }
 body:has([data-region="lesson"][data-waits="end"]) :where([data-control="end-turn"]:not(:disabled)) { outline: 3px solid var(--focus); outline-offset: 5px; }

@@ -12,7 +12,7 @@ export const RAISE_LINE_TOUCH = "Hold it to see it made better.";
 
 /**
  * Each mouse's saying, with a finger's, in the order they are read: the right-click's whole sentence first, then a click
- * as a word of its own anywhere (never inside another word: the Clicker trophy keeps its name).
+ * as a word of its own anywhere (never inside another word: the Tally Counter trophy keeps its name).
  */
 export const TOUCH_SAYS: readonly (readonly [mouse: RegExp, touch: string])[] = [
   [/Right-click it, or hold it, to see it made better\./g, RAISE_LINE_TOUCH],

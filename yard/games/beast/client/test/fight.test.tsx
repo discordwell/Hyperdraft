@@ -757,6 +757,9 @@ describe("the draw and discard piles", () => {
       const control = pile === "draw" ? CONTROL.draw : CONTROL.discard;
       expect(r.markup, pile).toMatch(new RegExp(`<button[^>]*data-zone="${pile}"[^>]*data-control="${control}"`));
       expect(r.markup, pile).toContain(PILE_OPENS);
+      // Regression (seen 2026-12-24): the key was as wide as its count, so "19" ran in under the cards played beside it.
+      const key = r.markup.slice(r.markup.indexOf(`data-control="${control}"`)), wide = /data-pile-count="" style="[^"]*[^-]width:(\d+)px/.exec(key);
+      expect(Number(wide?.[1]), `${pile}'s key`).toBeLessThanOrEqual(r.layout.piles[pile].w);
       const cards = pileCards(r.model, pile);
       expect(cards.length, pile).toBe(n);
       const d = withDrawer(state, DRAWER[pile]);
@@ -789,7 +792,7 @@ describe("Hype in a deck that reads none", () => {
     const { markup } = render(s);
     expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.hype}"[^>]*>${raised}<`));
     expect(markup).toContain(`data-tip-line="${HYPE_UNREAD}"`);
-    // Regression (G2 r2 p0, the first-timer 7, 2026-12-17): the words left out the cards Turn It Up draws for Hype.
+    // Regression (G2 r2 p0, the first-timer 7, 2026-12-17): the words left out the cards Trending draws for Hype.
     for (const line of [HYPE_UNREAD, client.words.keywords!["Hype"]!]) expect(line).toMatch(/cards drawn|draw cards|Block or cards/);
     expect(client.facts.truth(o)[VALUE.hype]).toBe(raised);
     expect(hypeDrawn({ hype: 5 }, 2)).toEqual({ n: 5, read: true });
@@ -1123,7 +1126,7 @@ describe("a card's face on the cage", () => {
     expect(cardGlyph(o, face("surprise"))).toBe("scare");
     expect(cardGlyph(o, face("put_up_bars"))).toBe("bars");
     expect(cardGlyph(o, face("duck"))).toBe("block");
-    // Hello, Everybody! frightens every loose thing since T5 r9 (cards.ts), so its first act is a scare; Lights Out is
+    // Hello, Everybody! frightens every loose thing since T5 r9 (cards.ts), so its first act is a scare; Scream in the Dark is
     // the card whose face is its Loud alone.
     expect(cardGlyph(o, face("hello"))).toBe("scare");
     expect(cardGlyph(o, face("lights_out"))).toBe("loud");
@@ -1132,13 +1135,13 @@ describe("a card's face on the cage", () => {
     expect(cardNumbers(o, face("duck")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["block", "5", null], ["calm", "½×", "push"]]);
     expect(cardNumbers(o, face("hold_still")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["calm", "", null], ["bars", "4", null], ["bars", "½×", "push"]]);
     expect(cardNumbers(o, face("mic_drop")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["calm", "", null], ["draw", "1/8", "push"]]);
-    expect(cardNumbers(o, face("surprise"))).toEqual([{ glyph: "scare", n: 5 }]);
+    expect(cardNumbers(o, face("surprise"))).toEqual([{ glyph: "scare", n: 6 }]);
   });
 
   // Regression (G2 r2 p0, the first-timer 2 and 6, 2026-12-17): Peer Pressure's face read "50 × push", fifty times the
-  // push where it frightens by half of it; Turn It Up's dropped its draw; Buffering's was blank under its picture.
+  // push where it frightens by half of it; Trending's dropped its draw; Buffering's was blank under its picture.
   // A3 r2 (ask A3-r2-client-moved item 1): Peer Pressure is aimed and reads heads in the cage, 3 a head, and no longer
-  // frightens by a share of the push; the shares are the pool's converters', Carry the Set's half of his Block as bars
+  // frightens by a share of the push; the shares are the pool's converters', Barricade's half of his Block as bars
   // and Cage Match's bars as Fright on one thing. Its face drew its 2 and dropped its 3 a head.
   it("writes a share as the share, a draw for every so much Hype as one for every, and a card never played as a move lost", () => {
     const carry = cardNumbers(o, face("carry_set"));
@@ -1162,7 +1165,7 @@ describe("a card's face on the cage", () => {
   });
 
   it("shows the number a count makes now in place of its rule, the floor's in it, on a card of the hand alone", () => {
-    const at = { ...o, turn: null, screen: { ...o.screen, mech: { cage: { now: { 7: [{ op: 2, floor: 1, n: 18 }] } } } } } as unknown as BeastObs;
+    const at = { ...o, turn: null, numbers: { 7: [{ op: 2, floor: 1, n: 18 }] } } as unknown as BeastObs;
     expect(handNumbers(at, { ...face("unboxing"), uid: 7 })).toEqual([{ glyph: "scare", n: 18, now: true }]);
     expect(handNumbers(at, { ...face("unboxing"), uid: 8 })).toEqual(cardNumbers(o, face("unboxing")));
   });
@@ -1292,7 +1295,7 @@ describe("a thing's hover", () => {
 
 // LN399 (screen.glyphs, carried from T7): a status's chip draws its count as the words' statusCounts say it (LN229).
 // Starstruck was on or off ("none"), its chip its glyph alone. A3 r1 (synthesis 3, B6; ask A3-r2-client-moved item 2):
-// Starstruck stacks, read by Short Circuit and counted by Never Seen This Before, so content/index.ts no longer says it
+// Starstruck stacks, read by Meet and Greet and counted by One More Thing, so content/index.ts no longer says it
 // "none" and its chip carries its count as the chassis draws a count; Cornered still says what it adds.
 describe("a status's count on its chip", () => {
   it("is the count as the words say it: Starstruck carries its stacks, Cornered what it adds", () => {
@@ -1344,7 +1347,7 @@ describe("SCP-3125 on his lens", () => {
       { by: null, text: "with her coat on and her key in her hand." },
     ];
     expect(fitLines(said, 700)).toEqual(said);
-    const cut = fitLines(said, 420);
+    const cut = fitLines(said, 380);
     expect(cut).toEqual([
       { by: "The Beast", text: "The Director's at" },
       { by: null, text: "the lift to the yard," },

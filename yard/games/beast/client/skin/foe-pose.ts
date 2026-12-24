@@ -22,6 +22,8 @@ export type FoePose = {
   readonly hit?: number;
   /** How far it is in flight into the cage, 0 to 1, for what it lets go of or holds on to (kit.ts `Mood`). */
   readonly flees?: number;
+  /** Which way it looks for somebody it cannot find, -1 to 1, from one side of the room to the other, for its head (kit.ts `Mood`). */
+  readonly seeks?: number;
   /** How long it has been on its way in, in ms at Normal, for one that comes to its own place in the picture (Ruth to her desk; kit.ts `Mood`). */
   readonly comes?: number;
 };
@@ -29,9 +31,9 @@ export type FoePose = {
 const { min, max } = Math;
 /** Standing one way and another at once, the second thrown `toward` the right (1) or the left (-1). */
 export const both = (a: FoePose, b: FoePose, toward: 1 | -1): FoePose => {
-  const adds = (k: "attack" | "across" | "up" | "spin" | "tip" | "down" | "flees", side = 1): number => (a[k] ?? 0) + side * (b[k] ?? 0);
+  const adds = (k: "attack" | "across" | "up" | "spin" | "tip" | "down" | "flees" | "seeks", side = 1): number => (a[k] ?? 0) + side * (b[k] ?? 0);
   const times = (k: "tall" | "wide" | "eyes"): number => (a[k] ?? 1) * (b[k] ?? 1);
-  return { attack: adds("attack"), across: adds("across", toward), up: adds("up"), spin: adds("spin", toward), tip: adds("tip", toward), down: adds("down"), flees: adds("flees"), tall: times("tall"), wide: times("wide"), eyes: times("eyes"), hit: max(a.hit ?? 0, b.hit ?? 0) };
+  return { attack: adds("attack"), across: adds("across", toward), up: adds("up"), spin: adds("spin", toward), tip: adds("tip", toward), down: adds("down"), flees: adds("flees"), seeks: adds("seeks"), tall: times("tall"), wide: times("wide"), eyes: times("eyes"), hit: max(a.hit ?? 0, b.hit ?? 0) };
 };
 /** 0 before `from`, 1 after `to`, eased between. */
 export const ease = (t: number, from: number, to: number): number => {

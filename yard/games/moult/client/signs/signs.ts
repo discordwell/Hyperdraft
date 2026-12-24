@@ -39,9 +39,9 @@ ${at(upto(60, 96))} { --e: 4.5; }
 /* What the shell draws by itself: a foe's Shell (ui/plate/PlateParts.tsx) and the way back. */
 svg:has(> path[d^="M12 1L22 5V12"]) { background: ${url("worn")}; }
 span:has(> svg > path[d^="M12 1L22 5V12"]) { --on-chip: ${PAINTS.bone}; }
-[data-control="undo"] svg:not([data-way-arrow]) { background: ${url("undo")}; width: 24px; height: 20px; }
-svg > path[d^="M12 1L22 5V12"], [data-control="undo"] svg:not([data-way-arrow]) > path { display: none; }
+[data-control="undo"] svg { background: ${url("undo")}; width: 24px; height: 20px; }
+svg > path[d^="M12 1L22 5V12"], [data-control="undo"] svg > path { display: none; }
 /* The small arrow that opens the way back stands inside the panel's fillet. */
-[data-control="undo"] > svg[data-way-arrow] { right: 6px !important; bottom: 6px !important; }
+[data-control="undo"] > [data-way-arrow] { right: 6px !important; bottom: 6px !important; }
 [data-region="band"] > .row > [data-control="undo"] { padding: 2px 16px 3px 8px !important; }
 `;

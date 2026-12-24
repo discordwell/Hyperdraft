@@ -166,7 +166,7 @@ const amountOf = (op: Op): Amount => (op.op === "mech" && op.ev === "holdMore" ?
 const byMight = (a: Amount): boolean => typeof a !== "number" && a.of.count === "mech" && a.of.of === ("might" satisfies CountOf);
 
 /** Counts on the foe the card goes to: none is chosen while it is in the hand, so there they are said as the rule alone. */
-const AIMED: ReadonlySet<string> = new Set(["aimCracked", "aimCracks", "aimEights", "aimFell", "metNow", "metEver"] satisfies CountOf[]);
+const AIMED: ReadonlySet<string> = new Set(["aimCracked", "aimCracks", "aimEights", "aimFell", "aimNext", "metNow", "metEver"] satisfies CountOf[]);
 const aimed = (a: Amount): boolean => typeof a !== "number" && a.of.count === "mech" && AIMED.has(a.of.of);
 
 /** Where all of the card happens again, step k is said once and for all of it: what she holds on to, and what is on the foe by the time the card's blow lands once for each of it. */

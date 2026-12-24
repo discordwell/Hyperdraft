@@ -5,8 +5,8 @@
 //
 //   - S36 `repeat` (Deep Echo): the next card fires once more for each of its count, read as the Work reaches it (the
 //     dark's marks: what the noise had heard before this Work, since a Work's own noise is counted as it ends);
-//   - S42 `noise` (Feather and Plug, Set a Prop, ...): the card rings `n` times as it fires, each ring a spike's (`rang`
-//     1, heard at the noise's `ring`), so a Swing Through before it rings it twice over and Rings of Felt quiets it;
+//   - S42 `noise` (Crack It Open, Set a Prop, ...): the card rings `n` times as it fires, each ring a spike's (`rang`
+//     1, heard at the noise's `ring`), so a Once More before it rings it twice over and Rings of Felt quiets it;
 //   - S43 `hush` (Hush): the port's `hush`, which says the course's `hushed`; the noise hears it as its Work ends and
 //     lowers the fight's noise by `n` (noise/index.ts `workNoise`, rule noise.hush), so the course writes no noise;
 //   - `braceDoor` (Brace the Door, 2026-12-22): Guard for the foes standing, and who this Work wakes, or who waited here,
@@ -29,7 +29,7 @@ const aboutAt = (card: number, b: number): About => (b < 0 ? { card } : { card, 
 
 /**
  * The fires a climbing repeat gives for `n` of its count: the most k whose `rise` (1, 3, 6, 10) is at most n (A3 r2
- * fixer, the referee's F4). Deep Echo read the marks its own repeats raised: laid before Read the Grain, Dowsing and a
+ * fixer, the referee's F4). Deep Echo read the marks its own repeats raised: laid before Staircase, Behind the Ore and a
  * Pick, it lifted them a tier for each mark, the Pick dug ore by that tier, the ore's noise made the marks, and the marks
  * doubled every Work (1, 2, 4, 9, 18, 36, 73) until a step took 15 s and the engine's stack overflowed. Each fire more
  * needing one more mark than the last, what repeats costs more each time it repeats (B5.29-fights-end), and the marks
@@ -52,7 +52,7 @@ export const NOISE_OPS: Family<"repeat" | "noise" | "hush" | "braceDoor"> = {
   repeat: {
     part: "P-noise",
     fields: { at: is.word("next"), count: is.counted, climb: is.opt((v) => v === true) },
-    // The extra fires are the Work's (`WorkScratch.extra`), as a Swing Through's are, so they stack with one.
+    // The extra fires are the Work's (`WorkScratch.extra`), as a Once More's are, so they stack with one.
     fire: (op, x) => {
       const n = x.count(op.count, { built: x.self });
       const k = op.climb === true ? climbed(n) : n;

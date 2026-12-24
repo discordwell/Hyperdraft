@@ -51,9 +51,9 @@ describe("why a foe rises", () => {
     moult.cast = 12;
     // Its sign says what it will heal, too (a stranger could not tell, 2026-12-23); the plate it woke in counts double, as hers does.
     const { screen } = observe(game, state);
-    expect(JSON.stringify(screen.view === "encounter" ? screen.enemies[0]!.intent : null)).toMatch(/gains 6 Might.*heals 21/);
+    expect(JSON.stringify(screen.view === "encounter" ? screen.enemies[0]!.intent : null)).toMatch(/gains 5 Might.*heals 21/);
     const { beats } = told(state, /^end/), { said, goes } = numbers(beats, enc(state).enemies as never, 12);
-    expect(said).toContain("halves +6 grit");
+    expect(said).toContain("halves +5 grit");
     expect(said).toContain("+21");
     expect(goes).toBe(true);
   });

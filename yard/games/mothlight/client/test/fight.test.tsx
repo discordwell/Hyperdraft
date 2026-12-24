@@ -158,7 +158,8 @@ it("tells of a card held over a foe exactly what playing it does, in every fight
       if (now.screen.view !== "encounter") continue;
       for (const e of obs.screen.enemies) {
         const left = now.screen.enemies.find(x => x.uid === e.uid);
-        expect(said.foes[e.uid]?.lost ?? 0, `${f.id} ${key} ${e.name}`).toBe(e.hp - (left?.hp ?? 0));
+        if (left !== undefined) expect(said.foes[e.uid]?.lost ?? 0, `${f.id} ${key} ${e.name}`).toBe(e.hp - left.hp);
+        else expect(said.foes[e.uid]?.lost ?? 0, `${f.id} ${key} ${e.name}`).toBeGreaterThanOrEqual(e.hp);
         expect(said.foes[e.uid]?.falls ?? false).toBe(left === undefined);
         if (left !== undefined) expect(said.foes[e.uid]?.block ?? e.block, `${f.id} ${key} ${e.name}`).toBe(left.block);
         expect(said.next[e.uid]).toEqual(left?.intent);

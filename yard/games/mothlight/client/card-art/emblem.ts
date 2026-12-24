@@ -56,7 +56,7 @@ const own: Readonly<Partial<Record<Does, readonly [keyof typeof marks, keyof typ
   catch: ["lantern", "amber"], spend: ["lantern", "amber"], cover: ["lantern", "ice"], putOut: ["lantern", "amber"],
   burn: ["flame", "fire"], burnUpTo: ["flame", "fire"], burnHand: ["flame", "fire"], burnTop: ["flame", "fire"],
   firefly: ["wing", "dusk"], brighter: ["wing", "dusk"], back: ["wing", "dusk"], twice: ["bell", "dusk"],
-  drop: ["shell", "ice"], raft: ["shell", "ice"], wave: ["waves", "ice"], spring: ["waves", "sea"], calm: ["hush", "sea"],
+  drop: ["shell", "ice"], raft: ["shell", "ice"], wave: ["waves", "ice"], decoy: ["lantern", "fire"], spring: ["waves", "sea"], calm: ["hush", "sea"],
   bleed: ["drop", "dusk"], bleedAll: ["drop", "dusk"], sting: ["drop", "dusk"], giveAll: ["storm", "dusk"], spread: ["storm", "dusk"],
 };
 
