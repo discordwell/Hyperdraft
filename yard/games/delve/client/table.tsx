@@ -1230,7 +1230,7 @@ function moveWords(i: IntentView): string {
  */
 export function intentLine(i: IntentView | null, hidden: boolean, justIn = false, next?: NextMove, lights = false): string | null {
   // What its next move does the row under these words shows (foe-moves.tsx).
-  if (justIn) return hidden || i === null ? JUST_IN_LINE : i.hesitate || nothingIn(i) !== null ? justInLine(i, false) : `${JUST_IN_LINE.slice(0, -1)}, then uses ${i.name}.`;
+  if (justIn) return hidden && lights ? `${JUST_IN_LINE.slice(0, -1)}; the light on your blocks lights it when it activates.` : hidden || i === null ? JUST_IN_LINE : i.hesitate || nothingIn(i) !== null ? justInLine(i, false) : `${JUST_IN_LINE.slice(0, -1)}, then uses ${i.name}.`;
   if (hidden) return next === undefined ? (lights ? UNREAD_TILL : UNREAD_LINE) : darkNextLine(next, lights);
   // A move with no effect (the Lamp-eater's Creep In) has no intent.
   if (i === null || i.hesitate) return LOST_LINE;
@@ -1307,7 +1307,7 @@ export const darkHead = (over: Intent | null, marks: readonly Mark[]): Intent | 
   const dark = marks.find((k) => k.glyph === "dark");
   if (over === null || dark === undefined) return over;
   if (over.unread) return { ...over, says: dark.tip.line };
-  return !dark.tip.line.endsWith(LIGHT_COMES) ? over : { ...over, chips: over.chips.map((c) => (c.glyph === "unread" ? { ...c, tip: `${c.tip} ${LIGHT_COMES}` } : c)) };
+  return !dark.tip.line.endsWith(LIGHT_COMES) ? over : { ...over, chips: over.chips.map((c) => (c.glyph === "unread" || c.glyph === "waits" ? { ...c, tip: `${c.tip} ${LIGHT_COMES}` } : c)) };
 };
 
 /** A hidden move the foes' order tells: its name, and whether it hits. */
