@@ -44,6 +44,7 @@ export const LEAVES: Readonly<Record<string, Pic>> = {
   "foe/earwig-young/rest": { url: new URL("../pictures/book/foe/earwig-young/rest.webp", import.meta.url).href, w: 669, h: 215, foot: [0.494, 0.999], tall: 1 },
   "foe/earwig/bare": { url: new URL("../pictures/book/foe/earwig/bare.webp", import.meta.url).href, w: 1172, h: 783, foot: [0.503, 0.999], tall: 0.911 },
   "foe/earwig/rest": { url: new URL("../pictures/book/foe/earwig/rest.webp", import.meta.url).href, w: 1279, h: 860, foot: [0.458, 0.999], tall: 1 },
+  "foe/forty-legs/dead": { url: new URL("../pictures/book/foe/forty-legs/dead.webp", import.meta.url).href, w: 1280, h: 792, foot: [0.566, 0.999], tall: 0.92 },
   "foe/forty-legs/few": { url: new URL("../pictures/book/foe/forty-legs/few.webp", import.meta.url).href, w: 1238, h: 875, foot: [0.515, 0.999], tall: 1.018 },
   "foe/forty-legs/rest": { url: new URL("../pictures/book/foe/forty-legs/rest.webp", import.meta.url).href, w: 1276, h: 860, foot: [0.58, 0.999], tall: 1 },
   "foe/forty-legs/runs": { url: new URL("../pictures/book/foe/forty-legs/runs.webp", import.meta.url).href, w: 1291, h: 601, foot: [0.45, 0.999], tall: 0.698 },
