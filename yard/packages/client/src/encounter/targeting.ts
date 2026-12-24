@@ -126,7 +126,7 @@ export function sentOff(session: Session | null, options: readonly PlayOption[])
  * what the preview stopped at.
  */
 /** `next`: the sampled result's next turn's Drunk (rule 172), or "unknown" when the preview stopped at a reveal. */
-export type PlayAfter = { readonly energy: number; readonly drunk: number; readonly spendLimit: number; readonly then: string | null; readonly next: DrinkingView["next"] | "unknown" };
+export type PlayAfter = { readonly energy: number; readonly block: number; readonly drunk: number; readonly spendLimit: number; readonly then: string | null; readonly next: DrinkingView["next"] | "unknown" };
 
 export function playAfter(session: Session | null, key: string | null): PlayAfter | null {
   if (session === null || key === null) return null;
@@ -136,15 +136,16 @@ export function playAfter(session: Session | null, key: string | null): PlayAfte
   if (p === null) return null;
   if (p.obs !== null && p.obs.screen.view === "encounter") {
     const e = p.obs.screen;
-    return { energy: e.energy, drunk: e.drunk, spendLimit: e.spendLimit, then: null, next: e.drinking.next };
+    return { energy: e.energy, block: e.block, drunk: e.drunk, spendLimit: e.spendLimit, then: null, next: e.drinking.next };
   }
-  let { energy, drunk, spendLimit } = obs.screen;
+  let { energy, block, drunk, spendLimit } = obs.screen;
   for (const { e } of eventsOf(p.events)) {
     if (e.e === "energy") energy = e.after;
+    else if (e.e === "block" && e.unit.unit === "player") block = e.after;
     else if (e.e === "drunk") drunk = e.after;
     else if (e.e === "spendLimit") spendLimit += e.delta;
   }
-  return { energy, drunk, spendLimit, then: p.cut === "draw" ? "then draws" : p.cut === "scry" ? "then scries" : p.cut === null ? null : "then more", next: "unknown" };
+  return { energy, block, drunk, spendLimit, then: p.cut === "draw" ? "then draws" : p.cut === "scry" ? "then scries" : p.cut === null ? null : "then more", next: "unknown" };
 }
 
 /**

@@ -36,6 +36,9 @@ export const KEEP_CLEAR = [
   // "This one is optional." across the third).
   "[data-step-key]",
   ".enc-beat",
+  // The slips that hang beside it: what the case pays, and the sign of its own rule.
+  '[data-region="pays"]',
+  '[data-region="rule-sign"]',
   ".enc-tab",
   '[data-region="rival"]',
   "[data-enemy-uid]",
@@ -69,11 +72,20 @@ export const COVERS = [
   "[data-cannot-play]",
 ].join(", ");
 
-/** The case's own rule across the picture's foot, through its first turn: a note never lies on it (2026-12-23: a Hunch's lay across its middle). */
-export const RULE = ".enc-says";
+/**
+ * What he reads before anything else: the case's own rule across the picture's foot, through its first turn (2026-12-23: a
+ * Hunch's note lay across its middle), and on a phone his health, right under the case's first step (2026-12-24, on film:
+ * the first note's line struck out its number). A note never lies on either.
+ */
+export const RULE = '.enc-says, [data-region="his-health"]';
 
-/** What a hand goes to next, its own thing first: a note never lies on one, and its line runs through none but its own (2026-12-24, a first player: a line ran through the symbols of the step beside the one it named, and a strip lay over a pin). */
-export const PRESSES = "[data-pin], [data-pin-tag], [data-step-key], [data-dayoff], .enc-hand-card";
+/**
+ * What a hand goes to next, its own thing first: a note never lies on one, and its line runs through none but its own
+ * (2026-12-24, a first player: a line ran through the symbols of the step beside the one it named, and a strip lay over a
+ * pin). The case's other way, by the fists, is a tile of the same band and names no step (the same day, on film: on a phone
+ * the first note covered it whole).
+ */
+export const PRESSES = "[data-pin], [data-pin-tag], [data-step-key], [data-fist], [data-fist-barred], [data-dayoff], .enc-hand-card";
 
 /** Who stands in the picture: a note never lies on a face (2026-12-22: the landlady's, in the last case's hall). */
 export const FACES = "[data-stander], [data-enemy-hit]";
