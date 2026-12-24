@@ -404,6 +404,23 @@ describe("the bodies out of files", () => {
     }
   });
 
+  // Regression (2026-12-24, filmed in the Last Park): as Velvet glided home from her offer the back of her coat swung out before her through both legs, and they ended at the knee.
+  it("has the back of a coat stay behind its wearer's legs all the way home", async () => {
+    const told = { struck: null, walked: null }, front = new Vector3(Math.sin((-33 * Math.PI) / 180), 0, Math.cos((-33 * Math.PI) / 180));
+    for (const id of ["velvet", "lord", "critic"] as const) {
+      const { falls, goes, strikes } = BODIES[id], cast = stand(await read(id), { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } });
+      const back = meshesOf(cast.root).flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => ({ m, i })).filter(({ i }) => holderOf(m, i) === "skirtb"));
+      const before = (): number => (settle(cast.root), Math.max(...back.map(({ m, i }) => cornerOf(m, i, new Vector3()).sub(cast.root.position).dot(front))));
+      cast.animate(0, 0, 0, null, told);
+      const stood = before();
+      for (let ms = 0; ms <= 300; ms += 10) {
+        cast.root.position.x = (1.2 * ms) / 300;
+        cast.animate(1 + ms / 1000, 0, 0, null, told);
+        expect(before() - stood, `${id} at ${ms}`).toBeLessThan(0.05);
+      }
+    }
+  });
+
   // Regression (2026-12-24, filmed in the Larder): the Greedygut went to her and home with both feet off the floor over his shadow through
   // every stride, the Trooper too, and those with knees at the end of each.
   it("has a foot on the floor at every moment of a walk, whoever has feet", async () => {
