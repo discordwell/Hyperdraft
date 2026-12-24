@@ -664,45 +664,10 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
   );
 }
 
-/** A choice's line on a phone: what it costs and gives, and why it cannot be taken now, at rest (no hover reaches it). */
-export function phoneChoiceLine(c: EventChoiceView): string | null {
-  const line = c.walk ? null : choiceLine(c);
-  return c.short === null ? line : line === null ? c.short : `${line} ${c.short}`;
-}
-
-/** One choice of an event on a phone: its label, and what it costs and gives under it as rules words; greyed with why. */
-function PhoneChoice(props: { readonly c: EventChoiceView; readonly k: ActionKey | null; readonly w: number; readonly held: readonly string[] }) {
-  const c = props.c;
-  const line = phoneChoiceLine(c);
-  const words = { title: c.label, line: line ?? choiceLine(c), ...namedIn(line ?? "", props.held) }, tip = useTip(words);
-  return (
-    <ActionButton actionKey={props.k} reason={c.short ?? undefined} short={c.lacks} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...dearAttrs(c.short), ...changes(c.deck ?? {}) }} style={{ flex: "none", width: "100%", minHeight: choiceH({ label: c.label, line }, props.w), padding: `${CHOICE.padY}px ${CHOICE.padX}px`, boxSizing: "border-box", textTransform: "none", letterSpacing: "normal", textAlign: "left", justifyContent: "flex-start" }}>
-      <span className="col" style={{ alignItems: "flex-start", gap: 0, textAlign: "left" }}>
-        <span style={{ fontSize: CHOICE.label, lineHeight: 1.32 }}>{c.label}</span>
-        {line !== null && (
-          <span data-words="rules" data-under-name="" {...readsFirst(words)} style={{ fontSize: CHOICE.line, lineHeight: 1.32 }}>
-            <Named text={line} held={props.held} />
-          </span>
-        )}
-      </span>
-    </ActionButton>
-  );
-}
-
-/** What the choice taken gave, as the page's layout measures it. */
-function gaveNeeds(gave: readonly Gave[], healed: number): Pick<EventNeeds, "gave"> {
-  const has = (k: Gave["k"]) => gave.some((g) => g.k === k);
-  return has("card") ? { gave: "card" } : has("keepsake") ? { gave: "keepsake" } : gave.length > 0 || healed > 0 ? { gave: "marks" } : {};
-}
-
-/**
- * An event on a phone (the lane's A4 r3 page, views.tsx `EventPage`): its name over its picture, what is
- * there under the picture, its choices at the right; once one is taken, what came of it, what it gave and Go on.
- */
+/** An event on a phone, as on the desk (views.tsx `EventPage`). */
 export function PhoneEvent(props: Props) {
   const o = pageObs(props.model);
   const legal = pageLegal(props.model);
-  const goTip = useTip({ title: "Go on", line: "Back to the map." });
   const ev = o?.event;
   if (o === null || ev === undefined) return <PhonePage {...props} region="event">{null}</PhonePage>;
   if (ev.dig !== undefined)
@@ -715,61 +680,19 @@ export function PhoneEvent(props: Props) {
   const on = keyOf(GO_ON);
   const drawn = ev.chose === null ? ev.choices.map((c) => keyOf(c.payload)) : [on];
   const rest = leftOver(legal, drawn);
-  const text = (ev.chose === null ? ev.opening : ev.said) ?? "";
-  const healed = props.model.healed ?? 0;
-  const stop = stopOf(ev.id);
-  if (stop !== null) {
-    const under = overBelt(props.box.size, "phone");
-    return (
-      <PhonePage {...props} region="event">
-        <div style={{ position: "absolute", left: 0, top: 0, width: under.w, height: under.h, overflow: "hidden", isolation: "isolate" }}>
-          <EventPlace stop={stop} ev={ev} o={o} healed={healed} dug={props.model.dug ?? null} paid={props.model.paid ?? null} page={under} free={besideHer(props.box)} form="phone" keyOf={keyOf} on={on}>
-            {rest.length > 0 && (
-              <div style={{ position: "absolute", left: SIDE, top: 6 }}>
-                <Leftover legal={rest} />
-              </div>
-            )}
-          </EventPlace>
-        </div>
-      </PhonePage>
-    );
-  }
-  const l = movedBy(phoneEventLayout(phoneRoom(props.box.size, PAST), { choices: ev.choices.map((c) => ({ label: c.label, line: phoneChoiceLine(c) })), chose: ev.chose !== null, ...gaveNeeds(ev.gave, healed), text, leftover: rest.length }), PAST);
-  const pic = rectOf(l, "picture")!;
-  const room = rectOf(l, "choices");
-  const go = rectOf(l, "go on");
-  const gave = rectOf(l, "gave");
+  const stop = stopOf(ev.id), under = overBelt(props.box.size, "phone");
+  if (stop === null) throw new Error(`the event ${ev.id} has no place`);
   return (
     <PhonePage {...props} region="event">
-      <h2 className="display" style={{ ...at(rectOf(l, "heading")!), margin: 0, fontSize: 18, lineHeight: 1.15, display: "flex", alignItems: "center" }}>
-        {ev.name}
-      </h2>
-      <span role="img" aria-label={ev.name} data-event-art={ev.id} style={{ ...at(pic), borderRadius: 6, overflow: "hidden", background: "var(--board)", border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
-        <Art artKey={`event/${ev.id}`} w={pic.w} h={pic.h} fit="cover" />
-      </span>
-      {text !== "" && (
-        <p {...(ev.chose === null ? {} : { "data-event-said": "" })} data-words="story" style={{ ...at(rectOf(l, "text")!), margin: 0, fontSize: 13, lineHeight: 1.32, overflowY: l.textScrolls ? "auto" : "visible" }}>
-          <Named text={text} story />
-        </p>
-      )}
-      {room !== null && (
-        <div data-region="choices" style={{ ...at(room), display: "flex", flexDirection: "column", gap: 6, overflowY: l.choicesScroll ? "auto" : "visible" }}>
-          {ev.choices.map((c) => (
-            <PhoneChoice key={c.payload} c={c} k={keyOf(c.payload)} w={room.w} held={heldBy(o)} />
-          ))}
-        </div>
-      )}
-      {gave !== null && (
-        <div style={at(gave)}>
-          <Given gave={ev.gave} healed={healed} o={o} phone={gave} />
-        </div>
-      )}
-      {go !== null && (
-        <ActionButton actionKey={on} moveOn="leave" tip={goTip} style={{ ...at(go), minHeight: TAP }}>
-          Go on
-        </ActionButton>
-      )}
-      <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
+      <div style={{ position: "absolute", left: 0, top: 0, width: under.w, height: under.h, overflow: "hidden", isolation: "isolate" }}>
+        <EventPlace stop={stop} ev={ev} o={o} healed={props.model.healed ?? 0} dug={props.model.dug ?? null} paid={props.model.paid ?? null} page={under} free={besideHer(props.box)} form="phone" keyOf={keyOf} on={on}>
+          {rest.length > 0 && (
+            <div style={{ position: "absolute", left: SIDE, top: 6 }}>
+              <Leftover legal={rest} />
+            </div>
+          )}
+        </EventPlace>
+      </div>
     </PhonePage>
   );
 }

@@ -25,9 +25,16 @@ import { FOE_PLATE_LEAST, HERO_PLATE_W, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_
 import { firstStands } from "../phone/hand.tsx";
 import { PICKED_TOP, SMALL, pickedAt, smallName, smallTall } from "../phone/small.tsx";
 import { nameEms } from "../type.ts";
-import { onMap } from "../frame/herself.tsx";
+import { NARROW, WIDE, WIDEST, boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { titleOf } from "../../../../packages/shell/src/ui/card/name.ts";
+import { cardHigh, laidIn, smallCard } from "../choice-signs.tsx";
+import { engine } from "../engine.tsx";
+import { besideHer, onMap } from "../frame/herself.tsx";
+import { spotsOn } from "../places.tsx";
+import { cardFaceAt } from "../wiki.tsx";
+import { eventAt } from "./event-at.ts";
 import { EVENTS } from "../../content/events.ts";
-import { DRAWER_TAB, MAP_STOP, besideOffer, PAIRS_LINES_H, SHELF_CUT, phoneEventLayout, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
+import { DRAWER_TAB, MAP_STOP, besideOffer, PAIRS_LINES_H, SHELF_CUT, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { PAST, phoneRoom } from "../frame/room.ts";
 import { PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
@@ -461,23 +468,27 @@ describe("the pages on a phone", () => {
   });
 });
 
-// delve-merge (2026-12-20): the lane's event page (views.tsx `EventPage`, A4 r3) laid out for a phone.
-describe("an event on a phone (delve-merge)", () => {
-  // The longest line a choice says at rest: a gamble's price and both its ways, and why it cannot be taken now.
-  const LONG = "Pay 80 gold for a gamble: 1 in 3 you win 240 gold, 2 in 3 you win nothing. You have 30 gold.";
-  it("stands every event's keeper, name, picture, words and choices inside the box, each choice a finger tall, at every size", () => {
-    // One that is dug has a page of its own (dig.tsx; test/dig-event.test.tsx).
-    for (const s of SIZES)
-      for (const ev of EVENTS.filter((e) => e.dig === undefined))
-        for (const [chose, gave] of [[false], [true], [true, "keepsake"], [true, "card"], [true, "marks"]] as const) {
-          const page = phoneEventLayout(past(s), { choices: ev.choices.map((c) => ({ label: c.label, line: c.label === "Walk on" ? null : LONG })), chose, ...(gave === undefined ? {} : { gave }), text: ev.opening ?? "", leftover: 1 });
-          keep(page, `${ev.id}${chose ? ", chosen" : ""}${gave === undefined ? "" : `, ${gave} given`}`);
-          // What it gave has room to be read: a keepsake's picture and three lines of its words, a card over half the desk's.
-          if (gave !== undefined) expect(page.parts.find((p) => p.name === "gave")?.r.h ?? 0, `${gave} at ${at(s)}`).toBeGreaterThanOrEqual({ keepsake: 84, card: 110, marks: TAP }[gave]);
-          const shown = page.parts.filter((p) => p.name.startsWith("choice ")).length;
-          if (!chose) expect(shown > 0 && (shown === ev.choices.length || page.choicesScroll), `${ev.id} at ${at(s)}: ${shown} of ${ev.choices.length} choices, and none scroll`).toBe(true);
-          else expect(page.parts.some((p) => p.name === "go on")).toBe(true);
+// As asked, 2026-12-24: a choice's signs stand in one line before its thing, and a card's name is "16 px and whole" on it.
+describe("an event's signs (choice-signs.tsx)", () => {
+  it("fit between two things of a place, each number large and each card's name whole over its picture, at every size", () => {
+    const boxes = [...SIZES.map((s) => boxFor(s, "phone")), ...[NARROW, WIDE, { w: WIDEST, h: NARROW.h }].map((s) => boxFor(s))].flatMap((b) => (b.ok ? [b.box] : []));
+    expect(boxes.length).toBe(SIZES.length + 3);
+    const events = EVENTS.filter((e) => e.dig === undefined).flatMap((e) => e.acts.map((act) => ({ id: e.id, act, choices: engine.observe(eventAt(e.id, { act, gold: 300 })).event!.choices })));
+    for (const box of boxes) {
+      const { form } = box, { w } = spotsOn(box.size, besideHer(box), form), least = form === "phone" ? { px: 14, pic: 22 } : { px: 24, pic: 40 };
+      for (const { id, act, choices } of events) for (const c of choices.filter((x) => !x.walk)) {
+        const where = `${id}, ${c.label}, act ${act} at ${at(box.size)}`, laid = laidIn(c, w, form), its = [...c.pays, ...c.ways.flatMap((x) => x.gets)];
+        expect(laid.px, where).toBeGreaterThanOrEqual(least.px);
+        if (!c.bet) expect(laid.card, where).toBeGreaterThanOrEqual(0);
+        // The card she gives may be any she took.
+        const names = its.flatMap((x) => (x.k === "goes" ? CARDS.map((k) => cardFaceAt(k.id, 4)!) : x.k === "card" ? [cardFaceAt(x.card, x.tier)!] : [])).map(titleOf);
+        for (const name of names) {
+          const small = smallCard(name, laid.card, cardHigh(form), form);
+          expect(small.whole, `${where}: ${name}`).toBe(true);
+          expect(small.pic, `${where}: ${name}`).toBeGreaterThanOrEqual(least.pic);
         }
+      }
+    }
   });
 });
 

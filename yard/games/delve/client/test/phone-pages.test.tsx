@@ -618,7 +618,7 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
     }
   });
 
-  it("draws an event's page laid out for a phone: its name and picture, each choice a finger tall with its price at rest", () => {
+  it("draws an event's page laid out for a phone: its name and picture, each choice a finger tall with its signs and its sentence", () => {
     const s = frame(FRAME.bench);
     const ev = client.engine.observe(s).event;
     if (ev === undefined || ev.chose !== null) throw new Error("the bench's frame stands at no event waiting on its choice");
@@ -629,11 +629,11 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
       const choices = tagsWith(markup, { "data-choice": null });
       expect(choices.length, at(size)).toBe(ev.choices.length);
       for (const t of choices) expect(Number(/min-height:([\d.]+)px/.exec(t)?.[1] ?? 0), `${at(size)} ${t}`).toBeGreaterThanOrEqual(TAP);
+      expect(tagsWith(markup, { "data-signs": null }).length, at(size)).toBe(ev.choices.length);
       for (const c of ev.choices) {
-        expect(markup, c.label).toContain(html(c.label));
-        if (!c.walk) expect(markup, c.label).toContain(html(choiceLine(c)));
-        // A choice that cannot be taken says why on its face: a phone has no hover for the reason.
-        if (c.short !== null) expect(markup, c.label).toContain(html(c.short));
+        expect(markup, c.label).toContain(`data-tip="${html(c.label)}"`);
+        // One that cannot be taken says why as well: a finger held on it reads the same as a mouse over it.
+        expect(markup, c.label).toContain(`data-tip-line="${html(`${choiceLine(c)}${c.short === null ? "" : ` ${c.short}`}`)}"`);
       }
     }
   });

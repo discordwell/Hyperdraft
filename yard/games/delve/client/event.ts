@@ -7,7 +7,7 @@ import type { Game, GameState, RunState } from "../../../packages/core/src/index
 import type { Find, Hears } from "../content/digs.ts";
 import type { Amount, Change as Gets, EventChoice } from "../content/events.ts";
 import { betOf, givesOf, walksOn } from "../content/events.ts";
-import { type Made, actMetal, getWord, madeTier, pickedOut } from "../mechanics/course/changes.ts";
+import { type Made, actMetal, getWord, hpOf, madeTier, pickedOut } from "../mechanics/course/changes.ts";
 import type { Dig, Kind, Shown } from "../mechanics/course/digsite.ts";
 import { awake, eitherWay, eyes, nextRoom, openAt, outPayload, reach, shows, stirs, swingAt, swingPayload, wayOut } from "../mechanics/course/digsite.ts";
 import type { EventHere } from "../mechanics/course/events.ts";
@@ -158,7 +158,7 @@ function digView(game: Game, run: RunState, d: Dig, event: string, got: string |
       const open = openAt(d, at, d.dug);
       const maybe = eitherWay(game, run, d, at);
       const s = !near.has(at) ? null : maybe === null ? swingAt(game, run, d, at) : { ...maybe.true, hp: 0 };
-      const holds = open ? null : shows(game, run, d, at);
+      const under = open ? null : shows(game, run, d, at), holds = under?.k === "hp" ? { ...under, n: hpOf(run, under.n) } : under;
       return {
         kind, open, holds, words: words(holds),
         is: kind === "past" && d.drew?.is !== "den" ? null : (d.site.finds.get(at)?.is ?? null),
@@ -220,7 +220,7 @@ function deckOf(game: Game, run: RunState, c: EventChoice): { readonly deck?: Ch
 function signOf(game: Game, run: RunState, x: Gets, made: Made): Sign {
   switch (x.k) {
     case "hp":
-      return { k: x.k, n: Math.min(x.n, run.maxHp - run.hp) };
+      return { k: x.k, n: hpOf(run, x.n) };
     case "gold":
     case "raise":
       return { k: x.k, n: x.n };

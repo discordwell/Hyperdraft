@@ -71,6 +71,9 @@ export function priceWord(game: Game, run: RunState, c: Change): string {
   }
 }
 
+/** What a change of `n` health comes to in a run: no more back than is missing, and an event never ends a run, so it leaves at least 1. */
+export const hpOf = (run: RunState, n: number): number => (n < 0 ? Math.min(0, Math.max(n, 1 - run.hp)) : Math.min(n, run.maxHp - run.hp));
+
 /**
  * One change as what a choice gives says it: "35 gold", "lose 6 health", "a Cairn", "a free raise at the forge". A
  * card made at a stop has its level said, where that is not the starter's: "a level 3 Cairn" (the card shown is the
@@ -79,7 +82,7 @@ export function priceWord(game: Game, run: RunState, c: Change): string {
 export function getWord(game: Game, run: RunState, c: Change, made?: Made): string {
   switch (c.k) {
     case "hp":
-      return c.n < 0 ? `lose ${-c.n} health` : `${c.n} health back`;
+      return c.n < 0 ? `lose ${-hpOf(run, c.n)} health` : `${hpOf(run, c.n)} health back`;
     case "gold":
       return c.n < 0 ? `lose ${-c.n} gold` : `${c.n} gold`;
     case "ore":
@@ -136,9 +139,8 @@ export function change(sim: Sim, r: Json | null, stop: string, c: Change, k: { n
         healRun(sim, c.n);
         return r;
       }
-      // An event never ends a run: what it takes leaves at least 1 health.
-      const lost = Math.min(-c.n, run.hp - 1);
-      if (lost <= 0) return r;
+      const lost = -hpOf(run, c.n);
+      if (lost === 0) return r;
       run.hp -= lost;
       sim.log.emit({ e: "hp", unit: { unit: "player" }, delta: -lost, after: run.hp, cause: "damage" });
       return r;
