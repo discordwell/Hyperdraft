@@ -38,8 +38,9 @@ const EDGE = 12;
 /** How often a note that stands looks whether its thing is still where it was, and one that is not shown yet. */
 const LOOKS_MS = 200;
 const COMES_LOOKS_MS = 80;
-/** How long its thing has lain in one place before a note about it is shown. */
+/** How long its thing has lain in one place before a note about it is shown, and how long it is waited for: a thing that beats never does. */
 const STANDS_MS = 160;
+const WAITS_MS = 1000;
 
 /** A note of more letters than the first takes two lines on a phone, of more than the second on a desk too (style.ts). */
 const LONG_NOTE = 36;
@@ -124,6 +125,11 @@ export function Margin() {
     const id = setTimeout(() => setSeen(placed.n.id), STANDS_MS);
     return () => clearTimeout(id);
   }, [placed?.by, placed?.n.id, shows]);
+  useEffect(() => {
+    if (placed === null) return;
+    const id = setTimeout(() => setSeen(placed.n.id), WAITS_MS);
+    return () => clearTimeout(id);
+  }, [placed?.n.id]);
   // Acting on the thing teaches it.
   useEffect(() => {
     if (placed === null) return;
