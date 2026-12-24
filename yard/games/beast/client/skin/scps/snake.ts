@@ -19,12 +19,12 @@ const PAINT = 0xffffff, CELL = stuff('paint', 0x8d9597, .3, 30), CELL_ = stuff('
 const STEEL = stuff('steel', 0xc6ccd0, .55, 14), DARKER = stuff('steel', 0x70767a, .45, 12), BRASS = stuff('steel', 0xd8a23c, .6, 10, .06), BLACK = stuff('cast', 0x050609, -.8, 1, 0), GLASS = stuff('cast', 0xa9bfc2, .25, 1, .13), CRACK = stuff('cast', 0xf4fbff, 0, 1, .7), LAMP = stuff('cast', 0xffc98a, 0, 1, 1.5);
 
 /** How wide and how high a door is where it is thickest round, and how far off the middle it hangs there. */
-const WIDE = 12, HIGH = 19.4, ROUND = 13.4;
+const WIDE = 12, HIGH = 17.2, ROUND = 11.8;
 /** Its sides, five to a turn: the one to us, one over it and one under it, and two behind, which are seen only where it turns and are plain. */
 const FIFTH = 2 * PI / 5;
 const ROUNDS = 13;
 /** How thick it is at a share of its way from its neck to its tail. */
-const THICK = [9.6, 11.6, 12.8, 13.4, 13.4, 13.4, 13.4, 13.4, 13, 11.4, 9, 6.6, 4.4, 2.2] as const;
+const THICK = [9.4, 10.8, 11.5, 11.8, 11.8, 11.8, 11.8, 11.8, 11.8, 10.8, 8.8, 6.6, 4.4, 2.2] as const;
 const thick = (u: number): number => { const s = min(ROUNDS - 1e-6, max(0, u * ROUNDS)), i = floor(s), k = s - i, e = k * k * (3 - 2 * k); return THICK[i]! + (THICK[i + 1]! - THICK[i]!) * e; };
 /** Its rows of doors: 28 of five, and the two in its head, are the 142 of its page. */
 const MANY = 28;
@@ -34,14 +34,14 @@ const row = (n: number): number => { const s = min(MANY - 1e-6, max(0, n)), i = 
 
 type Lies = readonly Point[];
 /** Where its back runs, from its neck to its tail: head low at the left over the bars, one great bow, and round underneath to the front. */
-const RESTS: Lies = [[-41, 45, 13], [-21, 64, 11], [2, 82, 5], [25, 84, -4], [33, 68, -10], [14, 55, -12], [-9, 45, -8], [-18, 28, 2], [3, 14.6, 12], [32, 14, 10], [52, 20, -4], [40, 35, -18], [49, 44, -24], [65, 53, -28]];
-const REARS: Lies = [[-26, 65, 16], [-9, 74, 12], [9, 85, 5], [27, 82, -4], [32, 66, -10], [14, 53, -12], [-8, 43, -8], [-17, 27, 2], [3, 14, 12], [32, 14, 10], [52, 20, -4], [40, 35, -18], [49, 46, -24], [64, 57, -28]];
-const SWELLS: Lies = [[-24, 82, 16], [-6, 90, 11], [12, 88, 5], [27, 78, -4], [27, 62, -10], [10, 51, -12], [-11, 42, -8], [-20, 27, 2], [1, 14.4, 12], [32, 14, 10], [53, 21, -4], [44, 38, -18], [55, 50, -24], [70, 62, -28]];
-const SLAMS: Lies = [[-82, 38, 14], [-59, 45, 13], [-34, 55, 9], [-9, 62, 2], [11, 58, -7], [9, 47, -11], [-7, 39, -8], [-17, 26, 2], [3, 14, 12], [32, 14, 10], [52, 20, -4], [40, 33, -18], [49, 40, -24], [63, 45, -28]];
-const BANGS: Lies = [[-74, 55, 15], [-54, 66, 13], [-30, 75, 9], [-5, 76, 1], [13, 66, -8], [8, 52, -12], [-10, 42, -8], [-19, 27, 2], [2, 14, 12], [32, 14, 10], [53, 20, -4], [43, 36, -18], [53, 47, -24], [68, 57, -28]];
-const OPENS: Lies = [[-68, 33, 13], [-48, 45, 12], [-25, 58, 8], [-1, 66, 1], [17, 60, -8], [11, 48, -11], [-7, 40, -8], [-17, 26, 2], [3, 14, 12], [32, 14, 10], [52, 20, -4], [40, 33, -18], [49, 40, -24], [63, 45, -28]];
+const RESTS: Lies = [[-49, 43, 13], [-31, 64, 11], [-8, 82, 5], [20, 87, -3], [42, 73, -9], [30, 54, -12], [4, 46, -9], [-17, 31, 1], [-3, 13.4, 11], [28, 12.6, 11], [54, 18, -2], [52, 35, -16], [64, 45, -23], [80, 55, -28]];
+const REARS: Lies = [[-32, 66, 16], [-15, 76, 12], [4, 87, 5], [25, 87, -4], [41, 72, -9], [28, 53, -12], [3, 45, -9], [-17, 30, 1], [-3, 13.4, 11], [28, 12.6, 11], [54, 18, -2], [52, 35, -16], [64, 47, -23], [79, 59, -28]];
+const SWELLS: Lies = [[-34, 84, 16], [-15, 93, 11], [7, 93, 5], [29, 85, -4], [36, 68, -10], [21, 53, -12], [-3, 44, -9], [-20, 29, 1], [-4, 13.4, 11], [28, 12.6, 11], [55, 19, -2], [55, 38, -16], [68, 51, -23], [83, 64, -28]];
+const SLAMS: Lies = [[-86, 39, 14], [-63, 47, 13], [-37, 57, 9], [-9, 65, 2], [17, 64, -6], [21, 51, -11], [2, 42, -9], [-17, 29, 1], [-3, 13.4, 11], [28, 12.6, 11], [54, 18, -2], [52, 33, -16], [63, 41, -23], [78, 47, -28]];
+const BANGS: Lies = [[-78, 56, 15], [-57, 68, 13], [-32, 78, 9], [-5, 81, 1], [20, 73, -7], [20, 56, -12], [0, 45, -9], [-19, 30, 1], [-3, 13.4, 11], [28, 12.6, 11], [55, 18, -2], [54, 36, -16], [67, 49, -23], [83, 60, -28]];
+const OPENS: Lies = [[-72, 34, 13], [-52, 47, 12], [-28, 60, 8], [-2, 69, 1], [21, 65, -7], [23, 51, -11], [3, 43, -9], [-17, 29, 1], [-3, 13.4, 11], [28, 12.6, 11], [54, 18, -2], [52, 33, -16], [63, 41, -23], [78, 47, -28]];
 const TRIES: Lies = [[-41, 37, 25], [-27, 47, 23], [-9, 51, 16], [9, 45, 3], [13, 33, -12], ...Array.from({ length: 9 }, (_, i): Point => { const a = -1.75 + i * .86, r = 27 + i * 1; return [2 + r * cos(a), 14 - .3 * i, r * sin(a) * .9]; })];
-const COILS: Lies = [[-24, 45, 24], [-6, 47, 22], [11, 44, 14], [17, 40, -2], [3, 35, -15], ...Array.from({ length: 9 }, (_, i): Point => { const a = -2.6 + i * .92, r = 22 + 1.7 * i; return [r * cos(a), max(13.4, 30 - 7 * i) - .5 * max(0, i - 5), r * sin(a) * .9]; })];
+const COILS: Lies = [[-24, 39, 24], [-6, 41, 22], [11, 39, 14], [17, 36, -2], [3, 32, -15], ...Array.from({ length: 9 }, (_, i): Point => { const a = -2.6 + i * .92, r = 22 + 1.7 * i; return [r * cos(a), max(12.4, 28 - 7 * i) - .5 * max(0, i - 5), r * sin(a) * .9]; })];
 /** Flat out: its bends go to and fro over the floor. */
 const crawls = (i: number, beat: number): Point => [-58 + i * 10.6, 13 - i * .55 + 1.2 * sin(i * 1.3 - beat), 21 * sin(i * 1.18 - beat) * min(1, .35 + i * .2)];
 
@@ -145,7 +145,7 @@ export const snake: Build = kit => {
     for (let i = 0; i <= MANY; i++) { const s = S[i]!; if (i === 0) s.set(0, 0, 1); else s.copy(S[i - 1]!).addScaledVector(AXIS_Z, .5); s.addScaledVector(T[i]!, -s.dot(T[i]!)); if (s.lengthSq() < 1e-4) s.set(1, 0, 0); s.normalize(); U[i]!.crossVectors(s, T[i]!).normalize(); }
 
     // The stage has it stop short of him by as much as its neck goes out.
-    kit.reaches(all ? -101 : -107);
+    kit.reaches(all ? -105 : -111);
     const beaten = t - struckAt, shutBang = t - bang;
     for (let i = 0; i < MANY; i++) {
       const k = ((i - first) % MANY + MANY) % MANY, u0 = row(max(0, i - 1 + shift)), u1 = row(i + shift), r0 = thick(u0), r1 = thick(u1), fade = min(1, (i + shift) * 1.4) * min(1, (MANY - i - shift) * 1.2), ring = rings[k]!;

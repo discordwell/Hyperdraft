@@ -192,7 +192,7 @@ export const robot: Build = kit => {
     else { go(now, PINCHES, ease(blow, 0, .9)); now.a[0]! += .8 * effort; now.a[1]! += .7 * effort; now.lean[2]! += .025 * effort; now.head[2]! += .05 * effort; }
     // A turn ends, and it is somebody new: over it goes, up it gets, and it bows.
     if (own > 0) { const lies = trip(own, .02, .24, .4, .62), bows = trip(own, .68, .78, .88, 1); go(now, SPRAWLS, trip(own, 0, .12, .36, .6)); go(now, BOWS, bows); tip = -1.44 * lies - .1 * swell(own, .22, .27, .33); sinks = -9.5 * sin(tip); far = 0; speaks = max(speaks, bows); }
-    tip -= .55 * sleeps; far -= 4 * sleeps; sinks -= 2.5 * sleeps;
+    tip -= .55 * sleeps; far -= 4 * sleeps; sinks += 2.5 * sleeps;
     // What it is thrown by goes on in it for a moment.
     const leant = now.lean[2]! + .3 * tip; swayed.to(leant, d, 13, .55); const late = still ? 0 : max(-.5, min(.5, swayed.now - leant));
 

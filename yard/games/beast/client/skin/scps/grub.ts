@@ -14,7 +14,7 @@ import { Line, type Stand, V, Welded, between, copied, go, hose, measure, once, 
 // hold its book, turn the page, lie on the line, and one is up for silence. It reads him the rules, and it counts the cards he keeps.
 const { sin, cos, abs, max, min, floor, exp, PI } = Math;
 
-const FLESH = stuff('flesh', 0xffffff, 0, 0, .07), LIP = stuff('flesh', 0xf2b2a6, 0, 30, .07), GUM = stuff('flesh', 0xb8504e, 0, 24, .04), THROAT = stuff('cast', 0x1d0608, -.2, 1, 0), TOOTH = stuff('cast', 0xeec9ae, .1, 1, .08), EYE = stuff('cast', 0x07070a, .9, 1, .02), SPOT = stuff('cast', 0xffffff, 0, 1, 1), SLIME = stuff('cast', 0xf3c9be, .3, 1, .12);
+const FLESH = stuff('flesh', 0xffffff, 0, 0, .07), LIP = stuff('flesh', 0xf2b2a6, 0, 30, .07), FEELER = stuff('flesh', 0xffdccf, 0, 34, .09), GUM = stuff('flesh', 0xb8504e, 0, 24, .04), THROAT = stuff('cast', 0x1d0608, -.2, 1, 0), TOOTH = stuff('cast', 0xeec9ae, .1, 1, .08), EYE = stuff('cast', 0x07070a, .9, 1, .02), SPOT = stuff('cast', 0xffffff, 0, 1, 1), SLIME = stuff('cast', 0xc98a80, .4, 1, .08);
 const COVER = stuff('leather', 0xffffff, 0, 34, .04), GILT = stuff('cast', 0xc9973f, .7, 1, .1), PAGES = stuff('pages', 0xffffff, 0, 0, .1), LEAF = stuff('cast', 0xefe2c4, -.4, 1, .12), WORD = stuff('cast', 0xfff0c4, 0, 1, 1.1);
 
 /** Its skin: pink over red over fat, veins under it, wet. */
@@ -53,8 +53,8 @@ type How = Stand & {
   mouth: readonly number[];
 };
 const RESTS: How = {
-  l0: [-47, 45, 33], l1: [-23, 38, 13], l2: [14, 33.6, -10], l3: [50, 33.6, -40], l4: [70, 33, -78],
-  up: [-7, 99, 33, 30, 20, 30, -4, 60, 0], far: [-86, 25, 42, -40, 34, 14, 30, -36, 6], near: [-44, 21, 65, 36, -34, 40, -34, 12, -4], low: [-74, 15, 58, -4, -60, 40, -46, 18, 4],
+  l0: [-47, 45, 33], l1: [-23, 38, 13], l2: [14, 31.8, -10], l3: [50, 31.8, -40], l4: [70, 31.6, -78],
+  up: [-3, 99, 33, 46, 8, 34, -34, 46, 0], far: [-86, 25, 42, -40, 34, 14, 30, -36, 6], near: [-44, 21, 65, 36, -34, 40, -34, 12, -4], low: [-74, 15, 58, -4, -60, 40, -46, 18, 4],
   book: [-62, 3, 56, .2, .26], opens: [1.02], mouth: [.3],
 };
 /** It has the place, and draws breath. */
@@ -66,7 +66,7 @@ const SLAPS: How = { ...LIFTS, l0: [-56, 42, 33], l1: [-28, 39, 13], mouth: [.8]
 /** Stiff, its eyes shut, looking something up. */
 const STIFF: How = { ...RESTS, l0: [-39, 42, 30], l1: [-18, 39, 12], up: [2, 92, 36, 26, 30, 26, 0, 40, 0], far: [-72, 20, 40, -34, 14, 14, 24, -20, 6], near: [-24, 20, 53, 34, -20, 34, -34, 10, 6], low: [-50, 8, 58, 10, -40, 30, -20, -10, 4], opens: [.3], book: [-52, 3, 53, .22, 0], mouth: [0] };
 const CREEPS: How = { ...RESTS, l0: [-51, 42, 26], l1: [-25, 39, 11], book: [-58, 26, 50, .22, -.5], opens: [.12], up: [-34, 96, 34, 30, 30, 30, -40, 30, 0], far: [-78, 42, 38, -40, 34, 14, 30, -16, 6], near: [-42, 40, 56, 34, -14, 34, -44, 16, 6], low: [-92, 8, 44, -20, -40, 20, -40, -8, 0], mouth: [.15] };
-const PENNED: How = { ...RESTS, l0: [-42, 46, 33], l1: [-19, 39, 14], l2: [14, 33.6, -8], l3: [46, 33.6, -30], l4: [60, 33, -66], up: [-30, 95, 36, 26, 34, 30, -20, 46, 4], low: [-58, 20, 60, 0, -50, 40, -30, 24, 4], book: [-56, 3, 56, .2, .26], far: [-82, 25, 42, -40, 34, 14, 30, -36, 6], near: [-38, 21, 65, 36, -34, 40, -34, 12, -4], mouth: [.5] };
+const PENNED: How = { ...RESTS, l0: [-42, 46, 33], l1: [-19, 39, 14], l2: [14, 31.8, -8], l3: [46, 31.8, -30], l4: [60, 33, -66], up: [-30, 95, 36, 26, 34, 30, -20, 46, 4], low: [-58, 20, 60, 0, -50, 40, -30, 24, 4], book: [-56, 3, 56, .2, .26], far: [-82, 25, 42, -40, 34, 14, 30, -36, 6], near: [-38, 21, 65, 36, -34, 40, -34, 12, -4], mouth: [.5] };
 const SETTLES: How = { ...PENNED, l0: [-41, 39, 32], up: [-18, 12, 62, 40, 30, 40, -20, -30, 6], low: [-50, 5, 60, 0, -50, 40, -40, -4, 4], opens: [.9], mouth: [.08] };
 /** A hill, with a book on it. */
 const SLEEPS: How = { ...RESTS, l0: [-46, 28, 29], l1: [-21, 32, 12], l2: [14, 33, -10], up: [-34, 3.4, 66, 40, 10, 40, -40, -6, 8], far: [-86, 3.2, 36, -50, -10, 20, -30, -4, 10], near: [-4, 3.4, 68, 30, -30, 40, 10, -4, 6], low: [-70, 3, 58, 0, -40, 40, -40, -2, -10], book: [14, 78, 4, .3, 0], opens: [2.5], mouth: [.06] };
@@ -119,8 +119,8 @@ export const grub: Build = kit => {
     }
     // Its feelers, ringed, thick where they come out of it.
     feelers.forEach((bones, k) => {
-      const l = (LINKS - 1) * 9, many = 62, g = hose(Array.from({ length: 9 }, (_, j): Point => [0, 1.5 - j * (l + 2.5) / 8, 0]), t => (5.6 * (1 - t) ** .82 + 1.25) * (1 + .014 * sin(t * 130)) * (t < .06 ? 1.25 - t * 4 : 1) * (t > .97 ? Math.sqrt(max(0, 1 - ((t - .97) / .03) ** 2)) * .95 + .05 : 1), 14, many); g.translate(-300 - k * 40, 0, 0);
-      put.soft(LIP, g, (_x, y) => { const u = min(LINKS - 1.001, max(0, -y / 9)), j = floor(u), s = u - j; return [[bones[j]!, 1 - s], [bones[j + 1]!, s]]; }, (_x, y, _z, _nx, _ny, nz) => .84 + .1 * nz + .14 * min(1, -y / l));
+      const l = (LINKS - 1) * 9, many = 62, g = hose(Array.from({ length: 9 }, (_, j): Point => [0, 1.5 - j * (l + 2.5) / 8, 0]), t => (4.5 * (1 - t) ** .62 + 1) * (1 + .014 * sin(t * 130)) * (t < .06 ? 1.25 - t * 4 : 1) * (t > .97 ? Math.sqrt(max(0, 1 - ((t - .97) / .03) ** 2)) * .95 + .05 : 1), 14, many); g.translate(-300 - k * 40, 0, 0);
+      put.soft(FEELER, g, (_x, y) => { const u = min(LINKS - 1.001, max(0, -y / 9)), j = floor(u), s = u - j; return [[bones[j]!, 1 - s], [bones[j + 1]!, s]]; }, (_x, y, _z, _nx, _ny, nz) => .84 + .1 * nz + .14 * min(1, -y / l));
     });
 
     // Its book, as big as a door: leather over boards, bands over its back, gilt corners.
@@ -204,9 +204,9 @@ export const grub: Build = kit => {
     leaf.quaternion.setFromAxisAngle(HINGE, mix(PI / 2 - open + .12, PI / 2 + open - .12, over)); leaf.position.set(0, 0, -1.4); leaf.scale.setScalar(turns > .02 && calm + penned > .3 && over > 0 && over < 1 ? 1 : .0001);
 
     // Rule after rule comes out of it, bigger as it comes.
-    A.set(0, 0, 9).applyMatrix4(mouth.matrix).applyMatrix4(front.matrix); words.forEach((bone, k) => { const w = still ? -1 : (t - setOut) * 2.1 - k * .11, on_ = !slaps && blow > .05 && w > 0 && w < 1, v = on_ ? w : 0; bone.scale.setScalar(on_ ? (.5 + 1.5 * v) * min(1, (1 - v) * 5) : .0001); bone.position.set(A.x - 74 * v, A.y + (9 * sin(k * 2.6) + 4) * v, A.z + 14 + 10 * v * cos(k * 1.9)); bone.rotation.set(0, .3 * sin(k), .5 * sin(k * 1.7) + v * (k % 2 ? 1 : -1)); });
+    A.set(0, 0, 9).applyMatrix4(mouth.matrix).applyMatrix4(front.matrix); words.forEach((bone, k) => { const w = still ? -1 : (t - setOut) * 2.1 - k * .11, on_ = !slaps && blow > .05 && w > 0 && w < 1, v = on_ ? w : 0; bone.scale.setScalar(on_ ? (1 + 2 * v) * min(1, (1 - v) * 5) : .0001); bone.position.set(A.x - 74 * v, A.y + (9 * sin(k * 2.6) + 4) * v, A.z + 14 + 10 * v * cos(k * 1.9)); bone.rotation.set(0, .3 * sin(k), .5 * sin(k * 1.7) + v * (k % 2 ? 1 : -1)); });
     drips.forEach((bone, k) => { const v = still ? .3 : (t * .34 + k * .29) % 1, b = feelers[[3, 1, 0, 2, 3, 1][k]!]![[6, 6, 3, 4, 4, 3][k]!]!.position, falls = max(0, v - .55), y = b.y - 4 - 6 * min(1, v * 1.8) - 420 * falls * falls; bone.position.set(b.x, max(0, y), b.z); bone.scale.set(1.2, y > 1 && b.y > 9 ? (v < .55 ? .3 + 1.1 * v * 1.8 : .55) : .0001, 1.2); if (y <= 1 || b.y <= 9) bone.scale.setScalar(.0001); });
-    pools.forEach((bone, k) => { const b = back[[2, 4, 6, 8, 10][k]!]!; bone.position.set(b.position.x + 5, 0, b.position.z + 20 + 5 * sin(k * 2)); bone.scale.set(16 - k, 6.5, 12 - k); });
+    pools.forEach((bone, k) => { const b = back[[2, 4, 6, 8, 10][k]!]!; bone.position.set(b.position.x + 5, 0, b.position.z + 20 + 5 * sin(k * 2)); bone.scale.set(21 - k, 2.4, 14 - k); });
     // It lies on the floor, whatever the kit tips.
     it.rotation.set(-.1 * attack, flees < 0 ? 2.6 * ease(-flees, .1, .9) : 0, .15 * hit - .08 * attack);
   });
