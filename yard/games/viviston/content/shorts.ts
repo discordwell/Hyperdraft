@@ -55,7 +55,7 @@ export const SHORTS: Readonly<Record<string, Short>> = {
   itStuck: "Holds at the end: stays for good",
   itchyPalm: { as: "+{more} grip each time it lets go", own: "+{stows} grip each time a hand stows" },
   jackInTheBox: { as: "Comes when a container breaks", metal: "Comes when a ship breaks, too" },
-  keelhaul: "Drag its ship: hands squeeze at each bay",
+  keelhaul: "Drag its ship past bays, squeezing",
   kettleLid: "Stops the largest blow of its ship",
   lap: { as: "A person it holds helps you {x:times}", own: "Holds {two:word} people, who help {x:times}" },
   lastGasp: "At grip {last} it holds with {x}",
