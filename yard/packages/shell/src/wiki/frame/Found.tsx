@@ -148,15 +148,17 @@ export function Found(props: { readonly found: Results | null; readonly chosen: 
 /** "34 cards with Key". */
 const listName = (w: Wiki, word: string): string => ((n) => `${n} ${n === 1 ? "card" : "cards"} with ${cap(entry(w, "t", word)?.name ?? word)}`)(cardsWith(w.e, word).length);
 
+/** So many of the cards that have a word its row names: with all 68 of Harrow's keys it was half the page high. */
+const NAMED = 4;
 /** The row that leads to the list of the cards that have a word. */
 function ListRow(props: { readonly word: string; readonly n: number; readonly on: boolean }) {
-  const { w } = useFrame(), { word } = props;
+  const { w } = useFrame(), { word } = props, all = cardsWith(w.e, word);
   return (
     <To to={`/cards?word=${word}`} n={props.n} className={cls("wk-row", props.on && "wk-on")}>
       <Pic pic={picOf(w, `t:${word}`)} w={74} h={46} fit="contain" />
       <span>
         <b>{listName(w, word)}</b>
-        <i>{few(cardsWith(w.e, word).map((c) => c.name).join(", "))}</i>
+        <i>{`${all.slice(0, NAMED).map((c) => c.name).join(", ")}${all.length > NAMED ? ` and ${all.length - NAMED} more` : ""}`}</i>
       </span>
     </To>
   );

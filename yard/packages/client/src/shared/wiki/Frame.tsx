@@ -98,15 +98,15 @@ function cardOn(el: Element): { readonly face: { readonly upgraded: boolean; rea
 /**
  * What lies on the page to be read and lets every press through, the slip with a fight's odd rule (encounter/Says.tsx), takes
  * hits for as long as the page is read. Regression (somebody new, 2026-12-24): in the wiki's picture of the fight it was dark,
- * and nothing there led to the rule.
+ * and nothing there led to the rule. So does the name under somebody who only looks on: unread, it was written on her once more.
  */
 function hitThrough<T>(root: HTMLElement, read: () => T): T {
-  const slips = [...root.querySelectorAll<HTMLElement>('[data-region="says"][data-out]')];
-  for (const el of slips) el.style.pointerEvents = "auto";
+  const through = [...root.querySelectorAll<HTMLElement>('[data-region="says"][data-out], [data-name-under][data-thing]')].map((el) => ({ el, own: el.style.pointerEvents }));
+  for (const { el } of through) el.style.pointerEvents = "auto";
   try {
     return read();
   } finally {
-    for (const el of slips) el.style.removeProperty("pointer-events");
+    for (const { el, own } of through) el.style.pointerEvents = own;
   }
 }
 
