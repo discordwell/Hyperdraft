@@ -1,7 +1,7 @@
 // The Ash: rose smoke, paper and embers.
 
-import { billow, oval, type Picture, ribbon, spark } from "./kit.ts";
-import { fireflies } from "./things.ts";
+import { billow, oval, type Picture, puffs, ribbon } from "./kit.ts";
+import { moth, rope } from "./things.ts";
 
 export const ash: Readonly<Record<string, Picture>> = {
   boat: (p) => {
@@ -108,12 +108,10 @@ export const ash: Readonly<Record<string, Picture>> = {
   },
   ashmoths: (p) => {
     const { c } = p;
-    // Grey flakes and the black corners of what was burnt, and what comes up out of it is alight.
-    const heap = "-8 106 -8 94 8 86 26 82 42 76 60 74 74 67 92 69 108 65 124 72 142 74 156 80 174 82 190 90 208 94 208 106";
-    const scrap = (x: number, y: number, turn: number) => p.at(x, y, p.fill("M-17 16V-9L-10-7-5-12 1-8 6-13 11-8 17-11V16Z", c.warm) + p.fill("M-15 16V-6L-9-4-4-9 1-5 6-10 11-5 15-7V16Z", c.ink), turn);
-    return p.sky(100, [0, c.deep], [0.6, c.top], [1, c.sky]) + p.glow(98, 74, 96, c.warm, 0.6) + p.glow(98, 66, 50, c.glow, 0.9) + scrap(66, 68, -22) + scrap(130, 68, 17) + p.fill(billow(heap), p.lin(0, 66, 0, 102, [0, c.haze], [0.4, c.own], [1, c.body])) +
-      p.fill(billow("20 108 24 96 40 90 56 92 72 84 90 87 108 82 124 89 144 90 160 96 172 108"), c.ink, 0.35) + p.fill(billow("52 104 58 97 70 95 82 98 90 104") + billow("108 102 114 95 126 94 136 99 142 104"), c.own) + p.specks([[84, 80, 2.6], [104, 90, 3], [58, 88, 2.2], [146, 86, 2.4], [30, 92, 2]], c.warm) + p.specks([[84, 80, 1.2], [104, 90, 1.4], [146, 86, 1.1]], c.hot) +
-      fireflies(p, [[98, 52, -80, 1.3], [62, 36, -128, 1.5], [136, 36, -46, 1.55], [100, 15, -76, 1.5], [172, 16, -30, 1.3], [26, 14, -146, 1.3]], 0.5) + p.specks([[116, 54, 1.8], [80, 52, 1.5], [116, 12, 1.5], [60, 12, 1.6], [150, 50, 1.6], [182, 40, 1.6], [40, 54, 1.5], [22, 44, 1.3]], c.glow);
+    // Burnt through: grey wings with the fire still going along their edges.
+    const ash = (x: number, y: number, turn: number, size: number, eye?: string) => p.at(x, y, p.at(0, 0, moth(p, { wing: c.glow, under: c.warm, body: c.warm }), 0, 1.09) + moth(p, { wing: c.body, under: c.ink, body: c.ink, ...(eye === undefined ? {} : { vein: c.own, eye }) }), turn, size);
+    return p.sky(100, [0, c.own], [0.5, c.low], [1, c.haze]) + p.fill(ribbon("120 108 50 84 80 50 122 46 46 80 16 36 110-10 30"), c.rim, 0.3) + ash(150, 46, 22, 1.3, c.glow) + ash(80, 32, -26, 0.76, c.glow) + ash(56, 76, 34, 0.5) +
+      p.fill("M150 80L156 78 157 83 152 85ZM122 76L127 74 129 79 125 81ZM168 88L173 86 174 91 170 92ZM98 58L102 57 103 62 99 63ZM84 74L89 72 90 77 86 78ZM108 88L112 87 112 91 109 92ZM36 92L40 91 40 95 37 95ZM112 60L115 59 116 63 113 63ZM72 90L75 89 76 93 73 93Z", c.ink) + p.specks([[116, 70, 1.8], [104, 72, 1.4], [138, 90, 1.7], [104, 18, 1.4], [38, 52, 1.5], [44, 22, 1.3], [94, 92, 1.4]], c.warm);
   },
   boats: (p) => {
     const { c } = p;
@@ -152,11 +150,14 @@ export const ash: Readonly<Record<string, Picture>> = {
   },
   elmo: (p) => {
     const { c } = p;
-    // The smoke says it went out. The sparks say otherwise.
-    const rays = [[-176, 26], [-150, 34], [-122, 29], [-96, 36], [-70, 29], [-44, 38], [-18, 28], [8, 36]] as const, at = (deg: number, r: number) => [100 + r * Math.cos((deg * Math.PI) / 180), 46 + r * Math.sin((deg * Math.PI) / 180)] as const;
-    return p.sky(100, [0, c.deep], [0.6, c.top], [1, c.sky]) + p.glow(100, 46, 88, c.glow, 0.85) + p.fill(ribbon("98 46 3 74 40 8 56 26 13 62 12 15 46 0 18 40-14 26"), c.rim, 0.75) +
-      p.solid("M83 62H117V104H83Z", c.hot, { rim: c.hot, on: p.fill("M80 78L120 62V71L80 87ZM80 97L120 81V90L80 106Z", c.warm) + p.fill("M108 58H119V104H108Z", c.ink, 0.22) }) + p.fill(oval(100, 62, 17, 4.5), c.haze) + p.line("M100 62V51", c.ink, 3.6) +
-      p.line(rays.map(([a, r]) => `M${at(a, 9).map((v) => v.toFixed(1)).join(" ")}L${at(a, r - 5).map((v) => v.toFixed(1)).join(" ")}`).join(""), c.glow, 3) + p.fill(rays.map(([a, r], i) => { const [x, y] = at(a, r); return spark(Math.round(x), Math.round(y), i % 2 === 0 ? 7 : 9.5); }).join(""), c.hot) + p.flame(100, 54, 26) +
-      p.fill(billow("-6 106 -6 95 10 89 28 93 46 87 64 92 82 88 100 92 118 88 136 92 154 87 172 93 190 89 206 95 206 106"), c.haze) + p.fill(billow("-6 108 2 100 24 98 46 100 70 98 94 100 118 98 142 100 166 98 190 100 206 98 206 108"), c.own, 0.7);
+    // A cold brush of light on every point, all of it blown one way, and nothing under it burns.
+    const brush = (list: readonly (readonly [number, number])[], wide: number) => list.map(([u, h], i) => `M-${wide} 1Q${(u * 0.1 - wide).toFixed(1)} ${(-h * 0.6).toFixed(1)} ${u + 3} ${-h}Q${(u * 0.4 + wide + 0.5).toFixed(1)} ${(-h * (0.45 + (i % 2) * 0.1)).toFixed(1)} ${wide} 1Z`).join("");
+    const long = brush([[-19, 12], [-15, 23], [-10, 28], [-3, 36], [5, 30], [12, 38], [19, 27], [25, 26], [25, 12]], 2), short = brush([[-10, 11], [-5, 20], [2, 24], [8, 21], [15, 15]], 2.4);
+    const tuft = (x: number, y: number, s: number, lean: number) => p.glow(x + 2, y - 14 * s, 40 * s, c.rim, 0.62) + p.at(x, y, p.fill(long, c.rim, 0.78) + p.fill(short, c.rim), lean, s);
+    // The sail is furled along the yard: it bags between its ties.
+    const sail = "M64 60Q68 73 79 70Q86 77 99 66Q110 72 118 60Q130 66 136 54Q146 56 148 43Z";
+    return p.sky(100, [0, c.top], [0.5, c.sky], [1, c.low]) + p.fill(billow("-10-10 88-10 92 8 82 20 86 34 74 46 56 50 40 62 18 58 -10 64") + billow("116-10 210-10 210 50 188 54 172 46 152 54 134 46 126 32 130 18 118 8"), c.deep) + p.fill(billow("-10 104 -6 82 14 74 36 84 56 78 74 92 82 104"), c.body) + p.fill(billow("130 104 140 88 160 80 178 84 194 70 212 72 212 104"), c.body) +
+      p.line("M100 30L22 104M102 30L52 104M107 30L182 104M105 30L150 104M78 51L86 53M65 63L78 66M52 76L69 80M39 88L60 93M127 50L118 53M141 64L126 67M155 78L136 81M169 91L144 95", c.ink, 1.8) + p.solid("M99 26H106L119 104H87Z", c.ink, { rim: c.low, from: [2, 0] }) + p.solid(sail, c.own, { rim: c.low, from: [0, -1.8] }) + p.line("M79 58V70M99 54V66M118 50V60M136 46V54", c.ink, 2.2) + p.solid("M50 61L158 37L159 42L108 58L52 67Z", c.ink, { rim: c.rim, from: [0, 1.6] }) +
+      tuft(102, 29, 0.84, 0) + tuft(53, 63, 0.84, -4) + tuft(155, 40, 0.84, 4);
   },
 };
