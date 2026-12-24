@@ -30,8 +30,8 @@ class Effort:
     win: int = 0  # positions looked at for a line that surely wins this turn
     most: int = 99  # the moves such a line may have
     safe: int = 0  # positions looked at in a turn for an end of it that does not lie open to a win in sight
-    plans: int = 0  # how many of each kind of plan are weighed beside the likely moves
-    last: int = 0  # with so many Prize cards left to either side it is played on to the end of the match as well
+    plans: int = 0  # how many of a kind of plan are weighed beside the likely moves (of an Energy laid down first, one)
+    last: int = 0  # with so many Prize cards left to either side such a plan is played on to the end of the match as well
 
 
 # ---------------------------------------------------------------- moves worth a look
@@ -274,7 +274,7 @@ def plans(g: Game, me: int, tried: list[Tried], most: int) -> list[Tried]:
     front, target = s.active, foe.active
     if not attack or front is None or target is None:
         return []
-    out = [Tried(t.move, max(t.prior, attack), True) for t in tried if t.move[0] == "energy"][:most]
+    out = [Tried(t.move, max(t.prior, attack), True) for t in tried if t.move[0] == "energy"][:1]
 
     def threat(to: Mon) -> int:
         return max([damage_now(g, 1 - me, m, to, known(g, m).have, 1) for m in foe.mons()])
@@ -339,9 +339,11 @@ def weigh(game: Game, me: int, policy: Policy, value: Value, effort: Effort, rng
     until = game.turn + 1 + effort.ahead
     if game.phase == "setup":  # who begins shows late, and so does what one begins with
         until += 40 if game.asked.kind == "first" else 4
-    ends = game.turn > 0 and min(len(s.prizes) for s in game.seats) <= effort.last
+    fork = any(t.move[0] != "energy" for t in more)
+    ends = fork and min(len(s.prizes) for s in game.seats) <= effort.last
+    deals = effort.deals if fork or tried[0].prior < effort.sure else effort.deals // 3  # only whether an Energy does harm
     seat, plays = SEATS[me], 0
-    for deal in range(1, effort.deals + 1):
+    for deal in range(1, deals + 1):
         world = fork_for_seat(game, seat, PORT, random.Random(rng.getrandbits(64)))
         for t in alive:
             g = world.copied()
