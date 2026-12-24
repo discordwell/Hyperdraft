@@ -117,7 +117,6 @@ describe("a card the ground takes as well, dragged off the hand on the desk", ()
   // day): one taken by its left edge was coupled on the carriage beside the one the mouse was on, 15 times in 30.
   it("comes to the mouse by its middle, and is over the carriage the mouse is on wherever on it it was taken", async () => {
     for (const name of ["requestAnimationFrame", "cancelAnimationFrame", "addEventListener", "removeEventListener"]) vi.stubGlobal(name, () => 0);
-    vi.stubGlobal("Image", class { removeAttribute(): void {} });
     const id = FIGHTS.find((x) => { const { model, box } = drawnAt(x, DESK, "desk"), l = layoutOfModel(model, box, aspectOf); return l !== null && l.cars.length > 2 && (grounded(model, l.hand.w)[0]?.free.length ?? 0) > 1; })!;
     const { store, model, box } = drawnAt(id, DESK, "desk"), l = layoutOfModel(model, box, aspectOf)!, { uid, free, spot } = grounded(model, l.hand.w)[0]!;
     const page = await mounted(createElement(StoreContext.Provider, { value: store as never }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));

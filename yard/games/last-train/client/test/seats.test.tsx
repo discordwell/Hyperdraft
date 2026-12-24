@@ -23,7 +23,6 @@ const FORMS: readonly (readonly [Form, Size])[] = [["desk", { w: 1728, h: 934 }]
 /** A fight's page kept as a browser keeps it: where each card of the hand stands across its row, and what is pressed there. `first`: what the first cards of its hand are. */
 async function fightAt(id: string, form: Form, size: Size, first: readonly string[] = []) {
   for (const name of ["requestAnimationFrame", "cancelAnimationFrame", "addEventListener", "removeEventListener"]) vi.stubGlobal(name, () => 0);
-  vi.stubGlobal("Image", class { removeAttribute(): void {} });
   const { store, box } = drawnAt(id, size, form, "mouse", (st) => {
     const save = structuredClone(frameOf(id).save) as unknown as { readonly inner: GameState };
     if (first.length === 0 || save.inner.screen.screen !== "encounter") return;
