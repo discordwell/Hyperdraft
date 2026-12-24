@@ -5,7 +5,9 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { createLog, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
+import type { RoomData } from "../../mechanics/beasts.ts";
 import { beastsIn } from "../../mechanics/beasts.ts";
+import { MOULT } from "../../mechanics/kinds.ts";
 import { engine } from "../engine.tsx";
 
 const rooms = Object.values(game.content.cases).filter((c) => c.hardWaves !== undefined);
@@ -15,8 +17,8 @@ const enc = (state: GameState) => {
   return state.screen.enc;
 };
 /** The room met at this stop of the act, a hand of blows that each kill everybody in it, and more health than anything here takes. */
-function met(room: string, stop: number, difficulty = "hard"): GameState {
-  const state = newRun(game, { seed: seed(4), difficulty, relics: [], deck: Array.from({ length: 10 }, () => ({ card: "swing", upgraded: false })) } as never);
+function met(room: string, stop: number, difficulty = "hard", n = 4): GameState {
+  const state = newRun(game, { seed: seed(n), difficulty, relics: [], deck: Array.from({ length: 10 }, () => ({ card: "swing", upgraded: false })) } as never);
   Object.assign(state.run, { act: Number(room[1]), hp: 900, maxHp: 900 });
   state.run.map!.at = state.run.map!.stops.find((s) => s.row === stop - 1)!.id;
   startEncounter({ game, state, log: createLog(false) }, { caseId: room as never, soured: false, street: null });
@@ -60,7 +62,8 @@ describe.each(late)("%s, deep in the wood", (_, room) => {
       if (kills) state = clears(state);
       const before = kinds(state);
       state = does(state, "endTurn");
-      expect(kinds(state).slice(before.length)).toHaveLength(n);
+      // Grubs come up out of a grave by another rule, and have a sign of their own.
+      expect(kinds(state).slice(before.length).filter((k) => k !== "grub")).toHaveLength(n);
       expect(enc(state).turn).toBe(3);
       expect(sign(state)).toBeNull();
       if (kills) expect(clears(state).screen.screen).not.toBe("encounter");
@@ -81,7 +84,16 @@ describe.each(late)("%s, deep in the wood", (_, room) => {
   });
 });
 
+const otherwise = Object.values(game.content.cases).flatMap((c) => Object.entries((c.mech?.[MOULT] as RoomData | undefined)?.late?.opens ?? {}).map(([i, move]) => [c.name, c.id, Number(i), move] as const));
+
 describe("A room that opens otherwise deep in the wood", () => {
+  it.each(otherwise)("%s: the foe always shows that move as she walks in, and before that stop it does not", (_, room, i, move) => {
+    const shown = (stop: number, n: number) => enc(met(room, stop, "hard", n)).enemies[i]!.intent?.action as string | undefined;
+    const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
+    expect(new Set(seeds.map((n) => shown(7, n)))).toEqual(new Set([move]));
+    expect(new Set(seeds.map((n) => shown(6, n)))).not.toEqual(new Set([move]));
+  });
+
   // What the first Ked shows over its head and the marks it wears, as she walks in.
   const first = (state: GameState) => {
     const { screen } = engine.observe(state);

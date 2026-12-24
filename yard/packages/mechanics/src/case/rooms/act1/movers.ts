@@ -46,7 +46,7 @@ export const moversRule: RoomRule<Flat | null> = {
     const { things } = dataOf(es), left = leftOf(es, s), out = things.length - left;
     return {
       things: things.map((t, i) => ({ name: t.name, says: t.says, inside: i >= out })),
-      ...(left === 0 ? { short: "The flat is empty" } : { short: `Next out: ${things[out]!.name.toLowerCase()}` }),
+      ...(left === 0 ? { short: "The flat is empty", sign: { off: true } } : { short: `Next out: ${things[out]!.name.toLowerCase()}`, sign: { n: left } }),
     };
   },
   narrate: (now) => {

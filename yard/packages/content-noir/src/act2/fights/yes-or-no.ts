@@ -15,7 +15,7 @@ const DEPUTY = enemyId("court_deputy");
 /** What he hits for, and what each different symbol you spend puts on it. */
 const EACH = 6;
 const EACH_ON_HARD = 8;
-const rule = (each: number): CaseRules => ({ says: { line: `A card with one symbol counts twice. Rooke hits for ${each}, and ${each} more for each different symbol you spend.`, short: "One symbol counts twice" }, rule: { id: "yes_or_no", enemy: ROOKE, each } });
+const rule = (each: number): CaseRules => ({ says: { line: `A card with one symbol counts twice. Rooke hits for ${each}, and ${each} more for each different symbol you spend.`, short: "One symbol counts twice", sign: { pic: "fist", n: `+${each}` } }, rule: { id: "yes_or_no", enemy: ROOKE, each } });
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 

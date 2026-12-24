@@ -7,10 +7,9 @@
 // The title and the new-run page are one stretch of line (front.ts): the train pulls on, and what is lettered on it goes
 // with it. Whatever comes after either is seen as from a train's window: the page goes off to the left with her train on it.
 
-import { CORNER } from "../../../packages/shell/src/ui/corner.ts";
 import { ON_BOARD } from "./board.tsx";
 import { newRunLayout, titleLayout } from "./front.ts";
-import { FIG } from "./shape.tsx";
+import { CONTROL, FIG } from "./shape.tsx";
 
 /** How long each takes, in ms at Normal. A station's two choices stood on the chart itself until it had a page: it opens as fast as they came out there. */
 export const TURNS = { won: 420, opens: 420, station: 240, /** As long as the stage takes to roll her on (stage/director.ts `roll`). */ rolls: 700, leaves: 420, cab: 220 } as const;
@@ -23,7 +22,7 @@ const FRONT: ReadonlySet<string> = new Set(["title", "newRun"]);
 const stops = (page: string): boolean => page === "run:stop" || page === "reward" || page.startsWith("service:");
 
 /** The act's chart over a page (chart.tsx `MapOver`). */
-const MAP_OVER = `drawer:${CORNER.map}`;
+const MAP_OVER = `drawer:${CONTROL.map}`;
 const onBoard = (over: string): boolean => over.startsWith("drawer:") && ON_BOARD.has(over.slice("drawer:".length));
 
 /** The turn from one page to another, for `GameClient.turn`: its time, null for a cut, undefined for the shell's own fade. */

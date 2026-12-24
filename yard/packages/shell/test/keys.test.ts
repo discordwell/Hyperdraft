@@ -86,6 +86,17 @@ describe("a key under a layer that takes the page", () => {
     expect(rev(t)).toBe(r + 1);
   });
 
+  // Regression (the map called up over a shop's deck, 2026-12-24): the Escape that shut the map also gave up the card that was to go.
+  it("the Escape that shuts a drawer is spent on it, and the next one is the page's", () => {
+    const t = played();
+    t.store.openDrawer("deck");
+    const [shuts, next] = [press("Escape"), press("Escape")];
+    routeKey(t.store, shuts);
+    expect([t.store.getSnapshot().shell.drawer, shuts.prevented]).toEqual([null, true]);
+    routeKey(t.store, next);
+    expect(next.prevented).toBe(false);
+  });
+
   it("changes nothing under a drawer, and Escape still closes it", () => {
     const t = played();
     t.store.openDrawer("deck");

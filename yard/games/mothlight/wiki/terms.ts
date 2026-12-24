@@ -632,7 +632,7 @@ export const terms: GameTerms = {
         "Played, it counts as a card you played this turn, and as a card burned this fight.",
         "Flame adds to its damage.",
         `With ${eco.handCap} cards in your hand no more are made.`,
-        `An upgraded ${card("swarm")} makes every Firefly do more for the rest of the fight.`,
+        `${card("round")}, played down to 1 energy, and an upgraded ${card("swarm")} make every Firefly do more for the rest of the fight.`,
         `These make them: ${makers(T.firefly)}.`,
         unarmedRule,
       ],

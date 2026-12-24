@@ -2,6 +2,7 @@
 // after you spend one card and no more, and have one energy less. Tell him no, and he keeps it.
 
 import type { EncSim } from "@yard/core";
+import { actionDef, opsIn, patternOf } from "@yard/core";
 import { keep } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
@@ -11,6 +12,10 @@ type Slow = { readonly on: number };
 /** All you spend in a slow turn: never less, for one card spent always gets the case on. */
 const ONE = 1;
 const slow = (es: EncSim, s: Slow | null): boolean => s?.on === es.enc.turn;
+
+/** Whether somebody holds it out to you now: nobody does on the turns between, nor once you have told him no. */
+const offered = (es: EncSim): boolean =>
+  es.enc.enemies.some((e) => e.intent !== null && !e.intent.hesitate && !e.justIn && opsIn(actionDef(patternOf(es.game, es, { actor: "enemy", uid: e.uid }), e.intent.action, es.run.difficulty).effect).some((op) => op.op === "mech" && op.ev === "slow"));
 
 export const boughtRule: RoomRule<Slow | null> = {
   id: "bought",
@@ -32,5 +37,5 @@ export const boughtRule: RoomRule<Slow | null> = {
     },
   },
   spendLimit: (es, s, n) => (slow(es, s) ? Math.min(n, ONE) : n),
-  observe: (es, s) => (slow(es, s) ? { short: "Going slow for Benny" } : null),
+  observe: (es, s) => (slow(es, s) ? { short: "Going slow for Benny", sign: { n: ONE } } : offered(es) ? null : { short: "He offers you nothing this turn", sign: { off: true } }),
 };

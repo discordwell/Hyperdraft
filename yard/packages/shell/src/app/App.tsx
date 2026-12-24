@@ -24,9 +24,10 @@ import type { PressAt } from "../ui/again.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
 import { Settling, clickSettled, pressSettled, watchSettling } from "../ui/settle.ts";
 import { kindOfPointer } from "./input.ts";
+import { CornerLayer } from "../ui/Corner.tsx";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
-import { Drawer, SpreadDrawer } from "../ui/Drawer.tsx";
+import { Drawer, fullOf } from "../ui/Drawer.tsx";
 import { PageRules } from "../ui/RunBar.tsx";
 import { fingerCanTouch } from "../theme/touch.ts";
 import { FxLayer } from "../stage/fx/FxLayer.tsx";
@@ -37,6 +38,7 @@ import { levelOf } from "../stage/level.ts";
 import { stagePart } from "../stage/Stage.tsx";
 import { AlongContext, PartsStood, PresenceContext, carryParts } from "../ui/presence.ts";
 import { useParts, useSnap, useStore } from "./context.tsx";
+import { hasCorner } from "./corner.ts";
 import { useComingPart } from "./later.ts";
 import { ahead, comesNext, sparing } from "../art/ahead.ts";
 import { LOOK_MS, awaited, hasCome, letGo } from "../art/coming.ts";
@@ -262,24 +264,17 @@ export function DrawerLayer(props: { readonly box: DesignBox; readonly name: str
     opener.current = document.activeElement as HTMLElement | null;
   }, []);
   useEffect(() => () => focusQuietly(opener.current), []);
+  // As wide as what is in it asks for once that is here, where it comes behind the title.
+  useComingPart(store.game.views.part ?? null);
   const { views } = store.game;
   const [Own, Shells] = props.name === SETTINGS_DRAWER ? [views.settings, Settings] : props.name === CREDITS_DRAWER ? [views.credits, Credits] : [];
   if (Own !== undefined) return <Own box={props.box} model={snap.model} send={send} />;
   if (Shells !== undefined) return <Shells />;
-  const V = views.drawers[props.name];
+  const V = store.game.views.drawers[props.name];
   if (V === undefined) return null;
-  const title = (store.game.words.drawers[props.name] ?? props.name).toUpperCase();
-  const spread = views.spread?.[props.name]?.(props.box);
-  const drawn = <V box={props.box} model={snap.model} send={send} />;
-  if (spread !== undefined)
-    return (
-      <SpreadDrawer title={title} kind={props.name} spread={spread} box={props.box} corner={views.corner?.(snap.model) ?? null}>
-        {drawn}
-      </SpreadDrawer>
-    );
   return (
-    <Drawer title={title} kind={props.name} wide={views.wide?.includes(props.name) === true}>
-      {drawn}
+    <Drawer title={(store.game.words.drawers[props.name] ?? props.name).toUpperCase()} kind={props.name} wide={store.game.views.wide?.includes(props.name) === true} full={fullOf(store.game.views.full, props.name, props.box)} width={store.game.views.drawerRoom?.(props.name, snap.model, props.box) ?? null}>
+      <V box={props.box} model={snap.model} send={send} />
     </Drawer>
   );
 }
@@ -556,7 +551,7 @@ export function App() {
   const kind = pageKindOf(s, route);
   const over = s.screen === "game" ? views.over(snap.model) : null;
   const Over = over?.view;
-  const intro = s.intro ? store.intro : null;
+  const intro = s.intro ? store.introduced : null;
   const motionOn = s.settings.speed !== "instant" && s.settings.motion !== "reduced" && !(s.settings.motion === "system" && systemReduced());
   // A piece a new window size moves by a step glides there (glide.ts; the owner, 2026-12-06, BRIEF 5.13).
   useGlide(box, motionOn);
@@ -669,6 +664,8 @@ export function App() {
           )}
         </>
       )}
+      {/* Deck, map, wiki, menu at the top right of every page of a run, and over an open drawer (ui/Corner.tsx). */}
+      {!waits && intro === null && hasCorner(views, snap) && <CornerLayer box={f} panel={over === null ? null : over.bar === true ? "bar" : "covers"} inert={coachedOver || wikiOpen} />}
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer; none stands in its place while the stage is cut to a part of it. */}
       {s.screen === "game" && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none", ...(scene?.shot === undefined ? {} : { visibility: "hidden" }) }}>
