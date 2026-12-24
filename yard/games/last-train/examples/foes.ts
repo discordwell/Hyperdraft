@@ -79,9 +79,9 @@ const MODEL = FOES.company_town.data.town!.hp;
 /** The Town once it has paid for that model out of its own health. */
 const TOWN_BUILT = TOWN - MODEL;
 
-/** The hand that fells the Company Town or the Hangman Express: 5 energy with Blowdown's 2, 8 Heat, tripled twice, at 7 damage each. */
-const KILLER: readonly DeckEntry[] = [deal("Blowdown", "blowdown"), deal("ShovelPlus", "coal_shovel", true), deal("BoilerPlus1", "runaway_boiler", true), deal("BoilerPlus2", "runaway_boiler", true), deal("BlastPlus", "firebox_blast", true)];
-const kill = (target: string): Step[] => [play("Blowdown"), play("ShovelPlus"), play("BoilerPlus1"), play("BoilerPlus2"), play("BlastPlus", target)];
+/** The hand that fells the Company Town or the Hangman Express: 5 energy with Second Wind's 2, 8 Heat, tripled twice, at 7 damage each. */
+const KILLER: readonly DeckEntry[] = [deal("Wind", "blowdown"), deal("ShovelPlus", "coal_shovel", true), deal("BoilerPlus1", "runaway_boiler", true), deal("BoilerPlus2", "runaway_boiler", true), deal("BlastPlus", "firebox_blast", true)];
+const kill = (target: string): Step[] => [play("Wind"), play("ShovelPlus"), play("BoilerPlus1"), play("BoilerPlus2"), play("BlastPlus", target)];
 
 // ---- the fights the examples share ------------------------------------------------------------------------------------
 

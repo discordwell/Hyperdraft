@@ -87,11 +87,11 @@ export const facts: FactsTable<Shape> = {
   // The client template's budgets but two; the fight's is the owner's, from the targets, never the game's. The water
   // tower's page is the chart with the heal and the stoker's line over it, so it takes the chart's 40; an ending says
   // its two lines of the story by their speakers (Devil and Daisy, Clinker and Daisy), so it takes delve's 20. His wins in
-  // a row (2026-12-22) are 8 words more on the title and 14 on the new-run page with what a new run gives up; an ending
+  // a row (2026-12-22) are 8 words more on the title; an ending
   // says them, what beat her and the two ways to another run in 18 more.
-  budgets: { title: 24, newRun: 30, run: 40, reward: 30, service: 40, rest: 40, ending: 38 },
+  budgets: { title: 24, run: 40, reward: 30, service: 40, rest: 40, ending: 38 },
   // What a play paid, from its step's log: the first energy event, a payment when it takes energy. A card that gives
-  // energy back (Blowdown, the Dining Car) would otherwise read as costing what it nets, and its cost mark as untrue.
+  // energy back (Second Wind, the Dining Car) would otherwise read as costing what it nets, and its cost mark as untrue.
   paid: (field, log) => {
     if (field !== VALUE.energy) return undefined;
     for (const cue of cuesOf(log)) if (cue.t === "event" && cue.event.e === "energy") return Math.max(0, -cue.event.delta);
@@ -382,7 +382,7 @@ export const REMOVING_TAG = "removing";
 const made = new Map<string | null, readonly FrameRecord[]>();
 
 /**
- * The frames: the title, its settings, the new-run page and the credits (when any); the introduction's screens; a
+ * The frames: the title, its settings and the credits (when any); the introduction's screens; a
  * seeded run played by the fixed policy (one lay a turn on the next free flatcar, every play that keeps it, then the
  * whistle; the first lead; a card or a fitting taken) with the first page of each kind it meets and each act seam it
  * crosses (a seam the content declares no picture for plays none), and a run played the same way at Daisy's own health
@@ -396,7 +396,6 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   const out: FrameRecord[] = [
     { id: "title", tags: [], save: null },
     { id: "title-settings", tags: ["drawer:settings"], save: null },
-    { id: "new-run", tags: ["page:newRun"], save: null },
     // The credits page, for a game that credits what it takes (credits.ts).
     ...(CREDITS.length > 0 ? [{ id: "title-credits", tags: ["drawer:credits"], save: null }] : []),
   ];
@@ -654,7 +653,7 @@ const tagValue = (tags: readonly string[], name: string): string | undefined => 
 export const frames: FrameSource<Shape> = {
   scripted,
   vocabulary: [],
-  // The shell opens a drawer (`drawer:<name>`), the new-run page (`page:newRun`) and the introduction itself. Here:
+  // The shell opens a drawer (`drawer:<name>`) and the introduction itself. Here:
   // `rest:<n>` opens the page a station that healed n opens; `seam:<n>` goes on from n pictures the step played (its act seam, its row's scenes); `aim:<uid>`
   // picks up that card, waiting for its foe; `won:` says what the fight paid; `berthed:` says the Berth's card just set;
   // `picked:<n>` says the Pick-up just made; `removing` opens the shop's deck to take a card off Daisy's hands.

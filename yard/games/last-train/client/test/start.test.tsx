@@ -121,7 +121,7 @@ describe("the Slag Run beside a run of his", () => {
     store.loadFixture({ ...s, inner });
     for (let i = 0; i < 40 && store.getSnapshot().model.obs?.start?.at === "fight"; i++) press(store, (store.getSnapshot().legal.find((l) => /:e\d+$/.test(l.key)) ?? store.getSnapshot().legal.find((l) => l.action.t === "inner" && l.action.action.t === "endTurn"))!.key);
     expect(store.getSnapshot().model.obs?.start?.at).toBe("won");
-    for (const c of ["again", "new-run"]) expect(has(store, c), c).toEqual([true, true]);
+    for (const c of ["again", "new-regular", "new-hard"]) expect(has(store, c), c).toEqual([true, true]);
     expect(has(store, "continue")).toEqual([false, false]);
     store.send({ kind: "start", name: "slag" });
     press(store, openKey("slag"));

@@ -67,7 +67,7 @@ describe("an offered card's sign", () => {
   });
 
   it("says it in at most two sentences and 26 words, however many cards there are", () => {
-    const many = ["Shake the Grate", "Handful of Coal", "The Devil's Own Coal", "Coal Shovel", "Hot Box", "Bellows"];
+    const many = ["Hot Potato", "Handful of Coal", "The Devil's Own Coal", "Coal Shovel", "Hot Box", "Bellows"];
     const all: readonly NeedSign[] = (["heat", "cows", "draws", "flags"] as const).flatMap((need): NeedSign[] => [
       { need, lit: true, makes: many, uses: many.slice(1) },
       { need, lit: true, makes: many, uses: many },
@@ -79,6 +79,6 @@ describe("an offered card's sign", () => {
     for (const { line } of all.map(needWords)) expect([sentencesIn(line) <= 2, wordsIn(line) <= 26], line).toEqual([true, true]);
     expect(needWords({ need: "heat", lit: true, makes: ["Coal Shovel"], uses: ["Steam Hammer", "Meltdown", "Slow Roast"] }).line).toBe("Coal Shovel generates it. Steam Hammer, Meltdown and Slow Roast use it.");
     expect(needWords({ need: "draws", lit: true, makes: ["Milk Run"], uses: ["Milk Run"] }).line).toBe("Milk Run draws and uses them.");
-    expect(needWords(all[2]!).line).toBe("Shake the Grate, Handful of Coal, The Devil's Own Coal and 3 more use it.");
+    expect(needWords(all[2]!).line).toBe("Hot Potato, Handful of Coal, The Devil's Own Coal and 3 more use it.");
   });
 });

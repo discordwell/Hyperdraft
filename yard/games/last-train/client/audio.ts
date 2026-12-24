@@ -94,7 +94,7 @@ const here = <T extends string>(ids: readonly T[]): readonly T[] => ids.filter((
 
 /**
  * In the order they are drawn, one by one: before the first press of all where the browser finds the time, else from that
- * press on. So what the title is left by comes first, NEW RUN's and CONTINUE's and START's, then the rest of the hand.
+ * press on. So what the title is left by comes first, a start's and CONTINUE's, then the rest of the hand.
  */
 const FIRST: readonly HandSound[] = ["hand.latch", "hand.start"];
 const ofHand = soundsFrom<string>(HAND);
