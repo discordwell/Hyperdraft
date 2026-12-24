@@ -51,7 +51,7 @@ import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/typ
 import type { Ends, GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, foeAt, handsOf, mechOf } from "./shape.tsx";
 import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, placeTimes, playbackOf } from "./playback.ts";
-import { FALL, HAULS_MS } from "./hung-at.ts";
+import { FALL, HAULS_MS, SAND_CART } from "./hung-at.ts";
 import { HELD, JUMPS_OUT, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, shakesHer, volley, withOf } from "./blows.ts";
 import { HAULS } from "../mechanics/line/spots-bosses.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
@@ -408,10 +408,10 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /**
     [HAULS]: { sounds: [{ sound: "foe.block", rate: 0.62, gain: -5, after: 250 }, { sound: "foe.breech", rate: 0.62, after: 330 }, { sound: "foe.block", rate: 0.5, gain: -7, after: HAULS_MS - 60 }], ms: HAULS_MS },
   },
   // The wall goes past her, lower with every step (the way up again is her landing's own, `landingBeats`); and his cart,
-  // whose sand is on her as his blow lands: heavier the deeper she is.
+  // whose health goes as the sand is on her, his blow after it: heavier the deeper she is.
   "a3-deep": {
     "": (n) => (n === 0 ? { sounds: [], ms: 0 } : { sounds: [{ sound: "case.floor", rate: Math.max(0.42, 0.95 - 0.13 * n), gain: Math.min(2, n - 3) }, { sound: "mark.sanded", rate: Math.max(0.45, 0.8 - 0.08 * n), gain: -6, after: 160 }], ms: 520 }),
-    cart: (n) => ({ sounds: [{ sound: "foe.breech", rate: Math.max(0.42, 0.76 - 0.08 * n), gain: Math.min(0, n - 5) }, { sound: "mark.sanded", rate: Math.max(0.4, 0.9 - 0.1 * n), gain: Math.min(3, n - 2), after: 560 }, ...(n > 2 ? [{ sound: "case.floor", rate: 0.5, gain: Math.min(2, n - 4), after: 960 } as const] : [])], ms: 420 }),
+    cart: (n) => ({ sounds: [{ sound: "foe.breech", rate: Math.max(0.42, 0.76 - 0.08 * n), gain: Math.min(0, n - 5) }, { sound: "mark.sanded", rate: Math.max(0.4, 0.9 - 0.1 * n), gain: Math.min(3, n - 2), after: 300 }, ...(n > 2 ? [{ sound: "case.floor", rate: 0.5, gain: Math.min(2, n - 4), after: SAND_CART.strikes } as const] : [])], ms: SAND_CART.strikes }),
   },
 };
 /** Whether what he does comes to her as a thing of the place already: his cart, or a piece of the park he lets go over her. */
@@ -559,10 +559,11 @@ function ofHerHit(cue: EventCue): boolean {
   const was = list.slice(0, i).findLast((x) => !isBlock(x) && ((x.e === "hit" && x.target.unit === "player" && x.amount > x.absorbed) || (x.e === "hp" && x.unit.unit === "player")));
   return was !== undefined && !isBlock(was) && was.e === "hit";
 }
-/** Whether what came just before this event is the bell of a clock that strikes at her. */
-function struckBefore(cue: EventCue): boolean {
+/** Whose thing came over to her just before this event, to cost her as it is there: the bell of a clock that strikes at her, or Lord Alabaster's cart of sand. */
+function struckBy(cue: EventCue): FigureId | null {
   const { list, i } = placeOf(cue), last = list[i - 1];
-  return last !== undefined && !isBlock(last) && isMech(last, LINE, LINE_EV.spotMoved) && (last.about?.own as SpotMoved | undefined)?.thing === "bell";
+  if (last === undefined || isBlock(last) || !isMech(last, LINE, LINE_EV.spotMoved) || last.about?.foe === undefined) return null;
+  return ["bell", "cart"].includes((last.about.own as SpotMoved | undefined)?.thing ?? "") ? FIG.foe(last.about.foe as number) : null;
 }
 /** Whether foe `uid` was defeated earlier among the events beside this one. */
 function fellBefore(uid: number, cue: EventCue): boolean {
@@ -1266,10 +1267,11 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       if (thrownBefore(cue)) return [{ beat: "hold", ms: 0 }];
       if (e.unit.unit === "player" && e.delta < 0) {
         const last = e.after <= 0 && at.obs?.run.hp === 0;
-        // The clock's strike is a blow to her: the number at her body and her bar on the frame it is with her, not as the hammer goes up.
-        if (struckBefore(cue)) {
-          const strikes = { ...hurts(-e.delta), beat: "hit", who: HERO, amount: -e.delta, blocked: false, by: null } as const, clock = foesIn(at.before).find((x) => x.enemy === "town_clock");
-          return last ? [lastOfHer(strikes, clock && FIG.foe(clock.uid as number)), ...goesDownForGood(at)] : [strikes];
+        // The clock's strike is a blow to her, and so is his sand: the number at her body and her bar on the frame it is with her, not as the hammer goes up.
+        const striker = struckBy(cue);
+        if (striker !== null) {
+          const strikes = { ...hurts(-e.delta), beat: "hit", who: HERO, amount: -e.delta, blocked: false, by: null } as const;
+          return last ? [lastOfHer(strikes, striker), ...goesDownForGood(at)] : [strikes];
         }
         // Her last health spent, with no blow to it.
         if (last && !ofHerHit(cue)) return goesDownForGood(at);
