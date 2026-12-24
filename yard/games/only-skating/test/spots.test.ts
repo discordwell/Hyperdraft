@@ -6,7 +6,7 @@ import type { GameState } from "../../../packages/core/src/index.ts";
 import { forecastTurn, legalActions, observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, STARTER, fight, part } from "../content/keys.ts";
-import { LEVEL } from "../content/level.ts";
+import { LEVEL, STEPS_IN } from "../content/level.ts";
 import { caseLineOf } from "../mechanics/line/data.ts";
 import { LONGEST, rowOf, said, spotKeys, spotTraits } from "../mechanics/line/spots.ts";
 import { holdsMark } from "../mechanics/line/spot-verbs.ts";
@@ -67,7 +67,7 @@ describe("a room's hardest blows", () => {
   });
   it("don't leave the turns before them free: who steps in swings as he comes, and the sign says it from the first turn", () => {
     const swings = [["a2-gravy", 1, 6], ["a2-larder", 1, 6], ["a2-trench", 2, 5], ["a2-gap", 2, 5], ["a2-air", 1, 5], ["a2-seal", 1, 6], ["a2-debt", 1, 5], ["a2-fees", 1, 5], ["a2-rubble", 3, 2]] as const;
-    for (const [key, men, hit] of swings) expect(viewOf(spotFight(key)).nextSwing, key).toBe(men * Math.round(hit * LEVEL[2].plain.hit));
+    for (const [key, men, hit] of swings) expect(viewOf(spotFight(key)).nextSwing, key).toBe(men * Math.round(hit * LEVEL[2].plain.hit * STEPS_IN[2].hard));
   });
 });
 
