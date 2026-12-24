@@ -51,12 +51,14 @@ function raisedBy(o: DelveObs, hand: readonly number[], late: () => boolean): Ra
       if (then === null) return null;
       const levels = Math.max(own, ...then.turn!.fires.flatMap((f) => (f.uid === uid ? [f.tier] : []))) - own;
       if (levels <= (most?.levels ?? 0)) continue;
-      const face = rowFace(then, uid)?.face;
+      const there = rowFace(then, uid)?.face;
+      // A card that has no number to say first has none in the hand: on the row Burn That Bridge says what the foes that try will take.
+      const face = there !== undefined && (plain.first ?? "") === "" ? { ...there, first: plain.first ?? "" } : there;
       // Where a card has nothing to count yet, as Every Weak Spot before a hit, its number there is a 0, and that is not what the level is worth.
       if (face !== undefined && !NOTHING.test(face.first ?? "")) most = { face, levels };
     }
     // A level that changes nothing of what it says is worth nothing.
-    if (most === null || (most.face.first === plain.first && most.face.text === plain.text)) continue;
+    if (most === null || ((most.face.first ?? "") === (plain.first ?? "") && most.face.text === plain.text)) continue;
     const { face, levels } = most;
     out.set(uid, { face: { ...face, was: face.was ?? { text: plain.text, first: plain.first ?? "", cost: null } }, levels });
   }

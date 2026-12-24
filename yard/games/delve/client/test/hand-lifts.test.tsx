@@ -29,6 +29,8 @@ afterEach(() => drags.set(null));
 
 const LEN = 5;
 const KING: FoePut = { key: "tender2", hp: 400, full: 400 };
+/** He bites in her Work, over a block. */
+const HOUND: FoePut = { key: "hound", hp: 4000, full: 4000 };
 /** What stands and lies block by block from the first, and `hand`, still in it. */
 function turn(row: Row, hand: readonly Thing[], opts: Parameters<typeof foeFight>[2] = {}, foes: readonly FoePut[] = [KING]) {
   const f = foeFight(foes, [...row, ...Array<null>(Math.max(0, LEN - row.length)).fill(null), ...hand], { len: LEN, ...opts });
@@ -97,6 +99,16 @@ describe("a card of the hand that the row would raise", () => {
     const worth = (row: Row) => ((t) => said(t.s, t.hand))(turn(row, ["weakspot", "foot"]));
     expect(worth([{ stands: "cairn" }])).toEqual([null, null]);
     expect(worth([{ stands: "cairn" }, null, null, null, { stands: "wall" }])).toEqual([null, ["Hit 16", 1]]);
+  });
+
+  // Regression (played by mouse, 2026-12-24): right of a Cairn, with Stone Hounds that bite in her Work, Burn That Bridge stood in the
+  // hand as "Hit 96" over its own words.
+  it("puts no hit before the words of a card that has none", () => {
+    const { s, hand } = turn([{ stands: "cairn" }], ["bridge"], {}, [HOUND]), o = engine.observe(s);
+    const up = raises(o, hand, null)!.get(hand[0]!)!;
+    expect([up.face.first ?? "", up.levels]).toEqual(["", 1]);
+    expect(up.face.text).toContain("foes that try take 16.");
+    expect(rowFace(engine.observe(go(s, KEY.lay(hand[0]!, 1))), hand[0]!)!.face.first).toBe("Hit 16");
   });
 
   /** Every hand card in every way these rows lie, against the row itself once the card is really laid there. */
