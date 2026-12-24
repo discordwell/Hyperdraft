@@ -440,8 +440,9 @@ export type Rig = {
   dark: boolean;
   /** With no keyline round it (`StageFigure.bare`). */
   bare: boolean;
-  /** What it will strike with next (StageFigure.ready), or null. */
+  /** What it will strike with next (StageFigure.ready), or null; and the blow it had given last as that was said, for it stands ready only until it has struck. */
   ready: string | null;
+  readyFrom: Rig["swung"];
   /** How it stands in the fight (StageFigure.mood), or null. */
   mood: Readonly<Record<string, number>> | null;
   /** The picture it has up (StageFigure.shows), or null. */
@@ -698,6 +699,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     dark: false,
     bare: false,
     ready: null,
+    readyFrom: null,
     mood: null,
     shows: null,
     rest: "idle",
@@ -1061,6 +1063,7 @@ export class Director {
     r.side = f.faces === "right" ? 1 : -1;
     r.dark = f.dark;
     r.bare = f.bare === true;
+    if (r.ready !== (f.ready ?? null)) r.readyFrom = r.swung;
     r.ready = f.ready ?? null;
     r.mood = f.mood ?? null;
     r.shows = f.shows ?? null;
@@ -2499,7 +2502,8 @@ export class Director {
   toldOf(r: Rig, t: number): Told | null {
     const does = this.ofItsBody(r, t), saw = this.sawBy(r, t), mood = r.mood !== null && this.answers(r) ? r.mood : null;
     const over = r.standsOver === null ? (r.overThem ? 1 : null) : t <= r.standsOver ? null : ease.inOut(Math.min(1, (t - r.standsOver) / LOOKS_DOWN));
-    const body = r.ready === null && saw === null && mood === null && r.shows === null && over === null ? does : { ...does, ...(r.ready === null ? {} : { ready: r.ready }), ...(saw === null ? {} : { saw }), ...(mood === null ? {} : { mood }), ...(r.shows === null ? {} : { shows: r.shows }), ...(over === null ? {} : { over }) };
+    const ready = r.swung !== null && r.swung !== r.readyFrom && t >= r.swung.blow ? null : r.ready;
+    const body = ready === null && saw === null && mood === null && r.shows === null && over === null ? does : { ...does, ...(ready === null ? {} : { ready }), ...(saw === null ? {} : { saw }), ...(mood === null ? {} : { mood }), ...(r.shows === null ? {} : { shows: r.shows }), ...(over === null ? {} : { over }) };
     if (this.reduced && r.struck !== null && this.heldIn(r, t)) return { struck: { ms: STILL.ms, toward: r.struck.toward, hard: Math.max(STILL.hard, r.struck.hard), big: r.struck.big, flash: false }, walked: null, ...body };
     if (this.reduced || !this.answers(r)) return body === null ? null : { struck: null, walked: null, ...body };
     const { struck: s, walked: w } = r;
@@ -3550,8 +3554,8 @@ export class Director {
       r.leaveAt = t0 + ms;
       return;
     }
-    if ((this.env.falls?.(who) ?? null) !== null && !stays && !boss) {
-      // It goes down as it does, and is gone when any other would be.
+    if ((this.env.falls?.(who) ?? null) !== null && !stays && (!boss || r.fellAt === null)) {
+      // It goes down as it does, and is gone when any other would be. A boss felled by a blow went down with that, and stands or lies as his own end leaves him.
       this.goDown(r, t);
       const down = (r.fellAt ?? t) + this.fallsIn(r), gone = Math.max(down + 120, (r.fellAt ?? t) + fallTimes(falls, boss, r.looks.goesAfter).gone);
       r.alpha.to(down, gone - down, 0, ease.in);

@@ -10,6 +10,7 @@ import { LEVEL, STEPS_IN } from "../content/level.ts";
 import { caseLineOf } from "../mechanics/line/data.ts";
 import { LONGEST, rowOf, said, spotKeys, spotTraits } from "../mechanics/line/spots.ts";
 import { holdsMark } from "../mechanics/line/spot-verbs.ts";
+import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { EventBlock, LogEntry } from "../../../packages/core/src/index.ts";
 import { act, edit, endTurn, fightOf, flat, inHand, lineIn, mechEvents, nextFight, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
@@ -551,7 +552,7 @@ describe("Two Licences", () => {
   });
   // Regression (2026-12-23, a test player's F13): in hand it read "(26 now)", and added nothing, since its own flip made
   // the two kinds level.
-  it("Come At Me says in hand what it adds, with its own flip on the bar", () => {
+  it("Come At Me says in hand what it adds, with its own flip on the bar: level, nobody but the hit they close in with", () => {
     const S = plantHand(game, fightOf(game, fight("a2-fees"), [...STARTER, "come_at_me"], { difficulty: "hard", act: 2, hp: 60 }), ["come_at_me"]);
     const read = (tricks: readonly (readonly [number, Kind])[]) => {
       const s = tricksFor(S, tricks);
@@ -559,9 +560,10 @@ describe("Two Licences", () => {
       const says = v.view === "encounter" ? /\((\d+) now\)/.exec(v.hand[0]!.text ?? "")?.[1] : null;
       return [Number(says), viewOf(play(game, s, inHand(game, s, "come_at_me")[0]!).state).points.tricks - viewOf(s).points.tricks];
     };
-    expect(read(two.slice(0, 3)), "it makes them level: neither hits her").toEqual([0, 0]);
+    const { first } = lineTuning(game).closing;
+    expect(read(two.slice(0, 3)), "it makes them level: neither hits her").toEqual([first, first]);
     const [says, adds] = read(two);
-    expect(says, "and here it makes them uneven").toBeGreaterThan(0);
+    expect(says, "and here it makes them uneven").toBeGreaterThan(first);
     expect(adds).toBe(says);
   });
 });

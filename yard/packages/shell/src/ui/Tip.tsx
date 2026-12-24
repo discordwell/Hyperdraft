@@ -33,7 +33,7 @@ import { eventNow, whenHeld } from "./hold.ts";
 import { ATTR } from "../page.ts";
 import { BoxContext } from "../app/box.ts";
 import { StoreContext } from "../app/context.tsx";
-import type { CardFace, Namespace } from "../game.ts";
+import type { CardFace, Namespace, Skin } from "../game.ts";
 import { storageKey } from "../game.ts";
 import type { KeyValueStore } from "../session/save.ts";
 import { findTerms } from "../../../wiki/src/registry.ts";
@@ -1334,12 +1334,15 @@ export function placeLevel(anchor: Box, tip: { readonly w: number; readonly h: n
 /**
  * Where the words of a term or a number on a card stand so that nothing of the card is covered (`Skin.tips.cardWord`):
  * beside it, on the side towards the page's middle where that has the room, their foot at `foot` (over the names of the
- * cards beside it) where they are no taller than that; null where neither side has the room.
+ * cards beside it) where they are no taller than that; null where neither side has the room. On the side where nothing at
+ * all is under them (`clear`, `spare`), where there is one; else lower, by as much as leaves clear what is kept clear.
  */
-export function placeOff(card: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, foot: number): { readonly x: number; readonly y: number } | null {
-  const [left, right] = [card.x - GAP - tip.w, card.x + card.w + GAP];
-  const x = (card.x + card.w / 2 > room.w / 2 ? [left, right] : [right, left]).find((at) => at >= GAP && at + tip.w <= room.w - GAP);
-  return x === undefined ? null : { x, y: Math.max(GAP, Math.min(room.h - tip.h - GAP, foot - tip.h)) };
+export function placeOff(card: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, foot: number, clear: readonly Box[] = [], spare: readonly Box[] = []): { readonly x: number; readonly y: number } | null {
+  const [left, right] = [card.x - GAP - tip.w, card.x + card.w + GAP], inY = (y: number): number => Math.max(GAP, Math.min(room.h - tip.h - GAP, y));
+  const sides = (card.x + card.w / 2 > room.w / 2 ? [left, right] : [right, left]).filter((at) => at >= GAP && at + tip.w <= room.w - GAP).map((x) => ({ x, y: inY(foot - tip.h) }));
+  const free = (p: { readonly x: number; readonly y: number }, of: readonly Box[]): boolean => !of.some((c) => meets({ ...p, ...tip }, c));
+  const lower = sides.flatMap(({ x }) => clear.map((c) => ({ x, y: inY(c.y + c.h + GAP) })).filter((p) => p.y > foot - tip.h && free(p, clear)).sort((a, b) => a.y - b.y).slice(0, 1));
+  return sides.find((p) => free(p, [...clear, ...spare])) ?? sides.find((p) => free(p, clear)) ?? lower[0] ?? sides[0] ?? null;
 }
 
 /**
@@ -1438,6 +1441,30 @@ export function placeOn(anchor: Box, tip: { readonly w: number; readonly h: numb
   const level = others.filter((o) => o.y < anchor.y + anchor.h && anchor.y < o.y + o.h);
   const from = Math.max(GAP, ...level.filter((o) => o.x + o.w / 2 < mid).map((o) => o.x + o.w)), to = Math.min(room.w - GAP, ...level.filter((o) => o.x + o.w / 2 > mid).map((o) => o.x));
   return { x: held(held(mid - tip.w / 2, from, to - tip.w), GAP, room.w - tip.w - GAP), y: held(anchor.y + anchor.h / 2 - tip.h / 2, GAP, room.h - tip.h - GAP) };
+}
+
+/**
+ * The attribute of a part of the page that says where the words of what is in it stand (`placeAt`): `"side"`, beside it at its
+ * own top, left of it before right; `"foot 552"`, over what they explain with their foot at that height of the page, in design
+ * px, for what lies under that, and `"foot 552 10 390"` between those two as well. Where that is taken they stand as any others do.
+ */
+export const TIP_STANDS = "data-tip-stands";
+
+/** Where the words of `anchor` stand in a part `part` that says it (`TIP_STANDS`): never on the anchor, nor on a part kept clear; null where that leaves no place, or it says none. */
+export function placeAt(says: string | null, anchor: Box, part: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[] = []): { readonly x: number; readonly y: number } | null {
+  const [way, ...at] = (says ?? "").split(" "), n = at.map(Number), kept = [anchor, ...clear];
+  const free = (p: { readonly x: number; readonly y: number }): boolean => p.x >= GAP && p.x + tip.w <= room.w - GAP && p.y >= GAP && p.y + tip.h <= room.h - GAP && !kept.some((c) => meets({ ...p, w: tip.w, h: tip.h }, c));
+  if (way === "side") {
+    // At its top, else as little lower as leaves clear what is beside it there.
+    const inY = (y: number): number => Math.max(GAP, Math.min(room.h - tip.h - GAP, y)), ys = [part.y, ...clear.map((c) => c.y + c.h + GAP).filter((y) => y > part.y && y < part.y + Math.max(part.h, tip.h)).sort((a, b) => a - b)].map(inY);
+    return [part.x - GAP - tip.w, part.x + part.w + GAP].flatMap((x) => ys.map((y) => ({ x, y }))).find((p) => free(p) && !meets({ ...p, ...tip }, part)) ?? null;
+  }
+  // Over what lies under that height; what stands higher has room round it.
+  if (way !== "foot" || n[0] === undefined || n.some(Number.isNaN) || anchor.y < n[0] - GAP) return null;
+  const from = n[1] ?? GAP, to = (n[2] ?? room.w - GAP) - tip.w, y = Math.max(GAP, n[0] - tip.h), mid = anchor.x + anchor.w / 2 - tip.w / 2;
+  // Over it; else to a side by the least that leaves clear what is.
+  const xs = [mid, ...kept.flatMap((c) => [c.x - GAP - tip.w, c.x + c.w + GAP])].map((x) => Math.max(from, Math.min(to, x))).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+  return xs.map((x) => ({ x, y })).find(free) ?? null;
 }
 
 /** The attribute of an anchor whose tooltip stands over it, clear of every part kept clear, or waits (`placeOver`). */
@@ -1627,8 +1654,19 @@ function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonly faces
  * upgrades, each drawn as the card it becomes, in order, from the game's pack (`GameClient.upgradesOf`), or "No further
  * upgrade." for a card at its top (rule 7). One explanation a card: never a second beside it.
  */
-function CardSection(props: { readonly face: CardFace; readonly ups: readonly CardFace[] | null; readonly words: boolean; readonly phone: boolean; readonly faces: Faces; readonly letters: CSSProperties }) {
-  const { ups } = props;
+function CardSection(props: { /** One part of it, where a slip has the two beside each other (`Skin.tips.slip`). */ readonly part?: "words" | "faces"; readonly face: CardFace; readonly ups: readonly CardFace[] | null; readonly words: boolean; readonly phone: boolean; readonly faces: Faces; readonly letters: CSSProperties }) {
+  const { ups, part } = props;
+  // Beside its words the card's own name, with its mark of an upgrade, says what it is.
+  const said = ups?.length === 1 ? EXPLAIN_WORDS.upgraded : EXPLAIN_WORDS.upgrades;
+  const upgrades = ups !== null && ups.length > 0 && (
+    <div data-upgrades="" {...(part === "faces" ? { role: "group", "aria-label": said } : { style: { marginTop: 6 } })}>
+      {part === undefined && <div className="small" style={{ fontSize: props.phone ? PHONE.text : HINT, marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
+        {said}
+      </div>}
+      <UpgradeFaces key={props.faces.at} ups={ups} faces={props.faces} letters={props.letters} />
+    </div>
+  );
+  if (part === "faces") return upgrades;
   return (
     <div data-explain-card={props.face.title} style={{ marginTop: 4 }}>
       {props.words && wordsOf(props.face) !== "" && (
@@ -1636,25 +1674,20 @@ function CardSection(props: { readonly face: CardFace; readonly ups: readonly Ca
           <RulesText text={wordsOf(props.face)} size={props.phone ? PHONE.rules + 1 : METRICS.deskSize.sm} tips={true} names="after" />
         </div>
       )}
-      {ups !== null &&
-        (ups.length === 0 ? (
-          <div data-upgrades="" data-upgrades-none="" style={{ marginTop: 6, fontSize: "var(--fs-sm)", fontStyle: "italic" }}>
-            {EXPLAIN_WORDS.noUpgrade}
-          </div>
-        ) : (
-          <div data-upgrades="" style={{ marginTop: 6 }}>
-            <div className="small" style={{ fontSize: props.phone ? PHONE.text : HINT, marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
-              {ups.length === 1 ? EXPLAIN_WORDS.upgraded : EXPLAIN_WORDS.upgrades}
-            </div>
-            <UpgradeFaces key={props.faces.at} ups={ups} faces={props.faces} letters={props.letters} />
-          </div>
-        ))}
+      {ups?.length === 0 && (
+        <div data-upgrades="" data-upgrades-none="" style={{ marginTop: 6, fontSize: "var(--fs-sm)", fontStyle: "italic" }}>
+          {EXPLAIN_WORDS.noUpgrade}
+        </div>
+      )}
+      {part === undefined && upgrades}
     </div>
   );
 }
 
 /** An explanation's room inside its edge. */
 const PAD = { y: 7, x: 10 } as const;
+/** A slip's edge has none: its band and its body keep their own. */
+const NO_PAD = { y: 0, x: 0 } as const;
 /** What a note says of itself (that it can be held, that what follows are upgrades), smaller than what it is about. */
 const HINT = "min(var(--fs-xs), 14px)";
 /**
@@ -1677,7 +1710,7 @@ const FADE = `linear-gradient(to top, black ${PAD.y}px, transparent)`;
  * Regression (a game's first act played by finger at 844 by 390, 2026-12-23): a foe's words ended at the window's foot on
  * a whole line, and read as all there was. The fade is the explanation's own ground, whatever a game's skin makes of it.
  */
-function FootFades(): ReactNode {
+function FootFades({ pad = PAD }: { readonly pad?: { readonly y: number; readonly x: number } }): ReactNode {
   const foot = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
   const read = () => {
@@ -1692,8 +1725,8 @@ function FootFades(): ReactNode {
     return () => box?.removeEventListener("scroll", read);
   }, []);
   return (
-    <div ref={foot} aria-hidden="true" style={{ position: "sticky", bottom: -PAD.y, height: 0, background: "inherit", pointerEvents: "none" }}>
-      {more && <div data-tip-fades="" style={{ position: "absolute", left: -PAD.x, right: -PAD.x, bottom: 0, height: FADE_H, background: "inherit", WebkitMaskImage: FADE, maskImage: FADE }} />}
+    <div ref={foot} aria-hidden="true" style={{ position: "sticky", bottom: -pad.y, height: 0, background: "inherit", pointerEvents: "none" }}>
+      {more && <div data-tip-fades="" style={{ position: "absolute", left: -pad.x, right: -pad.x, bottom: 0, height: FADE_H, background: "inherit", WebkitMaskImage: FADE, maskImage: FADE }} />}
     </div>
   );
 }
@@ -1733,8 +1766,10 @@ function Explanation(props: {
   readonly closes: boolean;
   /** The player has not yet held one by the mouse (`hasHeld`), and these words have some to go on to. */
   readonly teach: boolean;
+  /** As the game draws its own (`Skin.tips.slip`). */
+  readonly slip: ReturnType<NonNullable<NonNullable<Skin["tips"]>["slip"]>> | null;
 }) {
-  const o = props.open;
+  const o = props.open, slip = props.slip;
   const depth = o.depth ?? 1;
   const held = o.pinned;
   // A finger's explanation is touchable, its controls a finger wide (on the phone form a design px is a CSS px).
@@ -1772,7 +1807,9 @@ function Explanation(props: {
     return () => marked?.removeAttribute("data-held-card");
   }, [marked]);
   const faces: Faces = { at, drawn, size: sizes[Math.min(at, sizes.length - 1)] ?? sizes[0], larger: at + 1 < sizes.length ? () => setGrown({ of, at: at + 1 }) : undefined };
-  const widest = widthFor(ups?.length ?? 0, faces.size.w * (drawn ?? 1), o.words.extra?.wide);
+  // A slip has a held card's upgrades at the right of its words, where it says how wide it is so.
+  const aside = slip?.card !== undefined && cardShown && (ups?.length ?? 0) > 0;
+  const widest = aside ? `${slip.card}px` : slip === null || (ups?.length ?? 0) > 0 || (o.words.extra?.wide ?? 0) > 0 ? widthFor(ups?.length ?? 0, faces.size.w * (drawn ?? 1), o.words.extra?.wide) : `${slip.wide}px`;
   const style: CSSProperties = {
     position: "absolute",
     left: props.place?.x ?? 0,
@@ -1793,9 +1830,11 @@ function Explanation(props: {
       : {}),
     // As wide as the picture it draws, its title on as many lines as that takes.
     ...(o.words.beside === undefined ? {} : { width: "min-content", maxWidth: `calc(100% - ${2 * GAP}px)` }),
+    // A slip is as wide as every other, but for a name alone; its edge, its corners and what it is made of are the game's.
+    ...(slip === null ? {} : { padding: 0, border: "none", borderRadius: 0, boxShadow: "none", outline: "none", ...(o.words.beside !== undefined || (isNameOnly(o.words) && !held) ? {} : { width: widest }), ...slip.style }),
   };
   const title = (
-    <div className="display" style={{ fontSize: "var(--fs-lg)", letterSpacing: "var(--track-display)", lineHeight: 1.05, textTransform: "uppercase", ...(held ? (finger ? FINGER_TITLE : { flex: 1, minWidth: 0, paddingTop: 2 }) : {}) }}>
+    <div className="display" style={{ ...(slip === null ? { fontSize: "var(--fs-lg)", letterSpacing: "var(--track-display)", lineHeight: 1.05, textTransform: "uppercase" } : {}), ...(held ? (finger ? FINGER_TITLE : { flex: 1, minWidth: 0, paddingTop: 2 }) : {}) }}>
       {o.words.title}
     </div>
   );
@@ -1818,6 +1857,88 @@ function Explanation(props: {
   // The terms its sentence and its card's words say already, marked there: the rest of its anchor's are listed under.
   const line = held ? (o.words.held ?? o.words.line) : o.words.line;
   const said = `${line}\n${cardShown ? wordsOf(card.face) : ""}`;
+  const head = held ? (
+    <div data-tip-head="" style={!finger ? HEAD : slip === null ? FINGER_HEAD : { ...HEAD, flexWrap: "wrap" }}>
+      {props.back && (
+        <button type="button" data-tip-back="" aria-label="Back" onClick={() => tips.back()} style={{ flex: "none", minWidth: tap, minHeight: tap, padding: 0, margin: "-3px 0 0 -6px" }}>
+          ‹
+        </button>
+      )}
+      {title}
+      {finger ? (
+        // A finger's explanation always stays: no pin says so. The two controls keep together, on a row of their own
+        // where the title's longest word leaves them no room.
+        <div style={{ ...HEAD, flex: "none", marginLeft: "auto" }}>
+          {wiki({ flex: "none", padding: "0 10px", fontSize: "var(--fs-md)", marginTop: -3 })}
+          {close}
+        </div>
+      ) : (
+        <>
+          <PinMark />
+          {close}
+        </>
+      )}
+    </div>
+  ) : (
+    title
+  );
+  const section = (part?: "words" | "faces") =>
+    cardShown && <CardSection {...(part === undefined ? {} : { part })} face={card.face} ups={ups} words={cardOwn || (card.face.first === undefined && ![card.face.text.trim(), wordsOf(card.face)].includes(line.trim()))} phone={props.phone} faces={faces} letters={ups === null ? {} : lettersOf(card.el)} />;
+  const rest = (
+    <>
+      {/* A card's own explanation says its words as the card does, its glyphs and keywords drawn (`CardSection`). */}
+      {o.words.beside !== undefined && (
+        <div data-tip-beside="" style={{ marginTop: 4, ...(card === null ? {} : lettersOf(card.el)) }}>
+          {o.words.beside.node}
+        </div>
+      )}
+      {!cardOwn && o.words.beside === undefined && (line !== "" || o.words.key !== undefined) && (
+        <div style={{ ...(slip === null ? { fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" } : {}), whiteSpace: "pre-line" }}>
+          <Words text={line} not={termOf(anchor)} />
+          {o.words.key !== undefined && (
+            <span className="keycap" data-tip-key={o.words.key} style={{ marginLeft: 6, verticalAlign: "middle" }}>
+              {o.words.key}
+            </span>
+          )}
+        </div>
+      )}
+      {o.words.math != null && <div style={{ fontSize: "var(--fs-xs)", lineHeight: "var(--lh-body)", fontStyle: "italic", marginTop: 2 }}>{o.words.math}</div>}
+      {o.words.extra !== undefined && !cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
+      {section(aside ? "words" : undefined)}
+      {/* A card's own explanation says its words in its part: what its hold adds (its rarity on a phone) stands under them. */}
+      {o.words.extra !== undefined && cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
+      {held && <PopoutTerms from={depth === 1 ? anchor : undefined} title={o.words.title} said={said} own={page} depth={depth} finger={finger} />}
+      {!held && o.words.opens !== undefined && reads === "mouse" && <div style={{ marginTop: 4, fontSize: HINT, fontStyle: "italic" }}>{o.words.opens}</div>}
+      {!held && o.words.opens === undefined && reads === "keys" && depth === 1 && (
+        <div data-tip-hold-key="" style={{ marginTop: 4, fontSize: HINT }}>
+          {EXPLAIN_WORDS.holdBefore}{" "}
+          <span className="keycap" style={{ verticalAlign: "middle" }}>
+            {HOLD_KEY}
+          </span>{" "}
+          {EXPLAIN_WORDS.holdAfter}
+        </div>
+      )}
+      {!held && o.words.opens === undefined && props.teach && reads === "mouse" && depth === 1 && (
+        <div data-tip-hold-mouse="" style={{ marginTop: 4, fontSize: HINT, fontStyle: "italic" }}>
+          {EXPLAIN_WORDS.holdMouse}
+        </div>
+      )}
+      {more !== undefined && (
+        <button
+          type="button"
+          data-tip-more=""
+          onClick={() => {
+            tips.clear();
+            more.go();
+          }}
+          style={{ display: "block", width: "100%", minHeight: tap, marginTop: 8 }}
+        >
+          {more.label}
+        </button>
+      )}
+      {!finger && wiki({ display: "block", width: "100%", marginTop: 8 })}
+    </>
+  );
   return (
     <div
       ref={props.box}
@@ -1825,6 +1946,7 @@ function Explanation(props: {
       role="tooltip"
       className="tip"
       data-explain={depth}
+      data-slip={slip === null ? undefined : ""}
       data-tip-open={o.words.title}
       data-pinned={held ? "true" : undefined}
       data-explain-page={toWiki ? page : undefined}
@@ -1843,83 +1965,20 @@ function Explanation(props: {
       }}
     >
       <ExplainContext.Provider value={{ depth, held }}>
-        {held ? (
-          <div data-tip-head="" style={finger ? FINGER_HEAD : HEAD}>
-            {props.back && (
-              <button type="button" data-tip-back="" aria-label="Back" onClick={() => tips.back()} style={{ flex: "none", minWidth: tap, minHeight: tap, padding: 0, margin: "-3px 0 0 -6px" }}>
-                ‹
-              </button>
-            )}
-            {title}
-            {finger ? (
-              // A finger's explanation always stays: no pin says so. The two controls keep together, on a row of their own
-              // where the title's longest word leaves them no room.
-              <div style={{ ...HEAD, flex: "none", marginLeft: "auto" }}>
-                {wiki({ flex: "none", padding: "0 10px", fontSize: "var(--fs-md)", marginTop: -3 })}
-                {close}
-              </div>
-            ) : (
-              <>
-                <PinMark />
-                {close}
-              </>
-            )}
-          </div>
+        {slip === null ? (
+          <>
+            {head}
+            {rest}
+          </>
         ) : (
-          title
+          <>
+            <div data-tip-band="" style={held && finger ? { position: "sticky", top: 0, zIndex: 1 } : undefined}>
+              {head}
+            </div>
+            {(held || cardShown || !isNameOnly(o.words)) && <div data-tip-body="" style={aside ? { display: "flex", alignItems: "flex-start", gap: 12 } : undefined}>{aside ? <><div style={{ flex: 1, minWidth: 0 }}>{rest}</div>{section("faces")}</> : rest}</div>}
+          </>
         )}
-        {/* A card's own explanation says its words as the card does, its glyphs and keywords drawn (`CardSection`). */}
-        {o.words.beside !== undefined && (
-          <div data-tip-beside="" style={{ marginTop: 4, ...(card === null ? {} : lettersOf(card.el)) }}>
-            {o.words.beside.node}
-          </div>
-        )}
-        {!cardOwn && o.words.beside === undefined && (line !== "" || o.words.key !== undefined) && (
-          <div style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)", whiteSpace: "pre-line" }}>
-            <Words text={line} not={termOf(anchor)} />
-            {o.words.key !== undefined && (
-              <span className="keycap" data-tip-key={o.words.key} style={{ marginLeft: 6, verticalAlign: "middle" }}>
-                {o.words.key}
-              </span>
-            )}
-          </div>
-        )}
-        {o.words.math != null && <div style={{ fontSize: "var(--fs-xs)", lineHeight: "var(--lh-body)", fontStyle: "italic", marginTop: 2 }}>{o.words.math}</div>}
-        {o.words.extra !== undefined && !cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
-        {cardShown && <CardSection face={card.face} ups={ups} words={cardOwn || (card.face.first === undefined && ![card.face.text.trim(), wordsOf(card.face)].includes(line.trim()))} phone={props.phone} faces={faces} letters={ups === null ? {} : lettersOf(card.el)} />}
-        {/* A card's own explanation says its words in its part: what its hold adds (its rarity on a phone) stands under them. */}
-        {o.words.extra !== undefined && cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
-        {held && <PopoutTerms from={depth === 1 ? anchor : undefined} title={o.words.title} said={said} own={page} depth={depth} finger={finger} />}
-        {!held && o.words.opens !== undefined && reads === "mouse" && <div style={{ marginTop: 4, fontSize: HINT, fontStyle: "italic" }}>{o.words.opens}</div>}
-        {!held && o.words.opens === undefined && reads === "keys" && depth === 1 && (
-          <div data-tip-hold-key="" style={{ marginTop: 4, fontSize: HINT }}>
-            {EXPLAIN_WORDS.holdBefore}{" "}
-            <span className="keycap" style={{ verticalAlign: "middle" }}>
-              {HOLD_KEY}
-            </span>{" "}
-            {EXPLAIN_WORDS.holdAfter}
-          </div>
-        )}
-        {!held && o.words.opens === undefined && props.teach && reads === "mouse" && depth === 1 && (
-          <div data-tip-hold-mouse="" style={{ marginTop: 4, fontSize: HINT, fontStyle: "italic" }}>
-            {EXPLAIN_WORDS.holdMouse}
-          </div>
-        )}
-        {more !== undefined && (
-          <button
-            type="button"
-            data-tip-more=""
-            onClick={() => {
-              tips.clear();
-              more.go();
-            }}
-            style={{ display: "block", width: "100%", minHeight: tap, marginTop: 8 }}
-          >
-            {more.label}
-          </button>
-        )}
-        {!finger && wiki({ display: "block", width: "100%", marginTop: 8 })}
-        {held && <FootFades />}
+        {held && <FootFades {...(slip === null ? {} : { pad: NO_PAD })} />}
       </ExplainContext.Provider>
     </div>
   );
@@ -1948,7 +2007,8 @@ export function TipLayer() {
   // Drawn again when the wiki file comes in: a Wiki control appears for a page the build holds.
   useSyncExternalStore(subscribePages, pagesNow, pagesNow);
   const store = useContext(StoreContext);
-  const phone = useContext(BoxContext)?.form === "phone";
+  const page = useContext(BoxContext), phone = page?.form === "phone";
+  const slip = page === null ? null : (store?.skin.tips?.slip?.(page, store.game.art.picture) ?? null);
   const input = useInputKind();
   useEffect(() => {
     setThingPages(store?.game.wiki?.thingPage);
@@ -2042,10 +2102,11 @@ export function TipLayer() {
         const picture = phone || root.words.beside === undefined ? null : el.querySelector("[data-tip-beside]");
         const level = picture === null ? null : placeLevel(anchor, size, room, (picture.getBoundingClientRect().top - el.getBoundingClientRect().top) / scale);
         const read = store?.skin.tips?.cardWord === "beside" ? (root.el.parentElement?.closest("[data-card]") ?? null) : null;
-        const off = read === null ? null : placeOff(rel(read.getBoundingClientRect()), size, room, rel((read.querySelector("[data-card-name]") ?? root.el).getBoundingClientRect()).y - GAP);
+        const off = read === null ? null : placeOff(rel(read.getBoundingClientRect()), size, room, rel((read.querySelector("[data-card-name]") ?? root.el).getBoundingClientRect()).y - GAP, clear, spare().flat().filter((c) => !meets(c, anchor)));
         const weighed = root.el.matches("[data-term]") ? null : root.el.closest(`[${TIP_ON}]`);
         const onIt = weighed === null ? null : placeOn(rel(weighed.getBoundingClientRect()), size, room, [...seen.querySelectorAll(`[${TIP_ON}]`)].filter((x) => x !== weighed).map((x) => rel(x.getBoundingClientRect())));
-        const p = level ?? off ?? onIt ?? (over ? placeOver(anchor, size, room, clear) : offer !== null ? placeOffered(anchor, size, room, clear, spare()) : placeSparing(anchor, size, room, clear, spare(), beside));
+        const says = root.el.closest(`[${TIP_STANDS}]`), its = says === null ? null : placeAt(says.getAttribute(TIP_STANDS), anchor, rel(says.getBoundingClientRect()), size, room, clear);
+        const p = level ?? off ?? onIt ?? (over || offer !== null ? null : its) ?? (over ? placeOver(anchor, size, room, clear) : offer !== null ? placeOffered(anchor, size, room, clear, spare()) : placeSparing(anchor, size, room, clear, spare(), beside));
         if (p === null) break;
         out.push({ id: o.id, ...p, box: { ...p, ...size } });
         continue;
@@ -2092,6 +2153,7 @@ export function TipLayer() {
           box={(el) => void (boxes.current[i] = el)}
           phone={phone}
           input={input}
+          slip={slip}
           teach={store?.skin.tips?.sayHold !== false && terms !== null && mayTeach(o.el) && findTerms(terms, o.words.line).length > 0 && !hasHeld(store)}
           back={phone && (o.depth ?? 1) > 1}
           closes={i === 0 && (phone || o.by === "touch" || input === "touch" || o.by === "mouse" || o.by === "keys")}

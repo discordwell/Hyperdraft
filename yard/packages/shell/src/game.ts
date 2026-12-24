@@ -9,7 +9,7 @@
 // runner and the screen checks) is ./page.ts. This file is the architect's: a builder who needs it changed writes the
 // change in their notes and works against it as it stands.
 
-import type { ComponentType, MouseEvent, ReactNode, Ref } from "react";
+import type { ComponentType, CSSProperties, MouseEvent, ReactNode, Ref } from "react";
 import type { Credits } from "../../protocol/src/credits.ts";
 import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Says, Size, StageProbe, AheadFacts } from "./page.ts";
 import type { Stills } from "./cinema/use-still.ts";
@@ -30,6 +30,7 @@ import type { RunKept, RunSaid } from "./session/past.ts";
 import { loadsFinal } from "./art/names.ts";
 import { filesOf } from "./art/resolve.ts";
 import type { FightKept, FightsKept } from "./lookback/kept.ts";
+import type { Line } from "./session/lines.ts";
 import type { Stood } from "./session/stood.ts";
 import type { Delta } from "./session/delta.ts";
 import type { Begins } from "./session/way.ts";
@@ -1810,6 +1811,13 @@ export type Skin = {
     readonly sayHold?: false;
     /** `"beside"`: a card's word or number is explained beside the whole card, on the side towards the page's middle (`placeOff`), where it otherwise keeps clear of the word's sentence or the number alone. */
     readonly cardWord?: "beside";
+    /**
+     * The explanations as slips of the game's own, `wide` design px across on that page, without the shell's edge, corners
+     * and shadow: the name in a band (`[data-tip-band]`), its words under it (`[data-tip-body]`). What they are made of the
+     * skin's `sheet` says, for `.tip[data-slip]`; `style`: what it measures with, and the game's own pictures it needs.
+     * `card`: so wide where a held card's upgrades are drawn in it, at the right of its words and not under them.
+     */
+    readonly slip?: (page: Pick<DesignBox, "form" | "size">, picture: (key: string) => string | null) => { readonly wide: number; readonly card?: number; readonly style?: CSSProperties };
   };
   /**
    * The game's own rules, the last of the skin's stylesheet: how its buttons, its title and its pages' turns look
@@ -2498,7 +2506,16 @@ export type GameClient<G extends GameShape> = {
   readonly stood?: (obs: ObsOf<G>) => Stood | null;
   /** The glyph of each kind of stop, as on the game's map: the signs of the way back's lines (session/lines.ts). Absent: the glyph named as the kind is, where there is one. */
   readonly stopGlyphs?: () => Readonly<Record<string, string>>;
+  /**
+   * The lines of the way back (ui/WayBack.tsx) as the game draws them: `Line` is all that stands in one, in place of its sign
+   * and its words, which stay its spoken name. `tall` and `wide`: a line's height and the list's width, in design px. The
+   * list's own ground and its lines' are the game's sheet's (`[data-region="way-back"]`). Absent: the shell's.
+   */
+  readonly wayBack?: { readonly Line: ComponentType<WayLine<G>>; readonly tall: Readonly<Record<Form, number>>; readonly wide: Readonly<Record<Form, number>> };
 };
+
+/** What a game that draws the lines of the way back is handed for each: the line, the page it leads to, and the step that was taken from there, by its key (null: none was yet). */
+export type WayLine<G extends GameShape = GameShape> = { readonly line: Line; readonly obs: ObsOf<G>; readonly step: string | null };
 
 /** Where a look sends a card she does not keep: the word on its switch, the word once it is marked, and the place in a sentence. */
 export type LetGo = { readonly word: string; readonly marked: string; readonly place: string };

@@ -11,6 +11,7 @@ import type { CardKey, FoeKey } from "../../content/keys.ts";
 import { CARD_KEYS, FIGHT_KEYS, FIGHTS, NEWCOMER, STARTER, card, fight, foe } from "../../content/keys.ts";
 import { POOL } from "../../mechanics/line/cards.ts";
 import { rowOf, spotKeys, spotSign } from "../../mechanics/line/spots.ts";
+import { lineTuning } from "../../mechanics/line/tuning.ts";
 import { debtRunOf } from "../../mechanics/state.ts";
 import type { Bar, BlessingId, DebtRun, Kind } from "../../mechanics/types.ts";
 import { KINDS, barSize, emptyBar } from "../../mechanics/types.ts";
@@ -161,8 +162,8 @@ export const PROOFS: Proofs = {
   },
   "hits-after-landing": {
     says: "yes",
-    shows: "two foes left standing hit her once each after a landing and nobody closes in, where a ride has one hit more and a fall; one felled does not hit",
-    run: () => {
+    shows: "two foes left standing hit her once each after a landing and nobody closes in, where a ride has one hit more and a fall; one felled does not hit; from the turn in the answer they close in after a landing too, and she doesn't fall",
+    run: (a) => {
       const up = plays(bare(start({ foes: 2 })), ["kickflip"]), land = `land:${foes(up)[0]}`;
       expect(hitsOn(up, land)).toHaveLength(2);
       expect(hitsOn(up)).toHaveLength(3);
@@ -170,6 +171,11 @@ export const PROOFS: Proofs = {
       expect([falls(up, land), falls(up)]).toEqual([false, true]);
       const weak = edit(game, up, (es) => void (es.enc.enemies[0]!.hp = 1));
       expect(hitsOn(edit(game, weak, (es) => void (es.enc.enemies[1]!.block = 99)), land)).toHaveLength(1);
+      const { enough } = lineTuning(game).closing;
+      expect(a).toContain(`before turn ${enough} `);
+      const past = (turn: number): number => { const s = edit(game, up, (es) => void (es.enc.turn = turn)); return hp(s) - hp(lands(s)) - hitsOn(s, land).reduce((n, h) => n + h, 0); };
+      expect([past(enough - 1), past(enough) > 0]).toEqual([0, true]);
+      expect(falls(edit(game, up, (es) => void (es.enc.turn = enough)), land)).toBe(false);
     },
   },
   // ---- what is multiplied ------------------------------------------------------------------------------------------------------
@@ -290,7 +296,7 @@ export const PROOFS: Proofs = {
   },
   "closing-in-makes-me-fall": {
     says: "yes",
-    shows: "The Morning Bell, second turn: the Sisters kneel, the closing-in hit is the only one, and she falls; a Grip is spent in its place, and Block for all of it saves both",
+    shows: "The Morning Bell, second turn: the Sisters kneel, the closing-in hit is the only one, and she falls; a Grip is spent in its place, and Block for all of it saves both; the same on the turn from which no Block stops it, behind any wall",
     run: () => {
       const s = lands(lined(at("a1-first-bell", STARTER, { keep: true }), 1));
       expect(read(game, s).enc.turn).toBe(2);
@@ -300,6 +306,10 @@ export const PROOFS: Proofs = {
       const held = marked(up, { grip: 1 });
       expect([falls(held), lineIn(game, rides(held)).grip]).toEqual([false, 0]);
       expect([falls(blockIs(up, 9)), lineIn(game, rides(blockIs(held, 9))).grip]).toEqual([false, 1]);
+      // They kneel on every second turn, and the first turn they've had enough is one.
+      const late = (x: GameState): GameState => edit(game, blockIs(x, 9999), (es) => void (es.enc.turn = lineTuning(game).closing.enough));
+      expect(hitsOn(late(up))).toEqual([]);
+      expect([falls(late(up)), falls(late(held)), lineIn(game, rides(late(held))).grip]).toEqual([true, false, 0]);
     },
   },
   "grip-and-a-card-that-falls": {
