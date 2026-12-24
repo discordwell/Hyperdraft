@@ -70,4 +70,9 @@ test("the arrows go through the list, Enter picks and hands the keys to the butt
   await expect(does).toBeFocused();
   await page.keyboard.press("Enter");
   expect(await revision(page)).not.toBe(was);
+  // Where the page has another to do, the keys are on a card of the list again and nothing is picked.
+  if ((await does.count()) > 0) {
+    await expect(does).toBeDisabled();
+    expect(await page.evaluate((pick) => document.activeElement?.matches(pick) ?? false, PICK)).toBe(true);
+  }
 });

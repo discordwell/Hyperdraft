@@ -19,7 +19,7 @@ import type { ListSizes } from "./CardList.tsx";
 import { CardList, listArrows, listLay, usePutBack } from "./CardList.tsx";
 import type { ListedCard } from "./CardsBeside.tsx";
 import { CardsBeside, LISTS } from "./CardsBeside.tsx";
-import { Card } from "./card/Card.tsx";
+import { Card, saidText } from "./card/Card.tsx";
 import { titleOf } from "./card/name.ts";
 import { swallowAgain, useOpenedByPress } from "./click.ts";
 import { useEscape } from "./escape.ts";
@@ -243,7 +243,7 @@ function GamesDeck(props: TakeOutProps & { readonly list: TakeOutList }) {
     const drawn = lay === null ? props.list.tab(c, { n, selected }) : draw(c, { ...lay.card, n, zone: props.zone, large: false, selected });
     // One that stays in is pressed to be read, and says why beside the list.
     return (
-      <UiButton key={c.uid} control={c.key === null ? `${TAKE_OUT.reads}${c.uid}` : TAKE_OUT.pick(c.uid)} label={`${c.key === null ? "Read" : "Pick"} ${titleOf(c.face)}. ${[c.face.text, c.key === null ? (c.why ?? "It stays in your deck.") : ""].join(" ").trim()}`} selected={selected} onClick={(e) => (twice && selected && going !== null ? take(e) : setPicked(c.uid))} attrs={{ [TAP_WHOLE]: "", ...(phone ? { "data-list-card": "" } : {}), ...(c.key === null ? { "data-stays-in": "" } : {}) }} style={{ ...BARE, ...(phone ? { display: "block", width: "100%", textAlign: "left" } : { display: "flex" }), ...(c.key === null ? { opacity: 0.6 } : {}) }}>
+      <UiButton key={c.uid} control={c.key === null ? `${TAKE_OUT.reads}${c.uid}` : TAKE_OUT.pick(c.uid)} label={`${c.key === null ? "Read" : "Pick"} ${titleOf(c.face)}. ${[saidText(c.face.text, store.game.glyphs), c.key === null ? (c.why ?? "It stays in your deck.") : ""].join(" ").trim()}`} selected={selected} onClick={(e) => (twice && selected && going !== null ? take(e) : setPicked(c.uid))} attrs={{ [TAP_WHOLE]: "", ...(phone ? { "data-list-card": "" } : {}), ...(c.key === null ? { "data-stays-in": "" } : {}) }} style={{ ...BARE, ...(phone ? { display: "block", width: "100%", textAlign: "left" } : { display: "flex" }), ...(c.key === null ? { opacity: 0.6 } : {}) }}>
         {drawn}
       </UiButton>
     );

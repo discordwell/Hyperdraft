@@ -6,7 +6,7 @@
 // that must reach an ending cannot simply take any action that does not move the game on.
 
 import { defineGame, namespaceOf } from "../../../../packages/shell/src/game.ts";
-import { LISTS } from "../../src/ui/CardsBeside.tsx";
+import { pickThen } from "../../src/ui/CardsBeside.tsx";
 import { tileOf } from "../../../../harness/scaffold/client/views.tsx";
 import { art, stage } from "../../../../harness/scaffold/client/art.tsx";
 import { cues } from "./beats.tsx";
@@ -55,7 +55,7 @@ export default defineGame<Shape>({
     if (a.t === "inner" && a.action.t === "removeCard") return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [REMOVE_OPENER] };
     if (a.t === "inner" && a.action.t === "upgrade" && obs.inner.screen.view === "study") {
       const first = tileOf(obs.inner.screen.upgrades, a.action.card);
-      return { kind: "click", at: `[data-action-key="upgrade:${first}"]`, via: [`[data-control="${LISTS.pick(first)}"]`] };
+      return pickThen(first, `upgrade:${first}`);
     }
     return { kind: "click", at: `[data-action-key="${l.key}"]` };
   },

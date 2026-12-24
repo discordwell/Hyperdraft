@@ -14,14 +14,16 @@
 import type { CSSProperties, FocusEvent, MouseEvent, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useDesignBox, useForm } from "../app/box.ts";
+import { useStore } from "../app/context.tsx";
 import type { ActionKey, CardFace, Size } from "../game.ts";
+import { type Gesture, sel } from "../page.ts";
 import { PHONE } from "../theme/css.ts";
 import { cardPage } from "../wiki/pages.ts";
 import { ActionButton, UiButton } from "./Button.tsx";
 import { CardLine, LINE, Many } from "./CardLine.tsx";
 import type { ListLay, ListSizes } from "./CardList.tsx";
 import { CardList, LISTED, LISTED_WORDS, listArrows, listLay, usePutBack } from "./CardList.tsx";
-import { Card } from "./card/Card.tsx";
+import { Card, saidText } from "./card/Card.tsx";
 import { wordsOf } from "./card/faces.ts";
 import { titleOf } from "./card/name.ts";
 import { swallowAgain } from "./click.ts";
@@ -52,6 +54,11 @@ export type Act = { readonly word: ReactNode; readonly title: string; readonly s
 
 /** The controls of a list: a card that can be picked, one that is only read, and the button by the large one. */
 export const LISTS = { pick: (uid: number): string => `pick-out:${uid}`, reads: "read-out:", act: "list-act" } as const;
+/**
+ * What a hand does for a deed done to a card of a list the page itself holds (page.ts `Gesture`), `uid` the first of equal ones and `key` its action: the card pressed,
+ * then the button beside the list. Two presses in turn and no `via`: a pick opens nothing, so there is no way back to hold it to.
+ */
+export const pickThen = (uid: number, key: string): Gesture => ({ kind: "steps", steps: [sel.control(LISTS.pick(uid)), sel.action(key)].map((at) => ({ kind: "click", at })) });
 
 /** All that is seen of a listed card: two that are drawn alike, and come to the same, are equal. */
 const alike = (c: ListedCard): string => {
@@ -132,7 +139,7 @@ export type BesideProps = {
 export type DrawnAt = Size & { readonly zone: string; readonly large: boolean; readonly selected: boolean };
 
 export function CardsBeside(props: BesideProps) {
-  const { act, zone, sizes = LISTED } = props;
+  const { act, zone, sizes = LISTED } = props, { glyphs } = useStore().game;
   const phone = useForm() === "phone";
   const { box, over, rest, room } = useRoom();
   const cards = onceEach(props.cards, props.copy);
@@ -156,6 +163,18 @@ export function CardsBeside(props: BesideProps) {
     byKeys.current = false;
     if (takes !== null) button()?.focus();
   }, [picked]);
+  // After a deed done by the keys they go on to the card now in its place, where there is another to do.
+  const next = useRef<number | null>(null), listing = cards.map((c) => `${c.face.uid} ${c.n ?? 1} ${c.takes == null}`).join();
+  useLayoutEffect(() => {
+    const left = [...(box.current?.querySelectorAll<HTMLElement>(`[data-control^="${LISTS.pick(0).slice(0, -1)}"]`) ?? [])];
+    if (next.current !== null) left[Math.min(next.current, left.length - 1)]?.focus();
+    next.current = null;
+  }, [listing]);
+  const done = () => {
+    act?.onPressed?.(has(picked)!);
+    setPicked(null);
+    setPointed(null);
+  };
   const putBack = () => {
     if (button() === document.activeElement) box.current?.querySelector<HTMLElement>(`[data-control="${LISTS.pick(picked!)}"]`)?.focus();
     setPointed(picked);
@@ -177,11 +196,12 @@ export function CardsBeside(props: BesideProps) {
     return by === 1 ? card : <span style={{ display: "block", width: at.w / by, height: at.h / by, transformOrigin: "0 0", transform: `scale(${by})` }}>{card}</span>;
   });
   const listed = (c: ListedCard, at: Size | null) => {
-    const { uid } = c.face, can = act !== undefined && c.takes != null, said = [wordsOf(c.face), c.takes == null ? (c.why ?? "") : ""].join(" ").trim(), n = c.n ?? 1;
+    const { uid } = c.face, can = act !== undefined && c.takes != null, words = saidText(wordsOf(c.face), glyphs), said = [words, c.takes == null ? (c.why ?? "") : ""].join(" ").trim(), n = c.n ?? 1;
     return (
       <Listed
         key={uid}
-        card={c}
+        face={c.face}
+        words={words}
         control={can ? LISTS.pick(uid) : `${LISTS.reads}${uid}`}
         label={`${can ? "Pick" : "Read"} ${titleOf(c.face)}${n > 1 ? `, ${n} of them` : ""}. ${said}`}
         selected={picked === uid}
@@ -210,11 +230,12 @@ export function CardsBeside(props: BesideProps) {
   // The second of two quick presses on the button presses nothing of what comes after it.
   const once = (e: MouseEvent) => {
     if (e.detail !== 0) swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp });
+    else next.current = cards.filter((c) => c.takes != null).findIndex((c) => c.face.uid === picked);
   };
   const first = useTip({ title: act?.title ?? "", line: "Pick a card first." });
   const deed = act !== undefined && (
     <span data-list-act="" onClickCapture={once} style={{ display: "inline-flex", flex: "none", maxWidth: "100%" }}>
-      <ActionButton actionKey={takes} {...(takes === null ? { tip: first } : {})} control={act.control ?? LISTS.act} onPressed={() => act.onPressed?.(has(picked)!)} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap", ...(phone ? { minHeight: PHONE.tap, padding: "0 12px", fontSize: "var(--fs-md)" } : { minHeight: 48, minWidth: 160 }) }}>
+      <ActionButton actionKey={takes} {...(takes === null ? { tip: first } : {})} control={act.control ?? LISTS.act} onPressed={done} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap", ...(phone ? { minHeight: PHONE.tap, padding: "0 12px", fontSize: "var(--fs-md)" } : { minHeight: 48, minWidth: 160 }) }}>
         {(has(picked)?.word ?? act.word)}
       </ActionButton>
     </span>
@@ -283,10 +304,10 @@ export function CardsBeside(props: BesideProps) {
 }
 
 /** A listed card's control: a press takes it up and does nothing else. `out`: one the deed can't be done to; `shown`: the one that stands large. */
-function Listed(props: { readonly card: ListedCard; readonly control: string; readonly label: string; readonly selected: boolean; readonly shown: boolean; readonly out: boolean; readonly line: boolean; readonly onFocus: (e: FocusEvent<HTMLElement>) => void; readonly onClick: (e: MouseEvent) => void; readonly children: ReactNode }) {
-  const { face } = props.card;
+function Listed(props: { readonly face: CardFace; readonly words: string; readonly control: string; readonly label: string; readonly selected: boolean; readonly shown: boolean; readonly out: boolean; readonly line: boolean; readonly onFocus: (e: FocusEvent<HTMLElement>) => void; readonly onClick: (e: MouseEvent) => void; readonly children: ReactNode }) {
+  const { face } = props;
   // What explains it opens on a finger's hold or a right click alone: under the pointer it would lie over the others, and all it says stands on it.
-  const tip = useTip({ title: titleOf(face), line: wordsOf(face) }, { page: cardPage(face), hovers: false, focusOpens: false });
+  const tip = useTip({ title: titleOf(face), line: props.words }, { page: cardPage(face), hovers: false, focusOpens: false });
   return (
     <span onFocus={props.onFocus} style={{ display: props.line ? "block" : "flex" }}>
       <UiButton

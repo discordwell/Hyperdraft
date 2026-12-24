@@ -100,6 +100,11 @@ describe("a list and its place", () => {
     expect(drawn(DESK, { cards: [], zone: "gone" })).toContain("No cards.");
   });
 
+  it("a card's sentence is said to a reader with each sign by its name", () => {
+    const signs = { ...faceOf(1, "hit"), text: "Deal 6 {glyph:hit}." };
+    for (const size of [DESK, PHONE]) expect(tagsWith(drawn(size, { cards: [{ face: signs }], zone: "deck" }), { "data-control": `${LISTS.reads}1` })[0]).not.toContain("{glyph");
+  });
+
   it("a phone's line says all a card says at the size a list is read at", () => {
     const m = drawn(PHONE, { cards: [hit(1)], zone: "deck" });
     const line = m.slice(m.indexOf("data-card-line")).split("</button>")[0]!;

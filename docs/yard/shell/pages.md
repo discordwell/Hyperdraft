@@ -79,8 +79,8 @@ tomorrow's stand there side by side, with what changes marked. The look is the g
 - The arrows go from card to card and what has the keys stands large. Enter picks and hands the keys to the button; Escape puts
   the card back. A page whose Escape is its way back says `onBack`.
 - On a phone each card is a line with its words whole (`<CardLine>`), and the large card stands beside the lines.
-- The gesture names the press that picks: `via: [LISTS.pick(uid)]` as `[data-control="…"]`, with the `uid` of the first of equal
-  cards, and the key of that one. Whole ones: `Study`, `Pile` and `Deck` in `harness/scaffold/client/views.tsx`.
+- The gesture is `pickThen(uid, key)`: the card pressed, then the button, with the `uid` of the first of equal cards and the key
+  of that one. Whole ones: `Study`, `Pile` and `Deck` in `harness/scaffold/client/views.tsx`.
 - `draw` puts the game's own card in place of the shell's, `sizes` other sizes in place of `LISTED`. A game that draws the
   page itself takes the parts: `listLay` and `<CardList>` (`src/ui/CardList.tsx`), `besideLay`, `against` (`src/ui/Tip.tsx`).
 

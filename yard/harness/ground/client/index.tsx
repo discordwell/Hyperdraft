@@ -6,7 +6,7 @@ import type { ActionKey, Gesture, Route } from "../../../packages/shell/src/game
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { sharedAudio } from "../../../packages/shell/src/audio/shared.ts";
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
-import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import { pickThen } from "../../../packages/shell/src/ui/CardsBeside.tsx";
 import { OPENING } from "../content/index.ts";
 import { GROUP_NAMES, KINDS, WAY, words } from "../content/words.ts";
 import { playOf } from "../fight/board.tsx";
@@ -40,7 +40,7 @@ function gesture(at: string, { deck, page }: Pick<NonNullable<Model["obs"]>, "de
   if (at.startsWith("pick:") && "ask" in page && page.ask === "pick") {
     // Equal cards stand once, in the place of the first that can be picked.
     const picked = deck.find((c) => c.uid === at.slice(5)), first = deck.find((c) => c.id === picked?.id && c.level === picked.level && page.cards.includes(c.uid));
-    if (first !== undefined) return { kind: "click", at: `[data-action-key="pick:${first.uid}"]`, via: [`[data-control="${TAKE_OUT.pick(uidOf(first.uid))}"]`] };
+    if (first !== undefined) return pickThen(uidOf(first.uid), `pick:${first.uid}`);
   }
   return { kind: "click", at: at === "back" ? `[data-control="${WAY_BACK}"]` : press };
 }
