@@ -19,7 +19,7 @@
 import type { CardDef, CardFace, CaseDef, CaseId, Difficulty, Effect, EnemyDef, EnemyId, Game, Json, MechFault, Op, RelicDef } from "../../../../packages/core/src/index.ts";
 import { FITTING_KEYS } from "../../content/keys.ts";
 import { OWED, RIDERS } from "../../content/riders.ts";
-import type { CardData, CaseData, FoeData, FoeRole, OwnWords, TrainTuning } from "../types.ts";
+import type { CardData, CaseData, FoeData, FoeDataOfBoth, FoeRole, OwnWords, TrainTuning } from "../types.ts";
 import { PAINTS, ROUTES, THROUGH, TRAIN, TROUBLES, flatActs } from "../types.ts";
 import { aimsAtTarget, doneAsPlayed, needsTarget } from "./cards.ts";
 import { isFoeCar } from "./foe-words/cars.ts";
@@ -123,9 +123,13 @@ function foeDataProblem(raw: Json | undefined): string | null {
   if (raw === undefined) return "it carries no train data (mech.train): every foe stands Ahead, Alongside or Aboard";
   if (!isObj(raw)) return "its train data is not an object";
   if (!TROUBLES.includes(raw["at"] as never)) return `it stands ${String(raw["at"])}, none of ${TROUBLES.join(", ")}`;
-  for (const [field, [ok, what]] of Object.entries(FOE)) if (!optional(raw, field, ok)) return `its ${field} is ${JSON.stringify(raw[field])}, not ${what}`;
-  const more = Object.keys(raw).find((k) => k !== "at" && !Object.hasOwn(FOE, k));
-  if (more !== undefined) return `it says ${more}, nothing a foe has`;
+  const { at: _at, hard = {}, ...both } = raw;
+  if (!isObj(hard)) return "what it has on Hard alone is not an object";
+  for (const own of [both, hard] as const) {
+    for (const [field, [ok, what]] of Object.entries(FOE)) if (!optional(own, field, ok)) return `its ${field} is ${JSON.stringify(own[field])}, not ${what}`;
+    const more = Object.keys(own).find((k) => !Object.hasOwn(FOE, k));
+    if (more !== undefined) return `it says ${more}, nothing a foe has`;
+  }
   if (raw["role"] === "town" && raw["town"] === undefined) return "it is the Company Town and says no model to build (town)";
   if ((raw["role"] === "herd") !== (raw["herd"] !== undefined)) return "a herd says its part (role) and what its fall and its sparing do (herd), both";
   return null;
@@ -142,19 +146,26 @@ function read(enemy: EnemyDef): Foes {
   let data = foes.get(enemy);
   if (data === undefined) {
     const raw = enemy.mech?.[TRAIN];
-    const regular = foeDataProblem(raw) === null ? (raw as unknown as FoeData) : null;
-    const hard = regular === null ? null : {
+    foes.set(enemy, (data = foeDataProblem(raw) === null ? eachOf(raw as unknown as FoeDataOfBoth) : { regular: null, hard: null }));
+  }
+  return data;
+}
+
+/** Its data taken apart by difficulty. */
+function eachOf({ hard: alone, ...regular }: FoeDataOfBoth): Foes {
+  return {
+    regular,
+    hard: {
       ...regular,
+      ...alone,
       ...(regular.town?.hard === undefined ? {} : { town: { ...regular.town, ...regular.town.hard } }),
       ...(regular.calls === undefined ? {} : { calls: onHard(regular.calls) }),
       ...(regular.then === undefined ? {} : { then: onHard(regular.then) }),
       ...(regular.bets === undefined ? {} : { bets: { ...regular.bets, first: regular.bets.hard ?? regular.bets.first } }),
       ...(regular.throws === undefined ? {} : { throws: onHard(regular.throws) }),
       ...(regular.moon === undefined ? {} : { moon: { ...regular.moon, kept: regular.moon.hard ?? regular.moon.kept } }),
-    };
-    foes.set(enemy, (data = { regular, hard }));
-  }
-  return data;
+    },
+  };
 }
 
 /** An enemy's train data, or null. */

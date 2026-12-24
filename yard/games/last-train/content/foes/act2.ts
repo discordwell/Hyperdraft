@@ -61,17 +61,18 @@ export const ACT2_FOES = {
     name: "Slag Ladle", role: "regular", hp: 60, data: { at: "ahead" }, apart: 2,
     cycle: [move("Pour on the Best", "flame", [word("light:hardest"), hit(8)]), move("Splash", "flame", [hit(15)], 1), move("Pour on the Front", "flame", [word("light:front"), hit(10)])],
   },
-  // Both are quick, or a train that Highballs is through with them before either has played: a Highball goes without the two
-  // carriages they climb onto. grown: 78; 7, 16, 12
+  // On Hard it is quick, so a train that Highballs meets what it does, and goes round without the back carriage the turn it
+  // climbs on. The Drum is not: a Highball can be in time for that one. Both have little more health there than on Regular,
+  // so that the word asks its question in the first turns and does not make the fight a long one. grown: 78; 7, 16, 12
   tuba: {
-    name: "The Tuba", role: "regular", hp: 92, data: { at: "aboard", quick: true },
+    name: "The Tuba", role: "regular", hp: 82, regular: { hp: 78 }, data: { at: "aboard", quick: true },
     first: move("Take the Back Seat", "club", [word("board:rear"), hit(8)]),
     cycle: [move("Low Note", "club", [hit(17)], 1), move("Blow the Doors Off", "club", [onCar(13, "car:mine")], 1)],
   },
   // Every hit of both grows by what it plays, by more than either gains of its own, and it is the soft one: so it is
   // the one to fell first, while the train's hits are the Tuba's. grown: 46; 7 and 2 Strength
   drum: {
-    name: "The Drum", role: "regular", hp: 40, data: { at: "aboard", quick: true },
+    name: "The Drum", role: "regular", hp: 36, regular: { hp: 34 }, data: { at: "aboard" },
     first: move("Take the Front Seat", null, [word("board:front")]),
     cycle: [move("Drum Up Trouble", null, [everyFoe(3), block(5)]), move("Beat It", "club", [hit(9)])],
   },

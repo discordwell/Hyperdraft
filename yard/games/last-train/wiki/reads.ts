@@ -8,7 +8,7 @@ import type { CardDef, EnemyDef, RelicDef } from "../../../packages/core/src/ind
 import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import type { FittingRow } from "../content/fittings.ts";
 import { FITTINGS } from "../content/fittings.ts";
-import { FOES, RATTLED, STRENGTH } from "../content/foes.ts";
+import { FOES, HARD, RATTLED, STRENGTH } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FittingKey } from "../content/keys.ts";
 import { mostWith } from "../mechanics/train/carriages.ts";
@@ -388,8 +388,8 @@ export const cardsThat = (...asks: readonly (ActKind | ((a: Act) => boolean))[])
 /** The foes met before the last act that climb aboard more than once: their boarding stands in the round, not in what they open with. */
 export const CLIMBS_AGAIN: readonly string[] = [...new Set(Object.values(FOES).filter((f) => f.act < 3 && f.cycle.some((m) => m.does.some((d) => "train" in d && d.train.startsWith("board")))).map((f) => f.name))];
 
-/** The foes that move before a Highball. */
-export const MOVES_FIRST: readonly string[] = [...new Set(Object.values(FOES).filter((f) => f.data.quick === true).map((f) => f.name))];
+/** The foes that move before a Highball, on Hard. */
+export const MOVES_FIRST: readonly string[] = [...new Set(Object.values(HARD).filter((f) => f.data.quick === true).map((f) => f.name))];
 
 /** An act that spends Heat, whatever it takes: some of it, or all there is. */
 export const spendsHeat = (a: Act): boolean => a.do === "spend" && a.what === undefined;
