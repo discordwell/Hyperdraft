@@ -16,7 +16,7 @@ export const DRAW = {
 // A mark's key is given only where it stands in a list: two marks set side by side in the markup (a follower's strike
 // and toughness) each keyed 0 drew React's duplicate-key error on every page with a follower's face (the slice's
 // integrator, 2026-12-20, pnpm gfx's frames).
-function mark(name: Mark, size: number, key?: number) {
+export function mark(name: Mark, size: number, key?: number) {
   return <svg key={key} data-glyph={name} width={size} height={size} viewBox="0 0 24 24"
     aria-hidden="true" dangerouslySetInnerHTML={{ __html: marks[name] }} />;
 }

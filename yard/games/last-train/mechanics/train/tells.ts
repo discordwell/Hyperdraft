@@ -32,18 +32,20 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  *   leaves to make room for it; `crash`: the train runs into it (`n` what is left of it, the hit the chassis's next line).
  * - `heat`: a card or a carriage made Heat (`n` the Heat added), about the card.
  * - `swap`: two carriages change places (`about` the one nearer the locomotive, `n` the other's number).
- * - `pickUp`: a carriage joins the train between fights (`n` the carriages after it, 0 at the cap, which pays money).
+ * - `pickUp`: a carriage joins the train between fights (`n` the carriages the next fight starts with, 0 of a full train, which pays money).
  * - `lay`, `lift`: a card laid in the turn, or taken back; `rest`: a carriage misses its turn in the pass; `out`: a fire goes
  *   out; `returned`: a card is back in the hand; `tuned`: a carriage works as if upgraded; `laterBlock`: Block promised; `eased`: Drag taken off (`n`).
  * - `still`: no pass this turn. `tip`, `cut`, `kick`, `saved`: a carriage gone (`about` its card and carriage), and how.
  *   `worn`: one that stands where it would be (`n` the damage it took). `freeze`: one stopped for the next pass.
  *   `halve`: Heat a foe let out (`n`). `turned`: the train is turned round. `off`: a foe thrown off a carriage. `prick`,
  *   `stampede`: what costs her health next. `spared`: the cows that ride with her from now on (`n`).
+ *   `bursts`: a foe bursts in place of its move (`n` the health, which the chassis's line says).
  * - `standsUp`: her health would have reached 0 and is `n`. `answered`: Mabel answers for Daisy, and the Devil's pull takes
  *   nothing. `sitsOnIt`: the cow on the line is sitting on the brake he goes to throw. `noOne`: nobody builds the Town a model.
  * - `collected`: the Devil takes the carriages his bills are on (`n`). `billed`: he nails one to a card.
- * - `firing` (a carriage starting to activate), `aim` (the sight moved), `gather` (cows on their way to one place) and `fling`
- *   (a Cinder out of the ash pan on its way to a foe) are the screen's marks and say no line.
+ * - `firing` (a carriage starting to activate), `aim` (the sight moved), `gather` (cows on their way to one place), `fling`
+ *   (a Cinder out of the ash pan on its way to a foe) and `closeUp` (the place of a boxcar that is gone leaves the train) are
+ *   the screen's marks and say no line.
  *
  * `card`: the name of the card the event is about, where the port gives it (port.ts `emit`). Core's `tell`, which sees
  * no card, says the line without it.
@@ -53,6 +55,7 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   firing: () => "",
   aim: () => "",
   gather: () => "",
+  closeUp: () => "",
   fling: () => "",
   fire: (ev) => `${carOf(ev)} activates${ev.n > 0 ? `: ${ev.n} damage` : ""}.`,
   run: (ev) => (ev.n === 0 ? "The train makes its pass, and no carriage activates." : `The train makes its pass: ${ev.n === 1 ? "1 carriage activates" : `${ev.n} carriages activate`}.`),
@@ -83,7 +86,7 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   // T5 r1 finding 9: the first model was "another" beside core's "Model arrives".
   build: (ev) => (ev.n <= 1 ? "The Company Town builds a model." : "The Company Town builds another model."),
   // LN213: the train picks up riders on the way. n: the carriages after it, 0 when the train was at its cap and the riders paid.
-  pickUp: (ev) => (ev.n === 0 ? "Your train has no room for another carriage, so you get money instead." : `One more carriage: your train has ${ev.n} now.`),
+  pickUp: (ev) => (ev.n === 0 ? "Your train is full, so you get money instead." : `One more carriage: your train has ${ev.n} now.`),
   heat: (ev, _w, card) => `${card ?? (flatcarOf(ev) === null ? "A card" : carOf(ev))} generates ${ev.n} Heat.`,
   swap: (ev) => (flatcarOf(ev) === null ? "Two carriages change places." : `Carriages ${flatcarOf(ev)} and ${ev.n} change places.`),
   sendOff: (ev) => `The boss falls, and ${ev.n === 1 ? "the foe it brought goes" : `the ${ev.n} foes it brought go`} with it.`,
@@ -118,6 +121,8 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   noOne: () => "Nobody builds the Company Town a model.",
   collected: (ev) => `${ev.n === 1 ? "The carriage with his bill on it lets" : `The ${ev.n} carriages with his bills on them let`} go and ${ev.n === 1 ? "rolls" : "roll"} away down the line.`,
   billed: (_ev, _w, card) => `He nails a bill of sale to ${card ?? "a card of yours"}.`,
+  // The health it loses is the chassis's next line.
+  bursts: () => "It bursts instead of attacking.",
   spared: (ev) => `You spared the cattle: ${ev.n === 1 ? "1 cow rides" : `${ev.n} cows ride`} with you from now on.`,
 };
 

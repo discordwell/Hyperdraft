@@ -16,9 +16,10 @@ import { MANNER } from "../book/manner.ts";
 import { HAND_CSS, Inked, Letter, Mini, useCard } from "../hand/Entry.tsx";
 import { INK } from "../inks.ts";
 import { withArt } from "../pack.tsx";
-import { Bare, Penwork, Slip, nameOf } from "./entry.tsx";
+import { Bare, Named, Penwork, Slip, nameOf } from "./entry.tsx";
 import { usePace } from "./goes.tsx";
 import { Marked } from "./marked.tsx";
+import { useHeld } from "./held.ts";
 import { useTipOn } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { fieldIn, onPhone, roomOf, unitOf } from "./page.tsx";
@@ -111,12 +112,17 @@ const CORD = "#c9a878";
 
 const paintOf = (w: Ware): "on" | "off" => (w.k === null ? "off" : "on");
 
-/** One of the wares, all of it the press that buys it, or on a phone the press that shows it. */
-function Has(props: { readonly ware: Ware; readonly onSee: ((id: string) => void) | undefined; readonly className: string; readonly style?: CSSProperties; readonly children: ReactNode }): ReactNode {
-  const { ware: w, onSee } = props, store = useStore(), better = w.face?.upgraded === false;
-  const tip = useTipOn({ title: (w.k === null || onSee !== undefined ? undefined : store.nameOf(w.k)) ?? w.name, line: w.face === undefined ? w.says : better ? upgradeHint(useForm()) : "", held: "" }, w.says);
-  if (onSee !== undefined) return <button type="button" {...(w.gone ? {} : tip)} className={`${props.className} m-ware`} style={props.style} data-see={w.k ?? undefined} data-gone={w.gone ? "" : undefined} aria-label={w.gone ? "Sold" : w.name} aria-description={w.says} disabled={w.gone} onClick={() => onSee(w.id)}>{props.children}</button>;
+type Placed = { readonly ware: Ware; readonly className: string; readonly style?: CSSProperties; readonly children: ReactNode };
+/** One of the wares: all of it the press that buys it, or on a phone the press that shows it. */
+const Has = ({ onSee, ...rest }: Placed & { readonly onSee: ((id: string) => void) | undefined }): ReactNode => onSee === undefined ? <Buys {...rest} /> : <Shows {...rest} onSee={onSee} />;
+function Buys(props: Placed): ReactNode {
+  const { ware: w } = props, store = useStore(), better = w.face?.upgraded === false;
+  const tip = useTipOn({ title: (w.k === null ? undefined : store.nameOf(w.k)) ?? w.name, line: w.face === undefined ? w.says : better ? upgradeHint(useForm()) : "", held: "" }, w.says);
   return <ActionButton actionKey={w.k} tip={w.gone ? null : tip} className={props.className} style={props.style} {...(w.why === undefined ? {} : { reason: w.why })} attrs={w.gone ? { "data-gone": "" } : {}}>{props.children}</ActionButton>;
+}
+function Shows(props: Placed & { readonly onSee: (id: string) => void }): ReactNode {
+  const { ware: w, onSee } = props, shows = (): void => onSee(w.id), held = useHeld(shows);
+  return <button type="button" className={`${props.className} m-ware`} style={props.style} data-see={w.k ?? undefined} data-gone={w.gone ? "" : undefined} aria-label={w.gone ? "Sold" : w.name} aria-description={w.says} disabled={w.gone} onClick={shows} {...held}>{props.children}</button>;
 }
 
 /** A thing as it lies on the board: in ink, and the paint over it if she can have it. */
@@ -143,7 +149,7 @@ export function Hung(props: { readonly ware: Ware; readonly face: CardFace; read
     <span {...card} className="h-entry m-hung" data-card-zone="shop" data-goes={w.id} data-paint={paint}>
       <Slip />
       {bar !== null && <span className="m-hung-bar"><span className="h-bar h-ink">{bar}</span><span className="h-bar h-paint">{bar}</span></span>}
-      <span className="m-hung-head"><Letter face={face} size={props.initial ?? (u === null ? 30 : 46 * u)} paint={paint === "on"} /><b data-card-name="true">{nameOf(face)}</b></span>
+      <span className="m-hung-head"><Letter face={face} size={props.initial ?? (u === null ? 30 : 46 * u)} paint={paint === "on"} /><b data-card-name="true"><span><Named face={face} /></span></b></span>
       <Mini face={face} style={{}} />
       <span ref={says} className="m-hung-says" data-words="rules"><Marked text={face.text} /></span>
       {w.price}

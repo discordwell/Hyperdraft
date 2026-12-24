@@ -1,7 +1,7 @@
 // The Wings: dawn air and dust.
 
 import { billow, oval, type Picture, puffs, ribbon, spark, traced } from "./kit.ts";
-import { lantern, moth, rope } from "./things.ts";
+import { fireflies, lantern, moth, rope } from "./things.ts";
 
 export const wings: Readonly<Record<string, Picture>> = {
   diver: (p) => {
@@ -30,10 +30,9 @@ export const wings: Readonly<Record<string, Picture>> = {
     const { c } = p;
     // The jar lies on its side with its mouth to the open air, and they are finding it out one by one.
     const jar = "M-46-20C-46-26-42-28-36-28H16C24-28 26-20 34-19H44V19H34C26 20 24 28 16 28H-36C-42 28-46 26-46 20Z";
-    const fly = (x: number, y: number, s: number, turn: number) => p.fill(oval(x, y, Math.round(11 * s)), c.glow, 0.3) + p.glow(x, y, 20 * s, c.warm, 0.8) + p.at(x, y, p.fill("M4-1C-4-6-8-14-4-19C3-17 7-9 6-1ZM6-1C6-9 12-16 18-16C19-9 14-3 7 0Z", c.hot, 0.8) + p.fill(oval(9, 1, 5, 2.800), c.ink) + p.fill(oval(-1, 1.5, 6.500, 5), c.hot), turn, s);
     return p.sky(82, [0, c.deep], [0.5, c.top], [1, c.low]) + p.glow(82, 60, 70, c.glow, 0.9) + p.fill("M-4 82C40 76 90 84 130 80S180 80 204 84V104H-4Z", c.ink) + p.line("M-4 82C40 76 90 84 130 80S180 80 204 84", c.haze, 1.4, 0.8) +
       p.at(72, 57, p.fill(jar, p.lin(-46, 0, 44, 0, [0, c.sky, 0.75], [1, c.haze, 0.45])) + p.line(jar, c.hot, 2.4) + p.fill("M-38-21H12V-15H-38Z", c.hot, 0.75) + p.line("M44-20a7 20 0 0 1 0 40a7 20 0 0 1 0-40", c.hot, 3) + p.line("M36-19V19", c.hot, 1.6, 0.7), -17, 0.92) + p.solid("M132 84a16 6 0 0 1 32 0V89a16 6 0 0 1-32 0Z", c.warm, { rim: c.hot, from: [0, 1.8] }) +
-      fly(60, 61, 1.05, -14) + fly(88, 57, 0.95, -34) + fly(126, 46, 1.15, -26) + fly(140, 19, 1.2, -48) + fly(160, 56, 1, -8) + fly(174, 28, 1.15, -30) + p.specks([[108, 26, 1.6], [142, 70, 1.4], [156, 10, 1.6], [190, 48, 1.6], [186, 10, 1.4]], c.hot);
+      fireflies(p, [[60, 61, -14, 1.05], [88, 57, -34, 0.95], [126, 46, -26, 1.15], [140, 19, -48, 1.2], [160, 56, -8, 1], [174, 28, -30, 1.15]]) + p.specks([[108, 26, 1.6], [142, 70, 1.4], [156, 10, 1.6], [190, 48, 1.6], [186, 10, 1.4]], c.hot);
   },
   foam: (p) => {
     const { c } = p;
@@ -47,10 +46,10 @@ export const wings: Readonly<Record<string, Picture>> = {
   },
   launch: (p) => {
     const { c } = p;
-    // Off the post and still in the air: the boat has it now.
-    const line = "M210 78C182 92 158 78 138 58C122 42 108 18 78 16C50 15 40 32 50 44C62 60 104 66 138 58";
-    return p.sky(84, [0, c.sky], [0.5, c.low], [1, c.haze]) + p.glow(92, 38, 74, c.hot, 1) + p.fill("M204 10C184 6 170 16 152 14C166 22 186 20 204 22ZM-4 30C6 26 16 30 26 26C18 34 8 34-4 38Z", c.hot, 0.8) + p.sea(84, [0, c.sea], [1, c.deep]) + p.line("M0 84H200", c.hot, 1.4) + p.line("M96 91H140M160 95H196", c.hot, 1.2, 0.5) +
-      p.solid("M24 104L28 78H62L66 104Z", c.ink, { rim: c.rim, from: [1.8, 0] }) + p.solid("M20 72C20 62 70 62 70 72C70 80 20 80 20 72Z", c.body, { rim: c.hot, from: [0.6, 2.2] }) + rope(p, line, 9.500, c.body, c.sea) + p.line("M132 50L128 64M137 53L133 67M142 57L138 70", c.warm, 3.4) + p.specks([[40, 54, 1.8], [30, 44, 1.4], [52, 60, 1.4], [36, 24, 1.3]], c.hot);
+    // The first of three boats is well away; the others are still at the wall.
+    const boat = (x: number, y: number, s: number, near: boolean, turn = -6) => p.at(x, y, p.line("M0-6V-62", c.ink, 2.6) + p.solid("M3-61C22-46 34-26 38-10H3Z", near ? c.hot : c.haze, { rim: near ? c.warm : c.hot, from: [-2.2, 0] }) + p.solid("M-3-54C-10-38-18-22-28-10H-3Z", near ? c.warm : c.low, { rim: c.hot, from: [1.8, 0] }) + p.solid("M-34-6H42L28 11H-24Z", near ? c.body : c.sea, { rim: c.hot, from: [0, 2.2] }), turn, s);
+    return p.sky(66, [0, c.top], [0.45, c.sky], [0.85, c.low], [1, c.haze]) + p.glow(150, 60, 74, c.hot, 1) + p.sea(66, [0, c.haze], [0.25, c.sea], [1, c.deep]) + p.line("M0 66H200", c.hot, 1.4) + p.fill("M-4 58H20V74H-4Z", c.body) + boat(34, 68, 0.38, false, 0) + boat(60, 73, 0.46, false, 0) +
+      p.fill("M-4 92C30 90 70 88 104 80L112 86C80 96 40 100-4 101Z", c.hot, 0.55) + boat(132, 82, 1.12, true) + p.fill("M92 90C104 82 118 92 130 88S158 84 178 90C166 100 104 102 92 90Z", c.hot) + p.specks([[178, 80, 1.8], [186, 76, 1.4], [182, 86, 1.3], [88, 82, 1.6]], c.hot);
   },
   swoop: (p) => {
     const { c } = p;
@@ -90,13 +89,10 @@ export const wings: Readonly<Record<string, Picture>> = {
   },
   swarm: (p) => {
     const { c } = p;
-    // They go up as smoke does: a cloud of specks at the reeds, moths by the time they are over you.
-    const roll = (i: number) => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); }, course = (t: number) => [154 - 122 * t - 14 * Math.sin(t * 6), 82 - 62 * t ** 0.9] as const;
-    const one = "M0-5C4-14 14-18 20-15C20-7 14-1 8 1C13 3 13 9 8 12C4 13 1 8 0 3C-1 8-4 13-8 12C-13 9-13 3-8 1C-14-1-20-7-20-15C-14-18-4-14 0-5Z";
-    const dots = (n: number, off: number, from: number, to: number) => { let d = ""; for (let i = 0; i < n; i++) { const t = from + (to - from) * roll(i + off), a = roll(i + off + 300) * 6.283, r = Math.sqrt(roll(i + off + 600)) * (6 + 22 * t), [x, y] = course(t); d += `M${Math.round(x + r * 1.2 * Math.cos(a))} ${Math.round(y + r * 0.8 * Math.sin(a))}h0`; } return d; };
-    const moths = [[40, 30, 0.98, -34], [76, 15, 0.62, 12], [74, 50, 0.7, -52], [103, 28, 0.5, -20], [99, 60, 0.44, 24], [108, 44, 0.4, -58], [120, 34, 0.34, 20], [122, 58, 0.34, -26], [132, 48, 0.27, 30], [18, 62, 0.46, 18], [138, 66, 0.24, -30], [56, 70, 0.34, -10]] as const;
-    return p.sky(100, [0, c.sky], [0.3, c.haze], [0.75, c.glow], [1, c.low]) + p.glow(60, 78, 84, c.hot, 1) + p.fill(ribbon(traced((t) => course(t * 0.8), (t) => 16 + 18 * t, 7)), p.lin(150, 80, 84, 38, [0, c.body, 0.6], [1, c.body, 0])) + p.line(dots(70, 0, 0.05, 0.9), c.body, 1.9) + p.line(dots(70, 90, 0, 0.55), c.ink, 2.6) + moths.map(([x, y, s, turn], i) => p.at(x, y, p.fill(one, i % 3 === 2 ? c.body : c.ink), turn, s)).join("") +
-      p.fill("M-4 90C40 84 100 92 204 82V104H-4Z", c.body) + p.line("M112 104C114 92 112 84 106 78M124 104C124 88 128 80 124 70M136 104C138 90 134 82 138 74M150 104C148 88 154 78 152 66M164 104C164 86 160 76 168 58M176 104C178 88 174 78 182 60M190 104C188 92 194 82 192 68", c.ink, 2.6) + p.fill("M148 70l3-15 3 14-2 5ZM166 60l5-15 1 16-4 4ZM180 62l5-14 0 15-3 3Z", c.ink);
+    // They come up out of the dark grass in one long stream, small far off, large where they pass you.
+    const many = [[170, 72, -40, 0.4], [156, 62, -30, 0.5], [166, 50, -60, 0.45], [142, 70, -20, 0.5], [140, 50, -44, 0.65], [124, 62, -16, 0.7], [122, 36, -52, 0.75], [104, 52, -30, 0.9], [100, 24, -60, 0.85], [82, 40, -22, 1.1], [82, 68, -8, 0.8], [60, 24, -44, 1.25], [54, 54, -18, 1.3], [30, 38, -30, 1.4], [30, 14, -56, 0.95]] as const;
+    return p.sky(100, [0, c.deep], [0.5, c.top], [1, c.low]) + p.glow(80, 44, 96, c.glow, 0.55) + p.fill("M-4 86C40 78 100 90 204 74V104H-4Z", c.ink) + p.line("M150 90C152 80 148 72 142 64M162 90C160 76 164 68 158 56M174 90C176 76 172 66 178 52M186 90C184 78 190 70 184 58M196 90C198 80 194 72 200 60M12 96C14 88 10 82 6 76M26 96C24 88 28 82 32 78", c.ink, 3) +
+      fireflies(p, many) + p.specks([[180, 62, 1.6], [186, 74, 1.4], [150, 40, 1.4], [114, 14, 1.4], [70, 10, 1.6], [12, 60, 1.6], [112, 76, 1.4], [44, 76, 1.4]], c.hot);
   },
   chorus: (p) => {
     const { c } = p;

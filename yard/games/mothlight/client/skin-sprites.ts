@@ -21,6 +21,8 @@ export const stuff = {
   paper: { light: "#fffaf0", base: "#efe2c6", dark: "#aa9596" },
   coral: { light: "#ffab90", base: "#ee6a5f", dark: "#9c2f50" },
   /** The same with no light behind it. */
+  /** The glass of a ship's port light, lit and dark. */
+  ruby: { light: "#ff7466", base: "#d42a3a", dark: "#7f1230" }, rubyOut: { light: "#a22c46", base: "#6f1830", dark: "#3f0c22" },
   coralOut: { light: "#ee6a5f", base: "#9c2f50", dark: "#5a2342" },
   shell: { light: "#fff0dd", base: "#efc3ae", dark: "#a06a80" },
   pearl: { light: "#ffffff", base: "#d9e6f0", dark: "#8195b8" },

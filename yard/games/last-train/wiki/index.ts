@@ -169,8 +169,8 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "The train grows",
-        text: `You start a run with ${numberWord(t.startFlatcars)} carriages. A rider you take at a Pick-up on the map brings one more, up to ${numberWord(t.cap)}. The First-Class Berth, a boss's fitting, starts every fight with a card you chose on one of your first three.`,
-        rules: rules("train.cars", "train.pick-up", "train.pick-up-cap", "train.berth"),
+        text: `You start a run with ${numberWord(t.startFlatcars)} carriages. A rider you take at a Pick-up on the map brings one more, up to ${numberWord(t.cap)}, and to a full train ${t.pickUpAtCap} money instead. Some fittings add a carriage or take one, and the limit moves with it. The First-Class Berth, a boss's fitting, starts every fight with a card you chose on one of your first three.`,
+        rules: rules("train.cars", "train.pick-up", "train.pick-up-cap", "train.fitting-cars", "train.berth"),
       },
     ],
   },

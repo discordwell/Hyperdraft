@@ -83,6 +83,8 @@ const cast: Bible["cast"] = [
   { id: "boss-1", name: "the Hangman", role: "boss", gone: "a1-close", want: "never once to go back empty", fear: "an empty hook", voice: ["I'll just take the train, one carriage at a time."] },
   // The Company Town speaks for itself, through loudspeakers on poles all over the works.
   { id: "boss-2", name: "the Company Town", role: "boss", gone: "a2-close", want: "output", fear: "stopping", voice: ["Every model is an improvement on the last."] },
+  // A furnace on wheels, and the other one who may wait at the end of the Steerworks.
+  { id: "boss-2b", name: "Old Bessemer", role: "boss", want: "more to melt", fear: "going cold", voice: ["Are you going to finish that?"] },
   // Who stands in one scene alone, each met in it: some say what the place is, the rest are seen.
   { id: "checker", name: "the Brand Inspector", role: "minor" },
   { id: "filer", name: "the clerk", role: "minor" },
@@ -116,6 +118,7 @@ const facts: Bible["facts"] = [
   { id: "boss-1.tie", says: "The Hangman Express is the Devil's, and he sends it after her.", tie: { from: "boss-1", to: "villain", how: "serves" } },
   { id: "boss-1.harm", says: "The Hangman Express took the back carriage with Buck in it.", harm: { by: "boss-1", to: "ox" } },
   { id: "boss-2.tie", says: "The Company Town is the Devil's works, and he sets it on her.", tie: { from: "boss-2", to: "villain", how: "serves" } },
+  { id: "boss-2b.tie", says: "Old Bessemer is the Devil's own furnace, and he sets it on her.", tie: { from: "boss-2b", to: "villain", how: "serves" } },
   { id: "yokemate.works", says: "Buck's partner Bright walks a wheel in the Steerworks, and comes aboard as the train goes by." },
   { id: "boss-2.makes", says: "The Company Town builds what is sent after the train, and each model is worse than the last." },
   { id: "turn.mask", says: "In the last act the Devil drops the cattleman: no joke, no offer and no \"ma'am\". He rides beside the train without a word, as tall as the engine, until he comes for the cab." },
@@ -253,7 +256,7 @@ const act2: Scene[] = [
   // The second offer. What he wants is the herd.
   {
     key: "a2-mid", act: 2, day: 6, slot: "midpoint", title: "The Second Offer", fight: false,
-    meets: meet(["boss-2", "villain"]), states: ["boss-2.tie", "villain.herd"],
+    meets: meet(["boss-2", "villain"], ["boss-2b", "villain"]), states: ["boss-2.tie", "boss-2b.tie", "villain.herd"],
     opening: shown("he comes up beside the train again"),
     lines: [
       say("villain", "Set the herd down at the next siding, ma'am, and I'll take you out myself.", { only: "!billed" }),
@@ -262,6 +265,7 @@ const act2: Scene[] = [
       say("villain", "Set the herd down at the next siding, ma'am, and I'll tear your bill up.", { only: "billed" }),
       say("player", "Not them.", { only: "billed" }),
       say("villain", "My Company Town will see to you.", { boss: "a2-boss" }),
+      say("villain", "Old Bessemer will see to you.", { boss: "a2-furnace" }),
     ],
     drawn: [{ what: "Seen from straight above, he rides level with the carriages the herd stands on, and nothing of his face shows under his hat.", hint: { cover: "a cattleman counts his herd" } }],
     close: shown("he spurs ahead toward the smoke"),
@@ -276,10 +280,19 @@ const act2: Scene[] = [
     close: say("ox", "Come and sit at the back with me."),
   },
   {
-    key: "a2-boss", act: 2, day: 12, slot: "boss", title: "The Company Town", fight: true,
+    key: "a2-boss", act: 2, day: 12, slot: "boss", group: "boss-2", title: "The Company Town", fight: true,
     names: { people: ["boss-2"] }, states: ["boss-2.makes"],
     opening: say("boss-2", "Every model is an improvement on the last."),
     close: shown("the wheels stopped, and its windows dark"),
+  },
+  // It eats what her fire leaves, and says its last word as it falls. Its two lines, and the Devil's for it at the midpoint,
+  // are given word for word (2026-12-24).
+  {
+    key: "a2-furnace", act: 2, day: 12, slot: "boss", group: "boss-2", title: "Old Bessemer", fight: true,
+    names: { people: ["boss-2b"] },
+    opening: say("boss-2b", "Are you going to finish that?"),
+    lines: [say("boss-2b", "Well done.")],
+    close: shown("the pot tipped over beside the line, going cold"),
   },
   // 8.3: the closing: he watches his town go dark and says nothing.
   {
@@ -413,7 +426,8 @@ export const story: Bible = {
     villain: "villain",
     bosses: [
       { act: 1, boss: "boss-1", scene: "a1-boss", why: ["boss-1.tie", "boss-1.harm"] },
-      { act: 2, boss: "boss-2", scene: "a2-boss", why: ["boss-2.tie", "boss-2.makes"] },
+      { act: 2, boss: "boss-2", scene: "a2-boss", why: ["boss-2.tie"] },
+      { act: 2, boss: "boss-2b", scene: "a2-furnace", why: ["boss-2b.tie"] },
       // The last boss is the villain himself (LN220).
       { act: 3, boss: "villain", scene: "a3-boss", why: ["villain.bought", "villain.herd"] },
     ],

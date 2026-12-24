@@ -199,7 +199,7 @@ const Way = ({ way }: { readonly way: SettingWay }) => (
 );
 
 /** The row each way out stands in. */
-const WAY_IN: Readonly<Record<SettingWay["id"], "Rules" | "Credits" | "Stop for now">> = { rules: "Rules", lesson: "Rules", "guide-again": "Rules", credits: "Credits", "to-title": "Stop for now" };
+const WAY_IN: Readonly<Record<SettingWay["id"], "Rules" | "Credits" | "Stop for now">> = { rules: "Rules", lesson: "Rules", story: "Rules", credits: "Credits", "to-title": "Stop for now" };
 
 type Line = { readonly title: string; readonly note?: string | undefined; readonly holds: ReactNode };
 

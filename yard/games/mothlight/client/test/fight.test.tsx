@@ -139,7 +139,7 @@ it("a card can be taken back after a foe has turned its move for it", () => {
   if (!r.ok) throw new Error(r.reason);
   const now = client.engine.observe(r.state).screen;
   expect(now.view === "encounter" && now.enemies[0]!.intent!.name).not.toBe(enc.enemies[0]!.intent!.name);
-  expect(client.engine.undoable(attack.action, r.log)).toBe(true);
+  expect(client.engine.undoable(attack.action, r.log, state)).toBe(true);
 });
 
 it("tells of a card held over a foe exactly what playing it does, in every fight", () => {
@@ -406,6 +406,15 @@ it("says in one place what 1 energy is worth, on every energy, and lights what i
   expect([3, 1, 0].map((energy) => said(energy, 0))).toEqual([false, true, false].map((now) => [["turn, flame +2", now], ["win, flame +2", now]]));
   // 2026-12-23: with a line under it for what a win on any other energy heals, a stranger read "win with 1 and heal", and won two hard fights for it.
   expect(said(1, 2)).toEqual([["turn, flame +2", true], ["win, flame +4", true]]);
+});
+
+// Regression (a judge of films, 2026-12-23): Double Wick's "1 or 2" pushed the corner to the right, and End turn and its signs ran off the window's edge.
+it("keeps End turn in the window with the longer count of Double Wick over it", () => {
+  const html = renderState(client, room(["beam", "fold", "fold", "beam", "dust"], { relics: ["doublewick"] }), [1728, 934]);
+  // The column stays as wide as End turn; the row over it hangs from the window's side and grows inward.
+  expect(/<div [^>]*data-region="turn-column" style="[^"]*"/.exec(html)?.[0]).toMatch(/right:20px.*grid-template-columns:100%/);
+  expect(html).toMatch(/justify-self:end;min-width:100%/);
+  expect(html).toContain("1–2</b>");
 });
 
 it("replaces the cancelled attack with a pause above its foe", () => {

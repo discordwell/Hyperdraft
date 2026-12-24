@@ -7,7 +7,7 @@
 // - `settleFoes`, after anything that can fell a foe: a boarder gone frees his car; the hook car fallen, or gone with its
 //   engine, drops what it holds, and so does a foe with a hook of its own (`keeps`); a boss's helpers leave with it (the
 //   Town's models, the Hangman's hook car), which ends the fight; the foe in the sight gone, the sight is loosed; no foe
-//   Ahead or Alongside, no Drag. Under the hook fork's other arms the hook car leaves with what it holds, for the run's
+//   Ahead or Alongside, no Drag; and one that bursts has the Strength the ash pan gives it (foe-words/bursts.ts). Under the hook fork's other arms the hook car leaves with what it holds, for the run's
 //   close.
 // - `kinFell`, in `settleFoes` and after each hit that fells a foe: what the fall of one of its kind sets off (`mad`,
 //   `herd`), and the fight won once only a herd stands. A herd nobody needs to fell is so gone before the next carriage of
@@ -22,6 +22,7 @@
 
 import type { WordHit } from "../../../../packages/core/src/index.ts";
 import type { FoeData, FoeRole, FoeView, TrainCtx } from "../types.ts";
+import { feed } from "./foe-words/bursts.ts";
 import { foeWordOf, foeWordRow } from "./foe-words/table.ts";
 import { holdsNow } from "./holds.ts";
 import { laidStand } from "./who.ts";
@@ -67,6 +68,7 @@ export function settleFoes(ctx: TrainCtx): void {
   const drops = t.hook === "fight" ? engine === undefined || hookCar.length === 0 : engine !== undefined && hookCar.length === 0;
   if (s.hook.some((card) => holderOf(ctx, card) === null) && drops) dropHook(ctx, engine);
   settleHeld(ctx);
+  feed(ctx);
   if (alone.length > 0) sendOff(ctx, alone);
   makesRoom(ctx);
   kinFell(ctx);

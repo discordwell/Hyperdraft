@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import type { Block, Log } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { TRAIN } from "../../mechanics/types.ts";
+import { THROUGH, TRAIN } from "../../mechanics/types.ts";
 import { aspectOf } from "../art.tsx";
 import type { EnemyView, Observation } from "../../../../packages/core/src/index.ts";
 import { cloneState, enemyId, observe } from "../../../../packages/core/src/index.ts";
@@ -257,8 +257,14 @@ describe("a hit aimed at a carriage", () => {
     const chip = intentOf(intent, false)!.chips[0]!;
     expect(chip.glyph).toBe("car-hit");
     expect(chip.tip).toContain("Nip the Heels: 8 damage to your back carriage.");
-    expect(chip.tip).toContain("Past your Block it destroys the carriage");
+    expect(chip.tip).toContain("What your Block doesn't stop destroys the carriage.");
     expect(heldChip(part as never).glyph).toBe("car-hit");
+    // Regression (a player's look, 2026-12-24): of a hit that goes through, it said both that what a carriage can't take
+    // goes on to the next one and that Daisy takes it.
+    const through = intentOf({ ...(intent as object), parts: [{ ...part, flags: ["car:rear", THROUGH] }] } as never, false)!.chips[0]!;
+    expect(through.tip).toContain("Nip the Heels: 8 damage to your back carriage.");
+    expect(through.tip).toContain("What your Block doesn't stop destroys one carriage after the other.");
+    expect(through.tip).not.toMatch(/next one|Block destroys the carriage/);
     const onDaisy = intentOf({ name: "Snap", text: "", parts: [{ ...part, flags: undefined }] } as never, false)!.chips[0]!;
     expect(onDaisy.glyph).toBe("hit");
     expect(onDaisy.tip).toBe("Snap: 8 damage.");

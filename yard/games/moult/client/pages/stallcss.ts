@@ -96,9 +96,10 @@ ${P} .m-counter > button:not(.m-main) { min-height: 44px; padding: 4px 6px; back
 .m-large.m-large .m-hung-says { font-size: 19px; line-height: 1.17; margin-top: 7px; }
 .m-large .m-hung-bar { left: 7px; top: 60px; }
 .m-large-thing.m-large-thing { position: relative; --in: 14px; } .m-large-thing > .m-lies-on { inset: 0; margin: auto; width: 150px; height: 150px; }
-.m-large-says { align-self: stretch; display: flex; flex-direction: column; justify-content: center; gap: 10px; min-width: 0; overflow-y: auto; }
+.m-large-says { align-self: stretch; display: flex; flex-direction: column; justify-content: safe center; gap: 10px; min-width: 0; overflow-y: auto; }
 .m-large-says h2 { font-size: 27px; line-height: 1.05; } .m-large-says p { font-size: 21px; line-height: 1.25; }
 .m-large-says .m-means { margin: 0; font-size: 17px; }
+.m-large-says { --said-e: 17px; } .m-large-says .m-becomes { margin-bottom: 0; }
 .m-large-buys { display: flex; flex-direction: column; align-items: stretch; gap: 12px; min-width: 130px; }
 ${P} .m-large-buys .m-price { justify-content: center; font-size: 28px; }
 ${P} .m-large-buys .m-way { min-height: 48px; font-size: 20px; text-align: center; }

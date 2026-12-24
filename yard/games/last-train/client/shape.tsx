@@ -22,6 +22,7 @@ import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState
 import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, Difficulty, FigureId, Legal, LogEntry, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
+import type { TrainCount } from "../mechanics/train/carriages.ts";
 import type { TurnAhead } from "../mechanics/train/forecast.ts";
 import type { StopAhead, StopNow } from "../mechanics/road/stops.ts";
 import { layOf, layPayload, liftOf, liftPayload } from "../mechanics/train/lays.ts";
@@ -88,8 +89,8 @@ export type Aboard = { readonly key: RiderKey; readonly name: string; readonly t
 export type RoadObs = RoadDid & { readonly stop: StopNow | null; readonly train: RunTrain; readonly known?: Readonly<Record<string, StopAhead>> };
 
 export type LtAction =
-  /** Every action of the pack's, its key the pack's own. `back`: of one taken at a stop, whether UNDO takes it back (stop-back.ts). */
-  | { readonly t: "inner"; readonly action: Action; readonly back?: boolean }
+  /** Every action of the pack's, its key the pack's own. */
+  | { readonly t: "inner"; readonly action: Action }
   /** `over`: over a loaded carriage (Swing Coupling), where it couples at once, the old card back in the hand. */
   | { readonly t: "lay"; readonly card: number; readonly flatcar: number; readonly over?: true }
   | { readonly t: "lift"; readonly card: number }
@@ -187,6 +188,8 @@ export type LtObs = {
   readonly berths?: readonly Berthed[];
   /** The flatcars the next fight starts with (runstate.ts `fightFlatcars`): the train the map's strip draws. */
   readonly flatcars?: number;
+  /** How many carriages her train has and can have, and why (carriages.ts), in a fight too. Absent: a run with no train. */
+  readonly count?: TrainCount;
   /** The carriages of the run's train (the train module's run state), for the page the run ends on. Absent: not known. */
   readonly carriages?: number;
   /** The start this is. Absent: a run of his own. */
@@ -248,10 +251,6 @@ export type Local = {
   readonly seamAt: number;
   /** What the page showed as the last step was taken: its pictures are behind the player while the step plays out over it. */
   readonly before?: LtObs;
-  /** The page has stood here since its step played out: a step on starts anew, so a page that settles again is one UNDO went back to (`back`). */
-  readonly settled?: true;
-  /** UNDO went back to this page: it has come already, and nothing on it comes again (`cameBy`). */
-  readonly back?: true;
   /** A fight just won: what it paid, shown on the reward's page until the next step (absent elsewhere). */
   readonly won?: Won;
   /** What ends a run's fight in the step playing out: the fall of the foe of this uid, or hers (absent for any other step). */
@@ -400,6 +399,7 @@ export type Model = {
   readonly rest: Rest | null;
   readonly seamAt: number;
   readonly before?: LtObs;
+  /** UNDO went back to this page (`ShellState.back`): it has come already, and nothing on it comes again (`cameBy`). */
   readonly back?: true;
   readonly won?: Won;
   readonly land?: Land;
@@ -553,9 +553,9 @@ export const GLYPHS = [
   "heat", "drag", "cinder", "cows", "flatcar", "couple", "whistle", "highball", "fire",
   // intents and statuses
   "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
-  "freeze", "turn", "rob", "halve", "tip", "cut", "kick",
+  "freeze", "turn", "rob", "halve", "ash", "tip", "cut", "kick",
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
-  "air", "pricks", "twice", "mends", "mad", "then", "house",
+  "air", "pricks", "twice", "mends", "mad", "then", "house", "bursts",
   // the turn as it is laid out (ahead.tsx)
   "falls", "then-falls", "later", "aim", "light", "in-the-way",
   // Rattled, on a foe's plate by the status's id

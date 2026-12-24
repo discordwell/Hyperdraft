@@ -9,6 +9,8 @@ export type HandMoves = {
   readonly grows: number;
   /** The same card back, and the ones beside it with it. */
   readonly back: number;
+  /** The new face of a card that stays, over its old one, where it loses its words as the row closes up, or has them again (NarrowFace.tsx). */
+  readonly turns: number;
   /**
    * How much of the way the cards beside a large one go of what they must to show as much of themselves as before (row.ts
    * `standAside`): 1 is all of it, 0 none, for a hand that moves them by itself. The shared hand does (Hand.tsx).
@@ -21,7 +23,7 @@ export type HandMoves = {
   /** A card an undo brings back to the hand, from where it lay on the page or out of the pile it had gone to (undone.ts). 0: it is back at once, unheard. */
   readonly undone: number;
 };
-export const HAND_MOVES: HandMoves = { glide: 180, grows: 100, back: 80, way: 1, plays: 140, waits: "there", undone: 170 };
+export const HAND_MOVES: HandMoves = { glide: 180, grows: 100, back: 80, turns: 120, way: 1, plays: 140, waits: "there", undone: 170 };
 
 /** How long the hands of a turn taken back whole take, in ms at Normal (`Store.turnBack`): the one it leaves and the one it brings. */
 export const TURN_BACK_MS = 400;

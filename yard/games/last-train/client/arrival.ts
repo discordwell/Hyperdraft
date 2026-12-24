@@ -102,8 +102,9 @@ export function comingOf(enc: Pick<EncounterView, "case" | "enemies">, settings:
   return { how, ...(again ? AGAIN : settings.speed === "normal" ? FULL : FAST) };
 }
 
-/** The same, for the fight a page draws. */
+/** The same, for the fight a page draws; null on one UNDO went back to, where he stands already. */
 export function comingIn(m: Pick<Model, "shell">, enc: Pick<EncounterView, "case" | "enemies">, day: number): Coming | null {
+  if (m.shell.back === true) return null;
   return comingOf(enc, m.shell.settings, cameLately(enc.case.id as string, fightOf(m, day)));
 }
 

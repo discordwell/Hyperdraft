@@ -1,6 +1,7 @@
 // How an act's boss goes, each in his own way (beats.tsx has how long the page waits for it). The first comes off the
 // rails: his nose goes down, he ploughs the earth up, his tender runs up on him, his boiler bursts, and his crane, coming
 // on behind, goes over with him. The town on wheels loses its houses from the back to the front and goes down on its nose.
+// The furnace's pot comes off its pins, and its own wagon runs onto it.
 // The Devil's horse runs out from under him, and he gets up where he fell; at the last his knees give, he falls on his
 // face, and the green goes out of the sky from the horizon up. The land takes whatever lies on it, and her train runs on.
 //
@@ -273,6 +274,35 @@ const RUN_INTO: Way = {
 };
 
 /**
+ * Old Bessemer: its pot rears up off its two pins, comes down before its own wagon and rolls, and the white iron goes up out of
+ * it; the wagon runs onto it and goes down on its nose, and the wheel behind breaks off its foot and goes over backward.
+ */
+const BESSEMER: Way = {
+  art: "enemy/bessemer",
+  pose: "idle",
+  shape: 1.773,
+  lies: 1300,
+  parts: [
+    { name: "wheel", cut: px(878, 497, 541, 100, 900, 100, 900, 395, 600, 395, 600, 372, 541, 330), about: [0.87, 0.79], turn: [[360, 0], [430, -5, "out"], [820, 74, "in"], [890, 64, "out"], [1000, 72, "in"]], x: [[430, 0], [820, 0.05]], y: [[430, 0], [820, 0.15, "in"], [890, 0.135, "out"], [1000, 0.155, "in"]], left: [780, 1000] },
+    {
+      name: "wagon",
+      about: [0.3, 0.98],
+      turn: [[0, 0], [70, 0.7], [140, -0.7], [210, 0.6], [300, 0], [430, 3, "out"], [760, 0, "in"], [900, 8, "out"], [1120, -5, "in"], [1190, -3, "out"], [1300, -4.5, "in"]],
+      y: [[760, 0], [900, -0.03, "out"], [1120, 0.02, "in"]],
+      left: [760, 1400],
+    },
+    { name: "pot", cut: px(878, 497, 160, -12, 400, -12, 400, 40, 432, 85, 446, 125, 456, 140, 459, 175, 441, 181, 441, 218, 452, 224, 446, 255, 420, 285, 392, 308, 193, 308, 165, 285, 140, 255, 137, 235, 152, 220, 152, 181, 132, 175, 132, 145, 150, 120, 157, 90, 172, 75), about: [0.336, 0.33], turn: [[0, 0], [70, 2], [140, -2], [210, 3], [430, 26, "out"], [760, -118, "in"], [1300, -330, "out"]], x: [[210, 0], [430, 0.02], [760, -0.24], [1300, -0.42, "out"]], y: [[210, 0], [430, -0.09, "out"], [760, 0.215, "in"], [850, 0.17, "out"], [950, 0.215, "in"]], left: [900, 1500] },
+  ],
+  earth: { on: "wagon", at: [0.06, 0.95], from: 1080, to: 1600 },
+  bursts: [
+    { on: "wagon", at: [0.33, 0.62], t: 210, ms: 260, r: 0.07 },
+    { on: "pot", at: [0.31, 0.06], t: 760, ms: 460, r: 0.17 },
+  ],
+  hiss: { on: "pot", at: [0.31, 0.06], t: 960, ms: 1200, r: 0.036 },
+  jolts: [430, 760, 1120],
+};
+
+/**
  * The Devil's horse, that rears where it stands. Its rider is on it until he is thrown (`THROWN`), and goes from it whole:
  * under him are its saddle, the cloth under that and its belly, in the painting's own colours.
  */
@@ -354,7 +384,7 @@ export function fallOf(art: string): Way | undefined {
 }
 
 /** The ways by what tells them (beats.tsx): whose they are, and by his fall, his coming, or the train's running into it. */
-export const FALLS: Readonly<Record<string, Way>> = { [HANGMAN.art]: HANGMAN, [CRANE.art]: CRANE, [TOWN.art]: TOWN, [TOWN_TWO.art]: TOWN_TWO, [FOLDS.art]: FOLDS, [HORSE.art]: HORSE, [LAST.art]: LAST };
+export const FALLS: Readonly<Record<string, Way>> = { [HANGMAN.art]: HANGMAN, [CRANE.art]: CRANE, [TOWN.art]: TOWN, [TOWN_TWO.art]: TOWN_TWO, [FOLDS.art]: FOLDS, [BESSEMER.art]: BESSEMER, [HORSE.art]: HORSE, [LAST.art]: LAST };
 export const COMES: Readonly<Record<string, Way>> = { [THROWN.art]: THROWN };
 export const RUNS: Readonly<Record<string, Way>> = { [RUN_INTO.art]: RUN_INTO };
 const wayOf = (art: string, how: "falls" | "comes" | "run"): Way | undefined => (how === "falls" ? fallOf(art) : how === "comes" ? COMES[art] : RUNS[art]);

@@ -65,11 +65,10 @@ export const tide: Readonly<Record<string, Picture>> = {
   },
   low: (p) => {
     const { c } = p;
-    // From under the pier: what is dark on the legs was sea.
-    const leg = (x: number, w: number, foot: number, wet: number) => p.solid(`M${x - w} -4H${x + w}L${x + w * 1.12} ${foot}Q${x} ${foot + w * 0.5} ${x - w * 1.12} ${foot}Z`, p.lin(x - w, 0, x + w, 0, [0, c.own], [1, c.body]), { rim: c.hot, from: [w * 0.22, 0], on: p.fill(`M${x - w * 2} ${wet}q${w * 0.7} ${-w * 0.5} ${w * 1.3} 0t${w * 1.4} 0t${w * 1.4} 0V104H${x - w * 2}Z`, c.ink) });
-    const star = Array.from({ length: 10 }, (_, i) => { const a = (i * 36 - 78) * (Math.PI / 180), r = i % 2 === 0 ? 14 : 5.4; return `${(r * Math.cos(a)).toFixed(1)} ${(r * Math.sin(a)).toFixed(1)}`; }).join("L");
-    return p.sky(76, [0, c.low], [0.5, c.haze], [1, c.hot]) + p.sea(76, [0, c.hot], [0.4, c.haze], [1, c.low]) + p.line("M0 76H200", c.own, 1.2, 0.7) + leg(88, 4, 79, 46) + leg(112, 4, 79, 46) + leg(60, 6.500, 82, 42) + leg(136, 11, 85, 33) + p.fill("M-4-4H204V6H-4ZM50 0H150V13H50Z", c.body) + leg(24, 13, 90, 36) + leg(186, 12, 90, 38) + p.fill("M-4-4H204V7H-4Z", c.ink) + p.line("M4 14L56-4M198 14L146-4", c.ink, 5) +
-      p.fill("M56 86H66V104H54ZM127 90H146L149 104H124Z", c.own, 0.4) + p.line("M44 88H84M96 92H150M60 97H110", c.own, 1.4, 0.6) + p.at(134, 49, p.solid(`M${star}Z`, c.warm, { rim: c.hot, from: [1, 1.2] }) + p.line(`M${star}Z`, c.warm, 2.6), 8, 1.1);
+    // A small boat, and how much there is under it.
+    const whale = "M-58-4C-44-22-8-26 24-18C40-14 50-8 58-2C68-8 80-10 90-18C88-6 84 0 76 4C84 8 88 14 88 24C78 18 68 12 56 8C40 18 12 24-16 22C-40 20-58 10-58-4Z";
+    return p.sky(20, [0, c.sky], [1, c.haze]) + p.fill("M0 20H200V104H0Z", p.lin(0, 20, 0, 100, [0, c.low], [0.25, c.sea], [0.6, c.body], [1, c.ink])) + p.rays(100, 6, 110, 7, 50, 130, c.hot, 0.4) + p.line("M-4 20C20 17 40 23 62 20S104 17 126 20S180 23 204 19", c.hot, 2) +
+      p.fill("M84 13H116L110 23H90Z", c.ink) + p.line("M99 13V-1", c.ink, 2) + p.fill("M101-1L113 11H101Z", c.hot) + p.at(96, 68, p.solid(whale, p.lin(0, -22, 0, 24, [0, c.own], [0.5, c.body], [1, c.ink]), { rim: c.haze, from: [0, 2.2] }) + p.fill(oval(-40, -4, 3.4), c.warm) + p.line("M-56 6C-46 8-38 8-30 4", c.ink, 1.8) + p.solid("M-12 14C-8 26 2 34 16 36C14 26 10 20 6 14Z", c.body, { rim: c.low, from: [1.2, 0] }), 4, 1.06) + p.specks([[34, 50, 1.8], [30, 42, 1.4], [38, 36, 1.2], [168, 44, 1.4], [174, 36, 1.1]], c.haze, 0.8);
   },
   sluice: (p) => {
     const { c } = p;

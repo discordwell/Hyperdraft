@@ -1,7 +1,8 @@
 // What stands on a notch of the lever without being pointed at (client/lever.tsx `NotchFace`), read off the drawn page and
 // held to what the engine then does, over whole fights played by the computer player: what the pull adds in damage and Block
 // by the time the foes act, against the turn only ended; who falls by it; how many carriages it sets alight. A notch that
-// can't be paid says what it would do, so it is held to the same pull with the energy for it. From yard/:
+// can't be paid says what it would do, so it is held to the same pull with the energy for it. And which notch a card pointed
+// at dims: each it would leave too little energy for. From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts games/last-train/client/test/notch.test.tsx
 
 import { createElement } from "react";
@@ -18,6 +19,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import { fight as fightId, card, fitting } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
+import { handNow } from "../../../../packages/shell/src/ui/hand/now.ts";
 import { payloadOf } from "../../mechanics/train/payload.ts";
 import { fightStart } from "../../players/record.ts";
 import { done } from "../../test/helpers/ahead.ts";
@@ -48,7 +50,7 @@ const withEnergy = (inner: GameState, energy: number): GameState => {
   return out;
 };
 
-type Said = { readonly gives: Readonly<Record<string, string>>; readonly fells: readonly string[]; readonly lights: number | null; readonly poor: boolean };
+type Said = { readonly gives: Readonly<Record<string, string>>; readonly fells: readonly string[]; readonly lights: number | null; readonly poor: boolean; readonly shut: boolean };
 /** What each notch says on the page, off its own marks. */
 function said(s: LtState, change: (m: Model) => Model = (m) => m): Readonly<Record<(typeof NOTCHES)[number], Said>> {
   const store = new Store<Shape>({ game: client, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1, replayer: fakeReplayer });
@@ -65,6 +67,7 @@ function said(s: LtState, change: (m: Model) => Model = (m) => m): Readonly<Reco
         fells: marks.filter((m) => m[3] === n).flatMap((m) => Array.from({ length: Number(m[2]) }, () => m[1]!)),
         lights: lights === undefined ? null : Number(lights),
         poor: / data-poor=/.test(at.slice(0, at.indexOf(">"))),
+        shut: / data-shuts=/.test(at.slice(0, at.indexOf(">"))),
       }];
     }),
   ) as never;
@@ -96,7 +99,7 @@ describe("what stands on a notch", () => {
           const would = notch === "end" ? end : pulls[notch].would;
           if (would === null) {
             // A pull that does nothing says so.
-            expect(says, where).toEqual({ gives: { hit: "0" }, fells: [], lights: null, poor: true });
+            expect(says, where).toEqual({ gives: { hit: "0" }, fells: [], lights: null, poor: true, shut: false });
             continue;
           }
           const d = notch === "end" ? ends : done(game, says.poor ? withEnergy(s.inner, pulls[notch].energy) : s.inner, payloadOf({ lays: [], lever: notch }));
@@ -138,7 +141,7 @@ describe("what stands on a notch", () => {
   it("changes as a card is laid and taken back", () => {
     let s = start("a2_gang", HITS);
     const none = said(s);
-    expect(none.highball).toEqual({ gives: { hit: "0" }, fells: [], lights: null, poor: true });
+    expect(none.highball).toEqual({ gives: { hit: "0" }, fells: [], lights: null, poor: true, shut: false });
     s = press(s, keysOf(s).find((k) => /^lay:\d+@1$/.test(k))!);
     const laid = said(s);
     expect(laid.highball.gives).not.toEqual(none.highball.gives);
@@ -173,5 +176,69 @@ describe("what stands on a notch", () => {
     expect(signs(at(4, 0, 0, 0), at(18, 0, 0, 0, false))).toEqual(["hit ≥14"]);
     expect(signs(at(4, 0, 0, 0, false), at(18, 0, 0, 0, false))).toEqual(["hit ?"]);
     expect(signs(at(4, 0, 0, 0), null)).toEqual(["hit 0"]);
+  });
+});
+
+describe("a card that would shut the lever", () => {
+  /** What each notch says while the hand holds that. */
+  const with_ = (s: LtState, now: Parameters<typeof handNow.set>[0]) => {
+    handNow.set(now);
+    const on = said(s);
+    handNow.set(null);
+    return on;
+  };
+  const read = (uid: number) => ({ uid, by: "read", over: null, key: null, marked: [] }) as const;
+  const uidsOf = (s: LtState): number[] => encOf(s)!.piles.hand.map((h) => h.uid as unknown as number);
+  const openNow = (s: LtState) => client.engine.observe(s).fight!;
+
+  it("dims each notch open now that it would leave too little energy for, and no other, as the engine then has it", () => {
+    let [dimmed, left] = [0, 0];
+    for (const key of ["a1_heelers", "a2_gang"] as const) {
+      const player = enginePlayer(client.engine, game, makeBot(game, { bot: "greedy" }));
+      let s = start(key, HITS);
+      while (encOf(s) !== null)
+        for (const k of player.next(s)) {
+          if (encOf(s) === null) break;
+          const legal = keysOf(s);
+          if (legal.includes("endTurn:"))
+            for (const uid of uidsOf(s)) {
+              const ways = legal.filter((x) => new RegExp(`^(play|lay):${uid}(\\D|$)`).test(x));
+              const on = with_(s, read(uid));
+              for (const n of ["highball", "wide"] as const) {
+                const shuts = ways.length > 0 && openNow(s)[n] !== null && ways.every((w) => {
+                  const after = press(s, w);
+                  const enc = encOf(after);
+                  return enc !== null && enc.player.energy < client.engine.observe(after).fight!.pulls[n].energy;
+                });
+                expect(on[n].shut, `${key} turn ${encOf(s)!.turn}: card ${uid}, ${n}`).toBe(shuts);
+                if (shuts) dimmed++;
+                else left++;
+              }
+            }
+          s = press(s, k);
+        }
+    }
+    expect(dimmed).toBeGreaterThan(20);
+    expect(left).toBeGreaterThan(20);
+  });
+
+  it("brings it back as the pointer leaves the card, and says all it said while it is dim", () => {
+    let s = start("a2_gang", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
+    s = press(s, keysOf(s).find((k) => /^lay:\d+@1$/.test(k))!);
+    s = { ...s, inner: withEnergy(s.inner, 1) };
+    const uid = uidsOf(s)[0]!;
+    const [before, pointed] = [said(s), with_(s, read(uid))];
+    expect(before.highball.shut).toBe(false);
+    expect(pointed.highball).toEqual({ ...before.highball, shut: true });
+    // What can't be paid already is not dimmed twice, and END TURN never is.
+    expect([pointed.wide, pointed.end]).toEqual([before.wide, before.end]);
+    expect(said(s)).toEqual(before);
+    // It stays so held over a foe, and picked up over nothing.
+    const play = keysOf(s).find((k) => k.startsWith(`play:${uid}`))!;
+    expect(with_(s, { uid, by: "drag", over: "foe", key: play as ActionKey, marked: [] }).highball.shut).toBe(true);
+    expect(with_(s, { uid, by: "up", over: null, key: null, marked: [] }).highball.shut).toBe(true);
+    // With two energy, a card of one leaves enough.
+    const two = { ...s, inner: withEnergy(s.inner, 2) };
+    expect(with_(two, read(uid)).highball.shut).toBe(false);
   });
 });

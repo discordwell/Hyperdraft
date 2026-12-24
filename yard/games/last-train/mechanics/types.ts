@@ -162,6 +162,9 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  *   each held (`hangmanStep`). A foe with the part `hook` holds what it took for the `hangman`, and says no `keeps`.
  * - `mends`: as it moves, each `model` still standing is back at full health, for as much of its own (the Company Town).
  * - `twice`: it makes two moves each turn, one after the other (foes.ts `movesAgain`; the Devil).
+ * - `bursts`: each Cinder in the ash pan is 1 Strength of its for as long as it lies there. With `at` of them there or more as
+ *   its turn comes it bursts in place of its move: it loses `per` health for each, and they are gone. Each time it has burst
+ *   it takes `step` more (foe-words/bursts.ts; Old Bessemer).
  */
 export type FoeData = {
   readonly at: Trouble;
@@ -179,6 +182,7 @@ export type FoeData = {
   readonly keeps?: string;
   readonly twice?: true;
   readonly mends?: true;
+  readonly bursts?: { readonly at: number; readonly step: number; readonly per: number };
 };
 
 /** A case's train data: its trouble mark (L23, ask T2-trouble-mark for the chart), and the boss fight whose close brings the back car home (LN286). */
@@ -213,9 +217,9 @@ export type FoeCar = "rear" | "front" | "third" | "middle" | "newest" | "hardest
  * - `crash`: the train runs into it: one hit of the health it has left, and it is gone (n unused).
  * - `call`: brings the foe its data names, or with one there hits for n. `halve`: half your Heat goes, rounded down, and is
  *   not spent. `freeze:<car>`: the named car sits out the next pass. `turn`: turns the train end for end, empty places and
- *   the foes on it too.
+ *   the foes on it too. `ash`: n Cinders drop into the ash pan.
  */
-export type TrainEnemyEv = "drag" | "pull" | "town" | "tip" | "cut" | "kick" | "bill" | "pack" | "crash" | "rob" | "call" | "halve" | "turn" | `${"board" | "hook" | "light" | "freeze"}:${FoeCar}`;
+export type TrainEnemyEv = "drag" | "pull" | "town" | "tip" | "cut" | "kick" | "bill" | "pack" | "crash" | "rob" | "call" | "halve" | "turn" | "ash" | `${"board" | "hook" | "light" | "freeze"}:${FoeCar}`;
 
 /** The words on a foe's attack: the car it is aimed at (`beforeBlock` reads it; `hitWords` words it), and `through`, a hit whose rest goes on into the next car behind. */
 export type CarFlag = `car:${FoeCar}`;
@@ -391,6 +395,8 @@ export type Promised = { draw: number; energy: number; block: number; hand: numb
  * - `cars`: the card uid coupled on each flatcar, by flatcar ("1" to the last); a free flatcar has none.
  * - `order`: the coupled cards in the order they coupled, the newest last.
  * - `laid`: the cards laid this turn and told to the fight, in the order laid. The page's other lays ride the payload.
+ * - `shut`: the places of boxcars that are gone, on which no card can stand, until the train has drawn together
+ *   (train/places.ts `closeUp`); absent while there are none, as it is whenever the page shows the train.
  * - `heat`: the boiler's count; it stays between turns and is gone at the fight's end (3.5).
  * - `drag`: the rearmost coupled cars, as many as this, sit out each run; a highball clears it (3.7).
  * - `resting`: the cards whose carriages miss their own turn in the next pass that comes to them, while they stay coupled.
@@ -428,6 +434,7 @@ export type TrainState = {
   cars: Record<string, number>;
   order: number[];
   laid: Laid[];
+  shut?: number[];
   holds: Record<string, number>;
   heat: number;
   drag: number;
@@ -559,11 +566,13 @@ export type RoadRun = {
  *   many climb aboard is told next, as `cows` or `cab`. Quiet, as `firing` is.
  * - `off` (flatcar, foe): a foe is thrown off a carriage. `prick` (foe; n the health): hitting it costs Daisy, her loss told
  *   next. `stampede` (foe; n the health): a beast felled runs her down, her loss told next. `spared` (n the cows): the fight
- *   is over with cattle standing, and they ride with her.
+ *   is over with cattle standing, and they ride with her. `bursts` (foe; n the health): a foe bursts in place of its move,
+ *   told before the pan is emptied and its health goes.
+ * - `closeUp` (flatcar): the place of a boxcar that is gone leaves the train, and each one behind it moves up. Quiet.
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
 export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim", "fling"] as const;
-export const GROWN_EVENTS = ["lay", "lift", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared"] as const;
+export const GROWN_EVENTS = ["lay", "lift", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "closeUp"] as const;
 /** What the road brings to a fight, or takes between them (mechanics/road/; tells.ts says when each is told). */
 export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne", "collected", "billed"] as const;
 
@@ -729,6 +738,8 @@ export type TrainPort = {
   readonly pan: () => number;
   readonly drop: (n: number) => void;
   readonly takeCinder: () => number;
+  /** Every Cinder in the ash pan is gone, burned by nobody. */
+  readonly emptyPan: () => void;
   /** The foe gains (or loses, n below 0) Strength. */
   readonly strength: (foe: number, n: number) => void;
   /** A foe pays health of its own: no hit, and Block meets none of it. What the Company Town's next model costs it. */

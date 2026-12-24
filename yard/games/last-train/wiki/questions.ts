@@ -17,12 +17,14 @@ import type { CardKey, FittingKey, FoeKey } from "../content/keys.ts";
 import { ashTuning } from "../mechanics/ash/tuning.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
-import { numberWord } from "../mechanics/train/say.ts";
-import { CLIMBS_AGAIN, actOn, cardsThat, fittingNumber, numberOn, spendsHeat } from "./reads.ts";
+import { capital, numberWord } from "../mechanics/train/say.ts";
+import { HOOKED } from "./parts.ts";
+import { CLIMBS_AGAIN, actOn, cardsThat, fittingNumber, limitWith, numberOn, spendsHeat } from "./reads.ts";
 
 const t = trainTuning(game);
 const ash = ashTuning(game);
 const eco = game.content.economy;
+const MOST = capital(numberWord(t.cap));
 const draws = numberWord(game.content.tuning.draw);
 const card = (k: CardKey): string => KINDS[k].name;
 const fit = (k: FittingKey): string => FITTINGS[k].name;
@@ -40,6 +42,9 @@ export const STARTS_WITH = ((): string => {
 /** The foes met before the last act that put Drag on your train. */
 const DRAGS = listed(Object.values(FOES).filter((f) => f.act < 3 && f.cycle.some((m) => m.does.some((d) => "train" in d && d.train === "drag"))).map((f) => `the ${f.name.replace(/^The /, "")}`));
 const TOWN = FOES.company_town.data.town!;
+const BURSTS = FOES.bessemer.data.bursts!;
+/** The Cinders it drops into the ash pan itself. */
+const ASH = FOES.bessemer.cycle.flatMap((m) => m.does).flatMap((d) => ("train" in d && d.train === "ash" ? [d.n ?? 0] : []))[0]!;
 /** An act's stops on the map, its boss the last. */
 const STOPS = game.content.map!.rows + 1;
 const JUNK = game.content.cards[game.content.hardJunk]!.name;
@@ -71,7 +76,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:carriage": [
     { id: "carriage-gap", q: "Do I have to fill my carriages in order?", a: "No. Lay a card on any empty carriage. An empty one between two others changes nothing: the train goes on to the next card.", also: ["does an empty carriage in the middle matter", "can I leave a gap in my train", "does it matter which carriage I use first", "do I have to fill my flatcars in order"] },
     { id: "carriage-full", q: "What can I do when all my carriages are full?", a: `Play cards from your hand, or take a card off your back carriage with ${card("cut_loose")}. With ${fit("swing_coupling")} you can also lay a card on a loaded carriage, and the old card goes back to your hand.`, also: ["no empty carriage", "no free flatcar", "can I replace a carriage", "my train is full", "can I lay a card on a carriage that already has one", "can I put a card on a wagon that already has one", "what if every wagon has a card", "what happens if my train is full"] },
-    { id: "carriage-more", q: "How do I get more carriages?", a: `You get another carriage at each Pick-up stop on the map, for the rest of the run, up to ${numberWord(t.cap)}. ${fit("old_flatcar")} adds ${numberWord(fittingNumber("old_flatcar", "moreCars"))} more. ${fit("long_siding")} hangs ${numberWord(fittingNumber("long_siding", "boxcars"))} empty boxcars behind your train, which take hits and hold no card.`, also: ["how do I make my train longer", "how do I get a longer train", "what is the most carriages I can have", "how do I get more flatcars"] },
+    { id: "carriage-more", q: "How do I get more carriages?", a: `You get another carriage at each Pick-up stop on the map, for the rest of the run, up to ${numberWord(t.cap)}. ${fit("old_flatcar")} adds ${numberWord(fittingNumber("old_flatcar", "moreCars"))} more. ${fit("long_siding")} hangs ${numberWord(fittingNumber("long_siding", "boxcars"))} empty boxcars behind your train, which take hits and hold no card.`, also: ["how do I make my train longer", "how do I get a longer train", "how do I get more flatcars"] },
+    { id: "carriage-most", q: "How many carriages can I have?", a: `${MOST}. Riders bring them until you have that many, and then ${t.pickUpAtCap} money instead. A fitting moves that limit with your train: with ${fit("old_flatcar")} it is ${limitWith("old_flatcar")}, with ${fit("flying_switch")} or ${fit("gravity_yard")} ${limitWith("flying_switch")}.`, also: ["what is the most carriages I can have", "what is the carriage limit", "what is the maximum number of carriages", "how long can my train get", "how many flatcars can I have"] },
+    { id: "carriage-few", q: "Why do I have only five carriages?", a: `You start with ${numberWord(t.startFlatcars)}, Buck brings one at the first switch, and each rider from a Pick-up brings one more. ${HOOKED} takes your back one until you beat that foe. Point at your caboose: it says how many you have, and who has one of yours.`, also: ["why do I have only four carriages", "don't I start with five carriages", "why do I have fewer carriages than I should", "I took a rider and have no more carriages than before", "shouldn't I have six carriages"] },
     { id: "carriage-free", q: "Do carriages cost energy each turn?", a: "No. You pay once, when you lay the card. After that it costs no energy, however often it activates.", also: ["do I pay for a carriage every turn", "is a coupled card free after the first turn"] },
     { id: "carriage-move", q: "Can I move my carriages around?", a: `Yes. ${card("coupling_rod")} swaps two of your carriages, and ${card("switchback")} your front and back ones. No other card moves one. Or take your back carriage off with ${card("cut_loose")}, and lay its card on another one.`, also: ["can I move my wagons", "can I change the order of my carriages", "can I swap two cars"] },
     { id: "carriage-draw", q: "Can I draw a card while it is a carriage?", a: "No. A coupled card is out of your draw until it leaves the train or the fight ends.", also: ["does a coupled card come back to my hand", "is a carriage still in my deck", "will I draw a card I coupled"] },
@@ -187,7 +194,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "cinder-block", q: "Does Block stop a Cinder's burn?", a: "No. It costs you health, however much Block you have.", also: ["can I block Cinder damage", "does Block protect me from Cinders"] },
     { id: "cinder-laid", q: "Does a Cinder I laid still burn me?", a: "No. On a carriage it does nothing and doesn't burn you. If that carriage is destroyed, the Cinder goes to your discard pile and can burn you once you draw it again.", also: ["is a Cinder on the train safe", "what happens when I couple a Cinder"] },
     { id: "cinder-draw", q: "Do Cinders use up my draw?", a: `Yes, one for one: a Cinder you draw is one of your ${draws} cards. The ones in your ash pan take no place until you shuffle.`, also: ["do I draw fewer cards because of Cinders", "do Cinders replace my cards", "why did I draw Cinders"] },
-    { id: "cinder-why", q: "Why did I get a Cinder?", a: `A Cinder comes from a Highball or Wide open, or from one of your cards: ${listed(cardsThat("throw"), "or")}. The card says whether it goes in your ash pan or in your hand. Those in your ash pan come back when you shuffle.`, also: ["where do Cinders come from", "why did I get a Cinder when I didn't do anything", "what gives me Cinders"] },
+    { id: "cinder-why", q: "Why did I get a Cinder?", a: `A Cinder comes from a Highball or Wide open, or from one of your cards: ${listed(cardsThat("throw"), "or")}. The card says whether it goes in your ash pan or in your hand. ${foe("bessemer")} drops some in your ash pan too. Those in your ash pan come back when you shuffle.`, also: ["where do Cinders come from", "why did I get a Cinder when I didn't do anything", "what gives me Cinders"] },
     { id: "cinder-gone", q: "Do Cinders stay in my deck?", a: "No. They are gone when the fight ends.", also: ["do I keep Cinders after the fight", "are Cinders permanent"] },
     { id: "cinder-burned", q: "Do I lose health when a card burns a Cinder?", a: "No. Only a Cinder still in your hand as your turn ends costs you health.", also: ["does Ash Hopper hurt me", "does burning a Cinder cost health"] },
     { id: "cinder-hopper", q: `Does a coupled ${card("ash_hopper")} burn my Cinders before they cost me health?`, a: "Yes. Each time it activates it burns every Cinder you have, in your hand and in your ash pan: as it couples, in the pass and in a Highball.", also: ["does Ash Hopper work as a carriage", "can a carriage burn my Cinders for me", "does Ash Hopper save me from Cinders"] },
@@ -271,7 +278,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:grit": [
     { id: "strength-fist", q: "What does the fist on a foe mean?", a: "The fist is Strength. By a foe's health, +1 means each of its hits does 1 more. In its next move, the fist is Strength the foe is about to gain.", also: ["what does the fist mean", "what is the +1 on enemies", "what does the fist with a number mean", "what does the fist +1 on enemies mean", "an enemy has a fist icon with 3", "what is the fist icon"] },
-    { id: "strength-lose", q: "Can a foe lose its Strength?", a: `Some of it. A foe that gained Strength when a carriage was taken off your train, like ${theFoe("hangman")}, loses it when the foe holding that carriage falls. Any other Strength stays for the whole fight.`, also: ["how do I remove Strength", "can I make a foe weaker", "does Strength wear off"] },
+    { id: "strength-lose", q: "Can a foe lose its Strength?", a: `Some of it. A foe that gained Strength when a carriage was taken off your train, like ${theFoe("hangman")}, loses it when the foe holding that carriage falls. ${foe("bessemer")} has some for the Cinders in your ash pan, and loses it as they leave. Any other Strength stays for the whole fight.`, also: ["how do I remove Strength", "can I make a foe weaker", "does Strength wear off"] },
   ],
   "t:exposed": [
     { id: "flag-long", q: "How long does Flagged for 2 turns last?", a: "This turn and the next. Your carriages' hits as you end that next turn still count.", also: ["how long does Flagged last", "when does Flagged wear off", "is Flagged for 1 turn only this turn"] },
@@ -291,6 +298,11 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "e:company_town": [
     { id: "town-crane", q: `What does the crane on ${theFoe("company_town")} mean?`, a: `The crane means ${theFoe("company_town")} builds a model this turn, and its number is the health the model gets, taken out of the Town's own. It builds none while ${numberWord(t.townModels)} stand, while the house it throws is on its way or on the line, or with too little health left for the next.`, also: ["what does the Town do with the crane", "what is the crane over the Town"] },
     { id: "town-house", q: `${FOES.company_town.name} has fallen. Why isn't the fight won?`, a: "Its house is still coming. Beat it, or live through it.", also: ["why is the fight not over when the Town falls", "what is the house the Town throws", "why did the Town throw a house"] },
+  ],
+  "e:bessemer": [
+    { id: "furnace-pan", q: `Why does ${foe("bessemer")} hit so hard?`, a: `It has 1 Strength for each Cinder in your ash pan, and your Highball drops more in. It drops ${ASH} in itself on its first turn and every third turn after. Like most foes it also gains Strength with each move.`, also: ["how does Old Bessemer get stronger", "what do Cinders do for Old Bessemer", "why is Old Bessemer getting stronger", "should I Highball against Old Bessemer"] },
+    { id: "furnace-cool", q: `How do I make ${foe("bessemer")} weaker?`, a: `Get the Cinders out of your ash pan. Burn them with a card, like ${card("clinkers_rake")}. They also leave the pan when your discard pile is shuffled into your draw pile.`, also: ["how do I beat Old Bessemer", "how do I cool Old Bessemer down", "what works against Old Bessemer"] },
+    { id: "furnace-burst", q: `When does ${foe("bessemer")} burst?`, a: `When its turn comes and there are ${BURSTS.at} Cinders or more in your ash pan. It loses ${BURSTS.per} health for each of them and doesn't attack that turn. The next time it takes ${BURSTS.at + BURSTS.step}, and ${BURSTS.step} more each time after that.`, also: ["what does the broken ring on Old Bessemer mean", "what does the number on Old Bessemer mean", "how do I make Old Bessemer burst", "should I fill my ash pan"] },
   ],
   "e:vulture": [
     { id: "vulture-bag", q: `Which carriage does a ${foe("vulture")} take?`, a: `The one that gained the most Block in your last pass, or your back carriage if none did. It hits hardest the turn after, so let it take a card you can spare. You get the card back when that ${foe("vulture")} falls.`, also: ["what do the birds take", "how do I keep my Block carriage from the Vulture", "why did the Vulture take my Cowcatcher"] },
@@ -378,6 +390,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "run-saved", q: "Is my run saved if I stop?", a: "Yes. The game saves everything you do, even in the middle of a fight. Press CONTINUE on the title to go on where you stopped.", also: ["can I stop and play later", "does the game save", "how do I save", "can I close the game in the middle of a fight", "do I lose my run if I close the page"] },
     { id: "run-long", q: "How long is a run?", a: `A run is ${numberWord(game.content.acts.length)} acts of ${numberWord(STOPS)} stops each, and the last stop of an act is its boss. Beat the boss of Act ${game.content.acts.length} and you have won.`, also: ["how many acts are there", "how many stops are there in an act", "when does a run end", "how do I win", "how do I win the game", "how do I win a run", "what is the goal"] },
     { id: "fight-win", q: "How do I win a fight?", a: "Beat every foe. A boss's helpers leave with it, so when the boss falls the fight is won. Only the house the Company Town throws has to be beaten or run into.", also: ["what ends a fight", "how do I beat a fight", "do I have to kill everything"] },
+  ],
+  "r:flying_switch": [
+    { id: "switch-riders", q: `Does ${fit("flying_switch")} stop my riders?`, a: `No. Your riders bring as many carriages as without it, and it takes one off what they come to. So a full train has ${limitWith("flying_switch")} with it, not ${numberWord(t.cap)}. ${fit("gravity_yard")} does the same.`, also: ["does Flying Switch stop riders bringing carriages", "do I still get a carriage from a rider with Flying Switch", "does Flying Switch lower my carriage limit", "does Gravity Yard stop my riders", "is Flying Switch bad if my train is full"] },
   ],
   "r:swing_coupling": [
     { id: "uncouple-swing", q: `Can I use the old card the turn I lay another on it with ${fit("swing_coupling")}?`, a: `Yes. It is back in your hand at once, to play or lay for its cost. An old Cinder burns you for ${ash.burn} if you still hold it when you end your turn.`, also: ["where does the old card go with Swing Coupling", "can I replace a Cinder with Swing Coupling", "does Swing Coupling give me the card back", "can I use the old card this turn"] },
