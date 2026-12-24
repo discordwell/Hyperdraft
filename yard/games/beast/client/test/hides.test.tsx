@@ -8,6 +8,7 @@ import { act, createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
+import { enemyDef } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -16,8 +17,10 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { game } from "../../content/index.ts";
+import { kindId } from "../../mechanics/cage/cards.ts";
 import type { FoeFight, ThingPut } from "../../test/helpers/foe-fight.ts";
-import { asShown, foeFight, shown, viewOf } from "../../test/helpers/foe-fight.ts";
+import { asShown, foeFight, shown, thingId, viewOf } from "../../test/helpers/foe-fight.ts";
 import { cues } from "../beats.tsx";
 import { barsForHim } from "../cage.tsx";
 import { CageBars, overHim } from "../door.tsx";
@@ -26,6 +29,7 @@ import { cageNow } from "../fight.tsx";
 import client from "../index.tsx";
 import type { BeastState, CageTold, Model, PlayPreview, Shape } from "../shape.tsx";
 import { DROP, HERO, thingFigure } from "../shape.tsx";
+import { CHASE, FROM_INSIDE, actNamed, atHome, staying } from "../skin/acts.ts";
 import { cageDrawn } from "../skin/cage-back.ts";
 import { toldAfter } from "../slice.tsx";
 import { openDocument } from "./small-dom.ts";
@@ -98,6 +102,16 @@ describe("before it is let go", () => {
     }
   });
 
+  // Regression (seen on a still, 2026-12-24): the bars the hits would break stood under END TURN only once the card was down.
+  it.each(FORMS)("has the bars that will break under END TURN before the play as after it, on a %s", (form) => {
+    const f = foeFight(["gate_one"], ["switcheroo"], { bars: 7, hard: true, room: "a3_gate" }), then = page(played(f).s, form), now = page(f.s, form), held = page(f.s, form, { uid: f.hand[0] as unknown as number, over: DROP.stage });
+    // And the Doorman's own door, which swings back on him where the bars stop his whole hit.
+    for (const attr of ["data-door-breaks", "data-own-door-under"]) {
+      expect(all(then, attr), attr).toHaveLength(1);
+      expect([all(now, attr), all(held, attr)], attr).toEqual([[], all(then, attr)]);
+    }
+  });
+
   it.each(FORMS)("with somebody in there it goes to a thing as before, and no number stands at his shield, on a %s", (form) => {
     const f = foeFight(["scp_939", { key: "eyes", in: true }], ["switcheroo"], { bars: 7 }), uid = f.hand[0] as unknown as number;
     const held = page(f.s, form, { uid, over: DROP.thing(f.things[0]!) });
@@ -155,10 +169,25 @@ describe("as it is played", () => {
   it("he stays where he is, the cage comes, and nothing is heard but the cage", () => {
     const f = boss(7), go = laid(f.s, keyOf(f)), beats = go.cues.flatMap((c) => c.beats);
     expect(seen(go)).toEqual([false, true]);
+    // Regression (2026-12-24): he leapt at the first of the row, and was heard to; and the cage came down over nobody (filmed).
     const pose = beats.find((b) => b.beat === "pose" && b.who === HERO);
+    expect(pose).toMatchObject({ pose: "play" });
     expect(pose).not.toHaveProperty("at");
-    // Regression (2026-12-24): he leapt at the first of the row, and was heard to.
     expect(beats.flatMap((b) => (b.beat === "sound" ? [b.sound] : [])).filter((x) => x === "swap.pop" || x === "beast.leaps")).toEqual([]);
+  });
+
+  // Regression (filmed, 2026-12-24): he left the cage standing empty to scare somebody, and came home to it.
+  it("a card that would take him to a thing he does from in there, and who runs in is not chased; one he does where he stands is as ever", () => {
+    const poses = (f: FoeFight, key: string) => laid(f.s, key).cues.flatMap((c) => c.beats.flatMap((b) => (b.beat === "pose" && b.who === HERO ? [b.pose] : [])));
+    const free = foeFight([{ key: "eyes", fright: enemyDef(game.content, thingId("eyes")).hp - 1 }, "monitor"], ["switcheroo", "surprise", "duck"], { bars: 7 }), inside = played(free);
+    const scare = `play:${free.hand[1]}:e${free.things[0]}`;
+    expect(poses(free, scare)).toEqual([staying(kindId("surprise")), CHASE]);
+    expect(poses(inside, scare)).toEqual([FROM_INSIDE]);
+    expect(poses(inside, keyOf(inside, 2))).toEqual(poses(free, keyOf(free, 2)));
+    // With that one in the cage it stands in its own place again, and he goes where he likes.
+    const ran = { ...inside, s: step(inside.s, scare).state };
+    expect(viewOf(ran).things.some((x) => x.inCage)).toBe(true);
+    expect(atHome(actNamed(FROM_INSIDE)!)).toBe(true);
   });
 
   it("he comes out as his next turn begins, after their hits", () => {

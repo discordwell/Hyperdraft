@@ -44,7 +44,7 @@ import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { look } from "../art.tsx";
 import { listAsked } from "../card-now.ts";
 import { Card, SignUntil, useCardPicture } from "../pictured.tsx";
-import { STRUCK, idleNow, mayBeMore, MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, END_TURN_WORDS, GO_IN_WORDS, WALK_AWAY_WORDS, DoorWay, HOLD_WORDS, useEndGate, endLine, pricedEnd, EndCostWords, IN_THE_AIR, daresLost, EndsAsSaid, gateLit, gateUp, EXACT, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, FREE_TIP, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink, takesHalf, useEndPointed, WARN } from "../cage.tsx";
+import { STRUCK, idleNow, mayBeMore, MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, END_TURN_WORDS, GO_IN_WORDS, WALK_AWAY_WORDS, DoorWay, HOLD_WORDS, useEndGate, endLine, pricedEnd, EndCostWords, IN_THE_AIR, daresLost, EndsAsSaid, gateLit, gateUp, EXACT, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, FREE_TIP, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink, takesHalf, useEndPointed, WARN, barsGone, doorsOther } from "../cage.tsx";
 import { downTo, faceAcross, liesIn } from "../skin/pictures.ts";
 import { CHALK, HOLDS, PALETTE, READ, withoutLoud } from "../skin.tsx";
 import { healthPx } from "../battery.tsx";
@@ -1421,26 +1421,28 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly hp: n
  * Regression (2026-12-22): a phone's END TURN said "10" where five of it broke bars and 5 reached him.
  */
 function EndMarks(props: { readonly o: CageTurn["ends"][number]; readonly hp: number; readonly then: CageTurn["ends"][number] | undefined; /** The width its row has. */ readonly w: number }) {
-  const o = props.o, priced = props.then ?? o;
+  const o = props.o, priced = props.then ?? o, doors = priced.doors;
+  const dashed = (other: boolean): { readonly "data-preview"?: string } => (other ? { "data-preview": "" } : {}), air = (other: boolean): CSSProperties => (other ? { ...IN_THE_AIR, borderRadius: 3 } : {});
+  const barsOther = barsGone(priced) !== barsGone(o), swingsOther = doorsOther(o, props.then);
   const price = pricedEnd(priced) ? `−${priced.costs > 0 ? priced.costs : ""}${mayBeMore(priced) ? (priced.costs > 0 ? "+?" : "?") : ""} HEALTH` : "";
-  const rare = (o.doors !== null && o.doors.swings > 0 ? 1 : 0) + (o.doors?.back === true ? 1 : 0) + (o.endsRun ? 1 : 0);
+  const rare = (doors !== null && doors.swings > 0 ? 1 : 0) + (doors?.back === true ? 1 : 0) + (o.endsRun ? 1 : 0);
   const half = takesHalf(priced, props.hp) ? halfRow(props.w, { price, rare }) : null;
-  const row = half === null ? endRow(props.w, { broken: o.clears ? 0 : o.hits.bars, price, rare }) : { px: TEXT_LEAST, bars: false };
+  const row = half === null ? endRow(props.w, { broken: priced.clears ? 0 : priced.hits.bars, price, rare }) : { px: TEXT_LEAST, bars: false };
   const parts: ReactNode[] = [];
   if (row.bars)
     parts.push(
-      <span key="breaks" data-door-breaks={String(o.hits.bars)} style={{ display: "inline-flex", alignItems: "center" }}>
-        <Glyph name="bars" size={12} />−<span data-value-of={VALUE.breaks(o.payload)}>{o.hits.bars}</span>
+      <span key="breaks" data-door-breaks={String(priced.hits.bars)} {...dashed(barsOther)} style={{ display: "inline-flex", alignItems: "center", ...air(barsOther) }}>
+        <Glyph name="bars" size={12} />−<span data-value-of={barsOther ? undefined : VALUE.breaks(o.payload)}>{priced.hits.bars}</span>
       </span>,
     );
-  if (o.doors !== null && o.doors.swings > 0)
+  if (doors !== null && doors.swings > 0)
     parts.push(
-      <span key="own-door" data-own-door-under={o.doors.shuts ? "shuts" : "swings"} style={{ display: "inline-flex", alignItems: "center" }}>
-        <Glyph name={o.doors.shuts ? "shut" : "swing"} size={12} />
-        {o.doors.shuts ? null : o.doors.swings}
+      <span key="own-door" data-own-door-under={doors.shuts ? "shuts" : "swings"} {...dashed(swingsOther)} style={{ display: "inline-flex", alignItems: "center", ...air(swingsOther) }}>
+        <Glyph name={doors.shuts ? "shut" : "swing"} size={12} />
+        {doors.shuts ? null : doors.swings}
       </span>,
     );
-  if (o.doors?.back === true) parts.push(<Glyph key="comes-back" name="key" size={12} />);
+  if (doors?.back === true) parts.push(<Glyph key="comes-back" name="key" size={12} />);
   if (o.endsRun) parts.push(<Glyph key="run-ends" name="runEnds" size={14} />);
   if (pricedEnd(priced))
     parts.push(

@@ -1252,8 +1252,12 @@ function CostUnder(props: { readonly o: EndOffer; readonly hp: number; readonly 
   );
 }
 
-/** What an end does to the Doorman by his own door, beside the hits that Block stops: the Fright, or the door shut on him; and the key where he comes back (2026-12-22). */
-function DoorsUnder(props: { readonly o: EndOffer }) {
+/** Whether an end does something else to the Doorman by his own door as the card in the air would have it. */
+export const doorsOther = (o: EndOffer, then: EndOffer | undefined): boolean => then !== undefined && (then.doors?.swings !== o.doors?.swings || then.doors?.shuts !== o.doors?.shuts || then.doors?.back !== o.doors?.back);
+
+/** What an end does to the Doorman by his own door, beside the hits that Block stops: the Fright, or the door shut on him; and the key where he comes back (2026-12-22). `then`: as `DoorUnder` has it. */
+function DoorsUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | undefined }) {
+  if (doorsOther(props.o, props.then)) return <span data-preview="" style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 3, ...IN_THE_AIR }}><DoorsUnder o={props.then!} /></span>;
   const d = props.o.doors;
   if (d === null || (d.swings === 0 && !d.back)) return null;
   const tip = doorsTip(d);
@@ -1265,10 +1269,13 @@ function DoorsUnder(props: { readonly o: EndOffer }) {
   );
 }
 
+/** How many bars an end breaks: what stays in for good breaks, or the hits that meet them. */
+export const barsGone = (o: EndOffer): number => (o.does === "holds" || (o.does === "open" && o.stays !== undefined) ? o.stays!.breaks : o.hits.bars);
+
 /** What an end does to the cage, under it: the door shut (his chalk), the cage burst (a warning, with how many get out). `then`: as the card in the air would have it, dashed, where that is something else. */
 function DoorUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | undefined; readonly held: DoorTrophies }) {
   const { o, then, held } = props;
-  if (then === undefined || (then.does === o.does && then.tramples === o.tramples)) return <DoorDoes o={o} held={held} />;
+  if (then === undefined || (then.does === o.does && then.tramples === o.tramples && barsGone(then) === barsGone(o))) return <DoorDoes o={o} held={held} />;
   return <span data-door-then={then.does} data-preview="" style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 3, ...IN_THE_AIR }}><DoorDoes o={then} held={held} air /></span>;
 }
 
@@ -1277,7 +1284,7 @@ function DoorDoes(props: { readonly o: EndOffer; readonly held: DoorTrophies; /*
   // Bars put up with nothing in the cage wait for his next turn: END TURN's own words say it (`endLine`), and a count
   // stands here only of what the end changes. Regression (the first player, shot 0085, 2026-12-22): six bars stood again on his next turn, and nothing had told him.
   // A4 r3 (LN719): the bars that will break, beside what the door does, so the cut is on the screen before the press.
-  const gone = o.does === "holds" || (o.does === "open" && o.stays !== undefined) ? o.stays!.breaks : o.hits.bars;
+  const gone = barsGone(o);
   const breaks = gone === 0 ? null : <Count glyph="bars" tone="warn" size={15} prefix="−" n={gone} field={VALUE.breaks(o.payload)} attrs={{ "data-door-breaks": String(gone) }} tip={{ title: `${gone} ${gone === 1 ? "bar breaks" : "bars break"}`, line: o.does === "holds" ? heldIn(o) : o.stays !== undefined ? burstSaid(o, props.held.waned).join(" ") : breaksLine(o) }} />;
   if (o.does === "none" || o.does === "holds") return breaks;
   if (o.does === "open")
@@ -1604,7 +1611,7 @@ function EndTurnDisc(props: { readonly o: EndOffer; readonly then: EndOffer | un
       </EndsAsSaid>
       <EndUnder o={o} waits={waits}>
         <DoorUnder o={o} then={props.then} held={props.held} />
-        <DoorsUnder o={o} />
+        <DoorsUnder o={o} then={props.then} />
         <CostUnder o={o} hp={props.hp} then={props.then} />
         {o.sinks !== undefined && <SinksUnder name={o.sinks.name} w={props.w} />}
       </EndUnder>
