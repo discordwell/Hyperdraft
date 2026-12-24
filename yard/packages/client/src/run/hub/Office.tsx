@@ -605,7 +605,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   const glass = board.door !== undefined && today.says === null ? null : today.glass;
   const visited = glass !== null || board.door !== undefined;
   // On the act's last day the door goes to one man, and nothing else on it says to whom.
-  const boss = visited || obs.run.day !== DAYS_PER_ACT || way?.to !== "case" ? null : (board.ahead?.people.boss.who?.enemy ?? null);
+  const boss = visited || obs.run.day !== DAYS_PER_ACT || way === null ? null : (board.ahead?.people.boss.who?.enemy ?? null);
   // He is his offer, and the door he stands at with him: the way out is then the map on the wall. Regression (a player's
   // first half hour, 2026-12-23): a press on the man behind the glass opened the map, and only the paper what he has.
   const his = door !== undefined && way === null;

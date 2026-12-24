@@ -154,7 +154,10 @@ test("a card that UNDO gives back lies beside the others from its first frame on
   await waitIdle(page);
   const cards = page.locator("[data-hand-uid]");
   const n = await cards.count();
-  await hooks(page, (y) => y.act(y.legal().find((l) => l.key.startsWith("play:") && /Duck|Rough Up/.test(l.name))!.key));
+  await page.evaluate(() => {
+    const y = (window as unknown as { __yard: { legal(): readonly { readonly key: string; readonly name: string }[]; act(key: string): Promise<unknown> } }).__yard;
+    return y.act(y.legal().find((l) => l.key.startsWith("play:") && /Duck|Rough Up/.test(l.name))!.key);
+  });
   await expect(cards).toHaveCount(n - 1);
   await page.waitForTimeout(400);
   const covered = await page.evaluate(async (n) => {
