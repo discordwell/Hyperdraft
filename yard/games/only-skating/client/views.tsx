@@ -42,7 +42,7 @@ import { ART, PLATE, TERM, ZONE, isUnder, offerOf, pageObs, plateNow, readHub } 
 import type { ShelfCard, Size } from "./shop.tsx";
 import type { Owned } from "./her-board.tsx";
 import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
-import { Costs, PartsForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
+import { Costs, PartsForSale, Price, ShopWithDeck, Sold, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
 import { scenePictureKey } from "./slice.tsx";
 import { fitsOf } from "./fit.tsx";
 import type { Figure } from "./quits.tsx";
@@ -96,7 +96,7 @@ function BandOffer(props: Props & { readonly o: SkateObs | null; /** The page ha
 export function WalkTail(props: { readonly offer: Parameters<typeof offerParts>[0] }) {
   const { walk } = offerParts(props.offer);
   return walk === null ? null : (
-    <Tail small>
+    <Tail>
       <WalkOn k={walk} row={false} />
     </Tail>
   );
@@ -125,7 +125,7 @@ function ActionWay(props: { readonly l: Legal<Shape>; readonly moveOn: string | 
   const word = WORD[props.l.action.t] ?? name.charAt(0).toUpperCase() + name.slice(1);
   const tip = useTip({ title: word, line: said === undefined ? `${name.charAt(0).toUpperCase()}${name.slice(1)}.` : `${said}${props.offerOpen ? ` ${OFFER_STAYS}` : ""}` });
   return (
-    <ActionButton actionKey={props.l.key} moveOn={props.moveOn} tip={tip} style={{ textTransform: "none" }}>
+    <ActionButton actionKey={props.l.key} moveOn={props.moveOn} tip={tip}>
       <ActionName k={props.l.key} t={props.l.action.t} />
     </ActionButton>
   );
@@ -188,8 +188,8 @@ function OfferedOne(props: { readonly card: OfferedCard; readonly zone: string; 
 /** The empty place a card bought leaves on the shelf: a dashed outline the card's size, and its price's room under it. */
 function SoldPlace(props: { readonly size: { readonly w: number; readonly h: number } }) {
   return (
-    <span className="col" data-sold="" aria-hidden="true" style={{ alignItems: "center", gap: 4 }}>
-      <span style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", border: "var(--stroke) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />
+    <span className="col" style={{ alignItems: "center", gap: 4 }}>
+      <Sold style={{ width: props.size.w, height: props.size.h }} />
       <span style={{ height: 22 }} />
     </span>
   );
