@@ -1,4 +1,4 @@
-# Pelagic: The Loneliest Whale, Chum and King Tide (live since 11:16, c827c5308), read by 12:05 UTC on 24 December 2026
+# Pelagic: The Loneliest Whale, Chum and King Tide (live since 11:16, c827c5308), read by 12:03 UTC on 24 December 2026
 
 - **A strong human should win between four and five runs in ten on Hard.** Our strongest test player won 8 of 20 and one who plays by habit won 9. On the build before it was 9 and 6.
 - **Carmine ends the most runs:** 9 of the 23 that were lost. No other foe ended more than two.
