@@ -131,11 +131,17 @@ export function SignHead(props: { readonly m: EncounterModel; /** The slip's let
 }
 
 /** How many letters of the slip's own that sign takes the place of. */
-export function headLetters(view: CaseView | undefined): number {
+function headLetters(view: CaseView | undefined): number {
   const sign = view?.says?.sign;
   if (sign === undefined) return 0;
   const pot = (view!.now as Now | null | undefined)?.pot;
   const written = pot !== undefined ? 9 : sign.off === true ? 0 : String(sign.n ?? "").length + (sign.word?.length ?? 0) + (sign.who === undefined ? 0 : 3) + (sign.then === undefined ? 0 : 3) + (sign.done === true ? 2 : 0);
   const dead = (view!.now as Now | null | undefined)?.dead?.length ?? 0;
   return Math.ceil(((1.3 + 0.42 * written + 1.1 * dead) * HEAD + 1.3) / SLIP.wide);
+}
+
+/** The rule's line as its slip is reckoned with it (shared/layout/encounter.ts `slipTall`): the sign at its head is one long word. */
+export function ruleWords(view: CaseView | undefined, line: string): string {
+  const n = headLetters(view);
+  return n === 0 ? line : `${"#".repeat(n)} ${line}`;
 }

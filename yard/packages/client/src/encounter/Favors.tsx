@@ -62,7 +62,9 @@ function CallingCard(props: { readonly m: EncounterModel; readonly face: HandCar
   const tip = useTip({ page: `c:${face.card}`, title: cardName(face), line: favorLine(face.text, face.symbols) }, { acts: true });
   const flying = drag.holds(uid);
   const style: CSSProperties = {
-    zIndex: "var(--z-live)", display: "flex", alignItems: "center", padding: `0 ${phone ? 6 : 10}px`, textAlign: "left", fontSize: phone ? asText(PHONE.text) : "var(--fs-md)", lineHeight: 1.05, cursor: "grab",
+    // Under the odd rule's slip, where that has no other place on a phone (Says.tsx): it takes no press, and goes back at the first.
+    // Regression (seen on a phone, 2026-12-24): in 88 cases the cards of two who owed him one lay on the last row of the rule.
+    zIndex: 1, display: "flex", alignItems: "center", padding: `0 ${phone ? 6 : 10}px`, textAlign: "left", fontSize: phone ? asText(PHONE.text) : "var(--fs-md)", lineHeight: 1.05, cursor: "grab",
     borderRadius: 3, border: "var(--stroke-hair) solid var(--ink)", borderBottomWidth: 4, borderBottomColor: "var(--aim-line)", minHeight: 0, touchAction: "none",
     outline: props.raised ? "3px solid var(--aim-ring)" : undefined, opacity: flying || props.staged ? 0.35 : face.playable ? 1 : 0.7,
   };

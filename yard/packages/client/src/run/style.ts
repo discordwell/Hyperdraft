@@ -142,12 +142,13 @@ ${WORDS_CSS}
    gap under the title (the words build's lookers, 2026-12-09: "Card body EMPTY"). */
 .lead-face[data-silent="true"] .lead-pics { flex: 1 1 auto; aspect-ratio: auto; }
 .lead-pic { position: relative; display: block; flex: 1; min-width: 0; overflow: hidden; border: var(--stroke-hair) solid var(--ink); border-radius: 2px; }
-.lead-title { display: block; position: relative; flex: none; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; text-transform: uppercase; letter-spacing: var(--track-display); }
+/* Its words are sized on the card itself, which may have them smaller than the page does (LeadCard.tsx). */
+.lead-title { display: block; position: relative; flex: none; font-family: var(--font-display); font-size: ${asText(24)}; line-height: 1.05; text-transform: uppercase; letter-spacing: var(--track-display); }
 /* The red pencil rings the title without crossing its first letter (VERIFY-client defect 14, 2026-12-03): the title steps in
    and the ring's left arc stands in the margin it leaves. */
 .lead-title[data-pencil="true"] { padding-left: 10px; margin-top: 4px; }
 .pencil { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.lead-hook { display: block; flex: 0 1 auto; min-height: 1lh; overflow: hidden; font-family: var(--font-type); font-size: var(--fs-md); line-height: 1.35; }
+.lead-hook { display: block; flex: 0 1 auto; min-height: 1lh; overflow: hidden; font-family: var(--font-type); font-size: ${asText(15)}; line-height: 1.35; }
 .lead-hook > span { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 .lead-facts { flex: none; display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; padding-top: 7px; border-top: var(--stroke-hair) solid var(--ink); min-height: 34px; }
 /* The kind of lead it is, stamped on its picture, and what that changes, under what was said. */
@@ -177,8 +178,11 @@ ${WORDS_CSS}
 .lead-foot:empty { display: none; }
 /* The one that was pressed takes no second press while the card goes, and keeps its paint. */
 .lead .lead-go:not([data-split]) button:disabled { background: var(--ink); color: var(--paper); border-style: solid; }
-.lead-go { flex: 1; min-width: 0; display: flex; gap: 6px; }
-.lead-go button { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--fs-xl); }
+.lead-go { flex: 1; min-width: 0; display: flex; gap: 6px; container-type: inline-size; }
+.lead-go button { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding-inline: min(12px, 6cqi); font-size: min(var(--fs-xl), 34cqi); }
+/* Two ways to follow it stand side by side, each its sign and the word; in a narrow card the sign alone. */
+.lead-go[data-split] button { gap: 4px; padding-inline: 4px; font-size: min(var(--fs-xl), 12cqi); }
+@container (max-width: 150px) { .lead-go[data-split] .lead-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 .lead[data-must="true"] .lead-body { box-shadow: 0 0 0 var(--stroke-heavy) var(--spot); }
 .more-leads { position: absolute; z-index: 5; display: flex; justify-content: flex-end; gap: 6px; }
 .more-leads button { min-height: 0; height: 100%; padding: 0 10px; font-size: var(--fs-md); }
@@ -470,6 +474,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .study-head { flex: none; flex-direction: column; width: 88px; padding: 8px 6px; gap: 10px; border-bottom: none; border-left: var(--stroke-hair) solid var(--paper); }
 [data-form="phone"] .remove-dialog { display: grid; grid-template: "list head" auto "list foot" 1fr / minmax(0, 1fr) 80px; gap: 8px; padding: 6px; }
 [data-form="phone"] .study-head :is(.count-pips, .day-mark) { flex-wrap: wrap; justify-content: center; white-space: normal; text-align: center; }
+[data-form="phone"] .study-head .day-mark .fact { flex: 0 1 auto; min-width: 0; }
 [data-form="phone"] .remove-dialog > .card-room-list { grid-area: list; }
 [data-form="phone"] .remove-head { grid-area: head; flex-direction: column; }
 [data-form="phone"] .remove-foot { grid-area: foot; flex-direction: column; min-height: 0; }
@@ -496,9 +501,9 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
   .fence-relics .relic-face { padding: 8px; gap: 6px; }
   .fence-relics .relic-face .emblem { width: 44px; height: 44px; }
   .fence-relics .tx { font-size: var(--fs-sm) !important; }
-  .lead-hook { font-size: var(--fs-sm); }
+  .lead-hook { font-size: ${asText(14.5)}; }
   .lead-body { padding: 8px 8px 10px; gap: 6px; }
-  .lead-title { font-size: var(--fs-lg); }
+  .lead-title { font-size: ${asText(18)}; }
   .lead-facts { gap: 6px; }
   .duty .ttl { font-size: var(--fs-lg); }
 }
@@ -596,13 +601,13 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .lead-body { padding: 8px 8px 9px; gap: 5px; }
 [data-form="phone"] .lead-face { gap: 4px; }
 [data-form="phone"] .lead-pin { left: auto; right: 6px; transform: none; }
-[data-form="phone"] .lead-pics { flex: 1 1 50px; min-height: 34px; aspect-ratio: auto; }
+[data-form="phone"] .lead-pics { flex: 1 1 50px; min-height: 28px; aspect-ratio: auto; }
 [data-form="phone"] .lead-corner-at { width: auto; max-width: none; height: calc(100% + 4px); max-height: 76px; flex-direction: row; }
 [data-form="phone"] .lead-corner { width: auto; height: 100%; }
 [data-form="phone"] .lead-corner-at[data-thing="true"] { max-height: 46px; }
 [data-form="phone"] .lead-marks .fact { padding: 1px; }
 [data-form="phone"] .job-stamp { right: 4px; bottom: 4px; font-size: ${asText(13)}; padding: 1px 5px 0; }
-[data-form="phone"] .lead-title { font-size: var(--fs-lg); line-height: 1; }
+[data-form="phone"] .lead-title { font-size: ${asText(18)}; line-height: 1; }
 [data-form="phone"] .lead-title[data-pencil="true"] { margin: 6px 6px 5px; }
 [data-form="phone"] .lead-hook { flex-shrink: 100; min-height: 0; font-size: ${asText(12)}; line-height: 1.3; }
 [data-form="phone"] .lead-shut { font-size: ${asText(12)}; line-height: 1.2; }

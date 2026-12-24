@@ -35,22 +35,22 @@ const TUCK = 3;
 const SAYS_PX = 16;
 const SAYS_H = 2 * 21;
 
-/** The desk's pair in a box `w` wide: three stand side by side from the desk's narrowest, 1024, to its widest, 1440. */
-export function deskPair(w: number): PairBox {
+/** The desk's pair in a box `w` wide: three stand side by side from the desk's narrowest, 1024, to its widest, 1440. `more`: the player has the line under them larger by that share. */
+export function deskPair(w: number, more = 0): PairBox {
   const wide = Math.max(0, Math.min(1, (w - 1024) / (1440 - 1024)));
   const card = (least: number, most: number): Size => {
     const cw = Math.round(least + (most - least) * wide);
     return { w: cw, h: Math.round(cw * ASPECT) };
   };
   const front = card(160, 208);
-  const behind = card(138, 172);
-  const size = { w: 2 * PAD + front.w + behind.w - TUCK, h: 2 * PAD + front.h + 8 + SAYS_H };
+  const behind = card(138, 172), saysH = Math.round(SAYS_H * (1 + more));
+  const size = { w: 2 * PAD + front.w + behind.w - TUCK, h: 2 * PAD + front.h + 8 + saysH };
   return {
     size,
     front: { x: PAD, y: PAD, ...front },
     behind: { x: PAD + front.w - TUCK, y: PAD + front.h - behind.h, ...behind },
-    says: { x: PAD, y: PAD + front.h + 8, w: size.w - 2 * PAD, h: SAYS_H },
-    px: SAYS_PX,
+    says: { x: PAD, y: PAD + front.h + 8, w: size.w - 2 * PAD, h: saysH },
+    px: SAYS_PX * (1 + more),
   };
 }
 

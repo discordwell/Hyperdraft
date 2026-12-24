@@ -16,7 +16,7 @@ import type { CaseDef, EnemySlot } from "../content.ts";
 import type { Effect, Op } from "../ops.ts";
 import type { EncounterWay, WaveWhy } from "../events.ts";
 import type { EncSim } from "../rules.ts";
-import type { EffectSource, EncounterState, WaveState } from "../state.ts";
+import type { EffectSource, EncounterState, EnemyState, WaveState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
 import { enemyDef } from "./lookup.ts";
@@ -113,6 +113,13 @@ export function toldWave(enc: EncounterState): number | null {
 export function wavesOnTheirTurn(es: EncSim): void {
   const i = toldWave(es.enc);
   if (es.enc.outcome === null && i !== null) bringIn(es, i, "turn");
+}
+
+/** Whether he came in with a wave whose turn is `turn` and sits it out (content `WaveDef.hardLate`). */
+export function sitOut(es: EncSim, { origin }: Pick<EnemyState, "origin">, turn: number): boolean {
+  if (es.run.difficulty !== "hard") return false;
+  const i = es.enc.waves.findIndex((w, n) => w.due === turn && origin.startsWith(`w${n}s`));
+  return i !== -1 && caseHere(es).waves[i]?.hardLate === true;
 }
 
 /** Rule 182's growth: the health a last wave's enemy comes with on the `times`-th return in a row, each `bps` of the last's (15000: half again), rounded down. */
