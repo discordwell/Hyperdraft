@@ -3511,7 +3511,7 @@ export class Stage {
   private readonly gained = new Map<number, { readonly lines: readonly { readonly text: string; readonly color: string }[]; readonly wide: number; readonly x: number; readonly y: number; readonly px: number }>();
   private gainAt(t: CanvasRenderingContext2D, rib: number, says: Seating["gives"]) {
     const px = this.phone ? 12 : Math.max(16, 19 * this.z), { x, y, wide, high } = this.bayAt(rib), /* so wide that it doesn't reach the next bay's */ room = Math.max(wide, 0.96 * Math.abs(this.frontOf(1).x - this.frontOf(0).x)), lines = says.flatMap((q) => fold(t, q.says, room, px, "serif", 700).map((text) => ({ text, color: q.ends ? WARN : GAINS.words }))), /* one line stands above its frame, and more of them higher by as much as they are more */ more = 0.525 * px * (lines.length - 1); t.save(); t.font = font(px); const widest = lines.map((q) => q.text).reduce((a, b) => (t.measureText(b).width > t.measureText(a).width ? b : a)), long = t.measureText(widest).width; t.restore();
-    return { lines, wide: long + 0.8 * px, x, y: this.row(t, widest, px, { x, y, r: high / 2 + more }), px };
+    return { lines, wide: long + 0.8 * px, x, y: this.row(t, widest, px, { x, y, r: high / 2 + more }, 0.6 * px + more), px };
   }
   /** The frame of a bay: as wide as the bay, in the row where what is carried will stand. */
   private bayAt(rib: number): Spot & { readonly wide: number; readonly high: number } { const { top, bottom } = rowIn({ w: this.w, h: this.h }); return { x: this.frontOf(rib).x, y: (top + bottom) / 2, wide: this.o.her.place(`front:${rib}`)?.wide ?? 0.8 * Math.abs(this.rib(1).x - this.rib(0).x), high: bottom - top }; }
@@ -3542,11 +3542,11 @@ export class Stage {
   /** Where the names of what can be done stand, half as wide and half as high as they are: what is brought to a name is brought to its place. */
   private readonly calls = new Map<string, Spot & { readonly w: number; readonly h: number }>();
   /** How high the name of what can be done at a place stands over it, or under it: where it lies on no number and no other name. */
-  private row(t: CanvasRenderingContext2D, name: string, px: number, s: Mark): number {
+  private row(t: CanvasRenderingContext2D, name: string, px: number, s: Mark, /** Half the height of it. */ tall = 0.6 * px): number {
     const z = this.z, v = this.view as Fight, read = [...this.figures(v), ...v.foes.flatMap((f) => { const q = this.p(f.id), y = q.y + this.radius(f.id) + this.lowName() * z; return [-46, -23, 0, 23, 46].map((x) => ({ x: q.x + x * z, y, r: 15 * z })); }), ...[...this.incoming.values()].map((p) => ({ ...p, r: 24 * z }))];
     t.save(); t.font = font(px); const half = t.measureText(name).width / 2 + 4 * z; t.restore();
     const all = [0, 1, 2, 3, 4, 5, 6].flatMap((i) => [s.y - s.r - 12 * z - i * 0.9 * px, s.y + s.r + 14 * z + i * 0.9 * px]).filter((y) => y > this.bar + px && y < this.h - px);
-    const hit = (y: number): number => read.filter((q) => Math.hypot(Math.max(Math.abs(q.x - s.x) - half, 0), Math.max(Math.abs(q.y - y) - px * 0.6, 0)) < q.r * 0.8).length;
+    const hit = (y: number): number => read.filter((q) => Math.hypot(Math.max(Math.abs(q.x - s.x) - half, 0), Math.max(Math.abs(q.y - y) - tall, 0)) < q.r * 0.8).length;
     const at = all.reduce((best, y) => (hit(y) < hit(best) ? y : best), all[0] ?? s.y - s.r);
     for (let x = s.x - half; x <= s.x + half; x += px) this.named.push({ x, y: at, r: px });
     return at;
