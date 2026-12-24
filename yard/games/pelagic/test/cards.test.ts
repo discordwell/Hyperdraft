@@ -14,6 +14,7 @@ import { idOf } from "../mechanics/fall/data.ts";
 import { joinsHunt } from "../mechanics/fall/foes.ts";
 import { has } from "../mechanics/fall/floor.ts";
 import { lineFaults } from "../mechanics/fall/lines.ts";
+import { fallCanPlay } from "../mechanics/fall/play.ts";
 import { actWord, countSaid } from "../mechanics/fall/words.ts";
 import { fallRunOf } from "../mechanics/state.ts";
 import { packWith } from "./helpers/fight.ts";
@@ -28,6 +29,8 @@ const leaves = (w: Water, n: number): void => {
   w.take({ t: "endTurn", payload: "" });
 };
 const stung = (is: Readonly<Record<string, number>>) => (w: Water): void => expect(Object.fromEntries(Object.keys(is).map((k) => [k, w.mark(k, "stung")]))).toEqual(is);
+/** Why the first card of her hand cannot be played, in the words its tip says. */
+const whyNot = (w: Water): string | null => fallCanPlay(w.es, w.s, w.es.enc.piles.hand[0]!.uid);
 const manaOf = (w: Water): number => w.s.mana.glow + w.s.mana.drift + w.s.mana.heat + w.s.mana.any;
 
 const HAND = (n: number): string[] => ["nip", "scraps", "grouper", "rockfish", "krill"].slice(0, n).sort();
@@ -1313,6 +1316,81 @@ const CARDS: Readonly<Record<string, Rows>> = {
     ],
     // Each of your fry becomes a copy of your biggest follower, with all its growth.
     practised: [[{ floor: ["fry", "fry", "rockfish^3"], hand: ["hatching+"] }, (w) => w.cast("hatching+"), { floor: ["rockfish 5/5", "rockfish 5/5", "rockfish 5/5"] }]],
+  },
+  stargazer: {
+    // When a strike nobody guards reaches Maren, all your followers that wait strike that foe. (The hunter strikes for 4 with Through on turn 2. The krill has 2 more for the two beside it.)
+    plain: [
+      [{ floor: ["stargazer", "wreckfish", "krill"] }, (w) => w.end(), { hurt: 4, dealt: 3 + 4 + 3 }],
+      // One guards it: what gets past him reaches her, and nobody strikes.
+      [{ floor: ["stargazer", "wreckfish", "krill"] }, (w) => w.end([["krill", "g>h"]]), { hurt: 2, dealt: 0 }],
+      // Who struck, ate or Acted does not wait. One that joined this turn does.
+      [{ floor: ["stargazer", "wreckfish", "krill", "elephant-seal"], food: 2 }, (w) => w.act("elephant-seal").end([["wreckfish", "s"], ["krill", "e"]]), { hurt: 4, dealt: 4 + 3 }],
+      [{ hand: ["stargazer", "wreckfish"] }, (w) => w.cast("stargazer").cast("wreckfish"), { dealt: 0, also: (w) => { w.end(); expect(w.dealt).toBe(3 + 4); } }],
+      // Each strike sets them off: one guarded and one not is once, and both let in twice.
+      [{ floor: ["stargazer", "wreckfish"], hunt: "twice" }, (w) => { w.end(); expect([w.hurt, w.dealt]).toEqual([4, 7]); w.end(); }, { hurt: 4 + 8, dealt: 7 + 14 }],
+      [{ floor: ["stargazer", "wreckfish", "ghost"], hunt: "twice" }, (w) => { w.end(); expect(w.dealt).toBe(7); w.end([["ghost", "g>h2"]]); }, { hurt: 4 + 4, dealt: 7 + 7 }],
+      // A hunter that falls to the first makes no second.
+      [{ floor: ["stargazer", "wreckfish"], hunt: "twice", health: 14 }, (w) => w.end().end(), { hurt: 4 + 4 }],
+      // A kin that reaches her is struck, does not strike back, and the hunter is not.
+      [{ floor: ["stargazer", "ghost"], kin: ["kin-squid-1"] }, (w) => w.end([["ghost", "g>h"]]), { kin: [], dealt: 0, floor: ["stargazer 3/4"] }],
+      // Beside it the arm of It Grows Back takes what reaches her, and strikes as long as it stands: here the Stargazer joined first, so the arm strikes once more before the second one fells it.
+      [{ floor: ["stargazer"], hand: ["it-grows-back"] }, (w) => w.cast("it-grows-back").end(), { hurt: 10 + 4, dealt: 3 + 6, floor: ["stargazer 3/4", "arm 6/6"] }],
+      [{ floor: ["stargazer"], hand: ["it-grows-back"], hunt: "twice" }, (w) => w.cast("it-grows-back").end([["arm", "s"]]).end(), { hurt: 10 + 4 + 8, dealt: 6 + 3 + 9 + 9, floor: ["stargazer 3/4"] }],
+    ],
+    // When a strike nobody guards reaches Maren, all your followers that wait grow 1, then strike that foe.
+    practised: [
+      [{ floor: ["stargazer+", "wreckfish", "krill"] }, (w) => w.end([["krill", "s"]]), { hurt: 4, dealt: 1 + 4 + 5, floor: ["stargazer 4/5", "wreckfish 5/5", "krill 1/1"] }],
+      [{ floor: ["stargazer+", "wreckfish"], hunt: "twice" }, (w) => w.end().end(), { hurt: 12, dealt: 9 + 11 + 13, floor: ["stargazer 6/7", "wreckfish 7/7"] }],
+    ],
+  },
+  "trade-teeth": {
+    // This round a weaker follower trades power with the hunter's hardest strike. (It strikes for 4 on turn 2.)
+    plain: [
+      [{ floor: ["fry", "wreckfish"], hand: ["trade-teeth"] }, (w) => { w.cast("trade-teeth", { name: ["fry"] }); expect(shownStrikes(w.es).map((x) => x.amount)).toEqual([1]); expect(w.floor).toEqual(["fry 4/1", "wreckfish 4/4"]); w.end([["fry", "s"]]); }, { dealt: 4, hurt: 1, paid: 0, floor: ["fry 1/1", "wreckfish 4/4"] }],
+      // The other strike is as it was, and so are both the turn after.
+      [{ floor: ["fry"], hand: ["trade-teeth"], hunt: "twice" }, (w) => { w.end().cast("trade-teeth", { name: ["fry"] }); expect(shownStrikes(w.es).map((x) => x.amount)).toEqual([1, 4]); w.end().end(); }, { hurt: 4 + 5 + 11 }],
+      // Nobody is weaker than a strike of 4.
+      [{ floor: ["wreckfish"], hand: ["trade-teeth"] }, (w) => expect(whyNot(w)).toBe("none of yours has less power than its hardest strike, 4"), {}],
+      [{ hand: ["trade-teeth"], first: "set", floor: ["fry"] }, (w) => expect(whyNot(w)).toBe("the hunter shows no strike this turn"), {}],
+      // Happening twice it does no more: the hardest strike left is no stronger than she is now.
+      [{ floor: ["fry"], hand: ["same-again", "trade-teeth"], hunt: "twice" }, (w) => { w.end().end().cast("same-again").cast("trade-teeth", { name: ["fry"] }); expect(shownStrikes(w.es).map((x) => x.amount)).toEqual([1]); }, { floor: ["fry 11/1"] }],
+      // A Dazzle on it finds another strike, or takes nothing more off the one that is cut.
+      [{ floor: ["fry"], hand: ["trade-teeth", "krill"], hunt: "twice" }, (w) => { w.end().ink("krill"); expect(shownStrikes(w.es).map((x) => x.amount)).toEqual([2, 4]); w.cast("trade-teeth", { name: ["fry"] }); expect(shownStrikes(w.es).map((x) => x.amount)).toEqual([1, 2]); w.end([["fry", "s"]]); }, { dealt: 4, hurt: 4 + 3 }],
+    ],
+    // This round a weaker follower trades power with the hunter's hardest strike. Its other strikes are cut to that number too.
+    practised: [
+      [{ floor: ["fry"], hand: ["trade-teeth+"], hunt: "twice" }, (w) => { w.end().cast("trade-teeth+", { name: ["fry"] }); expect(shownStrikes(w.es).map((x) => x.amount)).toEqual([1, 1]); w.end([["fry", "s"]]); }, { hurt: 4 + 2, dealt: 4 }],
+      // Beside a Stargazer three strikes let through would cost 3 health: here two cost 2.
+      [{ floor: ["fry", "stargazer"], hand: ["trade-teeth+"], hunt: "twice" }, (w) => { w.end(); expect(w.dealt).toBe(3 + 1); w.cast("trade-teeth+", { name: ["fry"] }).end(); }, { hurt: 4 + 2, dealt: 4 + 7 + 7 }],
+    ],
+  },
+  "it-grows-back": {
+    // Maren gives an arm, 10 health: a Quick 6/6, hit whenever she is. Win while it stands, and she has it back.
+    plain: [
+      [{ hand: ["it-grows-back"] }, (w) => w.cast("it-grows-back"), { hurt: 10, paid: 3, floor: ["arm 6/6"] }],
+      // It strikes at once. What reaches her hits it, and wears off.
+      [{ hand: ["it-grows-back"] }, (w) => w.cast("it-grows-back").end([["arm", "s"]]), { dealt: 6, hurt: 14, floor: ["arm 6/6"], also: (w) => expect(w.follower("arm").damage).toBe(0) }],
+      // A guard's leavings hit it as hard as they hit her: 8 is too much for it, and her 10 are gone with it.
+      [{ hand: ["it-grows-back"] }, (w) => w.cast("it-grows-back").end().end(), { hurt: 10 + 4 + 8, floor: [] }],
+      // As it guards it takes that strike alone.
+      [{ hand: ["it-grows-back"] }, (w) => w.cast("it-grows-back").end([["arm", "g>h"]]), { hurt: 10, floor: ["arm 6/6"] }],
+      // Won while it stands.
+      [{ hand: ["it-grows-back"], health: 6 }, (w) => w.cast("it-grows-back").end([["arm", "s"]]), { hurt: 0 }],
+      [{ hand: ["it-grows-back", "cannonball"], health: 6 }, (w) => w.cast("it-grows-back").cast("cannonball", { name: ["arm"] }), { hurt: 10 }],
+      // A copy strikes beside it, and gives nothing back.
+      [{ hand: ["it-grows-back", "shape-in-the-ink", "nip"], health: 12 }, (w) => w.cast("it-grows-back").cast("shape-in-the-ink").ink("nip:g").end([["arm", "s"]]).end([["arm", "s"], ["arm", "s"]]), { hurt: 2 }],
+      // Twice is two arms, and both come back; with no more than 10 health she keeps hers.
+      [{ hand: ["same-again", "it-grows-back"], health: 12 }, (w) => { w.cast("same-again").cast("it-grows-back"); expect(w.hurt).toBe(20); w.end([["arm", "s"], ["arm", "s"]]); }, { hurt: 0 }],
+      [{ hand: ["same-again", "it-grows-back"] }, (w) => { w.state.run.hp = 15; w.cast("same-again").cast("it-grows-back"); }, { hurt: 75, floor: ["arm 6/6"] }],
+      [{ hand: ["it-grows-back"] }, (w) => { w.state.run.hp = 10; expect(whyNot(w)).toBe("an arm costs Maren 10 health, and she has 10"); }, { floor: [] }],
+    ],
+    // Maren gives an arm, 10 health: a Quick 6/6, 2 bigger for each 10 she lacks, hit whenever she is. Win while it stands, and she has it back.
+    practised: [
+      [{ hand: ["it-grows-back+"] }, (w) => w.cast("it-grows-back+"), { hurt: 10, floor: ["arm 8/8"] }],
+      [{ hand: ["it-grows-back+"] }, (w) => { w.state.run.hp = 26; w.cast("it-grows-back+"); }, { floor: ["arm 18/18"] }],
+      // The 8 that hit it make it no smaller, and she lacks 22 by then.
+      [{ hand: ["it-grows-back+"] }, (w) => w.cast("it-grows-back+").end().end(), { hurt: 22, floor: ["arm 10/10"] }],
+    ],
   },
   "the-shoal-turns": {
     // All followers strike now, new ones too. They can still act this turn. (Each krill has 1 more for each of the two others.)

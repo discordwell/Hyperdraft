@@ -6,6 +6,7 @@ import { expect } from "vitest";
 import { cardOf, faceAt, idOf, wholeCost } from "../../mechanics/fall/data.ts";
 import { FALL_TUNING } from "../../mechanics/fall/tuning.ts";
 import { game } from "../../content/index.ts";
+import { shownStrikes } from "../../mechanics/fall/block.ts";
 import { nextFight, packWith, read } from "../helpers/fight.ts";
 import { HUNT, grow, strike, withHunt } from "../helpers/hunt.ts";
 import type { Proofs } from "../helpers/proof.ts";
@@ -404,6 +405,42 @@ export const PROOFS: Proofs = {
     plays: [
       [{ hand: ["numb"] }, (w) => { w.cast("numb", { at: "hunter" }); expect(w.mark("hunter", "stung")).toBe(3); w.end(); }, { dealt: 3, hurt: LIGHT - 2 }],
       [{ stung: 3 }, (w) => w.end(), { dealt: 3, hurt: LIGHT }],
+    ],
+  },
+  "gazer-let-past": {
+    says: "no",
+    plays: [
+      [{ floor: ["stargazer", "wreckfish", "fry"] }, (w) => w.end([["fry", "g>h"]]), { dealt: 0, hurt: LIGHT - 1 - 1 }],
+      [{ floor: ["stargazer", "wreckfish", "fry"] }, (w) => w.end(), { dealt: 3 + 4 + 1, hurt: LIGHT }],
+    ],
+  },
+  "gazer-first-kills": {
+    says: "no",
+    run: () => {
+      expect(lost({ floor: ["stargazer", "wreckfish"], health: 7 }, (w) => w.end())).toBe(FIRST);
+      expect(lost({ floor: ["stargazer", "wreckfish"] }, (w) => w.end())).toBe(FIRST + SECOND);
+    },
+  },
+  "teeth-dazzled": {
+    says: "fact",
+    run: () => {
+      const w = new Water({ floor: ["fry"], hand: ["krill", "trade-teeth"], hunt: HUNT }, UNLIKE);
+      w.ink("krill");
+      expect(shownStrikes(w.es).map((x) => x.amount)).toEqual([FIRST, Math.floor(SECOND / 2)]);
+      w.cast("trade-teeth", { name: ["fry"] });
+      expect(w.floor).toEqual([`fry ${SECOND}/1`]);
+      expect(shownStrikes(w.es).map((x) => x.amount)).toEqual([Math.floor(FIRST / 2), 1]);
+    },
+  },
+  "arm-guards": {
+    says: "no",
+    plays: [[{ hand: ["it-grows-back"] }, (w) => w.cast("it-grows-back").end([["arm", "g>h"]]), { floor: ["arm 6/6"], hurt: 10 }]],
+  },
+  "arm-sinks": {
+    says: "fact",
+    plays: [
+      [{ hand: ["it-grows-back", "let-go"], health: 6 }, (w) => w.cast("it-grows-back").cast("let-go", { name: ["arm"] }), { hurt: 10 }],
+      [{ hand: ["it-grows-back"], health: 6 }, (w) => w.cast("it-grows-back").end([["arm", "s"]]), { hurt: 0 }],
     ],
   },
   // The hunter strikes for 4: a 1/4 with no shell sinks of it.
