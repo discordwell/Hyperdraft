@@ -659,6 +659,8 @@ function crag(m: Model, id: string, p: Creature, s: Stance) {
 function lake(m: Model, id: string, p: Creature, s: Stance) {
   const b = m.add.bind(m);
   const royal = id === "serpent", shell = id === "shell", climber = id === "climber";
+  // On the Shell-Beast's back (2026-12-24): its belly lies on what it rides, and all it holds on with hangs down that one's near side.
+  const rides = climber && s.doing.startsWith("rides"), grabs = s.doing.endsWith("grab");
   if (p.family === "serpent") {
     const neck = s.down ? 2 : royal ? 23 : 14;
     b(p.hide, 3,0,0, 19,5,8, "hide", -2);
@@ -692,7 +694,7 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
     length(0);
     return;
   }
-  const base = Math.max(1, (s.down ? 1 : shell ? (/^shut/.test(s.doing) ? 0 : 2) : climber ? 9 : 4)-s.low);
+  const base = Math.max(1, (s.down ? 1 : shell ? (/^shut/.test(s.doing) ? 0 : 2) : rides ? 1 : climber ? 9 : 4)-s.low);
   // Its own thread, up out of the picture.
   if (s.doing === "hangs") b(I.ash, 9,base+7,4, .3,90,.3, "weave", 2);
   about(m, shell ? 18 : 14,base, s.tilt, () => {
@@ -716,7 +718,12 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
   } else {
     for (let j = 0; j < 3; j++) {
       const x = j*6;
-      for (const z of [0,6]) {
+      if (rides) {
+        about(m, x+2,base+3, (j-1)*14, () => {
+          b(p.accent, x,base-5,-2, 3,8,3, "hide", -1);
+          b(p.accent, x-1,base-6,-3, 4,2,3);
+        });
+      } else for (const z of [0,6]) {
         about(m, x,base+2, (j === 1 ? -1 : 1)*(z ? -1 : 1)*s.stride, () => {
           b(p.accent, x-1,0,z, 2,base+2,3, "hide", z ? -4 : -1);
           b(p.accent, x-2,0,z, 2,2,3);
@@ -725,7 +732,13 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
       b(p.hide, x,base,0, 6,8-j,9, "hide", j%2 ? -2 : 0);
       b(p.accent, x+2,base+7-j,1, 2,4-j,3, "leaf");
     }
-    if (s.doing === "grab") {
+    if (s.doing === "rides-grab") {
+      // Up there it has no room over its head: the arm is out before it, over the one it rides, the hook on its way to her.
+      b(p.hide, -21,base+7,6, 22,3,4, "hide", 1);
+      b(p.accent, -13,base+6,5, 5,5,6, "hide");
+      b(I.iron, -25,base+3,5, 4,8,5, "steel");
+      b(I.rime, -23,base+1,5, 5,3,4, "steel");
+    } else if (s.doing === "grab") {
       // Its long arm, straight up and over its own head, the hook hanging there: it clears the back of one that stands in front (2026-12-22).
       b(p.hide, -5,base+2,0, 3,22,4, "hide");
       b(p.hide, -12,base+22,0, 9,3,4, "hide", 1);
@@ -733,7 +746,10 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
       b(I.iron, -14,base+14,-1, 4,11,5, "steel");
       b(I.rime, -12,base+12,-1, 5,3,4, "steel");
     }
-    if (climber) for (const x of s.doing === "grab" ? [17] : [-6,17]) about(m, x+1,base+5, x < 0 ? s.arm : 0, () => {
+    if (rides) for (const x of grabs ? [18] : [-5,18]) {
+      b(p.hide, x,base-5,-1, 3,10,4, "hide");
+      b(I.iron, x-(x < 0 ? 0 : 2),base-7,-2, 5,3,5, "steel");
+    } else if (climber) for (const x of grabs ? [17] : [-6,17]) about(m, x+1,base+5, x < 0 ? s.arm : 0, () => {
       b(p.hide, x,1,0, 3,base+5,4, "hide");
       b(I.iron, x-2,0,-1, 5,3,5);
     });

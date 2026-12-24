@@ -95,11 +95,12 @@ export const belowOf = (s: StageScene): readonly FigureId[] => (s as Partial<Cou
 export const BELOW = .4;
 /**
  * Who sits on another foe's back, by how far (px) the page has his feet over the ground for it: the Climber of Shell and
- * Climber (2026-12-24, as asked: "He is hit where he sits"). So far up that one's height, and so far behind its middle, of
- * its width: over its back, and clear of its head and of what is said over that.
+ * Climber (2026-12-24, as asked: "He is hit where he sits"). His feet are so far up that one's height, and so far behind its
+ * middle, of its width; what is said over that one ends before him, so far (of its height) from its middle and up it: over
+ * its head; and what is said over him, who lies low, stands so far (of his own height) over his feet.
  */
 export const ridesOf = (s: StageScene): readonly (readonly [FigureId, number])[] => (s as Partial<CourseScene>).rides ?? [];
-export const RIDES = { up: .72, back: .42 } as const;
+export const RIDES = { up: .66, back: .16, says: { before: .24, up: .7 }, his: .86 } as const;
 export const toldOf = (s: StageScene): readonly Rect[] => (s as Partial<CourseScene>).told ?? [];
 export const spotsOf = (s: StageScene): readonly number[] => (s as Partial<CourseScene>).spots ?? [];
 export const hourOf = (s: StageScene): Hour => (s as Partial<CourseScene>).hour ?? DUSK;

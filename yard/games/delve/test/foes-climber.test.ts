@@ -3,10 +3,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncSim } from "../../../packages/core/src/index.ts";
-import { changeStacks } from "../../../packages/core/src/index.ts";
+import { changeStacks, observe } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { CRACKS } from "../content/statuses.ts";
+import type { CourseView } from "../mechanics/course/words.ts";
+import { COURSE } from "../mechanics/types.ts";
 import { read } from "./helpers/course-fixture.ts";
 import { bareTurn } from "./helpers/first-turn.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
@@ -71,7 +73,7 @@ describe("Ravine Climber on the Shell-Beast's back, in Shell and Climber (rider.
     expect(played(ride(["pick"]))).toMatchObject({ lost: 28, jumps: [[1, 14]] });
     const walled = played(ride([{ stands: { kind: "wall", health: 50 } }, null, "pick"]));
     expect(walled).toMatchObject({ lost: 14, jumps: [[3, 14]] });
-    expect(walled.said).toContainEqual(expect.stringMatching(/^Ravine Climber jumps at you for 14, past your walls, as Pick\+* fells what it rides\.$/));
+    expect(walled.said).toContainEqual(expect.stringMatching(/^Ravine Climber 2 jumps at you for 14, past your walls, as Pick\+* fells what it rides\.$/));
     expect(played(ride(["pick"], undefined, { hard: false })).jumps).toEqual([[1, 8]]);
   });
 
@@ -100,6 +102,21 @@ describe("Ravine Climber on the Shell-Beast's back, in Shell and Climber (rider.
     const cracked = ride([], [FRAIL, CLIMBER], { before: (es: EncSim) => changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, CRACKS, 3) });
     const t = played(cracked);
     expect([t.lost, t.jumps, read(t.next).enc.enemies.map((e) => e.enemy)]).toEqual([14, [], ["delve_climber"]]);
+    // Her wall strikes back in the foes' turn, and Get Behind the Wall as her next one starts.
+    const wall = { stands: { kind: "wall", tier: 4, health: 60 } } as const;
+    for (const [row, front] of [[[{ stands: "buttress" }, wall], { key: "shell", hp: 1 }], [["getbehind", "brace", wall], FRAIL]] as const satisfies readonly (readonly [Row, FoePut])[]) {
+      const back = played(ride(row, [front, CLIMBER]));
+      expect([back.jumps, read(back.next).enc.enemies.map((e) => e.enemy)]).toEqual([[], ["delve_climber"]]);
+    }
+  });
+
+  it("says the number it lands for, in the dark too", () => {
+    const says = (lit: boolean) => (observe(game, ride([], undefined, { lit }).s).screen as { readonly mech: Record<string, unknown> }).mech[COURSE] as CourseView;
+    for (const [lit, n] of [[true, 14], [false, 17]] as const) {
+      const rider = says(lit).foes[1]!;
+      expect([rider.says, rider.brief].map((x) => x!.includes(`it jumps at you for ${n}, past your walls`)), String(lit)).toEqual([true, true]);
+      expect(played(ride(["pick"], undefined, { lit })).jumps, String(lit)).toEqual([[1, n]]);
+    }
   });
 
   it("is the Climber of every other room from her next turn on", () => {

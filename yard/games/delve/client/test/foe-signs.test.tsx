@@ -128,7 +128,7 @@ describe("a move that her row changes", () => {
 describe("the Climber on the Shell-Beast's back, on the page before Work", () => {
   const PAIR: readonly FoePut[] = [{ key: "shell", hp: 1, stilled: true }, { key: "climber" }];
   const pair = (row: Row): DelveState => laid(PAIR, row, { room: "delve_a2_mid_rope" });
-  const JUMPS = 'data-sign="jumps" data-sign-n="14"', loses = (s: DelveState): number => s.inner.run.hp - engine.observe(s).turn!.after.hero.hp;
+  const JUMPS = 'data-sign="jumps" data-sign-n="14"', loses = (s: DelveState): number => (({ hp, struck }) => s.inner.run.hp - hp + struck)(engine.observe(s).turn!.after.hero);
 
   it("has his jump on the card that fells the Shell-Beast and in her health, and neither once a card before that hits him", () => {
     for (const box of ["desk", "phone"] as const) expect([["pick"], ["chisel", "pick"], ["pick", "chisel"]].map((row) => render(pair(row as Row), box).includes(JUMPS)), box).toEqual([true, false, true]);
@@ -136,7 +136,7 @@ describe("the Climber on the Shell-Beast's back, on the page before Work", () =>
   });
 
   it("says the same of a card in the air", () => {
-    const f = foeFight(PAIR, ["pick", "chisel"], { hard: true, lit: true, room: "delve_a2_mid_rope" }), [pick, chisel] = f.uids as number[];
+    const f = foeFight(PAIR, ["pick", "chisel"], { hard: true, lit: true, room: "delve_a2_mid_rope" }), [pick, chisel] = f.uids as readonly number[];
     const over = (s: DelveState, uid: number, at: number): string => render(s, "desk", null, { uid, at });
     expect(over({ inner: f.s, row: [] }, pick!, 1)).toContain(JUMPS);
     const r = engine.step({ inner: f.s, row: [] }, KEY.lay(pick!, 1));
@@ -156,6 +156,10 @@ describe("the Climber on the Shell-Beast's back, on the page before Work", () =>
       expect(over.x, where).toBeGreaterThan(under.x);
       expect(over.x, where).toBeLessThan(under.x + under.w);
       expect(shell.plate.x + shell.plate.w, where).toBeLessThanOrEqual(rider.plate.x);
+      // What is said over each: the Shell-Beast's ends before him, over its own head, and his is above it or beside.
+      expect(shell.intent.ends, where).toBe(true);
+      expect(shell.intent.x, where).toBeLessThan(rider.feet.x);
+      expect(rider.intent.y <= shell.intent.y - 26 || rider.intent.x - 50 >= shell.intent.x, where).toBe(true);
       const plain = at({ ...s, inner: foeFight(PAIR, [], { hard: true, lit: true }).s });
       expect(up.figures.map((f) => f.plate), where).toEqual(plain.figures.map((f) => f.plate));
       expect(plain.figures[2]!.feet.y, where).toBe(plain.ground);
