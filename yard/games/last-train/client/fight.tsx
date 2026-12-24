@@ -974,7 +974,7 @@ export function Fight(props: Props) {
   const holds = [...foes.values()].flatMap((x) => holdsFor(String(x.enemy)) ?? []).find((h) => [...foes.values()].some((x) => String(x.enemy) === h.kind)) ?? null;
   const bareOf = (e: EnemyView, place: FoePlace) => {
     const uid = e.uid as unknown as number;
-    const p = placed(carsNumbered(enemyPlate(e, v, enc.intentsHidden || e.intentHidden === true, hook, turn, holds, fight?.train.bets), { ...fight, blocker: takenBy(turn, uid) }), place);
+    const p = placed(carsNumbered(enemyPlate(e, v, enc.intentsHidden || e.intentHidden === true, hook, turn, holds, fight?.train.bets, fight?.foes[String(e.enemy)]), { ...fight, blocker: takenBy(turn, uid) }), place);
     const why = fight?.unreached[String(uid)];
     return { ...p, tip: `${p.tip ?? ""}${why === undefined ? "" : `\n${why}`}` };
   };
