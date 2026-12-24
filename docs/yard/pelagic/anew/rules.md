@@ -69,6 +69,7 @@ Whatever happens is finished before the next thing it set off begins. Those that
 
 ## 5. Strikes, blocks and guards
 
+- **Tired.** One that strikes, eats or Acts guards nothing in the hunt's turn after it. One whose card says it can strike and still guard is told both, a strike or a meal and beside it the strike it guards. Bosun, practised, can in every turn, whether you play a trick or not, and so can one with Pilotfish aboard; what Cleaner Shrimp and Bait Ball give is for the turn.
 - **A new follower** can guard. It cannot strike, eat, Act or rise until your next turn, unless it is Quick.
 - **Blocks** are as today: each kin that is not tired, biggest first, blocks one striker: the biggest it kills and lives; else one it lives through; else one it trades with. It throws itself in front only to save the hunter. **A kin blocks once a turn**, for a strike made now as much as for one at the end.
 - **"Strikes twice", "strikes once more"**: its strikes land one after another on whatever blocks it. When that has sunk, the rest reach the hunter. It gulps before each.

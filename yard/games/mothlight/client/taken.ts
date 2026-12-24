@@ -130,8 +130,9 @@ export function pour(from: HTMLElement, value: string, paid: { readonly of: Sum;
       ],
       { duration: POUR_MS * pace, delay: (after + NEXT_MS * i) * pace, fill: "both" },
     );
-    // What has gone into the purse no longer lies here (from film, 2026-12-24: the four buttons and their +4 lay on the page to its end).
-    own?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90 * pace, delay: (after + NEXT_MS * i) * pace, fill: "forwards" });
+    // What has gone into the purse no longer lies here (from film, 2026-12-24: the four buttons and their +4 lay on the page to
+    // its end). The first stays by its number until both go: "+5" stood alone then, beside a heart (a stranger, 2026-12-24).
+    if (i > 0) own?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90 * pace, delay: (after + NEXT_MS * i) * pace, fill: "forwards" });
     const come = (): void => {
       one.remove();
       play(paid.of === "gold" ? "gold.one" : "heart.one", { rate: RATES[i % RATES.length]!, gain: i === many - 1 ? 1 : -1.5 });

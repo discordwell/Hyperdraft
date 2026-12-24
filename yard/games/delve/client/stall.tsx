@@ -796,8 +796,12 @@ export function Trader(props: Props) {
 }
 
 const placed = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: r.y });
-/** Where what is pointed at or taken up stands large: between the cart and the pack. */
-const LARGE_AT: CSSProperties = { right: "calc(100% + 16px)", top: PAD };
+/**
+ * Where what is pointed at or taken up stands large: between the cart and the pack. Regression (2026-12-24): as a constant it
+ * read `PAD` while views.tsx, which has it, was still to run, and the page did not start from the files as they stand
+ * (`yard play --live`); a built one has the number in its place, and played.
+ */
+const largeAt = (): CSSProperties => ({ right: "calc(100% + 16px)", top: PAD });
 
 function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   const { s } = props;
@@ -827,7 +831,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
     ...own.flatMap((c) => (c.slot.sold ? [] : [{ card: c.slot.card, uid: c.uid, line: c.line }])),
   ].find(({ uid }) => uid === shows);
   // A wide one of hers stands from over the crusher to the right, over the pack: to the left it would hide the wares it is one of.
-  const hers = shows !== null && pack.every(({ c }) => c.uid !== shows), largeAt: CSSProperties = hers && large !== undefined && widthOf(large.card.card) > 1 ? { left: l.crusher.x - (props.box.size.w - PAD - EDGE_W - l.pack.w), top: PAD } : LARGE_AT;
+  const hers = shows !== null && pack.every(({ c }) => c.uid !== shows), stands: CSSProperties = hers && large !== undefined && widthOf(large.card.card) > 1 ? { left: l.crusher.x - (props.box.size.w - PAD - EDGE_W - l.pack.w), top: PAD } : largeAt();
   const opened = props.model.removing === true && s.removal === "open";
   const under = opened || t.open;
   const shut = { inert: under, "aria-hidden": under ? true : undefined } as const;
@@ -897,8 +901,8 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
           </div>
           <ScrollMore list={list} name="pack" bare />
         </div>
-        {large !== undefined && held === null && !under && <CardPane {...large} o={o} style={largeAt} />}
-        {keepsake !== undefined && held === null && !under && <KeepsakePane of={keepsake} style={LARGE_AT} />}
+        {large !== undefined && held === null && !under && <CardPane {...large} o={o} style={stands} />}
+        {keepsake !== undefined && held === null && !under && <KeepsakePane of={keepsake} style={largeAt()} />}
       </div>
       {opened && <StallTakeOut s={s} o={props.o} first={props.model.removes ?? null} send={props.send} />}
       {t.pair}

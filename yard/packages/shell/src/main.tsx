@@ -341,7 +341,7 @@ void Promise.all([ready, next() === null ? null : named]).then(async () => {
   // seconds later than it could.
   const clear = Promise.race([still().then(() => ahead.first(() => storyAhead(store))), goneOn]);
   // Before the pictures of the pages after it their small copies, which stand in for each until it is here.
-  if (game.art.small !== undefined) void clear.then(() => keepSmall(game.art.small!));
+  void clear.then(() => keepSmall(game.art.small));
   void behindTitle(stageFirst, thenOthers, clear, still).then(wantPages);
   // The rules, before they are asked for: as a pointer comes to a control that opens them, and on a title that has
   // stood a while, once the stage is here: on a slow line the two would share it, and the stage is what a fight waits for.
