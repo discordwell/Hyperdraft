@@ -88,6 +88,9 @@ const overOf = (aim: string | null, hold: Hold | null): PlaceName | null => {
   return (spot?.slice(6) as PlaceName | undefined) ?? null;
 };
 
+/** How late it is in the house: a little later with each round, and in the last the sun goes down, so that nobody has to read which it is. */
+const duskOf = ({ turn, rounds }: CatsBoard): number => (turn >= rounds ? 1 : (0.5 * (turn - 1)) / Math.max(1, rounds - 2));
+
 /** The place that is fought for: none any more once somebody has given up. */
 const stakeOf = ({ phase, trick }: CatsBoard, ended: boolean): PlaceName | null => (!ended && trick && phase === 'answer' ? trick.place : null);
 
@@ -127,19 +130,19 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
   const counting = useCounting(at, board, table, beat, late, fx);
   const spots = useSpots(at, over, struck, table.over && !table.lookingBack ? awake : 0, better && { by: better, after: late }, counting.sits), leading = board.phase === 'lead' && hold !== null;
   const px = dense();
-  const dusk = (board.turn - 1) / Math.max(1, board.rounds - 1); // each round the room is a little later
+  const dusk = duskOf(board);
   useWarm(at, board);
   return (
     <>
       <PlainRoom at={at} />
       <Painted rank={FIRST} job={{ what: 'room', at, px }} late={dusk} className="cats-room" style={{ left: 0, top: 0, width: at.W, height: at.H }} />
       <Neighbours at={at} board={board} dare={daring(betOf(board, hold, over), hold)} />
-      <Painted job={{ what: 'hedge', at, px }} className="cats-hedge" style={{ left: at.win.x, top: at.hedge.y - 34 * at.k * at.s, width: at.win.w, height: at.hedge.h + 34 * at.k * at.s, zIndex: Z.hedge }} />
-      <Curtains at={at} px={px} />
+      <Painted job={{ what: 'hedge', at, px }} late={dusk * 0.8} className="cats-hedge" style={{ left: at.win.x, top: at.hedge.y - 34 * at.k * at.s, width: at.win.w, height: at.hedge.h + 34 * at.k * at.s, zIndex: Z.hedge }} />
+      <Curtains at={at} px={px} dusk={dusk} />
       <Butterfly at={at} />
       {(['foe', 'you'] as const).map((who) => <Places key={who} who={who} at={at} board={board} leading={leading} over={over} beat={beat} late={late} stake={stakeOf(board, ended !== null)} house={counting.of[who]} tells={counting.tells[who]} grown={counting.grown[who]} />)}
       <Sill at={at} board={board} over={over} fight={fight} struck={struck} stands={new Set(spots.flatMap((s) => (s.where === 'sill' ? [s.id] : [])))} />
-      <Painted rank={FIRST} job={{ what: 'lap', at, px }} className="cats-lap" style={{ left: 0, top: at.lap.y - 60, width: at.W, height: at.H - at.lap.y + 60, zIndex: Z.lap }} />
+      <Painted rank={FIRST} job={{ what: 'lap', at, px }} late={dusk * 0.5} className="cats-lap" style={{ left: 0, top: at.lap.y - 60, width: at.W, height: at.H - at.lap.y + 60, zIndex: Z.lap }} />
       <div className="cats-blanket" data-hand="" style={{ left: 0, top: at.lap.y, width: at.W, height: at.H - at.lap.y, zIndex: Z.lap }} />
       {spots.map((s, i) => s.guest ? <Shade key={`${s.id} ${s.who}${s.ghost ? '~' : ''}`} spot={s} at={at} late={late} /> : <Stander key={s.ghost ? `${s.id}~` : s.id} spot={s} at={at} bout={fight?.bout ?? null} order={i} waits={s.where === 'hand' && !s.ghost && (s.nth ?? 0) >= dealt} stands={stands.current} veiled={veiled.current && s.id === board.trick?.lead} />)}
       <div className="cats-fx" data-behind="" style={{ zIndex: Z.sill + 1 }} aria-hidden />
@@ -268,11 +271,11 @@ function Butterfly({ at }: { at: Layout }) {
   );
 }
 
-function Curtains({ at, px }: { at: Layout; px: number }) {
+function Curtains({ at, px, dusk }: { at: Layout; px: number; dusk: number }) {
   return (
     <>
       {at.curtains.map(({ x, y, w, h }, i) => (
-        <Painted key={i} job={{ what: 'curtain', w, h, px, flip: i === 1 }} className="cats-curtain" stirs style={{ left: x, top: y, width: w, height: h, zIndex: Z.curtain, transformOrigin: i ? '80% 0' : '20% 0' }} />
+        <Painted key={i} job={{ what: 'curtain', w, h, px, flip: i === 1 }} late={dusk * 0.8} className="cats-curtain" stirs style={{ left: x, top: y, width: w, height: h, zIndex: Z.curtain, transformOrigin: i ? '80% 0' : '20% 0' }} />
       ))}
     </>
   );
