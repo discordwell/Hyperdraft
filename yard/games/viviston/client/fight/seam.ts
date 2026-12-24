@@ -20,7 +20,7 @@ export const meets = (f: Pick<Fight, "rank" | "turn" | "arms">): boolean => f.ra
 /** Something that happened: `t` its name, the rest its fields. */
 export type Ev = {
   readonly t: string; readonly id?: string; readonly arm?: string; readonly to?: string | null; readonly from?: string; readonly by?: string | null; readonly rib?: number | null; readonly n?: number; readonly left?: number; readonly now?: number;
-  readonly wreck?: string | null; readonly kind?: string; /** What is made is a piece of a ship of this kind. */ readonly of?: string; readonly in?: string | number | null; readonly on?: number | string; readonly why?: string; readonly key?: string; readonly act?: string; /** Which of the acts of whoever did it, by its place among them. */ readonly at?: number; /** The cubicle that something is stowed in. */ readonly rack?: number; /** Where a ship that comes now waited behind the row, by the place it had there. */ readonly behind?: number;
+  readonly wreck?: string | null; readonly kind?: string; /** What is made is a piece of a ship of this kind. */ readonly of?: string; readonly in?: string | number | null; readonly on?: number | string; readonly why?: string; readonly key?: string; readonly act?: string; /** Of a wound that a hand made of a blunt blow: which hand, and how large the blow was. */ readonly soft?: string; readonly whole?: number; /** Which of the acts of whoever did it, by its place among them. */ readonly at?: number; /** The cubicle that something is stowed in. */ readonly rack?: number; /** Where a ship that comes now waited behind the row, by the place it had there. */ readonly behind?: number;
   /** A squeeze: what each hand gives to it, one after the other; null: no hand's. */ readonly hands?: readonly (readonly [string | null, number])[];
 };
 export type Tried = { readonly state: Fight; readonly events: readonly Ev[] };
@@ -106,6 +106,8 @@ export interface Rules {
   signs(f: Fight, foe: Foe, end: Tried | null): { readonly icons: readonly Sign[]; readonly words: string | null };
   /** Whether a blow of this ship is a blunt one, that leaves no wound. Without an act: what it strikes with. */
   blunt(f: Fight, foe: Foe, act?: Act): boolean;
+  /** A blunt blow of `x` that nothing stops at that bay: the wound that a hand of hers makes of it, and which hand; null: it takes the blood. */
+  bruises(f: Fight, rib: number, x: number, by: string): { readonly n: number; readonly hand: string } | null;
   /** What a blow does that nothing stops: in a sentence. */
   gets(blunt: boolean): string;
   /** The ship with the least hull, as the rules have it; undefined: none has a hull. */

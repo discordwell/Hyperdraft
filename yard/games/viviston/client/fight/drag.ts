@@ -72,7 +72,7 @@ export function gripAt(m: Move, a: Hand, before: Fight, then: Fight, rules: Rule
 
 /** What will stand before that rib stops of all that comes there: "Stops 7 of 19". It was learnt by letting go of it, and taken back (asked for so, 2026-12-23). */
 function stops(id: string, rib: number, end: Tried | null): string | null {
-  const at = (end?.events ?? []).filter((e) => e.rib === rib), sum = (t: string): number => at.reduce((n, e) => n + (e.t === t && (t !== "block" || e.id === id) ? (e.n ?? 0) : 0), 0), n = sum("block"), more = sum("wound") + sum("batter");
+  const at = (end?.events ?? []).filter((e) => e.rib === rib), sum = (t: string): number => at.reduce((n, e) => n + (e.t === t && (t !== "block" || e.id === id) ? (e.n ?? 0) : 0), 0), n = sum("block"), more = sum("wound") + sum("batter") + /* what a Thin Skin takes off a blunt blow came all the same */ at.reduce((k, e) => k + (e.whole === undefined ? 0 : e.whole - (e.n ?? 0)), 0);
   return n <= 0 ? null : more > 0 ? `Stops ${n} of ${n + more}` : `Stops ${n}`;
 }
 

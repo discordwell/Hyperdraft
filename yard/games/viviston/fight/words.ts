@@ -92,14 +92,16 @@ function full(k: Known, s: State, x: Act): boolean {
   const f = new Fight(k, s);
   return s.foes.filter((g) => g.kind === x.of && g.hull > f.gripOn(g.id)).length >= (x.most ?? RULES.foes);
 }
-/** What a blow does that nothing stops. */
-export const getsIn = (blunt: boolean): string => `What gets through ${blunt ? "takes the blood at once and leaves no wound" : "opens a wound"}.`;
+/** What a blow does that nothing stops. `soft`: the hand that makes a wound of a blunt one (`bruises`). */
+export const getsIn = (blunt: boolean, soft: string | null = null): string => (blunt && soft !== null ? `What gets through takes no blood: ${soft} makes a wound of half of it.` : `What gets through ${blunt ? "takes the blood at once and leaves no wound" : "opens a wound"}.`);
+/** The name of the hand that makes a wound of a blunt blow just now; null: none does. */
+export const softBy = (k: Known, s: State): string | null => { const it = new Fight(k, s).bruises(0, 2, ""); return it === null ? null : k.book.name(it.hand.card); };
 /** An act of a foe in words. */
 function planOf(k: Known, s: State, f: SeenFoe, x: Act): string {
   const at = x.rib === null || x.rib === undefined ? "nobody knows where" : `at ${RIB[x.rib]}`;
   const later = x.t !== "load" && (x.in ?? 0) > 0 ? ` in ${x.in} ${x.in === 1 ? "turn" : "turns"}` : "";
   // Which of the two kinds it is decides whether a hand is needed there next turn (asked for so, 2026-12-23).
-  const gets = getsIn(new Fight(k, s).blunt(f as Foe, x));
+  const gets = getsIn(new Fight(k, s).blunt(f as Foe, x), softBy(k, s));
   switch (x.t) {
     case "shot": return `Strikes for ${x.n}, ${at}${later}. ${gets}`;
     case "lob": { const own = k.foes.get(f.kind)?.lobs; return `${own === undefined ? `Lets a missile of ${x.n} go` : `Throws a ${own.toLowerCase()} of ${x.n}`}, ${at}${later}. ${gets}`; }

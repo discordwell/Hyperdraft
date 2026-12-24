@@ -882,7 +882,8 @@ export class Fight implements C {
   private costs(kind: string | null | undefined, x: number): void {
     if (kind) this.s.cost = { ...this.s.cost, [kind]: (this.s.cost?.[kind] ?? 0) + x };
   }
-  wound(rib: number, x: number, by = "self"): void {
+  /** `of`: a blunt blow so large that a hand made this of. */
+  wound(rib: number, x: number, by = "self", of: { readonly soft: string; readonly whole: number } | null = null): void {
     let y = x;
     for (const a of this.s.arms) for (const d of this.defs(a)) if (d.on.wounds !== undefined) y = d.on.wounds(this, a, d.n, y, rib, by);
     for (const m of this.crew) if (m.d.on.wounds !== undefined) for (let i = this.times(m); i > 0; i--) y = m.d.on.wounds(this, null, m.d.n, y, rib, by);
@@ -894,7 +895,7 @@ export class Fight implements C {
     w.by = by;
     if (this.doer !== null) w.of = this.doer;
     this.s.now.wounded++;
-    this.ev.push({ t: "wound", by, rib, n: y, now: w.n });
+    this.ev.push({ t: "wound", by, rib, n: y, now: w.n, ...of });
     this.all("wounded", rib, y, by);
   }
   close(rib: number, x: number): void {
@@ -969,8 +970,7 @@ export class Fight implements C {
     if (!blunt) return this.wound(rib, through, by);
     const soft = this.bruises(rib, through, by);
     if (soft !== null) {
-      this.ev.push({ t: "bruise", arm: soft.hand.id, by, rib, n: soft.n, of: through });
-      this.wound(rib, soft.n, by);
+      this.wound(rib, soft.n, by, { soft: soft.hand.id, whole: through });
       for (const d of this.defs(soft.hand)) this.call(d, "bruised", soft.hand, null, soft.n, rib, by);
       return;
     }

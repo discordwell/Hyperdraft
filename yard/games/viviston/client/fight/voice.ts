@@ -198,7 +198,9 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       }
       case "gold": return sound.rack({ gain: -6 - 0.4 * n, rate: 0.9 + 0.035 * n });
       // Her wounds.
-      case "wound": { const was = rammed, how = hits(e.by, n);
+      case "wound": { const was = rammed, how = hits(e.by, n, e.soft !== undefined);
+        // It came as a blunt blow, and Thin Skin made a wound of it: the blow first, and then the cut opens in it (asked for so, 2026-12-24).
+        if (e.soft !== undefined) { sound.batter(n, { ...how, gain: -4 }); return sound.wound(n, { ...how, after: 190, gain: -3 }); }
         // All that a heavy blow does to her is in the ram already: with it both together were over the ceiling.
         if (rammed !== was) return sound.wound(n, { after: 80, gain: -5 });
         sound.wound(n, { ...how, after: 80 }); return weighs(n).stop > 0 ? sound.deep(n, { ...how, after: 1000 * weighs(n).stop }) : undefined; }
