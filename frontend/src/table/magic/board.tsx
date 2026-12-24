@@ -21,6 +21,7 @@ import { useGift } from './gift';
 import type { Point } from '../kit/drift';
 import { boundFor, goesOn, goingsOf, takesOver, useHeldUp, useStepsAside, type Going } from './held';
 import { covers, keeps } from './kept';
+import { Known, knownBy } from './known';
 import { Undone, comesToNothing } from './countered';
 import { plain, type Dress } from './dress';
 import { Loose } from './loose';
@@ -733,11 +734,11 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
 
 /** Library, graveyard and exile. */
 function Heaps({ who, side }: { who: Who; side: Side }) {
-  const whose = who === 'you' ? 'Your' : 'Their';
+  const whose = who === 'you' ? 'Your' : 'Their', { board } = usePlay<MagicBoard>();
   const [back] = useState(() => <CardBack className="mx-back" />);
   return (
     <div className="mx-heaps" data-who={who}>
-      <Pile of={`${who}.library`} label={`${whose} library${side.library <= 5 ? '. Whoever has to draw and cannot loses the game' : ''}`} className={side.library <= 5 ? 'mx-low' : ''}>{back}</Pile>
+      <Pile of={`${who}.library`} label={`${knownBy(board, who, `${whose} library`)}${side.library <= 5 ? '. Whoever has to draw and cannot loses the game' : ''}`} className={side.library <= 5 ? 'mx-low' : ''}>{back}<Known who={who} /></Pile>
       <Pile of={`${who}.graveyard`} label={`${whose} graveyard`} says={buriedIn(who)} className="mx-grave" />
       {side.exile.length > 0 && <Pile of={`${who}.exile`} label={`${whose} exiled cards`} says={OUT} className="mx-exile" />}
     </div>
