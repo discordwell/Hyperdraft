@@ -1,0 +1,24 @@
+warning: origin/main...HEAD: multiple merge bases, using de810b92109b70c4a3f8e558f7db4ed328c02c42
+`far`, `far-play`, `far-tests`, `far-film` go there by themselves for these worktrees: yugioh, pokemon, mtg and mend2-mtg, kin, mend2-clankers, cats. The others stay on machine 4. A server you left on machine 4 (`far -k serve`) and what your lab wrote there are still there: start the server again (your next `far` goes to machine 1), or say `far -w 4 …` for what has to stay. What waits in line on machine 4 already keeps its turn; if it has not begun, end it and start it again, there is room on number 1.
+07:20: `client-tests` goes by itself to the machine with the shortest line now (type check in 10 s, the whole of `kit/` in 3 s on machine 1). In the line on this machine stand 17 at the moment: what you have waiting HERE and can start with `far -w 1 …` instead (a build, a match with `play.mjs`, `vitest`, a count), end it here and start it there.
+on-cards-main
+goes into main without a join by hand
+kindling {'id': '8c70cecdabcc4380', 'made': 4, 'slowest_s': 0.3, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 
+1086
+put up 08:32
+waits for: One stroke sends all your Traders
+live 08:49
+cats {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+hearthstone {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+mtg {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+yugioh {'last': (10, 10), 'same moves': True, 'goes on': True, 'over': False}
+draft {'last': (13, 13), 'same moves': True, 'goes on': True, 'over': False}
+depths {'last': (13, 13), 'same moves': True, 'goes on': True, 'over': False}
+scp {'last': (16, 16), 'same moves': True, 'goes on': True, 'over': False}
+clankers {'last': (5, 5), 'same moves': True, 'goes on': True, 'over': False}
+pokemon {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+finance {'last': (6, 6), 'same moves': True, 'goes on': True, 'over': False}
+minecraft {'last': (10, 10), 'same moves': True, 'goes on': True, 'over': False}
+kindling {'last': (20, 20), 'same moves': True, 'goes on': True, 'over': False}
+minecraft {'id': 'c5626f26af514b62', 'made': 4, 'slowest_s': 0.2, 'last': 10, 'turn': 'you', 'over': None, 'http': None, 'said': None} 16
+kindling {'id': 'b5e4ec96280c4cc4', 'made': 4, 'slowest_s': 0.3, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 'said': None} 21

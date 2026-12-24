@@ -3,3 +3,14 @@ changed on the server: src/engine/finance_core.py src/table/games/finance.py src
 older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
 0 names gone from all of src/cards
 matches: pokemon desk finance phone minecraft desk kindling phone draft desk cats phone hearthstone desk mtg phone
+ FAIL  src/table/End.test.tsx > pokemon: won, it says so and why, and Again deals the match again
+type check: exit 0
+      Tests  1 failed | 2005 passed (2006)
+FAILED tests/table/test_lessons.py::test_magic_tells_only_what_is_so - Assert...
+3550 tests dealt:
+1775 passed in 141.52s (0:02:21)
+1 failed, 1773 passed, 1 skipped in 254.18s (0:04:14)
+FAILED tests/table/test_lessons.py::test_magic_tells_only_what_is_so - Assert...
+1129 passed, 44 skipped in 164.55s (0:02:44)
+matches: 8 of 8, threw: 0, broke: 0
+08:31
