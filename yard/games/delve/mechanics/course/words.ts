@@ -1035,8 +1035,9 @@ export type CourseView = {
    * for (0 for none). Never its intent: the chassis shows or hides that. `says` (2026-12-22): the question it asks, in
    * one sentence; absent for a foe that asks none. `brief`: the same in one sentence where `says` is more. `moves`: what each move of its order does as the game stands, in
    * that order; absent while the dark hides its move. `snapsPast`: its snap goes past any wall. `counts`: its move, or the number of it, is read from her row.
+   * `beside`: what its blow beside its move lands for now (course/foes `beside`).
    */
-  readonly foes: readonly ({ readonly uid: number; readonly name: string; readonly front: boolean; readonly lit: boolean; readonly night: boolean; readonly snaps: number; readonly snapsPast?: true; readonly says?: string; readonly brief?: string; readonly has?: string; readonly moves?: readonly (readonly PartView[])[]; readonly counts?: true } & Partial<Omit<FoeState, "own">>)[];
+  readonly foes: readonly ({ readonly uid: number; readonly name: string; readonly front: boolean; readonly lit: boolean; readonly night: boolean; readonly snaps: number; readonly snapsPast?: true; readonly says?: string; readonly brief?: string; readonly has?: string; readonly moves?: readonly (readonly PartView[])[]; readonly counts?: true; readonly beside?: number } & Partial<Omit<FoeState, "own">>)[];
   /** A row of the hand as the text game types one, cards named as the actions name them; null when nothing can be laid. */
   readonly example: string | null;
   /** 2026-12-23: the hole behind Wren, in a fight where blows come from it (behind.ts). */

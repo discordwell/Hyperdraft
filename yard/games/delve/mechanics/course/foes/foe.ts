@@ -9,7 +9,7 @@
 // What a foe leaves on the course for good (a stone) is the course's, not the foe's: `FoeState` goes when it falls.
 
 import type { EncSim, FallenFoe, FoeAttack } from "../../../../../packages/core/src/index.ts";
-import type { AtBlock, Built, CourseCardData, CourseState, Dealt, FoeHit, FoeRef, FoeSign, FoeState, LaidAt, OnBlocks, Tallied } from "../../types.ts";
+import type { AtBlock, Built, CourseCardData, CourseState, Dealt, FoeHit, FoeRef, FoeSign, FoeState, HitFlag, LaidAt, OnBlocks, Tallied } from "../../types.ts";
 
 /** What every hook of a foe is given. */
 export type FoeCtx = {
@@ -35,8 +35,12 @@ export type FoeCtx = {
   readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number, /** The thing of hers that brings it about, by its uid. */ by?: number, /** Of the King's number, and the health an ore of The Geode's takes. */ gold?: Pick<FoeSign, "off" | "whole">) => void;
   /** Says that another foe steps onto a block of hers, and for which card of hers. */
   readonly steps: (who: FoeRef, block: number, by?: number) => void;
-  /** A blow at Wren beside its move, dealt as a move's hit is: its statuses, her Guard and her walls, `flags` as a move's. One it makes as it falls has none of its statuses. */
-  readonly strike: (amount: number, flags?: readonly string[], /** The walls of hers, by their uids, that do not meet it. */ unmet?: readonly number[], /** What is left of it, where something took the rest already. */ most?: number) => void;
+  /** What its blow beside its move (`Foe.beside`) lands for on her now, her keepsakes and its statuses in it, before her Guard; 0 for a foe with none. */
+  readonly beside: () => number;
+  /** Strikes that blow at Wren, dealt as a move's hit is, and says so first by its own sign with that number. One it makes as it falls has none of its statuses. */
+  readonly strike: (sign: FoeSign["kind"], on: FoeSign["on"]) => void;
+  /** One hit of its move at Wren, `amount` as `first` gives it, that none of her walls meets; her Guard does. `most`: what is left of it, where something took the rest already. */
+  readonly strikeOver: (amount: number, most?: number) => void;
   /** One hit at Wren that comes through the ground, dealt as a move's hit is: neither her walls nor her Guard meet it. `most`: what is left of it for her, where something held the rest. */
   readonly strikeUp: (amount: number, most?: number) => void;
   /** The first hit of the move it shows, as the move says it and before its statuses; null for a move that hits nothing. */
@@ -107,8 +111,14 @@ export type WorkDone = {
  */
 export type Foe = {
   /** Its question in a line or two with its number, word for word as the design has it: in the text game and on its wiki page, and on its hover where that has no `brief`. */
-  readonly says: (hard: boolean, /** Its own number this turn (`FoeState.n`), in a fight; none on its wiki page. */ n?: number, /** The block it is at (`FoeState.at`), from 0, in a fight. */ at?: number) => string;
-  /** Its own number is what a blow of it strikes for, so its question says it as it lands on Wren, its Rise and the rest in it, as the page's signs do. */
+  readonly says: (hard: boolean, /** Its own number this turn (`FoeState.n`), or what its blow beside its move lands for (`beside`), in a fight; none on its wiki page. */ n?: number, /** The block it is at (`FoeState.at`), from 0, in a fight. */ at?: number) => string;
+  /**
+   * A blow of its own beside its move: what it strikes for, Regular and Hard, and its words, as a move's (types.ts
+   * HitFlag). It is a hit of a foe's like any other, so the keepsakes that take from a foe's hit take from this
+   * one too (2026-12-24, as asked). In a fight its question has what it lands for now as its number.
+   */
+  readonly beside?: { readonly n: readonly [number, number]; readonly flags: readonly HitFlag[] };
+  /** Its own number (`FoeState.n`) is what a hit of its move strikes for, so its question and the page have it as it lands on Wren, her keepsakes and its Rise in it, as the page's signs do. */
   readonly strikesFor?: true;
   /** The same in one sentence, on its hover (as asked, 2026-12-23: "one sentence for what he does next, one for his own rule"); the rest is on its wiki page. Absent where `says` is one sentence. */
   readonly brief?: Foe["says"];
