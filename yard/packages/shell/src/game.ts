@@ -1224,6 +1224,32 @@ export type CardMark = { readonly glyph?: string; readonly text?: string };
 /** What a slot is drawn on: the page's form, and the face's width in design px. The shell always says it; a test that draws a slot by itself need not. */
 export type SlotAt = { readonly form: Form; readonly w: number };
 
+/** What a game reads a face's name and words at (`CardSlots.reads`), in design px. */
+export type FaceReads = {
+  readonly name: number;
+  readonly words: number;
+  readonly text?: string;
+  readonly whole?: true;
+  /** Its name as it is written there, where that is not whole: its peek and its tooltip say it whole. */
+  readonly title?: string;
+  /**
+   * Not the least sizes but the sizes, on a phone's face too (2026-12-24, as asked: a card's words in one size on all cards
+   * of a hand, and every name on one line): the words at `words`, the first thing it does at `first`, and what gives way to
+   * a card with more to say is its picture, down to none. The name stands on one line at `name`; one too long for that
+   * has its letters a little closer, then smaller by half a px at a time to `nameLeast` (11). Words that stand at that size not even
+   * with the picture gone are drawn whole, smaller, and the card says so (`data-smaller`), as it does of a name under its least.
+   */
+  readonly one?: true;
+  readonly first?: number;
+  readonly nameLeast?: number;
+  /**
+   * How high the words' part is at the least where a picture stands over it, with `one`: so all pictures are of one height
+   * but those of the cards with more to say, whatever other cards lie beside them. Absent, each picture has all that its own
+   * card's words leave. A row's own level (ui/card/Card.tsx `CardsLevel`) is not asked for then.
+   */
+  readonly level?: number;
+};
+
 /** A game's own marks in the frame's slots; the shell's are drawn where a slot is absent. */
 export type CardSlots = {
   readonly cost?: (face: CardFace, at?: SlotAt) => ReactNode;
@@ -1248,7 +1274,7 @@ export type CardSlots = {
    * all its words. A phone keeps to its own sizes, and takes `text` where the game draws such a mark. `whole`: its name's
    * letters get smaller than that before a word of it is broken.
    */
-  readonly reads?: (face: CardFace, w: number, h: number) => { readonly name: number; readonly words: number; readonly text?: string; readonly whole?: true; /** Its name as it is written there, where that is not whole: its peek and its tooltip say it whole. */ readonly title?: string } | null;
+  readonly reads?: (face: CardFace, w: number, h: number) => FaceReads | null;
   /** The mark a card wears for a term of the game's, by the term's id: drawn in the term's own tip, so its word and its mark are known as one. Null for a term with none. */
   readonly term?: (id: string) => ReactNode;
   /** What is pinned on a card (`CardFace.pinned`), placed by itself over a face `h` high, or over as much of a narrow one as is in sight. */
