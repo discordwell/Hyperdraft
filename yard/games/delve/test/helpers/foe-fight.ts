@@ -101,7 +101,27 @@ export type Turn = {
   readonly bites: readonly (readonly [number, number])[];
   /** The health Wren loses in the turn. */
   readonly lost: number;
+  /** Each blow that lands as it is said: whose, of which kind, and the health it takes from her, which is the number its mark has in the colour of harm (2026-12-24). */
+  readonly blows: readonly (readonly [foe: number, kind: FoeSign["kind"], lost: number])[];
 };
+const BLOWS: ReadonlySet<FoeSign["kind"]> = new Set(["spear", "bite", "pick", "rolls", "treads", "erupts"]);
+/** Whether a sign is such a blow, and not a rock a wall of hers is there for. */
+const isBlow = (s: FoeSign): boolean => BLOWS.has(s.kind) && (s.n ?? 0) > 0 && !(s.kind === "rolls" && "card" in s.on);
+/** The health each such blow took in a turn as it was played: what she lost to the hits after it, up to its number. */
+function blowsIn(all: ReturnType<typeof flat>): Turn["blows"] {
+  return all.flatMap((e, i) => {
+    const s = e.e === "mech" && e.by === COURSE && e.ev === "sign" ? (e.about!.own as unknown as FoeSign) : null;
+    if (s === null || !isBlow(s)) return [];
+    let left = s.n!, lost = 0;
+    for (const x of all.slice(i + 1)) {
+      if (x.e === "hit" && x.target.unit === "player") {
+        if (left <= 0) break;
+        left -= x.amount;
+      } else if (x.e === "hp" && x.unit.unit === "player" && x.cause === "damage") lost -= x.delta;
+    }
+    return [[s.foe, s.kind, lost] as const];
+  });
+}
 
 const bitesIn = (all: ReturnType<typeof flat>): Turn["bites"] => all.flatMap((e) => (e.e === "hp" && e.unit.unit === "enemy" && e.cause === "bleeding" ? [[e.unit.uid as number, -e.delta] as const] : []));
 
@@ -111,7 +131,9 @@ export function shown(f: FoeFight, payload = f.payload): Turn {
   const t = foesTurn(f.game, f.s, payload, p.after);
   const inWork = f.s.run.hp - p.after.run.hp;
   return {
-    signs: [...p.signs, ...t.signs],
+    // The log's own sign says what the blow is, and not what will be left of it.
+    signs: [...p.signs, ...t.signs].map(({ takes: _, ...s }) => s),
+    blows: [...p.signs, ...t.signs].filter(isBlow).map((s) => [s.foe, s.kind, s.takes ?? s.n!] as const),
     hits: [...p.events.flatMap((b) => flat([b])).flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [[e.target.uid as number, e.amount] as const] : [])), ...t.hits.map((h) => [h.foe, h.amount] as const)],
     bites: [...bitesIn(p.events.flatMap((b) => flat([b]))), ...t.bites.map((b) => [b.foe, b.n] as const)],
     lost: inWork + (endTurnPlan(f.game, f.s, payload)?.afterBlock ?? 0),
@@ -124,6 +146,7 @@ export function press(f: FoeFight, payload = f.payload): Turn & { readonly next:
   const all = flat(events);
   return {
     signs: all.flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "sign" ? [e.about!.own as unknown as FoeSign] : [])),
+    blows: blowsIn(all),
     said: all.flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "sign" ? [e.told ?? ""] : [])),
     hits: all.flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [[e.target.uid as number, e.amount] as const] : [])),
     bites: bitesIn(all),
@@ -137,7 +160,7 @@ export function press(f: FoeFight, payload = f.payload): Turn & { readonly next:
 export function asShown(f: FoeFight, payload = f.payload): ReturnType<typeof press> {
   const before = shown(f, payload);
   const turn = press(f, payload);
-  expect({ signs: turn.signs, hits: turn.hits, bites: turn.bites, lost: turn.lost }, "what is drawn is what happens").toEqual(before);
+  expect({ signs: turn.signs, hits: turn.hits, bites: turn.bites, lost: turn.lost, blows: turn.blows }, "what is drawn is what happens").toEqual(before);
   return turn;
 }
 

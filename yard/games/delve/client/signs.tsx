@@ -152,6 +152,10 @@ export function namesOn(m: Pick<Model, "obs" | "shown">): Names {
  * `seam`: on the seam's own chip (`SeamTaken`).
  * `rank`: which mark a thing with two wears, the highest. `good`: it is to her gain, so its tag is in her own green,
  * never the foes' rose. `blow`: each one lands by itself, so a thing two land on shows both.
+ *
+ * A number in rose is health Wren loses, and nothing else (as asked, 2026-12-24, of a stranger who read a red 6 on her own
+ * card as harm: "red is what hurts the player, in every game"). A blow says what of it she loses, and one her Guard or a
+ * wall takes whole wears no mark (`metWhole`); any other number of a foe's stands on iron (`enamelOf`).
  */
 type SignLook = { readonly as: "ground" | "tag" | "range" | "seam"; readonly glyph: GlyphName; readonly title: string; readonly rank: number; readonly good?: true; readonly blow?: true };
 export const SIGN: { readonly [K in SignKind]: SignLook } = {
@@ -345,8 +349,13 @@ export function signsAt(on: SignsOn, at: number, uid: number | null, width = 1):
   return all.filter((s) => !all.some((x) => saidBy(s, x)));
 }
 
+/** What of a blow Wren loses, past her Guard and her walls: the forecast says it (`FoeSign.takes`), or the sign's own number is that. */
+const lostBy = (s: Sign): number | undefined => s.takes ?? s.n;
+/** Whether a blow takes nothing from her. */
+export const metWhole = (s: Sign): boolean => lookOf(s).blow === true && lookOf(s).good !== true && lostBy(s) === 0;
+
 /** The mark a thing wears: its worst that is drawn as a tag. */
-export const tagOf = (on: readonly Sign[] | undefined): Sign | null => on?.find((s) => lookOf(s).as === "tag") ?? null;
+export const tagOf = (on: readonly Sign[] | undefined): Sign | null => on?.find((s) => lookOf(s).as === "tag" && !metWhole(s)) ?? null;
 
 // ---- the words ----
 
@@ -409,10 +418,14 @@ export function tagWidth(sign: Sign, phone: boolean, k: number, says?: string): 
 /** A card that does nothing, by a foe or a stone: its mark is a 0. */
 const zeroed = (s: Sign): boolean => s.kind === "stops" || s.kind === "breaks";
 /** The number a mark shows: the sign's own, what a blow loses by it, or that 0. */
-const numberOf = (s: Sign): number | string | null => (zeroed(s) ? 0 : s.n === undefined ? null : s.kind === "ring" || s.kind === "crumbles" || s.kind === "chips" || s.kind === "knocks" ? `−${s.n}` : s.kind === "opens" || s.kind === "wakes" ? `+${s.n}` : s.n);
+const numberOf = (s: Sign): number | string | null => (zeroed(s) ? 0 : s.n === undefined ? null : s.kind === "ring" || s.kind === "crumbles" || s.kind === "chips" || s.kind === "knocks" ? `−${s.n}` : s.kind === "opens" || s.kind === "wakes" ? `+${s.n}` : lostBy(s)!);
+/** The other marks whose number comes off her health, drawn on their block and not as a blow's tag. */
+const HER_LOSS: ReadonlySet<SignKind> = new Set<SignKind>(["erupts", "heaves", "stomps", "kicks", "foot-next", "sparks", "looms", "blows"]);
+/** What a mark is fired in: her green for her gain, the foes' rose for a blow and for what has no number, iron for any other number. */
+const enamelOf = (s: Sign, n: number | string | null): CSSProperties => enamel(lookOf(s).good === true ? "moss" : n === null || lookOf(s).blow === true || HER_LOSS.has(s.kind) ? "rose" : "iron");
 /** What a thing's mark shows where several blows of its kind land on it, two Hounds' bites on one wide card or two Eels' shock along one stretch: "2×16", as a foe's head writes it, or "16 + 18". */
 export function blowsOf(sign: Sign, on: readonly Sign[]): string | undefined {
-  const ns = lookOf(sign).blow === true ? on.flatMap((s) => (s.kind === sign.kind && s.n !== undefined ? [s.n] : [])) : [];
+  const ns = lookOf(sign).blow === true ? on.flatMap((s) => (s.kind === sign.kind && s.n !== undefined && !metWhole(s) ? [lostBy(s)!] : [])) : [];
   if (ns.length < 2) return undefined;
   return ns.every((n) => n === ns[0]) ? `${ns.length}×${ns[0]}` : ns.join(" + ");
 }
@@ -440,7 +453,7 @@ export function SignTag(props: { readonly sign: Sign; readonly tip?: TipProps | 
   const t = TAG[props.phone ? "phone" : "desk"];
   const k = props.k ?? 1;
   return (
-    <span data-sign={sign.kind} data-sign-n={n ?? undefined} {...props.tip} aria-hidden="true" className="display" style={{ display: "inline-flex", flexShrink: 0, alignItems: "center", justifyContent: "center", gap: 3 * k, boxSizing: "border-box", height: t.h * k, minWidth: t.h * k, padding: `0 ${t.pad * k}px`, fontSize: t.px * k, lineHeight: 1, whiteSpace: "nowrap", ...enamel(s.good === true ? "moss" : "rose"), pointerEvents: props.tip === undefined ? "none" : "auto", ...(sign.kind === "faces" ? { opacity: 0.65 } : {}), ...(s.glyph === "noise" ? ({ "--noise-ink": "currentColor" } as CSSProperties) : {}), ...props.style }}>
+    <span data-sign={sign.kind} data-sign-n={n ?? undefined} {...props.tip} aria-hidden="true" className="display" style={{ display: "inline-flex", flexShrink: 0, alignItems: "center", justifyContent: "center", gap: 3 * k, boxSizing: "border-box", height: t.h * k, minWidth: t.h * k, padding: `0 ${t.pad * k}px`, fontSize: t.px * k, lineHeight: 1, whiteSpace: "nowrap", ...enamelOf(sign, n), pointerEvents: props.tip === undefined ? "none" : "auto", ...(sign.kind === "faces" ? { opacity: 0.65 } : {}), ...(s.glyph === "noise" ? ({ "--noise-ink": "currentColor" } as CSSProperties) : {}), ...props.style }}>
       <Glyph name={s.glyph} size={t.glyph * k} />
       {n !== null && <span style={props.struck === true || sign.kind === "closes" ? { textDecoration: "line-through", textDecorationThickness: Math.max(2, 3.5 * k) } : undefined}>{n}</span>}
     </span>
@@ -598,7 +611,7 @@ function Slab(props: { readonly sign: Sign; readonly says: Says; readonly picked
   const [rim, glow] = phone ? [2, 8] : [4, 18], ink = quiet ? INK.stone : safe ? INK.moss : INK.rose;
   return (
     <span data-slab={dug ? "dug" : quiet ? "quiet" : held ? "holds" : safe ? "would" : left !== null ? "less" : "open"} data-over={sign.on.block} aria-hidden="true" style={{ ...place(cellAt(props.course, sign.on.block)), boxSizing: "border-box", borderRadius: 6, boxShadow: quiet || dug ? `0 0 0 ${quiet ? rim / 2 : rim}px ${ink}` : `0 0 0 ${rim}px ${ink}, 0 0 ${glow}px ${glow / 2}px ${INK.amber}`, ...(left !== null && !held ? { outline: `${rim}px dashed ${INK.coal}` } : {}), zIndex: phone ? OVER_HAND : 3, pointerEvents: "none" }}>
-      {sign.n !== undefined && !quiet && <FootTag sign={safe ? { ...sign, kind: "holds" } : left === null ? sign : { ...sign, n: left }} says={props.says([sign])} struck={safe} phone={phone} k={phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${down}%)` }} />}
+      {sign.n !== undefined && !quiet && lostBy(sign) !== 0 && <FootTag sign={safe ? { ...sign, kind: "holds" } : left === null ? sign : { ...sign, n: left }} says={props.says([sign])} struck={safe} phone={phone} k={phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${down}%)` }} />}
     </span>
   );
 }
@@ -663,7 +676,7 @@ export function wornBy(on: SignsOn, b: Bearer, /** It is held in the air, where 
   return sign === null ? null : { sign, n: sign.kind === "splits" ? `${SPLITS}/${SPLITS}` : blowsOf(sign, signs) };
 }
 /** What comes up at her from under a wall, a mark for each (2026-12-23: the block said the Miner's 18 and not the 28 of the Hound that goes in after him). */
-export const wornUnder = (on: SignsOn, b: Bearer): readonly Sign[] => signsAt(on, b.at, b.uid, b.width).filter((s) => s.kind === "pick" || s.kind === "bite");
+export const wornUnder = (on: SignsOn, b: Bearer): readonly Sign[] => signsAt(on, b.at, b.uid, b.width).filter((s) => (s.kind === "pick" || s.kind === "bite") && !metWhole(s));
 /** How wide a phone's mark stands at scale 1. */
 export function wornWidth(w: Worn): number {
   const n = w.n ?? numberOf(w.sign);
