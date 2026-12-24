@@ -1,10 +1,10 @@
-# Only Skating: Hard as it is out since 15:01 UTC on 23 December 2026 (e956fed73, played as 9dfc4b2e5f, which has the same numbers), read by 15:26 UTC
+# Only Skating: Hard as it is out on 23 December 2026 (eb810534b, played as 7a75e4b97, which has the same rules), read by 20:18 UTC
 
-- **A strong human should win about half the runs on Hard.** Our strongest test player won 14 of 29, so 31 to 66 in 100. On the same starts it won 8 on the build before (87ad65b9b).
-- **Somebody who plays by habit wins about one in five:** 6 of 28 runs, so 10 to 40 in 100.
-- **Lord Alabaster is a boss now and no longer a wall.** He takes 21 of the strong player's health and ended 1 of 23 meetings, where it was 36 and 11 of 23. Suet the Cook is his equal: 20 health, 2 of 27.
-- **The Last Park decides the run, for both players.** It ended 8 of 22 for the strong one and 8 of 14 for the one with habits. The bleeding takes about 26 health there. What ends it is one more blow, The Receiver's of 22 to 42 on a hand with little Block, or a Bailiff's on turn 3 or 4.
-- **One blow seldom ends a healthy run any more:** 5 of 37 lost runs, where it was 18 of 46. Four of the five were Bailiffs.
-- **Act 1 is safe and Act 2 is the long middle:** of the player with habits 2 of 28 ended in Act 1, 7 in Act 2 and 5 in Act 3.
-- **What to change first:** nothing in how hard it is.
-- How: 57 runs on Hard from the same 30 starts, by two players that see only what a player sees. Three more took over an hour or were still playing and are not counted.
+- **A strong human should win a bit more than half the runs on Hard.** Our strongest test player won 13 of 20, so 43 to 82 in 100. On the build of the afternoon it won 14 of 29. On the 19 starts both played it is 12 now and 9 then, which chance alone can do.
+- **The Last Park still decides the run.** It ended 4 of 17 meetings and takes 40 health. Lord Alabaster ended 2 of 19 (19 health) and The Huntsman 1 of 16 (13). Nothing else ended a run.
+- **No fight drags on any more.** The longest took 12 turns. In the afternoon three lost boss fights went to turn 19 and beyond, behind a wall of Block.
+- **Act 1 is safe:** 119 fights, none lost, 2.5 to 4 health each.
+- **She does more than they do:** she plays 3 to 5 cards a turn, and the whole row together gets in about one blow a turn in Act 1 and one every other turn after it.
+- **The hard rooms of Act 3 are the soft part.** Private View takes 5 health, half of what an ordinary room there takes.
+- **What to change first:** nothing in how hard it is. If it should be a step harder one day, Private View.
+- How: 20 runs on Hard from the first 20 of the same 30 starts by our strongest test player, which sees only what a player sees. Somebody who plays by habit was not counted on this build; in the afternoon that was 6 of 28.

@@ -96,7 +96,7 @@ button[data-control="end-turn"]::first-letter, button[data-control="undo"] > spa
 button[data-control="undo"] > span { display: block; }
 /* Where it says why not it is plain, also while their turn is told and hers is there to be played already. */
 button[data-control="moult"]:is(:disabled, [data-why]) { background: none; color: ${ink}; border-image: ${line}; opacity: 1; }
-button[data-control="moult"] { text-transform: none; }
+button[data-control="moult"], button[data-control="give"] { text-transform: none; }
 /* Her own control has the outline of a plate with two corners struck off, and End turn, when nothing is left to play, a gold edge: neither is taken for the other in passing. */
 button[data-control="moult"]:not(:disabled, [data-why]) { clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); background: linear-gradient(135deg, ${ink} 11.5px, ${INK.flake} 11.5px 13px, transparent 13px) 0 0, linear-gradient(315deg, ${ink} 11.5px, ${INK.flake} 11.5px 13px, transparent 13px) 0 0, ${b.initial.skill}; }
 button[data-control="moult"]:focus-visible { outline-offset: -6px; }

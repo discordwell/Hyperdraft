@@ -23,8 +23,8 @@ export function clothArt(i: number, w: number, h: number, act: number, lit: bool
   const n = nights[act - 1]!, d = cut(i, w, h), id = `cloth-${i}-${lit ? "lit" : "out"}`, x = (t: number) => (t * w).toFixed(1), y = (t: number) => (t * h).toFixed(1);
   const seam = `M${x(0.5 + (i - 2) * 0.05)} 6Q${x(0.52)} ${y(0.5)} ${x(0.48 + (i - 2) * 0.05)} ${y(0.97)}`;
   const folds = `M${x(0.03)} ${y(0.05)}Q${x(0.07)} ${y(0.4)} ${x(0.035)} ${y(0.9)}M${x(0.965)} ${y(0.05)}Q${x(0.93)} ${y(0.5)} ${x(0.962)} ${y(0.92)}M${x(0.3)} ${y(0.03)}Q${x(0.26)} ${y(0.06)} ${x(0.2)} ${y(0.07)}M${x(0.7)} ${y(0.03)}Q${x(0.75)} ${y(0.06)} ${x(0.8)} ${y(0.07)}`;
-  // Mended at a corner: a scrap of other cloth, sewn on.
-  const patch = i % 2 === 0 ? `<g transform="translate(${x(0.07)} ${y(0.905)}) rotate(${i * 6 - 9})"><path d="M0 2L31-1L36 17L5 23Z" fill="${lit ? LIT.edge : n.far}" fill-opacity="${lit ? 0.7 : 0.9}"/><path d="M4-3l1 7M14-4l1 7M24-5l1 7M32 5l7-1M33 12l7-1M28 16l1 7M17 18l1 7M8 19l1 7M-2 8l7-1M0 16l7-1" stroke="${lit ? LIT.hem : n.haze}" stroke-width="1.700" stroke-opacity=".75" stroke-linecap="round"/></g>` : "";
+  // Mended at a corner, clear of the price in words: a scrap of other cloth, sewn on.
+  const patch = i % 2 === 0 ? `<g transform="translate(${x(0.045)} ${y(0.918)}) rotate(${i * 6 - 9}) scale(0.62)"><path d="M0 2L31-1L36 17L5 23Z" fill="${lit ? LIT.edge : n.far}" fill-opacity="${lit ? 0.7 : 0.9}"/><path d="M4-3l1 7M14-4l1 7M24-5l1 7M32 5l7-1M33 12l7-1M28 16l1 7M17 18l1 7M8 19l1 7M-2 8l7-1M0 16l7-1" stroke="${lit ? LIT.hem : n.haze}" stroke-width="1.700" stroke-opacity=".75" stroke-linecap="round"/></g>` : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="100%" height="100%" style="display:block;overflow:visible"><defs>${lit
     ? `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${x(0.5)}" cy="${y(0.46)}" r="${(h * 0.62).toFixed(1)}"><stop offset="0" stop-color="${LIT.heart}"/><stop offset=".62" stop-color="${LIT.heart}"/><stop offset=".8" stop-color="${LIT.glow}"/><stop offset="1" stop-color="${LIT.edge}"/></radialGradient>`
     : `<linearGradient id="${id}" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="${n.far}"/><stop offset="1" stop-color="${n.near}"/></linearGradient>`}</defs>
@@ -52,10 +52,6 @@ export function topsArt(act: number): string {
     <path d="M75 0L77 600M78 0L83 600M1394 0L1391 600M1396 0L1403 600" stroke="${n.deep}" stroke-width="3" stroke-opacity=".85"/>${mast(MASTS.fore.x, 26)}${mast(MASTS.main.x, 34)}</svg>`;
 }
 
-const wide = (d: string, more: string): string => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 70" preserveAspectRatio="none">${`<path d="${d}" fill="#3a2a30" stroke="#120e18" stroke-width="2" vector-effect="non-scaling-stroke"/>`}${more}</svg>`)}")`;
-/** A board of driftwood that says what is done there. */
-const BOARD = wide("M4 6Q60 2 122 5T236 4Q239 20 236 34T237 66Q170 69 118 65T4 67Q1 48 4 34T4 6Z", `<path d="M10 20Q80 15 150 21T230 18M12 38Q70 43 130 37T228 41M10 55Q90 51 160 56T230 53" stroke="#120e18" stroke-opacity=".4" stroke-width="1.600" fill="none"/><path d="M6 8Q60 4 122 7T234 6" stroke="#c49a6c" stroke-opacity=".6" stroke-width="1.600" fill="none"/>`);
-
 export const traderStyle = `
 .trader{position:absolute;pointer-events:none}
 .trader-boat{position:absolute;left:0;top:0;width:1728px;height:898px;transform-origin:0 0}
@@ -71,7 +67,7 @@ export const traderStyle = `
 .trader-halo{position:absolute;left:-34%;right:-34%;top:-16%;bottom:-22%;background:radial-gradient(closest-side,${warm(0.62)} 48%,${warm(0.2)} 72%,transparent)}
 .trader-cloth{position:absolute;inset:0}
 .trader .trader-pick{position:absolute;display:block;padding:0;border:0;background:none;box-shadow:none;min-width:0;min-height:0;color:inherit;text-transform:none;letter-spacing:0;text-align:center;font-family:var(--font-body);font-weight:500;filter:none}
-.trader :is(.trader-pick,.trader-board):disabled{opacity:1;background-color:transparent;border:0}
+.trader .trader-pick:disabled{opacity:1;background-color:transparent;border:0}
 .trader-card{position:relative;display:block;border-radius:14px;box-shadow:0 3px 9px rgba(51,32,29,.55)}
 .trader-shade{position:absolute;inset:0;border-radius:13px;background:${night(0.46)}}
 .trader-slot [data-refused]{animation:none}
@@ -89,22 +85,20 @@ export const traderStyle = `
 .trader-pick .trader-card,.trader-pick .trader-find{transition:transform .18s}
 .trader-pick:is(:hover,:focus-visible):not(:disabled,[data-gone]) .trader-card{transform:scale(1.035)}
 .trader-pick:is(:hover,:focus-visible):not(:disabled) .trader-find{transform:translateY(-7px) scale(1.05)}
-.trader-pick:is(:hover,:focus-visible){outline:none}
+.trader .trader-pick:is(:hover,:focus-visible){outline:none}
 .trader-pick:focus-visible .trader-card{box-shadow:0 0 0 4px ${LIT.heart}}
 .trader-glow{position:absolute;border-radius:50%;background:radial-gradient(closest-side,${warm(0.62)},${warm(0.24)} 46%,transparent)}
 .trader-lamp{position:absolute;width:40px;height:24px}
 .trader-find{display:block;position:absolute;left:50%;top:0;translate:-50% 0;filter:drop-shadow(0 6px 6px ${night(0.7)})}
 .trader-said{position:absolute;display:grid;justify-items:center;align-content:start;text-shadow:${shadowText};color:var(--pale)}
-.trader-said b{font-family:var(--font-display);font-weight:400;display:inline-flex;align-items:center;gap:14px;line-height:1.1}
-.trader-said b>span{display:inline-flex;align-items:center;gap:6px;color:var(--warm)}
-[data-out] .trader-said b>span{color:var(--soft)}
-[data-out] .trader-said{color:var(--soft)}
+.trader-said b{font-family:var(--font-display);font-weight:400;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:12px;line-height:1.1;white-space:nowrap}
+.trader-said b>span{font-size:0.84em;color:var(--warm)}
+[data-out] .trader-said b>span{color:color-mix(in srgb,var(--soft),var(--pale) 50%)}
 [data-out] .trader-find{filter:brightness(.62) saturate(.8)}
 .trader-said .rule{display:block;text-wrap:balance}
 .trader-rail i{position:absolute;width:30px;height:58px;margin-left:-15px;transform-origin:50% 0}
-.trader .trader-board{position:absolute;display:grid;place-items:center;align-content:center;gap:6px;border:0;border-radius:0;box-shadow:none;background:${BOARD} 0 0/100% 100% no-repeat;color:var(--pale);font-family:var(--font-display);font-weight:400;font-size:24px;line-height:1.12;text-transform:none;letter-spacing:0;padding:12px 16px;text-align:center;text-wrap:balance;min-height:0;transition:filter .15s,color .15s,translate .15s}
-.trader .trader-board:is(:hover,:focus-visible):not(:disabled){color:var(--warm);filter:brightness(1.35);translate:0 -2px;outline:none}
-.trader .trader-board:disabled{color:var(--soft)}
+.trader .trader-board{position:absolute;display:grid;place-items:center;align-content:center;gap:6px;color:var(--pale);font-family:var(--font-display);font-weight:400;font-size:24px;line-height:1.12;text-transform:none;letter-spacing:0;padding:12px 16px;text-align:center;text-wrap:balance;min-height:0}
+.trader .trader-board:is(:hover,:focus-visible):not(:disabled){color:var(--warm)}
 .trader-board>span{display:inline-flex;align-items:center;gap:7px;color:var(--warm)}
 .trader-board:disabled>span{color:var(--soft)}
 .trader .trader-ropes{position:absolute;bottom:calc(100% - 9px);width:3px;background:linear-gradient(90deg,${WOOD.light},${WOOD.dark});opacity:.8}

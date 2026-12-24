@@ -14,6 +14,7 @@ import { artIdOf, hasOwnFace } from "../assets/catalog.ts";
 import { FACE_SIDE } from "../assets/carried.ts";
 import { faceCopyOf, pictureIn } from "../assets/small-copy.ts";
 import { Art } from "./Art.tsx";
+import { Laid } from "./Laid.tsx";
 import { Sym } from "./Sym.tsx";
 
 /** A bust's file where it is drawn `across` CSS pixels wide. */
@@ -44,15 +45,16 @@ export function EnemyFace(props: { readonly enemy: string; readonly act: number;
     );
   const cut = 2 * props.size * (typeof devicePixelRatio === "number" ? devicePixelRatio : 1) > FACE_SIDE ? null : faceCopyOf(r.url);
   if (cut !== null)
-    return <span data-face={props.enemy} aria-hidden="true" style={{ ...disc(props.size, ring), backgroundImage: `url(${cut})`, backgroundRepeat: "no-repeat", backgroundSize: `${2 * props.size}px`, backgroundPosition: "center", ...props.style }} />;
+    return <Laid url={cut} data-face={props.enemy} aria-hidden="true" style={{ ...disc(props.size, ring), backgroundSize: `${2 * props.size}px`, backgroundPosition: "center", ...props.style }} />;
   const [cw, ch] = art.canvas;
   const [hx, hy, hr] = HEADS[kind] ?? art.head ?? [art.anchor / cw, 0.11, 0.08];
   const k = props.size / (2 * hr * ch);
   return (
-    <span
+    <Laid
+      url={waits ? null : r.url}
       data-face={props.enemy}
       aria-hidden="true"
-      style={{ ...disc(props.size, ring), backgroundImage: waits ? "none" : `url(${r.url})`, backgroundRepeat: "no-repeat", backgroundSize: `${cw * k}px ${ch * k}px`, backgroundPosition: `${-(hx * cw * k - props.size / 2)}px ${-(hy * ch * k - props.size / 2)}px`, ...props.style }}
+      style={{ ...disc(props.size, ring), backgroundSize: `${cw * k}px ${ch * k}px`, backgroundPosition: `${-(hx * cw * k - props.size / 2)}px ${-(hy * ch * k - props.size / 2)}px`, ...props.style }}
     />
   );
 }
@@ -97,11 +99,12 @@ export function PersonFace(props: { readonly person: string; readonly act: numbe
     const [hx, hy, hr] = head;
     const k = props.size / (2 * hr * ch);
     return (
-      <span
+      <Laid
+        url={waits ? null : fig.url}
         data-face={props.person}
         data-face-from="figure"
         aria-hidden="true"
-        style={{ ...disc(props.size, props.ring ?? "var(--paper)"), backgroundImage: waits ? "none" : `url(${fig.url})`, backgroundRepeat: "no-repeat", backgroundSize: `${cw * k}px ${ch * k}px`, backgroundPosition: `${-(hx * cw * k - props.size / 2)}px ${-(hy * ch * k - props.size / 2)}px`, ...props.style }}
+        style={{ ...disc(props.size, props.ring ?? "var(--paper)"), backgroundSize: `${cw * k}px ${ch * k}px`, backgroundPosition: `${-(hx * cw * k - props.size / 2)}px ${-(hy * ch * k - props.size / 2)}px`, ...props.style }}
       />
     );
   }
@@ -117,7 +120,7 @@ export function PersonFace(props: { readonly person: string; readonly act: numbe
  * from the enemy's idle (the Ragman, Big Sal) or the person's figure; null when nothing of them is painted, or their
  * bust is.
  */
-function portraitCut(key: string, act: number): CSSProperties | null {
+function portraitCut(key: string, act: number): { readonly url: string; readonly style: CSSProperties } | null {
   const who = key.startsWith("bust/") ? key.slice("bust/".length) : null;
   const from = who === null || isReal(key) ? null : faceFigure(who);
   if (from === null || !isReal(from.key)) return null;
@@ -130,12 +133,12 @@ function portraitCut(key: string, act: number): CSSProperties | null {
   const h = 1 / (4 * r);
   const w = (h * cw) / ch;
   const at = (share: number, size: number, to: number) => `${((to - share * size) / (1 - size)) * 100}%`;
-  return { backgroundImage: `url(${url})`, backgroundRepeat: "no-repeat", backgroundSize: `${w * 100}% ${h * 100}%`, backgroundPosition: `${at(x, w, 0.5)} ${at(y, h, 0.42)}` };
+  return { url, style: { backgroundSize: `${w * 100}% ${h * 100}%`, backgroundPosition: `${at(x, w, 0.5)} ${at(y, h, 0.42)}` } };
 }
 
 /** Who a picture shows, filling its box: the painting, a portrait cut from their figure where no bust is painted, or the drawing that stands in. */
 export function Portrait(props: { readonly art: string; readonly act: number; readonly fit?: "cover" | "contain" }) {
   const cut = portraitCut(props.art, props.act);
   if (cut === null) return <Art assetKey={props.art} act={props.act} fit={props.fit ?? "cover"} />;
-  return <span data-asset={props.art} data-face-from="figure" style={{ display: "block", width: "100%", height: "100%", ...cut }} />;
+  return <Laid url={cut.url} data-asset={props.art} data-face-from="figure" style={{ display: "block", width: "100%", height: "100%", ...cut.style }} />;
 }

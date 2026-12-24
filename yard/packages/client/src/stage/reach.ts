@@ -4,7 +4,7 @@
 // paintings reach. One pair per store; none while no stage draws (motion off, the DOM fallback, a test without a
 // stage), and then no act or play grows.
 
-export type Chest = { readonly x: number; readonly y: number; readonly w: number; readonly side: 1 | -1 };
+export type Chest = { readonly x: number; readonly y: number; readonly w: number; /** How tall he is. */ readonly h: number; readonly side: 1 | -1 };
 
 /** Where a foe is on his way: px from where his place is, whether he is still on his way in, and how much of his light is left once he is beaten (1 to 0). */
 export type Foot = { readonly off: number; readonly comes: boolean; readonly light: number };
@@ -16,6 +16,8 @@ export type StageReach = {
   readonly hand: () => { readonly x: number; readonly y: number } | null;
   /** The chest of Augie or of a foe where he stands now, how wide he is, and the way he looks, in the screen's px; null for one who is not there. */
   readonly chest: (who: "augie" | number) => Chest | null;
+  /** Where the blow that has just fallen on somebody landed, in the screen's px, or null while none is drawn. */
+  readonly struck: (who: "augie" | number) => { readonly x: number; readonly y: number } | null;
   /** A foe who stands in the room unseen comes in from its edge now (a boss, as his light comes). */
   readonly enters: (uid: number) => void;
   /** Where a foe is on his way now, or null for one who is not on the stage: his bar and his chips go with him (encounter/Along.tsx). */

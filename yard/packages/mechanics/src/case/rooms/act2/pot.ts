@@ -27,5 +27,5 @@ export const potRule: RoomRule<Pot | null> = {
   },
   keepsHand: held,
   counter: (es, s, of) => (of === "cups" ? left(es, s) : 0),
-  observe: (es, s) => ({ short: `${left(es, s)} ${left(es, s) === 1 ? "cup" : "cups"} in the pot${s === null || s.spilled === 0 ? "" : `, ${s.spilled} spilled`}` }),
+  observe: (es, s) => ({ short: `${left(es, s)} ${left(es, s) === 1 ? "cup" : "cups"} in the pot${s === null || s.spilled === 0 ? "" : `, ${s.spilled} spilled`}`, sign: { n: left(es, s) } }),
 };

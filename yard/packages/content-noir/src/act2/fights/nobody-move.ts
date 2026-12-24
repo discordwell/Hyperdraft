@@ -34,7 +34,7 @@ const people: readonly EnemyDef[] = [
 export const nobodyMove: Fight = {
   kase: {
     id: NOBODY_MOVE, name: "Nobody Move", act: 2, tier: "elite", street: false,
-    mech: says("Your hits on him land on Agnes. Shake him, and they land on him.", "Shake him to hit him"),
+    mech: says("Your hits on him land on Agnes. Shake him, and they land on him.", "Shake him to hit him", { pic: "shaken" }),
     place: { plate: "bg/case/nobody_move", mirror: false, ways: [] },
     opening: null,
     people: [],

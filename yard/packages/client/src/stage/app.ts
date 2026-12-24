@@ -79,6 +79,8 @@ const LYING_THICK = 0.07;
 const LYING_NARROW = 0.42;
 const LYING_BEHIND = 0.3;
 const INK = { color: inkOf(skin.color.ink), k: 1 };
+/** A blow marked no longer ago than this is the one whose number is told now, ms at Normal. */
+const JUST = 100;
 const RIM = inkOf(skin.stage.rim);
 const shadeOf = (id: string) => (SHADE[id] === undefined ? null : { color: inkOf(SHADE[id].color), k: SHADE[id].k });
 
@@ -128,8 +130,7 @@ export type StageProbe = {
     /** The top of its head as drawn now, whatever the painting, lean or return (actors.ts `crown`); null until it loads. */
     readonly crown: { readonly x: number; readonly y: number } | null;
     /**
-     * Where its painting shown reaches furthest toward the other side, as drawn now (actors.ts `tip`: a contact painting's
-     * weapon end); null until it loads.
+     * Where what it strikes with ends toward the other side, as drawn now (actors.ts `tip`); null until it loads.
      */
     readonly tip: { readonly x: number; readonly y: number } | null;
     /** How long it would step out of the row to strike Augie from where it stands now, ms at Normal (director.ts `stepOut`). */
@@ -825,7 +826,7 @@ export class StageApp {
     return this.destroyed ? 0 : this.driver.director.dash(uid);
   }
 
-  /** Where Augie's leading hand is as drawn now, on the canvas: how far out his body reaches, no lower than his belt and no higher than his chin. */
+  /** Where Augie's leading hand is as drawn now, on the canvas: no lower than his belt and no higher than his chin. */
   hand(): { readonly x: number; readonly y: number } | null {
     const d = this.driver.director;
     const r = d.rigs.get("augie");
@@ -838,6 +839,11 @@ export class StageApp {
   /** Where somebody's chest is as he stands, on the canvas: his place, not where the blow has thrown him. */
   chest(who: "augie" | number): Chest | null {
     return this.destroyed ? null : this.driver.director.chest(who, this.driver.time.now());
+  }
+
+  /** Where the blow that has just fallen on somebody is marked, on the canvas, or null while none is drawn. */
+  struck(who: "augie" | number): { readonly x: number; readonly y: number } | null {
+    return this.destroyed ? null : this.fx.struckOn(who, this.driver.time.now() - JUST);
   }
 
   enters(uid: number): void {

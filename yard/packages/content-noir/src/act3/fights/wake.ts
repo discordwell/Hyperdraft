@@ -38,7 +38,7 @@ export const wake: Fight = {
   kase: {
     id: CASE, name: "The Wake for Augie Sloane", act: 3, tier: "normal", street: false,
     // What to do, and no more: who takes the card when he falls is seen as it goes along the row (ADDENDUM-226, 2026-12-23: the longer line had to be read twice).
-    mech: says("Give a mourner his symbol. He gives your card back.", "Another stands up every turn", { rule: { id: "wake", who: MOURNER, weeps: weeps.map((w) => w.id), stands: stands.id } }),
+    mech: says("Give a mourner his symbol. He gives your card back.", "Another stands up every turn", { pic: "arrive", n: "+1" }, { rule: { id: "wake", who: MOURNER, weeps: weeps.map((w) => w.id), stands: stands.id } }),
     place: { plate: "bg/case/the_wake_for_augie_sloane", mirror: false, ways: [] },
     opening: null,
     people: [{ who: ASHWORTH_PERSON, at: { x: 0.075, lift: 0.06 }, figure: "person.ashworth_lectern" }],

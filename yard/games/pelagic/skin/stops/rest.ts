@@ -8,10 +8,10 @@ import { frame } from './frame.ts'
 
 /** How a den stands: with her at full health her bed is shut, and with her asleep in it the lamp is out. */
 export type Den = { readonly full?: boolean, readonly asleep?: boolean }
-/** An act's den: the water and the rock, her lamp, the place she sleeps in, the place they practise in, and what stands before both. */
-export type Place = Readonly<Record<'behind' | 'before',() => readonly Piece[]>> & Readonly<Record<'lamp' | 'sleep' | 'practise',(d: Den) => readonly Piece[]>>
-/** What is drawn of it: all of it; one of its two places alone, with a light round it, to lie over the whole; the den gone dark with her asleep; or its water, rock and floor with nobody in, for the page of who stays home. */
-export type Part = 'whole' | 'sleep' | 'practise' | 'asleep' | 'empty'
+/** An act's den: the water and the rock, her lamp, the place she sleeps in, the place they practise in, and what stands before both; `away`: with the way down before its door in the place of the yard. */
+export type Place = Readonly<Record<'behind' | 'before',(away?: boolean) => readonly Piece[]>> & Readonly<Record<'lamp' | 'sleep' | 'practise',(d: Den) => readonly Piece[]>>
+/** What is drawn of it: all of it; one of its two places alone, with a light round it, to lie over the whole; the den gone dark with her asleep; or the den with nobody in and the way down before its door, for the page of who stays home. */
+export type Part = 'whole' | 'sleep' | 'practise' | 'asleep' | 'out'
 
 const dens: Readonly<Record<Act,Place>> = { blue, sparks, bottom }
 
@@ -23,7 +23,7 @@ export function restArt(act: Act, part: Part, full = false) {
   const den = dens[act], d = { full, asleep: part === 'asleep' }
   return inked(act,() => {
     if (part === 'sleep' || part === 'practise') return lit(lined(flat(den[part](d))) + flat(den.before()))
-    if (part === 'empty') return lit(flat([...den.behind(),...den.before()]))
+    if (part === 'out') return lit(flat([...den.behind(true),...den.lamp(d),...den.before(true)]))
     const whole = flat([...den.behind(),...den.lamp(d),...den.sleep(d),...den.practise(d),...den.before()])
     return lit(whole + (part === 'asleep' ? path(`M0 0H${frame.w}V${frame.h}H0Z`,'#0a1c2c').replace('/>',' opacity=".62"/>') : ''))
   })

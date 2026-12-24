@@ -7,7 +7,8 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { fight } from "../../test/table.ts";
-import { wingsHeard } from "../audio/hurt.ts";
+import { audio } from "../audio/index.ts";
+import { failsNow, wingsHeard } from "../audio/hurt.ts";
 import type { Shape } from "../engine.tsx";
 import { TRIES, falteringAt, falters } from "../falter.ts";
 import client from "../index.tsx";
@@ -93,4 +94,11 @@ it("lets its wings be heard to give out while it is hurt in a fight, and nowhere
   // Nor once the last foe is down.
   const view = modelOf(room(15)).view!;
   expect(wingsHeard("fight", client.engine.observe(room(15)), { ...view, encounter: { ...view.encounter!, enemies: [] } })).toBe(false);
+});
+
+it("goes dull round Pip while it is hurt in a fight, and is clear again as it is healed", () => {
+  const m = modelOf(room(15)), obs = client.engine.observe(room(15));
+  const dull = (hp: number, page: "fight" | "reward" = "fight") => (audio.hush!(page, obs, { ...m, view: { ...m.view!, hp } }), audio.muffled!(page, obs));
+  expect([dull(40), dull(15), dull(9), dull(40), dull(9), dull(9, "reward")]).toEqual([false, true, true, false, true, false]);
+  expect(failsNow()).toBe(false);
 });

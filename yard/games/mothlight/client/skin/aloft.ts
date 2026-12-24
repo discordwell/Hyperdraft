@@ -1,10 +1,11 @@
-// The first picture of the opening: Pip's back, high up at the rail of a dark lighthouse, and far below him on the water
-// the four lit windows of his sister's ferry. The sea and the sky are the fights' own (night.ts), seen from the height of
+// The first picture of the opening: Pip's back, high up at the rail of a dark lighthouse, far below him on the water the four
+// lit windows of his sister's ferry, and over her the Eclipse, that put the lighthouses out. The sea and the sky are the fights' own (night.ts), seen from the height of
 // the lamp; the gallery, the dead lamp, the coast and the ferry are built here. `node export-panels.mjs harbour` draws it.
 
 import * as THREE from "three";
 import type { Pose } from "./figures.ts";
 import { strike } from "./figures.ts";
+import { makeFoe } from "./foes.ts";
 import { beaconAt } from "./light.ts";
 import type { Glow } from "./night.ts";
 import { makeNight } from "./night.ts";
@@ -13,13 +14,15 @@ import { makePip } from "./pip.ts";
 
 type V3 = THREE.Vector3Tuple;
 /** How high on the glass the eye is, how far behind it, and how far under it the sea lies. The glass is five high, 0 in its middle. */
-const EYE = 1.62, BACK = 5, SEA = -9.6;
+const EYE = 0.88, BACK = 5, SEA = -9.6;
 /** The gallery's floor and its rail's top; the middle it goes round, and how far out from that the rail runs. */
 const DECK = -1.95, RAIL = -0.42, ROUND = { x: 0.9, z: 3.2 }, OUT = 5.95;
 /** The lamp room's own middle. */
 const ROOM = { x: 3.85, z: 1.0 };
 /** Where the ferry is seen on the glass, and how long she is, in the world. */
-const HER = { x: 0.98, y: 0.93, long: 9.2 };
+const HER = { x: 0.98, y: 0.3, long: 9.2 };
+/** Where the Eclipse is, and how tall. */
+const IT = { x: 0.82, y: 1.34, tall: 1.34, far: 150 };
 
 const IRON = "#24354c", RED = "#8f3a38", BRASS = "#a07a42", PLATE = "#2a4152";
 const WARM = new THREE.Color("#ffb75a");
@@ -227,7 +230,12 @@ export function drawAloft(canvas: HTMLCanvasElement): string {
   const boat = ferry(HER.long), way = (BACK * (EYE - SEA)) / (EYE - HER.y);
   boat.position.set((HER.x * way) / BACK, SEA, BACK - way);
   boat.rotation.y = -0.25;
-  afar.add(coast(), boat);
+  const eclipse = makeFoe("moth_3_boss"), over = new THREE.Group(), away = IT.far / BACK;
+  eclipse.animate(4.2, 0, 0);
+  over.add(eclipse.root);
+  over.scale.setScalar(IT.tall * away);
+  over.position.set(IT.x * away, EYE + (IT.y - EYE) * away, BACK - IT.far);
+  afar.add(coast(), boat, over);
   const moonOut = new THREE.DirectionalLight("#dfeaff", 1.7);
   moonOut.position.set(-2, 5, 1.5);
   out.add(afar, new THREE.HemisphereLight("#9fc4ff", "#0d1a30", 0.7), moonOut);
@@ -272,7 +280,7 @@ export function drawAloft(canvas: HTMLCanvasElement): string {
   const draw = (what: THREE.Scene, by: THREE.Camera) => renderer.render(what, by);
   night.set({
     time: 4, half, ground: SEA, sway: 0, glows: [glow(boat.position.x - 1.4, SEA + 0.9, boat.position.z + 0.8, 5, 1.5), glow(boat.position.x + 1, SEA + 0.9, boat.position.z + 0.8, 5, 1.5)], foes: [], rings: [], catching: { x: 0, z: 0, r: 0, power: 0 }, beacon: { ...beaconAt(0), fog: 0 },
-    cover: 0, near: 1, calm: 0, blood: 0, dawn: 0, dark: 0.45, place: null, view: { eye: EYE, moon: [0.18, 1.42, 0.42] },
+    cover: 1, near: 1, calm: 0, blood: 0, dawn: 0, dark: 0.1, place: null, view: { eye: EYE, moon: [IT.x, IT.y - EYE, IT.tall * 0.36] },
   });
   night.reflect(renderer, SEA, draw, () => {
     afar.scale.y = -1;

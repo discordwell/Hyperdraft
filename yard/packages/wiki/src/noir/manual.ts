@@ -136,7 +136,7 @@ export function noirManual(model: Model): Manual {
     { id: "case", title: "The case track and its beats", blocks: [{ kind: "p", text: "Every encounter is a case: steps you fill to close it." }, rules("case")] },
     { id: "waves", title: "Waves, passing by fighting and bystanders", blocks: [{ kind: "p", text: "When enemies come in, and the other way a case ends." }, rules("waves")] },
     { id: "spending", title: "Spending and the spend limit", blocks: [rules("spending")] },
-    { id: "hunch-and-floor", title: "Hunch and the Floor", blocks: [{ kind: "p", text: "Two rules give you wild symbols when you spend." }, rules("hunch")] },
+    { id: "hunch-and-floor", title: "A Hunch and a bad hand", blocks: [{ kind: "p", text: "Two rules give you wild symbols when you spend." }, rules("hunch")] },
     // Ruling 26 (2026-12-04): "Cards drawn during a turn come clean, and the screen says so", here as on the screen.
     { id: "drinking", title: "Drinking", blocks: [{ kind: "p", text: "Only the hand you draw as your turn starts is rolled; a card you draw later in the turn comes clean." }, rules("drink")] },
     { id: "window-and-pairs", title: "Scry, the window and pairs", blocks: [rules("window")] },
