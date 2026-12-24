@@ -20,7 +20,7 @@ export function cancelDrags(): void {
 }
 
 /** Swallows the menu the button now down asks for, on its press or on its release: nothing on the page opens by it. */
-function swallowMenu(): void {
+export function swallowMenu(): void {
   const menu = (e: Event) => {
     e.preventDefault();
     e.stopImmediatePropagation();

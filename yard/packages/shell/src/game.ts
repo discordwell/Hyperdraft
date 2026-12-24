@@ -1425,7 +1425,8 @@ export type StageTable = {
   readonly bleeds?: true;
   /**
    * The pages the stage stands on (`Views.stage` is asked for a scene on each), one stage across all of them, so what
-   * moves on it goes on moving from page to page. Absent: the fight alone.
+   * moves on it goes on moving from page to page. Absent: the fight alone. None (`[]`): a game that draws its fights in its
+   * own page and says so, for which no stage is fetched: 170 KB of canvas had the line before such a game's own pictures (2026-12-24).
    */
   readonly pages?: readonly PageKind[];
   /** The light under whoever acts: a glow, two rings of flat ink, or none. */
