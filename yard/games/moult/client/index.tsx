@@ -21,7 +21,7 @@ import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { mapGlyphs } from "./grid.tsx";
 import { hardLine } from "./hard.ts";
-import { withLesson } from "./lesson/engine.ts";
+import { startOf, withLesson } from "./lesson/engine.ts";
 import { game } from "../content/index.ts";
 import { audio, heard } from "./audio.ts";
 import { GIVE } from "./stage/Give.tsx";
@@ -49,6 +49,8 @@ const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of; a test outside a build reads the template's own name. */
 const id = env["VITE_YARD_GAME"] ?? "scaffold";
 
+const taught = withLesson(withMore(engine));
+
 const client: GameClient<Shape> = {
   id,
   ns: namespaceOf(id),
@@ -68,7 +70,9 @@ const client: GameClient<Shape> = {
     // What Hard does, from the pack's economy (hard.ts), on the title.
     hard: hardLine(game.content.economy),
   },
-  engine: withLesson(withMore(engine)),
+  engine: taught,
+  // The Tutorial: the lesson's six steps, whose words and buttons are on the game's own slip (lesson/Lesson.tsx).
+  guided: { own: true, begins: () => taught.starts![startOf(1)]!(0) },
   views,
   // The page is as wide as the window (drawn for 1728 by 934): no plain band at its sides.
   fillsWindow: true,

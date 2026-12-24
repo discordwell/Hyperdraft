@@ -1,5 +1,5 @@
 // The app (SPEC §3.4, §5.4, §6.10, §6.12): fits the design box to the window, routes to the page the game's model says
-// (game.ts `Views.route`) or the shell's own title and new-run pages before a run, draws the stage behind the fight
+// (game.ts `Views.route`) or, before a run, the title and what may stand between it and the run, draws the stage behind the fight
 // from `views.stage`, lays the panel, the drawer, the tooltip layer and the live region over the page, routes keys, and
 // turns a press during a replay the player did not start into a skip, so it never lands on a new control. Keys go
 // where keys.ts says. It writes
@@ -56,7 +56,7 @@ import { useViewport } from "./viewport.ts";
 import { pageTitle } from "./variant.ts";
 import { onTheWay, routeKey, spendsOnSpace } from "./keys.ts";
 import { Ending } from "./Ending.tsx";
-import { NewRun } from "./NewRun.tsx";
+import { DealsPage } from "./DealsPage.tsx";
 import { Title } from "./Title.tsx";
 import { Upright } from "./Upright.tsx";
 import { SKIN_INKS, Waiting } from "./waiting.ts";
@@ -189,9 +189,9 @@ export function Page(props: { readonly box: DesignBox }) {
   const { views } = store.game;
   const send = useMemo(() => sendOf(store), [store]);
   const T = views.title;
-  const N = views.newRun;
+  const N = views.newRun ?? views.deals?.Page;
   if (snap.shell.screen === "title") return T === undefined ? <Title /> : <T box={props.box} model={snap.model} send={send} />;
-  if (snap.shell.screen === "newRun") return N === undefined ? <NewRun /> : <N box={props.box} model={snap.model} send={send} />;
+  if (snap.shell.screen === "newRun") return N === undefined ? <DealsPage /> : <N box={props.box} model={snap.model} send={send} />;
   const V = viewOf(views, routeOf(views, snap));
   // The shared look at the draw pile, over the game's page whenever its engine waits on one (ui/Sort.tsx).
   return (
@@ -720,12 +720,10 @@ export function App() {
         </div>
       )}
       {s.way === true && <WayBack box={f} />}
-      {/* The first fight's guide, over the page, waiting while the page is covered (wiki/Tutorial.tsx). Drawn on every
-          screen, so it sees its fight left for the title. */}
-      <TutorialLayer page={kind} covered={inert.page || wikiOpen || waits || !began.current} />
-      {/* The game's one first lesson, of the three kinds there are (game.ts `lessonOf`). */}
+      {/* The game's Tutorial, by the way it is played (game.ts `lessonOf`). */}
+      {taughtBy === "guided" && <TutorialLayer page={kind} covered={inert.page || wikiOpen || waits || !began.current} />}
       {/* Its box says what "Show me" shows too (lookback/show.ts), in a game that teaches otherwise. */}
-      {(taughtBy === "lesson" || store.lesson() !== null) && <LessonLayer page={kind} covered={inert.page || wikiOpen || waits} />}
+      {(taughtBy === "lesson" || store.lesson() !== null) && <LessonLayer covered={inert.page || wikiOpen || waits} />}
       {taughtBy === "boards" && <BoardsLayer covered={inert.page || wikiOpen || waits} />}
       {taughtBy === "coached" && <CoachedLayer page={kind} covered={under.page || wikiOpen || waits} frame={frame} box={f.size} />}
     </>
