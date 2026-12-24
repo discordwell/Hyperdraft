@@ -18,19 +18,12 @@ function hitOf(a: ActionDef): number | null {
   return at?.op === "attack" && typeof at.amount === "number" ? at.amount : null;
 }
 
-/** All a move hits for, each of its hits by its number, `oaths` more for one sworn to her debts: 0 for a move that hits nobody, null for one with a hit that goes by a count. */
-export function hitsOf(a: ActionDef, oaths: number): number | null {
-  return a.effect.reduce<number | null>((n, o) => (n === null || o.op !== "attack" ? n : typeof o.amount === "number" && typeof o.times === "number" ? n + (o.amount + (o.flags?.includes("oath") === true ? oaths : 0)) * o.times : null), 0);
-}
-
-/** The move a foe makes when the one it shows comes round again, by its name, in its own order from where it stands. */
+/** The move a foe makes when the one it shows comes round again: of those by that name in its own order the one after it, or the same again. From the move it shows and not from where it stands in that order, which a place can take it out of (the Cook, once he has only his cleaver). */
 function nextOf(es: EncSim, e: EnemyState, shown: ActionDef): ActionDef {
   const { pattern } = enemyDef(es.game.content, e.enemy);
-  const cycle = pattern.then.kind === "cycle" ? pattern.then.order : [];
-  const round = [...pattern.opener, ...cycle].slice(e.cursor.taken);
-  const from = Math.max(0, e.cursor.taken - pattern.opener.length);
-  const ahead = [...round, ...cycle.map((_, i) => cycle[(from + i) % cycle.length]!)].map((id) => actionDef(pattern, id, es.run.difficulty));
-  return ahead.find((a) => a.name === shown.name) ?? shown;
+  const order = [...pattern.opener, ...(pattern.then.kind === "cycle" ? pattern.then.order : [])].map((id) => actionDef(pattern, id, es.run.difficulty));
+  const steps = order.filter((a, i) => a.name === shown.name && order.findIndex((b) => b.id === a.id) === i);
+  return steps[steps.findIndex((a) => a.id === shown.id) + 1] ?? shown;
 }
 
 /** What a hit of so many from him comes to, with what stands on him (a Bailiff's Dues). */
