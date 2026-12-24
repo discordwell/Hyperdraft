@@ -188,6 +188,8 @@ const FINGERS = [[-1.25, .7, -1.9, .8], [-.5, 3, -1.7, .96], [.02, 3.4, .1, 1.04
 const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), D = new THREE.Vector3(), F = new THREE.Vector3(), P = new THREE.Vector3(), S = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion();
 const claws = coat(0xffffff, .12, .03);
 
+/** What the sheet lies on while it goes over its head. */
+const NOTHING: readonly never[] = [];
 /** Where its head is as it stands with both its arms up. */
 const HEAD_UP = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(HEAD[4], HEAD[3], HEAD[5], 'YXZ')).setPosition(HEAD[0], HEAD[1], HEAD[2]);
 /** The lines of its limbs, out of the row of numbers it is held by. */
@@ -361,7 +363,7 @@ const ghost: Build = (kit) => {
     const back = [shift.x, shift.y, shift.z] as const;
     pelt.goes(time, kit.mood.pale, attack, back);
     // What it hides is drawn only while there is something of it to be seen.
-    const bare = off > .02 || at.pulls > .02;
+    const since = blow !== null ? 0 : time - home, shown = max(off, at.pulls * (1 - smooth(.12, .36, since))), bare = shown > .02;
     bared.visible = bare;
     if (bare || time === 0) {
       mane.lay(0, beads.trunk); mane.lay(1, beads.arm0); mane.lay(2, beads.arm1);
@@ -372,8 +374,8 @@ const ghost: Build = (kit) => {
       mane.goes(time, kit.mood.pale, attack, back);
     }
     const blinks = time === 0 ? 0 : max(0, sin(time * 1.13 + 1)) ** 90, wide = max(1, kit.mood.eyes);
-    looks({ lids: max(lids, blinks * (1 - at.scared)), wide, x: -.34 * at.boo - .5 * at.bored + .2 * sin(time * .7) * at.watches - .3 * (at.bares + at.leaps), y: .1 * at.boo - .3 * at.bored, bare: smooth(.02, .5, off) + (off > .02 ? 0 : 0) });
-    gapes(jaw, bare ? max(off, .6 * at.pulls) : 0);
+    looks({ lids: max(lids, blinks * (1 - at.scared)), wide, x: -.34 * at.boo - .5 * at.bored + .2 * sin(time * .7) * at.watches - .3 * (at.bares + at.leaps), y: .1 * at.boo - .3 * at.bored, bare: smooth(.02, .5, shown) });
+    gapes(jaw, shown);
 
     // ---- the sheet
     linenOf.flinch.value = kit.mood.pale;
@@ -390,10 +392,18 @@ const ghost: Build = (kit) => {
       under_(off);
       // Off it goes over its head and hangs behind it from its shoulders; pulled back on it comes over its head from there, all of it at once.
       if (off > .02 && off < .97 && at.pulls === 0) drape.goesTo(cape(flat, beads.trunk[4]!, off), .4);
-      else if (at.pulls > .02 && off < .9) drape.goesTo((p) => [kept[p * 3]!, kept[p * 3 + 1]! - 3.4 * at.pulls, kept[p * 3 + 2]!], .15);
-      drape.stays(-back[0] * .8, -back[1] * .6, -back[2] * .8);
+      else if (at.pulls > .02 && off < .9) drape.goesTo((p) => [kept[p * 3]!, kept[p * 3 + 1]! - 3.4 * at.pulls, kept[p * 3 + 2]! + 2 * at.pulls], .1);
+      const over = at.pulls > .2 && since < .5 ? NOTHING : held.solids;
+      // It stays behind, but no gust of a leap has it over its head: it streams out from its shoulders and no higher.
+      const most = .75 * min(1, .8 / (hypot(...back) || 1));
+      drape.stays(-back[0] * most, -back[1] * most * .6, -back[2] * most);
+      if (off < .02 && at.pulls === 0 && at.sits + at.nods < .5) {
+        const roof = row[HEADS + 1]! - 4, p = drape.at;
+        for (let i = 0; i < flat.length / 2; i++) { const far = abs(flat[i * 2 + 1]!) - 9, high = roof - .42 * far; if (far > 0 && p[i * 3 + 1]! > high) p[i * 3 + 1] = high; }
+        if (at.boo > .5) drape.goesTo((i) => [kept[i * 3]! + row[HEADS]! - HEAD[0], kept[i * 3 + 1]!, kept[i * 3 + 2]!], .012);
+      }
       const steps = min(3, Math.max(1, Math.round(dt * 60)));
-      for (let k = 0; k < steps; k++) drape.steps(min(1 / 50, dt / steps), 7, 230, .985, pins, held.at, held.solids, .3, [off * 160 * smooth(0, .3, a) + 9 * sin(time * 1.1), off * 40 + 14 * abs(quiver), 6 * sin(time * .7)]);
+      for (let k = 0; k < steps; k++) drape.steps(min(1 / 50, dt / steps), 7, 230, .985, pins, held.at, over, .3, [off * 160 * smooth(0, .3, a) + 9 * sin(time * 1.1), off * 40 + 14 * abs(quiver), 6 * sin(time * .7)]);
     }
     const key = `${time}`;
     if (key !== laid) { laid = key; folds.lies(); }
