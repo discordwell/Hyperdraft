@@ -537,8 +537,8 @@ export function ZineMap(props: ZineMapProps) {
   );
 }
 
-/** A stop past the ones she may go to next, until it is pointed at or she plans by it: whole, with less of its colour and its light. */
-const QUIET = `[data-region="map"] [data-far] { filter: saturate(.58) brightness(.92) } [data-region="map"] [data-far]:is(:hover, :focus-visible) { filter: none }`;
+/** A stop past the ones she may go to next, until it is pointed at or she plans by it: whole, with less of its colour and its light. On a phone, where it is half as large and in the hand, it keeps its light: they were hard to tell from the dark there (played by thumb, 2026-12-24). */
+const QUIET = `[data-region="map"] [data-far] { filter: saturate(.58) brightness(.92) } [data-form="phone"] [data-region="map"] [data-far] { filter: saturate(.75) brightness(1.18) } [data-region="map"] [data-far]:is(:hover, :focus-visible) { filter: none }`;
 
 /** The light a stop stands in on the dark page, by what it is to her: its colour, how much, and how far it goes, in halves of the stop. */
 const LIGHTS = {
