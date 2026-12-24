@@ -154,7 +154,8 @@ ${LINED} > div > :is(.card-text, [data-card-marks]) { flex: none !important; box
 ${LISTED} .card-window${BARE} { position: absolute !important; inset: var(--pad); }
 ${LISTED} .card-bar${BARE} { position: absolute; z-index: 1; left: var(--pad); right: var(--pad); bottom: calc(var(--words) - var(--in) + var(--pad)); }
 /* In her hand the words take what they need of that room, and the picture has the rest of it. */
-${OWN} > div > .card-text:not(:has(> div:empty)) { height: auto; min-height: calc(var(--own, 0px) - var(--in)); max-height: calc(var(--words) - var(--in)); }
+${OWN} > div > .card-text { height: auto; max-height: calc(var(--words) - var(--in)); }
+${OWN} > div > .card-text:not(:has(> div:empty)) { min-height: calc(var(--own, 0px) - var(--in)) !important; }
 ${LINED} > [data-card-points] { font-size: min(calc(var(--strip) * 0.76), 20cqw) !important; }
 ${CARD} .card-text { order: 2; padding: 1.5cqw 4.5cqw 2cqw !important; margin: 0 !important; }
 /* One that is fixed has its face further in, and its words the same room as the plain one's: read side by side in a list, they break alike and are as large. */
