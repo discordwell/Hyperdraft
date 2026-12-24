@@ -48,13 +48,15 @@ const FRAMES = `@keyframes skate-pop { 0% { opacity: 0; transform: translateX(-1
  * across the page reaches what hangs over her, or 0 (hung.tsx `looseEnd`); on a phone they stand right of all that.
  * Regression (2026-12-24): her parts' names came up over the red 25 of a piece by the very card that brought it loose.
  * `foot`: how far down what is over them reaches, the Styles in play; those that have no room under that stand beside the
- * lowest. Regression (2026-12-24, somebody's
- * whole evening): three over her head reached up into the Styles in play, and the name of the topmost could not be read.
+ * lowest, and with none for even that one they stand beside her, too. Regression (2026-12-24, somebody's whole evening):
+ * three over her head reached up into the Styles in play, and the name of the topmost could not be read.
  */
 export function popsAt(hero: { readonly feet: { readonly x: number; readonly y: number }; readonly height: number }, phone = false, past = 0, foot = 0): PopsAt {
-  if (phone || past > 0) return { x: Math.max(phone ? past : 0, hero.feet.x + hero.height * 0.56), y: hero.feet.y - POP[phone ? "phone" : "desk"].h + 4, high: POPS };
-  const y = hero.feet.y - hero.height * 1.02 - POP.desk.h, room = Math.floor((y - foot) / (POP.desk.h + POP.desk.gap)) + 1;
-  return { x: Math.max(8, hero.feet.x - hero.height * 0.42), y, high: Math.min(POPS, Math.max(1, room)) };
+  const { h, gap } = POP[phone ? "phone" : "desk"], over = hero.feet.y - hero.height * 1.02 - h;
+  const high = (y: number): number => Math.min(POPS, Math.max(1, Math.floor((y - foot) / (h + gap)) + 1));
+  if (!phone && past === 0 && over >= foot) return { x: Math.max(8, hero.feet.x - hero.height * 0.42), y: over, high: high(over) };
+  const y = hero.feet.y - h + 4;
+  return { x: Math.max(phone ? past : 0, hero.feet.x + hero.height * 0.56), y, high: high(y) };
 }
 /** The lowest's place, and how many stand one over the other from there. */
 export type PopsAt = { readonly x: number; readonly y: number; readonly high: number };
