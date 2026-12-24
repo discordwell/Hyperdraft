@@ -171,6 +171,12 @@ export type HandItem = {
 
 type Pressed = (e: PointerEvent<HTMLElement>, uid: number) => void;
 
+/**
+ * Whether another face comes up `wide` px wide than stands in the row, with no room kept for the next one's notches: a card that
+ * stands clear of the next one, as wide as its words need, comes up as it is.
+ */
+export const upAnew = (stand: Stand, wide: number): boolean => stand.seen < stand.place.w || wide !== handFull(stand.place).w;
+
 /** How a card of the hand is drawn from its place there: as it stands in the row, and once it has come up `wide` px wide. The page before a fight sets its first hand's faces by the same (faces.ts). */
 export function handFace(face: CardFace, stand: Stand, wide: number): { readonly rest: FaceAhead; readonly up: FaceAhead } {
   const full = handFull(stand.place), h = full.h, kindWord = false, strip = drawnAt(stand);
@@ -200,9 +206,7 @@ function HandCard(props: { readonly item: HandItem; readonly o: Observation; rea
   const down = useRef(props.onDown);
   down.current = props.onDown;
   const lifts = props.onDown !== undefined;
-  // One that stands clear of the next in the row, as wide as its words need, comes up as it is; of any other another face comes
-  // up, with no room kept for the next one's notches.
-  const other = under || wide !== full.w;
+  const other = upAnew(stand, wide);
   // A face that has come up stays on the page, hidden: taken from under the pointer, it would leave no word that the pointer
   // is off the card, whose tooltip then opened as the pointer left the hand.
   const came = useRef(false);

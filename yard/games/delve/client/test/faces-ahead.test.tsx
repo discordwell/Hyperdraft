@@ -15,7 +15,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { FaceAhead, RowAhead } from "../../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { engine, turnsNext } from "../engine.tsx";
-import { facesOn, laidOn } from "../faces.ts";
+import { facesOn, laidOn, raisedOn } from "../faces.ts";
 import client from "../index.tsx";
 import { aheadOf } from "../offered.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
@@ -68,8 +68,22 @@ describe("the faces set ahead", () => {
       if (hand && b.form === "phone") expect(facesOn(map, o, b), at).toEqual([]);
       else {
         expect(drawn.length, at).toBeGreaterThan(1);
-        expect(all(facesOn(map, o, b)), at).toEqual(drawn);
+        const rows = facesOn(map, o, b);
+        expect(all(hand ? rows.slice(0, 1) : rows), at).toEqual(drawn);
+        if (hand) expect(all(rows.slice(1)), at).toEqual(all(raisedOn(store.getSnapshot().model, b)));
       }
+    }
+  });
+
+  it.each(fights)("of %s are its hand's too as each card comes up under the pointer", (id) => {
+    const at = storeOf(save(id)), hand = encounterOf(at.obs()!.inner)!.hand.map((c) => c.uid as unknown as number);
+    for (const b of BOXES.slice(0, 3)) {
+      const drawn = hand.flatMap((card) => {
+        const store = storeOf(save(id));
+        store.send({ kind: "local", msg: { t: "aim", card } });
+        return drawnIn(store, b, /^peek$/);
+      });
+      expect(all(raisedOn(at.getSnapshot().model, b)), `${id} at ${b.size.w} by ${b.size.h}`).toEqual(drawn);
     }
   });
 
@@ -86,7 +100,7 @@ describe("the faces set ahead", () => {
         next.settleNow();
         const drawn = drawnIn(next, b, card === null ? /^hand$/ : /^block:/);
         expect(drawn.length).toBeGreaterThan(0);
-        expect(all(card === null ? facesOn(model, then, b) : laidOn(model, then, card, b))).toEqual(drawn);
+        expect(all(card === null ? facesOn(model, then, b).slice(0, 1) : laidOn(model, then, card, b))).toEqual(drawn);
         expect(ahead).toEqual(expect.arrayContaining(drawn));
       }
     }

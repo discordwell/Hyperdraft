@@ -18,7 +18,7 @@ import { LESSON_CARDS, LESSON_STEPS, lessonStart } from "../content/lesson.ts";
 import { darkOf, deskBunk, nightsAt, roomsOn } from "./bunk.tsx";
 import { Card, usePixels } from "./card.tsx";
 import { engine, mapsNext, onMap, pagesNext, turnsNext } from "./engine.tsx";
-import { facesOn, laidOn } from "./faces.ts";
+import { facesOn, laidOn, raisedOn } from "./faces.ts";
 import { besideHer } from "./frame/herself.tsx";
 import { faceUnder } from "./fight.tsx";
 import { overBelt, phoneRoom } from "./frame/room.ts";
@@ -163,7 +163,7 @@ export function* aheadOf(m: Model, box: DesignBox): Generator<Ahead | null, void
     return rock && { rock };
   };
   // Behind the lesson the run waits in its garden.
-  yield { cards: wantedOn(obs, box), behind: [...(shown === obs ? [] : behindOn(m, obs, box)), ...((m.shell.boards ?? null) === null ? [] : [gardenOn(box)])], faces: shown === obs ? [] : facesOn(m, obs, box) };
+  yield { cards: wantedOn(obs, box), behind: [...(shown === obs ? [] : behindOn(m, obs, box)), ...((m.shell.boards ?? null) === null ? [] : [gardenOn(box)])], faces: shown === obs ? raisedOn(m, box) : facesOn(m, obs, box) };
   // The page of a night spent stands over the map it leads to, too.
   if (onMap(obs)) yield rockAt(obs);
   if (shown !== obs) return;
