@@ -7,7 +7,7 @@
 
 import { stuff } from "../skin-sprites.ts";
 import { rolls } from "../road/skin/chart.ts";
-import { PANEL, PRESS, SIGN, TIP_PRESS } from "./panels.ts";
+import { KEPT, KEPT_PRESS, PANEL, PRESS, SIGN, TIP_PRESS } from "./panels.ts";
 import { TOKEN_CSS } from "./token.ts";
 import { grows } from "./grows.ts";
 
@@ -162,12 +162,13 @@ const buttons = (at: string, on: string): string => `
 :is(${at}, ${on}):is(:active, [data-down]):not(:disabled) { translate: 0 3px; filter: brightness(0.86); transition-duration: 0s; }
 :root[data-input="keys"] :is(${at}, ${on}):focus-visible { outline: 3px solid rgb(${LAMP}); outline-offset: 3px; }`;
 
-const PORTS = `.lamp-room .room-close, .shore button.ph-more, .tip :is([data-tip-close], [data-tip-back]), ${PANEL} :is(${SIGN})`;
-const ASKS = '[data-control="why-lost"], [data-control="why-lost-show"]';
+const PORTS = `.lamp-room .room-close, .shore button.ph-more, .tip :is([data-tip-close], [data-tip-back]), ${PANEL} :is(${SIGN}), ${KEPT} [data-control="drawer-close"]`;
+const KEEPS = '[data-control="keep-run"], [data-control="kept-open"]:not([data-region^="drawer-"] *), [data-control="kept-file"]:not([data-region^="drawer-"] *)';
+const ASKS = `[data-control="why-lost"], [data-control="why-lost-show"], ${KEEPS}`;
 /** Undo on a last page, which leads back into the fight. */
 const BACK = '[data-region="ending"] [data-control="undo"]';
-const PLAINS = [ASKS, BACK, ".harbour nav button", ".shore button.quiet", ".road-quiet", ".story button", ".lamp-room .room-plate", ".left-corner button", '[data-region="page-rules"] button', '[data-region="lesson"] button', ".ph-sheet button.quiet", ".ph-foot > button.quiet", '[data-form="desk"] [data-region="fight"] [data-control="undo"]', PRESS, TIP_PRESS].join(", ");
-const ONES = [".harbour nav button[data-lit]", ".shore button.go", ".road-main", '.story button[data-control="intro-continue"]', '[data-region="lesson"] button[data-is="on"]', ".ph-sheet button.go", ".ph-foot > button.go", `${PRESS}[data-selected="true"]`].join(", ");
+const PLAINS = [ASKS, BACK, ".harbour nav button", ".shore button.quiet", ".road-quiet", ".story button", ".lamp-room .room-plate", ".left-corner button", '[data-region="page-rules"] button', '[data-region="lesson"] button', ".ph-sheet button.quiet", ".ph-foot > button.quiet", '[data-form="desk"] [data-region="fight"] [data-control="undo"]', PRESS, KEPT_PRESS, TIP_PRESS].join(", ");
+const ONES = [".harbour nav button[data-lit]", ".shore button.go", ".road-main", '.story button[data-control="intro-continue"]', '[data-region="lesson"] button[data-is="on"]', ".ph-sheet button.go", ".ph-foot > button.go", `${PRESS}[data-selected="true"]`, `${KEPT_PRESS}[data-selected="true"]`].join(", ");
 
 /** What a button is made of: in the skin's own sheet, for the title stands before the script and its buttons are boards from its first frame. */
 export const BUTTON_CSS = `
@@ -215,8 +216,13 @@ ${BACK} > span::first-letter { text-transform: uppercase; }
 [data-why-lost="thinking"] > progress::-webkit-progress-value { background: #b8722c; transition: width 200ms linear; }
 [data-why-lost="thinking"] > progress::-moz-progress-bar { background: #b8722c; }
 .road-page header > [data-region="why-lost"] { flex: 1 1 0; }
-.road-page header > [data-region="why-lost"] ~ * { display: none !important; }
+.road-page header > [data-region="why-lost"] ~ :not(${KEEPS}, [data-region="keep-refused"]) { display: none !important; }
 .shore-foot > [data-region="why-lost"] { position: absolute; left: 24px; right: 24px; bottom: calc(100% + 4px); min-height: 100px; padding: 9px 16px 11px; font-size: 15px; }
+/* That the browser has no room for the run */
+[data-region="keep-refused"] { display: grid; justify-items: start; gap: 8px; padding: 12px 22px 14px; border-radius: 2px; font-size: 18px; line-height: 1.28; color: #1b1420; background: var(--board-ear) 100% 100% / 17px 17px no-repeat, ${PAPER}; box-shadow: 0 1px 0 #8d7853, 0 10px 24px rgba(2, 4, 12, 0.6); text-shadow: none; }
+.road-page header > [data-region="keep-refused"] { flex: 0 1 460px; }
+.shore-foot > [data-region="keep-refused"] { position: absolute; left: 24px; right: 24px; bottom: calc(100% + 4px); padding: 9px 16px 11px; font-size: 15px; }
+.shore:has([data-region="keep-refused"]) .ph-last > :is(header, .ph-last-row, [data-late]),
 .shore:has([data-region="why-lost"]) .ph-last > :is(header, .ph-last-row, [data-late]) { visibility: hidden; }
 
 /* A port */

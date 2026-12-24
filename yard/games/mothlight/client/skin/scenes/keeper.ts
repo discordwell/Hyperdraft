@@ -207,7 +207,7 @@ function old({ near, stuff, onFrame }: Making): void {
   });
 }
 
-/** His lamp on a stool, an oil can and his log by it, and a small rug. */
+/** His lamp on a stool, his mug and his log by it, and a small rug. */
 function lamp({ near, put, stuff, light }: Making): void {
   const heap = new Heap(), cage = new Heap(), wood: Stuff = { color: "#8f623f", under: "#47291a", of: "wood", rough: 0.55 }, [x, y, z] = LAMP, size = 0.86, top = y - 0.23 * size;
   heap.within([x, top, z]);

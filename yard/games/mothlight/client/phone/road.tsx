@@ -30,7 +30,7 @@ import { Money, Sums } from "../token.tsx";
 import type { Sum } from "../../mechanics/road.ts";
 import { stopsOpen } from "../grid.tsx";
 import { useArrival } from "../road/arrive.ts";
-import { DeckPack, Why, endedWords, lostTo } from "../road/ending.tsx";
+import { DeckPack, Keep, Why, endedWords, lostTo } from "../road/ending.tsx";
 import { Deeds } from "../road/deeds.tsx";
 import { standsOver } from "../road/figure.ts";
 import { FerryIn, footOf } from "../road/ferry.tsx";
@@ -308,6 +308,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
       foot={
         <>
           <Why />
+          <Keep />
           {back && <UndoButton />}
           <button type="button" className="quiet" data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>Title</button>
           <OtherButton difficulty={run.difficulty} className="quiet" />
