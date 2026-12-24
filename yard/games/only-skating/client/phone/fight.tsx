@@ -375,7 +375,7 @@ export function PhoneFight(props: Props) {
   // Two Styles lay over the heat of Suet's pot and the button on it: where nobody is to come and nothing is said, they hang over it.
   const overPot = trick !== null && thingAt(l, trick.key).own && !speaks && skate === null && mech !== null && mech.line.next.length === 0;
   const herPlate = heroPlate(o, enc, v, mech, true);
-  const falls = kerbFalls(l.kerb, box.size.h, "phone");
+  const falls = kerbFalls(l.kerb, box);
   const counted = { landed: m.landed ?? null, obs: o, at: { x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }, on: (uid: number) => chestIn(l, uid), wide: box.size.w, unit: PHONE_UNIT };
   const fresh = mech !== null && nothingDone(enc, mech.line, held);
   return (

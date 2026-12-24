@@ -751,7 +751,7 @@ export const sceneOf: SceneOf = (m, box) => {
     acting: null,
     bandTop: l.stage.y + l.stage.h,
     ground: groundOf(l, placeIn(enc, o.run.act)),
-    travels: { foot: footOf(l, kerbFalls(l.kerb, box.size.h, box.form ?? "desk")), after: TRAVELS.after },
+    travels: { foot: footOf(l, kerbFalls(l.kerb, box)), after: TRAVELS.after },
   };
 };
 
