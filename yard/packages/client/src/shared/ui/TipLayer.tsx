@@ -14,8 +14,8 @@ import type { InputKind } from "../app/input.ts";
 import { useInputKind } from "../app/input.ts";
 import { PHONE, useForm } from "../layout/phone.ts";
 import { skin } from "../theme/skin.ts";
-import { cardsLeft, pagesNow, printedCard, subscribePages } from "../wiki/pages.ts";
-import { TERMS, cardTerms, termPage, termsIn } from "../wiki/terms.ts";
+import { cardsLeft, printedCard } from "../wiki/pages.ts";
+import { TERMS, cardTerms, termPage, termsIn, useTerms } from "../wiki/terms.ts";
 import { Card } from "./card/Card.tsx";
 import { installCardCss } from "./card/style.ts";
 import { cardName, upgradeOf } from "./card/words.ts";
@@ -428,8 +428,8 @@ function Explanation(props: { readonly open: Open; readonly place: At | null; re
 /** Draws what is open in its container's design pixels (the container is the screen's box, `height` tall, scaled as a whole). */
 export function TipLayer(props: { readonly height: number }) {
   const chain = useSyncExternalStore(tips.subscribe, tips.chain, tips.chain);
-  // Drawn again when the wiki's file comes in: a card's way to its page appears.
-  useSyncExternalStore(subscribePages, pagesNow, pagesNow);
+  // Drawn again when the game's words come in: the way to a word's page appears.
+  useTerms();
   const phone = useForm() === "phone";
   const input = useInputKind();
   const boxes = useRef<(HTMLDivElement | null)[]>([]);

@@ -37,7 +37,7 @@ async function row(page: Page): Promise<string[]> {
   const obs = await observation(page);
   const p = obs.screen.pending!;
   const byUid = new Map([...(p.window ?? []), ...(p.revealed ?? [])].map((c) => [c.uid, c.name]));
-  const cards = await page.locator("[data-scry-card]").evaluateAll((els) => els.map((e) => ({ uid: Number((e as HTMLElement).dataset["scryCard"]), pos: Number((e as HTMLElement).dataset["scryPos"]) })));
+  const cards = await page.locator("[data-scry-card][data-scry-pos]").evaluateAll((els) => els.map((e) => ({ uid: Number((e as HTMLElement).dataset["scryCard"]), pos: Number((e as HTMLElement).dataset["scryPos"]) })));
   return cards.sort((a, b) => a.pos - b.pos).map((c) => byUid.get(c.uid)!);
 }
 

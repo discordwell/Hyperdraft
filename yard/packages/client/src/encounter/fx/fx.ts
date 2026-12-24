@@ -63,6 +63,20 @@ export type Item =
 
 /** How the number of a loss moves: up from the chest over `up` (Augie's own the longer way over his shoulder, `his`), there for `stays`, and gone in `goes`, ms at Normal. */
 export const LOSS = { rise: 40, up: 160, his: 240, stays: 420, goes: 120 } as const;
+
+type LossItem = Extract<Item, { kind: "loss" }>;
+
+/** What the number of a loss covers of the page, with its rim (FxLayer.tsx `Loss`), and its shield where it was stopped. */
+export function lossBox({ at, n, size, blocked }: Pick<LossItem, "at" | "n" | "size" | "blocked">): Rect {
+  const edge = Math.max(5, size * 0.13);
+  const w = blocked ? 1.7 * size : 0.5 * size * String(n).length + edge;
+  const h = blocked ? 1.7 * size : 0.8 * size + edge;
+  return { x: at.x - w / 2, y: at.y - h / 2, w, h };
+}
+
+/** Where the numbers of one deed go round the man they were struck from, the first straight out from him: how far a turn up from it (radians), and how far out. The first that is free is taken. */
+const FAN: readonly (readonly [turn: number, far: number])[] = [1, 1.65, 2.3].flatMap((far) => [0, 1, -1, 2, -2, 3].map((k) => [(k * Math.PI) / 5, far] as const));
+
 /** The stage draws a blow's mark within this long of its number. */
 const MARKED = 60;
 
@@ -231,6 +245,8 @@ export class EncounterFx {
   private readonly store: Store;
   private readonly locate: Locate;
   private items: Item[] = [];
+  /** The first number of the deed under way on somebody, which the others fan out from. */
+  private fan: { readonly who: "augie" | number; readonly away: number; readonly x: number; readonly y: number } | null = null;
   private arrivals = new Map<CardUid, Arrival>();
   private pool: { id: string; sym: CardSymbol }[] = [];
   /** The step its symbols are on their way to, until they are all home and the breath after them is over. */
@@ -520,7 +536,7 @@ export class EncounterFx {
         const struck = it.kind === "loss" && (it.his || it.blocked) && t - it.from < MARKED ? (stageReach(this.store).get()?.struck(it.who) ?? null) : null;
         if (struck !== null && it.kind === "loss") {
           it.starts = struck;
-          if (it.blocked) it.at = struck;
+          if (it.blocked && this.clear({ ...it, at: struck }, it.id)) it.at = struck;
         }
       }
       for (const [uid, a] of this.arrivals) if (t >= a.t1) this.arrivals.delete(uid);
@@ -815,15 +831,27 @@ export class EncounterFx {
         if (chest === null) return;
         const size = (req.blocked ? 40 : lossSize(req.n, his)) * Math.max(0.6, this.page.w / 1440);
         const wide = 0.3 * size * String(req.n).length;
-        // On the side away from who struck him, Augie's own up beside his hat; or before him where his guard stopped it. Those of a row stand beside each other.
+        // On the side away from who struck him, Augie's own up beside his hat; or before him where his guard stopped it.
         const over = his && !req.blocked;
-        const out = (req.blocked ? 1 : -1) * chest.side * (over ? chest.h * 0.1 + wide : chest.w * 0.35 + size * 0.45);
-        const row = req.nth === 0 ? { x: 0, y: 0 } : { x: -chest.side * 0.75 * size * (req.nth % 3), y: -0.8 * size * Math.floor(req.nth / 3) };
-        const at = { x: Math.min(this.page.w - size, Math.max(size, chest.x + out + row.x)), y: Math.max(size, chest.y + row.y - (req.blocked ? 0 : over ? chest.h * 0.3 : LOSS.rise)) };
-        // Never over what another of them is about to do: under it.
-        for (const e of this.enc?.enemies ?? []) {
-          const says = e.uid === who ? null : this.locate(`[data-intent-of="${e.uid}"]`);
-          if (says !== null && at.x + wide > says.x && at.x - wide < says.x + says.w && at.y + size / 2 > says.y && at.y - size / 2 < says.y + says.h) at.y = says.y + says.h + size / 2 + 4;
+        const away = (req.blocked ? 1 : -1) * chest.side;
+        const out = away * (over ? chest.h * 0.1 + wide : chest.w * 0.35 + size * 0.45);
+        const place = (x: number, y: number): Point => {
+          const at = { x: Math.min(this.page.w - size, Math.max(size, x)), y: Math.max(size, y) };
+          // Never over what another of them is about to do: under it.
+          for (const e of this.enc?.enemies ?? []) {
+            const says = e.uid === who ? null : this.locate(`[data-intent-of="${e.uid}"]`);
+            if (says !== null && at.x + wide > says.x && at.x - wide < says.x + says.w && at.y + size / 2 > says.y && at.y - size / 2 < says.y + says.h) at.y = says.y + says.h + size / 2 + 4;
+          }
+          return at;
+        };
+        // Those of one deed on one man fan out from where the first stands, though he is driven back under them.
+        const wing: NonNullable<EncounterFx["fan"]> = req.nth > 0 && this.fan?.who === who && this.fan.away === away ? this.fan : { who, away, x: chest.x + out, y: chest.y - (req.blocked ? 0 : over ? chest.h * 0.3 : LOSS.rise) };
+        this.fan = wing;
+        const reach = 1.75 * size * (req.blocked ? 1.7 : 1);
+        let at = place(wing.x, wing.y);
+        for (const [turn, far] of FAN) {
+          at = place(wing.x + away * reach * (far * Math.cos(turn) - 1), wing.y - reach * far * Math.sin(turn));
+          if (this.clear({ at, n: req.n, size, blocked: req.blocked })) break;
         }
         const starts = req.blocked ? at : over ? { x: chest.x + chest.side * chest.w * 0.3, y: chest.y } : { x: at.x, y: at.y + LOSS.rise };
         this.items.push({ kind: "loss", id: this.id("loss"), who, n: req.n, size, blocked: req.blocked, his, starts, at, from: t0, until: t0 + (over ? LOSS.his : LOSS.up) + LOSS.stays + LOSS.goes });
@@ -864,6 +892,16 @@ export class EncounterFx {
         return;
       }
     }
+  }
+
+  /** Whether the number of a loss would cover no other that is still to be read. */
+  private clear(loss: Parameters<typeof lossBox>[0], id = ""): boolean {
+    const a = lossBox(loss);
+    return this.items.every((it) => {
+      if (it.kind !== "loss" || it.id === id || it.until <= this.now()) return true;
+      const b = lossBox(it);
+      return a.x >= b.x + b.w || b.x >= a.x + a.w || a.y >= b.y + b.h || b.y >= a.y + a.h;
+    });
   }
 
   /** Light on the first of these the page draws. */
