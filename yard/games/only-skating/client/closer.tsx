@@ -135,12 +135,12 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
     <>
       <Tail at={{ bottom: (phone ? 2 : 6) - foot }}>
         {/* All it does is said beside it: the engine's name for it is the whole of a god's price over again. */}
-        <ActionButton actionKey={up.key} control={CLOSER.take} moveOn="take" tip={null} onPressed={take} {...(up.rest?.attrs === undefined ? {} : { attrs: up.rest.attrs })} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap" }}>
+        <ActionButton actionKey={up.key} control={CLOSER.take} moveOn="take" tip={null} onPressed={take} {...(up.rest?.attrs === undefined ? {} : { attrs: up.rest.attrs })} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap" }}>
           {up.take}
         </ActionButton>
       </Tail>
       <div className="row" style={{ position: "absolute", right: marginOf(props.room.w, phone), bottom: phone ? 0 : 10, width: TAIL[phone ? "phone" : "desk"].w, justifyContent: "center" }}>
-        <UiButton control={WAY_BACK} tip={tip} onClick={back} style={{ textTransform: "none" }}>
+        <UiButton control={WAY_BACK} tip={tip} onClick={back}>
           Back
         </UiButton>
       </div>
