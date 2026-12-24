@@ -14,6 +14,7 @@ import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { card, fight } from "../../content/keys.ts";
+import type { CardKey } from "../../content/keys.ts";
 import type { AshState } from "../../mechanics/types.ts";
 import { ASH, at } from "../../mechanics/types.ts";
 import { fightStart } from "../../players/record.ts";
@@ -33,10 +34,10 @@ const DESK = boxAt({ w: 1728, h: 934 }, "desk");
 const KEY = { end: "endTurn", highball: "highball", wide: "wide" } as const;
 
 /** Its fight on Hard with `cars` Braces coupled and `pan` Cinders in the pan, a turn in, so that it has their Strength. */
-function furnace(pan: number, cars: number): LtState {
-  const s = fightStart(game, { caseId: fight("a2_furnace"), deck: Array.from({ length: 24 }, () => ({ card: card("brace"), tier: 0 })), hp: 900, maxHp: 900, flatcars: 6, seed: 1, difficulty: "hard" });
+function furnace(pan: number, cars: number, kind: CardKey = "brace"): LtState {
+  const s = fightStart(game, { caseId: fight("a2_furnace"), deck: Array.from({ length: 24 }, () => ({ card: card(kind), tier: 0 })), hp: 900, maxHp: 900, flatcars: 6, seed: 1, difficulty: "hard" });
   const inner = edit(s, (es, t) => {
-    const on = es.enc.piles.window.splice(0, cars).map((c) => c);
+    const on = es.enc.piles.unseen.splice(0, cars);
     es.enc.piles.exhausted.push(...on);
     t.cars = Object.fromEntries(on.map((uid, i) => [at(i + 1), uid]));
     t.order = [...on];
@@ -99,17 +100,24 @@ describe("Old Bessemer's signs", () => {
   });
 });
 
+/** What the page plays as `key` is pressed, each beat with when; and what it is told of his words and his fall. */
+function played(s: LtState, key: string, hp: number) {
+  const { engine } = client;
+  if (s.inner.screen.screen === "encounter") s.inner.screen.enc.enemies[0]!.hp = hp;
+  const [before, r] = [engine.observe(s), step(s, key)];
+  const after = engine.observe(r.state);
+  const shown = engine.shown(r.log, before, after);
+  const { cues: laid } = layoutReplay<Shape>(engine.present(s), { shown, panels: [] }, { engine, cues, obs: after, before, timing: { level: "light", reach: () => 0 } }, "normal");
+  const told = (flat(shown as never) as readonly { readonly e: string; readonly text?: string }[]).filter((e) => e.e === "words" || e.e === "defeated").map((e) => e.text ?? e.e);
+  return { beats: laid.flatMap((c) => c.beats.map((b) => ({ at: c.at, b }))), told };
+}
+
 describe("its burst, played", () => {
   it("has the pan's Cinders go to it, then its health with its own picture, and its fall after that", () => {
-    const { engine } = client;
+    const it = FIG.foe(1);
     for (const hp of [500, 80]) {
       const s = furnace(8, 0);
-      if (s.inner.screen.screen === "encounter") s.inner.screen.enc.enemies[0]!.hp = hp;
-      const [before, r] = [engine.observe(s), step(s, endsOf(modelOf(s).legal).endTurn!)];
-      const after = engine.observe(r.state);
-      const { cues: laid } = layoutReplay<Shape>(engine.present(s), { shown: engine.shown(r.log, before, after), panels: [] }, { engine, cues, obs: after, before, timing: { level: "light", reach: () => 0 } }, "normal");
-      const beats = laid.flatMap((c) => c.beats.map((b) => ({ at: c.at, b })));
-      const [it] = [FIG.foe(1)];
+      const { beats, told } = played(s, endsOf(modelOf(s).legal).endTurn!, hp);
       const fed = beats.find(({ b }) => b.beat === "status" && b.glyph === COAL.fed)!;
       const hit = beats.find(({ b }) => b.beat === "hit" && b.who === it)!;
       expect([fed.b, hit.b]).toMatchObject([{ who: it, delta: 8 }, { amount: 80 }]);
@@ -119,8 +127,20 @@ describe("its burst, played", () => {
       if (hp > 80) expect(falls).toBeUndefined();
       else expect(falls!.at).toBeGreaterThan(hit.at);
       // 2026-12-24: its last line, as given, told before it goes.
-      const told = (flat(engine.shown(r.log, before, after) as never) as readonly { readonly e: string; readonly text?: string }[]).filter((e) => e.e === "words" || e.e === "defeated");
-      expect(told.map((e) => e.text ?? e.e)).toEqual(hp > 80 ? [] : ["Well done.", "defeated"]);
+      expect(told).toEqual(hp > 80 ? [] : ["Well done.", "defeated"]);
+    }
+  });
+
+  // Regression (a film, 2026-12-24): felled by a carriage in a pass it fell 80 ms into its last words, and nobody read them.
+  it("has its last words heard to their end before it falls, felled by its burst or by a carriage", () => {
+    const [full, hit] = [furnace(8, 0), furnace(0, 1, "headbutt")];
+    for (const [s, hp] of [[full, 80], [hit, 1]] as const) {
+      const { beats, told } = played(s, endsOf(modelOf(s).legal).endTurn!, hp);
+      expect(told).toEqual(["Well done.", "defeated"]);
+      const falls = beats.find(({ b }) => b.beat === "defeat")!;
+      const says = beats.filter(({ at, b }) => at < falls.at && b.beat === "hold").at(-1)!;
+      expect((says.b as { ms: number }).ms).toBeGreaterThan(1200);
+      expect(falls.at - says.at).toBeGreaterThanOrEqual((says.b as { ms: number }).ms);
     }
   });
 });

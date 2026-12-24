@@ -952,6 +952,9 @@ export const cues: CueTable<Shape> = {
       const laps = (ms: number | null): readonly Beat[] => (ms === null ? [] : [under(ms)]);
       // One on its way out of the pan is waited for as long as it says.
       if (isOut(event)) return told;
+      // What a boss says as it falls is heard to its end, whatever felled it. Regression (a film, 2026-12-24): felled by a
+      // carriage it fell 80 ms into its last words, as the next hit of a pass does.
+      if (event.e === "words") return told;
       if (parent.block === BLOCK.car) return [...told, ...laps(lapsCar(told))];
       const all = [...told, ...throwsNext(event, within, at), ...runNext(parent.children.slice(parent.children.indexOf(event) + 1), within, at)];
       return parent.block === "enemyAct" ? [...all, ...laps(lapsFoe(event, all, parent, within.slice(0, -1), at))] : all;
