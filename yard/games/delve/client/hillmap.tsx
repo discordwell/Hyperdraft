@@ -12,7 +12,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { DugStop } from "../mechanics/types.ts";
 import { usePixels } from "./card.tsx";
-import type { MapHeads } from "./shape.tsx";
+import type { DelveObs, MapHeads } from "./shape.tsx";
 import { artOf, stopOf } from "./lastdig.tsx";
 import type { Picture } from "./painted.tsx";
 import { Cells, Painted, cellOf, isWhole, paintAhead } from "./painted.tsx";
@@ -109,6 +109,12 @@ function reached(map: MapFacts, open: Open): ReadonlySet<string> {
   return out;
 }
 
+/** The stops of the act on a page's map: on the run's last page those of its way through the whole run. */
+export const dugIn = (o: DelveObs): readonly DugStop[] => o.dug ?? o.dig?.stops.filter((s) => s.act === o.inner.run.act) ?? [];
+
+/** The stop she stands on while its fight is not won: she is in it, or fell there. */
+export const foughtAt = (map: MapFacts, dug: readonly DugStop[]): string | undefined => map.stops.find((s) => s.id === map.at && dug.some((x) => x.row === s.row && x.stood !== undefined))?.id;
+
 /** What each stop is to her: one no way of hers leads to any more is as one she went past. */
 export function roomStates(map: MapFacts, open: Open): ReadonlyMap<string, RoomState> {
   const ahead = reached(map, open);
@@ -138,7 +144,7 @@ export function hillOf(map: MapFacts, open: Open, act: number, dug: readonly Dug
   const rooms = map.stops.map((s): Room => {
     const been = s.been === "taken" ? dug.find((x) => x.row === s.row) : undefined, box = places.rooms.get(s.id)!, who = heads[s.id], stands = standsAt(places, s);
     return {
-      ...about(box), stop: stopOf(been ?? s), state: states.get(s.id)!, felled: (been?.felled ?? []).map(artOf), ...(been?.event === undefined ? {} : { event: been.event }),
+      ...about(box), stop: stopOf(been ?? s), state: states.get(s.id)!, felled: (been?.felled ?? []).map(artOf), stood: (been?.stood ?? []).map(artOf), ...(been?.event === undefined ? {} : { event: been.event }),
       ...(who === undefined || stands === undefined ? {} : { waits: { art: artOf(who.foe), box: about(stands), ...(who.comes === undefined ? {} : { way: who.comes.way }) } }),
     };
   });

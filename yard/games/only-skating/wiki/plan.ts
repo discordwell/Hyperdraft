@@ -15,8 +15,8 @@ import { game } from "../content/index.ts";
 import { FIGHTS, fight, part } from "../content/keys.ts";
 import { MAP } from "../content/map.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
-import { PUMP_ACT, offerPlace, shownAt } from "../mechanics/debt/hub.ts";
-import { debtPrice, moreEach } from "../mechanics/debt/price.ts";
+import { offerPlace, shownAt } from "../mechanics/debt/hub.ts";
+import { PUMP_ACT, debtPrice, moreEach } from "../mechanics/debt/price.ts";
 import { debtRunInit } from "../mechanics/debt/run.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
@@ -58,7 +58,7 @@ const shownTo = (run: RunState, on: MapState = run.map!): readonly string[] => {
   const place = offerPlace(game, run);
   return place === null ? [] : shownAt(game, { ...run, map: on }, debtRunOf(run) ?? debtRunInit(game, run), place).map(blessing);
 };
-/** What the gods show at the pump room over many runs: any of them, since they draw by the fights won on the way there too. */
+/** What the gods show at the pump room over many runs, for health: any that gives something else, since they draw by the fights won on the way there too. */
 const AT_PUMP = [...new Set(Array.from({ length: 200 }, (_, i) => shownTo(atThePump(i + 1))).flat())];
 
 /** The first act each is shown in, where that is not Act 1: the gods keep a few back. */
@@ -68,7 +68,7 @@ const EVERY = BLESSINGS.map((b) => b.id);
 const note = `Take any, or walk on: never more than ${numberWord(t.perAct)} an act and ${numberWord(t.perRun)} a run. Each works from the moment you take it, and you owe its god for it. None you hold comes again.`;
 const offer = (from: string, more: Partial<Offer> = {}): Offer => ({ how: "choose", take: t.shown, draws: [{ pool: from, times: t.shown }], note, ...more });
 const atRests: readonly Offer[] =
-  AT_PUMP.length === EVERY.length ? [offer("blessings")] : [offer("blessings", { acts: ACTS.filter((a) => a !== PUMP_ACT) }), offer("pump", { acts: [PUMP_ACT], note: `The same ones every run, or the next in line where you hold one. ${note}` })];
+  AT_PUMP.length === EVERY.length ? [offer("blessings")] : [offer("blessings", { acts: ACTS.filter((a) => a !== PUMP_ACT) }), offer("pump", { acts: [PUMP_ACT], note: `Take any, or walk on. In Act ${PUMP_ACT} each takes ${t.atOnce.hp} health there and then, and you owe nothing. If you can still hold all ${numberWord(t.perRun)}, you owe for these too, and any of the twelve may come.` })];
 
 /** Who stands against her until a debt is paid: his health and his first hit, act by act. */
 const inActs = (of: (act: ActNo) => number): string => ACTS.map((act) => `${of(act)} in Act ${act}`).join(", ");

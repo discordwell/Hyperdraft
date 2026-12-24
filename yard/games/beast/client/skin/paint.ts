@@ -42,6 +42,19 @@ export const GROUNDS: Readonly<Record<Kind, Ground>> = {
     edge: PALETTE.paper,
     behind: (pen, s, _, [x, y]) => { const [ground, ray, burst] = pick(HOT, s.tone); fill(pen, ground); rays(pen, ray, x, y, 14); pen.save(); pen.translate(x, y); shape(pen, burst, starred(128, 13, .64, 1.25)); pen.restore(); },
   },
+  // From near its floor: two walls of doors and the lamps down the middle, all of it running to where the rays would come from.
+  hall: {
+    edge: PALETTE.paper,
+    behind: (pen, _s, _x, [x, y]) => {
+      const far = 13, out = (k: number, side: number, up: number): [number, number] => [x + side * far * k, y + up * far * k];
+      fill(pen, "#4f8fc9");
+      shape(pen, "#2f6cab", [out(1, -1, .8), out(1, 1, .8), out(60, 1, .8), out(60, -1, .8)]);
+      shape(pen, "#a9d9ee", [out(1, -1, -1.5), out(1, 1, -1.5), out(60, 1, -1.5), out(60, -1, -1.5)]);
+      for (const [from, to] of [[1.7, 2.5], [4, 6.4], [10.5, 18]] as const) for (const side of [-1, 1]) shape(pen, "#2a5f9c", [out(from, side, -1), out(to, side, -1), out(to, side, .8), out(from, side, .8)]);
+      for (const [from, to] of [[1.8, 2.3], [3.4, 4.6], [7.5, 11]] as const) shape(pen, "#f4fbff", [out(from, -.3, -1.5), out(from, .3, -1.5), out(to, .3, -1.5), out(to, -.3, -1.5)]);
+      shape(pen, "#1d4377", [out(1, -1, -1.5), out(1, 1, -1.5), out(1, 1, .8), out(1, -1, .8)]);
+    },
+  },
   dread: {
     edge: "#b7f07a",
     behind: (pen, _s, x) => {

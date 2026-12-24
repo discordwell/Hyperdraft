@@ -6,13 +6,14 @@
 // A mark is the same thing here as wherever else it stands, and every number is the board's (own.ts, board.ts). A rule the
 // page has no sign for is null: a boss's stands in words, and the Snake Mackerel's is in the beads of its turns (`beadsOf`).
 
+import type { EnemyId } from "../../../../packages/core/src/index.ts";
 import { andList, enemyDef } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { foeOf, idOf } from "../../mechanics/fall/data.ts";
 import { eatSaid, hushedSaid } from "../../mechanics/fall/observe.ts";
 import { reachOf } from "../../mechanics/fall/own.ts";
-import type { OwnRule, OwnWord } from "../../mechanics/types.ts";
-import { FALL } from "../../mechanics/types.ts";
+import type { OwnRule, OwnWord, Told } from "../../mechanics/types.ts";
+import { FALL, FALL_EV } from "../../mechanics/types.ts";
 import type { GlyphName } from "../shape.tsx";
 import { ART, VALUE } from "../shape.tsx";
 import type { Board, Fish, Hunter, Kin } from "./board.ts";
@@ -51,6 +52,9 @@ const less = (n: number): string => (n === 0 ? "0" : `−${n}`);
 const owed = (own: Own, n: number): Partial<Part> => ({ n: `${own.owes ?? 0}${n > 1 ? ` ×${n}` : ""}` });
 const more = (n: number): string => (n === 1 ? "one strike more" : `${n} strikes more`);
 const isOf = (k: Kin, key: string): boolean => k.foe.enemy === idOf(key);
+/** So many of its kin that are there as her next turn begins: those the plan leaves, and who joins then. Regression (a sign that counted only the first, 2026-12-24): "3 shine now, and 1 after this turn", and two shone. */
+const andWhoJoins = (b: Board, left: number, key?: string): number =>
+  left + b.comes.filter((x) => x.turn === b.turn + 1).flatMap((x) => x.kin).filter((k) => key === undefined || k.name === enemyDef(game.content, idOf(key) as EnemyId).name).length;
 
 type Of<W extends OwnWord> = Extract<OwnRule, { readonly word: W }>;
 const SIGNS: { readonly [W in OwnWord]: ((at: At<Of<W>>) => Sign | null) | null } = {
@@ -70,18 +74,34 @@ const SIGNS: { readonly [W in OwnWord]: ((at: At<Of<W>>) => Sign | null) | null 
   tires: null,
   // ---- what keeps a strike of hers from it
   cap: ({ b, n, rule }) => ({ left: [], right: [hers("strike", { n: `≤${rule.most}` })], lit: b.fish.some((f) => f.cut !== null), now: `So it is beaten by ${n} hits at the least.` }),
-  wards: ({ b, rule, n, to }) => ({ left: [kin(rule.kin)], right: [hers("strike", goes(n, to, less))], lit: b.fish.some((f) => f.cut !== null), now: `Now each hit on it loses ${n}${to === n ? "" : `, and ${to} after this turn`}.` }),
+  wards: ({ b, rule, n, to }) => {
+    const next = to + rule.each * andWhoJoins(b, 0, rule.kin);
+    return { left: [kin(rule.kin)], right: [hers("strike", goes(n, next, less))], lit: b.fish.some((f) => f.cut !== null), now: `Now each hit on it loses ${n}${next === n ? "" : `, and ${next} next turn`}.` };
+  },
   tall: ({ b, rule }) => ({ left: [], right: [hers("strike", goes(reachOf(rule, b.turn), reachOf(rule, b.turn + 1), (n) => `≥${n}`))], lit: b.fish.some((f) => f.lost), now: `It takes a strike of ${reachOf(rule, b.turn)} now, and ${reachOf(rule, b.turn + 1)} next turn.` }),
   jets: ({ n, to, rule, own }) => ({ left: [hers("strike", { ...goes(n, to), most: rule.most })], right: [its("guard")], lit: to >= rule.most, now: own.now ?? `It has taken ${n} this turn${to === n ? "" : `, and will have taken ${to}`}.` }),
   curls: ({ own }) => ({ left: [hers("strike", own.wears > 0 ? { n: "0" } : {})], right: [its("guard")], lit: own.wears > 0 || own.will > 0, now: own.now }),
-  lights: ({ n, to, rule }) => ({ left: [kin("kin-drawn-2", goes(n, to, times))], right: [its("guard")], lit: n >= rule.from && to >= rule.from, now: n >= rule.from ? `${n} shine now${to === n ? "" : `, and ${to} after this turn`}.` : `${n === 0 ? "None shines" : "One shines"} now, so you can find it.` }),
+  lights: ({ b, n, to, rule }) => {
+    const next = andWhoJoins(b, to);
+    return { left: [kin("kin-drawn-2", goes(n, next, times))], right: [its("guard")], lit: n >= rule.from && to >= rule.from, now: n >= rule.from ? `${n} shine now${next === n ? "" : `, and ${next} next turn`}.` : `${n === 0 ? "None shines" : "One shines"} now, so you can find it.` };
+  },
   buried: ({ b }) => ({ left: [hers("strike", { not: true })], right: [hers("guard"), hers("strike")], lit: b.lanes.some((l) => l.foe === b.hunter?.uid && l.guards.length > 0), now: null }),
   carries: ({ b, rule, own }) => {
     const met = b.fish.filter((f) => b.kin.some((k) => k.holds?.fish === f.id && isOf(k, rule.kin)));
     return { left: [kin(rule.kin, own.now === null ? {} : { not: true })], right: [hers("biggest")], lit: met.length > 0, now: own.now ?? (met.length === 0 ? null : `Now that is ${names(met)}.`) };
   },
   // ---- what becomes of hers
-  cuts: ({ own }) => ({ left: [hers("strike", many(own.wears))], right: [hers("crowd", { n: less(Math.max(1, own.wears)) })], lit: own.wears > 0, now: own.wears === 0 ? null : own.wears === 1 ? "One strikes it now, and takes 1." : `${own.wears} strike it now, and take ${own.wears} each.` }),
+  // Who strikes after others is cut for them too, so how much each takes is what the plan says.
+  cuts: ({ b, h, own }) => {
+    const { wears } = own;
+    const cut = b.outcome === null || wears === 0 ? [[Math.max(1, wears), wears] as const] : cutsBy(b.outcome.told, h.uid);
+    const takes = cut.map(([n, who]) => `${who === 1 ? "one takes" : `${who} take`} ${n}${who === 1 ? "" : " each"}`);
+    const all = cut.length === 1 && cut[0]![1] === wears;
+    return {
+      left: [hers("strike", many(wears))], right: [hers("crowd", { n: cut.length === 0 ? "0" : cut.map(([n]) => less(n)).join(", ") })], lit: wears > 0,
+      now: wears === 0 ? null : wears === 1 ? `One strikes it now${all ? `, and takes ${cut[0]![0]}` : ""}.` : all ? `${wears} strike it now, and take ${cut[0]![0]} each.` : `${wears} strike it now${takes.length === 0 ? "" : `: ${andList(takes)}`}.`,
+    };
+  },
   slimes: ({ b }) => {
     const who = b.fish.filter((f) => f.slimes !== null);
     return { left: [hers("strike", many(who.length))], right: [hers("strike", { n: "½" })], lit: who.length > 0, now: who.length === 0 ? null : `This turn that is ${names(who)}.` };
@@ -103,7 +123,9 @@ const SIGNS: { readonly [W in OwnWord]: ((at: At<Of<W>>) => Sign | null) | null 
   bites: ({ b }) => {
     const bit = b.lanes.filter((l) => l.bites !== null && l.comes);
     const who = b.fish.filter((f) => bit.some((l) => l.bites === f.id));
-    return { left: [kin("kin-cookie-2", many(bit.length))], right: [hers("biggest", bit.length === 0 ? {} : { n: less(bit.reduce((n, l) => n + l.lands, 0)) })], lit: bit.length > 0, now: who.length === 0 ? null : `Now that is ${names(who)}.` };
+    // Each by itself, and no more than there is of it. Regression (2026-12-24): one number for all of them, also past the last of their toughness.
+    const lost = who.map((f) => Math.min(Math.max(f.plate.toughness, f.then?.toughness ?? 0), bit.reduce((n, l) => (l.bites === f.id ? n + l.lands : n), 0)));
+    return { left: [kin("kin-cookie-2", many(bit.length))], right: [hers("biggest", lost.length === 0 ? {} : { n: lost.map(less).join(", ") })], lit: bit.length > 0, now: who.length === 0 ? null : `Now that is ${names(who)}.` };
   },
   barrels: ({ b, rule }) => {
     const [now, over] = [b.kin.filter((k) => isOf(k, rule.kin)).length, b.fish.filter((f) => f.goes === "over")];
@@ -133,6 +155,14 @@ const SIGNS: { readonly [W in OwnWord]: ((at: At<Of<W>>) => Sign | null) | null 
   // A boss's rule stands in words (the owner, 2026-12-21).
   sword: null, blood: null, mouth: null, clasp: null, smallest: null, whale: null, inks: null, steals: null, parts: null, blinds: null, splits: null,
 };
+
+/** What the hunter itself takes off those that strike it, by the plan: how much, and how many of hers take that. */
+function cutsBy(told: readonly Told[], hunter: number): readonly (readonly [n: number, who: number])[] {
+  const by = new Map<number, number>();
+  for (const t of told) if (t.ev === FALL_EV.hurt && t.who !== undefined && "f" in t.who && t.foe !== undefined && "e" in t.foe && t.foe.e === hunter) by.set(t.who.f, (by.get(t.who.f) ?? 0) + t.n);
+  const each = [...by.values()];
+  return [...new Set(each)].sort((a, b) => a - b).map((n) => [n, each.filter((x) => x === n).length]);
+}
 
 /** What a rule that only tells of its turns tells of: a tail, a meal, a dive, or one more of its kin each turn. */
 type Tells = "tail" | "eat" | "rest" | "kin";

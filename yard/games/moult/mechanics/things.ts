@@ -11,7 +11,7 @@ import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT, ONCE, pearls } from "./kinds.ts";
 import type { Fight, MoultView } from "./moult.ts";
 import { keptOf, tornBy } from "./beasts.ts";
-import { TUNING, answered, fightOf, gets, getsOf, mightOf, moultCost, numbersOf, twiceOver, worth } from "./moult.ts";
+import { TUNING, answered, fightOf, gets, getsOf, mightOf, moultCost, numbersOf, pressesAgain, twiceOver, worth } from "./moult.ts";
 import { eventAt } from "./road.ts";
 import type { Way } from "../content/cards/index.ts";
 
@@ -135,8 +135,6 @@ type Kept = {
   free: readonly CardUid[];
   /** The turn the chalk was put on, in which she cannot moult; the Might that goes as her turn ends (Ground Beetle). */
   wet: number; lent: number;
-  /** The last turn in which the Shoehorn got her out with nothing on. */
-  shod?: number;
   /** The turn in which a cast stood up that she cannot attack past (Scarecrow Pole). */
   behind: number;
   /** The peg has gone in; she has played an attack; the health the first hit to hurt her took; the foe she has met alone. */
@@ -382,9 +380,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   /** What is lent was not on last turn, and has not paid yet, whatever she wore before it. */
   const NEW = { old: 0, idle: 0 } as const;
   /** Moults with nothing on, as if in the Shell the Shoehorn stands in for. */
-  function unshod(es: EncSim, go: () => void): void {
-    const at = fightOf(es)! as Fought, health = shoeHealth(es);
-    at.things.shod = es.enc.turn;
+  function unshod(es: EncSim, health: number, go: () => void): void {
+    const at = fightOf(es)! as Fought;
     if (health > 0) loseHp(es, PLAYER, health, { src: "relic", relic: relicId("shoehorn") });
     if (es.enc.outcome !== null) return;
     es.enc.player.block = sum(es, "shoehorn");
@@ -392,10 +389,12 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     go();
   }
   const bareMoult = (es: EncSim): boolean => es.enc.player.block === 0 && has(es, "shoehorn");
-  /** What the next moult with nothing on takes: the first of a turn nothing. For nothing each time, Split the Back and Shan't
+  /** What a moult with nothing on takes by a card: the first of a turn nothing. For nothing each time, Split the Back and Shan't
    *  Miss It went round for ever with it, on one card (2026-12-24, test/endless.test.ts). */
-  const shoeHealth = (es: EncSim): number => (bareMoult(es) && (fightOf(es)! as Fought).things.shod === es.enc.turn ? sum(es, "shoehornAgain") : 0);
-  const shoeKills = (es: EncSim): string | null => (es.run.hp <= shoeHealth(es) ? "Another moult would kill you." : null);
+  const shoeHealth = (es: EncSim): number => (bareMoult(es) && fightOf(es)!.moultsNow > 0 ? sum(es, "shoehornAgain") : 0);
+  /** The same by the button, which asks it by itself for every moult past the turn's own. */
+  const pressHealth = (es: EncSim, s: Json): number => (pressesAgain(es, of(s)) ? 0 : shoeHealth(es));
+  const shoeKills = (es: EncSim, health = shoeHealth(es)): string | null => (health > 0 && es.run.hp <= health ? "Another moult would kill you." : null);
   /** Whether a card or a jar is a moult she can make with nothing on. */
   const slipsOut = (es: EncSim, { effect }: CardFace): boolean => bareMoult(es) && /"ev":"(?:moult|moultAt|hush)"/.test(JSON.stringify(effect));
 
@@ -504,12 +503,12 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     hub: shop,
     acts: {
       ...inner.acts!,
-      menu: (es, s) => (dries(es, s) === null && shoeKills(es) === null ? eased(es, () => inner.acts!.menu(es, s)) : []),
-      problem: (es, s, payload) => dries(es, s) ?? shoeKills(es) ?? eased(es, () => inner.acts!.problem(es, s, payload)),
+      menu: (es, s) => (dries(es, s) === null && shoeKills(es, pressHealth(es, s)) === null ? eased(es, () => inner.acts!.menu(es, s)) : []),
+      problem: (es, s, payload) => dries(es, s) ?? shoeKills(es, pressHealth(es, s)) ?? eased(es, () => inner.acts!.problem(es, s, payload)),
       apply(es, s, payload) {
         const at = of(s);
         if (free(es)) es.enc.player.energy += moultCost(es);
-        if (bareMoult(es)) unshod(es, () => inner.acts!.apply(es, s, payload));
+        if (bareMoult(es)) unshod(es, pressHealth(es, s), () => inner.acts!.apply(es, s, payload));
         else inner.acts!.apply(es, s, payload);
       },
     },
@@ -518,7 +517,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         const at = of(s);
         const mine = DOES[ev as ThingDoes];
         if (mine !== undefined) mine(es, at, n, ctx);
-        else if ((ev === "moult" || ev === "moultAt") && bareMoult(es)) unshod(es, () => does(es, at, ev, n, ctx));
+        else if ((ev === "moult" || ev === "moultAt") && bareMoult(es)) unshod(es, shoeHealth(es), () => does(es, at, ev, n, ctx));
         else if (ev === "pierce" && has(es, "couple") && !touchable(es).some((e) => e.uid === ctx.target)) inner.ownOp!.apply(es, s, ev, n, { ...ctx, target: touchable(es)[0]?.uid ?? null });
         else inner.ownOp!.apply(es, s, ev, n, ctx);
         if (ev === "react") lookOver(es, at);
@@ -735,8 +734,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       // Said while she can still change it: with a Plate on, the hurdle is no use to her and the blow is whole.
       const halved = view.halved || (shell === 0 && at.wedge === 0 && has(es, "wedge"));
       const mine: ThingView = { door: !has(es, "hinge") ? null : at.things.shut || shuts(es, at) ? "shuts" : at.things.held ? "used" : "ready", brief: at.things.brief, bed: abed(es, s) };
-      const why = dries(es, s) ?? shoeKills(es) ?? view.moult.why, torn = tornBy(es, gives);
-      return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why, torn, health: view.moult.health + (why === null ? torn + shoeHealth(es) : 0), cost: free(es) ? 0 : view.moult.cost, might, taken: gives - kept, lent, hurt, cord, ...(wind === null ? {} : { gets: wind }) }, ...mine } as unknown as Json;
+      const why = dries(es, s) ?? shoeKills(es, pressHealth(es, s)) ?? view.moult.why, torn = tornBy(es, gives);
+      return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why, torn, health: view.moult.health + (why === null ? torn + pressHealth(es, s) : 0), cost: free(es) ? 0 : view.moult.cost, might, taken: gives - kept, lent, hurt, cord, ...(wind === null ? {} : { gets: wind }) }, ...mine } as unknown as Json;
     },
   };
 }
