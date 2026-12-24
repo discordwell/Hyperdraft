@@ -16,7 +16,7 @@ const wants = (plan) => { const { cards, parts } = PLANS[plan]; return (id) => p
 function promises(s, stop, want, steel) {
   const pool = (k) => { const all = Object.keys(T.cards).filter((id) => T.cards[id][0] === k && (T.from[id] ?? 1) <= s.act + 1); return all.filter(want).length / all.length }
   if (stop.kind === 'fight') return 1 - (1 - pool(stop.trade)) ** 3
-  if (stop.kind === 'captain') { const c = R.captain(stop.id, s.left), part = R.partOf(s, stop.id), n = new Set(c.deck.map(R.plain)); return Math.min(1, 3 * [...n].filter(want).length / n.size) + (part && want(part) ? 1 : 0) }
+  if (stop.kind === 'captain') { const c = R.captain(stop.id, s.left, s.lost), part = R.partOf(s, stop.id), n = new Set(c.deck.map(R.plain)); return Math.min(1, 3 * [...n].filter(want).length / n.size) + (part && want(part) ? 1 : 0) }
   if (stop.kind === 'yard') return steel >= YARD.price.small ? 0.6 : 0
   if (stop.kind === 'wreck') { const { part, card } = R.lies(s, stop); return want(part ?? card ?? '') ? 1 : 0 }
   const card = stop.kind === 'signal' && Object.values(SIGNALS[stop.signal].choices).map((c) => c[2].card).find(Boolean); return card ? pool(card[0]) : 0

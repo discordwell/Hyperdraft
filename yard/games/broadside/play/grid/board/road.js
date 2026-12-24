@@ -37,7 +37,9 @@ export function makeRoad(table, toy, words) {
   let s = null, on = false, begins = false, shut = false /* a saved run could not be opened */, over = null /* what the pointer is on: 'at.lane' */, view = null /* a page over the chart: 'deck' */, sailing = null, draws = false /* the act begins: the eye has still to draw back from her */, fought = false /* a fight is still on the stage, and the map comes out of it */, side = 'stop' /* on a phone: the stop, or the chart */
 
   // ------------------------------------------------ kept in the browser
-  const keep = () => { if (!host) try { localStorage.setItem(KEY, JSON.stringify({ s, on })) } catch {} }
+  /** The ship of the run that was lost last: The Other One may have her deck and her parts in the next. (Hosted, the shell keeps it: ../../../client/engine.ts, profiles.) */
+  const LOST = `${KEY}.lost`, wreck = () => { try { const q = JSON.parse(localStorage.getItem(LOST)); return Array.isArray(q?.deck) && Array.isArray(q.parts) ? q : null } catch { return null } }
+  const keep = () => { if (!host) try { localStorage.setItem(KEY, JSON.stringify({ s, on })); if (s?.end === 'lost') localStorage.setItem(LOST, JSON.stringify({ deck: s.deck, parts: s.parts })) } catch {} }
   const held = () => { s = host.run(); on = true; draws = s.at === 0 && !Object.keys(s.want).length }; if (host) held()
   else try { const was = JSON.parse(localStorage.getItem(KEY)); if (was?.s) { s = R.migrate(was.s); shut = !s; on = !!s && !!was.on && !s.end } } catch {}
 
@@ -52,8 +54,8 @@ export function makeRoad(table, toy, words) {
   const plainOf = Object.fromEntries(Object.entries(R.REFITTED).map(([a, b]) => [b, a]))
   const actOf = (n) => `Act ${n + 1}, ${ACTS[n].name}`
   const partFace = (id, bay) => cardFace(id, { tone: 'var(--bay)', lies: ['part'], ...part(id, bay) }, { cls: ' part' }) // bay: where it hangs, if that is known by now
-  /** A captain as he is in this run: the last one has what she left lying, and more of it with every stop. */
-  const who = (id) => R.captain(id, s.left)
+  /** A captain as he is in this run: the last one has what she left lying, and more of it with every stop, or the ship she lost last. */
+  const who = (id) => R.captain(id, s.left, s.lost)
   /** Whoever holds the end of the act she is in. */
   const endName = (q) => who(q.chart.end).name
   const nameOf = (q) => ({ fight: () => `the fight, ${T.trades[q.trade].toLowerCase()}`, captain: () => who(q.id).name, signal: () => 'the signal', wreck: () => 'the wreck', quiet: () => 'cover', yard: () => 'the foundry' })[q.kind]().replaceAll(' ', '\u00a0').replace('\u00a0', ' ')
@@ -68,7 +70,7 @@ export function makeRoad(table, toy, words) {
     /** A captain before he is met: his hull, what he has cost her when they met last in whichever run on this machine, his parts, his deck, which a press opens, and what he leaves. What he will cost is not said: that was what a player of ours loses, and whoever plays loses more. (The lead, 2026-12-23: "it must not be said as if it were theirs".) */
     const him = (id, { steel: pays, crew, parts: holds, mends }, end = '') => {
       const c = who(id), was = met()[id], p = pays && R.partOf(hence(), id), helps = hard || !crew ? crew : REGULAR.crew
-      return name(esc(c.name), `${icon('captain', null, { his: true, ...(end && { name: 'Holds the way out', says: end }), more: c.carries ? 'He has what she left behind.' : '' })}${icon('hull', c.hull, { his: true })}${was ? was.beaten ? icon('breaks', null, { harm: true, name: 'Last time', says: 'He has broken her up.' }) : icon('hull', was.cost ? minus(was.cost) : 0, { harm: !!was.cost, name: 'Last time', says: 'What the last match with him has cost her.' }) : ''}`, c.does ?? c.about)
+      return name(esc(c.name), `${icon('captain', null, { his: true, ...(end && { name: 'Holds the way out', says: end }), more: c.heir ? 'He has the deck and the parts of the last ship you lost.' : c.carries ? 'He has what she left behind.' : '' })}${icon('hull', c.hull, { his: true })}${was ? was.beaten ? icon('breaks', null, { harm: true, name: 'Last time', says: 'He has broken her up.' }) : icon('hull', was.cost ? minus(was.cost) : 0, { harm: !!was.cost, name: 'Last time', says: 'What the last match with him has cost her.' }) : ''}`, c.does ?? c.about)
         + box('has', c.parts.length && box('row', c.parts.map((p) => G.pic(p, { is: true, cls: 'part' })).join('')), foes(id), `<button class="tp-row" data-road="view:him.${esc(id)}" aria-label="His cards">${counted(c.deck).map(([id, n]) => G.pic(id, { n })).join('')}</button>`)
         + (pays ? box('gets', steel(plus(pays)), three('Three cards of his: uncommon, rare or refitted. She takes one, or none.'), or(p && G.pic(p, { is: true, cls: 'part', more: 'He leaves it when he is beaten.' }), holds > 1 && unseen(`\u00d7${p ? holds - 1 : holds}`, `Parts she does not have. She takes one of the ${holds}, or none.`), crew && icon('mend', share(helps), { says: `His yard crew mends ${helps < 1 ? 'half of what' : 'all that'} the match with him took.` })), mends && icon('mend', `${s.of}/${s.of}`, { says: 'When he is beaten, her hull is whole again.' })) : '')
     }
@@ -563,8 +565,8 @@ export function makeRoad(table, toy, words) {
     { after: s.end, opens: lay, stage: (stage, leaves) => after(stage, { wounds: all, missing: s.of - s.hull, lost, leaves: () => { holes = null; leaves() }, tells: (...at) => { holes = at; lay() } }) })
   }
   const where = (q) => `${actOf(q.act)}, ${q.at > ACTS[q.act].rows ? endName(q) : q.at ? `stop ${q.at} of ${ACTS[q.act].rows}` : 'before the first stop'}`
-  /** hard: as the menu has it. seed: null for a new one. */
-  function start(hard, seed = null) { if (host) return host.again(); table.skip(); if (root.matches('.last')) table.passes(); s = R.start(seed ?? 1 + Math.floor(Math.random() * 1e6), hard); shut = false; on = true; draws = true; keep(); root.querySelector('.tb-panel').hidden = true; if (W && !W.gone) table.scene.home(); enter() }
+  /** hard: as the menu has it. seed: null for a new one; the same run again has the same last captain, and so the ship it was begun with. */
+  function start(hard, seed = null) { if (host) return host.again(); table.skip(); if (root.matches('.last')) table.passes(); s = R.start(seed ?? 1 + Math.floor(Math.random() * 1e6), hard, seed === null ? wreck() : s?.lost); shut = false; on = true; draws = true; keep(); root.querySelector('.tb-panel').hidden = true; if (W && !W.gone) table.scene.home(); enter() }
 
   // For as long as a finger lies on a part one sees where it would stand, and nothing is taken by that.
   let sinks = 0, spoke = false // this press has shown that, and is no other press besides
