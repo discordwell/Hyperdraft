@@ -19,10 +19,10 @@ export function berthed(now: Hold, was: Berths): Berths {
 /** One that is on its way, from this cubicle into that. */
 export type Goes = { readonly box: number; readonly from: number; readonly to: number };
 const bay = (cubicle: number): number => Math.floor(cubicle / IN_BAY), OUTSIDE = BAYS * IN_BAY;
-/** What an arm with nothing to do may do next: a container goes over into a free cubicle of the next bay. Where others are on their way already it is so far from them that no arm crosses theirs. `nth`: how many have gone so. */
+/** What an arm with nothing to do may do next: a container goes over into another cubicle of the bay it stands in, which is that crane's own, and only where all of these are full or empty into the next one, for there another crane hangs. Where others are on their way already it is so far from them that no arm crosses theirs. `nth`: how many have gone so. */
 export function idles(hold: Hold, berths: Berths, nth: number, others: readonly Goes[] = []): Goes | null {
   const cells = cubiclesOf(hold.all, hold.parts), free = freeIn(hold, berths).filter((n) => n < OUTSIDE && cells[n]!.is === 'hers'), clear = (from: number, to: number): boolean => others.every((o) => Math.min(...[from, to].flatMap((a) => [o.from, o.to].map((b) => Math.abs(bay(a) - bay(b))))) > 0);
-  const all = berths.flatMap((from, box) => (from >= OUTSIDE ? [] : free.filter((to) => Math.abs(bay(to) - bay(from)) === 1 && clear(from, to)).map((to) => ({ box, from, to }))));
+  const over = (far: number): readonly Goes[] => berths.flatMap((from, box) => (from >= OUTSIDE ? [] : free.filter((to) => Math.abs(bay(to) - bay(from)) === far && clear(from, to)).map((to) => ({ box, from, to })))), own = over(0), all = own.length > 0 ? own : over(1);
   // Never the same one twice running, and not always in the same part of her.
   return all.length === 0 ? null : all[(nth * 7 + 3) % all.length]!;
 }

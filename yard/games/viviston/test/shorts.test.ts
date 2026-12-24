@@ -15,7 +15,7 @@ const WIDE: Readonly<Record<string, number>> = {
   ...Object.fromEntries([510, 537, 466, 539, 498, 363, 540, 537, 259, 264, 510, 267, 788, 539, 523, 540, 537, 391, 454, 363, 538, 487, 718, 488, 500, 475].map((w, i) => [String.fromCharCode(97 + i), w])),
   ...Object.fromEntries([631, 599, 598, 645, 550, 528, 639, 651, 305, 448, 611, 516, 808, 676, 671, 578, 686, 606, 557, 547, 647, 605, 879, 604, 573, 581].map((w, i) => [String.fromCharCode(65 + i), w])),
   ...Object.fromEntries([574, 402, 536, 534, 562, 537, 549, 507, 549, 548].map((w, i) => [String(i), w])),
-  " ": 289, ".": 254, ",": 252, ":": 265, "+": 520, "'": 222,
+  " ": 289, ".": 254, ",": 252, ":": 265, ";": 265, "+": 520, "'": 222,
 };
 const wide = (text: string): number => [...text].reduce((n, c) => n + (WIDE[c] ?? Number.NaN), 0) / 1000;
 const canvas = { font: "", measureText(this: { readonly font: string }, text: string) { return { width: wide(text) * Number(/([\d.]+)px/.exec(this.font)?.[1]) }; } } as unknown as CanvasRenderingContext2D;

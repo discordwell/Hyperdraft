@@ -704,7 +704,7 @@ export class Fight implements C {
     for (const a of s.arms) if (a.stuck === f.id) a.stuck = null;
     const w = worth > 0 ? this.make("wreck", worth, f.kind) : null;
     if (w) w.plan = f.acts;
-    this.ev.push({ t: "break", id: f.id, wreck: w?.id ?? null });
+    this.ev.push({ t: "break", id: f.id, wreck: w?.id ?? null, n: worth });
     const [first, ...rest] = hs;
     if (first) {
       if (w) w.rib = f.rib;
