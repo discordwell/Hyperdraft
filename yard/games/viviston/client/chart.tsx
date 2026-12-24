@@ -19,7 +19,8 @@ import type { Cost } from "../fight/cost.ts";
 import { repays } from "../fight/types.ts";
 import { useCost, useReckoning } from "./cost.ts";
 import { BackFace } from "./back.tsx";
-import { Craft, turnedBy } from "./craft.tsx";
+import { useRest } from "./behind.ts";
+import { Craft, Wreck as Halves, turnedBy } from "./craft.tsx";
 import { groupName, nameOf } from "./engine.ts";
 import { faceOf, linesOf } from "./face.ts";
 import { calm, under, useSea } from "./her-layer.tsx";
@@ -28,7 +29,6 @@ import { along, pace, quick, sails as wayMs } from "./move/pace.ts";
 import type { Rest } from "./mouse.ts";
 import { astray, mouseAt, moved } from "./mouse.ts";
 import { Face } from "./marks.tsx";
-import { Wreck } from "./fight/wreck.tsx";
 import { CALLED, CALLS, badgeSize, berth, charted, cityAt, cityRects, covers, drawnIn, endLetters, endWide, faceWide, fromAfar, groundOf, herLong, isLight, layout, markOf, type Lying, nameAt, type Rect, type Signed, solidsOf } from "./berths.ts";
 import { Bare, Light, Node, STOP_PICTURES } from "./node.tsx";
 import type { At } from "./orbit.ts";
@@ -391,6 +391,8 @@ export function Locked({ id, size, whole }: { readonly id: string; readonly size
 
 /** The only wreck there would be, and the face of whoever aboard keeps it: nothing is offered then (reported 2026-12-24: a prison ship alone paid nothing, and one of its parts was offered still). */
 function OnlyOne({ foe, by, w }: { readonly foe: string; readonly by: string; readonly w: number }) {
+  // As it was in the fight, once the file is here that can draw that: by name the first script had all of it with it, 54 KB more before the first page (measured 2026-12-24).
+  const Wreck = useRest()?.Wreck ?? Halves;
   return <span className="pl-kept" {...useTip({ title: nameOf(by), line: `${linesOf(by).asks ?? ""} ${CHART.only}` })}><Wreck id={foe} n={1} w={w} /><Face id={by} size={Math.round(w * 0.36)} /></span>;
 }
 /** Whoever aboard keeps the smallest wreck, after the words that leave it out. */
