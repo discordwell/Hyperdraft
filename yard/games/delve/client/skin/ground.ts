@@ -7,7 +7,7 @@ import type { Place } from "../shape.tsx";
 import { bunkhouse } from "./bunkhouse.ts";
 import type { Lamps } from "./land.ts";
 import { brink, room } from "./rooms.ts";
-import { Raster, type Lives } from "./voxels.ts";
+import { Raster, moving, type ByBox, type Lives, type Moves, type Open } from "./voxels.ts";
 import { wayside } from "./wayside.ts";
 import { entrance, garden, roadside } from "./world.ts";
 
@@ -36,21 +36,24 @@ export function paintGround(key: string): Raster {
   return (PAINTERS[by] as (...from: never[]) => Raster)(...from);
 }
 
-/** A thing that lives in a painting, and which of `masks` says where it is open to it. */
-type Living = Omit<Lives, "open"> & { readonly open: number | null };
+type Closed<T> = T extends unknown ? Omit<T, "open"> : never;
+/** A thing that lives in a painting: one its box says all of with which of `masks` says where it is open to it. */
+type Living = Moves | { readonly box: Closed<ByBox>; readonly mask: number | null };
 /** A painting as numbers: its inks, and which of them each cell has. */
 export type Cells = { readonly w: number; readonly h: number; readonly inks: readonly string[]; readonly cells: Uint16Array<ArrayBuffer>; readonly living: readonly Living[]; readonly masks: readonly Uint8Array<ArrayBuffer>[]; /** Its drawing as paths, for one the page shows so. */ readonly paths?: string };
 
 export function packed(r: Raster): Cells {
-  const inks = new Map<string, number>(), cells = new Uint16Array(r.pixels.length), opens = new Map<NonNullable<Lives["open"]>, number>();
+  const inks = new Map<string, number>(), cells = new Uint16Array(r.pixels.length), opens = new Map<Open, number>();
   for (const [i, ink] of r.pixels.entries()) {
     let at = inks.get(ink);
     if (at === undefined) inks.set(ink, at = inks.size);
     cells[i] = at;
   }
-  const living = r.living.map(({ open, ...o }): Living => {
+  const living = r.living.map((o): Living => {
+    if (moving(o)) return o;
+    const { open, ...box } = o;
     if (open !== undefined && !opens.has(open)) opens.set(open, opens.size);
-    return { ...o, open: open === undefined ? null : opens.get(open)! };
+    return { box, mask: open === undefined ? null : opens.get(open)! };
   });
   return { w: r.w, h: r.h, inks: [...inks.keys()], cells, living, masks: [...opens.keys()].map((open) => Uint8Array.from(cells, (_, i) => Number(open(i%r.w, Math.floor(i/r.w))))) };
 }
@@ -65,6 +68,6 @@ export function unpacked({ w, h, inks, cells, living, masks, paths }: Cells): Ra
   const r = new Raster(w, h);
   if (paths !== undefined) r.paths = () => paths;
   for (let i = 0; i < cells.length; i++) r.pixels[i] = inks[cells[i]!]!;
-  r.living.push(...living.map(({ open, ...o }): Lives => (open === null ? o : { ...o, open: (x, y) => masks[open]![y*w+x] !== 0 })));
+  r.living.push(...living.map((o): Lives => ("seen" in o ? o : { ...o.box, ...(o.mask === null ? {} : { open: (x: number, y: number) => masks[o.mask!]![y*w+x] !== 0 }) })));
   return r;
 }
