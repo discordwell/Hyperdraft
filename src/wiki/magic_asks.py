@@ -6,8 +6,8 @@ START = (
      "why didnt i draw a card first turn", "no card at the start"),
 )
 LANDS = (
-    ("How many lands can I play?", "One in each of your turns.",
-     "only lets me put down one land", "wont let me put another land down", "two lands in a turn", "cant play another land", "one land a turn"),
+    ("How many lands can I play?", "One in each of your turns. Do it every turn while you have one: each gives one mana more, and you can pay for larger cards.",
+     "cant put down another mountain", "it wont let me play a second land", "only lets me put down one land", "wont let me put another land down", "two lands in a turn", "cant play another land", "one land a turn"),
     ("How do I get mana?", "From your lands: each gives one a turn. So lay a land every turn. Some creatures and cards give mana too, and say so.",
      "how do i get more mana", "get mana quicker", "not enough mana", "more lands", "what are lands for", "what is mana"),
     ("How do I pay for a card?", "Your lands do it by themselves when you drag the card onto the table. A coloured sign in its corner must be paid "
@@ -16,8 +16,8 @@ LANDS = (
 )
 CASTING = (
     ("Why can’t I play this card?", "You have too few lands that are not used yet, or none of the right colour. Or it is not your turn: then only instants "
-     "and cards with flash can be cast.",
-     "why cant i cast this", "cant play my card", "cant cast it", "it goes back to my hand", "not enough mana but i have lands", "my card is dark",
+     "and cards with flash can be cast. The cards you can play now have a bright edge.",
+     "why is my card still dark", "i have lands but it wont play", "why cant i cast this", "cant play my card", "cant cast it", "it goes back to my hand", "not enough mana but i have lands", "my card is dark",
      "it wont let me play a creature in their turn"),
     ("Can I play cards on their turn?", "Instants, and cards with flash. You are asked when you hold one you can pay for.",
      "when can i play cards on their turn", "play something in their turn", "act in the enemy turn"),
@@ -47,6 +47,9 @@ FIGHT = (
      "why did my creature die when i attacked", "my creature is gone", "we both attacked and both died", "both creatures died", "my creature was killed"),
     ("Why did a small creature kill my large one?", "It has deathtouch: any damage it does to a creature kills it. Or they added something in the fight.",
      "tiny creature killed my huge one", "small one kills big one"),
+    ("Why did they lose no life when I attacked?", "One of theirs blocked: then the two creatures fight each other, and nothing reaches the player unless yours has trample. Or a "
+     "spell stopped it.",
+     "i attacked and they lost no life", "my attack did nothing", "my attack did no damage", "they still have the same life"),
     ("I blocked and still lost life. Why?", "The attacker has trample: what is left after killing the blocker hits you. Or another attacker was not blocked.",
      "blocked but lost life", "damage went through my blocker"),
     ("Why did their creature not get hurt?", "It struck first: with first strike or double strike it deals its damage before the others, and what it kills does "

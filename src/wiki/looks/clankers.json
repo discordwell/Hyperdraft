@@ -60,5 +60,6 @@
   "t:outermost": ["the outermost part"],
   "t:yard": ["the strip in the middle", "the junk in the middle", "the parts on the floor", "the scrap heap"],
   "t:workshop": ["the house with a number", "my base"]
- }
+ },
+ "same": {"mana": "compute", "energy": "compute", "life": "workshop", "creature": "robot", "minion": "robot", "mech": "robot", "bot": "robot", "heal": "repair", "tired": "exhausted", "armor": "plating"}
 }

@@ -158,7 +158,7 @@ export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, own
   return (
     <>
       {all.map(({ id, card }, i) => (
-        <span key={id} className="clk-duo" {...(own && { [`data-${own(id)}`]: id })} style={{ left: `${at[i].x}${unit}`, top: `${at[i].y}${unit}`, fontSize: `${tag}${unit}` }}>
+        <span key={id} className="clk-duo" data-gone={lost?.has(id) ? '' : undefined} {...(own && { [`data-${own(id)}`]: id })} style={{ left: `${at[i].x}${unit}`, top: `${at[i].y}${unit}`, fontSize: `${tag}${unit}` }}>
           <Duo card={card} gone={lost?.has(id)} ready={(robot as Robot).ready} />
         </span>
       ))}

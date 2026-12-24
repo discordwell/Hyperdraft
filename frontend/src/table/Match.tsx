@@ -201,6 +201,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   );
 }
 
+const ASKED: ReadonlySet<string> = new Set(['choice', 'target']); // a question of a card or of the rules, in whoever's turn: Kindling's bar said "Their turn ends" over "Who comes to the front?"
 /** The frame's one line: what game, whose turn, what is happening; the log and the menu. Looking back, it is the way through the steps. */
 function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   table: Table; game: GameModule; tell: ReturnType<typeof teller>; panel: Panel; setPanel: (p: Panel) => void; onEnd?: () => void;
@@ -252,7 +253,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   const mover = nameOf(page!, page!.watch ? page!.moving ?? 'you' : 'foe');
   const quiet = !!guest?.name && !guest.here && page!.moving === guest.side && table.thinking;
   const calls = quiet && callOf(page!) !== null;
-  const whose = table.over || guest?.name === null ? null : table.yours || table.busy ? game.yourMove?.(board!) ?? 'Your turn'
+  const whose = table.over || guest?.name === null ? null : table.yours || table.busy ? game.yourMove?.(board!) ?? (table.yours && ASKED.has(page!.ask!) ? 'Your choice' : 'Your turn')
     : quiet ? quietWords(guest!.name!, calls) : table.thinking ? `${mover} is thinking` : mover;
   const turn = game.turnName?.(board!) ?? `Turn ${board!.turn}`;
   return (

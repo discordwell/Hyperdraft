@@ -135,6 +135,7 @@ export default defineGame<McBoard>({
   ],
   // Whom a Skinwalker becomes, where a Wall goes up: Undo takes it back. A finger sees first what comes of it.
   atOnce: (move, { asked }, touch) => !touch && !move.chance && asked?.seat === 'you',
+  yesWord: () => 'Copy it', // a Skinwalker, where only one mob stands
   beat,
   goesOn,
   lesson,

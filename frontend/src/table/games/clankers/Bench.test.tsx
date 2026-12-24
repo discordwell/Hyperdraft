@@ -13,7 +13,7 @@ it('while a card is held the others that cannot be paid stay grey, and also whil
   const moves = [{ kind: 'send', source: 'r', targets: [], why_not: null }, { kind: 'build', source: 'dear', targets: [], why_not: 'It costs 5, you have 1' }, { kind: 'build', source: 'cheap', targets: [], why_not: null }];
   const shown = (hold: object | null, all: object[]) => {
     const standing = (id: string) => (hold ? null : id === 'dear' ? 'no' : 'use');
-    const play = { standing, hold, table: { yours: true, moves: all } } as unknown as Play;
+    const play = { standing, hold, board: { you: { compute: 3 } }, table: { yours: true, moves: all } } as unknown as Play;
     return <Here.Provider value={play}>{['dear', 'cheap'].map((id) => <Item key={id} id={id} card={card(id, 1)} i={0} box={{ w: 90, h: 90 }} />)}</Here.Provider>;
   };
   const page = render(shown(null, moves)), grey = () => [...page.container.querySelectorAll('.clk-item')].map((e) => e.hasAttribute('data-off'));
@@ -22,6 +22,14 @@ it('while a card is held the others that cannot be paid stay grey, and also whil
   expect(grey()).toEqual([true, false]);
   page.rerender(shown(null, []));
   expect(grey()).toEqual([true, false]);
+});
+
+/** 2026-12-24 (the critic): grey was who has attacked and also what cannot be paid. */
+it('a price that cannot be paid is red, and what does not go now for another reason is grey', () => {
+  const board = { you: { compute: 2 } }, play = { standing: () => 'no', hold: null, preview: null, board, table: { yours: true, moves: [3, 2].map((cost) => ({ source: `c${cost}`, why_not: 'Not now' })) } } as unknown as Play;
+  const { container } = render(<Here.Provider value={play}>{[3, 2].map((cost) => <Item key={cost} id={`c${cost}`} card={card(`c${cost}`, cost)} i={0} box={{ w: 90, h: 90 }} />)}</Here.Provider>);
+  const glass = [...container.querySelectorAll('.clk-price svg circle:nth-of-type(2)')].map((e) => e.getAttribute('fill'));
+  expect(glass).toEqual(['url(#clk-glass-poor)', 'url(#clk-glass-off)']);
 });
 
 /** 2026-12-24 (the critic): a program held over the place it may go to, and the two others stood there at 3 and 1, as before; it makes them cheaper. */
