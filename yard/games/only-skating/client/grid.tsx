@@ -48,7 +48,7 @@ import { WantsOut, heldAt, quitterOf } from "./quits.tsx";
 import { behindCount, mapWithBehind } from "./behind.ts";
 import type { GlyphName, Kind, Model, PartyId, Shape, SpotShape } from "./shape.tsx";
 import { pageObs, partyOfMark, stopTerm } from "./shape.tsx";
-import { underCorner } from "./margins.ts";
+import { cornerSizes, underCorner } from "./margins.ts";
 import { Ride } from "./ride.tsx";
 import { payMark, thingGlyph } from "./place-marks.ts";
 import { PayMark } from "./spot-board.tsx";
@@ -419,6 +419,10 @@ export function ZineMap(props: ZineMapProps) {
   const phone = useForm() === "phone", box = useDesignBox();
   // The act is laid out on the sheet; a phone's, which has no room to give, on all of the page.
   const sheet = sheetOf(props.w, props.h, phone), on = phone ? { x: 0, y: 0, w: props.w, h: props.h } : sheet, { w, h } = on;
+  // Where the four signs of the page's corner stand on the map (corner.tsx): called up, it goes to the page's right edge whatever
+  // lies left of it; as a page it may end before them, beside an offer.
+  const wide = box?.size.w ?? props.w, signs = cornerSizes(wide, phone);
+  const corner = props.looked === true || wide - props.w < 1 ? { x: signs.x - (wide - props.w), foot: signs.foot } : null;
   const geo = zineGeometry(map, w, h, game, phone), feet = geo.stop * BASE.feet;
   /** Where the roads meet at a stop: at the feet of whoever stands there. */
   const at = (id: string) => { const p = geo.at(id); return { x: p.x, y: p.y + feet }; };
@@ -448,8 +452,10 @@ export function ZineMap(props: ZineMapProps) {
   /** The most room whoever stands at a stop takes. Brother Many has the pocket's and more: the way down is seen before the rest. */
   const roomFor = (s: MapStopFacts, size: number): ZineGeometry["figure"] => {
     const k = size / geo.stop, many = isHole(s) && geo.below !== null && geo.orient === "across" ? geo.below.h * MANY_IN_POCKET : null;
-    const broad = many ?? geo.figure.broad * k;
-    return { tall: Math.min(many ?? geo.figure.tall * k, headroom({ ...geo.at(s.id), r: size / 2 }, broad, rings)), broad };
+    const broad = many ?? geo.figure.broad * k, p = geo.at(s.id);
+    // Nobody's head is under the four signs at the page's corner (corner.tsx): on a phone the last stops stand close below them.
+    const under = corner === null || p.x + broad / 2 < corner.x - on.x ? Infinity : p.y + size * FEET - (corner.foot - on.y);
+    return { tall: Math.min(many ?? geo.figure.tall * k, under, headroom({ ...p, r: size / 2 }, broad, rings)), broad };
   };
   const swept = byId.get(sweptOf(map, way !== null) ?? "");
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
@@ -457,7 +463,7 @@ export function ZineMap(props: ZineMapProps) {
     <div data-region="map" {...(way === null ? {} : { "data-riding": byId.get(bound ?? "")?.kind === LAST_STOP ? "gate" : "" })} {...(phone ? { onPointerUp: tapped } : {})} style={{ position: "relative", width: props.w, height: props.h, color: INK.onPaper, ...unitStyle(1), ...props.style }}>
       <style>{QUIET}</style>
       <Wall w={props.w} h={props.h} />
-      <PaperMap act={props.act} x={sheet.x} y={sheet.y} w={sheet.w} h={sheet.h} u={props.w / 1728} page={box !== null && Math.abs(box.size.w - props.w) > 1 ? null : props.w} phone={phone} />
+      <PaperMap act={props.act} x={sheet.x} y={sheet.y} w={sheet.w} h={sheet.h} u={wide / 1728} signs={corner?.x ?? null} foot={corner?.foot ?? 0} phone={phone} />
       <div style={{ position: "absolute", left: on.x, top: on.y, width: w, height: h }}>
       {/* On the horizon, so the roads run before it. */}
       {geo.orient === "across" && <Dome map={map} geo={geo} act={props.act} w={w} />}
