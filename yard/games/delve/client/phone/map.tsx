@@ -19,9 +19,10 @@ import { WaitMark } from "../waits.tsx";
 import { Arrives, StandsIn } from "../walk.tsx";
 import { PayMark, mapGlyphs, markH, paysAhead, stopPays, wayWords } from "../grid.tsx";
 import type { HillPlaces } from "../hillmap.tsx";
-import { HereSpot, reachOf, roomStates, signLook } from "../hillmap.tsx";
+import { HereSpot, reachOf, roomStates, signLook, useHillCell } from "../hillmap.tsx";
 import type { RoomState } from "../skin/hillmap.ts";
 import { phoneMapGeometry } from "./pages.tsx";
+import { enamel } from "../enamel.ts";
 
 type Stop = MapFacts["stops"][number];
 
@@ -46,7 +47,7 @@ export function acrossCentres(map: MapFacts, box: Rect): { readonly stop: number
   return { stop: g.stop, under: g.under, at };
 }
 
-function StopMark(props: { readonly s: Stop; readonly state: RoomState; readonly word: string; readonly who: StopWho | undefined; readonly says: string | undefined; readonly k: ActionKey | undefined; readonly c: { readonly x: number; readonly y: number }; readonly size: number; readonly here: boolean; readonly reach: Rect | undefined; readonly badge: boolean }) {
+function StopMark(props: { readonly s: Stop; readonly state: RoomState; readonly word: string; readonly who: StopWho | undefined; readonly says: string | undefined; readonly k: ActionKey | undefined; readonly c: { readonly x: number; readonly y: number }; readonly size: number; readonly here: boolean; readonly reach: Rect | undefined; readonly badge: boolean; readonly cell: number }) {
   const { s } = props;
   // The ore a plain fight ahead pays, in its metal's ink.
   const pay = !props.badge || s.been !== undefined ? undefined : stopPays(s).map((p) => ({ glyph: "ore" as const, ink: p.metal === undefined ? undefined : metalInk(p.metal) }))[0];
@@ -67,13 +68,13 @@ function StopMark(props: { readonly s: Stop; readonly state: RoomState; readonly
     placeItems: "center",
     boxSizing: "border-box",
     color: props.state === "next" ? "var(--on-hot)" : "var(--paper)",
-    ...signLook(props.state, false),
+    ...signLook(props.state, false, props.size, props.cell),
   };
   const kind = mapGlyphs()[s.kind] ?? "fight";
   // Who waits in a hard room has no room beside its sign here, so the sign is his head; the boss stands in his hall, over his.
   const glyph = props.who === undefined || s.kind === LAST_STOP ? <Glyph name={kind} size={Math.round(props.size * 0.62)} title={props.who === undefined ? props.word : `${props.who.name}, ${props.word}`} /> : <StopHead who={props.who} glyph={kind} label={`${props.who.name}, ${props.word}`} size={props.size - 6} />;
   const badge = pay !== undefined ? (
-    <span aria-hidden="true" data-pays-of={s.id} style={{ ...(pay.ink === undefined ? {} : ({ "--ore-fill": pay.ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties)), position: "absolute", right: -4, top: -4, width: 18, height: 18, borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--paper)", color: "var(--ink)", border: "var(--stroke-hair) solid var(--ink)" }}>
+    <span aria-hidden="true" data-pays-of={s.id} style={{ ...(pay.ink === undefined ? {} : ({ "--ore-fill": pay.ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties)), position: "absolute", right: -4, top: -4, width: 18, height: 18, display: "grid", placeItems: "center", boxSizing: "border-box", ...enamel("iron") }}>
       <Glyph name={pay.glyph} size={12} />
     </span>
   ) : null;
@@ -101,8 +102,8 @@ function StopMark(props: { readonly s: Stop; readonly state: RoomState; readonly
  * `lit`: the ways on, on a map that is only looked at, which `open` has none of; `tags`: what a stop pays stands under its
  * sign with its number, as on the desk, where there is room for it.
  */
-export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly lit?: Readonly<Record<string, true>>; readonly tags?: boolean; readonly places: HillPlaces; readonly hero: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly heads?: MapHeads | undefined; readonly walk?: WalkEvent | null }) {
-  const { map, places } = props, { signs, rooms, size, beside } = places;
+export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly lit?: Readonly<Record<string, true>>; readonly tags?: boolean; readonly places: HillPlaces; readonly hero: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly heads?: MapHeads | undefined; readonly walk?: WalkEvent | null; /** How high the room is that the act's rock fills, and whose cells it is made of. */ readonly high: number; readonly form: "desk" | "phone" }) {
+  const { map, places } = props, { signs, rooms, size, beside } = places, cell = useHillCell(props.high, props.form);
   const goes = props.walk == null ? undefined : signs.get(props.walk.to);
   const lit = props.lit ?? props.open, who = mapWho(props.heads), states = roomStates(map, lit), here = map.at === null ? undefined : rooms.get(map.at), reach = reachOf(map, lit, props.heads, places);
   return (
@@ -110,7 +111,7 @@ export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonl
       {map.stops.map((s) => {
         const at = signs.get(s.id);
         if (at === undefined) return null;
-        return <StopMark key={s.id} s={s} state={states.get(s.id)!} word={map.kinds[s.kind] ?? s.kind} who={who[s.id]} says={whoSaid(props.heads?.[s.id])} k={props.open[s.id]} c={at} size={size} here={map.at === s.id} reach={reach(s)} badge={props.tags !== true} />;
+        return <StopMark key={s.id} s={s} state={states.get(s.id)!} word={map.kinds[s.kind] ?? s.kind} who={who[s.id]} says={whoSaid(props.heads?.[s.id])} k={props.open[s.id]} c={at} size={size} here={map.at === s.id} reach={reach(s)} badge={props.tags !== true} cell={cell} />;
       })}
       {props.tags === true && paysAhead(map).map((s) => {
         const at = signs.get(s.id);

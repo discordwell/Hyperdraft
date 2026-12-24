@@ -1668,7 +1668,7 @@ describe("the seam's chip, with Names on", () => {
       expect(t).toContain("background:var(--tip)");
       expect(t).toContain("color:var(--on-tip)");
     }
-    expect(page).toContain('data-label-of="seam"');
+    expect(page).toContain('data-label-of="ore"');
   });
 });
 

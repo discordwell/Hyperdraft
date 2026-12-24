@@ -30,12 +30,13 @@ import { useLively } from "./lively.ts";
 import { useComes } from "./won.tsx";
 import type { OpenFace } from "./shape.tsx";
 import { doingArt } from "./foe-looks.ts";
-import { INK, METAL } from "./skin.tsx";
+import { INK, METAL, tone } from "./skin.tsx";
 import { MOST_FED } from "./skin/cast.ts";
 import { DIG } from "./skin/digs.ts";
 import type { DigRoom } from "./skin/digs.ts";
 import type { OpenRoom } from "./skin/theatre.tsx";
 import { GrowingFigure, grewWords, useGrowing } from "./waits.tsx";
+import { PRESS, enamel } from "./enamel.ts";
 
 /** Its key among the page's legal actions. */
 export const DIG_ON_KEY = `mech:${COURSE}:${DIG_ON}`;
@@ -165,7 +166,7 @@ function Fed(props: { readonly who: ArrivalView; readonly next: ArrivalView | nu
       <span style={{ display: "block", width: w, height: h, ...(shade ? { filter: "brightness(0) drop-shadow(0 0 1px var(--paper))", opacity: 0.75 } : {}) }}>
         <Art artKey={doingArt(art, teeth === 0 ? null : `fed${teeth}`)} w={w} h={h} fit="contain" />
       </span>
-      <span className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, marginTop: -2, padding: form === "phone" ? "1px 4px" : "2px 8px", background: "var(--plate)", color: "var(--paper)", borderRadius: 4, fontSize: px, lineHeight: 1 }}>
+      <span className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, marginTop: -2, padding: form === "phone" ? "1px 4px" : "2px 8px", ...enamel("iron"), fontSize: px, lineHeight: 1 }}>
         <Grows sign="health" now={shade ? null : who.hp} next={next?.hp ?? null} px={px} />
         {!shade && next !== null && next.hit !== who.hit && <Grows sign="hit" now={who.hit} next={next.hit} px={px} />}
       </span>
@@ -180,7 +181,7 @@ function Grows(props: { readonly sign: "health" | "hit"; readonly now: number | 
     <span data-grows={sign} style={{ display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap" }}>
       <Glyph name={sign} size={px} />
       {now !== null && <span>{now}</span>}
-      {next !== null && <span style={{ color: INK.rose }}>{`→ ${next}`}</span>}
+      {next !== null && <span style={{ color: tone(INK.rose, 2) }}>{`→ ${next}`}</span>}
     </span>
   );
 }
@@ -207,7 +208,7 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
       >
         {open && (
           <span style={{ ...at(hole), display: "flex", flexDirection: phone ? "column-reverse" : "row", alignItems: "center", justifyContent: "center", gap: phone ? 4 : 20, whiteSpace: "nowrap" }}>
-            <span className="display" style={{ padding: phone ? "3px 7px" : "5px 10px", borderRadius: "var(--radius)", background: "var(--btn)", color: "var(--on-btn)", fontSize: phone ? 13 : 20, lineHeight: 1.1 }}>Dig on</span>
+            <span {...PRESS} className="display" style={{ paddingInline: phone ? 7 : 10, paddingTop: phone ? 3 : 5, fontSize: phone ? 13 : 20, lineHeight: 1.1 }}>Dig on</span>
             <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: phone ? 3 : 6, fontSize: px, lineHeight: 1 }}>
               {`+${f.ore}`}
               <Glyph name="ore" size={px + 4} />
