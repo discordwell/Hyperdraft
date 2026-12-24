@@ -1,14 +1,14 @@
 {
- "commit": "6f64ccba74e2099277210aac9dc48c6a45b7ff3d",
+ "commit": "f73a716ec130c1cc597f5d075fe96f11f2ecf6b4",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-23T02:44:41Z",
+ "moved": "2026-12-24T07:40:28Z",
  "news": {
-  "said": "The lighthouse finds you first",
-  "at": "2026-12-23T02:44:41Z"
+  "said": "Eight more pictures",
+  "at": "2026-12-24T07:40:28Z"
  }
 }

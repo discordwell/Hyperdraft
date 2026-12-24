@@ -1,9 +1,14 @@
 """What the board foretells of a fight is what then happens, and a card says where its hit ends."""
 from __future__ import annotations
 
+import random
+from dataclasses import replace
+
 from src.ai.clankers.port import ClankersGame
 from src.engine import clankers_core as C
-from src.table.games.clankers import GAME
+from src.table.game import Setup
+from src.table.games.clankers import GAME, Clankers
+from src.table.match import Match
 from tests.clankers.test_rules import attack, begun, give, s, stand  # noqa: F401 (s is a fixture)
 
 
@@ -68,6 +73,60 @@ def test_if_they_all_hit_back_counts_what_fires_from_home_and_a_bot_weighs_the_b
     assert s.seats[0].life == foretold
 
 
+def nothing(s: C.State) -> None:
+    while s.asks and s.phase != "over":
+        picks = C.moves(s)
+        C.do(s, next((p for p in picks if p[1] == "no"), picks[0]))
+
+
+def their_turn(s: C.State) -> int:
+    """What a turn of theirs leaves of the workshop: they attack with all they have, and the most body stands in the way of the hardest hit."""
+    s, i = C.clone(s), s.active
+    if s.sent:
+        C.do(s, ("fight",))
+        if s.phase == "block":
+            C.do(s, ("hold",))
+        nothing(s)
+    for step in ("end", "send", "fight"):
+        for m in [m for m in C.moves(s) if m[0] == step and C.to_move(s)[0] == (i if step == "end" else 1 - i)]:
+            C.do(s, m)
+            nothing(s)
+    if s.phase == "block":
+        free = sorted(s.seats[i].floor, key=C.body, reverse=True)
+        for x in sorted(s.sent, key=lambda x: C.power(s, 1 - i, C.find(s, x)[1]), reverse=True):
+            guard = next((b for b in free if ("block", b.id, x) in C.moves(s)), None)
+            if guard:
+                free.remove(guard)
+                C.do(s, ("block", guard.id, x))
+        C.do(s, ("hold",))
+        nothing(s)
+    return max(0, C.turn_ended(s).seats[i].life)
+
+
+def test_the_number_at_your_own_workshop_is_what_their_whole_turn_leaves_of_it():
+    """It said "nobody blocks" and was reckoned with blocks; and in one of fifty places what fires as your turn ends, or theirs
+    begins, was left out (2026-12-23)."""
+    met = 0
+    for seed in range(30):
+        rng = random.Random(seed)
+        s = begun(seed, *rng.sample(list(C.decks()), 2))
+        while s.phase != "over" and s.turn < 25:
+            if s.phase == "main" and not s.asks:
+                foretold = told(s, f"p{s.active + 1}")["you"]["workshop_if_they_all_strike_back"]
+                assert foretold == their_turn(s), (seed, s.turn)
+                met += foretold < s.seats[s.active].life
+            moves = C.moves(s)
+            C.do(s, rng.choices(moves, [{"build": 5, "weld": 5, "yard": 5, "send": 1, "end": 0.25}.get(m[0], 0.6) for m in moves])[0])
+    assert met > 1000
+
+
+def test_who_asks_in_text_is_told_that_number_in_the_words_of_the_page(s):
+    stand(s, 1, "Smelter Frame", "Riot Mortar")
+    for seat, side, whose in (("p1", "you", "all of them attack next turn and your"), ("p2", "foe", "all of yours attack next turn and their")):
+        board = told(s, seat)
+        assert f"If {whose} ready robots block, this workshop is down to {board[side]['workshop_if_they_all_strike_back']}." in GAME.tell(board)
+
+
 def test_an_attack_says_with_what_each_robot_hits_when_they_meet(s):
     """Two robots that would lose their gun to a Sprinkler stood there with 4 and 5, and hit for 2 (2026-12-23)."""
     armed, bare, marcher = stand(s, 0, "Tinkerling", "Joybuzzer"), stand(s, 0, "Tinkerling"), stand(s, 0, "Crowd Marcher")
@@ -86,3 +145,22 @@ def test_an_attack_says_with_what_each_robot_hits_when_they_meet(s):
     assert (clash["hit"], clash["back"]) == (lanes[marcher.id]["attacker_hits_for"], lanes[marcher.id]["blocker_hits_for"])
     assert clash["hit"] == before[marcher.id]
     assert next(e for e in s.log if e["what"] == "workshop" and e["by"] == armed.id)["amount"] == before[armed.id]
+
+
+def test_what_the_other_programs_will_cost_is_what_they_cost_once_it_has_run():
+    """Diagnostic Sweep held over the hall, and Subroutine Cascade stayed at 3 (the critic, 2026-12-24)."""
+    s = begun(1, "ethos", "bulwark")
+    for seat in s.seats:
+        seat.hand.clear()
+    s.turn, s.seats[0].compute = 7, 4
+    sweep, cascade, loop, frame = (give(s, 0, n) for n in ("Diagnostic Sweep", "Subroutine Cascade", "Heuristic Loop", "Endurance Frame"))
+    stand(s, 1, "Smelter Frame")
+
+    class Laid(Clankers):
+        def deal(self, setup):
+            return replace(super().deal(setup), game=ClankersGame(s))
+
+    match = Match("laid", Setup("clankers", ("ethos", "bulwark"), 0, "regular", 1), Laid())
+    then = match.preview(next(m.id for m in match.legal() if m.source == sweep))["board"]
+    C.do(s, next(m for m in C.moves(s) if m[:2] == ("run", sweep)))
+    assert [[board["cards"][x]["cost"] for x in (cascade, loop, frame)] for board in (then, told(s, "p1"))] == [[2, 0, 8]] * 2

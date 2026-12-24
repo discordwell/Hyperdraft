@@ -1,6 +1,6 @@
 ## The plan
 
-Burn more cards than anyone. Pay in blood, win in fire.
+Burn several cards in one turn. Many of your cards hurt you too, so you must win early.
 
 You are the fastest: more than eight in ten of your matches are over within seven turns each, and most of the others you lose.
 
@@ -12,7 +12,7 @@ Late, Lord Under the Fire calls up to three minions out of your hearth at once: 
 
 ## What to keep
 
-Pyre Tender (12 more matches won in 100) and Feed the Fire (9 more).
+Feed the Fire (14 more matches won in 100) and Pyre Tender (8 more).
 
 Pit Lord is better burned first than played on turn three, when his 4 life are too dear.
 

@@ -2,7 +2,7 @@
 // docs/yard/beast/style/packet-gloss.md): flat gloss
 // colour under tube light, one even ink line of deep bottle green, and no black (the darkest tone is a deep green). The
 // Site is bright, cold and washable: pool-tile cyan, institutional green, cream, slate blue, night blue; hazard yellow
-// kept small. His hot magenta pink is his alone: his chalk, his tallies, his route, the play triangle, the tag on a cage.
+// kept small. His hot magenta pink is his alone: his chalk, his tallies, his route, the marks on both discs, the tag on a cage.
 //
 // Every colour of the client lives here (the colour lint, packages/shell/test/theme.test.ts): the shell's tokens, the
 // game's own as `--game-<name>`, the inks the drawings made in code take theirs from (art.tsx, glyphs.tsx: `PALETTE`),
@@ -46,11 +46,11 @@ export const PALETTE = {
   floorLight: "#9EB4D6",
   concrete: "#546EA0",
   carpet: "#7E96C4",
-  /** Slate-blue steel: the cell doors, the play disc, the guards' uniforms. */
+  /** Slate-blue steel: the cell doors, both discs, the guards' uniforms. */
   door: "#566AB6",
   slate: "#566AB6",
   doorDark: "#3A4C96",
-  /** The slate steel a step lighter: the ring of rivets round the play disc. */
+  /** The slate steel a step lighter: the ring of rivets round both discs. */
   doorLight: "#8795C8",
   ceiling: "#468068",
   sage: "#88BA96",
@@ -72,7 +72,7 @@ export const PALETTE = {
   plumLight: "#AA80B0",
   /** The guards' grease pencil: a deep slate. */
   grease: "#283E5C",
-  /** The guards' red pencil: the ring round a Hard room's cross on the plan, and nothing else (packet section 4). */
+  /** The guards' red pencil: the ring round a Hard room's cross on the plan, (packet section 4), and since 2026-12-22 the Clerk's stamp (signs.tsx), the coordinator's word. */
   greaseRed: "#CE3440",
   /** The plan's print: slate-blue lines on pale paper. */
   print: "#4660AA",
@@ -93,7 +93,7 @@ export type Ink = (typeof PALETTE)[keyof typeof PALETTE];
 
 /**
  * His chalk (packet section 1): the pink he marks his things with. The cage's nerve bar runs past its end in it for panic,
- * his tallies and his arrow are drawn in it, and the like-and-subscribe joke by the play disc is written in it (LN27).
+ * and he uses it for his tallies and for the joke and arrow pointing at New Run on the cover.
  */
 export const CHALK = PALETTE.chalk;
 
@@ -162,7 +162,7 @@ export const gloss: Skin = {
     // Every ink by name: `--game-ink-pink`, `--game-ink-chalk-light`...
     ...Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [`ink-${kebab(k)}`, v])),
   },
-  card: { cost: (f) => <Loud face={f} />, rarity: (f) => <Tag face={f} /> },
+  card: { cost: (f) => <Loud face={f} />, rarity: (f) => <Tag face={f} />, kind: "left" },
 };
 
 /** The template's drawing inks, by its names, in the gloss's: what a file of the client that draws in code may read. */
@@ -197,19 +197,23 @@ export function speakerSvg(loud: number): string {
  * number does, as the cage's rule says it (mechanics/cage/words.ts `cage.loud`: "When a card has done its act,
  * everything not shut in takes its Loud number as Fright, in the cage or out").
  */
-export function Loud(props: { readonly face: CardFace; readonly small?: boolean }) {
+export function Loud(props: { readonly face: CardFace; readonly small?: boolean; /** Over a picture: an edge of paper round it. */ readonly edged?: boolean }) {
   const n = props.face.cost;
   const quiet = n !== null && n <= 0;
   const tip = useTip(quiet ? { title: "Quiet", line: "It frightens nothing." } : { title: `Loud ${n ?? 0}`, line: `Once it has done its job, everything not shut in takes ${n ?? 0} Fright, in the cage or out.` }, { focusable: false });
   if (n === null) return null;
+  // On a card made better, a Loud number that is not what it was is marked as the shell marks a new cost.
+  const fresh = props.face.was !== undefined && props.face.was.cost !== n;
+  const edge = [...(props.edged === true ? [`0 0 0 1.5px ${PALETTE.paper}`] : []), ...(fresh ? ["0 0 0 3px var(--focus)"] : [])];
   return (
     <span
       {...tip}
       className="display"
       data-loud={n}
+      data-new={fresh ? "" : undefined}
       role="img"
       aria-label={quiet ? "Quiet" : `Loud ${n}`}
-      style={{ display: "inline-flex", alignItems: "center", gap: 1, flex: "none", height: props.small === true ? 20 : 24, padding: quiet ? "0 3px" : props.small === true ? "0 4px 0 2px" : "0 6px 0 3px", borderRadius: 12, background: PALETTE.ink, color: PALETTE.paper, fontSize: props.small === true ? 14 : 18, lineHeight: 1 }}
+      style={{ display: "inline-flex", alignItems: "center", gap: 1, flex: "none", height: props.small === true ? 20 : 24, padding: quiet ? "0 3px" : props.small === true ? "0 4px 0 2px" : "0 6px 0 3px", borderRadius: 12, ...(edge.length === 0 ? {} : { boxShadow: edge.join(", ") }), background: PALETTE.ink, color: PALETTE.paper, fontSize: props.small === true ? 14 : 18, lineHeight: 1 }}
     >
       <svg width={props.small === true ? 14 : 18} height={props.small === true ? 14 : 18} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: speakerSvg(n) }} />
       {!quiet && <span>{n}</span>}
@@ -239,9 +243,16 @@ export const TAG_INK: Readonly<Record<CardFace["rarity"], string>> = { starter: 
 export const TAG_ABOVE = 14;
 
 /**
+ * How far it reaches down over the card: its border and no further. Regression (the fresh player, 2026-12-22): it reached
+ * 12 px in, over the last letters of the names (THUMBNAIL, OVER YOUR) of a card made better or taken out.
+ */
+export const TAG_OVER = 4;
+const TAG_H = TAG_ABOVE + TAG_OVER;
+
+/**
  * The punched tag (packet section 3): a paper tag hung on its string from the card's top edge near its right corner,
- * with one, two or three holes, a starter's and a card's never offered with none. It hangs above the title bar, so it
- * covers no word on the card.
+ * with one, two or three holes, a starter's and a card's never offered with none. It ends over the card's border, so it
+ * covers no letter of its name.
  */
 function Tag(props: { readonly face: CardFace }) {
   const r = props.face.rarity;
@@ -249,11 +260,11 @@ function Tag(props: { readonly face: CardFace }) {
   const words = TAG_WORDS[r];
   const tip = useTip(words, { focusable: false });
   const ink = TAG_INK[r];
-  const hole = (i: number) => <circle key={i} cx={7} cy={8 + i * 5} r={1.6} fill={PALETTE.ink} />;
+  const hole = (i: number) => <circle key={i} cx={7} cy={5 + i * 4.4} r={1.5} fill={PALETTE.ink} />;
   return (
-    <span {...tip} data-rarity-mark={r} role="img" aria-label={words.title} style={{ position: "absolute", right: 12, top: -TAG_ABOVE, width: 14, height: 26, zIndex: 1 }}>
-      <svg width={14} height={26} viewBox="0 0 14 26" style={{ display: "block", overflow: "visible" }} aria-hidden="true">
-        <path d="M1 3.5L7 0.6L13 3.5V21.5L7 25.2L1 21.5Z" fill={ink} stroke={PALETTE.ink} strokeWidth={1.2} strokeLinejoin="round" />
+    <span {...tip} data-rarity-mark={r} role="img" aria-label={words.title} style={{ position: "absolute", right: 12, top: -TAG_ABOVE, width: 14, height: TAG_H, zIndex: 1 }}>
+      <svg width={14} height={TAG_H} viewBox={`0 0 14 ${TAG_H}`} style={{ display: "block", overflow: "visible" }} aria-hidden="true">
+        <path d={`M1 3.5L7 0.6L13 3.5V${TAG_H - 3.4}L7 ${TAG_H - 0.6}L1 ${TAG_H - 3.4}Z`} fill={ink} stroke={PALETTE.ink} strokeWidth={1.2} strokeLinejoin="round" />
         {Array.from({ length: holes }, (_, i) => hole(i))}
       </svg>
     </span>

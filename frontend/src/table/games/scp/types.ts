@@ -1,5 +1,5 @@
 /** SCP's board as the server sends it (`src/table/games/scp.py`). */
-import type { Board } from '../../types';
+import type { Board, Move } from '../../types';
 
 export type Who = 'you' | 'foe';
 export type SideName = 'guards' | 'thieves';
@@ -12,7 +12,11 @@ export type Card = {
   side: SideName;
   text: string;
   art: string;
+  /** Of a door: what closing it takes now, whatever is printed on it. */
   cost: number;
+  printed?: number;
+  /** Who makes it cheaper or dearer than printed. */
+  cost_by?: string[];
   need?: number;
   worth?: number;
   door?: DoorKind;
@@ -61,6 +65,14 @@ export interface Cell {
   /** The most a lie here can burn now, and what each lie it could be would take: your own or one you have seen, else every trap still unseen. */
   lie_burns?: number;
   lies?: Lie[];
+  lies_by?: LieBy[];
+}
+
+/** Whose doing it is that a lie takes something else than one card and one for each heat: so many cards more or less, or money for each card it saves. */
+export interface LieBy {
+  name: string;
+  cards?: number;
+  pays?: number;
 }
 
 /** A lie a curtain may hide. Without a name: any other card that is no monster. */
@@ -85,6 +97,7 @@ export interface Run {
   heat: number;
   lie_burns: number;
   lies?: Lie[];
+  lies_by?: LieBy[];
 }
 
 /** The guards' cards the thieves have not seen, wherever they lie: how many, and the monsters among them. In a preview it may be unsure. */
@@ -110,7 +123,8 @@ export interface Scp extends Board {
   cells: Cell[];
   unseen: Unseen;
   run: Run | null;
-  question: { who: Who; kind: string; card: string; cards: string[] } | null;
+  /** `left`: how many times it asks from here on, when it asks you. */
+  question: { who: Who; kind: string; card: string; cards: string[]; left?: number | null } | null;
   cards: Record<string, Card>;
 }
 
@@ -125,3 +139,21 @@ export const priceIn = (label: string): number | null => {
   const at = /: (\d+)/.exec(label);
   return at ? Number(at[1]) : null;
 };
+
+/** The break-in the other side is about to make, or in: once the curtain is open, or they have turned back, the rest of its step is told without it. */
+export function breaksIn({ coming, beats, board }: { coming: { kind: string | null; placement: string | null } | null; beats: readonly { kind: string }[]; board: Pick<Scp, 'run'> }): string | null {
+  const told = (...kinds: string[]) => beats.some((b) => kinds.includes(b.kind));
+  return coming?.kind === 'run' && !told('reveal') && (board.run !== null || !told('run', 'open', 'back')) ? coming.placement : null;
+}
+
+/** The place a move is about: its own, or the one whose door it points at. */
+export const cellOf = (board: Scp, { placement, targets }: Pick<Move, 'placement' | 'targets'>): string | null =>
+  placement ?? placesOf(board).find(({ doors }) => doors.some((d) => targets.includes(d)))?.place ?? null;
+
+/** The place a point is over, and the move a match, a lamp or one of the crew makes there. */
+export function moveAt(moves: readonly Move[], under: Element | null): Move | null {
+  const own = under?.closest<HTMLElement>('[data-move]')?.dataset.move;
+  if (own) return moves.find((m) => m.id === own && m.why_not === null) ?? null;
+  const place = under?.closest<HTMLElement>('[data-place]')?.dataset.place?.replace(/^door\//, 'cell/');
+  return place ? moves.find((m) => m.source === null && m.placement === place && m.why_not === null && !m.targets.length) ?? null : null;
+}

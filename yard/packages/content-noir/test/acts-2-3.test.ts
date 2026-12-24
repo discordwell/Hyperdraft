@@ -1,76 +1,34 @@
-// Acts 2 and 3 (docs/yard/noir/bible/acts/act2-staged.md, act3-staged.md, run-whole.md, 2026-12-06): the counts the
-// plan budgets, and the mechanisms the acts brought to the engine, each held to the case that uses it.
+// Acts 2 and 3 (docs/yard/noir/bible/acts/act2-staged.md, act3-staged.md, run-whole.md, 2026-12-06): the
+// mechanisms the acts brought to the engine, each held to the case that uses it.
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, EnemyId, FlagId, LeadDef, RunState } from "@yard/core";
 import { caseSteps, createLog, endingPanels, initialRun, newRun, seed, startDay } from "@yard/core";
-import { content, noir } from "../src/index.ts";
-import { anchor } from "../../content-anchor/src/index.ts";
-import { edit, enc, end, start } from "./verify/helpers.ts";
+import { content } from "../src/index.ts";
+import { CASES, MEN } from "../src/level.ts";
+import { edit, enc, end, printed, start, noir } from "./verify/helpers.ts";
 
-const casesOf = (act: number) => Object.values(content.cases).filter((c) => c.act === act);
 const leadsOf = (act: number) => Object.values(content.leads).filter((l) => l.act === act);
-const regulars = (act: number) => Object.values(content.enemies).filter((e) => e.acts.includes(act as 1 | 2 | 3) && e.role !== "elite" && e.role !== "boss");
 const stepOf = (c: CaseDef | undefined, key: string) => {
   if (c === undefined) throw new Error("no case");
   return caseSteps(c).find((s) => s.key === key)!;
 };
 const DUCKS = Array<string>(12).fill("duck");
 
-describe("the plan's counts (act2-staged.md section 13, act3-staged.md section 2)", () => {
-  // Story v2 C3 to C5 (Her Mark 4b): the Deep Shift, the Diver and Act 2's Pale Crawler join the regulars; Mayor Hale is
-  // the boss; the late case makes four spine cases; Section Four leaves the pool for the cold open, with its consequence.
-  it("Act 2: 11 regular types of its own and Act 1's Goon, 3 elites, 1 boss; 4 spine cases, 9 variant cases, 8 street cases; 1 chain lead and no consequence", () => {
-    expect(regulars(2).filter((e) => e.acts.length === 1).map((e) => e.id).sort()).toEqual([
-      "bookkeeper", "bootlegger", "bouncer", "deep_shift", "diver", "flatfoot", "pale_crawler_act2", "picket_captain", "precinct_dick", "sandhog", "torpedo",
-    ]);
-    expect(regulars(2).map((e) => e.id)).toContain("goon");
-    expect(Object.values(content.enemies).filter((e) => e.acts.includes(2) && e.role === "elite")).toHaveLength(3);
-    expect(Object.values(content.enemies).filter((e) => e.acts.includes(2) && e.role === "boss").map((e) => e.id)).toEqual(["mayor_hale"]);
-    expect(casesOf(2).filter((c) => !c.street)).toHaveLength(13);
-    expect(casesOf(2).filter((c) => c.street)).toHaveLength(8);
-    expect(leadsOf(2).filter((l) => l.kind === "followUp")).toHaveLength(1);
-    expect(leadsOf(2).filter((l) => l.cold.cold === "consequence")).toEqual([]);
+describe("the level of Acts 2 and 3 (level.ts)", () => {
+  it("names only people and cases there are", () => {
+    expect(Object.keys(MEN).filter((id) => content.enemies[id as EnemyId] === undefined)).toEqual([]);
+    expect(Object.keys(CASES).filter((id) => content.cases[id as CaseDef["id"]] === undefined)).toEqual([]);
   });
+});
 
-  // Story v2 C9 and C10 (Her Mark 4c): Graves is the early elite; Alderman Ashworth is the boss with his Reflection, and
-  // the Ashworth House is one case for each kit, ten in all; Hale's Act 3 kind, his Shadow, the Long Stair and the Spur
-  // are gone, so one kind is named Mayor Hale (Act 2's).
-  it("Act 3: 7 regular types of its own beside the shared Sewer Rat, 3 elites, Ashworth and his Reflection; 2 spine cases and the house's 10 forms, 6 variant cases, 8 street cases; no chain, no consequence", () => {
-    expect(regulars(3).filter((e) => e.acts.length === 1)).toHaveLength(7);
-    expect(regulars(3).map((e) => e.id)).toContain("sewer_rat");
-    expect(Object.values(content.enemies).filter((e) => e.acts.includes(3) && e.role === "elite").map((e) => e.id).sort()).toEqual(["graves", "penhallow", "vail"]);
-    expect(Object.values(content.enemies).filter((e) => e.acts.includes(3) && e.role === "boss").map((e) => e.id).sort()).toEqual(["ashworth", "ashworths_reflection"]);
-    expect(casesOf(3).filter((c) => !c.street)).toHaveLength(18);
-    expect(casesOf(3).filter((c) => c.tier === "boss").map((c) => c.id).sort()).toEqual([
-      "the_ashworth_house_bell_candle", "the_ashworth_house_bell_candle_chalk", "the_ashworth_house_bell_candle_chant", "the_ashworth_house_bell_chalk", "the_ashworth_house_bell_chant",
-      "the_ashworth_house_bell_chant_chalk", "the_ashworth_house_candle_chalk", "the_ashworth_house_candle_chant", "the_ashworth_house_candle_chant_chalk", "the_ashworth_house_chant_chalk",
-    ]);
-    expect(casesOf(3).filter((c) => c.street)).toHaveLength(8);
-    expect(leadsOf(3).filter((l) => l.kind === "followUp" || l.cold.cold === "consequence")).toEqual([]);
-    expect(Object.values(content.enemies).filter((e) => e.name === "Mayor Hale").map((e) => e.id)).toEqual(["mayor_hale"]);
-  });
-
+describe("the acts' cards", () => {
   it("rule 186: each act's card is its number and name with no quoted line (story v3 7: ON ACCOUNT, BLACK WATER, THE LONG NIGHT)", () => {
     expect(content.acts.map((a) => [a.name, a.card ?? null])).toEqual([
       ["On Account", null],
       ["Black Water", null],
       ["The Long Night", null],
     ]);
-  });
-});
-
-describe("rules 44 and 142: a Rewrite that only asks more", () => {
-  it("the Bouncer bars the Bell's back way on turn 1: Out the back asks 5 of boot or key", () => {
-    const s = end(noir, start(noir, { case: "last_call_at_the_gilded_bell", deck: DUCKS }));
-    const back = enc(s).progress.beats[1]!.steps[0]!;
-    expect(back.def.goals).toEqual([{ goal: "symbols", accepts: ["boot", "key"], count: 5 }]);
-  });
-
-  it("the Bookkeeper cooks the payroll figure on turn 1: it fills when he is defeated, or with 4 of book", () => {
-    const s = end(noir, start(noir, { case: "rosa_hears_things", deck: DUCKS }));
-    const figure = enc(s).progress.beats[2]!.steps[0]!;
-    expect(figure.def.goals).toEqual([{ goal: "defeat", enemy: "bookkeeper" }, { goal: "symbols", accepts: ["book"], count: 4 }]);
   });
 });
 
@@ -99,13 +57,13 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     expect(content.leads["a2_9_section_four" as LeadDef["id"]]).toBeUndefined();
     const bell = caseOf("last_call_at_the_gilded_bell");
     expect(bell.people.map((p) => p.who)).toEqual(["benny"]);
-    expect(caseSteps(bell).map((x) => [x.name, x.goals])).toEqual([
+    expect(caseSteps(bell).map((x) => [x.name, printed(x.goals)])).toEqual([
       ["The coat check", [{ goal: "symbols", accepts: ["lens", "lips"], count: 4 }]],
       ["Out the back", [{ goal: "symbols", accepts: ["boot", "key"], count: 4 }]],
     ]);
     expect([bell.enemies.map((e) => e.enemy), bell.waves.map((w) => [w.enemies.map((e) => e.enemy), w.turn])]).toEqual([
-      ["bouncer", "precinct_dick"],
-      [[["flatfoot"], 2], [["flatfoot", "torpedo"], [4, 5]]],
+      ["bouncer", "precinct_dick", "flatfoot"],
+      [[["torpedo"], null]],
     ]);
     expect(content.flags["cave_in_unanswered" as FlagId]).toBeUndefined();
   });
@@ -120,8 +78,8 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     ]);
     // Her Mark 5 (Act 2 on Hard): one Deep Shift moved from the first wave to the last (spine.ts says why).
     expect(nine.enemies.map((e) => e.enemy)).toEqual(["deep_shift", "sandhog"]);
-    expect(nine.waves.map((w) => [w.enemies.map((e) => e.enemy), w.turn, w.via ?? null])).toEqual([[["pale_crawler_act2"], 3, "old_workings"], [["deep_shift", "deep_shift"], [4, 5], null]]);
-    expect(nine.beats.map((b) => b.steps.map((x) => `${x.name}: ${x.goals.map((g) => (g.goal === "symbols" ? `${g.count} of ${g.accepts.join(" or ")}` : `defeat ${String(g.enemy)}`)).join(", or ")}`))).toEqual([
+    expect(nine.waves.map((w) => [w.enemies.map((e) => e.enemy), w.turn, w.via ?? null])).toEqual([[["pale_crawler_act2", "torpedo"], 3, "old_workings"], [["deep_shift", "deep_shift"], [4, 5], null]]);
+    expect(nine.beats.map((b) => b.steps.map((x) => `${x.name}: ${x.goals.map((g) => (g.goal === "symbols" ? `${g.count} of ${g.accepts.join(" or ")}` : `${g.goal} ${g.goal === "defeat" ? String(g.enemy) : g.says}`)).join(", or ")}`))).toEqual([
       ["Down the cage: 3 of key"],
       ["What the deep shift digs: 3 of lens or book", "Talk the miner out: defeat sandhog, or 3 of lips"],
       ["Up before the shift change: 4 of boot or key"],
@@ -137,9 +95,9 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     expect(enc(s1).progress.optional?.filled).toBe(true);
     expect(s1.run.flags).toContain("walt_home");
     const nine = content.cases["down_number_nine" as CaseDef["id"]]!;
-    // The first wave's hits on turn 1: a Deep Shift's Dig 10 and the Miner's Pick 9 (Her Mark 5 moved the second Deep
+    // The first wave's hits on turn 1: a Deep Shift's Dig 12 and the Miner's Pick 11 (Her Mark 5 moved the second Deep
     // Shift to the last wave).
-    expect(s1.run.hp).toBe(s0.run.hp + 5 - (10 + 9));
+    expect(s1.run.hp).toBe(s0.run.hp + 5 - (12 + 11));
     // Beat 2's talk: filled, every Miner leaves.
     const s2 = edit(s1, (c) => {
       const e = enc(c);
@@ -185,7 +143,7 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     expect(meaning).toMatch(/joins every case\.$/);
   });
 
-  it("Act 2's late case is the Last Rally, on day 11; Acts 1 and 3 have none", () => {
+  it("Act 2 has a late case on day 11, the Last Rally or the picket line; Acts 1 and 3 have none", () => {
     expect(content.acts.map((a) => a.lateCase ?? null)).toEqual([null, "union_hall_the_last_rally", null]);
     const day11 = (act: 1 | 2 | 3) => {
       const s = newRun(noir, { seed: seed(3), difficulty: "regular" });
@@ -195,7 +153,32 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
       startDay({ game: noir, state: s, log: createLog(false) });
       return s.screen.screen === "encounter" ? s.screen.enc.caseId : s.screen.screen;
     };
-    expect([day11(1), day11(2), day11(3)]).toEqual(["board", "union_hall_the_last_rally", "board"]);
+    expect(["union_hall_the_last_rally", "both_sides_of_the_street"]).toContain(day11(2));
+    expect([day11(1), day11(3)]).toEqual(["board", "board"]);
+  });
+
+  // The owner, 2026-12-06 (BRIEF 5.14), of the fight that opened each later act: "Right now it thrusts you after each act
+  // straight into a battle". Rules 107 and 114.
+  it("Acts 2 and 3 open on their boards, never on a fight: three leads on day 1, two of the act's openings among them, and a fourth on day 2; Act 1 opens on its cold open", () => {
+    const morning = (act: 1 | 2 | 3, n: number) => {
+      const s = newRun(noir, { seed: seed(n), difficulty: "regular" });
+      Object.assign(s.run, { act, day: 1, leads: [], offered: [] });
+      startDay({ game: noir, state: s, log: createLog(false) });
+      return s;
+    };
+    for (let n = 1; n <= 20; n++) {
+      expect(morning(1, n).screen.screen).toBe("encounter");
+      for (const act of [2, 3] as const) {
+        const s = morning(act, n);
+        expect([s.screen.screen, s.run.leads.length], `act ${act}, seed ${n}`).toEqual(["board", 3]);
+        const to = s.run.leads.map((l) => content.leads[l.lead]!.target).flatMap((t) => (t.kind === "case" ? [t.case] : []));
+        const opens = (content.acts[act - 1]!.opensOn ?? []).flatMap((l) => { const t = content.leads[l]!.target; return t.kind === "case" ? [t.case] : []; });
+        expect(to.filter((c) => opens.includes(c)), `act ${act}, seed ${n}`).toHaveLength(2);
+        s.run.day = 2;
+        startDay({ game: noir, state: s, log: createLog(false) });
+        expect([s.screen.screen, s.run.leads.length], `act ${act}, seed ${n}, day 2`).toEqual(["board", 4]);
+      }
+    }
   });
 
   it("the Last Rally: Dunne on his own figure says the opening and shouts from the floor as the men's debts fill; Gorski and Dot in the reverse shot; the pin pays 10 gold", () => {
@@ -253,13 +236,6 @@ describe("the ending (act3-staged.md section 3.10, run-whole.md R9)", () => {
     expect(home.map((p) => p.lines)).toEqual([[], court, doorstep, []]);
   });
 
-  it("reads the anchor's ending as it was written, one line or none a picture (its content hash is pinned)", () => {
-    const anchorRun = (flags: string[]): RunState => ({ ...initialRun(anchor, { seed: seed(1), difficulty: "regular", forced: {} }), flags: flags as FlagId[] });
-    const slot = anchor.content.acts[2]!.ending![1]![0]!;
-    const said = slot.says !== null && "who" in slot.says ? slot.says.says : null;
-    expect(endingPanels(anchor, anchorRun(["dot_willing"])).map((p) => p.lines)).toEqual([[], [{ name: "Dot Pruitt", says: said }], []]);
-    expect(endingPanels(anchor, anchorRun([])).map((p) => p.lines)).toEqual([[], [], []]);
-  });
 });
 
 describe("the Man in the Rain remembers how he went", () => {

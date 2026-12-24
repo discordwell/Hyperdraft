@@ -40,6 +40,10 @@ describe("tuning (section 9's forks)", () => {
       waveOffset: 0,
       // Rule 182's growth (Her Mark 5, Act 3): a return in a row with no step filled, 2 more Grit and half again the health.
       lastWaveGrows: { grit: 2, healthBps: 15000 },
+      // Rule 70's re-aim (2026-12-18, the owner, LN447): a repeat's later hits land on the next enemy standing.
+      repeatHitsRetarget: true,
+      // Rule 5's clause (form F5): a Habit is in play from the moment you play it.
+      habitInPlayFirst: true,
     });
   });
 

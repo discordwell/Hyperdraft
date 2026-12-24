@@ -45,11 +45,11 @@ describe("a fight's opening line", () => {
 // T7 r1 p1, looker-rules 2: the intro drew two pictures of the bible's three and cut the Devil's desk, so no screen
 // said her name or her lot number before the losing line "Back in line, nine hundred and four." and Hard's Ear Tag.
 describe("the run's introduction", () => {
-  it("tells the bible's opening scene whole, in order: every line of a1-intro on its screens, her name and her lot number among them", () => {
-    const scene = story.scenes.find((s) => s.key === "a1-intro")!;
+  it("tells the bible's opening scene whole, in order, and the talk the act begins on after it: every line of a1-intro and a1-call on its screens, her name and her lot number among them", () => {
+    const told = ["a1-intro", "a1-call"].flatMap((key) => story.scenes.find((s) => s.key === key)!.lines!);
     const said = introScreens(INTRO).flatMap((s) => s.lines.map(introLine).map((l) => l.text));
-    expect(said).toEqual(scene.lines!.map((l) => l.text));
-    expect(introScreens(INTRO).length).toBeLessThanOrEqual(3);
+    expect(said).toEqual(told.map((l) => l.text));
+    expect(introScreens(INTRO).length).toBeLessThanOrEqual(4);
     const lines = introScreens(INTRO).flatMap((s) => s.lines.map(introLine));
     expect(lines.some((l) => l.by === "Daisy" && l.text === "Daisy.")).toBe(true);
     expect(lines.some((l) => l.text.includes("lot nine hundred and four"))).toBe(true);

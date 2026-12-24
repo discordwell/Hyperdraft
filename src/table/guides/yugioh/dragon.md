@@ -6,13 +6,15 @@ Be quick: you win more of the short matches than of the long ones.
 
 ## What to keep
 
-Graceful Charity and Mirror Force are the best in a first hand. Dragon's Mirror is the worst card there: it wants five Dragons on your side and in your graveyard, and late it is a 5000 attacker that only a LIGHT monster destroys in battle.
+Mirror Force and Heavy Storm are the best in a first hand. Dragon's Mirror is the worst card there: it wants five Dragons on your side and in your graveyard, and late it is a 5000 attacker that only a LIGHT monster destroys in battle.
 
 Blue-Eyes in hand is only as good as the card that plays it or throws it away.
 
 ## Lines
 
 Cards of Consonance on The White Stone of Legend: two cards, and a Blue-Eyes to your hand. Trade-In on that Blue-Eyes: two more, and now it lies where Monster Reborn finds it.
+
+Lightning Vortex takes every open monster of theirs for one card of yours: The White Stone of Legend, and a Blue-Eyes comes to your hand, or a Blue-Eyes that Monster Reborn finds later.
 
 Ancient Rules with a Blue-Eyes in hand: 3000 at once, and your summon is still to come. Without one it is a dead card.
 
@@ -38,11 +40,11 @@ Be quick: up to turn 11 you are ahead, from turn 12 on they win two in three. Sp
 
 ## Against Monarchs
 
-Your hardest match. Cards first: Cards of Consonance and The White Stone of Legend are worth most here. Ancient Rules brings the Blue-Eyes, who stands above every king.
+Nearly even. Cards first: Cards of Consonance and The White Stone of Legend are worth most here. Ancient Rules brings the Blue-Eyes, who stands above every king.
 
 ## Against Burn
 
-Up to turn 8 you win two in three, later they do: attack from the start. Heavy Storm for the locks. Do not attack with 3000 into a Magic Cylinder when 1900 will tell you whether it is there.
+Your hardest match. Up to turn 8 you win six in ten, later they win two in three: attack from the start. Heavy Storm for the locks. Do not attack with 3000 into a Magic Cylinder when 1900 will tell you whether it is there.
 
 ## Against Warriors
 

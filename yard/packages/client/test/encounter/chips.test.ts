@@ -7,8 +7,8 @@
 // slight tooltip says the rest, and nothing on a plate is a word.
 
 import { describe, expect, it } from "vitest";
-import type { EncounterView, GameState } from "@yard/core";
-import { endTurnPlan, observe, parseSpendPayload } from "@yard/core";
+import type { EncounterView, GameState, IntentView } from "@yard/core";
+import { actionId, cardId, endTurnPlan, enemyId, observe, parseSpendPayload } from "@yard/core";
 import { noir, wiki } from "@yard/content-noir";
 
 const glossaryShaken = wiki.terms.find((t) => t.id === "shaken")!.short;
@@ -31,6 +31,14 @@ function encOf(state: GameState, game = noir): EncounterView {
 
 const ref = (id: ReferenceId) => encOf(referenceState(id));
 
+/** The elite's room with 2 Grit on the Peacoat, whatever he has gathered in the reference. */
+function elite(): EncounterView {
+  const s = structuredClone(referenceState("v2-elite")) as GameState;
+  if (s.screen.screen !== "encounter") throw new Error("not an encounter");
+  s.screen.enc.enemies.find((e) => noir.content.enemies[e.enemy]!.name === "The Peacoat")!.statuses.grit = 2;
+  return encOf(s);
+}
+
 function chipsOf(e: EncounterView, name: string, nth = 0): Chip[] {
   const x = e.enemies.filter((y) => y.name === name)[nth]!;
   return intentChips(x.intent!, { actor: x.statuses, you: e.statuses, meter: e.meter, steps: [] });
@@ -41,7 +49,7 @@ const look = (c: Chip) => ({ family: c.family, sym: c.sym, times: c.times, n: c.
 
 describe("an intent's chips", () => {
   it("draws the Peacoat's two swings as 2×n, the Goon's Grab with its Exposed riding, and the next Goon's Punch marked by then", () => {
-    const e = ref("v2-elite");
+    const e = elite();
     const swings = chipsOf(e, "The Peacoat");
     expect(swings.map(look)).toEqual([{ family: "harm", sym: "fist", times: 2, n: String(swings[0]!.hit!.perHit), riders: [], byThen: null, faces: [] }]);
     expect(swings[0]!.tip.title).toBe(`Two Swings 2×${swings[0]!.hit!.perHit}`);
@@ -58,6 +66,17 @@ describe("an intent's chips", () => {
     expect(punch[0]!.tip.math).toContain("your Exposed 2 by then (50% more)");
     // A Pickpocket ducking: slate, the shield and its Block, no harm.
     expect(chipsOf(e, "Pickpocket").map(look)).toEqual([{ family: "self", sym: "shield", times: null, n: "6", riders: [], byThen: null, faces: [] }]);
+  });
+
+  it("shows a card the blow brings only if it gets through as landing, or struck out while your Block stops it", () => {
+    const palm = { part: "junk", card: cardId("chalked_palm"), name: "Chalked Palm", to: "discard", through: true } as const;
+    const hit = { part: "hit", how: "fist", hits: 1, perHit: 13, byThen: [] } as const;
+    const chalk = { action: actionId("chalk"), name: "Chalk Your Palm", text: "", hesitate: false, nothing: null };
+    const e = elite();
+    const ctx = { actor: e.enemies[0]!.statuses, you: e.statuses, meter: null, steps: [] };
+    const junk = (i: Partial<IntentView>) => intentChips({ ...chalk, parts: [hit], ...i }, ctx).filter((c) => c.sym === "junk").map((c) => [c.nothing, c.tip.line]);
+    expect(junk({ parts: [hit, palm] })).toEqual([[false, "If the blow gets through your Block, a Chalked Palm goes into your discard pile. It can't be played or spent."]]);
+    expect(junk({ stopped: [palm] })).toEqual([[true, "Your Block stops the blow, so no Chalked Palm goes into your discard pile."]]);
   });
 
   // The words build's cold look (2026-12-09): the hit's math said Shaken was "25% less" while Shaken's own tooltip, the
@@ -85,7 +104,14 @@ describe("an intent's chips", () => {
     expect(rags[0]!.tip.line).toBe("Puts a Bruise into your discard pile. It can't be played or spent.");
   });
 
-  it("draws an arrival as the door, the faces of who comes and how many; at its cap dashed with 0 and why", () => {
+  it("draws health given back as the heart, how much, and the face of whoever gets it", () => {
+    const mends: IntentView = { action: actionId("claps"), name: "Claps for Him", text: "Claps for Him: mends Mayor Hale 12", hesitate: false, nothing: null, parts: [{ part: "mend", amount: 12, who: enemyId("mayor_hale"), name: "Mayor Hale" }] };
+    const chips = intentChips(mends, { actor: null, you: ref("v2-boss").statuses, meter: null, steps: [] });
+    expect(chips.map(look)).toEqual([{ family: "self", sym: "heal", times: null, n: "+12", riders: [], byThen: null, faces: ["mayor_hale"] }]);
+    expect(chips[0]!.tip.line).toBe("Gives Mayor Hale back 12 health.");
+  });
+
+  it("draws an arrival as the door, the faces of who comes and how many; at its cap nobody, and why", () => {
     const boss = ref("v2-boss");
     const ledger = chipsOf(boss, "The Ragman");
     expect(ledger.map(look)).toEqual([{ family: "board", sym: "arrive", times: null, n: "1", riders: [], byThen: null, faces: ["debtor"] }]);
@@ -94,8 +120,9 @@ describe("an intent's chips", () => {
     const drain = cellar.scene.intent!;
     expect(drain.nothing).toBe("noEffect");
     const pick = intentChips(drain, { actor: null, you: cellar.statuses, meter: cellar.meter, steps: [] });
-    expect(pick.map(look)).toEqual([{ family: "none", sym: "arrive", times: null, n: "0", riders: [], byThen: null, faces: ["sewer_rat"] }]);
-    expect(pick[0]!.tip.line).toBe(`${drain.text}. Nothing this turn.`);
+    // Nobody comes, so nobody is announced: no face and no 0.
+    expect(pick.map(look)).toEqual([{ family: "none", sym: "hesitate", times: null, n: null, riders: [], byThen: null, faces: [] }]);
+    expect(pick[0]!.tip.line).toBe("1 Sewer Rat arrives, up to 4 Sewer Rats. Nothing this turn.");
     // Screen look 1, defect 10: the dashed 0 alone read as "empty"; the action is struck out as well, "does nothing now".
     expect(pick[0]!.nothing).toBe(true);
     expect(chipsOf(cellar, "Sewer Rat").every((c) => !c.nothing)).toBe(true);
@@ -138,24 +165,34 @@ describe("an intent's chips", () => {
     expect(tagsWith(render(t.store), { "data-enemy-uid": String(goon.uid) })[0]).toContain(`data-tip="Goon"`);
   });
 
-  it("draws every rat's bite as 2, and the heart tag sums them with no Block", () => {
+  it("draws every rat's bite as what it does, and the heart tag sums them with no Block", () => {
     const e = ref("v2-cellar");
-    for (let k = 0; k < 4; k++) expect(chipsOf(e, "Sewer Rat", k).map(look)).toEqual([{ family: "harm", sym: "bite", times: null, n: "2", riders: [], byThen: null, faces: [] }]);
-    const heart = heartOf(endTurnPlan(noir, referenceState("v2-cellar"), "")!, e, (uid) => `Sewer Rat ${uid}`)!;
-    expect(heart.loss).toBe(8);
-    expect(heart.tip.title).toBe("−8 if you end now");
-    expect(heart.tip.line).toMatch(/^(Sewer Rat \d+: 2, ){2}Sewer Rat \d+: 2 and Sewer Rat \d+: 2\.$/);
+    const rats = e.enemies.filter((x) => x.name === "Sewer Rat");
+    const bites = rats.map((r) => r.intent!.parts.reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0));
+    expect(rats).toHaveLength(4);
+    bites.forEach((n, k) => {
+      expect(n).toBeGreaterThan(0);
+      // The candle is out: each bites twice.
+      expect(chipsOf(e, "Sewer Rat", k).map(look)).toEqual([{ family: "harm", sym: "bite", times: 2, n: String(n / 2), riders: [], byThen: null, faces: [] }]);
+    });
+    // The Goon among them hits too.
+    const all = e.enemies.reduce((a, x) => a + x.intent!.parts.reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0), 0);
+    const heart = heartOf(endTurnPlan(noir, referenceState("v2-cellar"), "")!, e, (uid) => `Foe ${uid}`)!;
+    expect(heart.loss).toBe(all);
+    expect(heart.tip.title).toBe(`−${all} if you end now`);
+    const said = e.enemies.map((x) => `Foe ${x.uid}: ${x.intent!.parts.flatMap((p) => (p.part === "hit" ? Array<number>(p.hits).fill(p.perHit) : [])).join(" and ")}`);
+    expect(heart.tip.line).toBe(`${said.slice(0, -1).join(", ")} and ${said.at(-1)}.`);
   });
 });
 
 describe("a body's status row", () => {
   it("gives each status its count and its words: what it does and how long", () => {
-    const e = ref("v2-elite");
+    const e = elite();
     const peacoat = e.enemies.find((x) => x.name === "The Peacoat")!;
     const row = statusChips(peacoat.statuses);
     expect(row.map((s) => s.status)).toEqual((["grit", "exposed", "shaken", "bleeding"] as const).filter((k) => peacoat.statuses[k] > 0));
     const grit = row.find((s) => s.status === "grit")!;
-    expect(grit.tip).toEqual({ title: `Grit ${grit.n}`, line: `Whoever has it deals ${grit.n} more damage with each hit of an attack, until the case ends.` });
+    expect(grit.tip).toEqual({ title: `Grit ${grit.n}`, line: `Whoever has it deals ${grit.n} more damage with each hit of an attack, until the case ends.`, page: "t:grit" });
   });
 });
 
@@ -174,9 +211,9 @@ describe("the plates", () => {
     const peacoat = e.enemies.find((x) => x.name === "The Peacoat")!;
     expect(tagsWith(markup, { "data-enemy-uid": String(peacoat.uid) })[0]).toContain('data-tip="The Peacoat"');
     expect(tagsWith(markup, { "data-enemy-block": String(peacoat.block) })).toHaveLength(peacoat.block > 0 ? 1 : 0);
-    // Augie's plate: the heart tag and the hatch for what the enemy turn takes past Block.
-    expect(tagsWith(markup, { "data-heart-tag": String(e.incoming.afterBlock) })).toHaveLength(1);
-    expect(tagsWith(markup, { "data-hp-loss": String(e.incoming.afterBlock) })).toHaveLength(1);
+    // Augie's plate: the heart tag and the hatch for the health ending the turn takes.
+    expect(tagsWith(markup, { "data-heart-tag": String(e.incoming.lost) })).toHaveLength(1);
+    expect(tagsWith(markup, { "data-hp-loss": String(e.incoming.lost) })).toHaveLength(1);
   });
 
   // The words build (BUILD-WORDS W9, 2026-12-09): the person's name shows under the face the first time a profile meets
@@ -221,7 +258,7 @@ describe("a Rewrite a wave brings as it comes in", () => {
     const { firstTurnSession } = await import("../../src/shared/hooks/fixtures.ts");
     const { comingRewrites } = await import("../../src/encounter/band.ts");
     const { store, clock } = testStore();
-    store.load(firstTurnSession(store.game, "dips_on_the_trolley_act1"));
+    store.load(firstTurnSession(store.game, "rye_on_the_trolley_act2"));
     const told = (): EncounterView | null => {
       const e = store.getSnapshot().obs!.screen as EncounterView;
       return e.scene.tell?.onIn.some((p) => p.part === "rewrite") === true ? e : null;
@@ -235,18 +272,18 @@ describe("a Rewrite a wave brings as it comes in", () => {
     store.timeline.finish();
     clock.advance(400);
     const e = told()!;
-    expect(e, "the motorman's friend's tell, the car barn with it").not.toBeNull();
+    expect(e, "the dry agents' tell, the car barn with it").not.toBeNull();
     const steps = e.beats.flatMap((b) => b.steps);
-    expect(steps.find((s) => s.key === "before_the_next_stop")?.size).toBe(4);
+    expect(steps.find((s) => s.key === "before_the_next_stop")?.size).toBe(5);
     const tell = e.scene.tell!;
     // Her Mark's Rewrite words (Her Mark 4d, item 3; VOICE.md rule 7): the step by its name and what it turns into.
-    expect(tell.text).toContain('; then "Before the next stop" turns into "Off at the car barn" (5 of key or book)');
+    expect(tell.text).toContain('; then "Before the next stop" turns into "Off at the car barn" (6 of key or book)');
     const chips = tellChips(tell, { actor: null, you: e.statuses, meter: e.meter, steps });
     expect(chips.map(look)).toEqual([
       { family: "board", sym: "arrive", times: null, n: String(tell.arrivals.reduce((n, a) => n + a.count, 0)), riders: [], byThen: null, faces: [...new Set(tell.arrivals.map((a) => a.enemy))] },
       { family: "case", sym: "rewrite", times: null, n: "+1", riders: [], byThen: null, faces: [] },
     ]);
-    expect(chips[1]!.tip.line).toContain("It will need 5 symbols instead of 4.");
+    expect(chips[1]!.tip.line).toContain("It will need 6 symbols instead of 5.");
     expect([...comingRewrites({ enc: e }, e.scene.intent, tell)]).toEqual([["before_the_next_stop", 1]]);
     const markup = render(store);
     expect(tagsWith(markup, { "data-rewrite-coming": "+1" })).toHaveLength(1);
@@ -272,13 +309,13 @@ describe("the water's chips", () => {
       { family: "harm", sym: "water", times: null, n: "7", riders: [], byThen: null, faces: [] },
       { family: "board", sym: "water", times: null, n: "8", riders: [], byThen: null, faces: ["deep_shift"] },
     ]);
-    expect(chips[1]!.tip).toEqual({ title: "Rising · Deep Shift 8", line: "Each Deep Shift takes 8." });
+    expect(chips[1]!.tip).toEqual({ title: "Rising · Deep Shift 8", line: "Each Deep Shift takes 8.", page: "e:deep_shift" });
   });
 
   it("draws the drain as the red track's number going down", () => {
     const chips = intentChips({ ...rising([harm("deep_shift", "Deep Shift", 4), { part: "drain", n: 1 }]), name: "Draining" }, ctx);
     expect(chips.map(look).at(-1)).toEqual({ family: "case", sym: "advance", times: null, n: "−1", riders: [], byThen: null, faces: [] });
-    expect(chips.at(-1)!.tip).toEqual({ title: "Draining · −1", line: "The water rises: 2 of 3, 1 less if you end now." });
+    expect(chips.at(-1)!.tip).toEqual({ title: "Draining · −1", line: "The water rises: 2 of 3, 1 less if you end now.", page: "t:advance" });
   });
 });
 
@@ -290,6 +327,6 @@ describe("a Block given to someone by name", () => {
     const standBetween = { action: "stand_between" as never, name: "Stand Between", text: "Stand Between", hesitate: false, nothing: null, parts: [{ part: "block", amount: 12, to: "named", enemy: "mayor_hale", name: "Mayor Hale" }] as never };
     const chips = intentChips(standBetween, ctx);
     expect(chips.map(look)).toEqual([{ family: "self", sym: "shield", times: null, n: "12", riders: [], byThen: null, faces: ["mayor_hale"] }]);
-    expect(chips[0]!.tip).toEqual({ title: "Stand Between · Block 12", line: "Gives Mayor Hale 12 Block." });
+    expect(chips[0]!.tip).toEqual({ title: "Stand Between · Block 12", line: "Gives Mayor Hale 12 Block.", page: "t:block" });
   });
 });

@@ -9,9 +9,9 @@ The rules
 
 1. Each seat starts with CAPITAL and HAND cards; the second seat draws SECOND_MORE more. Before the first turn each seat may
    swap any of them, once: they go under its library and it draws as many. A seat at 0 Capital is out.
-2. Your turn: your Cash refills to its maximum, which grows by 1 a turn up to CASH_MOST, your Traders are ready again
-   and you draw a card. Then play cards, borrow, repay and attack, in any order, until you end the turn. Cash you do
-   not spend is gone.
+2. Your turn: your Cash refills to its maximum, FIRST_CASH on your first turn and 1 more a turn up to CASH_MOST, your
+   Traders are ready again and you draw a card. Then play cards, borrow, repay and attack, in any order, until you end
+   the turn. Cash you do not spend is gone.
 3. **Borrow**: put Debt on a Trader of yours, up to its Credit, from the moment it comes. Each Debt is 1 Cash now, and
    +1 Attack for as long as it lies there.
 4. **The Rate**: when you end your turn you pay today's Rate in Capital for each Debt you have. The tape shows the
@@ -39,9 +39,11 @@ CAPITAL = 40
 HAND = 5
 SECOND_MORE = 2         # cards the second seat draws beyond that: going first is worth so much
 HAND_MOST = 9
+FIRST_CASH = 2          # with 1, four first turns in ten had nothing in them to do for three of the six decks
 CASH_MOST = 5
 TAPE_SHOWN = 4          # today and the next three days
 NEW_DEBT = "Taken this turn: you can pay it back from the next"
+NO_AIM = "Nothing to aim it at"
 LEAVE = ("leave",)           # aimed so, a card does not do what it may do as it comes
 RATES = (0, 0, 1, 1, 2, 3)   # each six days of the tape have these, shuffled
 FIXTURES_MOST = 4
@@ -55,7 +57,7 @@ ONE_DAY, DEFAULTS = "one day", "defaults"              # dies when its seat's tu
 KEYWORDS = {
     FAST: ("Fast", "Can attack the turn it comes."),
     SLIPS: ("Slips past", "Cannot be blocked."),
-    TRAMPLES: ("Tramples", "What its blocker cannot take goes on to their Capital."),
+    TRAMPLES: ("Tramples", "What its blocker cannot take hits the Capital behind it."),
     INSURED: ("Insured", "The first time it would die it stays, and its Debt is wiped out."),
 }
 
@@ -74,10 +76,12 @@ class Card:
     attack: int = 0
     health: int = 0
     credit: int = 0
-    text: str = ""
+    text: str = ""                                     # as it is printed: "you" is whoever plays it, "they" the other side
     house: str = ""                                    # the deck it belongs to; "" for anyone's
     keywords: frozenset = frozenset()
+    across: str = ""                                   # how the other side reads it, where the rule makes it crooked (`src/table/sides.py`)
     aim: Optional[Callable] = None                     # (floor, seat) -> the target tuples it can be played at
+    aimless: Any = NO_AIM                              # what it says while there is nothing it can be played at or used on: words, or (floor, seat) -> words
     may_miss: bool = False                             # it can be played with nothing to aim at
     ways: Optional[Callable] = None                    # (floor, seat) -> what it says for doing what it may do as it comes, and for LEAVE
     single: bool = False                               # a fixture that does nothing more beside another of its name
@@ -113,7 +117,7 @@ class Card:
     def __post_init__(self) -> None:
         CARDS[self.name] = self
         faults.spare(self, self.name, aim=(), price=self.cost, aura=(0, 0), rate=0, rate_least=0, bails=False, gives=frozenset(), use_aim=(),
-                     spring_if=False)
+                     spring_if=False, aimless=NO_AIM)
 
     def __reduce__(self):
         return _card, (self.name,)
@@ -176,7 +180,7 @@ class Seat:
         if not new:                                    # a copy about to be filled
             return
         self.capital = CAPITAL
-        self.cash = self.cash_most = 0
+        self.cash, self.cash_most = 0, FIRST_CASH - 1  # it grows by 1 as a turn begins
         self.hand: list[tuple[str, Card]] = []
         self.library: list[tuple[str, Card]] = []      # the top is the end
         self.discard: list[tuple[str, Card]] = []
@@ -374,7 +378,9 @@ class Floor:
     def gain(self, seat: int, n: int, by: Optional[str] = None) -> None:
         if n > 0:
             self.seats[seat].capital += n
-            self.tell("capital", seat=seat, n=n, why="gain", by=by)
+            if self.log is not None:
+                giver = self.find(by)
+                self.tell("capital", seat=seat, n=n, why="gain", by=by, card=giver and giver.card.name)
 
     def cash(self, seat: int, n: int) -> None:
         if n:
@@ -529,6 +535,7 @@ class Floor:
             dead = [p for p in self.traders() if self.health(p, auras) <= 0]
             if not dead:
                 break
+            self.tell("dead", ids=[p.id for p in dead])    # they go at once, though each is dealt with by itself below
             for p in dead:
                 if p.has(INSURED) and p.damage:
                     p.words = p.words - {INSURED}
@@ -760,10 +767,11 @@ def _resolve(f: Floor) -> None:
 
 def forecast(f: Floor) -> Optional[Floor]:
     """The floor after the attack that is lined up or being blocked, as the blocks stand now and with no face-down
-    order springing; None when there is none. By the same code that fights it."""
+    order springing; None when there is none. By the same code that fights it, and what it did is in its log."""
     if not f.sent or f.phase not in ("main", "block"):
         return None
     g = f.copy()
+    g.log = []
     if g.phase == "main":
         for cid in list(g.sent):
             p = g.find(cid)
@@ -774,20 +782,36 @@ def forecast(f: Floor) -> Optional[Floor]:
     return g
 
 
-def reckon(f: Floor, seat: int) -> tuple[int, int]:
-    """What the Rate takes from ``seat`` when its turn ends (the one running, or its next), and the Capital it has then, if
-    nobody does anything more. By the same code that ends a turn; an attack that is lined up is left out (``forecast``)."""
+TAKERS = ("attack", "rate", "due", "dry")   # what takes Capital by the rules: "due" is the Debt of the dead, "dry" an empty library
+
+
+def takes(log: Optional[list[dict[str, Any]]], seat: int) -> dict[str, int]:
+    """What ``seat`` loses in all that ``log`` tells, by what takes it: one of ``TAKERS``, or the card that does, by its name;
+    less than 0 for what it gains."""
+    lost: dict[str, int] = {}
+    for e in log or ():
+        if e["what"] == "capital" and e["seat"] == seat:
+            why = e.get("card") or e["why"]
+            lost[why] = lost.get(why, 0) - e["n"]
+    return {why: n for why, n in lost.items() if n}
+
+
+def reckon(f: Floor, seat: int) -> tuple[int, int, dict[str, int]]:
+    """What the Rate takes from ``seat`` when its turn ends (the one running, or its next), the Capital it has then, if
+    nobody does anything more, and what takes it (``takes``). By the same code that ends a turn; an attack that is lined up
+    is left out (``forecast``)."""
     if f.winner is not None or f.phase == "deal":
-        return 0, f.seats[seat].capital
+        return 0, f.seats[seat].capital, {}
     g = f.copy()
+    g.log = []
     g.quiet, g.ask, g.phase, g.sent, g.blocks = True, None, "main", [], {}
     s = g.seats[seat]
     while g.winner is None:
         last, paid = g.active == seat, s.paid
         _finish(g)
         if last:
-            return s.paid - paid, s.capital
-    return 0, s.capital
+            return s.paid - paid, s.capital, takes(g.log, seat)
+    return 0, s.capital, takes(g.log, seat)
 
 
 def ready_again(f: Floor, p: Piece) -> None:
@@ -923,8 +947,12 @@ def _refusal(f: Floor, seat: int, card: Card) -> Optional[str]:
         if any(h.card is card for h in s.hidden):
             return "You already have this one face down"
     if card.aim is not None and not card.may_miss and not card.aim(f, seat):
-        return "Nothing to aim it at"
+        return _aimless(f, seat, card)
     return None
+
+
+def _aimless(f: Floor, seat: int, card: Card) -> str:
+    return card.aimless(f, seat) if callable(card.aimless) else card.aimless
 
 
 def _use_refusal(f: Floor, p: Piece) -> Optional[str]:
@@ -935,7 +963,7 @@ def _use_refusal(f: Floor, p: Piece) -> Optional[str]:
     if p.card.use_cost > f.seats[p.seat].cash:
         return f"{p.card.use_cost - f.seats[p.seat].cash} Cash short"
     if p.card.use_aim is not None and not p.card.use_aim(f, p.seat, p):
-        return "Nothing to aim it at"
+        return _aimless(f, p.seat, p.card)
     return None
 
 

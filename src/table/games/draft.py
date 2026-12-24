@@ -36,7 +36,7 @@ class _Watched:
 
         def hear(kind: str, source: Optional[str], facts: dict[str, Any]) -> None:
             for s in readers:
-                told[s].append(view.happening(game, s, kind, source, facts))
+                told[s].append(view.happening(game, s, kind, source, facts, told[s][-1].board if told[s] else still[s]))
 
         g.witness = hear
         try:

@@ -1,0 +1,378 @@
+{
+ "meta": {
+  "unit": "T1 magic",
+  "written": "2026-12-19",
+  "game": "Magic: The Gathering Arena (the screens of the game the theme names, LN2003; the architect's D1)",
+  "population": "Magic: The Gathering Arena (Wizards of the Coast; on Windows since 2019, macOS since 2020, iOS and Android since 2021, and Steam since 2023), as its help centre's patch notes stand at version 2026.66.20 of 2026-12-16. The desktop client unless a row names mobile. Modes read: the new player experience and the Color Challenge, the Play, Ranked and Traditional queues, Quick, Premier and Traditional Draft, Sealed, Jump In! and Direct Challenge. Read on 2026-12-19 in words only, from Wizards of the Coast's pages, the MTG Arena support site's help centre (through its API), the MTG Wiki and English Wikipedia (each through api.php), two MTG Arena Zone guides (through the Wayback Machine, as the pages answered 403), Draftsim's tips, a developer's reply on the rope, and the Steam store's appdetails. No picture was fetched and no screen was seen in play, so where no page states a screen's words at rest, the row says so. Guides of 2020 to 2025 may describe an older client in places; each row's checked field dates its sources. Why it stands for the founder's screens: it is the digital release of the game the theme names, and its makers promise 'all the depth, rules, and choices fans love' [read: magic R30, R21].",
+  "tags": {
+   "read": "the row's affordances and words at rest are stated by the pages its source names",
+   "inferred": "the row's affordances follow from the named pages but no page states them whole",
+   "judged": "the row's reading is this unit's opinion"
+  },
+  "note": "DESIGN 6.6: each line is marked ours, changed or absent with its reason at T2 and G2"
+ },
+ "screens": {
+  "rows": [
+   {
+    "screen": "First launch: the tutorial",
+    "affordances": [
+     "a series of short tutorial games that starts by itself at first launch, against scripted computer opponents",
+     "Sparky, the guide who leads the tutorial",
+     "Skip Tutorial, under Options and Account, which keeps the tutorial's rewards",
+     "Skip Tour, after an avatar is chosen, which unlocks all play modes",
+     "Learn More (a question mark icon), which replays the tutorials and the Color Challenges"
+    ],
+    "words_at_rest": "Skip Tutorial; Skip Tour; Learn More (as the support pages and a guide name them; the tutorial's own words were not read)",
+    "serves": "Teaches a new player Magic and pays out the first decks: 'An in-game new player tutorial will teach you the fundamentals of how to play Magic, and completing it will award you decks to play with' [read: magic R30]. A player who knows Magic may skip it and keep its rewards [read: magic R31].",
+    "source": "the MTG Arena support site, 'Getting Started FAQ' and 'Skip the Tutorial'; the MTG Wiki, 'Magic: The Gathering Arena'; MTG Arena Zone, 'Using Arena: Interface and Add-ons'",
+    "checked": "support pages updated 2026-07-08; MTG Wiki revision 567070; the guide's Wayback Machine copy of 2025-06-22; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Color Challenge, starter decks and practice",
+    "affordances": [
+     "after the tutorial, the Color Challenge: a mono-colour deck for each colour, played through matches against planeswalker opponents to a final match",
+     "five mono-colour starter decks on a new account, and ten two-colour decks unlocked by play",
+     "practice matches against Sparky, a computer opponent that comments on the board and replies to emotes",
+     "Starter Deck Duel: ten preconstructed decks, one for each colour pair, against opponents with the same pool",
+     "on mobile, only Color Challenge or Bot Match at first, until Unlock Play Modes"
+    ],
+    "words_at_rest": "Color Challenge; Bot Match; Starter Deck Duel; Unlock Play Modes (as the support page and the MTG Wiki name them)",
+    "serves": "Hands a new player decks one colour at a time and then by pairs: the starter guide unlocks 'five decks, one for each color' and then 'ten additional decks', each of 'two colors' [read: magic R41]. Practice against Sparky can 'test out new deck ideas, new cards, and new cosmetics' [read: magic R22].",
+    "source": "the MTG Wiki, 'Magic: The Gathering Arena'; the MTG Arena support site, 'Other Play Modes on Mobile'; Wizards of the Coast's site, 'Magic: The Gathering Arena – Starter Guide'",
+    "checked": "MTG Wiki revision 567070; support page updated 2026-07-08; the starter guide of 2020-01-17 in a Wayback Machine copy of 2022-11-10; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Home",
+    "affordances": [
+     "tabs: Home, Profile, Decks, Packs, Store and Mastery, and an Achievements tab at the top of Home",
+     "quests and daily and weekly win rewards at the bottom; news and three advertised modes in the main space",
+     "the Play button at the bottom right",
+     "the wildcard icon, with free event entries beside it; Gold and Gems to its right",
+     "Learn More (a question mark icon); the Vault (a chest icon, once earned); Options (a gear icon, upper right)",
+     "the friend list at the bottom left"
+    ],
+    "words_at_rest": "Home, Profile, Decks, Packs, Store, Mastery, Play; the Gold and Gems counts (tab and button names as the guide gives them)",
+    "serves": "The hub between matches: progress on quests and daily and weekly wins, what the makers advertise, and the way to play [read: magic R25]. A favourited achievement shows on Home 'just like we track progress for Daily Quests' [read: magic R36].",
+    "source": "MTG Arena Zone, 'Using Arena: Interface and Add-ons'; the MTG Arena support site, 'Achievements FAQ'",
+    "checked": "the guide (2021, revised 2022) in a Wayback Machine copy of 2025-06-22; support page updated 2026-07-08; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Play blade: events and queues",
+    "affordances": [
+     "the Play button opens a scrollable vertical pane on the right",
+     "Events at the top: events with an entry fee or a time limit, such as drafts",
+     "Find Match at the bottom: the free queues, entered with a prepared deck",
+     "a switch between Arena Play Modes and All Play Modes; best-of-three modes show only under All Play Modes",
+     "the deck chosen for the queue"
+    ],
+    "words_at_rest": "Play; Events; Find Match; Arena Play Modes; All Play Modes",
+    "serves": "Puts every way to play in one pane, split into what costs an entry and what does not [read: magic R25]. Standard and Limited are always there, in best-of-one and best-of-three; 'Traditional events and play queues use a best-of-three format' [read: magic R29].",
+    "source": "MTG Arena Zone, 'Using Arena: Interface and Add-ons'; the MTG Arena support site, 'Gameplay FAQ' and 'Other Play Modes on Mobile'",
+    "checked": "the guide's Wayback Machine copy of 2025-06-22; support pages updated 2026-07-08; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Events: entry, record and prizes",
+    "affordances": [
+     "an entry fee in gold or gems",
+     "a run that ends at a set number of wins or losses (seven wins or three losses in Quick Draft, Premier Draft and Sealed; the makers' reason for the numbers was not read)",
+     "prizes by the record when the run ends",
+     "Jump In!: two themed packets combined into a deck with basic lands added, played as often as wished"
+    ],
+    "words_at_rest": "the event's name, entry fee and record as the MTG Wiki lists them; the event page's own words were not read",
+    "serves": "Events are 'competitive Magic: The Gathering Arena formats with an entry fee in gold and some exclusives to gems' that 'end after an amount of wins or losses with a reward based on results' [read: magic R23].",
+    "source": "the MTG Wiki, 'Magic: The Gathering Arena/Events'",
+    "checked": "MTG Wiki revision 552027; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Profile",
+    "affordances": [
+     "ranks and ranked rewards",
+     "the avatar, the pet (companion) and emotes chosen",
+     "card sleeves chosen"
+    ],
+    "words_at_rest": "Profile (the tab's name); the rest was not read in words",
+    "serves": "Shows a player's standing and dresses their side of the table; avatars 'Start with 12 options' and more come through events and the store [read: magic R25, R40].",
+    "source": "MTG Arena Zone, 'Using Arena: Interface and Add-ons'; Wizards of the Coast's site, 'Magic: The Gathering Arena'",
+    "checked": "the guide's Wayback Machine copy of 2025-06-22; the game's page read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Decks: the deck list",
+    "affordances": [
+     "up to 75 decks, each of 60 to 250 cards",
+     "import and export of decks",
+     "the starter decks in the list from the start, which a player may delete",
+     "the Starter Deck Folder holding the Starter Deck Duel decks",
+     "the Collection button at the bottom left"
+    ],
+    "words_at_rest": "Decks; Collection; Starter Deck Folder (as the guide and the patch notes name them)",
+    "serves": "Keeps a player's decks and leads to the collection [read: magic R25, R22].",
+    "source": "MTG Arena Zone, 'Using Arena: Interface and Add-ons'; the MTG Wiki, 'Magic: The Gathering Arena'; the MTG Arena support site, 'Patch Notes - 2024.38.40'",
+    "checked": "the guide's Wayback Machine copy of 2025-06-22; MTG Wiki revision 567070; patch notes of 2024-07-09; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Collection and crafting",
+    "affordances": [
+     "a card browser of collected cards with filters, and an Advanced Filters pane (not collected, copies owned, set, type, rarity, mana value)",
+     "a Craft button that shows cards not yet owned; a click on one crafts the copies chosen for a wildcard of its rarity",
+     "small diamonds above a card for the copies owned, up to four",
+     "a Card Styles button, and blue diamonds for a card's styles owned",
+     "the wildcard icon at the top of the client, showing wildcards by rarity on hover"
+    ],
+    "words_at_rest": "Craft; Card Styles; Not Collected; Advanced Filters",
+    "serves": "Lets a player own any card for a wildcard: 'a wildcard is a card that can be traded for another card of the same rarity' [read: magic R34]. A fifth copy of a common or uncommon fills the Vault instead [read: magic R34, R22].",
+    "source": "MTG Arena Zone, 'Using Arena: Interface and Add-ons'; the MTG Arena support site, 'How to Redeem a Wildcard'; the MTG Wiki, 'Magic: The Gathering Arena'",
+    "checked": "the guide's Wayback Machine copy of 2025-06-22; support page updated 2026-07-08; MTG Wiki revision 567070; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Deck builder",
+    "affordances": [
+     "the collection browser beside the deck; the deck's format sets some filters",
+     "filters by colour, type and mana value, and a land filter in the top left group, where a player adds the basic lands of their choice",
+     "the deck's name, changed by pressing it, and its image, changed by dragging a card onto it",
+     "a switch between horizontal and vertical layouts of the deck list",
+     "Suggest Lands, by the land filter: automatic adjustment of the deck's basic lands by its colours; on by default, off once the player changes the lands, and back on by the button",
+     "Craft All, by Done, for the cards missing from an imported deck",
+     "a prompt to redeem a wildcard when a player adds more copies than they own"
+    ],
+    "words_at_rest": "Suggest Lands; Craft All; Done",
+    "serves": "Builds a deck within its format and keeps its mana base without the player counting: Suggest Lands 'turns on automatic land adjustment for your deck that depends on its color composition (only adds basic lands, in Constructed defaulting to 24 lands total, in Limited — to 17 lands total)' [read: magic R25]. The makers' reason for those totals was not read [judged].",
+    "source": "MTG Arena Zone, 'Using Arena: Interface and Add-ons'; the MTG Arena support site, 'How to Redeem a Wildcard' and 'Patch Notes - 2024.38.10'",
+    "checked": "the guide's Wayback Machine copy of 2025-06-22; support page updated 2026-07-08; patch notes of 2024-06-18; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Mulligan: the opening hand",
+    "affordances": [
+     "seven cards drawn, to keep or to mulligan",
+     "the London mulligan: after each mulligan the player draws seven again and puts one card on the bottom for each mulligan taken",
+     "in best-of-one, the opening hand is drawn from two shuffles and leans to the one whose mix of lands and spells, without regard for colour, is nearest the deck's average",
+     "Traditional (best-of-three) play does not use that draw"
+    ],
+    "words_at_rest": "not read in words; the patch notes name a 'Mulligan description' on this screen",
+    "serves": "Gives each player a playable start: the London rule aims at fewer 'non-games' [read: magic R7], and Arena's best-of-one hand was 'what we settled on after working through lots of math with the folks from the TCG Design Studio' [read: magic R39]. The MTG Wiki quotes the rule of the draw [read: magic R22].",
+    "source": "the MTG Wiki, 'Magic: The Gathering Arena'; Wizards of the Coast's site, 'The \"And\" of MTG Arena'; the MTG Arena support site, 'Patch Notes - 2024.42.00'",
+    "checked": "MTG Wiki revision 567070; the article of 2019-01-31 in a Wayback Machine copy of 2022-03-21; patch notes of 2024-10-16; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Play screen: battlefield, hand and zones",
+    "affordances": [
+     "each player's avatar, with the steps' stops at its sides",
+     "a companion (formerly a pet) at the left of the field for the player and at the right for the opponent, that a player can interact with and that does not affect play",
+     "a playing field behind the table, most themed to a set, some with moving parts and sounds",
+     "the battlefield's permanents; tokens of the same name stacked with a number that selects them all",
+     "icons on battlefield creatures for their keywords",
+     "the hand; a right click zooms a card and can show its original printing",
+     "a white glow on a card the other player is looking at, in play or in the graveyard",
+     "emotes"
+    ],
+    "words_at_rest": "not read: no page read gives in words where life totals, the library or the graveyard sit on this screen",
+    "serves": "Shows the table both players share. When Arena was introduced, 'the sound effects, colors, and overall design of the battlefield were similar to' Hearthstone's [read: magic R22]. Companions 'do not impact gameplay or provide any kind of advantage' [read: magic R22]. The glow tells each player what the other is looking at [read: magic R27].",
+    "source": "the MTG Wiki, 'Magic: The Gathering Arena'; Draftsim, '26 Powerful Tips and Tricks to Win More in Magic Arena'; Wizards of the Coast's site, 'Magic: The Gathering Arena'",
+    "checked": "MTG Wiki revision 567070; the tips of 2025-05-15; the game's page; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Play screen: phase ladder and stops",
+    "affordances": [
+     "a ladder of the turn's steps beside each avatar, and on desktop a list at the right that Show Phases (L) turns on or off",
+     "icons: dots for the beginning (upkeep and draw) and the end step, rectangles for the main phases; in combat, a sword for declare attackers, a shield for declare blockers and an explosion for damage",
+     "a click on a step sets a stop there: orange on the player's own turn, blue on the opponent's",
+     "a stop holds until that step passes",
+     "stops Arena adds by itself for some cards ('smart stops')",
+     "on some mobile screens, the ladder moved further right in 2025, out of the way of targeting"
+    ],
+    "words_at_rest": "none: the steps are icons, as the guide describes them",
+    "serves": "Lets a player choose where the game waits for them; the guide's author lost 'a lot of matches by messing up stops' [read: magic R26]. A stop also shows the other player that one is waiting, so a guide advises stops to bluff [read: magic R27]. Smart stops are added card by card in the patch notes [read: magic R38].",
+    "source": "MTG Arena Zone, 'Arena Hot Keys and Interface Guide'; Draftsim, '26 Powerful Tips and Tricks to Win More in Magic Arena'; the MTG Arena support site, 'Patch Notes - 2025.46.00' and 'Patch Notes - 2025.47.00'",
+    "checked": "the guide (2020) in a Wayback Machine copy of 2025-03-19; the tips of 2025-05-15; patch notes of 2025-03-04 and 2025-04-08; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Play screen: pass button, priority and Full Control",
+    "affordances": [
+     "a large orange button at the bottom right that passes priority (Space), which a guide calls a 'Next' button",
+     "an orange arrow at the bottom right that passes the whole turn (Shift and Enter), keeping only blocks",
+     "Enter passes until there is something to answer",
+     "Full Control (Ctrl) for one pass; Hold Full Control (Ctrl and Shift) until turned off; on mobile, press and hold the avatar",
+     "Undo (Z) for taps and mana that use no stack"
+    ],
+    "words_at_rest": "Next (the button's word as a guide reports it); the arrow's word was not read",
+    "serves": "Moves the game on without asking at every chance to answer: 'Magic rules prescribe asking players if they want to take an action (aka passing priority) plenty of times every turn. In real life, the slowness of this solved by speech. On Arena, by skipping priority passes in the least used cases' [read: magic R25]. Full Control gives the waits back when a player needs one [read: magic R26].",
+    "source": "MTG Arena Zone, 'Using Arena: Interface and Add-ons'; MTG Arena Zone, 'Arena Hot Keys and Interface Guide'; Draftsim, '26 Powerful Tips and Tricks to Win More in Magic Arena'",
+    "checked": "the guides' Wayback Machine copies of 2025-06-22 and 2025-03-19; the tips of 2025-05-15; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Play screen: the stack and targeting",
+    "affordances": [
+     "spells and abilities on the stack, each card zoomed while it is there",
+     "a targeting arrow from a spell to each target",
+     "count badges on some cards while they target and while they wait on the stack",
+     "triggered abilities put in order by Arena unless the player turns that option off"
+    ],
+    "words_at_rest": "not read in words",
+    "serves": "Shows what waits to resolve and what it aims at: Arena 'automatically zooms in on cards while they're on the stack' [read: magic R27]. The patch notes fix 'an extra targeting arrow' and add count badges 'when targeting and on the stack' [read: magic R38].",
+    "source": "Draftsim, '26 Powerful Tips and Tricks to Win More in Magic Arena'; the MTG Arena support site, 'Patch Notes - 2026.62.0' and 'Patch Notes - 2024.39.10'; MTG Arena Zone, 'Using Arena: Interface and Add-ons'",
+    "checked": "the tips of 2025-05-15; patch notes of 2026-08-17 and 2024-08-12; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Play screen: attack and block",
+    "affordances": [
+     "attackers chosen on the battlefield; a stack of like tokens attacks together by its number",
+     "each blocker dragged to the attacker it blocks; a click and hold blocks one attacker with several",
+     "an option that assigns combat damage among blockers by itself",
+     "stops on declare attackers, on declare blockers, and after damage",
+     "a badge with the predicted damage on some cards"
+    ],
+    "words_at_rest": "not read in words",
+    "serves": "Lets the attacker choose and the defender answer as Magic's combat asks; dragging each blocker is 'the traditional way', and the click and hold makes a multi-block quicker [read: magic R27].",
+    "source": "Draftsim, '26 Powerful Tips and Tricks to Win More in Magic Arena'; MTG Arena Zone, 'Using Arena: Interface and Add-ons'; MTG Arena Zone, 'Arena Hot Keys and Interface Guide'; the MTG Arena support site, 'Patch Notes - 2026.54.40'",
+    "checked": "the tips of 2025-05-15; the guides' Wayback Machine copies; patch notes of 2026-01-06; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Play screen: paying mana",
+    "affordances": [
+     "Auto Tap: Arena picks the sources; mousing over a spell or ability previews the sources it will use",
+     "tapping by hand at any time; spending floating mana by hand needs Full Control",
+     "QQ floats all mana; holding Q over a source floats from all of its kind",
+     "Undo for a wrong tap",
+     "the coloured mana still available shown on screen under Full Control"
+    ],
+    "words_at_rest": "not read in words",
+    "serves": "Spares the player from paying every cost by hand: Auto Tap 'Makes playing games faster. Makes mistakes. Remember you always can tap manually' [read: magic R25]. The preview lets a player check it first [read: magic R38].",
+    "source": "MTG Arena Zone, 'Using Arena: Interface and Add-ons'; the MTG Arena support site, 'Patch Notes - 2025.53.0'; the MTG Wiki, 'Magic: The Gathering Arena/How to play'",
+    "checked": "the guide's Wayback Machine copy of 2025-06-22; patch notes of 2025-11-11; MTG Wiki revision 502536; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Play screen: timer, the rope and timeouts",
+    "affordances": [
+     "the rope, a timer that runs when a player takes long over a choice",
+     "timeouts, shown as small hourglasses, earned one for each three turns ended before the rope; each adds 30 seconds when the rope runs out",
+     "with no timeouts left, the game passes for the player",
+     "after about two minutes without acting, the game concedes for the player at the end of their turn"
+    ],
+    "words_at_rest": "not read in words",
+    "serves": "Keeps a match moving against a player who stalls; the developer's reply sets out the rule [read: magic R28]. In 2026 a format still got 'one additional timeout', so players have time for a combo 'without causing people to drag out games' [read: magic R38].",
+    "source": "the Arena Dev Tracker, '[2019] Did they changed the rope/timeout system?'; the MTG Arena support site, 'Patch Notes - 2026.56.10'",
+    "checked": "a developer's reply of 2019; patch notes of 2026-02-17; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Game end",
+    "affordances": [
+     "a concession at any time, by the rules",
+     "a win counts toward daily wins (XP for the first 10 a day) and weekly wins (XP for the first 15 a week) on the mastery track",
+     "in an event, the record moves toward the run's end",
+     "in best-of-three, the next game, with sideboarding in Traditional play"
+    ],
+    "words_at_rest": "not read: no page read gives the end screen's words",
+    "serves": "Ends the match and pays progress: wins earn mastery XP [read: magic R35] and gold [read: magic R22]. A player 'can concede the game at any time' [read: magic R1].",
+    "source": "the MTG Arena support site, 'Mastery System FAQ'; the MTG Wiki, 'Magic: The Gathering Arena'; Wizards of the Coast's site, 'Magic: The Gathering Comprehensive Rules' (rule 104.3a)",
+    "checked": "support page updated 2026-07-08; MTG Wiki revision 567070; the rules of 2026-11-06; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Draft pick",
+    "affordances": [
+     "Quick Draft: picks from three packs against seven bot drafters, with no time limit on picks or on deck building",
+     "Premier Draft: picks against people, with draft timers",
+     "a horizontal or vertical Draft View, and a Draft Table view of the drafters",
+     "Alt held for a collection overlay: copies owned, and a check for four",
+     "Pick Two Draft: two picks a turn, with an Undo button for the first pick",
+     "the cards drafted added to the collection"
+    ],
+    "words_at_rest": "Draft View; Draft Table; Undo (as the patch notes name them)",
+    "serves": "Lets a player draft alone or with people: bot drafts let new players 'learn how to draft without any time pressure', and 'the experience of drafting at your own pace, up to and including across multiple login sessions' is the reason for the bots' work [read: magic R39]. Quick Draft's times 'aren't limited' [read: magic R23].",
+    "source": "the MTG Wiki, 'Magic: The Gathering Arena/Events'; Wizards of the Coast's site, 'The \"And\" of MTG Arena'; MTG Arena Zone, 'Using Arena: Interface and Add-ons'; the MTG Arena support site, 'Patch Notes - 2024.40.00', 'Patch Notes - 2025.53.10', 'Patch Notes - 2026.57.0' and 'Patch Notes - 2026.60.0'",
+    "checked": "MTG Wiki revision 552027; the article of 2019-01-31 in a Wayback Machine copy of 2022-03-21; patch notes of 2024-08-20 to 2026-06-24; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Limited deck building",
+    "affordances": [
+     "a deck of at least 40 cards from the cards drafted or opened, with basic lands added freely, as Magic's Limited rule allows",
+     "Suggest Lands, which in Limited adds basic lands to a total the guide gives",
+     "an expanded view during Limited deck building",
+     "no time limit on deck building in Quick Draft and Sealed"
+    ],
+    "words_at_rest": "Suggest Lands; Done (as the guide and the support page name the buttons)",
+    "serves": "Turns a pool into a deck with the lands it needs; Magic's rules build a Limited deck from 'this product and basic land cards' [read: magic R1], and Suggest Lands adds the basic lands by colour [read: magic R25].",
+    "source": "Wizards of the Coast's site, 'Magic: The Gathering Comprehensive Rules' (rule 100.2b); MTG Arena Zone, 'Using Arena: Interface and Add-ons'; the MTG Wiki, 'Magic: The Gathering Arena/Events'; the MTG Arena support site, 'Patch Notes - 2026.60.0'",
+    "checked": "the rules of 2026-11-06; the guide's Wayback Machine copy of 2025-06-22; MTG Wiki revision 552027; patch notes of 2026-06-24; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Store and packs",
+    "affordances": [
+     "the Store tab, with a link to the drop rates at its bottom right",
+     "two currencies: Gold, earned by play and never bought, and Gems, bought or won in Limited events",
+     "the Packs tab with unopened packs and the progress toward guaranteed uncommon and rare wildcards",
+     "bundles, cosmetics and the Mastery Pass for sale"
+    ],
+    "words_at_rest": "Store; Packs; Gold; Gems",
+    "serves": "Sells packs and looks; 'purchases are not required to access the full depth of authentic Magic: The Gathering gameplay' [read: magic R33]. Gold 'can only be earned (not purchased) by playing games' [read: magic R40].",
+    "source": "MTG Arena Zone, 'Using Arena: Interface and Add-ons'; the MTG Arena support site, 'Store, Purchases, and Collection FAQ'; Wizards of the Coast's site, 'How To Get Started'",
+    "checked": "the guide's Wayback Machine copy of 2025-06-22; support page updated 2026-07-14; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Mastery and achievements",
+    "affordances": [
+     "a free mastery track and a paid Mastery Pass track for each Standard set, reset with the next set",
+     "XP from daily wins, weekly wins and quests",
+     "Mastery Orbs that unlock card styles and other looks",
+     "Account Mastery in the new player experience, which unlocks the 15 starter decks",
+     "achievements in groups, each favourited with a heart to show on Home"
+    ],
+    "words_at_rest": "Mastery; Mastery Pass; Achievements",
+    "serves": "Rewards play across a set's life; the Account Mastery 'unlocks the 15 starter decks as well as certain cosmetics' for a new player [read: magic R35]. Achievements are earned 'By completing various in-game actions and activities' [read: magic R36].",
+    "source": "the MTG Arena support site, 'Mastery System FAQ' and 'Achievements FAQ'; MTG Arena Zone, 'Using Arena: Interface and Add-ons'",
+    "checked": "support pages updated 2026-07-08; the guide's Wayback Machine copy of 2025-06-22; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Options: gameplay settings",
+    "affordances": [
+     "Auto Tap",
+     "Auto Order Triggered Abilities",
+     "Auto Choose Replacement Effects",
+     "Auto Assign Combat Damage",
+     "Evergreen Keyword Reminders",
+     "Enable Gameplay Warnings, which asks the player to confirm a likely mistake, such as aiming removal at their own creature",
+     "Account: Skip Tutorial and Unlock Play Modes"
+    ],
+    "words_at_rest": "Auto Tap; Auto Order Triggered Abilities; Auto Choose Replacement Effects; Auto Assign Combat Damage; Evergreen Keyword Reminders; Enable Gameplay Warnings",
+    "serves": "Lets a new player hand chores to the game and an old one take them back: 'If you're new to Magic, you may choose to keep it on until you find out you need them off. These functions also aim to make games faster and avoid overloading new players with information' [read: magic R25].",
+    "source": "MTG Arena Zone, 'Using Arena: Interface and Add-ons'; the MTG Arena support site, 'Skip the Tutorial' and 'Other Play Modes on Mobile'",
+    "checked": "the guide's Wayback Machine copy of 2025-06-22; support pages updated 2026-07-08; read 2026-12-19",
+    "tag": "read"
+   },
+   {
+    "screen": "Direct Challenge",
+    "affordances": [
+     "the friend list at the bottom left, with a Challenges button",
+     "a challenge sent to a display name and its five-digit number",
+     "the event type, format and deck chosen at the right",
+     "Start Match once both players have chosen decks"
+    ],
+    "words_at_rest": "Challenges; Start Match",
+    "serves": "Lets friends play each other outside the queues: 'a fun way for you to play directly against your friends' [read: magic R37].",
+    "source": "the MTG Arena support site, 'Direct Challenge FAQ'",
+    "checked": "support page updated 2026-12-08; read 2026-12-19",
+    "tag": "read"
+   }
+  ]
+ }
+}

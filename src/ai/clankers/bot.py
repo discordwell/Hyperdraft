@@ -11,6 +11,7 @@ takes microseconds, so eight robots against ten are a few milliseconds.
 """
 from __future__ import annotations
 
+import itertools
 import math
 import random
 from dataclasses import dataclass, replace
@@ -53,6 +54,7 @@ HARD = Level(beam=18, depth=9, ends=36, attacks=3, after=4, reply=True, tries=60
 GUIDE = replace(HARD, foe=True)  # what a guest is advised by
 
 JUDGE = learned()
+BEGINS = 30.0  # what a robot to begin with is worth, in points of 100: without one 15 of 100 are won, with one 43
 LOST = -300.0  # a turn after which what stands there already wins for the other side
 
 # ---------------------------------------------------------------- one attack
@@ -64,20 +66,33 @@ def _like(r: C.Robot) -> tuple:
 
 class Lanes:
     """Every attacker of the active seat against every blocker, fought out alone. ``cost[a][b]`` is what the pair
-    does to the attacker's side beside the workshops; ``left[a][b]`` what gets through."""
+    does to the attacker's side beside the workshops; ``left[a][b]`` what gets through. ``out``: the attackers are on their
+    way already, and what hits them there has."""
 
-    def __init__(self, s: C.State, judge: Judge, attackers: list[str]):
+    def __init__(self, s: C.State, judge: Judge, attackers: list[str], out: bool = False):
         self.s, self.judge = s, judge
         a, d = s.active, 1 - s.active
         self.a, self.d = a, d
         self.ids = attackers
         self.blockers = [b.id for b in s.seats[d].floor if C.can_block(s, d, b, b)]
         self.life = s.seats[d].life
-        self.table: dict[str, dict[Optional[str], tuple[float, int]]] = {}
-        base = self._robots(s)
         self.like = {r.id: _like(r) for _, r in C.robots(s)}
+        self.guards = [] if out else [m for m in s.seats[d].machines if "guards" in m.card.on]
+        #: so many attackers are hit on their way, the first ones sent; ``dry``: how the others fare
+        self.wet = max([C.water(m) for m in self.guards], default=0)
+        self.table = self._table(s, out)
+        self.dry = self.table
+        if self.guards and self.wet < len(attackers):
+            bare = C.clone(s)
+            bare.seats[d].machines = [m for m in bare.seats[d].machines if "guards" not in m.card.on]
+            self.dry = self._table(bare, out)
+        self.spent = float(sum([judge.machine_worth(s, d, m) / C.water(m) for m in self.guards if "water" in m.card.on]))
+
+    def _table(self, s: C.State, out: bool) -> dict[str, dict[Optional[str], tuple[float, int]]]:
+        d, base = self.d, self._robots(s)
+        table: dict[str, dict[Optional[str], tuple[float, int]]] = {}
         known: dict[tuple, tuple[float, int]] = {}  # a crowd of Tinkerlings is fought once
-        for x in attackers:
+        for x in self.ids:
             row: dict[Optional[str], tuple[float, int]] = {}
             at = C.find(s, x)[1]
             for b in [None, *self.blockers]:
@@ -88,15 +103,29 @@ class Lanes:
                     row[b] = known[pair]
                     continue
                 t = C.clone(s)
-                t.sent, t.blocks, t.phase = [x], {}, "main"
-                C.fight(t)
+                t.sent, t.blocks, t.phase = [x], {}, "block" if out else "main"
+                if not out:
+                    C.fight(t)
                 if t.phase == "block":
                     if b is not None:
                         t.blocks = {x: b}
                     C.hold(t)
                 known[pair] = row[b] = (0.0, 999) if t.phase == "over" else (
                     self._robots(t) - base, s.seats[d].life - t.seats[d].life)
-            self.table[x] = row
+            table[x] = row
+        return table
+
+    def ordered(self, sent: list[str]) -> list[str]:
+        """Who is hit on the way goes first: those who lose least by it."""
+        if self.dry is self.table or len(sent) <= self.wet:
+            return sent
+        return sorted(sent, key=lambda x: self.dry[x][None][0] + 2 * self.dry[x][None][1] - self.table[x][None][0] - 2 * self.table[x][None][1])
+
+    def _rows(self, sent: list[str]) -> dict[str, dict[Optional[str], tuple[float, int]]]:
+        """How each of these fares against each blocker, sent in this order."""
+        if self.dry is self.table or len(sent) <= self.wet:
+            return self.table
+        return {x: (self.table if k < self.wet else self.dry)[x] for k, x in enumerate(sent)}
 
     def _robots(self, s: C.State) -> float:
         judge, n = self.judge, 0.0
@@ -110,12 +139,13 @@ class Lanes:
     def answer(self, sent: list[str]) -> tuple[float, dict[str, str], int]:
         """The defender's best blocks against ``sent``: the attacker's worth then, the blocks, the damage."""
         best: Optional[tuple[float, dict[str, str], int]] = None
-        judge = self.judge
+        judge, rows = self.judge, self._rows(sent)
+        worn = self.spent * min(len(sent), self.wet)  # the water it costs them
         for each in (judge.slope(self.life), 2.2, 40.0):  # what a point of workshop is held to be worth
             blocks = self._assign(sent, each)
-            gain, damage = 0.0, 0
+            gain, damage = worn, 0
             for x in sent:
-                g, n = self.table[x].get(blocks.get(x)) or self.table[x][None]
+                g, n = rows[x].get(blocks.get(x)) or rows[x][None]
                 gain += g
                 damage += n
             total = gain + judge.life_worth(self.life) - judge.life_worth(self.life - damage)
@@ -129,9 +159,9 @@ class Lanes:
 
     def _assign(self, sent: list[str], each: float) -> dict[str, str]:
         """The assignment of blockers to attackers that is worst for the attacker, a point of workshop at ``each``."""
-        gains = []
+        gains, rows = [], self._rows(sent)
         for x in sent:
-            row = self.table[x]
+            row = rows[x]
             free = row[None][0] + each * row[None][1]
             for b, (g, n) in row.items():
                 if b is not None and free - (g + each * n) > 0.01:
@@ -196,6 +226,7 @@ def attacks(s: C.State, judge: Judge, most: int, guard: float) -> list[tuple[flo
             if not sent:
                 seen[key] = (0.0, [], {})
             else:
+                sent = lanes.ordered(sent)
                 n, blocks, _ = lanes.answer(sent)
                 seen[key] = (n - sum(missed[x] for x in sent), list(sent), blocks)
         return seen[key][0]
@@ -227,6 +258,17 @@ def _attack(s: C.State, sent: list[str], blocks: dict[str, str]) -> None:
     if s.phase == "block":
         s.blocks = {x: b for x, b in blocks.items() if x in s.sent and C.has(s, b)}
         C.hold(s)
+
+
+def opening_worth(kept: list[tuple[C.Card, float]], deck: list[C.Card]) -> float:
+    """An opening hand, in points of 100: what each card kept does better than another drawn for it, and the chance that there is
+    a robot to begin with, among them or in what is drawn from ``deck`` for the rest."""
+    def begins(c: C.Card) -> bool:
+        return c.kind == C.CHASSIS and c.cost <= 3
+
+    drawn = C.HAND - len(kept)
+    none = 0.0 if any(begins(c) for c, _ in kept) else math.comb(sum(not begins(c) for c in deck), drawn) / math.comb(len(deck), drawn)
+    return sum(n for _, n in kept) - BEGINS * none
 
 
 # ---------------------------------------------------------------- a turn
@@ -321,13 +363,14 @@ class Bot:
         return world
 
     def _opening(self, s: C.State) -> C.Move:
-        """Keep what does better in an opening hand than the card drawn for it; with no robot to begin with, only what is much
-        better. Who does not look at the other side's answer goes by the price alone."""
-        cards = C.in_hand(s, self.me)
+        """Keep the cards that do best together. Who does not look at the other side's answer goes by the price alone."""
+        seat = s.seats[self.me]
         foe = s.seats[1 - self.me].core.ai if self.level.foe else ""
-        keep = [self.judge.kept(c, foe) if self.level.reply else 10.0 - 3 * c.cost for _, c in cards]
-        robot = any(c.kind == C.CHASSIS and c.cost <= 3 and n >= 0 for (_, c), n in zip(cards, keep))
-        back = [x for (x, _), n in zip(cards, keep) if n < (0 if robot else 5)]
+        cards = [(x, c, self.judge.kept(c, foe) if self.level.reply else 10.0 - 3 * c.cost) for x, c in C.in_hand(s, self.me)]
+        deck = [s.names[x] for x in seat.lib[C.HAND - len(cards):]]  # what is under it already is not drawn again
+        kept = max(itertools.product((True, False), repeat=len(cards)),
+                   key=lambda some: opening_worth([(c, n) for (_, c, n), stays in zip(cards, some) if stays], deck))
+        back = [x for (x, _, _), stays in zip(cards, kept) if not stays]
         return ("back under", back[-1]) if back else ("keep",)
 
     @staticmethod
@@ -348,9 +391,7 @@ class Bot:
 
     def _blocks(self, s: C.State) -> list[tuple[float, list[str]]]:
         """Ways to meet the attack, by what a point of the workshop may be worth, best first."""
-        t = C.clone(s)
-        t.phase = "main"
-        lanes = Lanes(t, self.judge, list(s.sent))
+        lanes = Lanes(s, self.judge, list(s.sent), out=True)
         options = [lanes.answer(list(s.sent))[1], {}]
         for each in (0.3, 0.6, 1.2, 2.5, 60.0):
             options.append(lanes._assign(list(s.sent), each))
@@ -510,7 +551,9 @@ class Bot:
         return out
 
     def _look(self, s: C.State) -> float:
-        return self.judge.worth(s, self.me)
+        """A position on the way through my turn. What still lies in the yard when it ends the other side picks from first."""
+        n = self.judge.worth(s, self.me)
+        return n - 2 * self.judge.first_pick(s) if s.phase != "over" and s.active == self.me else n
 
     def sure(self, s: C.State) -> list[str]:
         """A win of this turn that nothing hidden and no block can stop, up to its first attack; empty when it sees none."""
@@ -681,14 +724,13 @@ def opened(s: C.State, me: int, moves: list[str], seed: int, last: int, level: L
     """What an opening hand of ``me`` comes to: the one its bot would keep is played on as in ``tried``, and what the judge's
     numbers say between the two is added. They come from thousands of matches played to the end; a few turns do not show it."""
     judge, foe, w, best = JUDGE, s.seats[1 - me].core.ai, C.clone(s), []
+    deck = [s.names[x] for x in s.seats[me].lib]
     while (m := Bot(SEATS[me], GUIDE, random.Random(seed))._opening(w)) != ("keep",):
         best.append(" ".join(m))
         C.do(w, m)
 
     def kept(back: list[str]) -> float:
-        cards = [c for x, c in C.in_hand(s, me) if f"back under {x}" not in back]
-        robot = any(c.kind == C.CHASSIS and c.cost <= 3 and judge.kept(c, foe) >= 0 for c in cards)
-        return sum(judge.kept(c, foe) - (0 if robot else 5) for c in cards)
+        return opening_worth([(c, judge.kept(c, foe)) for x, c in C.in_hand(s, me) if f"back under {x}" not in back], deck)
 
     here = tried(s, me, [*best, "keep"], seed, last, level)
     return max(0.0, min(1.0, here + (kept(moves) - kept(best)) / 100))

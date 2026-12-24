@@ -4,41 +4,43 @@
 // mechanics/train/cards.ts and both tunings over the scaffold's chassis), and a path that does not exist is refused.
 // The last block plays the pack through the recorder with the forks' own players.
 
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ActionKey, Game, GameEvent, GameState, LogEntry } from "../../../packages/core/src/index.ts";
-import { cloneState, contentAt, legalAction, observe, step } from "../../../packages/core/src/index.ts";
+import { cloneState, contentAt, indexById, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { publicModel } from "../../../packages/sim/src/index.ts";
-import { parseSpec } from "../../../harness/cmd/job.ts";
-import { forksJob } from "../../../harness/jobs/T5.job.ts";
+import { parseSpec } from "../../../packages/sim/src/forks-file.ts";
+import { forksJob } from "../../../packages/sim/src/forks-file.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
-import { CARD_KEYS, FIGHTS, FIGHT_KEYS, FITTING_KEYS } from "../content/keys.ts";
+import { BERTH_CARRIAGES, CARD_KEYS, FIGHTS, FIGHT_KEYS } from "../content/keys.ts";
 import type { CardKey } from "../content/keys.ts";
+import { RELICS } from "../content/relics.ts";
 import { CARD_DEFS, KINDS } from "../mechanics/train/cards.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import { ASH_TUNING } from "../mechanics/ash/tuning.ts";
 import { ACT_DECKS, DECKS, DECK_NAMES, GUARDS, Highballer, PAYBACK, PAYBACK_CARDS, TrainOnly, pairOf } from "../players/decks.ts";
 import type { DeckName } from "../players/decks.ts";
 import type { Unit } from "../players/forks.ts";
-import { FORKS_FILE, FOUR_SEEDS, PAYBACK_FIGHTS, PLAIN_FIGHTS, POPULATIONS, ROUTES_FIGHTS, Seats, applySets, armGame, fightSeed, fourUnits, liftTableFor, loadPack, playUnit, readForks } from "../players/forks.ts";
+import { FORKS_FILE, FOUR_SEEDS, PAYBACK_FIGHTS, POPULATIONS, ROUTES_FIGHTS, Seats, applySets, armGame, fightSeed, fourUnits, liftTableFor, loadPack, playUnit, readForks } from "../players/forks.ts";
 import { fightStart, idleWins, readStep, trainOf } from "../players/record.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
 import { TRAIN } from "../mechanics/types.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const raw = JSON.parse(readFileSync(FORKS_FILE, "utf8")) as { forks: unknown[]; job: Record<string, unknown> };
 const forks = readForks(raw);
 const SEEDS = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 const noFiller = (): readonly CardKey[] => [];
 
-/** The content the contract states: the scaffold's chassis with the train's cards and both modules' tunings, as the pack states them. */
+/** The content the contract states: the scaffold's chassis with the train's cards, its fittings and both modules' tunings, as the pack states them. */
 const contract: Game = {
   ...scaffold,
   content: {
     ...scaffold.content,
     cards: Object.fromEntries(CARD_DEFS.map((d) => [d.id, d])) as unknown as Game["content"]["cards"],
+    relics: indexById(RELICS),
     tuning: { ...scaffold.content.tuning, mech: { train: TRAIN_TUNING, ash: ASH_TUNING } } as Game["content"]["tuning"],
   },
 };
@@ -129,7 +131,6 @@ describe("the populations", () => {
   it("read the routes measure's fights: every hard fight and boss", () => {
     expect(ROUTES_FIGHTS.map((k) => FIGHTS[k].tier).every((t) => t !== "normal")).toBe(true);
     expect(ROUTES_FIGHTS.length).toBe(FIGHT_KEYS.filter((k) => FIGHTS[k].tier !== "normal").length);
-    expect(PLAIN_FIGHTS).toHaveLength(9);
   });
 
   it("give the town fork the train-only player on the Act 2 deck and the reference player on the Act 2 decks", () => {
@@ -150,7 +151,7 @@ describe("LN280's four numbers' own reads", () => {
     expect(pb.every((u) => PAYBACK_FIGHTS.includes(u.fight))).toBe(true);
   });
 
-  it("play each act's hard fights and boss on every flatcar and on half", () => {
+  it("play each act's hard fights and boss on every carriage and on half", () => {
     const sp = us.filter((u): u is Extract<Unit, { kind: "fight" }> => u.kind === "fight");
     for (const act of [1, 2, 3] as const) {
       const hard = FIGHT_KEYS.filter((k) => FIGHTS[k].act === act && FIGHTS[k].tier !== "normal");
@@ -183,8 +184,8 @@ describe("the decks", () => {
     expect(count("crew-2-stop", "whistle_stop")).toBe(1);
   });
 
-  it("stand a payback card's partners on Berths, never on its own flatcar", () => {
-    const berths = new Set(FITTING_KEYS.filter((k) => k.startsWith("berth_")));
+  it("stand a payback card's partners on Berths, never on its own carriage", () => {
+    const berths = BERTH_CARRIAGES.map((n) => `berth_${n}`);
     for (const card of PAYBACK_CARDS) {
       const p = PAYBACK[card]!;
       for (const b of Object.keys(p.berths)) expect(berths).toContain(b);
@@ -207,7 +208,7 @@ describe("the decks", () => {
 
 describe("the selective drafter's table", () => {
   it("is found beside the job's chunks in the run folder, or not at all", () => {
-    const runs = mkdtempSync(join(tmpdir(), "forks-"));
+    const runs = testDir("forks-");
     const out = join(runs, "last-train", "jobs", "T5", "r1", "p0", "x.json.out.1.tmp");
     expect(liftTableFor(out, undefined)).toBeNull();
     mkdirSync(join(runs, "last-train", "lab"), { recursive: true });
@@ -223,9 +224,9 @@ describe("a step's log, read", () => {
   const hp = (delta: number): GameEvent => ({ e: "hp", unit: { unit: "enemy", uid: 1 as never }, delta, after: 10, cause: "damage" });
   const block = (kind: "enemyTurn" | "turnStart", children: LogEntry[]): LogEntry => ({ block: kind, label: "", children });
 
-  it("credits the cars with what the train says their fires took, and counts a car lost only in a foe's turn", () => {
-    const r = readStep([hp(-6), said("fire", 4, 7), hp(-4), block("enemyTurn", [said("loose", 0, 7), said("hook", 0, 9)]), block("turnStart", [said("loose", 0, 3), said("hook", 0, 5)])]);
-    expect(r).toEqual({ dealt: 10, carDealt: 4, block: 0, lost: [7, 9], hooked: [9, 5] });
+  it("credits the carriages with what the train says their activates took, and counts a carriage lost only in a foe's turn", () => {
+    const r = readStep([hp(-6), said("fire", 4, 7), hp(-4), block("enemyTurn", [said("loose", 0, 7), said("hook", 0, 9), said("pull", 0, 11)]), block("turnStart", [said("loose", 0, 3), said("hook", 0, 5)])]);
+    expect(r).toEqual({ dealt: 10, carDealt: 4, block: 0, lost: [7, 9, 11], hooked: [9, 5] });
   });
 });
 
@@ -234,7 +235,7 @@ describe("on the pack", async () => {
   const start = (o: { readonly berths?: Parameters<typeof fightStart>[1]["berths"]; readonly deck?: readonly CardKey[]; readonly fight?: string } = {}): GameState =>
     fightStart(pack, { caseId: (o.fight ?? "a2_town") as never, deck: (o.deck ?? [...DECKS.act2]).map((c) => ({ card: c as never, tier: 0 })), hp: 80, maxHp: 80, flatcars: 5, ...(o.berths ? { berths: o.berths } : {}), seed: 9 });
 
-  it("starts a Berth's card coupled on its flatcar, as the run's train names it", () => {
+  it("starts a Berth's card coupled on its carriage, as the run's train names it", () => {
     const s = start({ berths: { berth_2: "steam_hammer" } });
     const t = trainOf(s)!;
     expect(s.run.deck[t.cars["2"] as never]?.card).toBe("steam_hammer");
@@ -258,7 +259,7 @@ describe("on the pack", async () => {
       if (a.t === "play") expect(GUARDS).toContain(s.run.deck[a.card]!.card as string);
       if (a.t === "endTurn" && s.screen.enc.pending === null) {
         const w = parsePayload(a.payload)!;
-        expect(w.highball).toBe(false);
+        expect(w.lever).toBe("end");
         for (const l of w.lays) expect(KINDS[s.run.deck[l.card as never]!.card as CardKey].attack).toBe(true);
       }
       const r = step(pack, s, a);
@@ -287,14 +288,14 @@ describe("on the pack", async () => {
     expect(next, "a card to play with the highball's energy left").toBeDefined();
     const inner: Bot = { name: "plays", reset: () => {}, decide: () => ({ key: next!.key, steps: 0, search: null }) };
     const d = new Highballer(pack, inner).decide(observe(pack, low), publicModel(pack, low));
-    expect(parsePayload(d.key.slice("endTurn:".length))?.highball).toBe(true);
+    expect(parsePayload(d.key.slice("endTurn:".length))?.lever).toBe("highball");
   });
 
   it("makes the highball player's end a highball where the energy pays for it", () => {
     const s = start();
     const inner: Bot = { name: "plain", reset: () => {}, decide: () => ({ key: "endTurn:" as ActionKey, steps: 0, search: null }) };
     const d = new Highballer(pack, inner).decide(observe(pack, s), publicModel(pack, s));
-    expect(parsePayload(d.key.slice("endTurn:".length))?.highball).toBe(true);
+    expect(parsePayload(d.key.slice("endTurn:".length))?.lever).toBe("highball");
   });
 });
 

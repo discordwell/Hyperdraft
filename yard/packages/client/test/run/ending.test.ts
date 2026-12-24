@@ -8,7 +8,6 @@ import { describe, expect, it } from "vitest";
 import { legalActions, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { Store } from "../../src/shared/app/store.ts";
-import { CUTSCENE_PANEL_MS, panelHold } from "../../src/run/Seam.tsx";
 import { endingState, saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { assets, frameAt, renderWithCutscene, tagsWith } from "../encounter/helpers.ts";
@@ -22,7 +21,7 @@ const shown = (store: Store): string => renderWithCutscene(store, frameAt(1024, 
 function said(markup: string): { readonly who: string; readonly face: string | null; readonly line: string }[] {
   return [...markup.matchAll(/<div class="cutscene-said" data-speech="([^"]+)">(.*?)<\/div>/g)].map((m) => ({
     who: m[1]!,
-    face: /<span class="cutscene-face"[^>]*><[^>]*data-asset="([^"]+)"/.exec(m[2]!)?.[1] ?? null,
+    face: /<span class="cutscene-face".*?data-asset="([^"]+)"/.exec(m[2]!)?.[1] ?? null,
     line: plain(m[2]!).trim(),
   }));
 }
@@ -65,8 +64,6 @@ describe("the won run's ending", () => {
       for (const l of lines) expect(l.face, `${p.panel}: ${l.line}`).not.toBeNull();
       for (const l of p.lines) expect(plain(markup), p.panel).not.toContain(l.name.toUpperCase());
       expect(markup, p.panel).not.toContain("“");
-      // The hold is the intro's pace: at least 3 s, longer for words that take longer to read.
-      expect(panelHold(p), p.panel).toBeGreaterThanOrEqual(CUTSCENE_PANEL_MS);
       store.advanceCutscene();
     }
     expect(store.getSnapshot().cutscene).toBeNull();

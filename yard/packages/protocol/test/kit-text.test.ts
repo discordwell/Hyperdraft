@@ -3,7 +3,7 @@
 // puts out, and a find the kit did not take. Before R4 the text game had no kit.
 
 import { describe, expect, it } from "vitest";
-import type { EncounterView, EventBlock, KitPiece, KitPieceView, Observation } from "@yard/core";
+import type { EncounterView, EventBlock, KitPiece, KitPieceView, LeavingPieceView, Observation } from "@yard/core";
 import { caseId } from "@yard/core";
 import { narrate, renderObservation } from "../src/index.ts";
 import { copy, encounterObservation } from "./fixtures.ts";
@@ -30,6 +30,16 @@ describe("the text game's kit", () => {
     s.beats = [{ ...s.beats[0]!, steps: [{ ...first, piece: CHALK, startedBy: ["Tuesday's mark", "The letter"] }, ...s.beats[0]!.steps.slice(1)] }, ...s.beats.slice(1)];
     const line = renderObservation(o).split("\n").find((l) => l.includes(first.name))!;
     expect(line).toContain(", with Tuesday's mark (chalk). Started by: Tuesday's mark; The letter");
+  });
+
+  it("lays out a full kit's three and the new one with what each does, and the log says the new one was left when it was", () => {
+    const o = encounterObservation();
+    const bell: LeavingPieceView = { kind: "bell", name: "A service bell", picture: "piece/bell", from: caseId("ashworths_mirrors"), elite: true, symbol: "boot", says: "A step of its own in the last case.", pays: 15 };
+    const asked: Observation = { ...copy(o), screen: { view: "study", left: 1, upgrades: [], does: "leavePiece", paid: true, pieces: [{ ...CHALK, symbol: "key", says: "A step of its own in the last case." }, bell] } };
+    const text = renderObservation(asked);
+    expect(text).toContain("Your kit is full. Pick which one stays behind:\n  Tuesday's mark (key): A step of its own in the last case.\n  A service bell (boot), new: A step of its own in the last case.");
+    const events: EventBlock[] = [{ block: "reward", label: "x", children: [{ e: "pieceRefused", find: { kind: "bell", name: "A service bell" }, case: caseId("ashworths_mirrors") }] }];
+    expect(narrate(events, asked, o)).toEqual(["Left behind: A service bell."]);
   });
 
   it("logs a piece going in, an elite's putting one out, and a find refused", () => {

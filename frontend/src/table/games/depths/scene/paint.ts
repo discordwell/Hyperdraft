@@ -59,12 +59,19 @@ function at(ramp: Ramp, y: number): RGB {
   return [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 }
 
-const painted = new Map<string, Promise<HTMLCanvasElement>>();
+/** A sea on its canvas: from `begun` on its sky and its water can be looked at while the strokes are laid on, and then it is `done`. */
+interface Sea { begun: Promise<HTMLCanvasElement>; done: Promise<HTMLCanvasElement> }
+const painted = new Map<string, Sea>();
 
 /** The sea for this window and this light, painted once. The door asks for the first one ahead of the match. */
-export function seaOf(m: Metrics, light: number, scale: number): Promise<HTMLCanvasElement> {
+export function seaOf(m: Metrics, light: number, scale: number): Sea {
   const key = `${m.W}x${m.H}@${scale}:${light}`;
-  const known = painted.get(key) ?? paintSea(m, light, scale);
+  let known = painted.get(key);
+  if (!known) {
+    let begins!: (sea: HTMLCanvasElement) => void;
+    const begun = new Promise<HTMLCanvasElement>((ok) => { begins = ok; });
+    known = { begun, done: paintSea(m, light, scale, begins) };
+  }
   painted.delete(key);
   painted.set(key, known); // the last asked for stays longest
   for (const old of painted.keys()) if (painted.size > 3) painted.delete(old);
@@ -74,7 +81,7 @@ export function seaOf(m: Metrics, light: number, scale: number): Promise<HTMLCan
 /** How fine it is painted, against the pixels of the page. */
 export const grainOf = (m: Metrics): number => Math.min(window.devicePixelRatio || 1, m.phone ? 2 : 1.5);
 
-async function paintSea(m: Metrics, light: number, scale: number): Promise<HTMLCanvasElement> {
+async function paintSea(m: Metrics, light: number, scale: number, begins: (sea: HTMLCanvasElement) => void): Promise<HTMLCanvasElement> {
   const [sky, waves, bed] = await Promise.all([picture(skyUrl), picture(wavesUrl), picture(bedUrl)]);
   const { W, H, water, band, pitch: p, phone } = m;
   const c = canvas(W * scale, H * scale);
@@ -112,6 +119,7 @@ async function paintSea(m: Metrics, light: number, scale: number): Promise<HTMLC
   for (let i = 0; i <= 28; i++) ground.addColorStop(i / 28, rgb(colour(water + ((H - water) * i) / 28)));
   g.fillStyle = ground;
   g.fillRect(0, water, W, H);
+  begins(c);
   g.save();
   g.beginPath();
   g.rect(0, water, W, H);
@@ -258,6 +266,15 @@ export function foamStrip(m: Metrics, scale: number): { c: HTMLCanvasElement; h:
     q.stroke();
   }
   return { c, h, at: mid };
+}
+
+/** One cloud of ink, soft all round. */
+export function inkBlot(): HTMLCanvasElement {
+  const c = canvas(160, 160), g = c.getContext('2d')!, G = g.createRadialGradient(80, 80, 0, 80, 80, 80);
+  for (const [at, a] of [[0, 0.62], [0.35, 0.46], [0.7, 0.14], [1, 0]]) G.addColorStop(at, `rgba(1,8,15,${a})`);
+  g.fillStyle = G;
+  g.fillRect(0, 0, 160, 160);
+  return c;
 }
 
 /** What nobody has found: one shape for all of them, so that it tells nothing but where. The bow is to the right. */

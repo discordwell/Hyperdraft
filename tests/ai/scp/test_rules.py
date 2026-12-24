@@ -5,8 +5,9 @@ import random
 
 import pytest
 
+from scripts.table import ends
 from src.ai.core import bench
-from src.ai.scp import registry
+from src.ai.scp import quick, registry
 from src.ai.scp.bot import Bot
 from src.ai.scp.port import HAND, PORT, SEATS, Game, redeal
 from src.cards.scp.site import CREWS, DECKS, FRONT, SITES
@@ -245,6 +246,22 @@ def test_cards_that_like_to_burn_pay_when_they_do():
     assert len(s.hand[THIEVES]) == hand  # two gone, two drawn by the bell
 
 
+def test_a_vault_that_opens_again_is_still_the_door_the_thieves_saw_close():
+    s = site("corridor", "graves")
+    vault = hold(s, GUARDS, lambda card: card.key == "vault")
+    s.money = [20, 20]
+    laid(s, hold(s, GUARDS, lambda card: card.kind == "order"), 1, 0, vault)
+    assert s.hidden_from(THIEVES, vault)
+    s.do(("run", 1))
+    s.do(("close",))
+    s.do(("back",))
+    pass_turn(s)
+    assert vault not in s.shut and not s.hidden_from(THIEVES, vault)
+    s.wreck(vault)
+    s.deck[GUARDS].append(s.gone[GUARDS].pop())
+    assert s.hidden_from(THIEVES, vault)  # shuffled in again, it is any card
+
+
 def test_a_door_of_an_anchored_site_lets_nobody_walk_on():
     s = site("corridor", "graves")
     anchor, alarm = hold(s, GUARDS, lambda card: card.key == "anchor"), hold(s, GUARDS, is_door("alarm"))
@@ -335,6 +352,31 @@ def test_guards_on_regular_have_a_card_behind_a_door_by_the_second_round():
             assert PORT.apply(match.game, match.bots[d.seat].decide(match.game, d, PORT)).ok
         guarded += any(s.cells[p].doors for p in s.laid())
     assert guarded >= 20, f"{guarded} of {2 * len(PAIRS)}"
+
+
+def regular_turn(s: Site, seed: int) -> tuple[bool, int]:
+    """A whole turn of Regular's thieves: whether they broke into cell 1, and how many cards they threw away."""
+    s, turn, went, thrown = s.clone(), s.turn, False, 0
+    bot, dice = Bot("thieves", "regular", random.Random(seed)), random.Random(seed)
+    while s.over is None and s.turn == turn:
+        m = bot.move(s) if s.to_move()[0] == THIEVES else quick.pick(s, dice)
+        went |= m == ("run", 1)
+        thrown += m[0] == "drop"
+        s.do(m)
+    return went, thrown
+
+
+@pytest.mark.parametrize("guards, thieves", [("nightshift", "graves"), ("blackfiles", "redrite")])
+def test_thieves_on_regular_come_for_a_warm_curtain_and_do_not_throw_a_full_hand_away(guards, thieves):
+    """They stayed out of every one of these and threw three cards of six away as the Red Rite, so nobody could lie to
+    them (2026-12-23)."""
+    s = site(guards, thieves, 3)
+    laid(s, hold(s, GUARDS, lambda card: card.kind == MONSTER and card.need >= 3), 1, 1)
+    s.money[THIEVES] = 6
+    while len(s.hand[THIEVES]) < s.hand_limit(THIEVES):
+        s.draw(THIEVES)
+    turns = [regular_turn(s, seed) for seed in range(12)]
+    assert sum(went for went, _thrown in turns) >= 3 and sum(thrown for _went, thrown in turns) <= 12, turns
 
 
 def test_hard_turns_back_when_a_lie_would_end_the_match_and_only_a_liar_would_have_closed_that_door():
@@ -446,3 +488,12 @@ def test_what_showed_something_hidden_cannot_be_taken_back():
             s = game.site
     played = {key for kind, key, *_ in tried if kind in ("play", "use")}
     assert played >= {c.key for side in cards for c in side if c.kind in (C.ORDER, C.JOB, C.POST, C.CREW, C.GEAR)}
+
+
+# Two decks of one side were dealt against each other, and card after card "broke" in the bot's hands (`scripts/table/ends.py`, seeds 1, 3 and 5, 2026-12-24).
+def test_two_decks_of_one_side_are_not_dealt():
+    quick = registry.BOTS["quick"]
+    for a, b in [("nightshift", "blackfiles"), ("graves", "redrite"), ("graves", "nightshift")]:
+        with pytest.raises(ValueError, match="guards sit in seat 0"):
+            registry.build_match(1, a, b, quick(1, a), quick(2, b))
+    assert {tuple(DECKS[d].side for d in ends.pair("scp", seed)) for seed in range(1, 40)} == {(GUARDS, THIEVES)}

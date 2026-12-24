@@ -1,6 +1,8 @@
 /** What the board shows in chalk: what the move under the pointer would do, and how the fight goes as it stands. */
 import type { Preview } from '../../kit';
 import { isUnsure, type Who } from '../../types';
+import type { Ahead } from './does';
+import { fades } from './fades';
 import { struck } from './layout';
 import type { Attack, Clankers, Robot } from './types';
 
@@ -15,18 +17,18 @@ export interface Foreseen {
   /** The attack as it would stand. */
   attack: Clankers['attack'];
   /** When a workshop goes to its number, or under which condition, where that is not the move itself. */
-  if: Partial<Record<Who, string>>;
+  if: Partial<Record<Who, Ahead>>;
 }
 
-const NOTHING: Foreseen = { body: new Map(), power: new Map(), lost: new Set(), shop: {}, attack: null, if: {} };
-
 const robotsOf = (board: Clankers): string[] => [...board.you.robots, ...board.foe.robots].filter((id) => typeof id === 'string');
+
+/** Once it is over nothing lies ahead, however the last fight stood when somebody gave up in it. */
+export const NOTHING: Foreseen = { body: new Map(), power: new Map(), lost: new Set(), shop: {}, attack: null, if: {} };
 
 /** A match begun before 23 December 2026 may stand on a board that does not say it. */
 const atTheEnd = (attack: Attack): number => attack.workshop_at_the_end_of_the_turn ?? attack.workshop_after;
 
-export function foresee(board: Clankers, preview: Preview | null, happening: boolean): Foreseen {
-  if (happening) return NOTHING;
+export function foresee(board: Clankers, preview: Preview | null): Foreseen {
   const then = (preview?.board as Clankers | undefined) ?? board;
   const body = new Map<string, unknown>(), power = new Map<string, unknown>(), lost = new Set<string>();
   const shop: Foreseen['shop'] = {};
@@ -35,14 +37,14 @@ export function foresee(board: Clankers, preview: Preview | null, happening: boo
     for (const id of robotsOf(board)) {
       const was = board.cards[id] as Robot, is = then.cards[id] as Robot | undefined;
       if (!still.has(id) || !is || isUnsure(is)) {
-        if (preview!.fate(id)?.kind === 'dies') {
+        if (!is && preview!.fate(id)?.kind === 'dies') { // one that climbs onto another is still a card: its part
           body.set(id, 0);
           was.parts.forEach((p) => lost.add(p));
         }
         continue;
       }
       if (is.body !== was.body) body.set(id, is.body);
-      if (is.power !== was.power) power.set(id, is.power);
+      if (is.power !== was.power && !(preview!.move.kind === 'end' && fades(board, then, id, 'power'))) power.set(id, is.power); // that a bonus runs out with the turn is no news
       if (Array.isArray(is.parts)) was.parts.forEach((p) => !is.parts.includes(p) && lost.add(p));
     }
     for (const who of ['you', 'foe'] as const) if (then[who].workshop !== board[who].workshop) shop[who] = then[who].workshop;
@@ -66,11 +68,11 @@ export function foresee(board: Clankers, preview: Preview | null, happening: boo
   }
   // Whoever is sent cannot stand in the way afterwards: what that lets in is seen while they are sent, and at the end of the turn.
   const back = attack?.by === 'you' ? then.you.workshop_if_they_all_strike_back : preview?.move.kind === 'end' ? board.you.workshop_if_they_all_strike_back : null;
-  const conditions: Foreseen['if'] = attack?.by === 'you' && board.phase !== 'blocks' ? { foe: 'if nobody blocks' }
-    : attack?.by === 'foe' && atTheEnd(attack) !== attack.workshop_after ? { you: 'at turn’s end' } : {};
+  const conditions: Foreseen['if'] = attack?.by === 'you' && board.phase !== 'blocks' ? { foe: 'open' }
+    : attack?.by === 'foe' && atTheEnd(attack) !== attack.workshop_after ? { you: 'end' } : {};
   if (typeof back === 'number' && back < board.you.workshop && shop.you === undefined) {
     shop.you = back;
-    conditions.you = 'if they all hit back';
+    conditions.you = 'back';
   }
   return { body, power, lost, shop, attack, if: conditions };
 }

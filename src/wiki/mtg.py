@@ -81,7 +81,7 @@ MANUAL = (
         "Creatures, sorceries, artifacts and enchantments are cast on your own turn, before or after the attack. An instant can be cast at any time, "
         "on their turn too.",
         "What is cast does not happen at once: the other side may answer. Answers happen first, the last one cast before the others.",
-        "You are asked when you hold something that can answer. With the pause sign beside the big button you are asked after your own spells too.",
+        "You are asked when you hold something that can answer. With the open hand beside the big button you are asked after your own spells too.",
     ), (
         ("What if a spell’s target is gone when it happens?", "Then nothing happens. The spell is spent."),
         ("Can I still use a creature’s ability when they kill it?", "Yes, in answer. What you used happens even when the creature is gone."),
@@ -108,6 +108,33 @@ MANUAL = (
         ("Can I have more than {LIFE} life?", "Yes, as much as you can gain."),
         ("What if both fall to {ZERO} at once?", "Nobody wins."),
     ), "test_winning_as_the_wiki_tells_it"),
+    # Drawn by `frontend/src/table/games/mtg/manual.tsx`, which has every sign of the table by its name.
+    ("signs", "The signs", (
+        "Each sign of the table and what it means. In a match, point at one or rest a finger on it, and it says what it means there.",
+        "Mana: {{W}}\u00a0white, {{U}}\u00a0blue, {{B}}\u00a0black, {{R}}\u00a0red, {{G}}\u00a0green. {{{TWO}}}\u00a0is two mana of any colour, {{X}}\u00a0is as much as you choose to pay, {{R/G}}\u00a0is either of the two, and {{T}}\u00a0"
+        "means that the card is tapped for it.",
+        "A land: {{open}}open, it has mana for you. {{closed}}Closed, it is tapped.",
+        "On a card in your hand: {{cheaper:{ONE}}}what it costs with warp, {{either:{TWO}}}what its other half costs.",
+        "A player: {{flag:{LIFE}}}life. Beside it stands what an attack, or the card you hold, will leave of it: {{later:{TWO}:down}}less, {{later:{LIFE}:up}}more. "
+        "{{speed:{TWO}}}The speed, for cards that say “Max speed”.",
+        "A creature: {{plate:{TWO}/{THREE}}}how much damage it deals, and how much kills it. {{plate:{THREE}/{THREE}:grown}}Green is more than printed, "
+        "{{plate:{TWO}/{ONE}:hurt}}red is less, or damage it has taken. {{after:{THREE}/{ONE}}}Above it stands what it will be, and {{falls}}the skull when it dies. {{gone}}It is exiled.",
+        "On a creature: {{coin:{TWO}}}its +{ONE}/+{ONE} counters, which are in its numbers already. {{alike:{THREE}}}So many of the same stand here. {{snail}}It came this "
+        "turn and cannot attack yet. {{leaves}}It leaves when this turn ends.",
+        "What a creature has: {{isFlying}}flying, {{isReach}}reach, {{isDoubleStrike}}double strike, {{isDeathtouch}}deathtouch, {{isLifelink}}lifelink, "
+        "{{isTrample}}trample, {{isVigilance}}vigilance, {{isHaste}}haste, {{isMenace}}menace, {{isIndestructible}}indestructible, {{isDefender}}defender, "
+        "{{isProwess}}prowess, {{isWard}}ward, {{isCantBeBlocked}}nobody can block it.",
+        "Beside the creatures: {{loyal:{THREE}}}the loyalty of a planeswalker, {{seal:{TWO}}}the level of an enchantment, or the counters on it.",
+        "What a spell does to what it is aimed at: {{doesBurn:{THREE}}}damage, {{doesKill}}it is taken from the table, {{doesCounter}}it does not happen, "
+        "{{doesBack}}it goes back to where it came from, {{doesGrow:+{TWO}}}it grows stronger, {{doesAim}}something else. {{tick}}This one is chosen.",
+        "An attack: {{blade:{THREE}}}so much damage gets through.",
+        "The turn: {{dawn}}it begins, {{first}}the first main phase, {{swords}}the attack, {{second}}the second main phase, {{dusk}}it ends. The small beads are the steps "
+        "between. {{mine}}A red flag stops the match there in your own turn, {{theirs}}a blue one in theirs. {{palm}}You are asked after your own spells too. "
+        "On a phone {{staff}}opens all of this.",
+    ), (
+        ("Why is the skull on a mana sign?", "There it is black mana. What dies has the skull on its numbers."),
+        ("Why do the numbers change while I hold a card?", "They show what they will be if you play it there."),
+    ), "test_the_signs_as_the_wiki_tells_it"),
 )
 
 _PROOF, _WORD = {id: proof for id, _, _, _, proof in MANUAL}, "test_the_words_as_the_wiki_tells_them"
@@ -121,7 +148,7 @@ WORDS = (
     ("Surveil", "Look at the top cards of your library, and leave each there or put it into your graveyard."),
     ("Mill", "Put cards from the top of a library into the graveyard."),
     ("Spree", "Choose one or more of its lines, and pay for each."),
-    ("Warp", "Cast it for this cost: at the end of the turn it goes into exile, and you may cast it from there on a later turn."),
+    ("Warp", "Cast it for this, and it leaves at the end of the turn. Later you may cast it again from exile."),
     ("Harmonize", "Can be cast once more from your graveyard, for this cost. A creature you tap for it pays as much as its power."),
     ("Collect evidence", "Exile cards from your graveyard whose mana values add up to this much."),
     ("Renew", "From your graveyard: pay this and exile the card, and it does what stands here."),

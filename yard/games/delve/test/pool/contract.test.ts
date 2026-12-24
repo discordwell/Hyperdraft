@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game } from "../../../../packages/core/src/index.ts";
-import { authoredText } from "../../../../harness/checks/engine/text-from-data.check.ts";
+import { authoredText } from "../../../../packages/lint/src/text-from-data.ts";
 import { plan } from "../../bible/plan.ts";
 import { game } from "../../content/index.ts";
 import { PARTS, POOL, KEEPSAKE_POOL, ROAD_POOL, RUN_POOL, STARTER_DECK, STATUS_POOL } from "../../content/pool/skeleton.ts";
@@ -20,7 +20,9 @@ import type { CourseCardData, CourseOp, StatusWord } from "../../mechanics/types
 import { DELVE_ARCHETYPES } from "../../mechanics/types.ts";
 
 const CARDS = Object.entries(POOL) as [PoolKey, CardSkeleton][];
-const REWARDS = CARDS.filter(([, c]) => c.rarity !== "starter");
+// ADDENDUM-12 part 2 (2026-12-19; LN538): the trader's own cards are no reward's; the plan counts them apart.
+const REWARDS = CARDS.filter(([, c]) => c.rarity !== "starter" && c.fenceOnly !== true);
+const TRADER = CARDS.filter(([, c]) => c.fenceOnly === true);
 const idOf = (key: string): string => `delve_${key}`;
 const cardOf = (g: Game, key: string): CardDef | undefined => g.content.cards[idOf(key) as keyof Game["content"]["cards"]];
 
@@ -54,11 +56,15 @@ function missingByPart(): Record<string, string[]> {
 }
 
 describe("the skeleton itself: the decided pool, whole and consistent", () => {
-  // A3 r2 (bold R2): the Anvil, an uncommon, makes 101.
-  it("holds the plan's counts: 101 reward cards (39 common, 41 uncommon, 21 rare), the starter's six kinds, 54 keepsakes, 5 statuses, 6 archetypes", () => {
+  // A3 r2 (bold R2): the Anvil, an uncommon, makes 101. A4 r2 (2026-12-18, LN452): a starter of Cracks at each rarity, 104.
+  // A4 r3 (2026-12-19, LN465): Spalling Hammer, a common, 105. (LN467) Wedge Cairn, an uncommon bridge, 106.
+  // 2026-12-22: three uncommons made common (Heaped Cairn, Hammer, Wedge Cairn) and six rares uncommon, now that a raise adds to every card.
+  // Raise a Course, an uncommon made common, which the mason had one fewer of than any other road.
+  it("holds the plan's counts: 106 reward cards (48 common, 42 uncommon, 16 rare), the starter's six kinds, 54 keepsakes, 5 statuses, 6 archetypes", () => {
     const by = (r: string) => REWARDS.filter(([, c]) => c.rarity === r).length;
-    expect([REWARDS.length, by("common"), by("uncommon"), by("rare")]).toEqual([plan.counts["cards"], 39, 41, 21]);
-    expect(CARDS.length - REWARDS.length).toBe(6);
+    expect([REWARDS.length, by("common"), by("uncommon"), by("rare")]).toEqual([plan.counts["cards"], 48, 42, 16]);
+    expect(CARDS.length - REWARDS.length - TRADER.length).toBe(6);
+    expect(TRADER.length).toBe(plan.counts["traderCards"]);
     expect(Object.keys(KEEPSAKE_POOL)).toHaveLength(plan.counts["relics"]!);
     expect(Object.keys(STATUS_POOL)).toHaveLength(plan.counts["statuses"]!);
     expect(Object.keys(ROAD_POOL).sort()).toEqual([...DELVE_ARCHETYPES].sort());
@@ -70,6 +76,7 @@ describe("the skeleton itself: the decided pool, whole and consistent", () => {
     const named = [
       ...STARTER_DECK,
       ...RUN_POOL.seeds,
+      ...Object.values(RUN_POOL.partners).flat(),
       ...RUN_POOL.bench,
       ...Object.values(ROAD_POOL).flatMap((r) => [r.scaler, ...r.partners]),
       ...Object.values(STATUS_POOL).flatMap((s) => [...s.appliedBy.cards, ...s.appliedBy.keepsakes, ...s.readBy]),
@@ -166,7 +173,7 @@ describe("every card has a rarity and an archetype tag, and every written card i
         fields: [...(s.fields ?? [])].sort(),
         ops: s.shape.filter((op) => !(s.may ?? []).includes(op) || d.ops.some((o) => o.op === op)),
       };
-      const cardFields = ["feedsAs", "footing", "onBuild", "deep", "onFace", "worked", "forgeStep"].filter((f) => (d as Record<string, unknown>)[f] !== undefined);
+      const cardFields = ["feedsAs", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack"].filter((f) => (d as Record<string, unknown>)[f] !== undefined);
       const wallFields = ["fall", "bites", "guards", "healthPer"].filter((f) => d.wall !== undefined && (d.wall as Record<string, unknown>)[f] !== undefined);
       const got = {
         name: def.name,
@@ -211,7 +218,7 @@ describe("every card has a rarity and an archetype tag, and every written card i
 describe("every status has a card that applies it", () => {
   /** The statuses a card's data puts on, by the word its ops name. */
   const applies = (d: CourseCardData): StatusWord[] => [
-    ...opsOf(d).flatMap((op) => (op.op === "status" || op.op === "statusPer" || op.op === "statusOnHits" || op.op === "copyStatus" || op.op === "carryStatus" ? [op.status] : [])),
+    ...opsOf(d).flatMap((op) => (op.op === "status" || op.op === "statusPer" || op.op === "statusOnHits" || op.op === "statusByNext" || op.op === "copyStatus" || op.op === "carryStatus" ? [op.status] : [])),
     ...(d.wall?.bites === undefined ? [] : [d.wall.bites.status]),
   ];
 
@@ -256,5 +263,9 @@ describe("each archetype has the spike the pool names (L124, B5.24-routes)", () 
     expect(game.content.firstChoice?.cards).toEqual(RUN_POOL.seeds.map((k) => kindId(k as Parameters<typeof kindId>[0])));
     expect(game.content.firstChoice?.draw).toBe(RUN_POOL.seedsDraw);
     expect(RUN_POOL.seeds.map((k) => Object.values(ROAD_POOL).some((r) => r.scaler === k))).toEqual(RUN_POOL.seeds.map(() => true));
+    const partners = Object.entries(RUN_POOL.partners).map(([k, ps]) => [`delve_${k}`, ps.map((p) => `delve_${p}`)]);
+    // The content names two roads more, which only a deal's first morning lays out (content/seeds.ts `PARTNERS`).
+    const { cards = [], partners: named = {} } = game.content.firstChoice ?? {};
+    expect(Object.entries(named).filter(([k]) => cards.some((c) => c === k)).map(([k, ps]) => [k, ps.map((p) => p.card)])).toEqual(partners);
   });
 });

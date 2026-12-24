@@ -20,6 +20,22 @@ tables of section 16 from the result files), `short.py` (one line a result), the
 the build made a sentence untrue, and where rows LN248 and LN249 ask the page to say more. Each changed section opens
 with an "As built (T4)" note. No number of a card, a thing or a rule changed.
 
+**A4 r3 (the integrator, 2026-12-21; LN696, LN698, LN701 to LN704, LN713, LN716, LN717, LN719, LN741).** The owner's
+rows of that night changed three rules and four names, and the cage as it plays stands otherwise (LN713). Each changed
+section says so where it changes:
+
+- **The burst leaves the bars** (LN704, LN717, LN719): what gets out breaks them with its hits on the things' turn, a
+  bar for each point, before any of the hit reaches him; bars past its hits stay up (1, 2.6, 2.7, promise 7).
+- **The antimemetic field**, one rule with two strengths (LN698, LN701): while a thing with a field stands on the board
+  (loose or in the open cage, until it is shut in), every k-th card he plays in a turn throws a card from his hand to
+  the discard pile, picked at random; the Grey Man's k is
+  2, SCP-3125's part's is 1. It counts cards a turn, so each turn starts clean (2.7, 11, 12.4).
+- **Names.** Act 1's boss is the Grey Man, in the Counting Man's place and at his size, still counting (LN701, LN716);
+  Act 2's is O-5, the Director renamed (LN702); the villain is the Doorman, in the Porter's place, and Act 3's boss
+  (LN696). Where a section below, a measure or a draft's record names the Counting Man, the Director or the Porter
+  and is not amended, it means that place, now the Grey Man's, O-5's or the Doorman's. The Hard rooms are famous SCPs
+  (LN703); their rules are the acts' (the content files of each act).
+
 ## Round 5: what changed, and why
 
 The cage's rules stand (LN201, LN85). What changed, each from a finding with its cause:
@@ -47,8 +63,9 @@ The cage's rules stand (LN201, LN85). What changed, each from a finding with its
   in the cage if the bars hold it. That is one cell, out of the fight, and the cell takes every bar with it. A plain
   card that draws puts a card back, so a turn stays five cards unless something is arranged.
 - **A short cage has two ends, and he picks.** He **holds the door** himself, and pays 2 health for every bar he is
-  short. Or the cage **bursts**: the bars are gone, everything in it is out at half its nerve, and it is **Cornered**:
-  it hits half again as hard until it is caged. Both are on the end-turn control, each with what it costs.
+  short. Or the cage **bursts**: everything in it is out at half its nerve, and it is **Cornered**: it hits half again
+  as hard until it is caged. On its turn its hits break the bars still up, a bar a point, before any of them reaches
+  him, and bars it does not break stay up (A4 r3). Both are on the end-turn control, each with what it costs.
 - **Nothing waits in the cage** (LN179). Every end of turn empties it, one way or the other. A thing that is not shut
   in acts every turn, but for a prize, and a prize card is used up.
 - **Three counts are his to grow.** **Fright** on each thing (who is ready), **bars** on the cage (how many it holds),
@@ -166,9 +183,16 @@ When the bars are short of the push, the control offers two ends, each with its 
 
 - **Hold the door.** He leans on it himself. He loses **2 health for each bar he is short**, Block does not stop it,
   and the door shuts as in 2.5. "End turn: hold the door (take 4)". It is not offered when it would end the run.
-- **Let it burst.** The bars are gone. Everything in the cage is loose again with its Fright at half its nerve and its
-  panic gone, and it is **Cornered**: its hits land half again as hard until it is caged. A thing that gets out a
-  second time is Cornered twice, and so on with no top. "End turn: the cage bursts (2 get out)".
+- **Let it burst.** Everything in the cage is loose again with its Fright at half its nerve and its panic gone, and
+  it is **Cornered**: its hits land half again as hard until it is caged. A thing that gets out a second time is
+  Cornered twice, and so on with no top. "End turn: the cage bursts (2 get out)".
+- **A4 r3 (2026-12-21; LN704, LN717, LN719): the bars stay for what got out to break.** A burst takes no bar itself.
+  On the things' turn that follows, each hit of a thing that got out breaks the bars still up first, one bar for each
+  point, and only what the bars did not take reaches him, and his Block after that; bars past its hits stay up. A
+  loose thing that was not in the cage hits him whole, and from the next turn on so does everything. So a short cage
+  still stands between him and what is getting out, and a partial contain (some bars up, the lock not finished) can be
+  the play. The end-turn control says it before he picks: the bars that will break and what will land past them
+  (core `endTurnPlan`'s `taken`; the client's burst line and its bars count).
 
 This is the answer to a thing frightened too far, and every deck holds it from the first fight, on the control
 (LN153). **Duck**, a starter card, is the cheaper answer: it calms the cage, so everything in it falls back to its
@@ -179,7 +203,8 @@ nerve and its panic is gone.
 Everything not shut in acts on the intent it showed, a Cornered thing half again as hard for each time it got out.
 A thing holding a prize loses that move, and nothing else takes one (section 9). Nothing is in the cage during their
 turn: the end of his turn emptied it. A thing that arrives (a boss's call, a door
-the Porter opens) shows its intent first and acts a turn later.
+the Doorman opens) shows its intent first and acts a turn later. A4 r3: a thing that got out of a burst this turn hits
+the bars still up before him (2.6).
 
 ### 2.8 The end of a fight
 
@@ -711,7 +736,7 @@ The plan's `scalesSaid` (`bible/plan.ts`) gives each count the words a card's te
 ## 9. No safe place to wait, and no fight he cannot leave (LN152 to LN154, LN179, LN180)
 
 **No safe place, by structure.** Nothing stops a thing's move but a shut door and a prize. v0.5's held door took a
-held thing's move, and the owner waited behind it (LN179). Here every end of turn empties the cage, and whatever is
+held thing's move, and a player could wait behind it (LN179). Here every end of turn empties the cage, and whatever is
 not shut in acts. Nothing pays for a turn passing, and no rule reads turns (L76).
 
 **The prize was a safe place, and is mended at its cause** (round 4's referee, finding T2). A lost move is the one
@@ -734,7 +759,7 @@ a room (the four-prize deck crosses six rooms for 17 (17) health): it buys a tur
 **The safest slow lines, measured** (LN180; 16.4). Two slow players, each with the decks a slow player would choose.
 The *slow* player puts every quiet card down first (bars, Block, Hype), plays a loud or aimed card only while the
 bars would hold every thing in the room at once, and never plays into a cage it can see is short: bars first, a
-little Block, and no hurry, as the owner played v0.5. The *stall* player is the referee's: the same, and each
+little Block, and no hurry. The *stall* player is the referee's: the same, and each
 lost-move card goes first on the loose thing that threatens most. Act 2's sizes but for the starter, dev seeds,
 confirm in brackets:
 
@@ -772,7 +797,7 @@ a price that grows only at a boss. In an ordinary room a deck with enough Block 
 at a steady price: the row's "costs more the longer it is held" is met at the gate and not in a room of three
 turns. The rule that would meet it everywhere was read and not taken (17, fork `left`).
 
-**No soft lock** (LN152 to LN154). The owner's fight was a thing frightened past its nerve that burst the pen every
+**No soft lock** (LN152 to LN154). The fight behind these rows is a thing frightened past its nerve that burst the pen every
 turn while the bars started again from none. Here:
 
 | State | The answer he always holds |
@@ -784,10 +809,11 @@ turn while the bars started again from none. Here:
 | A deck with nothing loud left in it | There is none: Hello, Everybody! is kept, so every deck frightens the whole room each time it comes round (round 4's referee, finding T8). The deck of the three kept cards alone wins every Act 1 room and loses to the boss: 87.5% (87.5%) of fights, none run to the cap; round 4's kept cards alone won none (16.6) |
 | A thing that undoes Fright or bars by its own move (a guard's cut, SCP-3125) | A4 writes no thing that undoes more Fright a turn than the starter lands, or more bars a turn than the starter's three Put Up Bars put up, and what undoes work shows its answer on the screen. The cage's `check` refuses the rest in the content |
 
-The owner's own fight, as a fixture for T4 (20.1): one hall moth, 8 bars up, frightened 3 past its nerve. Under these
+That fight, as a fixture for T4 (20.1): one hall moth, 8 bars up, frightened 3 past its nerve. Under these
 rules it pushes 4 and 3 of panic against 8 bars, and the door shuts. With 4 bars up it is 3 short: the control offers
-"hold the door (take 6)" and "the cage bursts (1 gets out)", and after the burst the moth stands at 4 of 8, the bars at
-none, and the next turn's Put Up Bars and one Surprise! cage it. No fight in any reading of the simulation ran to its
+"hold the door (take 6)" and "the cage bursts (1 gets out)", and after the burst the moth stands at 4 of 8; its hit
+of 4 breaks the 4 bars and none of it reaches him (A4 r3, LN704: the burst took them itself), so the bars are at none,
+and the next turn's Put Up Bars and one Surprise! cage it. No fight in any reading of the simulation ran to its
 cap (16.8).
 
 ## 10. Hidden intent, and the answer to it (B5.23)
@@ -799,61 +825,58 @@ its own price here: its noise is on the whole room. SCP-3125's hiding is the sam
 
 ## 11. The example fight, as decided
 
-Printed again from the pack as it stands (A1 r1, 2026-12-17; ask T7-example-stale): round 5's print, from `sim.py`, no
-longer played on the pack, since Turn It Up draws a card for every 4 Hype (T5 r8) and Hello, Everybody! is Loud 2 and
-frightens every loose thing 2 (T5 r9).
+Printed again from the pack as it stands (the Hard tuning, 2026-12-22): the two hall moths have left the Grey Man's
+room, so the line of A4 r3 no longer plays. The line before that was A1 r1's, printed in place of round 5's `sim.py` (ask
+T7-example-stale).
 
-Act 1's boss room, the Counting Man and two hall moths, as the reference player (the expert: T2's turn search, a boss's
-fight by C3 4,6,4) plays it on the pack on dev seed 1,000,024, on Regular, with the starter and four finds (Found You!,
-Steel Bars, Turn It Up, The Unboxing): fourteen cards, 70 health. The fight is the example `worked-example`
-(`yard/games/beast/examples/cards.ts`), which states the seed's three shuffles and plays every step below through the
-real `step`; `pnpm play --game beast --example worked-example` deals it. Round 5's fight on the same seed took five turns
-and ended at 32; this one takes five and ends at 33.
+Act 1's boss room, the Grey Man alone, on Regular, with the starter and four finds (Found You!, Steel Bars, Turn It Up,
+The Unboxing): fourteen cards, 70 health. Every turn is the careful player's (`--bot p4`). The fight is the example
+`worked-example` (`yard/games/beast/examples/cards.ts`), which states the three shuffles (the first two dev seed
+1,000,024's, the third the one the example's own seed rolls for the cards this line leaves) and plays every step below
+through the real `step`. The field's picks are the example's own seed's, and its checks name each card the field takes.
+`pnpm play --game beast --example worked-example` deals it. It takes five turns and ends at 41, with 21 money.
 
 | | Nerve | Push, class | Intents, in turn |
 |---|---|---|---|
-| The Counting Man | 68 | 23, Keter | hits 6, 8, 4 twice, 14, and 1 harder each move: he counts |
-| A hall moth | 8 | 4, Safe | hits 4, 6 |
+| The Grey Man | 68 | 23, Keter | hits 6, 8, 4 twice, 14, and 1 harder each move: he counts. His field: every second card played in a turn throws one from the hand, at random |
 
 **Turn 1.** Hand: Put Up Bars ×2, Surprise!, Steel Bars, Duck (the shuffle dealt no Duck in the top five, so the first
-one moved up). Shown: the Counting Man 6, each moth 4.
+one moved up). Shown: 6.
 
-- Steel Bars and Put Up Bars: bars 16, standing in an empty cage. Duck: Block 5. Surprise! on him: 6 of 68, and its noise
-  is 1 on each moth.
-- **The second Put Up Bars stays in hand.**
-- End turn: the empty cage keeps its bars. 14 into Block 5: health 61.
+- Duck: Block 5. Surprise!: 6 of 68. **It is the second card: the field takes the second Put Up Bars.**
+- Steel Bars and Put Up Bars: bars 12, standing in an empty cage. The fourth card leaves no hand to take from.
+- End turn: the empty cage keeps its bars. 6 into Block 5: health 69.
 
-**Turn 2.** Hand: The Unboxing, Turn It Up, Duck, Put Up Bars, Found You!. Shown: the Counting Man 9.
+**Turn 2.** Steel Bars puts up 6 more: bars 18. Hand: The Unboxing, Turn It Up, Duck, Put Up Bars, Found You!. Shown: 9.
 
-- Found You! on a moth: 9 and its Loud 2, 12 of 8. **It runs in**, four past its nerve: push 8 against 16 bars.
-- The Unboxing on the other moth: 6 for Hype 0, and its noise: 10 of 8. **It runs in too**: push 15 against 16.
-- Duck calms the cage: 7 panic off, push 8, Block 5. Turn It Up: Hype 3, which draws nothing (a card for every 4 Hype),
-  and its noise puts a point of panic back on each moth: push 10.
-- End turn: **the door shuts on both**, one cell of two, and the cell takes every bar. He hits 9 into Block 5: health 57.
+- Turn It Up: Hype 3, which draws nothing (a card for every 4 Hype), and its noise: 7 of 68.
+- The Unboxing reads Hype 3: 6 and 3 for each, 15, and its noise: 23. **The field takes Found You!.**
+- Duck: Block 5. Put Up Bars: bars 24.
+- End turn: 9 into Block 5: health 65.
 
-**Turn 3.** Hand: Surprise! ×3, Hello, Everybody!, Put Up Bars. Shown: the Counting Man 6 twice.
+**Turn 3.** Hand: Surprise! ×3, Hello, Everybody!, Put Up Bars. Shown: 6 twice.
 
-- Three Surprise!: 28 of 68. Put Up Bars: bars 6. Hello, Everybody!: 32.
-- End turn: no Duck in hand, so he hits twice into no Block: health 45.
+- Surprise!: 29. Hello, Everybody!: 33, and **the field takes a Surprise!**. The last Surprise!: 39.
+- The bars already hold his 23, so Put Up Bars stays in hand.
+- End turn: no Duck in hand, so he hits twice into no Block: health 53.
 
-**Turn 4.** Hand: Put Up Bars ×2, Turn It Up, Found You!, Duck. Shown: the Counting Man 17.
+**Turn 4.** Hand: Put Up Bars ×2, Turn It Up, Found You!, Duck. Shown: 17.
 
-- Found You!: 43. Duck: Block 5. Two Put Up Bars: bars 18. Turn It Up: Hype 6, **a card drawn** (Steel Bars), and 44.
-- Steel Bars: bars 28, over his push of 23 before he is in.
-- End turn: he hits 17 into Block 5: health 33.
+- Turn It Up: Hype 6, **a card drawn** (Steel Bars), and 40.
+- Found You!, after three turns: 6 and 4 for each, 18, and its noise: 60. **The field takes a Put Up Bars.**
+- Duck: Block 5. Put Up Bars and Steel Bars stay in hand.
+- End turn: 17 into Block 5: health 41.
 
-**Turn 5.** Hand: Surprise!, The Unboxing, Duck, Put Up Bars, Steel Bars. Shown: the Counting Man 10.
+**Turn 5.** Hand: Surprise!, The Unboxing, Duck ×2, Steel Bars. Shown: 10.
 
-- The Unboxing reads Hype 6: 6 and 18, and its noise: 69 of 68. **He runs in**, one past his nerve: push 24 against 28
-  bars.
-- **Four cards stay in hand**: the bars already hold him.
-- End turn: the door shuts on him. The room is clear on turn 5 at 33 of 70: a cell of two and a cell of one, 5 prize
-  money.
+- The Unboxing reads Hype 6: 24, and its noise. **He runs in**, 17 past his nerve: push 40 against 24 bars.
+- Duck takes half his panic: push 31. **The field takes Surprise!.** Steel Bars: bars 30. The second Duck: push 27.
+- End turn: the door shuts on him. The room is clear on turn 5 at 41 of 70: a cell of one, 1 prize money, and 20 for an
+  act's boss.
 
-What each turn asked: on turn 1 to build bars and Block before anything is in the cage; on turn 2 how far past their
-nerve the moths could go against 16 bars, and the calm that let Turn It Up's noise land; on turns 3 and 4 how much
-Fright to buy with health while his count grows, and whether the bars stand high enough before he runs in; on turn 5
-which card runs him in, and which cards not to play.
+What each turn asked: on turn 1 which card to play second, since one of the hand goes after it, and to build bars while
+the cage is empty; on turns 2 to 4 how much Fright to buy with health while his count grows; on turn 5 what is left in
+hand to calm him once he is past his nerve.
 
 ## 12. The world around the cage
 
@@ -888,6 +911,19 @@ takes out Put Up Bars, Duck or Hello, Everybody!, and her page says why ("He nee
 its head count and its days. The run line carries it ("9 cells, the biggest of four things").
 
 ### 12.4 The bosses, as the rules hold them (LN74, LN196 to LN198)
+
+**A4 r3 (2026-12-21; LN696 to LN702, LN705, LN716, LN741).** Act 1's boss is the Grey Man, in the Counting Man's place
+at his size, and he counts as the Counting Man did (the bullet below holds for him). He also carries the weaker
+antimemetic field: while he stands on the board, every second card played in a turn throws a card from the hand to the discard
+pile at random, said with the card it takes, and shown on his plate as a trait before the fight (`mechanics/cage/field.ts`;
+`fieldPick` rolls on core's `handPick` key, so an example can state the pick). Act 2's boss is O-5, the Director
+renamed. Act 3's boss is the Doorman, the Porter's place made a fight: the Doorman alone; shut in, he unlocks his own
+cell at once, says his line, and is out the turn after as the Doorman Unlocked, bigger, counting by two and calling things
+in, with the Porter's door-opening move (`open`) as All Doors Open; shut that one in and the act is won
+(`mechanics/cage/gate.ts`). SCP-3125 is optional after him (LN697): its part carries the same field at strength one (a
+card thrown for each card played), and once it is shut in (out of the fight, so it neither hits nor grows: LN705) the
+field drops and the scripted turns play (`mechanics/cage/gate.ts`, `content/act3/script.ts`). The bullets below are T3's directions, kept as
+written; where they name the Counting Man, the Director or the Porter, they mean these.
 
 **As built (T4).** The cage writes the Counting Man's count (LN249). At each turn's start it counts on once for each
 move he had in the turn before, made or lost to a prize, as core's `hitBonus` under the count's status. Core's
@@ -929,6 +965,15 @@ Directions for A4. The first is simulated.
 | Hits | as written | a sixth harder | three tenths harder |
 | Heads in a room | two or three | three or four | four to six, and one for each Hard room walked past at the gate |
 | His health | 70 | 70 | 70 |
+
+**A4 r3, the fixer (2026-12-21; LN746).** O-5 and the SCPs of the Hard rooms of Acts 2 and 3 no longer grow as this
+table says. Each is sized past a drawing deck's big turn, at rough numbers that the Hard tuning stage sizes:
+
+- O-5 has 200 nerve and 30 push. She still stands after a first turn of 190 Fright with 60 bars up.
+- The SCPs of Act 2's Hard rooms have 155 to 170 nerve, more than a turn of 150 Fright.
+- The SCPs of Act 3's Hard rooms have 255 to 270 nerve, more than a turn of 250 Fright.
+
+The numbers are in `content/act2/things.ts` (`BIG_TURN`) and `content/act3/things.ts` (`ELITE_TURN`).
 
 **Round 5 moved these, and this is the round's largest change.** Round 4 grew every thing of an act alike (2.2 and 2.6
 times) and read a deck at the boss from full health. Its referee read whole acts with health carried (finding T1):
@@ -1405,7 +1450,7 @@ plain cover deck, the plain scares deck, the Show and the Volume. Twenty acts te
 | No held door | 0 / 2 / 20 (0 / 1 / 20) | 2 / 16 / 6 (0 / 14 / 7) | 2 / 3 / 9 / 6 (0 / 4 / 9 / 6) | the search clears as many Act 1 acts without it; the door is kept for LN153, and it costs the spread nothing |
 | No panic | 13 / 12 / 20 (16 / 14 / 20) | 3 / 17 / 8 (0 / 16 / 8) | 2 / 4 / 9 / 11 (3 / 7 / 11 / 6) | the order of a turn stops mattering: the careless player clears 13 (16) first acts. Kept |
 | A cell takes only the bars it needs | 1 / 8 / 20 (1 / 6 / 20) | 1 / 16 / 12 (1 / 19 / 11) | 5 / 7 / 8 / 8 (1 / 3 / 13 / 6) | a little softer for everyone; over-building costs nothing. "Every bar" is kept, and this arm is Scaffolding and The Old Padlock |
-| Bars stay whole after a shut | 3 / 11 / 20 (5 / 6 / 20) | 2 / 18 / 12 (1 / 18 / 11) | 6 / 6 / 9 / 11 (1 / 7 / 11 / 8) | bars piled early are a safe store, which is what the owner found (LN179). Not taken |
+| Bars stay whole after a shut | 3 / 11 / 20 (5 / 6 / 20) | 2 / 18 / 12 (1 / 18 / 11) | 6 / 6 / 9 / 11 (1 / 7 / 11 / 8) | bars piled early are a safe store (LN179). Not taken |
 | A burst leaves one hard hit, not Cornered | 0 / 4 / 20 (0 / 2 / 20) | 2 / 16 / 10 (1 / 15 / 10) | 2 / 6 / 8 / 7 (0 / 3 / 12 / 6) | the search never meets it. Cornered is kept: a burst that repeats must cost more each time (LN43) |
 | The heavier push (draft-2's weights) | 0 / 0 / 16 (0 / 0 / 19) | 0 / 8 / 0 (0 / 5 / 2) | 0 / 0 / 0 / 0 (0 / 0 / 0 / 0) | bars become the whole of a big fight: no deck clears Act 2. The lighter push is kept; fork `push` |
 | The hand of half the deck | 0 / 4 / 20 (0 / 2 / 20) | 20 / 20 / 20 (20 / 20 / 20) | 20 / 20 / 20 / 20 (20 / 20 / 20 / 20) | every deck clears every act: size is the whole of a deck's power. Five is kept |
@@ -1668,7 +1713,7 @@ Forks 6 and 7 are round 5's, and fork 5 has a new arm.
 theories of 8.3 with their tests; and what the simulation does not play (16.8), first the dares (a player who takes
 every dare card he holds and shuts one door, beside one who shuts as soon as he can: prize money a fight by turns,
 which section 6's mend says is flat), then the fifteen trophies, the seven card kinds not played, hiders, guards, the
-Porter, the Director and SCP-3125, and the owner's recorded soft-lock run replayed on the module.
+Porter, the Director and SCP-3125, and the recorded soft-lock run replayed on the module.
 
 ## 18. What was taken from each draft, and what was dropped
 
@@ -1726,7 +1771,7 @@ things to half their nerve; the reading in the measure's own shape, its cause, a
 finding that a bank of bars is no route and that a reader which leaves the bars standing asks nothing.
 
 Dropped: Jitters and its edge (a cap, and its cards added nothing in fights); the Crowd as a route; Shaken at half
-the nerve (draft-2's arm: frightening becomes a guard, the safety the owner found); the door held open with things in
+the nerve (draft-2's arm: frightening becomes a guard, a safe place to wait); the door held open with things in
 the cage (LN179; its slow line still won 86.9% of Act 1's fights); every thing's hits growing each move (a price on
 every fight alike: here only a boss counts); Hype making every loud card louder (it changes the count the owner said
 he understood; the simulation has the switch and this round did not read it); Hold the Door as a common card.
@@ -1744,7 +1789,7 @@ Lights Out and The Applause Sign ticking each turn; a pool of 31 to find.
 ### draft-codex, one cage mouth
 
 Taken: the counts written as a player would say them, with the cold read as their test (2.9); the table of states and
-the answer always held (section 9); one dare judged at its own door; the owner's recorded fights kept as fixtures.
+the answer always held (section 9); one dare judged at its own door; the recorded fights kept as fixtures.
 
 Dropped: Chalk, a budget of three a turn that pays for cards (the reference's turn, and it needs a new core member to
 write energy); Hold, a held thing that skips its move (LN179); Rattle, a loss that rises each turn nothing is caged
@@ -1811,7 +1856,7 @@ proves two more paths (13.4).
    prize's lost move, with the defining module's hit bonus added at the turn's start. Each that fails is an ask to the
    harness, named in T4's report.
 2. **The end of the turn**, one pure function of the cage's state, the things, the payload and a port: shut, hold or
-   burst. Every promise of the cage is proved on it first, the owner's fight among them (section 9's fixture).
+   burst. Every promise of the cage is proved on it first, section 9's fixture among them.
 3. **`cage` and `dare`** on the contract (section 13), with `value` and `scales` written with the module (LN14), and
    `kept` on Put Up Bars, Duck and Hello, Everybody!.
 4. **The probe pack** in place of v0.5's, at this page's draft numbers: section 4's cards, 16.1's eight kinds of thing
@@ -1842,7 +1887,7 @@ deliberate break's test runs the same example on a planted copy and expects it t
 | 4 | Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage: everything in it falls back to its nerve. | A moth of nerve 8 and push 4 at Fright 8 is held by 4 bars. At Fright 11 it is short by 3 on 4 bars. After Duck it is held by 4 |
 | 5 | When the bars cover the push, the end of the turn shuts the door on everything in the cage as one cell. The cell takes every bar. An empty cage keeps its bars. | Two things shut in on 20 bars: one cell of two, bars 0, a new cage open. The same end of turn with nothing in the cage: bars 20 |
 | 6 | A short cage offers two ends. Held, he loses 2 health for each bar short, Block does not stop it, and the door shuts. Holding is not offered when it would end the run. | Push 7 on 6 bars with Block 10: the menu lists both; held, he loses 2 and keeps his Block for the hit. At 2 health the menu lists the burst alone |
-| 7 | A burst takes every bar and lets everything out at half its nerve with no panic, Cornered once more. Nothing it lets out can run back in without being frightened again. | After a burst the bars read 0, each thing stands at half its nerve, loose and Cornered, and an end of turn with no card played changes nothing in the cage |
+| 7 | A burst lets everything out at half its nerve with no panic, Cornered once more. On the things' turn each hit of what got out breaks the bars still up first, a bar a point, and only the rest reaches him; bars it does not break stay up. Nothing it lets out can run back in without being frightened again. (A4 r3, LN704, LN717, LN719: it took every bar.) | After a burst on 3 bars the bars still read 3, each thing stands at half its nerve, loose and Cornered; a moth's hit of 4 breaks the 3 and 1 reaches him, a guard's 6 then passes whole; an end of turn with no card played changes nothing in the cage |
 | 8 | A Cornered thing hits half again as hard for each time it got out, until it is caged. | A hit of 8 lands as 12 after one burst and as 16 after two; its intent shows it; caged, it is gone |
 | 9 | Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize takes a thing's move; a card that gives one is used up, and a boss that counts still counts the move he loses. | Over the probe's walks, no enemy phase begins with a thing in the cage, and no status or rule takes a loose thing's move but a prize. A Prize Nobody Asked For played twice in a fight from a deck that holds one: the second is not there. The Counting Man with a prize: his next hit is 2 harder than his last, not 1 |
 | 10 | What the screen shows before the end of the turn is what the end of the turn does. | Over the probe's walks, for each payload: the `mech` events of `endTurnPlan` (who is shut in, the health at the door, the burst) equal the events that follow |
@@ -1859,7 +1904,7 @@ deliberate break's test runs the same example on a planted copy and expects it t
 | 21 | `dare` writes none of `cage`'s state. | 13.3's test, on the pair of modules |
 | 22 | A cell pays prize money by the square of its head count as the fight closes, and nothing else: no pay reads the turns a fight took or the days on a door. | Cells of 3, 1 and 1 pay 11. The same cells shut on turn 3 and on turn 30 pay 11, and the fight's reward is the same |
 | 23 | `progress` never falls. | A burst after a cage, and a boss's call, each leave it where it was. `mechanic.contract`'s probe reads it too |
-| 24 | No fight is left that he can neither win nor lose. | Section 9's fixture, as the owner met it. Each probe fight under a player that plays every loud card it holds, and under one whose deck is the three kept cards alone, ends by its own rules. `cage.check` refuses a thing that mends more nerve or cuts more bars a turn than section 9 allows |
+| 24 | No fight is left that he can neither win nor lose. | Section 9's fixture, as it was met. Each probe fight under a player that plays every loud card it holds, and under one whose deck is the three kept cards alone, ends by its own rules. `cage.check` refuses a thing that mends more nerve or cuts more bars a turn than section 9 allows |
 | 25 | Nothing counts turns: no status lasts a number of turns, and no rule fires on a turn's number or on a count reaching a number. | `cage.check` on the pack; A Hundred Days is a card played, and its hundred is a record |
 
 ### 20.3 The deliberate breaks
@@ -2036,7 +2081,7 @@ Round 5's, each on a finding of round 4's referee or on a cause found under T1:
 
 **As built (T4).** This section is round 5's record. Where its gate table says the cage tells its doors again and
 `dare` reads `enc.defeated`, T4 built the turn's marks in their place (13.2, 13.5; LN248). Open item 9's module now
-exists; the owner's recorded run is still to be replayed on it (17, carried to T5). T4's own done and open are in its
+exists; the recorded run is still to be replayed on it (17, carried to T5). T4's own done and open are in its
 report.
 
 **Done in round 5.** Round 4's mechanic revised on its referee's two contract paths and ten findings (LN201), with
@@ -2080,6 +2125,6 @@ check` and `entries.py check` pass on this page.
    Forks `draw-back`, `door-price` and `push` are read at T5 by the reference player.
 8. **Not simulated**: the dares (section 6's mend is by structure), hiders, the guards' cuts and nets, the Porter, the
    Director, SCP-3125, trophies, pages, the shop, and 7 of the 53 card kinds.
-9. **The owner's recorded soft-lock run is not replayed**: there is no module for these rules yet. Section 9's fixture
+9. **The recorded soft-lock run is not replayed**: there is no module for these rules yet. Section 9's fixture
    is its shape, and T4's promise 24 plays it.
 10. **The gate has no check**; its judgment is by hand.

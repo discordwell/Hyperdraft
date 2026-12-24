@@ -3,10 +3,17 @@
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { buildWiki } from "../src/build.ts";
+import { foesOf } from "../src/cases.ts";
 import { slugOf } from "../src/glossary.ts";
 import { loadSource, wikiGame } from "../src/game.ts";
 import { buildModel } from "../src/model.ts";
+import type { CardFacts } from "../src/model.ts";
+import type { Act, RunPlan, Thing } from "../src/plan/plan.ts";
+import { planFaults } from "../src/plan/plan.ts";
+import { foesSaid } from "../src/plan/words.ts";
 import { loadNoExample, loadRules } from "../src/rules.ts";
+import { esc } from "../src/site/html.ts";
+import { cardPage } from "../src/site/pages.ts";
 
 const result = buildWiki(wikiGame, { seeds: 20 });
 const model = buildModel(loadSource(), loadRules(), loadSource().examples, loadNoExample());
@@ -27,6 +34,20 @@ describe("Her Mark player guide", () => {
     expect(home).toContain("Fill the last step to close the case");
     expect(home).toContain("RECORD RUNS");
     expect(html("differ.html")).toContain("<h1>Quick start</h1>");
+  });
+
+  // Regression (the fourth game's W1, 2026-12-21): its hook "*somebody* keeps sending monsters" showed its asterisks on
+  // the home page, where its title page shows the word emphasised.
+  it("shows the hook's *word* emphasised under the title, as the game's title page does", () => {
+    const source = wikiGame.source();
+    const hooked = buildWiki({ ...wikiGame, source: () => ({ ...source, wiki: { ...source.wiki, tagline: "Night one: *somebody* sends <monsters>." } }) }, { seeds: 4 });
+    expect(hooked.files.get("index.html")).toContain("Night one: <em>somebody</em> sends &lt;monsters&gt;.");
+  });
+
+  // The home page's tab read "Harrow, 1931 · Harrow, 1931" (2026-12-20): a page titled as the site names it once.
+  it("names the game once in the home page's tab, and a page with its own title before the game's", () => {
+    expect(/<title>(.*?)<\/title>/.exec(html("index.html"))![1]).toBe("Harrow, 1931");
+    expect(/<title>(.*?)<\/title>/.exec(html("differ.html"))![1]).toBe("Quick start · Harrow, 1931");
   });
 
   it("keeps guides reachable from nested pages without repeated glossary filler", () => {
@@ -53,9 +74,9 @@ describe("intent icons (defect 3: the chips had no name, tooltip, link or key)",
     }
   });
 
-  // The words table (2026-12-09) cut the line under the eight weapons' titles ("{n} damage to you, before your Block."):
+  // The words table (2026-12-09) cut the line under the weapons' titles ("{n} damage to you, before your Block."):
   // the name says it (BUILD-WORDS W7).
-  const TITLE_ONLY = new Set(["fist", "knife", "club", "hook", "bite", "bottle", "gun", "reach"]);
+  const TITLE_ONLY = new Set(["fist", "knife", "club", "hook", "bite", "bottle", "gun", "reach", "hatchet"]);
   it("the Keywords page keys every icon an enemy shows, each with its name and line, or its name alone where that says it", () => {
     const page = html("glossary.html");
     expect(page).toContain('id="intents"');
@@ -106,7 +127,11 @@ describe("people (defect 5)", () => {
   it("gives everyone a picture, a figure or the place they are painted into where there is no portrait", () => {
     expect(page).not.toContain("pic-none");
     // Art top-up 4 painted the trapped sandhog, who was the place he is painted into (Section Four) before.
-    for (const id of ["driver", "men_in_the_forms", "old_sandhog", "trapped_sandhog", "foreman"]) expect(page, id).toContain(`data-art="person/${id}"`);
+    for (const id of ["driver", "men_in_the_forms", "trapped_sandhog", "foreman"]) expect(page, id).toContain(`data-art="person/${id}"`);
+  });
+  // Regression (2026-12-22): whoever was painted a face after the first cast stood in a figure drawn as small as a face.
+  it("shows whoever has a face of their own by it", () => {
+    for (const id of ["frankie", "madame_zofia", "mr_laszlo"]) expect(page, id).toContain(`data-art="bust/${id}"`);
   });
 
   it("lists you, your client and every name a fight shows with a portrait", () => {
@@ -159,7 +184,9 @@ describe("examples (defects 8 and 13)", () => {
       const page = html(`examples/${slugOf(v.example.id)}.html`);
       expect(page, v.example.id).not.toMatch(/\*\w+\*/);
       expect(page, v.example.id).not.toMatch(/Rolls not stated|seed \d/);
-      const play = /<ol class="script">([\s\S]*?)<\/ol>\s*<h2>Result/.exec(page)![1]!;
+      // An example that plays nothing before its result shows no Play section (W1 r1, looker-screen 14).
+      expect(page, v.example.id).not.toMatch(/<h2>Play<\/h2>\s*<ol class="script">\s*<\/ol>/);
+      const play = /<ol class="script">([\s\S]*?)<\/ol>\s*<h2>Result/.exec(page)?.[1] ?? "";
       const text = (h: string) => h.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
       const result = text(/<p class="caption">([\s\S]*?)<\/p>/.exec(page)![1]!).trim();
       // The last thing played is never the result's own check: that check is the Result.
@@ -198,7 +225,60 @@ describe("tabs and spoilers (defects 12 and 16)", () => {
     expect(page).not.toContain('<summary><span class="stamp">Spoiler</span> Act 1:');
   });
 
+  // Regression (2026-12-22, hyperdraft's readers of Delve!): the tile of a fight said its name and its kind alone.
+  it("names the foes of each fight with their health on its tile", () => {
+    const page = html("cases/index.html");
+    for (const c of model.cases) {
+      const tile = new RegExp(`<a href="[^"]*${c.slug}\\.html" class="tile-case">[\\s\\S]*?</a>`).exec(page)![0];
+      const foes = foesOf(noir, c.def);
+      if (foes.length === 0) expect(tile, c.slug).not.toContain("tc-foes");
+      else expect(tile, c.slug).toContain(`<span class="tc-foes">${foesSaid(c.def.name, foes, { health: "HP", named: (f) => esc(f.name), say: esc })}</span>`);
+    }
+  });
+
   it("says rule for one rule", () => {
     expect(html("rules/index.html")).not.toMatch(/>1 rules</);
+  });
+});
+
+// Asked by Delve!'s builder (2026-12-22): a card's page ended in a strip of other cards of its rarity, which said nothing of it.
+describe("where a card comes from, on its own page", () => {
+  const [card, beside, start, story] = model.cards.filter((c) => c.def.type !== "junk") as [CardFacts, CardFacts, CardFacts, CardFacts];
+  const foe = model.enemies[0]!;
+  const id = (c: CardFacts): string => `c:${c.def.id}`;
+  const thing = (c: CardFacts, more: Partial<Thing> = {}): Thing => ({ id: id(c), kind: "card", name: c.def.name, rarity: c.def.rarity, forms: [{ text: c.text }], ...more });
+  const count = { least: 1, most: 1, mean: 1 };
+  const act = (n: number): Act => ({
+    name: `Act ${n}`,
+    holds: { fight: count },
+    ways: [{ name: "The usual way", stops: ["fight"] }],
+    who: { fight: [{ name: foe.def.name, chance: 1, page: `e:${foe.def.id}`, ...(n === 1 ? {} : { offers: [{ how: "given" as const, draws: [{ pool: "one" }] }] }) }] },
+  });
+  const plan: RunPlan = {
+    game: "toy", title: "Toy", kinds: [{ id: "card", one: "card", many: "cards" }],
+    things: [thing(card), thing(beside), thing(start, { from: "You start with four." }), thing(story, { hidden: true, from: "Won from the ferryman." })],
+    pools: { two: { holds: [{ id: id(card) }, { id: id(beside) }] }, one: { holds: [{ id: id(beside) }] } },
+    stops: [{ id: "fight", name: "Fight", as: "fight", offers: [{ how: "choose", draws: [{ pool: "two" }] }] }],
+    acts: [act(1), act(2)],
+  };
+  const said = (h: string): string => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const of = (c: CardFacts): string => ((page) => page.slice(page.indexOf("<h2>How ")))(cardPage(model, c, plan));
+
+  it("gives its chance by the end of each act, what can bring it and how often, and the way to the plan of a run", () => {
+    expect(planFaults(plan)).toEqual([]);
+    expect(said(of(card))).toMatch(/^ How often you meet it Act 1 50% End 75% Yours to take by the end of the act, going the usual way\. Plan a run to see it along your own\. How often one of them has it Act 1 Act 2 Fight You choose 50% 50% /);
+    expect(of(card)).toContain(`href="../plan.html#${encodeURIComponent(id(card))}">Plan a run</a>`);
+    // A foe that brings one is the way to its own page.
+    expect(said(of(beside))).toContain(` ${foe.def.name} At random 100% `);
+    expect(of(beside)).toContain(`<a href="../enemies/${foe.slug}.html">${esc(foe.def.name)}</a>`);
+    expect(cardPage(model, card, plan)).not.toMatch(/<h2>More /);
+    // Without a plan it keeps the strip.
+    expect(cardPage(model, card)).toMatch(/<h2>More [^<]+<\/h2><ul class="strip">/);
+  });
+
+  it("says how one that no stop offers comes, and keeps one the story brings behind a press", () => {
+    expect(said(of(start))).toMatch(/^ How it comes to you You start with four\. /);
+    expect(of(story)).toMatch(/<details class="spoiler"><summary>.*?The story brings it\.<\/summary><div class="spoiler-body"><p>Won from the ferryman\.<\/p>/);
+    expect(said(of(story).replace(/<details[\s\S]*?<\/details>/g, " "))).not.toContain("ferryman");
   });
 });

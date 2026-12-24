@@ -1,6 +1,6 @@
-// `wiki/ask.json` for a game (src/ask.ts): built from its terms (its `wiki/terms.ts`, src/load-terms.ts) for a game the
-// shell draws, and from its glossary and rules for a game whose wiki is its own static site (the first game's, whose
-// manifest's wiki module exports `wikiGame`). A game with neither has no file, and builds as before.
+// `wiki/ask.json` for a game (src/ask.ts): built from its terms (its `wiki/terms.ts`, src/load-terms.ts) for a game that has
+// them, and from its glossary and rules for one that has only its own static site (its manifest's wiki module exports
+// `wikiGame`). A game with neither has no file, and builds as before.
 //
 //   node packages/wiki/bin/ask.ts --game <id> --out DIR     writes DIR/wiki/ask.json
 //
@@ -13,9 +13,10 @@ import { pathToFileURL } from "node:url";
 import type { Game, Manifest } from "@yard/core";
 import { gameArg, packUrl, pathIn, readManifest } from "../../core/node/manifest.ts";
 import type { AskFile } from "../src/ask.ts";
-import { shellAskFile, wikiAskFile } from "../src/ask.ts";
+import { askOwn, shellAskFile, wikiAskFile } from "../src/ask.ts";
 import type { WikiGame } from "../src/build.ts";
-import { loadTerms } from "../src/load-terms.ts";
+import { loadTermsFile } from "../src/load-terms.ts";
+import type { PackWikiData } from "../src/pack.ts";
 
 /** The game's pack's `Game`, as its manifest names it. */
 export async function packGame(m: Manifest): Promise<Game> {
@@ -25,14 +26,20 @@ export async function packGame(m: Manifest): Promise<Game> {
   return game;
 }
 
-/** The game's ask file: from its terms, else from its static wiki's glossary, else none. `terms` reads another terms file (a draft's). */
+/** What the game's wiki module exports (`which-game.ts`): its data beside its pack, or the first game's whole wiki; `{}` for a game with none. */
+const wikiModule = async (m: Manifest): Promise<{ readonly wikiGame?: WikiGame; readonly wikiData?: PackWikiData }> => (m.wiki === undefined ? {} : await import(pathToFileURL(pathIn(m, m.wiki)).href));
+
+/** The game's ask file: its pack's own (`ask`), else from its terms, else from its static wiki's glossary, else none. `terms` reads another terms file (a draft's). */
 export async function askFor(m: Manifest, terms?: string): Promise<AskFile | null> {
-  const given = await loadTerms(m, terms);
-  if (given !== null) return shellAskFile(await packGame(m), m.id, m.title, given);
-  if (m.wiki === undefined) return null;
-  const mod = (await import(pathToFileURL(pathIn(m, m.wiki)).href)) as { readonly wikiGame?: WikiGame };
-  if (mod.wikiGame === undefined) return null;
-  return wikiAskFile(mod.wikiGame.source(), m.id, m.title);
+  const given = await loadTermsFile(m, terms);
+  const { wikiGame, wikiData } = await wikiModule(m);
+  if (given !== null) {
+    // A game with rules of its own (no core content to read) writes the file's pages itself: its pack exports `ask`.
+    const { ask } = (await import(packUrl(m))) as { readonly ask?: AskFile };
+    if (ask !== undefined) return ask;
+    return shellAskFile(await packGame(m), m.id, m.title, given.terms, askOwn(wikiData ?? {}), given.rules);
+  }
+  return wikiGame === undefined ? null : wikiAskFile(wikiGame.source(), m.id, m.title);
 }
 
 /** Writes `<dir>/wiki/ask.json` for the game; its path, or null for a game with no file. */

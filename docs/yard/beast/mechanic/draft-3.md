@@ -158,8 +158,8 @@ fight's three scripted pages, as the reference scripts Energy, Block and intent 
 
 ### 2.10 No safe place to wait, and no fight a person cannot leave (LN179, LN180, LN153, LN154)
 
-The owner's line was bars first, a little Block, the door held, and no hurry, because a thing in the pen did not attack.
-Each part of that line now has a price:
+The safe line of v0.5 was bars first, a little Block, the door held, and no hurry, because a thing in the pen did not
+attack. Each part of that line now has a price:
 
 - **The held door.** Things in an open cage act on their intents, so holding is not shelter. Every loud card rattles
   them, so a held crowd makes the Beast's own scares a risk.
@@ -810,7 +810,7 @@ cell, dev seeds; and the same with held things losing their move, v0.5's rule:
 
 What the safe line wins: it never breaks a cage, and it shuts big cells (2.4 heads a cell against 1.3 to 1.5). What
 it risks: every held thing's hits, every turn. It wins 17 to 33 points fewer fights than the searching player and loses
-9 to 18 more health. Under v0.5's held door the same line wins within 4 to 13 points of the search under that rule: the owner's line was
+9 to 18 more health. Under v0.5's held door the same line wins within 4 to 13 points of the search under that rule: it was
 safe because held things did not act, and acting is what prices it now.
 
 ### 15.5 No fight a person cannot leave (LN154)
@@ -888,7 +888,7 @@ Act 2's size, 160 fights a cell, dev seeds. Each arm changes one rule. Fights wo
 | Duck's calm of a thing past its nerve (LN153) | replaced: no thing is ever past its nerve; quiet bars in every starter are the answer | the state it answered no longer exists |
 | A hand of half the deck | dropped: five a turn | it made a deck's size most of its power (v0.5 7.2) |
 | Every card loud | the starter's bars and Block are quiet | a room near its nerve with only loud bars could not be caged (the simulation's first deadlock) |
-| Panic, and a burst that keeps its Fright | dropped: rattle in the cage only, and a break to half the nerve | the owner's soft lock (LN152) |
+| Panic, and a burst that keeps its Fright | dropped: rattle in the cage only, and a break to half the nerve | a soft lock (LN152) |
 | A held door: held things lose their move | dropped: they act | LN179 |
 | The pot | dropped; prizes do another job | LN173, LN174 |
 | The days on the door, the lock at a hundred | dropped from the fight; the hundred days are a card and a record | LN171 |

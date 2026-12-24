@@ -1,7 +1,7 @@
 // Where each painted figure's face is in its idle canvas: the face disc (shared/ui/Face.tsx) is cut there, and a
 // figure seen through a window stands with its face in the glass (layout/stand.ts standInOpening).
 
-import { artManifest } from "./resolve.ts";
+import { artManifest, catalogRow } from "./resolve.ts";
 import { artIdOf } from "./catalog.ts";
 
 /**
@@ -38,22 +38,25 @@ export const HEADS: Readonly<Record<string, readonly [number, number, number]>> 
   // Acts 2 and 3 (art-acts finals, read off each idle by eye on a 0.05 grid, yard-acts 2026-12-06).
   bootlegger: [0.51, 0.11, 0.075],
   torpedo: [0.46, 0.11, 0.075],
-  sandhog: [0.54, 0.11, 0.075],
-  picket_captain: [0.55, 0.19, 0.07],
-  flatfoot: [0.53, 0.11, 0.075],
+  sandhog: [0.475, 0.115, 0.075],
+  runner: [0.35, 0.09, 0.075],
+  jungle_buzzard: [0.4, 0.165, 0.14],
+  professor: [0.575, 0.115, 0.09],
+  picket_captain: [0.575, 0.215, 0.055],
+  flatfoot: [0.435, 0.11, 0.085],
   precinct_dick: [0.52, 0.11, 0.075],
   bouncer: [0.47, 0.12, 0.075],
-  bookkeeper: [0.35, 0.11, 0.075],
+  bookkeeper: [0.41, 0.105, 0.075],
   coyle: [0.57, 0.11, 0.075],
   gus: [0.49, 0.2, 0.07],
   benny: [0.29, 0.11, 0.075],
   dunne: [0.29, 0.1, 0.075],
-  lamplighter: [0.45, 0.115, 0.06],
+  lamplighter: [0.42, 0.15, 0.06],
   masked_guest: [0.54, 0.11, 0.075],
   usher: [0.51, 0.11, 0.075],
-  hollow_man: [0.53, 0.11, 0.075],
   guest_from_below: [0.46, 0.11, 0.075],
-  pale_crawler: [0.13, 0.68, 0.12],
+  // He has no face: the disc holds the whole skull.
+  pale_crawler: [0.212, 0.6, 0.29],
   // Read again on the boss's idle by eye on a 0.05 grid (Her Mark 4c, W13): the old disc stood left of his face.
   ashworth: [0.335, 0.125, 0.06],
   vail: [0.41, 0.18, 0.065],
@@ -95,8 +98,20 @@ export const PERSON_FACE_FIGURE: Readonly<Record<string, string>> = { ashworth: 
 export function faceOf(id: string): { readonly down: number; readonly across: number } | null {
   const m = artManifest();
   const c = m?.characters[artIdOf(id)];
-  const h = HEADS[artIdOf(id)];
+  const h = HEADS[artIdOf(id)] ?? c?.head;
   if (m === null || c === undefined || h === undefined) return null;
   const tall = c.height * m.spritePxPerUnit;
   return { down: Math.max(0, Math.min(1, (h[1] * c.canvas[1] - (c.baseline - tall)) / tall)), across: (h[0] * c.canvas[0] - c.anchor) / tall };
+}
+
+/**
+ * The figure a portrait is cut from for someone with no bust painted, with the face's place on it (x, y and its disc's
+ * radius, shares of the canvas): the enemy's own idle, or the person's figure; null for one with no measured face.
+ */
+export function faceFigure(who: string): { readonly key: string; readonly kind: "characters" | "people"; readonly id: string; readonly head: readonly [number, number, number] } | null {
+  const own = HEADS[artIdOf(who)] ?? artManifest()?.characters[artIdOf(who)]?.head;
+  if (own !== undefined && catalogRow(`char/${who}/idle`) !== null) return { key: `char/${who}/idle`, kind: "characters", id: artIdOf(who), head: own };
+  const figure = PERSON_FACE_FIGURE[who] ?? who;
+  const head = PERSON_HEADS[who];
+  return head === undefined || catalogRow(`person/${figure}`) === null ? null : { key: `person/${figure}`, kind: "people", id: figure, head };
 }

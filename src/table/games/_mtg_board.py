@@ -4,6 +4,7 @@ from __future__ import annotations
 import random
 import re
 import urllib.parse
+from dataclasses import replace
 from typing import Any, Optional
 
 from src.ai.core.fork import fork_for_seat
@@ -12,23 +13,26 @@ from src.ai.mtg.combat import may_block, resolve, snapshot_of
 from src.ai.mtg.hand import open_choice, person, placed
 from src.ai.mtg.stops import controller_of, step_name
 from src.ai.mtg.words import Words, item_text, mode_texts
+from src.engine.casting_costs import add_mana_costs
 from src.engine.cost_query import get_effective_mana_cost
-from src.engine.mana import mana_value, summoning_sick
+from src.engine.mana import ManaCost, mana_value, summoning_sick
+from src.engine.priority import parse_optional_cost
 from src.engine.queries import (accepts, get_colors, get_power, get_subtypes, get_supertypes, get_toughness, get_types, has_ability,
                                 interceptor_is_live, is_creature)
-from src.engine.rooms import called, second_door
-from src.engine.spree import get_spree_modes
+from src.engine.rooms import called, cast_as, second_door
+from src.engine.spree import get_chosen_spree_modes, get_spree_modes
 from src.engine.stack import StackItemType
 from src.engine.types import CardType, Event, EventType, ZoneType
 from src.engine.warp import is_warp_pending, parse_warp_cost
 from src.table.game import Happening
+from src.table.games._as_cast import as_cast
+from src.table.games._blows import blows
 from src.table.games._mtg_outcome import came_of
 from src.table.ids import Counter, counted
 
 _TYPES = ("Kindred", "Enchantment", "Artifact", "Land", "Planeswalker", "Creature", "Instant", "Sorcery")  # as printed
-_KEYWORDS = P._KEYWORDS + ("prowess", "menace", "cant_block", "cant_be_blocked", "cant_attack")
-# What the page and the log call the last of them (the page draws signs for these words).
-SAID = {"cant_be_blocked": "can't be blocked", "cant_block": "can't block", "cant_attack": "can't attack"}
+# The engine's words for what a creature is, each with what the page and the log call it (the page draws signs for these).
+SAID = {k: k.replace("_", " ") for k in (*P._KEYWORDS, "prowess")} | {"cant_be_blocked": "can't be blocked", "cant_block": "can't block"}
 _COMBAT = ("attackers", "blockers", "damage", "end_combat")
 _KIND = {StackItemType.SPELL: "spell", StackItemType.ACTIVATED_ABILITY: "ability", StackItemType.TRIGGERED_ABILITY: "trigger"}
 
@@ -68,7 +72,7 @@ def _board(game: Any, seat: str) -> dict[str, Any]:
         "step": "mulligan" if mull is not None else step_name(game),
         "you": _side(game, seat, seat, seen, shown),
         "foe": _side(game, foe, seat, seen, shown),
-        "stack": [_item(game, item, who, show) for item in reversed(game.stack.items)],
+        "stack": [_item(game, item, who, show, cards) for item in reversed(game.stack.items)],
         "combat": _combat(game, seat, who, show),
         "ask": _ask(game, seat, show),
         "stops": _stops(game, seat),
@@ -173,21 +177,32 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
         if base is not None and obj.zone not in (ZoneType.BATTLEFIELD, ZoneType.STACK):
             size = base
         out.update(power=size[0], toughness=size[1], base=base)
+    if obj.zone == ZoneType.EXILE:
+        out["held_by"] = _held_by(state, obj)
     if obj.zone in (ZoneType.STACK, ZoneType.BATTLEFIELD) and is_warp_pending(obj):
         out.update(warped=parse_warp_cost(text).to_string())
     if obj.zone == ZoneType.BATTLEFIELD:
         out.update(
             damage=obj.state.damage, tapped=bool(obj.state.tapped), on=obj.state.attached_to,
-            keywords=[SAID.get(k, k) for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)],
+            keywords=[said for k, said in SAID.items() if has_ability(obj, k, state)],
             counters={str(k): v for k, v in sorted(obj.state.counters.items(), key=lambda kv: str(kv[0])) if v and k != "loyalty"},
             level=_level(obj), ward=_ward(game, obj),
             loyalty=obj.state.counters.get("loyalty") if "Planeswalker" in kinds else None,
             sick="Creature" in kinds and not game.combat_manager._can_attack(obj.id, obj.controller)
             and summoning_sick(obj, state))
     elif "Creature" in kinds:
-        out["keywords"] = [SAID.get(k, k) for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)]
+        out["keywords"] = [said for k, said in SAID.items() if has_ability(obj, k, state)]
         out["ward"] = (said := _WARD.search(text)) and said[1]
     return {k: v for k, v in out.items() if k in ("name", "types", "line", "text") or not (v is None or v is False or v == [] or v == {})}
+
+
+_HOLDS = re.compile(r"until this \w+ leaves the battlefield")
+
+
+def _held_by(state: Any, obj: Any) -> Optional[str]:
+    """Who keeps this card in exile for as long as they stand."""
+    there = (state.objects[i] for i in state.zones["battlefield"].objects)
+    return next((o.name for o in there if obj.id in o.state.exiled_with_source and _HOLDS.search(getattr(o.card_def, "text", "") or "")), None)
 
 
 _WARD = re.compile(r"^Ward[ —]+(?:Pay |Waterbend )?(.+?)\.?(?: \(|$)", re.M)      # its price, as printed
@@ -227,14 +242,41 @@ def _kinds(subtypes: list[str]) -> str:
     return "every creature type" if len(subtypes) > 30 else " ".join(subtypes)
 
 
-def _item(game: Any, item: Any, who: dict, show: Any) -> dict[str, Any]:
+def _item(game: Any, item: Any, who: dict, show: Any, cards: dict) -> dict[str, Any]:
     source = P._source_of(item)
     obj = game.state.objects.get(source)
     spell = item.type == StackItemType.SPELL and getattr(item, "card_id", None)
-    return {"id": source if spell else item.id, "card": show(source) if obj is not None else None,
+    text, x = item_text(game, item), getattr(item, "x_value", 0) or None
+    if obj is not None:
+        show(source)
+    if spell and obj is not None and not obj.state.cast_half:
+        x, so = _cast_so(game, item, obj, text)
+        text = so["text"]
+        cards[source] = {**cards[source], **so}
+    return {"id": source if spell else item.id, "card": source if obj is not None else None,
             "name": called(obj) if obj is not None else getattr(item, "source_card_name", ""),
-            "by": who.get(controller_of(item), "foe"), "kind": _KIND[item.type], "text": item_text(game, item),
-            "targets": P._target_ids(item), "x": getattr(item, "x_value", 0) or None}
+            "by": who.get(controller_of(item), "foe"), "kind": _KIND[item.type], "text": text,
+            "targets": P._target_ids(item), "x": x}
+
+
+def _cast_so(game: Any, item: Any, obj: Any, text: str) -> tuple[Optional[int], dict[str, Any]]:
+    """(its X, what its card says and cost) of a spell with all that was chosen as it was cast: an answer hangs on it."""
+    door, also = cast_as(obj), parse_optional_cost(getattr(obj.card_def, "text", None))
+    printed = door.cost if door is not None else obj.characteristics.mana_cost or ""
+    cost = ManaCost.parse(printed)
+    if item.additional_data.get("harmonize"):
+        cost = game.priority_system._get_harmonize_cost(obj) or cost
+    x, paid = (item.x_value or 0) if cost.x_count else None, None if also is None else bool(getattr(obj.state, also.mark, False))
+    modes = get_spree_modes(obj)
+    more = [modes[i].resolved_extra_cost() for i in get_chosen_spree_modes(game.state, obj.id) or ()] if modes else []
+    for extra in [*more, *([also.mana] if paid and also.mana is not None else [])]:
+        cost = add_mana_costs(cost, extra)
+    said = replace(cost, x_count=0, generic=cost.generic + cost.x_count * (x or 0)).to_string()
+    if x == 0 and not cost.generic:
+        said = "{0}" + said
+    if modes:
+        text = "\n".join(line if line.endswith(".") else f"{line}." for line in text.split("\n"))
+    return x, {"text": as_cast(text, x, paid), "cost": said, **({"printed": printed} if said != ManaCost.parse(printed).to_string() else {})}
 
 
 def _stops(game: Any, seat: str) -> Optional[dict[str, Any]]:
@@ -408,14 +450,5 @@ def happening(game: Any, seat: str, kind: str, source: Optional[str], facts: dic
         took = [f"{'you take' if pid == seat else 'they take'} {n}" for pid, n in hit.items() if n]
         targets = tuple(dict.fromkeys(to for _, to, _ in facts["strikes"]))
         label = ("First strike" if facts["first"] else "Combat damage") + (": " + ", ".join(took) if took else "")
-        beats = _blows(facts["strikes"], facts["sent"])
+        beats = blows(facts["strikes"], facts["sent"], {pid: state.players[pid].life for pid in (seat, foe)})
     return Happening(kind, label, board(game, seat), by, source, targets, beats)
-
-
-def _blows(strikes: list, sent: list[str]) -> tuple[dict[str, Any], ...]:
-    """The blows of a combat, one attacker after another: whom it hits, and what the ones before it strike back."""
-    lanes: dict[str, list] = {a: [] for a in sent}
-    for source, target, amount in strikes:
-        lanes.setdefault(source if source in lanes else target, []).append([source, target, amount])
-    return tuple({"kind": "blow", "source": blows[0][0], "targets": list(dict.fromkeys(to for _, to, _ in blows)), "blows": blows}
-                 for blows in lanes.values() if blows)

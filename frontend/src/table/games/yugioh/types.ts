@@ -11,6 +11,8 @@ export interface Card {
   kind: Kind | 'back';
   sub: string;
   text: string;
+  /** What it says instead of its printed words, on the field and with a monster that hangs on it. */
+  says?: string;
   art: string;
   /** The moments it answers. */
   answers: string[];
@@ -37,6 +39,8 @@ export interface Card {
   home?: Side | null;
   ready?: boolean;
   why_not?: string | null;
+  /** Yours, and it can do nothing now: its refused move says why, and the frame tells that. */
+  idle?: boolean;
 
   /** A spell or trap on the field. */
   up?: boolean;

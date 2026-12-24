@@ -1,20 +1,25 @@
 // The enemy turn. Unit: engine (U1).
 
+import { mechFoesKeepBlock } from "../mechanic.ts";
 import type { EncSim } from "../rules.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { enemyByUid, enemyDef } from "./lookup.ts";
 import { bleed, decayStatuses } from "./statuses.ts";
-import { actionDef, patternOf, showIntents } from "./intents.ts";
-import { runEffect } from "./interpreter.ts";
+import { aboutToAttack, actionDef, patternOf, showIntents } from "./intents.ts";
+import { drive, runEffect } from "./interpreter.ts";
+import { fireHook } from "./triggers.ts";
 import { wavesOnTheirTurn } from "./waves.ts";
+import { runFoeActed, runFoeActs } from "../mechanic.ts";
+import { standUp } from "./down.ts";
 
 /**
  * Lets the screen's forecast (forecast.ts) watch the enemy turn: each actor as
  * it comes to act ("comes": an enemy before its Block goes and it bleeds, the
  * Scene before it acts), right before its intent runs ("runs") and right after
- * ("ran"). It changes nothing.
+ * ("ran", or "instead" when a foe's own rule stood in the move's place). It
+ * changes nothing.
  */
-export type ActWatch = (es: EncSim, actor: IntentActor, at: "comes" | "runs" | "ran") => void;
+export type ActWatch = (es: EncSim, actor: IntentActor, at: "comes" | "runs" | "ran" | "instead") => void;
 
 /**
  * Rule 51, in order: each enemy on the board when the turn began acts left to
@@ -44,8 +49,8 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
     const actor: IntentActor = { actor: "enemy", uid };
     watch?.(es, actor, "comes");
     log.open("enemyAct", enemyDef(es.game.content, e.enemy).name);
-    // Rule 52 / 72: its Block is removed when it acts.
-    if (e.block > 0) {
+    // Rule 52 / 72: its Block is removed when it acts, unless a module keeps it.
+    if (e.block > 0 && !mechFoesKeepBlock(es, uid)) {
       const removed = e.block;
       e.block = 0;
       log.emit({ e: "block", unit: { unit: "enemy", uid }, delta: -removed, after: 0 });
@@ -55,9 +60,23 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
     const intent = e.intent;
     if (enc.outcome === null && enemyByUid(es, uid) !== null && intent !== null && !intent.hesitate) {
       const action = actionDef(patternOf(es.game, es, actor), intent.action, es.run.difficulty);
-      watch?.(es, actor, "runs");
-      runEffect(es, action.effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null);
-      watch?.(es, actor, "ran");
+      // A move a forecast cannot see does nothing there, but the foe's own rules run, since what they do to the player's
+      // side is shown.
+      const seen = intent.unseen !== true;
+      const attacks = aboutToAttack(es, e);
+      enc.tookFromYou = 0;
+      if (seen) watch?.(es, actor, "runs");
+      const instead = runFoeActs(es, uid);
+      const goesOn = (): boolean => enc.outcome === null && enemyByUid(es, uid) !== null;
+      const moves = seen && !instead && goesOn();
+      if (moves) runEffect(es, action.effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null);
+      if (goesOn()) runFoeActed(es, uid);
+      if (seen) watch?.(es, actor, instead ? "instead" : "ran");
+      if (moves && attacks && enc.outcome === null) {
+        fireHook(es, { on: "enemyAttacked", enemy: uid });
+        drive(es);
+      }
+      delete enc.tookFromYou;
     }
     log.close();
     if (enc.outcome !== null) return;
@@ -76,8 +95,18 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
     if (enc.outcome !== null) return;
   }
 
+  // Taken in (ops.ts CuffOp), once everybody else has had his swing: the case closes, and pays nothing.
+  if (enc.lostDay !== undefined) {
+    enc.unpaid = true;
+    enc.outcome = "victory";
+    return;
+  }
+
   // Rules 51 and 177: a wave due next turn comes in now, shows its first intents with the others and acts next enemy turn.
   wavesOnTheirTurn(es);
+  if (enc.outcome !== null) return;
+  // Whoever lay beaten and has had his turns stands, and swings next enemy turn (engine/down.ts).
+  standUp(es);
   if (enc.outcome !== null) return;
 
   // Rule 53, in order.

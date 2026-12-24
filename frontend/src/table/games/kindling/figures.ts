@@ -22,3 +22,20 @@ export const shadow = (form: string) => files[`./figures/${form}.shadow.webp`];
 export const smoke = (form: string) => files[`./figures/${form}.ghost.webp`];
 /** Turned round, when it does not look the way its side does. */
 export const turned = (form: string, faces: 1 | -1) => (measure(form).looks === 'left' ? 1 : measure(form).looks === 'right' ? -1 : 0) === faces;
+
+/** How wide and how tall a form's shadow is where there is so much room: one with wide wings is not so tall. */
+export function shade(form: string, height: number, widest: number): { wide: number; tall: number } {
+  const m = measure(form), r = m.shadow?.r ?? m.r, wide = Math.min(height * r, widest);
+  return { wide, tall: wide / r };
+}
+
+/** A free spot at a figure for a number `size` wide: on the side it is struck from (`side`), clear of its face. In the figure's own box. */
+export function beside(at: { x: number; y: number; w: number; h: number }, form: string, mirror: boolean, side: number, y: number, size: number): { x: number; y: number } {
+  const [across, down, wide] = measure(form).face ?? [0.5, 0.4, 0.2]; // a small one is mostly face
+  const face = { x: at.x + (mirror ? -1 : 1) * (across - 0.5) * at.w, y: at.y + (down - 0.5) * at.h, r: wide * at.h };
+  const clear = face.r * 0.75 + size * 0.45, dy = y - face.y, way = side || (face.x > at.x ? -1 : 1);
+  const x = at.x + way * at.w * (side ? 0.2 : 0.05);
+  const need = Math.abs(dy) < clear ? Math.sqrt(clear * clear - dy * dy) : 0;
+  const out = way * Math.max(way * (x - at.x), Math.min(at.w * 0.5, way * (face.x - at.x) + need));
+  return { x: out + at.w / 2, y: y - at.y + at.h / 2 };
+}

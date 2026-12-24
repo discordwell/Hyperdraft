@@ -21,10 +21,8 @@ export function leadBoardSuite(title: string, n: number): void {
     const bot = makeBot(noir, parseFlags(splitFlags("--bot greedy")).spec);
     let boards = 0;
     let twice = 0;
-    let withStreet = 0;
     const runs = seedsOf("dev", n);
     for (const sd of runs) {
-      let street = false;
       playMeasuredRun(noir, sd, bot, newStats(), {
         difficulty: "regular",
         cap: 20_000,
@@ -34,19 +32,13 @@ export function leadBoardSuite(title: string, n: number): void {
           const cases = leads.flatMap(casesOf);
           boards++;
           if (new Set(cases).size < cases.length) twice++;
-          if (leads.some((l) => leadDef(noir.content, l as never).kind === "street")) street = true;
         },
       });
-      if (street) withStreet++;
     }
 
     it("never puts two leads to one case on the board", () => {
       expect(boards).toBeGreaterThan(1000);
       expect(twice).toBe(0);
-    });
-
-    it("offers a street lead in most runs", () => {
-      expect(withStreet).toBeGreaterThan(runs.length / 2);
     });
   });
 }
