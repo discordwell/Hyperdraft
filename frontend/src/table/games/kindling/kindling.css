@@ -93,8 +93,9 @@
 .kin-form:is([data-aimed], [data-grows]) .kin-shade { opacity: 1; filter: drop-shadow(0 0 12px #fff2c0); }
 
 .t-place.kin-frame { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; background: conic-gradient(from 210deg, #8a5f2a, #ffe9a8, #b98a43, #7d5520, #dda84a, #8a5f2a); box-shadow: 0 6px 14px #1c26304d; padding: calc(9 * var(--u)); }
-.t-place.kin-frame { transform-origin: 50% -30%; } /* it hangs */
+.t-place.kin-frame { transform-origin: 50% -30%; z-index: 2; } /* it hangs, and before whoever is vast: his wing lay over it, and what was let go there was his (2026-12-24) */
 .kin-frame[data-empty] { background: none; box-shadow: none; }
+.kin-frame[data-empty]:not([data-can]) { pointer-events: none; } /* nothing is there: whoever stands behind it is meant */
 .kin-frame[data-empty] .kin-cord { display: none; }
 .kin-frame[data-empty][data-can=spot] { box-shadow: inset 0 0 0 calc(4 * var(--u)) #fff6e0aa; }
 .kin-cord { position: absolute; left: 50%; bottom: 92%; width: 62%; height: calc(60 * var(--u)); transform: translateX(-50%); background: linear-gradient(to top right, transparent 49%, #3a2f28 49.2%, #3a2f28 50.6%, transparent 51%) left / 50% 100% no-repeat, linear-gradient(to top left, transparent 49%, #3a2f28 49.2%, #3a2f28 50.6%, transparent 51%) right / 50% 100% no-repeat; }
@@ -196,6 +197,9 @@
 .kin-at { position: absolute; translate: -50% -50%; z-index: 2; pointer-events: none; }
 /* The heart, the paws and the marks say what they mean themselves (`data-own-touch`, kit/signs.ts); a press goes through them to the creature. */
 .kin-part { position: absolute; translate: -50% -50%; z-index: 3; }
+.kin-hit { position: absolute; inset: 0; }
+.kin-being:has(> .kin-hit) { pointer-events: none; }
+.kin-being > :is(.kin-hit, .kin-cups, .kin-part, .kin-reach) { pointer-events: auto; }
 /* The finger stands over the head, where nothing of the creature is: this lies under it and is pressed as the creature is. */
 .kin-reach { position: absolute; z-index: 1; width: max(calc(var(--s) * 1.5), 38px); height: max(calc(var(--s) * 1.5), 38px); translate: -50% -50%; border-radius: 50%; }
 .kin-mouth, .t-place.kin-mouth { position: absolute; left: 0; top: calc(var(--down) * var(--u)); width: calc(var(--wide) * var(--u)); translate: -50% 0; }
@@ -313,8 +317,8 @@
 .kin-asks { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); display: grid; justify-items: center; gap: calc(18 * var(--u)); z-index: 12; }
 .kin-asks > b { padding: .3em 1.1em .38em; border-radius: 4px; background: #fbf3df; color: #2b2f4a; font: 400 calc(28 * var(--u))/1.1 var(--t-display); box-shadow: 0 6px 18px #2a224055; white-space: nowrap; }
 .kin-asks[data-holding] { opacity: .5; pointer-events: none; }
-.kin-asks:is([data-of=open], [data-of=promote]) { transform: translate(-50%, -100%); pointer-events: none; text-align: center; }
-.kin-asks:is([data-of=open], [data-of=promote])[data-holding] { opacity: 0; }
+.kin-asks:is([data-of=open], [data-of=promote]) { transform: translate(-50%, -100%); pointer-events: none; text-align: center; transition: opacity .15s .2s; }
+.kin-asks:is([data-of=open], [data-of=promote])[data-holding] { opacity: 0; transition-delay: 0s; }
 .kin-asks small { display: block; padding-top: .3em; font: 500 .68em/1.1 var(--t-font); }
 .kin-asks > b { animation: kin-asks .2s ease-out; }
 @keyframes kin-asks { from { opacity: 0; translate: 0 -10px; } }
@@ -502,7 +506,6 @@
   .kin-pins > span::after { width: 5px; height: 5px; top: 1px; }
   .kin-piles[data-who=you] { left: calc(8 * var(--u)); bottom: calc(126 * var(--u)); gap: calc(8 * var(--u)); }
   .kin-piles[data-who=foe] { right: calc(6 * var(--u)); top: calc(100 * var(--u)); gap: calc(6 * var(--u)); z-index: 2; } /* over the wings of a vast one, or it can neither be seen nor touched */
-  .kin-frame { z-index: 2; }
   .kin-piles .t-pile { width: calc(30 * var(--u)); height: calc(40 * var(--u)); }
   .kin-piles[data-who=foe] .t-pile { width: calc(20 * var(--u)); height: calc(27 * var(--u)); }
   .kin-piles .t-pile-count, .kin-piles[data-who=foe] .t-pile-count { font-size: calc(12 * var(--u)); min-width: calc(18 * var(--u)); padding: 0 3px; }
@@ -590,6 +593,11 @@
 .kin-walks > span[data-turned] { transform: scaleX(-1); }
 .kin-walks i { position: absolute; background: #1d1736; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 @keyframes kin-walks { from { translate: 0 0; scale: 1; opacity: .85; } 78% { translate: var(--dx) var(--dy); scale: var(--k); opacity: 1; } 100% { translate: var(--dx) var(--dy); scale: var(--k); opacity: 0; } }
+/* And back again: the one that stood there goes dark, and the shadow goes to where it hangs, or fades there. */
+.kin-walks[data-back] { animation: kin-walks var(--goes) reverse both, kin-fades .2s var(--goes) forwards; }
+.kin-darkens { position: absolute; transform-origin: 50% 100%; animation: kin-darkens .07s both; }
+.kin-darkens[data-turned] { --m: -1; }
+@keyframes kin-darkens { from { transform: scale(var(--m, 1), 1); filter: brightness(2.2); } 60% { transform: scale(var(--m, 1), 1); filter: brightness(.3); opacity: 1; } 100% { transform: scale(var(--m, 1), 1); filter: brightness(.08); opacity: 0; } }
 .kin-rises { position: absolute; transform-origin: 50% 100%; animation: kin-rises .93s linear both; }
 .kin-rises > .kin-paper { animation: none; }
 /* its shadow swells, the light falls on it, it stands, and it goes down */

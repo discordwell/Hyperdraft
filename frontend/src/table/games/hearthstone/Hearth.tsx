@@ -10,24 +10,18 @@ import { beds, type Box, type Layout } from './layout';
 import { Lit, Pane, Picture, useScale } from './Pane';
 import { Mark } from './signs';
 import { kiln, trough as troughJob } from './stage';
-import { known, type Hearthstone, type Side } from './types';
+import { known, shining, type Hearthstone, type Side } from './types';
 
 const u = (n: number) => `calc(${+n.toFixed(2)} * var(--u))`;
 export const at = ({ x, y, w, h }: Box): CSSProperties => ({ left: u(x), top: u(y), width: u(w), height: u(h) });
-
-/** How many of its stones shine: those whose mana is not spent. When it is the other's turn, those of the turn to come. */
-export function shining(side: Side, now: boolean): number {
-  if (!now) return side.stones - side.dim_next;
-  return Math.max(0, Math.min(side.stones - side.dim_now, side.mana - 1));
-}
 
 /** What this stone of theirs, that lies face down, may be still, and what each would do to you. */
 export const maybe = (side: Side, id: string): string => ['It may be:', ...side.traps_unseen.filter((t) => t.may.includes(id)).map((t) => `${t.name}${t.left > 1 ? ` (${t.left} left)` : ''}: ${toReader(t)}`)].join('\n');
 
 export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; layout: Layout }) {
   const trough = layout.trough[who];
-  const { zone, card: find, preview, board, table: { coming } } = usePlay<Hearthstone>();
-  const k = useScale(), born = useContext(Now)?.born, now = board.active === who, stones = zone(`${who}.hearth`);
+  const { zone, card: find, preview, board, table: { coming, over } } = usePlay<Hearthstone>();
+  const k = useScale(), doing = useContext(Now), born = doing?.born, now = board.active === who, stones = zone(`${who}.hearth`);
   const later = preview?.board as Hearthstone | undefined, then = later && typeof later[who]?.mana === 'number' ? later[who] : undefined;
   const lit = shining(side, now), stays = then && now ? shining(then, true) : lit;
   // While a card of theirs is held up to be read, the stones that pay for it glow.
@@ -36,7 +30,8 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
   // The stones are lit one after another from the first, and go dark from the last.
   const was = useRef(lit), from = was.current;
   useEffect(() => { was.current = lit; }, [lit]);
-  const waits = (i: number) => (lit > from ? Math.max(0, i - from) * 55 : Math.max(0, from - 1 - i) * 45);
+  const again = doing?.kindles?.who === who ? doing.kindles : null; // some that were dark shine again within the turn
+  const waits = (i: number) => (again ? again.at[i - again.from] ?? 0 : lit > from ? Math.max(0, i - from) * 55 : Math.max(0, from - 1 - i) * 45);
   const [bw, bh] = trough.bed, dark = now ? side.dim_now : 0, falls = side.dim_next || (then?.dim_next ?? 0), drawn = side.next_turn_draw_takes;
   const down = new Set([...side.face_down, ...(then && Array.isArray(then.face_down) ? then.face_down : [])]);
   const open = who === 'you' && now && board.phase === 'main' && side.burns_left > 0;
@@ -51,13 +46,13 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
         return (
           <Thing
             key={s.id} id={s.id} ghost={s.ghost} className="hs-stone" data-own={s.id} style={{ ...at({ x: x - bw / 2, y: y - bh / 2, w: bw, h: bh }), '--waits': `${waits(i)}ms` } as CSSProperties}
-            data-own-way={born === s.id ? '' : undefined} data-lit={i < lit && i < stays || s.ghost ? '' : undefined} data-spends={i < lit && i >= stays ? '' : undefined} data-pays={i < lit && i >= pays ? '' : undefined}
+            data-own-way={born === s.id ? '' : undefined} data-lit={i < lit && i < stays || s.ghost ? '' : undefined} data-kindles={again && i >= again.from ? '' : undefined} data-spends={i < lit && i >= stays ? '' : undefined} data-pays={i < lit && i >= pays ? '' : undefined}
             data-dim={dark && i >= side.stones - dark ? '' : undefined} data-falls={!now || !falls ? undefined : i >= stones.length - falls ? '' : undefined}
             data-down={down.has(s.id) ? '' : undefined} label={card?.name ?? 'A trap, face down'} data-say={card ? undefined : maybe(side, s.id)}
           >
             {card ? <Pane art={card.art} shape="stone" edge={who === 'you' ? 'warm' : 'cool'} size={trough.bed} />
               : <Lit job={{ what: 'blind', shape: 'stone', edge: 'cool', w: Math.round(bw * k), h: Math.round(bh * k) }} />}
-            {card && down.has(s.id) && <span className="hs-grille" />}
+            {card && down.has(s.id) && <span className="hs-grille" data-off={over ? '' : undefined} />}
             {i < drawn && !s.ghost && <i className="hs-drawn" title="The next draw takes it back"><Mark sign="back" /></i>}
             {card?.glow != null && <span className="hs-lamp"><Mark sign="lamp" /></span>}
             {card && card.trap === null && <Gem kind="mana" of={`${s.id}.cost`} good="down" floats={false} className={`hs-price ${shut ? 'hs-shut' : ''}`} label="Taken back it costs" />}

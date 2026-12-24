@@ -90,7 +90,9 @@
     "how do i beat a 3000 dragon",
     "how do i beat blue eyes",
     "their monster is too strong",
-    "kill a big monster"
+    "kill a big monster",
+    "his monster has 3000 atk what now",
+    "their monster is stronger than all of mine"
    ]
   },
   {
@@ -118,7 +120,9 @@
     "attack or defence which is better",
     "should i put it in defence",
     "face up or face down",
-    "summon or set"
+    "summon or set",
+    "should i keep a monster in defense",
+    "leave my monster in defence"
    ]
   },
   {
@@ -147,6 +151,36 @@
     "easiest deck",
     "best deck for a beginner",
     "which deck should i start with"
+   ]
+  },
+  {
+   "ask": "Should I attack a face-down monster?",
+   "answer": "With a strong one, yes. It is turned up first, and if its DEF is higher than your ATK you lose the difference. Its Flip effect happens too. With only weak monsters, leave it or destroy it with a card.",
+   "also": [
+    "should i hit the face down one or leave it",
+    "attack the hidden monster",
+    "is it safe to attack a face down monster"
+   ]
+  },
+  {
+   "ask": "Should I play all my cards at once?",
+   "answer": "No. Play what helps now, such as a spell that opens the way for an attack. Lay at most two cards face-down, because a Heavy Storm destroys them all, and keep one monster in your hand.",
+   "also": [
+    "better to play all my spells at once or save some",
+    "save my cards",
+    "should i keep cards in my hand",
+    "use everything now",
+    "should i lay all my traps"
+   ]
+  },
+  {
+   "ask": "Guess at a face-down card, or attack into it?",
+   "answer": "Guess when you are clearly more than half sure: it let a strong attack pass, so say \"neither\" or \"a summon\". A wrong guess costs 1500 life, so do not guess when you have little left. Otherwise attack first with a monster you can spare.",
+   "also": [
+    "guess the facedown card or just attack into it",
+    "should i guess or attack",
+    "is guessing worth it",
+    "when should i guess"
    ]
   }
  ]

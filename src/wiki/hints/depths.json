@@ -80,7 +80,9 @@
    "also": [
     "which depth is best",
     "where do i put my boat",
-    "how deep should i launch"
+    "how deep should i launch",
+    "should i just stay at the bottom the whole game",
+    "stay deep all the time"
    ]
   },
   {
@@ -89,7 +91,9 @@
    "also": [
     "how deep should i put my flagship",
     "where do i put my flagship",
-    "protect the big ship"
+    "protect the big ship",
+    "should i hide my flagship",
+    "should my flagship stay down"
    ]
   },
   {
@@ -98,7 +102,9 @@
    "also": [
     "which boat should take the hit",
     "let the shot hit or step in",
-    "should i guard"
+    "should i guard",
+    "should i guard with my flagship",
+    "which boat should guard"
    ]
   },
   {
@@ -107,7 +113,8 @@
    "also": [
     "should i shoot or stay hidden",
     "when should i attack",
-    "when should i fire"
+    "when should i fire",
+    "should i dive now"
    ]
   },
   {
@@ -115,7 +122,8 @@
    "answer": "On finding a boat that you can hit this turn. Keep 1 to dive with a boat they have found.",
    "also": [
     "what should i spend sonar on",
-    "save sonar"
+    "save sonar",
+    "use the sonar for looking or keep it for diving"
    ]
   },
   {
@@ -133,7 +141,13 @@
    "also": [
     "how do i sink the big one with 25",
     "how do i beat their flagship",
-    "kill the big ship"
+    "kill the big ship",
+    "should i look at the big one or the small ones first",
+    "his flagship is deep how do i hit it",
+    "how do i beat fenris",
+    "how do i sink flagship aurora",
+    "how do i sink flagship leviathan",
+    "how do i sink flagship umbra"
    ]
   },
   {
@@ -145,6 +159,26 @@
     "easiest deck",
     "best deck for a beginner",
     "which deck is easiest"
+   ]
+  },
+  {
+   "ask": "Is it safest to keep everything at Crush?",
+   "answer": "No. A look costs most there, but the shots from there lose 1 for each depth too, and Charge Pattern hits every boat at one depth, seen or not. A boat at its lowest depth cannot dive any more when it is found. Keep your boats at two depths, one of them just below the light.",
+   "also": [
+    "is it safer to put everything at crush",
+    "should i hide all my boats at the bottom",
+    "put everything in one depth",
+    "all my boats at the same depth",
+    "is it dangerous to keep all boats together"
+   ]
+  },
+  {
+   "ask": "What should I do in my first turn?",
+   "answer": "Launch a boat you can pay for: on Hard the computer nearly always does. With Carrier and Deep Strike it also brings its Flagship up, with Silent Hunter it rather dives. What you do not spend you keep for the next turn.",
+   "also": [
+    "first turn what do i do",
+    "how do i open the match",
+    "best first move"
    ]
   }
  ]

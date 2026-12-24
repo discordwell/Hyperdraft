@@ -135,6 +135,10 @@ export interface GameModule<B extends Board = Board> {
   /** Begins the tutorial of a game where that is no `lesson` in a match (the draft: its first pack). */
   learn?: () => Promise<Dealt>;
 
+  /** Buttons for whoever plays it for the tenth time (`seasoned.ts`): a switch in the menu puts the moves of these kinds beside the big one, and until
+   * then the page does without them. What they are, in a few words. */
+  seasoned?: { kinds: readonly string[]; are: string };
+
   /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. */
   Picture?: ComponentType<{ you: string; foe: string }>;
   /** Paints that picture ahead, where the game draws it itself: the shelf stands until it is done, and the box that was pressed opens into the
@@ -215,8 +219,8 @@ export interface GameModule<B extends Board = Board> {
   /** Whose turn it is, for the light along the table's edge (kit/Turns.tsx). Default: the board's `active`; a board that does
    * not say it is lit for whoever has to act. */
   whose?: (board: B) => Who | null;
-  /** What the strip says while it is your move, where that is not always your turn. Default: "Your turn". */
-  yourMove?: (board: B) => string;
+  /** What the strip says while it is your move, where there is more to say than that. Default: "Your choice" over a question, whoever's turn it is, else "Your turn". */
+  yourMove?: (board: B) => string | undefined;
   /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". */
   banner?: (board: B) => string | null;
 
@@ -229,9 +233,13 @@ export interface GameModule<B extends Board = Board> {
   endSays?: (move: Move, board: B) => string | undefined;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
   pickWord?: (move: Move, board: B) => string;
-  /** Whether one click on a thing that answers the game's question is the whole answer: Undo takes it back. `touch`: it is
-   * a finger, which has seen nothing yet of what it does. Default: the first click points it out, and the button or the next one gives it. */
+  /** Whether one click on a thing that answers the game's question, or whose one use asks for nothing (a hero's power), is the whole move: Undo
+   * takes it back. `touch`: it is a finger, which has seen nothing yet of what it does. Default: the first click points it out, or takes the
+   * thing up, and the button or the next one does it. */
   atOnce?: (move: Move, board: B, touch: boolean) => boolean;
+  /** Whether a card let go on this answer still asks for it: it stays up, and a press there does it. For what one hardly ever means: a Burst Lightning
+   * let go on the open table burned one's own creature, which lay nearest (2026-12-24). It is never found by being near either. Default: letting go answers. */
+  asksFirst?: (move: Move, board: B) => boolean;
   /** Whether a card let go on its place, with one way left to go on (the only monster there is to be given up for it), takes that by itself:
    * Undo takes it back. Default: it is asked for, as with several. */
   sole?: (move: Move, board: B) => boolean;
@@ -251,6 +259,11 @@ export interface GameModule<B extends Board = Board> {
    * first: a press on a thing lays one more there, `play.lay(id, true)` takes one back, Undo the last, and the big button
    * makes them all, one after another. Only that is final. `laid`: how many lie on each thing. */
   lays?: (board: B, laid: ReadonlyMap<string, number>) => Laying | null;
+  /** Answers that stand ready with a move and are given with it in one press: how many damage counters an Ability takes along. What the move
+   * comes to is foreseen with them. `fewer`: how many fewer than the most of a thing are wanted (`play.takeFewer`). Default: none, each is asked. */
+  brings?: (move: Move, board: B, fewer: ReadonlyMap<string, number>) => readonly string[];
+  /** Whether the question that is open stands between two answers of such a press: Undo takes back all of it. */
+  between?: (board: B) => boolean;
   /** The card whose question stands open. When it was let go `on` one of the answers, that is the answer; null when it only lay down there. */
   asking?: (board: B, on: string) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. */
@@ -264,6 +277,9 @@ export interface GameModule<B extends Board = Board> {
   /** The spot that answers for another one, to a card that is held and cannot go to that itself: the cell for a door before it.
    * `spots`: those it can go to ("place:cell/2", "thing:k7"), each with its moves. What answers is lit and takes the card as the spot itself does. */
   leads?: (spot: string, spots: ReadonlyMap<string, readonly Move[]>, board: B, held: string) => string | null;
+  /** Your moves as a hand is to find them: another `placement` for one, or one once more from a card of the hand that something on the table
+   * takes (`source`). They keep their `id`: what is made is the server's own move. Default: as they came. */
+  moves?: (all: Move[], board: B) => Move[];
   /** What is said when a card out of the hand is let go on the board where nothing takes it and nothing there says why: where it goes. Default: nothing. */
   elsewhere?: (spots: ReadonlyMap<string, readonly Move[]>, board: B) => string | null;
   /** What stands over the answers to a question that nothing on the board leads to ("Choose two"). `was`: the board before the last step. Default: "Choose one". */
@@ -313,4 +329,13 @@ export async function loadGame(id: string): Promise<GameModule | null> {
   const game = (await late(load)()).default;
   here.set(id, game);
   return game;
+}
+
+const OPENING = /^(mulligan|deal|setup)/;
+
+/** Whose turn the board says it is; `null` where it does not, or where both still see to their opening hands. */
+export function turnOf<B extends Board>(board: B, game: Pick<GameModule<B>, 'whose'>): Who | null {
+  const { phase, ask } = board as Board & { phase?: unknown; ask?: { kind?: string } | null };
+  if (OPENING.test(String(phase ?? '')) || OPENING.test(ask?.kind ?? '')) return null;
+  return (game.whose ? game.whose(board) : board.active) ?? null;
 }

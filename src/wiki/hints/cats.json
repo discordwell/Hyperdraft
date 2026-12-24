@@ -73,7 +73,13 @@
     "which cat is best",
     "what should i play",
     "what should i play now",
-    "should i play my worst cat if i cannot win"
+    "should i play my worst cat if i cannot win",
+    "which cat should i give up when i cant win anyway",
+    "which cat do i throw away",
+    "what do i do with bad cards",
+    "all my cats are bad",
+    "should i lead big or small",
+    "i keep losing rounds what now"
    ]
   },
   {
@@ -83,7 +89,10 @@
     "which place is best",
     "couch or sun first",
     "where should i play my cat",
-    "which place first"
+    "which place first",
+    "couch or the sunny spot at the start",
+    "which place gives the most points",
+    "should i take the couch first"
    ]
   },
   {
@@ -92,7 +101,8 @@
    "also": [
     "should i lose on purpose",
     "when should i lose",
-    "when should i throw away a bad cat"
+    "when should i throw away a bad cat",
+    "when is it good to lose"
    ]
   },
   {
@@ -121,7 +131,9 @@
     "how do i block",
     "how do i defend",
     "stop them from winning",
-    "protect my cats"
+    "protect my cats",
+    "how do i stop him from stealing",
+    "how do i keep my cats"
    ]
   },
   {
@@ -129,7 +141,9 @@
    "answer": "Only if a place is worth a lot then. One cat of your hand is never played, so play the good ones where a win brings the most.",
    "also": [
     "should i keep my best cat for last",
-    "save my best cat"
+    "save my best cat",
+    "should i play my best cat first",
+    "when do i play my best cat"
    ]
   },
   {
@@ -141,6 +155,16 @@
     "easiest deck",
     "best deck for a beginner",
     "which deck should i start with"
+   ]
+  },
+  {
+   "ask": "Bowl or sunbeam?",
+   "answer": "The bowl first: 3 points a cat, up to four. When three or four eat there, take the sunbeam: 2 points a cat, and nobody gets sick there. When you are ahead late in the match, the sunbeam is the safer one.",
+   "also": [
+    "bowl or sun when im ahead",
+    "sunbeam or bowl",
+    "is the sun better than the bowl",
+    "where should i play for when i am ahead"
    ]
   }
  ]

@@ -35,7 +35,7 @@ function modeName(move: Move, board: DuelBoard) {
   if (stands) return <span className="yg-guess"><Sign name={stands === 'atk' ? 'blade' : 'shield'} /><b>{stands === 'atk' ? 'In attack' : 'In defence'}</b></span>;
   const card = move.source ? board.cards[move.source] : undefined;
   if (move.kind === 'flip' && card) {
-    return <span className="yg-guess yg-turns-up"><b><Sign name="blade" />{card.printed?.[0] ?? card.atk} Turn it up</b>{card.sub === 'flip' && <small>{card.text?.replace(/^Flip: ./, (c) => c.slice(-1).toUpperCase())}</small>}</span>;
+    return <span className="yg-guess yg-turns-up"><b><Sign name="blade" />{card.turned_up ?? card.atk} Turn it up</b>{card.sub === 'flip' && <small>{card.text?.replace(/^Flip: ./, (c) => c.slice(-1).toUpperCase())}</small>}</span>;
   }
   const own = move.label.split(': ');
   return own.length > 1 ? own[own.length - 1].replace(/^./, (c) => c.toUpperCase()) : undefined;
@@ -64,7 +64,7 @@ function lying(card: Card, id: string, board: DuelBoard): string[] {
   if (went) said.push(card.yours ? `They saw it let ${went} pass.` : `Let ${went} pass.`);
   if (not.length) said.push(`Does not answer ${not.join(' or ')}.`);
   if (out.includes('neither')) said.push('Answers an attack or a summon.');
-  if (board.guess.at.includes(id)) said.push(board.guess.done ? 'You have made your Guess for this turn.' : `${board.active === 'you' ? 'Guess' : 'On your turn you may guess'} what it answers: right, it is destroyed; wrong, you lose ${board.guess.cost}.`);
+  if (card.hidden && board.guess.at.includes(id)) said.push(board.guess.done ? 'You have made your Guess for this turn.' : `${board.active === 'you' ? 'Guess' : 'On your turn you may guess'} what it answers: right, it is destroyed; wrong, you lose ${board.guess.cost}.`);
   // lead, 2026-12-24 (polish-13): these words.
   else if (card.hidden) said.push(`You may guess this card once you have attacked or summoned and it stayed down. Right: it is destroyed. Wrong: you lose ${board.guess.cost}.`);
   return said;
@@ -135,7 +135,7 @@ function tell(step: Step<DuelBoard>, before: DuelBoard): string {
     case 'flip': return `turns up ${name(step.source)}`;
     case 'turn': return `turns ${name(step.source)}`;
     case 'pass': return 'lets it happen';
-    case 'pick': return picked(step, before, name);
+    case 'pick': case 'alone': return picked(step, before, name); // alone: the same came of every answer, and the table gave one
     case 'guess': {
       const { said, right } = (step.beats.find((b) => (b as { what?: string }).what === 'guess') ?? {}) as { said?: string; right?: boolean };
       return `guesses that a face-down card answers ${said === 'neither' ? 'neither an attack nor a summon' : MOMENTS[said ?? '']?.words ?? 'something'}: ${right ? 'right' : 'wrong'}`;
@@ -182,6 +182,7 @@ export default defineGame<DuelBoard>({
   reads,
   modeName,
   pickWord,
+  atOnce: (move, _board, touch) => !touch && move.kind === 'flip' && !move.chance, // the pointer has shown what stands up there, and Undo lays it down again
   sole: (move) => (move.kind === 'summon' || move.kind === 'set') && move.targets.length > 0, // lead, 2026-12-24 (polish-14): the king takes the only one there is to give
   ends: (steps) => {
     cutAhead(steps);
@@ -192,7 +193,7 @@ export default defineGame<DuelBoard>({
   Ending,
   emptyDeck: 'Whoever must draw from an empty deck loses.',
   turnName: (board) => (board.active === 'you' ? `Your turn ${board.own_turn}` : `Their turn ${board.own_turn}`),
-  yourMove: (board) => (board.active === 'you' ? '' : 'Your answer'), // `turnName` says it, right beside this
+  yourMove: (board) => (board.asks ? undefined : board.active === 'you' ? '' : 'Your answer'), // `turnName` says it, right beside this
   banner: (board) => (board.active === 'you' ? 'Your turn' : null),
   endWord: (move) => (move.kind === 'pass' ? 'Let it happen' : move.kind === 'end' ? 'End turn' : move.label),
   endMove: (moves) => moves.find((m) => m.kind === 'end' || m.kind === 'pass'),

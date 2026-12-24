@@ -109,6 +109,18 @@ def test_damage_among_blockers_is_divided_by_the_attacker():
     assert names(match, "foe", "graveyard") == ["Badgermole Cub", "Llanowar Elves"]
 
 
+@pytest.mark.parametrize("life, asked", [(2, False), (3, True)])
+def test_an_attack_that_wins_as_it_stands_goes_on_by_itself(life, asked):
+    """With one Burst Lightning in hand, "Go on" stood beside "Not here again" in the middle of the attack that had won already (2026-12-24)."""
+    match = table({"board": ["Mountain", "Badgermole Cub", "Bear Cub"], "hand": ["Burst Lightning"]}, {"life": life, "board": ["Llanowar Elves"]})
+    foe = match.board()["foe"]["id"]
+    match.bots[foe].decide = lambda game, d, port: next(a for a in port.legal(game, d) if a.id == "pass" or d.kind == "block" and ">" in a.id)
+    do(match, "Attack with everything")
+    do(match, "Declare the attack")
+    assert any(s.board["combat"] and any(lane["blockers"] for lane in s.board["combat"]["lanes"]) for s in match.steps)
+    assert (match.board()["step"] == "blockers", bool(match.ended)) == (asked, not asked)
+
+
 def test_what_you_strike_first_shows_in_how_the_fight_will_end():
     """The forecast stayed as the rules would have divided it, whatever had been picked (2026-12-22)."""
     match = table({"board": ["Sunspine Lynx"]}, {"board": ["Badgermole Cub", "Bear Cub", "Hired Claw", "Llanowar Elves"]})
@@ -209,6 +221,20 @@ def test_nobody_strikes_a_dead_player_one_by_one():
     do(match, "Declare the attack")
     damage = next(s for s in match.steps if s.kind == "damage")
     assert damage.board["foe"]["life"] <= 0 and [[n for _, _, n in b["blows"]] for b in damage.beats] == [[1], [5, 2]]
+
+
+def test_the_match_is_over_at_the_first_0():
+    """Reported 2026-12-24: at 0 by a Hired Claw's damage the first strike still fell, and the second: 0, -1, -4."""
+    match = table({"board": ["Hired Claw", "Hired Claw", "Burnout Bashtronaut"]}, {"life": 1})
+    do(match, "Attack with everything")
+    do(match, "Declare the attack")
+    assert match.ended.winner == match.board()["you"]["id"]
+    assert [s.kind for s in match.steps[-3:]] == ["trigger", "resolve", "over"] and match.board()["foe"]["life"] == 0
+    # And between the first strike and the rest.
+    match = table({"board": ["Burnout Bashtronaut", "Demon Wall"]}, {"life": 1})
+    do(match, "Attack them with Burnout Bashtronaut")
+    do(match, "Declare the attack")
+    assert [s.kind for s in match.steps].count("damage") == 1 and match.board()["foe"]["life"] <= 0 and match.ended
 
 
 def test_nobody_is_hurt_yet_when_you_have_said_whom_it_strikes_first():
@@ -396,12 +422,55 @@ def test_ouroboroid_makes_your_animated_lands_grow_too():
 
 
 def test_demolition_field_gives_each_player_a_basic_land():
-    match = table({"board": ["Mountain"] * 2 + ["Demolition Field"], "library": ["Plains"] * 5},
+    match = table({"board": ["Mountain"] * 2 + ["Demolition Field"], "library": ["Plains", "Swamp"] * 3},
                   {"board": ["Steam Vents"], "library": ["Island"] * 3}, bot=lambda: Passer(["Choose a card"]))
     do(match, "Demolition Field on their Steam Vents")
     do(match, "Choose your Plains")
     assert names(match, "you", "lands") == ["Mountain", "Mountain", "Plains"]
     assert names(match, "foe", "lands") == ["Island"]
+
+
+def test_a_search_with_one_kind_to_find_takes_it():
+    """Reported 2026-12-24: a library with only Forests to fetch still opened, four times in a match."""
+    you = {"board": ["Escape Tunnel", "Sazh's Chocobo"], "library": ["Forest", "Shock"] * 4}
+    match = table(you, {})
+    do(match, "Escape Tunnel: Search")
+    assert names(match, "you", "lands") == ["Forest"] and match.board()["ask"]["options"] == []
+    assert [s.label for s in match.steps[2:]] == [
+        "Escape Tunnel's ability: your Forest comes into play", "Sazh's Chocobo's ability goes off",
+        "Sazh's Chocobo's ability: a +1/+1 counter on your Sazh's Chocobo"], "what it found is told once, by what it did"
+    match = table(you | {"library": ["Forest", "Swamp"] * 4}, {})
+    do(match, "Escape Tunnel: Search")
+    assert {"Choose your Forest in the library", "Choose your Swamp in the library", "Take none"} <= set(moves(match))
+
+
+def test_each_part_of_a_spell_of_several_is_a_step_of_its_own():
+    """Reported 2026-12-24: five things in 0.9 s (Jeskai Revelation). Only the first step has words, and they say it all."""
+    you = {"board": ["Island"] * 5 + ["Mountain", "Plains"], "hand": ["Jeskai Revelation"], "library": ["Negate"] * 9}
+    foe = {"board": ["Llanowar Elves", "Grizzly Bears"]}
+    match = table(you, foe)
+    do(match, "Cast Jeskai Revelation on their Grizzly Bears and their Llanowar Elves")
+    steps = match.steps[2:]
+    assert [(s.kind, bool(s.label), len(s.beats)) for s in steps] == [("resolve", True, 0), ("part", False, 1), ("part", False, 1), ("part", False, 1)]
+    came = [[len(s.board["foe"]["creatures"]), len(s.board["you"]["creatures"]), s.board["you"]["hand_size"], s.board["you"]["life"]] for s in steps]
+    assert came == [[0, 0, 0, 20], [0, 2, 0, 20], [0, 2, 2, 20], [0, 2, 2, 24]], "what it is aimed at, two Monks, two cards, 4 life"
+    assert all(s.board["cards"][i]["name"] == "Jeskai Revelation" for s in steps for i in s.board["you"]["graveyard"])
+    assert [len(s.board["foe"]["graveyard"]) for s in steps] == [1] * 4, "whom it kills falls as it is struck"
+    assert steps[-1].board == match.board() | {"ask": steps[-1].board["ask"]}
+    match = table(you, foe | {"life": 4})
+    do(match, "Cast Jeskai Revelation on their Grizzly Bears and them")
+    assert [s.kind for s in match.steps[2:]] == ["resolve", "over"], "nothing goes on after the blow that wins"
+    match = table({"board": ["Plains", "Mountain"], "hand": ["Lightning Helix"]}, foe)
+    do(match, "Cast Lightning Helix on their Grizzly Bears")
+    assert [s.kind for s in match.steps[2:]] == ["resolve"], "two parts are one moment"
+
+
+def test_a_question_says_which_card_it_is_about():
+    """Reported 2026-12-24: the box asked where Promising Vein goes, and showed the Greenshell."""
+    match = table({"board": ["Forest"] * 6, "hand": ["Fecund Greenshell"], "library": ["Promising Vein"] * 8}, {})
+    do(match, "Cast Fecund Greenshell")
+    board = match.board()
+    assert board["cards"][board["ask"]["about"]]["name"] == "Promising Vein"
 
 
 def test_accumulate_wisdom_lets_you_choose():
@@ -1037,7 +1106,7 @@ def test_a_card_looked_at_says_where_it_goes_either_way():
 @pytest.mark.parametrize("you, foe, first, said", [
     ({"board": ["Island"] * 4 + ["Aang's Iceberg"], "library": ["Negate", "Island"]}, {}, "Aang's Iceberg: W", "Keep both on top"),
     ({"board": ["Island", "Plains", "Island"], "hand": ["Aang's Iceberg"]}, {"board": ["Llanowar Elves"]}, "Cast Aang", "Exile nothing"),
-    ({"board": ["Forest"] * 6, "hand": ["Nature's Rhythm"], "library": ["Llanowar Elves"]}, {}, "Cast Nature's Rhythm with X = 3", "Take none"),
+    ({"board": ["Forest"] * 6, "hand": ["Nature's Rhythm"], "library": ["Llanowar Elves", "Bear Cub"]}, {}, "Cast Nature's Rhythm with X = 3", "Take none"),
 ])
 def test_to_choose_nothing_says_what_then_is(you, foe, first, said):
     match = table(you, foe)

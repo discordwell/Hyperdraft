@@ -178,7 +178,9 @@ def _looks(game: str, signs: list[dict], words: list[dict]) -> list[dict]:
             word = by[sign["to"]]
             word["asks"] = [*word.get("asks", []), *looks, *map(meaning, looks)]
         else:
-            out.append({"id": f"sign-{slug(key)}", "on": "u:signs", "q": meaning(looks[0]), "a": says, "also": looks[1:]})
+            id = f"sign-{slug(key)}"  # `{heart 3 ×}` has no letter that `{heart 3}` has not
+            id += f"--{n + 1}" if (n := sum(re.sub(r"--\d+$", "", a["id"]) == id for a in out)) else ""
+            out.append({"id": id, "on": "u:signs", "q": meaning(looks[0]), "a": says, "also": looks[1:]})
     return out
 
 
@@ -186,7 +188,21 @@ def _against(wiki: WikiPayload, mark: Mark) -> list[dict]:
     """What helps against each deck, as one asks for it."""
     helps = wiki.hints.helps if wiki.hints else {}
     return [{"id": f"against-{slug(d.id)}", "on": f"d:{slug(d.id)}", "q": f"What helps against {d.name}?", "a": mark(helps[d.id]),
-             "also": [f"how do I beat {d.name}", f"how do I win against {d.name}", f"how do I kill {d.name}", f"I lose to {d.name}"]} for d in wiki.decks if d.id in helps]
+             "also": [f"how do I beat {d.name}", f"how do I win against {d.name}", f"how do I kill {d.name}", f"how do I stop {d.name}", f"what do I do against {d.name}", f"what is good against {d.name}", f"I lose to {d.name}",
+                      *(f"how do I beat {x}" for x in _short(d.name, wiki))]} for d in wiki.decks if d.id in helps]
+
+
+def _short(name: str, wiki: WikiPayload) -> list[str]:
+    """What one calls a deck for short: the last word of its name, if no other deck has it, and no card."""
+    *more, last = name.split()
+    return [last] if more and sum(last in d.name.split() for d in wiki.decks) == 1 and not any(last in c.face.name for c in wiki.cards) else []
+
+
+def _with(wiki: WikiPayload, mark: Mark) -> list[dict]:
+    """How each deck wins, out of its own line."""
+    return [{"id": f"with-{slug(d.id)}", "on": f"d:{slug(d.id)}", "q": f"How do I win with {d.name}?", "a": mark(d.line),
+             "also": [f"how do I play {d.name}", f"what does {d.name} do", f"is {d.name} good", f"what is {d.name}",
+                      *(f"how do I win with {x}" for x in _short(d.name, wiki))]} for d in wiki.decks if d.id and d.line]
 
 
 def _kinds(game: str, line: str) -> list[str]:
@@ -228,18 +244,20 @@ def _card(c: WikiCard, mark: Mark, goes: list[dict], kinds: list[str]) -> dict:
 
 
 def _asks(wiki: WikiPayload, pages: list[dict], cards: dict[str, str], mark: Mark) -> list[dict]:
-    """The small questions: the manual's own, each in its chapter; what everybody asks of every game (`questions.json`); and
-    the hints, which the search finds only so: each way to win, and what beginners do wrong, at the card or the chapter it is about."""
+    """The small questions: the manual's own, each in its chapter; those about a card or in the middle of a match (`about`); what everybody asks of every game
+    (`questions.json`); and the hints, which the search finds only so: each way to win, and what beginners do wrong, at the card or the chapter it is about."""
     out = [{"id": f"{slug(s.id)}-{i + 1}", "on": f"u:{slug(s.id)}", "q": q.ask, "a": mark(q.answer)}
            for s in wiki.manual for i, q in enumerate(s.questions)]
-    for a, q in zip(out, [q for s in wiki.manual for q in s.questions]):
+    where = lambda q: f"u:{slug(q.card[1:])}" if q.card.startswith("#") else cards[q.card]
+    out += [{"id": f"of-{slug(q.card)}-{i + 1}", "on": where(q), "q": q.ask, "a": mark(q.answer, where(q))} for i, q in enumerate(wiki.about)]
+    for a, q in zip(out, [*(q for s in wiki.manual for q in s.questions), *wiki.about]):
         if q.also:
             a["also"] = [*q.also]
     said = {p["id"]: p["text"] for p in pages}
     at: dict[str, str] = {}  # in which chapter each stands
     for id, ask in QUESTIONS["asks"].items():
-        if "a" in ask:  # the table's own, and the same in every game
-            out.append({"id": id, "on": at["turn"], **ask})
+        if "a" in ask:  # the table's own, and the same in every game that does not say otherwise
+            out.append({"id": id, "on": at["turn"], **ask, **QUESTIONS["games"][wiki.game].get(id, {})})
             continue
         by = QUESTIONS["games"][wiki.game][id]
         if isinstance(by, str):  # its manual asks that already, in its own words
@@ -308,7 +326,7 @@ def entries(wiki: WikiPayload) -> dict:
               **({"first": i + 1} if i < FIRST else {}), **({"sign": sign} if (sign := signs.get(slug(g.term))) else {}),
               **({"shows": to(card)} if (card := shows.get(slug(g.term))) else {})} for i, g in enumerate(wiki.glossary)]
     listed = _signs_in_words(wiki.game, [sign for s in wiki.manual if s.id == "signs" for sign in _signs(s.paragraphs)], words)
-    asks = [*_asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark), *_against(wiki, mark), *_looks(wiki.game, listed, words)]
+    asks = [*_asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark), *_with(wiki, mark), *_against(wiki, mark), *_looks(wiki.game, listed, words)]
     out = {
         "v": 1,
         "game": {"id": wiki.game, "title": wiki.title},
@@ -339,6 +357,7 @@ def entries(wiki: WikiPayload) -> dict:
 def faults(e: dict) -> list[str]:
     """What stands there twice or leads nowhere. The whole list is `entryFaults`; this is what a change to a game can break."""
     ids = Counter(f"{k}:{x['id']}" for k, part in (("c", "cards"), ("d", "decks"), ("t", "words"), ("u", "pages")) for x in e[part])
+    ids.update(f"the question {a['id']}" for a in e["asks"])
     lost = {a for a in re.findall(r"\[\[([a-z]:[^|\]]+)\|", json.dumps(e, ensure_ascii=False)) if a not in ids}
     lost |= {a for s in [s for part in e["how"].values() for s in part] for a in s.get("shows", []) if not a.startswith("glyph:") and a not in ids}
     lost |= {a["on"] for a in e["asks"] if a["on"] not in ids}

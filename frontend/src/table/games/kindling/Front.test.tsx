@@ -98,3 +98,17 @@ it('calls your turn out from your second on: in the first you are asked who stan
   expect(call({ no_attack_yet: true })).toBeNull();
   expect(call({})).toBe('Your turn');
 });
+
+// "Who comes to the front?" lay on the cups of the shadows one was to compare, and on a phone over all of one (2026-12-24).
+it('the question who comes to the front stands on the empty place, and gives way to whoever is shown there', async () => {
+  const empty = board('you', false), asks = { ...empty, deciding: 'promote', you: { ...empty.you, front: null } };
+  first = { ...page([step(0, null, 'deal', { board: board('you', false) }), step(1, 'foe', 'attack', { board: asks })], 'you'), moves: [{ ...moves[0], id: 'promote:a2', kind: 'promote' }], ask: 'promote' };
+  render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+  const asked = await waitFor(() => { const e = document.querySelector<HTMLElement>('.kin-asks')!; expect(e).toBeTruthy(); return e; }, { timeout: 8000 });
+  expect(asked.textContent).toBe('Who comes to the front?');
+  const left = document.querySelector<HTMLElement>('[data-place=front]')?.style.left ?? '';
+  expect([asked.style.left, asked.dataset.holding]).toEqual([left, undefined]);
+  fireEvent.pointerDown(document.querySelector('[data-thing=a2]')!, HERE);
+  fireEvent.pointerMove(document, { ...HERE, clientX: 700 });
+  await waitFor(() => expect(asked.dataset.holding).toBe(''));
+});

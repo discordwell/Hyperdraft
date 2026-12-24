@@ -1,5 +1,5 @@
 """No colour: equipment, small machines, and the tokens."""
-from src.cards.cube.green import fetch_land
+from src.cards.cube.blue import may_draw
 from src.cards.cube.kit import *  # noqa: F403
 from src.cards.cube.kit import TRICK
 
@@ -12,16 +12,11 @@ rule("Perilous Myr", dies(lambda c: c.hurt(c.t(), 2), ANY))
 
 
 def _land(c):
-    if c.may("Search for a basic land?"):
-        fetch_land(c)
+    if c.search_basic("bf", may=True) is not None:
+        c.shuffle()
 
 
-def _card(c):
-    if c.may("Draw a card?"):
-        c.draw(1)
-
-
-rule("Solemn Simulacrum", etb(_land), dies(_card))
+rule("Solemn Simulacrum", etb(_land), dies(may_draw))
 rule("Hangarback Walker", Trigger("dies", lambda g, me, e: e["o"].id == me.id and me.plus > 0,
                                   lambda c: c.token("Thopter", c.ev["o"].plus)),
      enters=lambda g, o, x: x,
@@ -41,7 +36,7 @@ rule("Walking Ballista", enters=lambda g, o, x: x,
 
 
 def _loot(c):
-    if c.may("Draw a card, then discard one?"):
+    if c.may_draw("Draw a card, then discard one?"):
         c.draw(1)
         c.discard(1)
 
@@ -51,8 +46,7 @@ rule("Ornithopter")
 
 
 def _eye(c):
-    if c.may("Search for a basic land?"):
-        c.search_basic("hand")
+    if c.search_basic("hand", may=True) is not None:
         c.shuffle()
 
 

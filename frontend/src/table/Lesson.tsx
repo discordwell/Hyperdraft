@@ -1,10 +1,12 @@
 /** A game's first lesson over its board (`lesson-steps.ts`): the slip under the strip says the one thing to do, and only that is lit. */
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { sayAfterAll } from './audio';
 import { Here, usePlay, type Play } from './here';
 import { spotsOf } from './kit/acting';
-import { follow, type Lesson, type Now } from './lesson-steps';
+import { follow, THEIRS, type Lesson, type Now } from './lesson-steps';
 import type { Move } from './types';
 
+const SMALLEST = 12.5; // px, of its letters
 const LAST_MS = 2600; // the last step has been seen to happen, and its sentence is still there
 
 /** Where it stands. Looking back at an earlier step does not turn it back. */
@@ -17,11 +19,13 @@ function useLesson(lesson: Lesson | null): Now | null {
 }
 
 export function LessonSlip({ lesson, onOver }: { lesson: Lesson; onOver: () => void }) {
-  const { table } = usePlay();
+  const { table, game, board } = usePlay();
   const now = useLesson(lesson);
-  // While your move is on its way or they play, the sentence stays, and is ticked once what it asked for has been seen.
+  // While your move is on its way the sentence stays, and is ticked once what it asked for has been seen. It is gone with the first thing they do.
   const told = useRef({ done: -1, say: '' });
-  if (now?.moves.length) told.current = { done: now.done, say: now.say };
+  const theirs = table.step?.by === 'foe' && (game.whose ? game.whose(board) : board.active) === 'foe';
+  if (now && !now.over && (now.moves.length || table.yours)) told.current = { done: now.done, say: now.say };
+  else if (now && theirs && !now.over) told.current = { done: now.done, say: THEIRS };
   const { say } = told.current, ticked = !!now && now.done > told.current.done && say !== '';
   const all = lesson.steps.length, over = !!now?.over || !!table.over, whole = now?.done === all;
   const leave = useRef(onOver);
@@ -34,15 +38,28 @@ export function LessonSlip({ lesson, onOver }: { lesson: Lesson; onOver: () => v
   return <Slip done={now ? now.done : null} of={all} say={say} ticked={ticked} onOver={onOver}>{now && <Breath moves={now.moves} />}</Slip>;
 }
 
+/** The slip is as high as it is: a sentence with a long name in it is written smaller, and does not hang over the board (on a phone; Yu-Gi-Oh!, Cats, 2026-12-24). */
+const fits = (p: HTMLParagraphElement | null) => {
+  if (!p) return;
+  const room = p.parentElement!.clientHeight;
+  for (let size = parseFloat(getComputedStyle(p).fontSize); size > SMALLEST && p.offsetTop + p.offsetHeight > room; size -= 0.5) p.style.fontSize = `${size - 0.5}px`;
+};
+
 /** The slip itself: how far it has come, the sentence, and the way out of it. */
-export function Slip({ done, of, say, ticked, word = 'Skip', main, onOver, children }: {
+export function Slip({ done, of, say, ticked, onOver, children }: {
   /** Of the steps, those that are done. Null: nobody knows. `of` 0: it is one sentence by itself. */
   done: number | null; of: number; say: string;
   /** What it says has been done. */
-  ticked: boolean; word?: string;
-  /** The button is the answer to the sentence, and not the way out of it. */
-  main?: boolean; onOver: () => void; children?: ReactNode;
+  ticked: boolean; onOver: () => void; children?: ReactNode;
 }) {
+  const heard = useRef({ done, off: () => {} });
+  useEffect(() => {
+    const was = heard.current.done;
+    heard.current.done = done;
+    if (done === was) return;
+    heard.current.off(); // the one before it, which waited for its card, or the step was taken back
+    if (done !== null && was !== null && done > was) heard.current.off = sayAfterAll('learnt');
+  }, [done]);
   return (
     <aside className="t-lesson" aria-label="Tutorial" data-ticked={ticked ? '' : undefined}>
       {of > 0 && (
@@ -50,8 +67,8 @@ export function Slip({ done, of, say, ticked, word = 'Skip', main, onOver, child
           {Array.from({ length: of }, (_, i) => <i key={i} data-is={i < (done ?? 0) ? 'done' : i === done ? 'now' : undefined} />)}
         </span>
       )}
-      <p key={say} aria-live="polite">{say}</p>
-      <button type="button" className={`t-button${main ? ' t-main' : ''}`} onClick={onOver}>{word}</button>
+      <p key={say} ref={fits} aria-live="polite">{say}</p>
+      <button type="button" className="t-button" onClick={onOver}>Skip</button>
       {children}
     </aside>
   );

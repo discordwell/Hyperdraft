@@ -1,14 +1,14 @@
 {
- "commit": "4043572c3785c7f01aaeb9b51aeaca913c35efc8",
+ "commit": "a4e7c69dd976af60067c31e169b2b304cc86c5b2",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-24T10:32:55Z",
+ "moved": "2026-12-24T14:22:52Z",
  "news": {
-  "said": "The Devil shows where he climbs",
-  "at": "2026-12-24T10:32:55Z"
+  "said": "The Devil, two new ways",
+  "at": "2026-12-24T14:22:52Z"
  }
 }

@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import { Here, type Play } from '../here';
 import type { Beat, Move, Who } from '../types';
 import { aboutOf, type BoardProps } from '../module';
+import { useSeasoned } from '../seasoned';
 import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Question, Skull, Stat, Thing, unpack, useArrival, usePlay, Words, type Preview } from '../kit';
 import { changeAt, diesByDefault, fatesOf } from '../kit/compare';
 import { Tick } from '../kit/icons';
@@ -29,11 +30,11 @@ import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
 import { giftOf } from './rules';
 import { ranks, standAside, type Row, type Spot } from './ranks';
 import { Crosses, Gone, Rip, crossesTo } from './rip';
-import { awayIn, countersSay, lifeSays, throughSays } from './says';
+import { answerSays, awayIn, countersSay, layingSays, lifeSays, throughSays } from './says';
 import { Signs } from './signs';
 import { Under } from './under';
 import type { Hit } from './strikes';
-import { athome, buriedIn, cardAt, COLOURS, drawn, fightOf, has, outOfIt, waits, weighed, type Card, type Colour, type Combat, type Item, type MagicBoard, type Lane, type Side } from './shape';
+import { athome, buriedIn, cardAt, COLOURS, drawn, fightOf, has, outOfIt, spent, SPENT, waits, weighed, type Card, type Colour, type Combat, type Item, type MagicBoard, type Lane, type Side } from './shape';
 
 const other = (who: Who): Who => (who === 'you' ? 'foe' : 'you');
 const Worn = createContext<Dress>(plain);
@@ -97,10 +98,10 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
   const [p, t] = card?.base ?? [], art = card ? drawn(card.art) : null, body = useCovered(art);
   const fresh = waits(ghost && preview ? (preview.board as MagicBoard) : board, id);
   const more = (now: number | undefined, printed: number | undefined) => (now === undefined || printed === undefined || now === printed ? undefined : now > printed ? 'up' : 'down');
-  const counters = card?.counters?.['+1/+1'];
+  const counters = card?.counters?.['+1/+1'], pays = !ghost && spent(board, preview?.board as MagicBoard | undefined, id);
   return (
     <Thing
-      id={id} ghost={ghost} className="mx-unit" data-frame={frameOf(card)} data-tapped={card?.tapped ? '' : undefined}
+      id={id} ghost={ghost} className="mx-unit" data-frame={frameOf(card)} data-tapped={card?.tapped || pays ? '' : undefined}
       data-sick={fresh ? '' : undefined} data-same={same ? '' : undefined} data-doom={falls ? '' : undefined} data-away={away ? '' : undefined} data-crosses={crosses ?? undefined} data-down={down ? '' : undefined} data-chosen={chosen ? '' : undefined} data-gift={useGift(id) ? '' : undefined} style={{ '--worn': worn.length } as CSSProperties}
     >
       {worn.length > 0 && <span className="mx-worn">{worn.map((o) => <Attached key={o} id={o} />)}</span>}
@@ -121,6 +122,7 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
       {falls ? <Rip /> : away ? <Gone says={away} /> : met !== null && <Rip after={met} />}
       {crosses && <Crosses to={crosses} />}
       {maybe && <span className="mx-skull" data-say="It may die: that depends on what is still to be chosen."><Question /></span>}
+      {pays && !falls && <span className="mx-spent" data-say={SPENT}><Pip of="T" /></span>}
       {chosen && <Chosen />}
       {mark}
     </Thing>
@@ -492,13 +494,14 @@ function LookedAt({ moves }: { moves: Move[] }) {
     return (
       <div className="mx-asked mx-ends">
         {seen.map((id) => <span key={id} data-look={id}><Face id={id} card={card(id)} size="unit" /></span>)}
-        <div className="mx-answers">{moves.map((m) => <MoveButton key={m.id} move={m}>{TO[m.placement!]}</MoveButton>)}</div>
+        <div className="mx-answers">{moves.map((m) => <MoveButton key={m.id} move={m} says={layingSays[m.placement as 'top']}>{TO[m.placement!]}</MoveButton>)}</div>
       </div>
     );
   }
   const top = ((preview?.board as MagicBoard | undefined) ?? board).you.top ?? [];
   const alike = !moves.some((m) => m.targets[0] === seen[1]); // two Islands: which of them does not matter
-  const button = (m: Move) => <MoveButton key={m.id} move={m}>{!m.targets.length ? 'Both to the bottom' : alike ? (m.targets.length > 1 ? 'Keep both' : 'Keep one') : m.targets.length > 1 ? 'Draw it first' : 'Keep only this'}</MoveButton>;
+  const lays = (m: Move): [keyof typeof layingSays, string] => (!m.targets.length ? ['neither', 'Both to the bottom'] : m.targets.length > 1 ? (alike ? ['both', 'Keep both'] : ['first', 'Draw it first']) : ['one', alike ? 'Keep one' : 'Keep only this']);
+  const button = (m: Move) => <MoveButton key={m.id} move={m} says={layingSays[lays(m)[0]]}>{lays(m)[1]}</MoveButton>;
   return (
     <div className="mx-asked mx-ends">
       <div className="mx-seen">
@@ -532,14 +535,14 @@ function asked({ board, table, card }: Play<MagicBoard>): ReactNode {
   if (!table.yours || !ask || !['choice', 'target', 'divide', 'mulligan'].includes(ask.kind) || giftOf(table.moves)) return null; // what is only given stands on the big button
   const words = table.moves.filter((m) => ['choose', 'mark', 'keep', 'mulligan'].includes(m.kind) && !m.targets.length);
   const source = ask.source ? card(ask.source) : undefined;
-  const ends = table.moves.filter((m) => m.placement !== null && m.placement in TO);
+  const ends = table.moves.filter((m) => m.placement !== null && m.placement in TO), { about } = ask;
   if (ends.length) return <LookedAt moves={ends} />;
   return (
-    <div className="mx-asked" data-asks="" data-kind={ask.kind}>
-      {source && <span className="mx-asked-from" data-look={ask.source!}><Painting art={drawn(source.art)} width={90} /></span>}
+    <div className="mx-asked" data-asks="" data-kind={ask.kind} data-about={about}>
+      {about ? <span data-look={about}><Face id={about} card={card(about)} size="unit" /></span> : source && <span className="mx-asked-from" data-look={ask.source!}><Painting art={drawn(source.art)} width={90} /></span>}
       <div>
         {!!ask.prompt && <p>{withSigns(asking(ask.prompt, source?.text))}{(ask.most ?? 1) > 1 && ask.kind === 'target' && <Count of={ask.most!} got={ask.picked.length} />}</p>}
-        {words.length > 0 && <div className="mx-answers">{words.map((m) => <MoveButton key={m.id} move={m} className={m.kind === 'keep' ? 't-main' : ''}>{answerOf(m, source?.name, ask.picked.length > 0)}</MoveButton>)}</div>}
+        {words.length > 0 && <div className="mx-answers">{words.map((m) => <MoveButton key={m.id} move={m} className={m.kind === 'keep' ? 't-main' : ''} says={m.kind === 'choose' ? answerSays(m, board, ask.picked.length > 0) : undefined}>{answerOf(m, source?.name, ask.picked.length > 0)}</MoveButton>)}</div>}
       </div>
     </div>
   );
@@ -564,12 +567,12 @@ function Buttons() {
   const { table, game } = usePlay<MagicBoard>();
   const { moves } = table;
   const main = game.endMove?.(moves), gift = giftOf(moves);
-  const hold = moves.find((m) => m.kind === 'hold');
-  const wary = !!table.board?.stops?.hold;
+  const wary = !!table.board?.stops?.hold, more = useSeasoned(game.id) || wary;
+  const hold = more ? moves.find((m) => m.kind === 'hold') : undefined;
   return (
     <div className="mx-buttons">
       <div className="mx-beside">
-        {moves.filter((m) => BESIDE.includes(m.kind) && m !== main).map((m) => <MoveButton key={m.id} move={m} className="mx-small">{WORDS[m.kind] ?? answerOf(m)}</MoveButton>)}
+        {moves.filter((m) => BESIDE.includes(m.kind) && m !== main && (more || m.kind !== 'combat')).map((m) => <MoveButton key={m.id} move={m} className="mx-small">{WORDS[m.kind] ?? answerOf(m)}</MoveButton>)}
         {gift && <MoveButton move={gift.no} className="mx-small mx-no" says="You do without it, and the match goes on.">No</MoveButton>}
         {hold && <MoveButton move={hold} className={`mx-small mx-stop ${wary ? 'mx-on' : ''}`}><span data-say={wary ? 'On: you are asked each time you could answer. Off: only where it matters.' : 'Off: you are asked only where it matters. On: each time you could answer.'}>Ask me</span></MoveButton>}
       </div>

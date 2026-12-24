@@ -3,7 +3,6 @@ import { defineGame } from '../../module';
 import { beat } from './beat';
 import { DeckFace, DoorPicture } from './Door';
 import { Ending } from './Ending';
-import { isNarrow } from './layout';
 import lesson from './lesson.json';
 import { Lights, Shadows } from './Screens';
 import { signs } from './signs';
@@ -42,7 +41,6 @@ export default defineGame<KinBoard>({
   emptyDeck: 'A turn that begins with an empty deck puts out one of that side’s candles.',
   wiki: true,
   // A phone's strip has room for whose turn it is; the rest stands in the question.
-  yourMove: (board) => (board.turn_of !== 'foe' ? 'Your turn' : !board.attack_may_come ? 'Their turn ends' : isNarrow() ? 'Their turn' : 'Their turn. They have not attacked yet'),
   whose: (board) => board.turn_of ?? (board.whose === 'over' ? null : board.whose),
   banner: (board) => (board.turn_of === 'foe' || board.deciding === 'open' || board.no_attack_yet ? null : 'Your turn'), // whoever begins is asked who stands in front, and needs no third word for it
   says: (_, where) => (where === 'hand' ? ['name'] : []),
@@ -56,6 +54,8 @@ export default defineGame<KinBoard>({
   Ending,
   reads: (step) => step.kind !== 'feed', // it burns, and what it says does not matter
   modeName,
+  // Whoever stands in front is the front: one of the bench that is let go anywhere on it changes places with it.
+  leads: (spot, spots, board) => (spot === `thing:${board.you.front}` && spots.has('place:front') ? 'place:front' : null),
   pickWord: (m) => (/^(open|promote)$/.test(m.kind) ? 'To the front' : m.label),
   dies: (from, to, card) => /front|bench/.test(from) && (to === null ? card.form !== 'jack' : /ghosts$/.test(to)), // Jack of Knives goes back to their hand by himself, and leaves a ghost when he falls
 });

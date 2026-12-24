@@ -18,6 +18,7 @@ const lost = (you: Had, foe: Had, left: Had = {}) => steps(board(7, 'you', you, 
 
 it('says in what the winner was furthest ahead as the last turn began', () => {
   expect(whyOf(lost({ mana: 4, life: 5 }, { mana: 9 }), false)).toBe('They had 9 mana, you had 4.');
+  expect(whyOf(lost({ mana: 2, life: 5, attack: [7] }, { mana: 7, attack: [10, 10, 11] }), false)).toBe('They had 7 mana, you had 2.');
   expect(whyOf(lost({ life: 5, attack: [2, 4] }, { attack: [9, 9, 10] }), false)).toBe('Their minions had 28 Attack, yours had 6.');
   expect(whyOf(lost({ life: 5 }, { attack: [4, 4] }), false)).toBe('Their minions had 8 Attack, you had no minion.');
   expect(whyOf(lost({ life: 18 }, {}), false)).toBe('They took your last 18 life in one turn.');

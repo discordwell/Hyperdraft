@@ -55,7 +55,7 @@ export function inPack(run: Picking, { sealed, taken }: { sealed: boolean; taken
   }
   if (made === 2) {
     const met = early(taken).length > 0;
-    return { done: 4, say: 'Take one that costs 1 or 2, which you can play early.', lit: met || go ? lit : early(left), go, met, cost: !met };
+    return { done: 4, say: 'Take one that costs 1 or 2, to play early, and another.', lit: met || go ? lit : early(left), go, met, cost: !met };
   }
   if (made === 3) return { done: 5, say: 'Take two more, and your first pack comes back to you next.', lit, go, met: go };
   if (made === 4) return { done: 5, say: 'Your first pack is back, so take what they have left you.', lit, go, met: go };
@@ -64,13 +64,13 @@ export function inPack(run: Picking, { sealed, taken }: { sealed: boolean; taken
 }
 
 const HERS: Readonly<Record<string, string>> = { Ada: 'her', Bruno: 'his', Cleo: 'her' };
-/** What is said over the first deck. Null: a match has been dealt. `seen`: the person has changed it, or keeps it as it is. `deck`: as it lies now; `short`: so many cards it lacks. */
-export function atDeck(run: Settled, { seen, deck, short }: { seen: boolean; deck: Settled['deck']; short: number }): Omit<Told, 'done'> | null {
+/** What is said over the first deck: one thing with one button for it (two green ones stood there, "Keep it" and "Play Ada", and either went on;
+ * the critic, 2026-12-24). Null: a match has been dealt. `deck`: as it lies now; `short`: so many cards it lacks. */
+export function atDeck(run: Settled, { deck, short }: { deck: Settled['deck']; short: number }): Omit<Told, 'done'> | null {
   if (run.phase !== 'build' || run.matches.length) return null;
   const own = 'WUBRG'.split('').filter((c) => deck.lands[c as keyof typeof deck.lands]).join('');
   const lit = inThese(run.pool.filter((n) => !deck.spells.includes(n)), run.cards, own);
   if (short > 0) return { say: 'A deck has at least forty cards, so put one back in.', lit, go: false };
-  if (!seen) return { say: 'Your deck is ready, so press a card only to change it.', lit: [], go: false };
   const { name } = run.next!;
-  return { say: `Play ${name} first, and a win earns you one of ${HERS[name] ?? 'their'} cards.`, lit: [], go: true };
+  return { say: `Your deck is ready, so beat ${name} for one of ${HERS[name] ?? 'their'} cards.`, lit: [], go: true };
 }
