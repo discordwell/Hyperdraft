@@ -46,7 +46,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Ask the wiki how to find a boat', at: '2026-12-24T11:21:50Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'The guards hide monsters and traps in their cells, and score by locking the monsters up. The thieves break in to steal them.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'Every deck can beat every other', at: '2026-12-24T10:51:39Z' } },
+    news: { said: 'See which of your cards a monster burns', at: '2026-12-24T11:19:04Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'Ask the wiki why a robot is grey', at: '2026-12-24T11:17:18Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',

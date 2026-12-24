@@ -428,7 +428,7 @@ def test_the_curtain_never_promises_less_than_a_lie_takes(money):
     laid(s, box, 1, 1)
     s.money[THIEVES] = money
     cell = GAME.board(Game(s), "thieves")["cells"][0]
-    assert cell["lies"] == lies(s, 1) and {x["burns"] for x in cell["lies"] if x["money"] == 0} <= {2, 4}
+    assert cell["lies"] == lies(s, 1, THIEVES) and {x["burns"] for x in cell["lies"] if x["money"] == 0} <= {2, 4}
     for c in (box, post):
         s.cells[1].card = c
         opened, name = s.clone(), s.cards[c].name
