@@ -15,11 +15,12 @@ import { saysAttrs } from "../../page.ts";
 import { useForm } from "../../app/box.ts";
 import { useSnap, useStore } from "../../app/context.tsx";
 import { PHONE } from "../../theme/css.ts";
+import { asText } from "../../theme/text.ts";
 import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
 import { Kept } from "./kept.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
-import { useNamePx } from "../plate/PlateParts.tsx";
+import { useNameLeast } from "../plate/PlateParts.tsx";
 import type { Hover, TipWords } from "../Tip.tsx";
 import { ACTING, holdOnRightClick, tips as tipStore, useTip } from "../Tip.tsx";
 import { InWord, TermWord, useCardPart, wordOnPage } from "../Words.tsx";
@@ -372,7 +373,7 @@ export type NamesOnFace = "under" | "after";
  * px on an 11 px face, under the screen checks' floor of 8 px at 1024 by 768 and 1440 by 900.
  */
 function TextGlyph(props: { readonly name: string; readonly size: number; readonly labels: NamesOnFace | null }) {
-  const title = useGlyphTitle(props.name), namePx = useNamePx();
+  const title = useGlyphTitle(props.name), least = useNameLeast();
   const glyph = <Glyph name={props.name} size={Math.round(props.size * 1.15)} style={{ verticalAlign: "-0.2em", width: "1.15em", height: "1.15em" }} />;
   if (props.labels === null) return glyph;
   if (props.labels === "after")
@@ -387,7 +388,7 @@ function TextGlyph(props: { readonly name: string; readonly size: number; readon
   return (
     <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "top", lineHeight: 1, padding: "0 0.15em" }}>
       {glyph}
-      <span className="small" data-label-of={props.name} style={{ fontSize: `max(0.62em, ${Math.max(NAME_PX, namePx(0))}px)`, whiteSpace: "nowrap" }}>
+      <span className="small" data-label-of={props.name} style={{ fontSize: `max(0.62em, ${asText(Math.max(NAME_PX, least))})`, whiteSpace: "nowrap" }}>
         {title}
       </span>
     </span>

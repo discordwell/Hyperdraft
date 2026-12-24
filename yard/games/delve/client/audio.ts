@@ -24,7 +24,7 @@ import { bossNears, climbing, musicAfter, takeBeds } from "./skin/quiet.ts";
 import type { DelveEvent, Model, Shape } from "./shape.tsx";
 import { walksOn } from "./turns.ts";
 import { onSounds } from "./walk.tsx";
-import { dugOnSounds, nextDealtSounds, wonSounds } from "./won.tsx";
+import { dugOnSounds, nextDealtSounds, swungSounds, wonSounds } from "./won.tsx";
 
 /** A take's seed, as `renderPatch` seeds it: the sound's id hashed, and a prime step for each take. */
 export const takeSeed = (id: DelveSound, variant: number): number => hashString(id) + variant * 7919;
@@ -107,7 +107,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       if (act !== null) queueMicrotask(() => bossNears(act));
       return (model === null ? asked(pageSound(from, to)) : from === "fight" && to === "reward" ? wonSounds(model) : walksOn(from, to) ? onSounds(model) : asked(pageSound(from, to)));
     },
-    model: (from, to) => (cameBack(to) ? null : (dugOnSounds(from, to) ?? nextDealtSounds(from, to))),
+    model: (from, to) => (cameBack(to) ? null : (dugOnSounds(from, to) ?? swungSounds(from, to) ?? nextDealtSounds(from, to))),
     touch: (what, on) => asked(what === "refused" && saidNow() === "purse" ? "ui.purse" : what === "over" && lastStop(on.id) ? touchSound(what, on, true) : touchSound(what, on)),
     blow: { sound: "hit.foe" },
     at: (o) => {

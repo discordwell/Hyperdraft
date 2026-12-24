@@ -3,7 +3,6 @@
 
 import type { CSSProperties } from "react";
 import type { CardFace, Skin, SkinSet } from "../../../packages/shell/src/game.ts";
-import { plusesOf } from "../../../packages/shell/src/ui/card/name.ts";
 import type { Place, TIER_NAMES } from "../mechanics/types.ts";
 import { FAMILIES, loadType } from "./typefaces.ts";
 
@@ -187,15 +186,8 @@ export const voxel: Skin = {
   // strokes every frame in `--card-frame` and marks rarity by its printed corner alone. A card's drawer sets that ink to
   // the card's metal with `cardFrame`; one that does not draws the skin's `card.frame`, the keyline.
   // 2026-12-23: the frame is cut with a notch for each tier the card fires at (`Notches`), and no sign on the face says it.
-  card: { frame: "game", reads: (f, w, h) => (plusesOf(f) !== "" && w === HELD_UPGRADE.w && h === HELD_UPGRADE.h ? { ...readsAt(w, h), title: "" } : readsAt(w, h)), pinned: (what, h) => <Notches n={tierPinned(what)} h={h} /> },
+  card: { frame: "game", reads: (_, w, h) => readsAt(w, h), upgradePlus: true, pinned: (what, h) => <Notches n={tierPinned(what)} h={h} /> },
 };
-
-/**
- * What a finger held on a card has each of its upgrades at (the shell's ui/Tip.tsx). They stand under its name in large, so
- * they say their pluses alone. Regression (a phone's pages looked through, 2026-12-24): each said the name again beside its
- * pluses, and "Feather and Plug" stood there in letters of 7 px.
- */
-export const HELD_UPGRADE = { w: 96, h: 134 } as const;
 
 /** What a card has its letters at (the shell's `FaceReads`), in design px. */
 export type Reads = { readonly name: number; readonly words: number; readonly first: number; readonly one: true };
