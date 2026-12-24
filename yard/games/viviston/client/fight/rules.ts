@@ -8,7 +8,7 @@ import { book, tongue } from "../../content/game.ts";
 import { PEOPLE } from "../../content/people.ts";
 import { shortOf } from "../../content/shorts.ts";
 import type { Asked, Door, Seating } from "../../fight/door.ts";
-import { Fight as Engine, RULES, bruise, can, copy, forecast, guess, keys as legal, racksIn, step } from "../../fight/engine.ts";
+import { Fight as Engine, RULES, bruise, can, copy, forecast, guess, heldBy, keys as legal, racksIn, step } from "../../fight/engine.ts";
 import { type Arm, type Card, type Did, GUARDED, NEVER, repays, type State, type Thing as EngineThing } from "../../fight/types.ts";
 import { doerOf } from "../../fight/without.ts";
 import { getsIn, inWords, softBy } from "../../fight/words.ts";
@@ -268,6 +268,10 @@ export const rules: Rules = {
     }
     return [...all.values()];
   },
+  ties: (f) => state(f).arms.flatMap((a) => {
+    const ship = state(f).foes.find((g) => heldBy(a).includes(g.id))?.id, to = ship === undefined || ![a, ...a.learned].some((l) => l.card === "inTow") ? undefined : ask(f).bays(a.id).map((rib) => ask(f).front(rib)).find((id) => id !== null);
+    return ship === undefined || to == null ? [] : [{ hand: a.id, ship, to }];
+  }),
   guarded: (f, x) => ask(f).pull(x.id) >= GUARDED,
   caught: (f, x) => ask(f).caught(x.id),
   reach(f, foe) {

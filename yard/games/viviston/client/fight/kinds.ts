@@ -85,6 +85,24 @@ export function convoy(g: CanvasRenderingContext2D, all: readonly { readonly fro
   }
 }
 
+/** The line of a hand that has a ship in tow, round what stands before the bay by her tail and made fast about her tail: that is why no hand on the ship takes a place (In Tow: asked for so, 2026-12-24). `since`: as at `convoy`. `tail`: where she is thinnest, and how thick there. */
+export function towline(g: CanvasRenderingContext2D, all: readonly { readonly hand: Spot; /** What it is wound round on its way; null: the ship itself is by her tail. */ readonly round: string | null; readonly since: number | null }[], tail: Spot & { readonly thick: number }, e: Eye): void {
+  const { z } = e, strokes = [[8.5, "#07090c"], [5.2, "#8b98a6"], [1.6, "rgba(232,242,250,.8)"]] as const;
+  const rope = (way: () => void): void => { for (const [w, c] of strokes) { g.lineWidth = w * z; g.strokeStyle = c; g.beginPath(); way(); g.stroke(); } };
+  for (const { hand, round, since } of all) {
+    const age = e.calm || since === null ? 9 : e.now - since, out = Math.min(1, age / 0.22), hums = out < 1 ? 0 : 10 * z * Math.exp(-4 * (age - 0.22)) * Math.sin(40 * (age - 0.22));
+    const p = round === null ? null : e.p(round), r = round === null ? 0 : e.r(round) * 0.62, stops = [hand, ...(p === null ? [] : [{ x: p.x - 0.2 * r, y: p.y + 0.2 * r }]), tail];
+    g.save(); g.globalAlpha = since === null ? 0.6 : 1; g.lineCap = "round"; g.lineJoin = "round";
+    stops.slice(1).forEach((b, i) => { const a = stops[i] as Spot, x = a.x + (b.x - a.x) * out, y = a.y + (b.y - a.y) * out, sag = (0.09 * Math.hypot(b.x - a.x, b.y - a.y) + hums) * out; rope(() => { g.moveTo(a.x, a.y); g.quadraticCurveTo((a.x + x) / 2, (a.y + y) / 2 + 2 * sag, x, y); }); });
+    if (out === 1) {
+      // Twice round what it is made fast to, three times about her tail.
+      if (p !== null) for (const by of [-0.22, 0.14]) rope(() => { g.moveTo(p.x + by * r - 0.12 * r, p.y - r); g.quadraticCurveTo(p.x + by * r + 0.16 * r, p.y, p.x + by * r - 0.05 * r, p.y + r); });
+      for (const by of [-9, 0, 9]) rope(() => { g.moveTo(tail.x + (by + 3) * z, tail.y - 0.55 * tail.thick); g.quadraticCurveTo(tail.x + (by - 5) * z, tail.y, tail.x + (by - 1) * z, tail.y + 0.55 * tail.thick); });
+    }
+    g.restore();
+  }
+}
+
 /** What is written at a ship besides its number: who it is, and the little it takes from her whatever she does. */
 /** `by`: who has just called it. `n`: what it burns off her this turn, in a word: a drop with "−2" at a ship was read as what the ship loses (2026-12-22). `up`: so much higher stands what is under it. */
 export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: string | null, held: boolean, n: number, phone: boolean, e: Eye, far: string | null = null, up = 0): void {
