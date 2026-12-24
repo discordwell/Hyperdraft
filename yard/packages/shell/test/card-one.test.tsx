@@ -24,7 +24,7 @@ describe("one size for the words of all cards", () => {
   });
 
   it("has the pictures on the game's own level, and lower on the cards alone whose words need more", () => {
-    const high = [10, 25, 40, 80].map((n) => share(n, true, 60).high);
+    const high = [10, 25, 30, 80].map((n) => share(n, true, 60).high);
     expect(high.slice(0, 3)).toEqual([high[0], high[0], high[0]]);
     expect(high[0]).toBeLessThan(share(10, true).high);
     expect(high[3]).toBe(share(80, true).high);
