@@ -20,3 +20,4 @@
 - landed 2bc3215d39 (stars, health's name in a built page, where a keepsake is found, larger cards, plain hunter lines, bosses); words of terms.ts said once: landing after it (task bvqldleh2).
 - the slow index.html (267 KB) is the lead's to mend.
 - NOW: Pelagic's content for the common wiki as data in yard/games/pelagic/wiki/: how to play, ways to win (from won runs), ten beginner faults, a line against each hunter, cards' good-with. A test that each id exists; each claim checked against the engine. Bosses' new lines from lanes bosses and carmine.
+- 01:50 hints written, all played (test/wiki-hints.test.ts, helps.ts, hints.ts), merged on 6b4ca820d2, committed; checks queued (/tmp/wiki-checks.log). Then: land, board line, look why a hunter's picture stays empty after 3 s on the desk (load 40, or the merge?), final report.
