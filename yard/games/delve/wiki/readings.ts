@@ -13,8 +13,9 @@ const courseAt = ({ enc }: ReadAt): CourseState => enc.mech![COURSE] as unknown 
 const foeAt = (at: ReadAt): FoeState => courseAt(at).foes![at.uid]!;
 
 export const READINGS: Readings = {
-  // What hit it and when is in no state but the foe's own record of it. It climbs out before it does either.
-  "It Scratches in a turn when anything of yours has hit it.": (at) => foeAt(at).own?.["hit"] === at.enc.turn,
+  // What hit it and when is in no state but the foe's own record of it. It climbs out before it does either. Which question
+  // it asks says that it sat up there as the turn began, also when the Shell-Beast has fallen in it.
+  "It Scratches in a turn when anything of yours has hit it, and in each turn that starts with it on the Shell-Beast's back.": (at) => foeAt(at).as === "rider" || foeAt(at).own?.["hit"] === at.enc.turn,
   "It Drops when it is over block 1 as its turn comes.": (at) => foeAt(at).at === 0,
   // A light it has eaten is off the course. The starting deck's only light is the Lamp.
   "It Feeds whenever a light of yours is left for it as your Work ends.": (at) => courseAt(at).built.some((b) => courseAt(at).lightsSet?.includes(b.uid) === true),

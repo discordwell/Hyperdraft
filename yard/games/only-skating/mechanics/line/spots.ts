@@ -96,10 +96,10 @@ function leavesNobody(es: EncSim, s: LineState, landing: Landing): boolean {
   return landing.up.every((uid) => go.has(uid as number)) && es.enc.enemies.every((e) => landing.fells.includes(e.uid) || go.has(e.uid as number));
 }
 
-/** The health a landing costs her at the place, or null: nothing where it wins the fight. */
+/** The health a landing costs her at the place, or null: nothing where it wins the fight, nor once Bail Money has caught her this turn (`LineState.bailed`). */
 export function landCosts(es: EncSim, s: LineState, landing: Landing): SpotBlow | null {
   const at = here(pastShut(es, landing), s);
-  const blow = leavesNobody(es, s, landing) ? null : (at?.row.landCosts?.(at, landing) ?? null);
+  const blow = s.bailed || leavesNobody(es, s, landing) ? null : (at?.row.landCosts?.(at, landing) ?? null);
   return blow === null || blow.n <= 0 ? null : blow;
 }
 /** The place takes it. */

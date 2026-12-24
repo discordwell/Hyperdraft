@@ -4,7 +4,7 @@
 // the player has gone through the scenes the run plays now. The model is what a player may see, the numbers as
 // presented, and those. A step clears the pick; a pick whose card left the hand goes; Escape lets go of it. The run is
 // travelled on the map, which the observation holds with its scene; a seam between acts is the step's log alone, so a
-// reload keeps the seam not yet gone through (`kept`). What the run remembers of itself is no part of it (diary.ts).
+// reload keeps the seam not yet gone through (`kept`); a boss's fall (fall.tsx) is a seam of one picture. What the run remembers of itself is no part of it (diary.ts).
 // During a replay it
 // also holds what the replay has shown so far that the step's first observation does not: the gods' moment said over the
 // stage (T7 r2; since T4 r4 the line is never lost, so nothing of it is drawn lost: LN501).
@@ -25,7 +25,8 @@ import { FOE_EV } from "../mechanics/line/foes.ts";
 import type { Thrown } from "../mechanics/line/park.ts";
 import type { SpotDone, SpotMoved } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, LINE, LINE_EV } from "../mechanics/types.ts";
-import { NEW_DIARY } from "./diary.ts";
+import { NEW_DIARY, beatenOf } from "./diary.ts";
+import { fallOf } from "./fall.tsx";
 import { cardLanding, landedIn, landedOn } from "./playback.ts";
 import { risesFor } from "./bodies.ts";
 import type { Draws, Fallen, Flung, Framed, Landed, Lifted, Local, Model, Paid, Said, SeamPicture, Shape, SkateObs, Taken, Wiped } from "./shape.tsx";
@@ -304,8 +305,8 @@ const tell = (at: string | null, n: number): void => void (at !== null && (told 
 const mapOf = (o: SkateObs): readonly unknown[] => [o.run.act, o.run.map?.stops.map((s) => [s.id, s.kind])];
 /** The scenes a page plays, by name; null for one that plays none. */
 const scenesOf = (o: SkateObs | null): string | null => (o?.run.map?.scenes === undefined ? null : stateHash([mapOf(o), o.run.map.at, o.run.map.scenes.map((x) => x.id)]));
-/** The pictures between two acts, by the act they lead to. */
-const roadTo = (o: SkateObs): string => stateHash(["to", mapOf(o)]);
+/** The pictures between two acts, by the act they lead to; a boss's fall, by the act whose road he ends. */
+const roadTo = (o: SkateObs): string => stateHash([o.screen.view === "reward" ? "down" : "to", mapOf(o)]);
 const toldOf = (at: string | null): number => (at === null ? 0 : (told[at] ?? 0));
 
 /** What the run has written down (diary.ts): of what a fight paid, as the page that stands says it, and of the run as it is now. */
@@ -354,14 +355,15 @@ export const slice: Slice<Shape> = {
     const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : step.before.screen.view === "encounter" ? null : healedBefore(step.shown);
     // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet, but where she took
     // the choice before it back and made another.
-    return { aim: null, play: step.action.t === "play" ? step.key : null, rest: healed === null ? null : { heal: healed }, scene: toldOf(scenesOf(step.after)), said: null, seam: toldOf(roadTo(step.after)) > 0 ? null : seamOf(step.shown) };
+    const beaten = beatenOf(step, NEW_DIARY), seam = beaten === null ? seamOf(step.shown) : [fallOf(beaten)];
+    return { aim: null, play: step.action.t === "play" ? step.key : null, rest: healed === null ? null : { heal: healed }, scene: toldOf(scenesOf(step.after)), said: null, seam: toldOf(roadTo(step.after)) > 0 ? null : seam };
   },
   onCue: (d, local) => {
     // The golden hand has the stage to itself: what is said over it, and the landing's sum, step aside until it is gone.
     if (d.cue.t === "event" && d.cue.event.e === "mech" && d.cue.event.by === LINE && d.cue.event.ev === LINE_EV.hand) return { ...local, said: null, landed: null, greeted: true };
     const said = saidAt(d, local.said);
     const own = d.cue.t === "event" ? cardLanding(d.cue.event) : null;
-    const landed = own !== null ? { foe: null, own: own.landing, replay: d.replay, at: d.at } : d.cue.t === "block" && d.cue.edge === "start" && landedIn(d.cue.block) !== null ? { foe: landedOn(d.cue.block.children), replay: d.replay, at: d.at } : (local.landed ?? null);
+    const landed = own !== null ? { foe: null, own: own.landing, ...(own.thing === true ? { thing: true as const } : {}), replay: d.replay, at: d.at } : d.cue.t === "block" && d.cue.edge === "start" && landedIn(d.cue.block) !== null ? { foe: landedOn(d.cue.block.children), replay: d.replay, at: d.at } : (local.landed ?? null);
     const fallen = fallenAt(d, local.fallen ?? null);
     const paid = paidAt(d, local.paid ?? null);
     const struck = struckAt(d, local.struck ?? false);

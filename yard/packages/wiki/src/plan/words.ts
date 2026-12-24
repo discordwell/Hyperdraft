@@ -6,7 +6,8 @@ import type { Draw, Foe, Foes, Kind, Luck, Offer, RunPlan, Stop } from "./plan.t
 
 export const PLAN_WORDS = {
   title: "Plan a run",
-  lede: "What a run gives you and how often, from the game's own numbers. No advice, and a surprise stays shut until you press it.",
+  lede: { told: "What a run gives you and how often, from the game's own numbers. A surprise stays shut until you press it.", bare: "What a run gives you and how often, from the game's own numbers. No advice, and a surprise stays shut until you press it." },
+  aims: "Decks",
   way: "The map",
   gives: "What each stop gives",
   shut: "Surprises",
@@ -18,13 +19,20 @@ export const PLAN_WORDS = {
   own: { often: "How often you meet it", comes: "How it comes to you", free: "Yours to take by the end of the act, going the usual way.", sale: "Seen for sale by the end of the act, going the usual way.", yours: "to see it along your own.", none: "No stop offers it.", story: "The story brings it." },
   taken: "Every chance is for a run that takes something wherever it may, takes this one as soon as it is offered, and buys nothing.",
   hard: "The numbers are those of Regular.",
+  /** On the "?" that opens those two. */
+  counts: "What the chances count",
   who: { names: "Who may stand there", foes: (health: string) => `Who may stand there, and their ${health}` },
+  /** Before the chances of all he has picked, and on the press that picks a thing in its row. */
   end: "By the end",
+  pick: "Pick",
   by: (act: string) => `By the end of ${act}`,
   how: { choose: "You choose", given: "At random", buy: "For sale", trade: "For a card of yours" },
   /** Over what a stop gives beside the one it is like: nothing of that one's again. */
   like: (stop: string, more: boolean) => `What any ${stop} gives${more ? ", and this:" : "."}`,
 } as const;
+
+/** What the page says of itself; it gives no advice where the game's hints tell of no deck to go for. */
+export const ledeOf = (plan: Pick<RunPlan, "aims">): string => ((plan.aims ?? []).length === 0 ? PLAN_WORDS.lede.bare : PLAN_WORDS.lede.told);
 
 export const percent = (p: number): string => {
   const n = 100 * p;

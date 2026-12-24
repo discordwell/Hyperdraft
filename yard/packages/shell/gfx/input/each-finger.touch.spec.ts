@@ -18,7 +18,7 @@ test.beforeAll(async () => {
 const HTML = `<!doctype html><meta name="viewport" content="width=device-width"><style>
   body { margin: 0; height: 300px; touch-action: manipulation } button { position: absolute; top: 20px; width: 120px; height: 80px }
 </style><button id="one" style="left: 20px">One</button><button id="two" style="left: 220px">Two</button>`;
-const ONE = { x: 80, y: 60, id: 1 }, TWO = { x: 280, y: 60, id: 2 };
+const ONE = { x: 80, y: 60, id: 1 }, TWO = { x: 280, y: 60, id: 2 }, PLACE = { x: 80, y: 200, id: 2 };
 type Win = { each: typeof import("../../src/ui/each-finger.ts"); seen: string[] };
 
 const thrown: string[] = [];
@@ -28,7 +28,7 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => expect(thrown, "the page throws nothing").toEqual([]));
 
-/** `seen`: what heard a click since it was asked last, and "told" for a press said to be a control's. */
+/** `seen`: what heard a click since it was asked last, "told" for a press said to be a control's, and what a click says pressed it where that is no finger. */
 async function open(page: Page, installed: boolean): Promise<{ readonly seen: () => Promise<string[]> }> {
   await page.setContent(HTML);
   await page.addScriptTag({ content: `${code}window.each = each;` });
@@ -36,7 +36,10 @@ async function open(page: Page, installed: boolean): Promise<{ readonly seen: ()
     const w = window as unknown as Win;
     w.seen = [];
     if (installed) w.each.tapEach(() => void w.seen.push("told"));
-    document.addEventListener("click", (e) => void w.seen.push((e.target as Element).id || "page"));
+    document.addEventListener("click", (e) => {
+      const by = (e as PointerEvent).pointerType;
+      w.seen.push((e.target as Element).id || "page", ...(installed && by === "mouse" ? [by] : []));
+    });
   }, installed);
   return {
     seen: async () => {
@@ -58,6 +61,8 @@ test("one tap after another is one click each, soon after it or long", async ({ 
   await page.touchscreen.tap(ONE.x, ONE.y);
   await page.touchscreen.tap(TWO.x, TWO.y);
   expect(await seen()).toEqual(["two", "one", "two"]);
+  await page.mouse.click(ONE.x, ONE.y);
+  expect(await seen(), "a mouse's is its own").toEqual(["one", "mouse"]);
 });
 
 test.describe("two at once", () => {
@@ -68,9 +73,9 @@ test.describe("two at once", () => {
   });
 
   /** Both come down, ONE first, and lift in `order`. */
-  async function both(order: readonly (typeof ONE)[]): Promise<void> {
+  async function both(order: readonly (typeof ONE)[], second = TWO): Promise<void> {
     await touch(cdp, "touchStart", ONE);
-    await touch(cdp, "touchStart", ONE, TWO);
+    await touch(cdp, "touchStart", ONE, second);
     for (const finger of order) await touch(cdp, "touchEnd", finger);
   }
 
@@ -83,6 +88,19 @@ test.describe("two at once", () => {
     await touch(cdp, "touchStart", ONE);
     await touch(cdp, "touchEnd", ONE);
     expect(await seen(), "one finger alone is the browser's").toEqual(["one"]);
+  });
+
+  // Regression (by finger, 2026-12-24): a card tapped, and its place 35 ms later, before the first finger had left the card. The
+  // place takes a tap only once the card is up. It opened its own words, nothing was played, and the next tap only shut them.
+  test("what the first tap brings under the second finger is what that one taps, and its words stay shut", async ({ page }) => {
+    const { seen } = await open(page, true);
+    await page.evaluate(() => void document.getElementById("one")!.addEventListener("click", () => {
+      const place = Object.assign(document.createElement("button"), { id: "place" });
+      Object.assign(place.style, { left: "20px", top: "160px" });
+      document.body.append(place);
+    }));
+    await both([ONE, PLACE], PLACE);
+    expect(await seen()).toEqual(["one", "told", "place"]);
   });
 
   // Where this fails, the browser makes those clicks itself, and src/ui/each-finger.ts may go.
