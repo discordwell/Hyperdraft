@@ -163,6 +163,19 @@ describe("the tutorial's lesson", () => {
     expect(Math.min(came.wide, came.lay), JSON.stringify(came)).toBeGreaterThan(0);
   });
 
+  // Regression (a stranger's look, 2026-12-24): somebody who spent all his energy on cards was never told of HIGHBALL.
+  it("speaks of HIGHBALL while its energy is left, to somebody who plays cards at the dogs and lays none", () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const s = begun(seed);
+      act(s, ways(s).lay);
+      while (ways(s).foe !== undefined) act(s, ways(s).foe);
+      act(s, ways(s).endTurn);
+      const told: (Step | null)[] = [];
+      for (; encounterOf(modelOf(s).obs)!.energy > 0; act(s, ways(s).foe ?? ways(s).ground)) told.push(asked(s));
+      expect(told, `seed ${seed}`).toEqual(["after", "lay", "highball"]);
+    }
+  });
+
   // Regression (filmed, 2026-12-23): with the energy spent on the dogs and nothing laid, the ticket asked for END TURN, the
   // pull was punched, and the next ticket said that the turn had gone wrong.
   it("asks for no turn's end with nothing on the train, and punches a hole only for what was done", () => {

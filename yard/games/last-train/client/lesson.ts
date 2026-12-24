@@ -106,13 +106,17 @@ export function stepNow(o: LtObs, lesson: Lesson | undefined): Step | null {
   const lays = hand.flatMap((uid) => laysOf(o.legal, uid));
   // One a foe has climbed on sits out: with no other there is nothing to pull the lever further for.
   const rides = fight.train.flatcars.some((f) => f.card !== null && f.sits === null);
+  const highball = ends.highball !== null && rides && lesson.done.includes("end");
+  // One more carriage waits for the next turn where the energy left is the lever's: else a turn spent on cards ends with
+  // the notch never spoken of (the same look).
+  const levers = highball && !lesson.done.includes("highball") && enc.energy <= fight.highballCost;
   const can: Readonly<Record<Step, boolean>> = {
     wide: ends.wide !== null && rides && wideShows(o),
     after: lesson.done.includes("end") && !bare(o) && fight.end !== null && (fight.end.daisy.sure || fight.end.daisy.falls),
     foe: plays.some((p) => p.target !== null),
-    lay: lays.some((l) => l.over !== true),
+    lay: !levers && lays.some((l) => l.over !== true),
     end: ends.endTurn !== null && plays.length === 0 && lays.length === 0 && !bare(o),
-    highball: ends.highball !== null && rides && lesson.done.includes("end"),
+    highball,
   };
   return (["wide", "after", "lay", "foe", "end", "highball"] as const).find((s) => can[s] && !lesson.done.includes(s)) ?? null;
 }
