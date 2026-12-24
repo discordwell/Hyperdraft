@@ -961,8 +961,10 @@ export type Beat =
    * `with`: what it strikes with, a word of the game's own for the figure that draws it (cinema/scene.tsx `Cast`, `Told.swing`).
    * `pulls`: it takes hold of whom it strikes: one that answers with its own body is not thrown back but held, pulled to it
    * and let go (`Told.struck` `pulled`). `shakes`: it shakes them first, twice, for as long as it has them.
+   * `rides`: it goes home on wheels: from its last blow it kicks off whom it struck, comes down on the ground `rides` of its
+   * own heights this side of him, rolls home along it and hops up on to its place. Its body is told of that way (`Told.home`).
    */
-  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; readonly past?: boolean; readonly flies?: number; readonly own?: true; readonly sends?: string; readonly raises?: number; readonly overlaps?: true; readonly holds?: number; readonly there?: true; readonly home?: number; readonly with?: string; readonly pulls?: true; readonly shakes?: true }
+  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; readonly past?: boolean; readonly flies?: number; readonly own?: true; readonly sends?: string; readonly raises?: number; readonly overlaps?: true; readonly holds?: number; readonly there?: true; readonly home?: number; readonly with?: string; readonly pulls?: true; readonly shakes?: true; readonly rides?: number }
   /**
    * A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. `force`: a
    * blow the game built up to, 0 to 1 for how much of one: the stage shakes, flashes and stops for it as far as that says.
@@ -1177,9 +1179,11 @@ export type StageFigure = {
   readonly turned?: boolean;
   /**
    * What it will strike with next, where the page shows that: the word its attack will have (Beat "attack" `with`). One
-   * that moves by itself may hold what it carries ready for it (`Told.ready`). Absent: it only stands.
+   * that moves by itself may hold what it carries ready for it (`Told.ready`), until it has struck. Absent: it only stands.
    */
   readonly ready?: string;
+  /** `ready` is the only way it has left to stand (one who hangs by her collar): a blow it gives doesn't end it. */
+  readonly staysReady?: true;
   /**
    * The figure it stands on (a cow on an engine's footplate, a foe on a car's roof; ask last-train T6-train-stage), its
    * feet where it stands on it at rest: every move its carrier makes carries it, its own moves on top. It never walks

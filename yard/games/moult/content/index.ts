@@ -30,8 +30,8 @@ const FOES = [...beasts1, ...beasts2, ...beasts3];
 const FIGHTS = [...fights1, ...fights2, ...fights3];
 
 /**
- * What an act opens on. The Watchman and the Trap-jaw teach. On Hard the first room has nobody join it, and the second is one of the same five with
- * somebody who does, or the Snail-hunter with the Keds. The Trap-jaw with the Bombardier stood there for half a day, for those who know the game,
+ * What an act opens on. The Watchman and the Trap-jaw teach. On Hard nobody joins the first two rooms, and the second is one of the same five or the
+ * Snail-hunter with the Keds. The Trap-jaw with the Bombardier stood there for half a day, for those who know the game,
  * whom it cost 7 health: it took 42 from somebody on their first run, and ended 12 of 27 (2026-12-24).
  */
 const OPENERS: Openers = {

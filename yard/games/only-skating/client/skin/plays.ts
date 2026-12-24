@@ -1,7 +1,7 @@
 import { POOL } from '../../mechanics/line/cards.ts';
-import { SLAM_LANDS, guardOf, ownShape, slamOf, trickOf, type Trick } from './tricks.ts';
+import { SLAM_LANDS, guardOf, leavesBy, ownShape, slamOf, trickOf, type Trick } from './tricks.ts';
 
-export { SLAM_LANDS };
+export { SLAM_LANDS, leavesBy };
 
 /** A boss stands in the angle of the blow, sinks by two knocks and lies: when each is, and how long until the page goes on, ms at Normal. */
 export const BOSS_GOES = { knocks: [700, 1100], ms: 1500 } as const;

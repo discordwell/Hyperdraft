@@ -44,6 +44,8 @@ export function strip(m: EncounterModel): Rect {
 
 /** Its letters, its widest and the least it needs beside the band, its one line where it hangs under it, its margins and how far it reaches under the band's edge, in parts of the screen's u. */
 const SLIP = { letters: 21, wide: 230, least: 170, line: 420, tall: 32, pad: 12, under: 12 } as const;
+/** How far down the band's shadow falls on what hangs under it. */
+const SHADE = 6;
 /** In ms from where the stamp begins to fall: the slip before is gone as the band has taken the blow, then the new one starts out, and is whole before the stamp's time is over (durations.ts `stepFilled`). */
 const GONE = STAMP + 60, OUT = GONE + 30, WHOLE = OUT + 240;
 
@@ -69,7 +71,7 @@ export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; 
   const his = useTextPx(), larger = useTextFactor();
   // The right edge and height of what it comes out from under: the band, or what stands beside it, the sign of the fight's
   // rule and the list of what the case pays (Says.tsx). Measured again after the paint, for the list finds its place after its first drawing.
-  const [edge, setEdge] = useState<{ readonly x: number; readonly h: number; readonly full: number; readonly ruled: boolean; readonly right: number; readonly hangs: number } | null>(null);
+  const [edge, setEdge] = useState<{ readonly x: number; readonly h: number; readonly full: number; readonly ruled: boolean; readonly right: number; readonly hangs: number; readonly head: number } | null>(null);
   const measure = () => {
     const el = panel.current;
     if (el === null) return;
@@ -85,7 +87,11 @@ export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; 
     const sign = el.querySelector<HTMLElement>("[data-region=rule-sign][data-apart]");
     const hangs = sign === null ? 0 : sign.getBoundingClientRect().right;
     const right = keptFrom(room, [...document.querySelectorAll(".fight-kept, [data-region=corner]")].map((e) => e.getBoundingClientRect()));
-    if (edge === null || Math.abs(edge.x - x) > 0.5 || Math.abs(edge.h - h) > 0.5 || Math.abs(edge.full - full) > 0.5 || edge.ruled !== ruled || Math.abs(edge.right - right) > 0.5 || Math.abs(edge.hangs - hangs) > 0.5) setEdge({ x, h, full, ruled, right, hangs });
+    // Under the band itself lie its shadow and the tags of what its steps do, on the slip's blank head. Regression (a first player on a
+    // phone, 2026-12-24): "Envelopes from Crown Hill" was read through a tag, and the wine's year had its upper edge under the file.
+    const foot = el.getBoundingClientRect().bottom;
+    const head = Math.max(SHADE * u, ...(full > el.offsetHeight * fit ? [] : [...el.querySelectorAll(".enc-tab")].map((e) => e.getBoundingClientRect().bottom - foot + 2)));
+    if (edge === null || Math.abs(edge.head - head) > 0.5 || Math.abs(edge.x - x) > 0.5 || Math.abs(edge.h - h) > 0.5 || Math.abs(edge.full - full) > 0.5 || edge.ruled !== ruled || Math.abs(edge.right - right) > 0.5 || Math.abs(edge.hangs - hangs) > 0.5) setEdge({ x, h, full, ruled, right, hangs, head });
   };
   useLayoutEffect(measure);
   useEffect(measure);
@@ -108,13 +114,13 @@ export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; 
   const from = edge.x - SLIP.under * u;
   const { down: tight, w: beside } = besideBand(from, edge.right, slips.length, u * larger);
   const down = edge.ruled || tight;
-  const paper = down ? { top: 0, height: "100%", padding: `0 ${SLIP.pad * u}px`, whiteSpace: "nowrap" as const } : { top: "8%", height: "84%", padding: `0 ${SLIP.pad * u}px 0 ${(SLIP.under + SLIP.pad) * u}px` };
+  const paper = down ? { top: 0, height: "100%", padding: `${edge.head}px ${SLIP.pad * u}px 0`, whiteSpace: "nowrap" as const } : { top: "8%", height: "84%", padding: `0 ${SLIP.pad * u}px 0 ${(SLIP.under + SLIP.pad) * u}px` };
   return (
     <>
       {slips.map((slip, i) => {
         const shown = leaving ? Math.min(out(slip.key), 1 - (stamping / GONE) ** 2) : out(slip.key);
         const box = down
-          ? { left: hangsFrom(room.x, edge.hangs, props.health, u), top: room.y + edge.full - 2 + i * SLIP.tall * larger * u, width: SLIP.line * larger * u, height: SLIP.tall * larger * u }
+          ? { left: hangsFrom(room.x, edge.hangs, props.health, u), top: room.y + edge.full - 2 + i * (SLIP.tall * larger * u + edge.head), width: SLIP.line * larger * u, height: SLIP.tall * larger * u + edge.head }
           : { left: from + i * beside, top: room.y, width: beside, height: edge.h };
         return (
           // The pay list may come up beside the band while he reads: the slip is pushed along by it, and does not jump.
