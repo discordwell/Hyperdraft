@@ -65,7 +65,7 @@ export function Cuffs(props: { readonly m: EncounterModel; readonly rectOf: (uid
     if (!pulls.has(h.uid) || a === undefined || b === undefined) return null;
     const x = (Math.min(a.x + a.w, b.x) + Math.max(a.x + a.w, b.x)) / 2;
     return (
-      <span key={h.uid} {...tip} onPointerDown={under} onClick={under} data-cuff-link="true" className="enc-cuff-link" aria-hidden="true" style={at({ x: x - side / 2, y: a.y + a.h * hangs - side / 2, w: side, h: side }, { zIndex: 14 })}>
+      <span key={h.uid} {...tip} onPointerDown={under} onClick={under} data-cuff-link="true" className="enc-cuff-link" aria-hidden="true" style={at({ x: 0, y: 0, w: side, h: side }, { zIndex: 14, transform: `translate(${x - side / 2}px, ${a.y + a.h * hangs - side / 2}px)` })}>
         <Sym name="cuff" size={side * 0.72} />
       </span>
     );
@@ -78,7 +78,7 @@ const TIE = { w: 34, h: 26, up: 26, lean: 24 } as const;
 function Chain(props: { readonly x: number; readonly y: number; readonly lean: number; readonly line: string; /** One of the two is up, and it hangs from that one's side. */ readonly up: boolean }) {
   const tip = useTip({ page: "t:paired", title: "Paired", line: props.line }, { focusable: false });
   return (
-    <span {...tip} onPointerDown={under} onClick={under} data-pair-tie="true" className="enc-pair-tie" role="img" aria-label={`Paired. ${props.line}`} style={at({ x: props.x - TIE.w / 2, y: props.y - TIE.h / 2, w: TIE.w, h: TIE.h }, { zIndex: props.up ? "var(--z-inspect)" : 14, transform: `rotate(${props.lean}deg)` })}>
+    <span {...tip} onPointerDown={under} onClick={under} data-pair-tie="true" className="enc-pair-tie" role="img" aria-label={`Paired. ${props.line}`} style={at({ x: 0, y: 0, w: TIE.w, h: TIE.h }, { zIndex: props.up ? "var(--z-inspect)" : 14, transform: `translate(${props.x - TIE.w / 2}px, ${props.y - TIE.h / 2}px) rotate(${props.lean}deg)` })}>
       <Sym name="link" size={TIE.h} />
     </span>
   );
