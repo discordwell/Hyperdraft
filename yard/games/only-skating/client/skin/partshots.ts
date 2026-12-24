@@ -287,15 +287,13 @@ export const PART_SHOTS: Readonly<Record<PartKey, PartShot>> = {
     k.rod(C.black, [0, -.96, 0], [0, .1, 0], .7, .84, 40); k.rod(C.red, [0, -.2, 0], [0, .02, 0], .83, .85, 40); k.ring(C.black, 1.08, .16, { at: [0, .14, 0], turn: [90, 0, 0], size: [1, 1, .6] }); k.rod(C.violet, [0, .1, 0], [0, .15, 0], .82, .82, 40);
     for (const [x, y, z, t] of [[-.34, .26, .2, -30], [.3, .3, .3, 24], [0, .44, -.1, 0], [.12, 1.06, .1, 40]] as const) k.coin(.3, { at: [x, y, z], turn: [-24, t, 0] });
   } },
-  // A knight's breastplate, and what broke on it.
+  // The front of an Unbending, planks and hinges, and what broke on it.
   unbending_plate: { from: [24, -8], build(k) {
-    for (const s of [-1, 1]) {
-      const h = k.sub({ turn: [0, s*16, 0] }), at = (l: readonly (readonly [number, number])[]) => l.map(([x, y]) => [x*s, y] as const);
-      h.cut(C.bright, at([[0, .74], [.3, .9], [.42, 1.2], [.82, 1.14], [.86, .72], [1.06, .4], [1.02, -.3], [.74, -.84], [0, -1.1]]), .16, {}, [], .07);
-      h.cut(C.brass, at([[0, .72], [.3, .88], [.42, 1.18], [.54, 1.2], [.4, .78], [0, .58]]), .1, { at: [0, 0, .13] }); h.cut(C.brass, at([[0, -.9], [.76, -.66], [.74, -.84], [0, -1.12]]), .1, { at: [0, 0, .13] });
-      for (const [x, y] of [[.74, 1.0], [.9, .3], [.86, -.24]] as const) h.ball(C.brass, .075, { at: [x*s, y, .17] });
+    for (const [i, top] of [.98, 1.06, 1.02, .94].entries()) { const x = -.78+i*.52; k.box(C.green, .48, top+1.08, .22, { at: [x, (top-1.08)/2, -.02*(i%2)], turn: [0, 0, (i-1.5)*.9] }); }
+    for (const y of [.56, -.62]) {
+      k.box(C.brass, 1.96, .2, .1, { at: [.02, y, .14] }); k.rod(C.brass, [-1.1, y-.24, .1], [-1.1, y+.24, .1], .13);
+      for (const x of [-.78, -.26, .26, .78]) k.ball(C.bright, .075, { at: [x, y, .21] });
     }
-    k.box(C.honed, .08, 1.5, .1, { at: [0, -.14, .17] });
     k.rod(C.red, [-1.5, .9, 1.0], [-.5, .28, .36], .085); k.cut(C.dark, [[0, .26], [.12, .06], [.42, .04], [.12, -.08], [.1, -.36], [-.05, -.1], [-.32, -.12], [-.1, .06]], .06, { at: [-.36, .16, .24], turn: [0, 0, 20] }); k.rod(C.red, [-.74, -.9, .5], [-.1, -1.24, .6], .08);
   } },
   bolt_cutters: { lean: -38, from: [16, -12], build(k) {
