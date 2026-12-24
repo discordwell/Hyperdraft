@@ -303,7 +303,7 @@ const FIRST: readonly string[] = ["play", "couple", "carriage", "pass", "block",
 
 const WORD_GROUPS: OwnEntries["wordGroups"] = [
   { id: "your-turn", name: "Your turn", words: ["play", "couple", "energy", "block", "deck", "draw-pile", "discard-pile", "extra-card", "next-turn", "start-of-turn", "end-of-turn", "upgraded", "colour"] },
-  { id: "your-train", name: "Your train", words: ["train", "carriage", "locomotive", "caboose", "pass", "activate", "repeat", "swap", "loaded", "sit-out", "drag", "cows-aboard", "knocked-loose", "uncouple", "aim"] },
+  { id: "your-train", name: "Your train", words: ["train", "carriage", "locomotive", "caboose", "pass", "activate", "repeat", "swap", "move", "loaded", "sit-out", "drag", "cows-aboard", "knocked-loose", "uncouple", "aim"] },
   { id: "fire-and-steam", name: "Fire and steam", words: ["heat", "highball", "wide-open", "alight", "cinder", "ash-pan", "dead-carriage"] },
   { id: "which-carriage", name: "Which carriage", words: ["front-carriage", "back-carriage", "third-carriage", "middle-carriage", "carriage-ahead", "coupled-last", "hit-hardest", "carriage-short"] },
   { id: "foes", name: "Foes", words: ["intent", "health", "grit", "exposed", "shaken", "ahead", "alongside", "aboard", "in-the-way", "smoke", "hook", "model"] },

@@ -24,6 +24,10 @@ describe("the Works' cards", () => {
     },
     flywheel: { says: "Play: Deal # damage, plus # for each repeat this turn. Couple: Deal # damage for each new repeat this turn.", grows: [SCALE_COUNTS.repeats] },
     ratchet: { says: "Play: Deal # damage. Your front carriage activates. Couple: Whenever a carriage repeats, deal # damage." },
+    moove_over: {
+      says: "Play: Gain # Block. You can move your carriages this turn. Couple: You can move your carriages.",
+      plus: "Play: Gain # Block. You can move your carriages this turn, and the first you move activates. Couple: You can move your carriages. The first you move each turn activates.",
+    },
     switchback: { says: "Play: Gain # Block. Swap your front and back carriages. Couple: Gain # Block, plus # for each time it has repeated this turn.", grows: [SCALE_COUNTS.repeats] },
     governor: {
       says: "Play: Draw # cards, plus # for each repeat this turn. Couple: The first repeat each turn gives you # energy.",

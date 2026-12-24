@@ -152,7 +152,7 @@ export const terms: GameTerms = {
       id: T.play,
       name: "Play",
       kind: "keyword",
-      forms: ["Play(?=:| or couple)"],
+      forms: ["Play(?=:| or couple| lines?\\b)"],
       short: "What the card does from your hand, at once. The card then goes to your discard pile.",
       page: [
         "It costs the number on the card.",
@@ -237,6 +237,19 @@ export const terms: GameTerms = {
         "In a pass, a carriage swapped to a place the pass has gone by misses its turn. One that has had its turn gets no second one.",
       ],
       rules: ["train.run"],
+    }),
+    row({
+      id: T.move,
+      name: "move",
+      kind: "term",
+      forms: ["(?<=[Yy]ou can )move(?= your carriages)", "(?<=first you )move(?= (?:each turn )?activates)"],
+      short: "Take a coupled carriage to another place on your train, for nothing. Another carriage standing there comes to its place.",
+      page: [
+        "Drag the carriage, or tap it and then the place. You can do it as often as you like in your turn, and no foe acts in between.",
+        "It takes along its cows, its fire and any foe standing on it. The foes hit what stands at the place they are going for as they act.",
+        `Two cards let you: ${card("moove_over")}, played for one turn or coupled for as long as it rides. A boxcar stays where it is.`,
+      ],
+      rules: ["train.cars", "train.run"],
     }),
     row({
       id: T.loaded,
@@ -1002,7 +1015,8 @@ export const terms: GameTerms = {
     [`t:${T.pass}`]: ["loop", "order of carriages", "what order", "which order", "run order", "start of turn effect"],
     [`t:${T.activate}`]: ["fire", "fires", "trigger", "triggers", "triggered", "go off", "goes off", "work again", "infinite"],
     [`t:${T.repeat}`]: ["again in the same turn", "activate twice", "second activation", "retrigger"],
-    [`t:${T.swap}`]: ["move a carriage"],
+    [`t:${T.swap}`]: ["trade places"],
+    [`t:${T.move}`]: ["move a carriage", "move my carriages", "reorder my train", "drag a carriage", "rearrange my train"],
     [`t:${T.sitOut}`]: ["did nothing", "does nothing", "not working", "stopped working", "isn't working", "didn't work", "didn't do anything", "asleep", "greyed out", "carriage not working"],
     [`t:${T.heat}`]: ["steam", "fuel", "boiler", "firebox", "number by the flame"],
     [`t:${T.drag}`]: ["slowed", "slow", "slowing", "brake", "brakes", "remove drag"],

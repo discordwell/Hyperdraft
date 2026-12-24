@@ -16,9 +16,7 @@ import { holdsOf, signsOf } from "../mechanics/train/needs.ts";
 import { flatActs } from "../mechanics/types.ts";
 import { hints } from "../wiki/hints.ts";
 import { numberOn } from "../wiki/reads.ts";
-import { playsAsSaid } from "./helpers/ahead.ts";
 import { braces, does, same } from "./helpers/foe-work.ts";
-import { at as playAt, foe as foeOn, lay, stand, still } from "./helpers/plus.ts";
 import type { Held, Scene } from "./helpers/scene.ts";
 import { bites, foe, hits, idle, scene } from "./helpers/scene.ts";
 import { edit, trainIn } from "./helpers/train-fixture.ts";
@@ -349,10 +347,17 @@ const PLAYED: Readonly<Record<keyof typeof hints.pairs, () => void>> = {
     const [with_, without] = [["headbutt", "fire_drill"], ["headbutt", "brace"]].map((cars) => scene({ cars: cars as readonly Held[] }).end({ lever: "wide" }).end());
     expect([with_!.train[0], without!.train[0], with_!.end().train[0]]).toEqual(["headbutt", undefined, undefined]);
   },
-  insurance_job: () => {
-    const s = scene({ cars: ["insurance_job", "straw_cow"], foes: [bites(30)] });
+  go_down_swinging: () => {
+    const s = scene({ cars: ["go_down_swinging", "straw_cow"], foes: [bites(30), hits(9)] });
     const next = s.end();
-    expect([s.health - next.health, next.train, next.energy, next.hand.length]).toEqual([0, ["insurance_job"], 3 + 1, 5 + 1]);
+    expect([s.health - next.health, next.train, hints.pairs.go_down_swinging?.line.includes("13 Block")]).toEqual([0, ["go_down_swinging"], true]);
+    expect(s.health - scene({ cars: ["brace", "straw_cow"], foes: [bites(30), hits(9)] }).end().health).toBe(9);
+  },
+  moove_over: () => {
+    const s = scene({ cars: ["moove_over", "straw_cow", "headbutt"], foes: [bites(30)] });
+    const next = s.move("straw_cow", 3).end();
+    expect([s.health - next.health, next.train]).toEqual([0, ["moove_over", "headbutt"]]);
+    expect(s.end().train).toEqual(["moove_over", "straw_cow"]);
   },
   emergency_brake: () => {
     const s = scene({ cars: ["emergency_brake", "powder_car"], alight: { 2: 2 }, foes: TWO });
@@ -408,10 +413,9 @@ const PLAYED: Readonly<Record<keyof typeof hints.pairs, () => void>> = {
     expect(s.foes[0]! - s.play("cinder").foes[0]!).toBe(7);
   },
   rivet_gun: () => {
-    const { s, hand } = stand({ hand: ["axle_grease", "brace", "brace", "rivet_gun"], energy: 1, flatcars: 5 });
-    const laid = lay(lay(playsAsSaid(still, s, playAt(hand[0]!)), hand[1]!, 1), hand[2]!, 2);
-    const shot = playsAsSaid(still, laid, playAt(hand[3]!, foeOn(laid)));
-    expect(foeOn(laid).hp - foeOn(shot).hp).toBe(3 * numberOn("rivet_gun", "played", "hit"));
+    const s = scene({ hand: ["milk_it", "rivet_gun", "brace", "brace"], flatcars: 5 }).play("milk_it").lay("rivet_gun", 1).lay("brace", 2).lay("brace", 3).end();
+    const line = s.said!.cars.find((w) => w.line === true)!;
+    expect(line.deals.map((d) => d.n)).toEqual(Array.from({ length: 4 }, () => numberOn("rivet_gun", "played", "hit")));
   },
   mad_cow: () => {
     const s = scene({ cars: ["cowcatcher", "mad_cow"], foes: [hits(1)], block: 5 });

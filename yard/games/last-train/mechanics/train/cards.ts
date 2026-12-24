@@ -14,8 +14,8 @@ import { TRAIN, flatActs, heldBy } from "../types.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { BOXCAR, CARDS, CARD_KEYS, CINDER, card } from "../../content/keys.ts";
 
-/** A card as the content writes it: its name and rarity, its cost at each tier, and its train data (types.ts `CardData`) but for its key, which is the row's. */
-export type CardRow = Omit<CardData, "key"> & { readonly name: string; readonly rarity: "starter" | "common" | "uncommon" | "rare"; readonly cost: ByTier<number> };
+/** A card as the content writes it: its name and rarity ("special": no run is offered it any more, and whoever holds one keeps it), its cost at each tier, and its train data (types.ts `CardData`) but for its key, which is the row's. */
+export type CardRow = Omit<CardData, "key"> & { readonly name: string; readonly rarity: "starter" | "common" | "uncommon" | "rare" | "special"; readonly cost: ByTier<number> };
 export type CardRows = Readonly<Record<string, CardRow>>;
 
 /** A kind: its row, whether it is an attack (its Play side hits), and whether its Play side is aimed at a foe at each tier. */

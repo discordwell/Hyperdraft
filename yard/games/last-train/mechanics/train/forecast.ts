@@ -10,8 +10,8 @@
 // - Its `fire` looks one whole turn's end further, for the carriages that burn up in it: the next turn ended with nothing
 //   done in it, to the player's choice after that. The foes' moves then are public: each plate tells their order.
 // - `movesAfter`: the move each foe makes after the one it shows, as it stands once the turn is only ended.
-// - `layAhead`, `liftAhead`, `aimAhead` and `playAhead`: the same reading after a card is laid, taken back, after the
-//   sight moves, or after a card is played.
+// - `layAhead`, `liftAhead`, `moveAhead`, `aimAhead` and `playAhead`: the same reading after a card is laid, taken back,
+//   after a carriage or the sight moves, or after a card is played.
 //
 // What the copy cannot know is given as far as it is known and marked not sure: a foe's intent hidden in smoke is left
 // out, and a pass that turns on which cards come up (it reads the hand's Cinders) is played on several draws.
@@ -29,7 +29,7 @@ import type { Bet } from "./foe-words/bets.ts";
 import { betsOn } from "./foe-words/bets.ts";
 import { standsUpWith } from "./family/road.ts";
 import { cardData } from "./data.ts";
-import { layPayload, liftPayload } from "./lays.ts";
+import { layPayload, liftPayload, movePayload } from "./lays.ts";
 import { parsePayload } from "./payload.ts";
 import { ctxOf } from "./port.ts";
 import { tierOf } from "./side.ts";
@@ -56,8 +56,8 @@ export function forecastWork(game: Game, state: GameState, payload: string): { r
 export type When = "laid" | "highball" | "end" | "burnUp" | "foes" | "pass";
 
 /**
- * One activation of one car, in order, or what a car does as it is destroyed (its own blast, and the burn of one that burns
- * up): the health it took of each foe, and what it made. The cards and energy are in the hand and the purse only in the
+ * One activation of one car, in order, or its card's Play line (`line`, absent for any other work), or what a car does as it
+ * is destroyed (its own blast, and the burn of one that burns up): the health it took of each foe, and what it made. The cards and energy are in the hand and the purse only in the
  * `pass`; what any other work gives waits for the next turn.
  */
 export type CarWork = {
@@ -66,6 +66,7 @@ export type CarWork = {
   readonly card: number;
   /** Its second activation in its own turn of a pass, for being alight. */
   readonly alight: boolean;
+  readonly line?: true;
   readonly deals: readonly { readonly foe: number; readonly n: number }[];
   readonly heat: number;
   readonly block: number;
@@ -399,7 +400,14 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         firing.push(w);
         return;
       }
+      case "line": {
+        const w = { ...work(flatcar!, card!, false), line: true as const };
+        cars.push(w);
+        firing.push(w);
+        return;
+      }
       case "fire":
+      case "lined":
         firing.pop();
         if (left !== null && left.depth > firing.length) left = null;
         return;
@@ -715,6 +723,9 @@ const readsCinders = (a: Act): boolean => a.do === "burn" || (a.do === "discard"
 /** Whether an act turns on the Cinders that burned with the hand: it hears them, counts them, or counts what they left of her health. */
 const readsBurned = (a: Act): boolean => (a.do === "on" && hearsOf(a).includes("burned")) || countsOf(a).some((t) => t === "burnedFight" || t === "health");
 
+/** Whether an act has a carriage do its Play line. */
+const givesPlayLines = (a: Act): boolean => a.do === "playLine" || (a.do === "while" && a.what === "bothLines");
+
 /**
  * Whether the next pass may turn on which cards come up: a car coupled then, or a fitting, burns or counts Cinders where
  * one may lie under the cards that come up: in a pile now, on a carriage a foe can send to the discard pile, or in the ash
@@ -735,9 +746,16 @@ function turnsOnTheDraw(game: Game, state: GameState, payload: string, { played 
     const def = c === undefined ? undefined : game.content.cards[c.card];
     return (def === undefined ? undefined : cardData(def)?.coupled.slice(tierOf(c!.tier)).flat()) ?? [];
   });
+  // The Play side too of each card that may do its Play line, whichever the train has do so.
+  const playSides = cars.flatMap((uid): readonly Act[] => {
+    const c = deck[uid as CardUid];
+    const def = c === undefined ? undefined : game.content.cards[c.card];
+    return (def === undefined ? undefined : cardData(def)?.played.slice(tierOf(c!.tier)).flat()) ?? [];
+  });
   const card = played === null ? undefined : deck[played as CardUid];
   const first = card === undefined ? [] : (cardData(game.content.cards[card.card]!)?.played[tierOf(card.tier)] ?? []);
-  const acts = flatActs([...first, ...sides, ...(train?.lasting ?? []).map((l) => l.rule), ...boltedOf(game, state.run, enc.tier).flatMap((b) => b.rules)]);
+  const own = flatActs([...first, ...sides, ...(train?.lasting ?? []).map((l) => l.rule), ...boltedOf(game, state.run, enc.tier).flatMap((b) => b.rules)]);
+  const acts = own.some(givesPlayLines) || train?.laid.some((l) => l.lines !== undefined) === true ? [...own, ...flatActs(playSides)] : own;
   if (acts.some((a) => a.do === "discard")) return true;
   // A pass of the lever's or a card's throws some, and one thrown to a full hand goes to the discard pile.
   const throws = parsePayload(payload)?.lever !== "end" || acts.some((a) => a.do === "throw" || a.do === "highball");
@@ -751,10 +769,10 @@ const mostOf = (game: Game, state: GameState, played: boolean, n: number): numbe
 /** Whether anything that may be on the train by the next pass can heal her, or a card just played (`played`). */
 function mayHeal(game: Game, state: GameState, played: boolean): boolean {
   const lasting = trainOn(state)?.lasting.map((l) => l.rule) ?? [];
-  const cards = Object.values(state.run.deck).flatMap((c) => {
-    const data = cardData(game.content.cards[c.card]!);
-    return data === null ? [] : [...data.coupled.flat(), ...(played ? data.played.flat() : [])];
-  });
+  const sides = Object.values(state.run.deck).flatMap((c) => cardData(game.content.cards[c.card]!) ?? []);
+  const coupled = sides.flatMap((d) => d.coupled.flat());
+  const playSides = sides.flatMap((d) => d.played.flat());
+  const cards = played || flatActs([...lasting, ...coupled]).some(givesPlayLines) || trainOn(state)?.laid.some((l) => l.lines !== undefined) === true ? [...coupled, ...playSides] : coupled;
   return flatActs([...lasting, ...boltedOf(game, state.run).flatMap((b) => b.rules), ...cards]).some((a) => a.do === "heal");
 }
 
@@ -959,6 +977,9 @@ export const layAhead = (game: Game, state: GameState, lay: Lay, payload: string
 
 /** The same were a laid card first taken back. */
 export const liftAhead = (game: Game, state: GameState, card: number, payload: string, least?: number): TurnAhead | null => afterAct(game, state, liftPayload(card), payload, least);
+
+/** The same were a coupled carriage first moved. */
+export const moveAhead = (game: Game, state: GameState, move: Lay, payload: string): TurnAhead | null => afterAct(game, state, movePayload(move), payload);
 
 /** What ending the turn would leave were the sight first set on a foe. Null where the train can't reach it, and for an end the train refuses. */
 export const aimAhead = (game: Game, state: GameState, foe: number, payload: string): TurnAhead | null => afterAct(game, state, aimPayload(foe), payload);

@@ -17,6 +17,7 @@ import { newChain } from "./run.ts";
 import { settleFoes } from "./foes.ts";
 import { playedActs, startsPlay } from "./family/play.ts";
 import { laysCounted, readsLays } from "./lays.ts";
+import { dataOfCard } from "./side.ts";
 import { actRow, tallyRow } from "./table.ts";
 import type { From } from "./who.ts";
 
@@ -40,11 +41,15 @@ export type ActAt =
 
 /**
  * One side's acts under way: where, in which chain, what they answer; the health their hits took, and what the last act
- * that takes something took. `there`: the card of the carriage a `cows` act is putting cows on now. `sees`: told of each
- * act as it comes to be done, for one who reads what the side comes to (plays-now.ts).
+ * that takes something took. `gone`: the carriages its last `destroy` took off. `there`: the card of the carriage a `cows`
+ * act is putting cows on now. `sees`: told of each act as it comes to be done, for one who reads what the side comes to
+ * (plays-now.ts).
  */
-export type Doing = { readonly at: ActAt; readonly chain: Chain; readonly about: About | null; dealt: number; took: number; readonly there?: number; readonly sees?: Sees };
+export type Doing = { readonly at: ActAt; readonly chain: Chain; readonly about: About | null; dealt: number; took: number; gone?: readonly Lines[]; readonly there?: number; readonly sees?: Sees };
 export type Sees = (act: Act, d: Doing) => void;
+
+/** A card whose Play line a carriage does: the card, the flatcar it is laid on or stood on, and the tier it does it at. */
+export type Lines = { readonly card: number; readonly flatcar: number; readonly tier: 0 | 1 };
 
 /** Does a side's acts in order. Returns the health its own hits took (a fire's, for what hears damage dealt). */
 export function doActs(ctx: TrainCtx, acts: readonly Act[], at: ActAt, chain: Chain = newChain("hand"), about: About | null = null, sees?: Sees): number {
@@ -71,6 +76,23 @@ export function playCard(ctx: TrainCtx, card: number, target: number | null, see
   doActs(ctx, playedActs(ctx, card), { face: "played", card, target }, undefined, null, sees);
   settleFoes(ctx);
   hear(ctx, "played", { card }, nth, newChain("hand"));
+}
+
+/**
+ * A carriage's card does its Play line, `times` times over (language.ts `playLine`, `bothLines`): its Play side, with no
+ * target, and answering to the carriage (`about`), so that it is no card from the hand. Nothing is played and nothing hears
+ * a play. Each time over it may activate each carriage once, as a card played may; what is deaf in the chain stays so.
+ * One nobody knows, in a reading of the turn ahead (types.ts `blind`), does nothing.
+ */
+export function doesPlayLine(ctx: TrainCtx, { card, flatcar, tier }: Lines, times: number, chain: Chain, sees?: Sees): void {
+  const c = dataOfCard(ctx, card);
+  if (c === null || ctx.s.blind?.includes(card) === true) return;
+  ctx.s.lined = [...(ctx.s.lined ?? []).filter((x) => x !== card), card];
+  for (let i = 0; i < times && !ctx.port.over(); i++) {
+    ctx.port.emit("line", 0, { card, flatcar });
+    const dealt = doActs(ctx, c.data.played[tier], { face: "played", card, target: null }, { ...chain, pairs: new Set() }, { card, flatcar }, sees);
+    ctx.port.emit("lined", dealt, { card, flatcar });
+  }
 }
 
 /** The most a count reads, and an act's number comes to: Heat for each Heat, or a hit that doubles for each card drawn, else runs past every number there is. */
@@ -112,7 +134,9 @@ export function cowsFor(ctx: TrainCtx, card: number): number {
 }
 
 /** The same for the side under way: a Play side counts none. */
-export const cowsOf = (ctx: TrainCtx, d: Doing): number => (d.at.face === "coupled" ? cowsFor(ctx, d.at.card) : 0);
+export function cowsOf(ctx: TrainCtx, d: Doing): number {
+  return d.at.face === "coupled" ? cowsFor(ctx, d.at.card) : 0;
+}
 
 /** The place an act's names are read from: the car's that does it, none for a card played or a fitting. */
 export const fromOf = (d: Doing): From => ({ flatcar: d.at.face === "coupled" ? d.at.flatcar : null, card: d.at.face === "coupled" ? d.at.card : null, heard: d.about?.flatcar ?? null });

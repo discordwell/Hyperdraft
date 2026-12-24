@@ -47,6 +47,10 @@ describe("the tools", () => {
     moving_violation: { says: "Play: Deal # damage; # to a foe that is going for one of your carriages. Couple: Deal # damage; # if a foe is going for a carriage." },
     cow_pie: { says: "Play: Deal # damage and Rattle the foe for # turn. Couple for #: The foes' first hit each turn deals # less." },
     full_freight: { says: "Play: Deal # damage; # if every carriage is loaded. Couple: Deal # damage; # if every carriage is loaded." },
+    milk_it: {
+      says: "Play: The next card you couple this turn does its Play line too. Couple for #: The first card you couple each turn does its Play line too.",
+      plus: "Play: The next two cards you couple this turn do their Play lines too. Couple for #: The first two cards you couple each turn do their Play lines too.",
+    },
     axle_grease: {
       says: "Play: The next two cards you couple this turn cost nothing. Couple for #: The first card you couple each turn costs nothing.",
       plus: "Play: The next three cards you couple this turn cost nothing. Couple for #: The first two cards you couple each turn cost nothing.",

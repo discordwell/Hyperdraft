@@ -156,7 +156,8 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
   if (d.heat !== null && !d.won) {
     if (a.heat.sure) expect(`${where}: heat ${d.heat}`).toBe(`${where}: heat ${a.heat.n}`);
     if (sure) expect(`${where}: loses ${d.lost}`).toBe(`${where}: loses ${a.acts.flatMap((x) => x.loses)}`);
-    if (sure) expect(`${where}: drag ${d.drag}`).toBe(`${where}: drag ${a.drag}`);
+    // Read on several draws, it may hang on the Cinders that come up, which it does not say: no card of the pack lays Drag for one.
+    if (sure && a.gains.on.length === 1) expect(`${where}: drag ${d.drag}`).toBe(`${where}: drag ${a.drag}`);
     if (a.cinders.sure) expect(`${where}: cinders ${d.cinders}`).toBe(`${where}: cinders ${a.cinders.n}`);
     if (d.pan !== null && a.pan.sure) expect(`${where}: pan ${d.pan}, tips ${d.tips}`).toBe(`${where}: pan ${a.pan.n}, tips ${a.pan.tips}`);
   }

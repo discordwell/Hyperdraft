@@ -225,7 +225,9 @@ export type Which = {
  * play a Cinder: it costs 0, deals n and is gone [most]. `cheaper`: a card you play costs n less [add]. `comesBack`: a card
  * you play that costs energy comes back to your hand, and costs n less there this turn [add].
  * Laying: `freeLays`: a card you lay costs nothing [any]. `freeBack`: nor does one that came back to your hand, the turn it
- * is back; it takes no use of a `freeLays` [any]. `laidTimes`: it activates n times as it couples [most].
+ * is back; it takes no use of a `freeLays`, and one whose carriage has done its Play line since it coupled is
+ * no such card [any]. `laidTimes`: it activates n times as it couples [most]. `bothLines`: a
+ * card you lay does its Play line n times as well, before it stands (`playLine`) [add]. A Cinder has none, and takes no use.
  *
  * The train: `twice`: the carriages named activate twice in their own turn of a pass [any]; `{ first: n }` is the first n
  * to activate in it, and `rear` nobody where the back carriage is the front one too. `alightTimes`: an alight one
@@ -236,7 +238,8 @@ export type Which = {
  * `hitsMore`: a hit a carriage lands deals n more [add]. `sharedHerd`: every cow counts as aboard every carriage [any].
  * `cowsCount`: each cow counts n times [times]. `dragSlips`: the first n Drag each fight don't stick [add]. `moreCars`: the
  * train has n more carriages, or fewer [add]. `boxcars`: n empty boxcars ride at the back [add]. `swingLay`: a card may be
- * laid on a loaded carriage [any].
+ * laid on a loaded carriage [any]. `moves`: you can move your carriages in your turn (lays.ts, the act `move:`), and with
+ * `activate` one that you move activates, once a turn whatever says so [any].
  *
  * The lever and the ash: `highballCost`: a Highball costs n energy [least]. `noWideOpen`: the lever has no Wide open [any].
  * `fewerCinders`: a Highball drops n fewer [add]. `softCinders`: a Cinder you hold burns you for n [least].
@@ -257,8 +260,9 @@ export type Standing =
   | { readonly what: "takesAll"; readonly to?: "hand" }
   | { readonly what: "saves"; readonly rest?: true }
   | { readonly what: "safe" | "tuned" | "twice" | "fireproof"; readonly who: Who }
+  | { readonly what: "moves"; readonly activate?: true }
   | { readonly what: "keepHand" | "sharedHerd" | "swingLay" | "noWideOpen" | "seeTwo" | "noSmoke" | "freeLays" | "freeBack" }
-  | { readonly what: "handBack" | "oweHealth" | "playCinders" | "cheaper" | "comesBack" | "laidTimes" | "alightTimes" | "burnLate" | "spareFires" | "morePasses" | "mirror" | "hitsMore" | "cowsCount" | "dragSlips" | "moreCars" | "boxcars" | "highballCost" | "fewerCinders" | "softCinders"; readonly n: number }
+  | { readonly what: "handBack" | "oweHealth" | "playCinders" | "cheaper" | "comesBack" | "laidTimes" | "bothLines" | "alightTimes" | "burnLate" | "spareFires" | "morePasses" | "mirror" | "hitsMore" | "cowsCount" | "dragSlips" | "moreCars" | "boxcars" | "highballCost" | "fewerCinders" | "softCinders"; readonly n: number }
   | { readonly what: "moreDraw" | "moreEnergy"; readonly n: number; readonly from?: number }
   | { readonly what: "lastStand" | "restUpgrades" | "pickMore"; readonly n: number }
   | { readonly what: "noRest" | "restAndWork" | "knowsUnknown" };
@@ -319,9 +323,14 @@ export type Share = { readonly of: Tally; readonly bps: number };
  *   beside this one, or at an end of the train the two nearest it (`sides`); `activate`: each then activates; `again`: then
  *   the one now nearer the front once more.
  * - `destroy`: the carriages named come off, to the discard pile or `to` your hand; `then` once if any did.
+ * - `playLine`: a carriage's card does its Play line, `times` times over: the one it heard destroyed (`heard`), or each that
+ *   its own last `destroy` took off (`gone`). No card is played: nothing hears one, its hits go where the train aims, no
+ *   cow counts, and it is upgraded where its carriage worked so. Each carriage's card does it once in your turn and once in
+ *   the foes' for each card that says so. A Cinder and a boxcar have none.
  * - `sitOut`: the carriages named miss their own turn in the pass under way, where it has not come yet; between passes, and
  *   for this carriage itself, in the next one. `tune`: they work as if upgraded for the rest of the fight. `copy`: n copies of the card on the carriage named into your hand, for this fight.
- * - `highball`: the whole train makes a pass now, as with the lever, `per` times a tally; `clean`: it drops no Cinders.
+ * - `highball`: the whole train makes a pass now, as with the lever, `per` times a tally; `clean`: it drops no Cinders. In
+ *   a Play line that a carriage does it is made only while you still play cards: never inside a pass, nor once the turn ends.
  * - `cows`: n climb aboard each carriage named, or into the cab. `gather`: every cow aboard the train or in the cab climbs
  *   there, but those that are there already; with no such carriage, into the cab.
  * - `light`: set the carriages named alight. `putOut`: every fire of the train goes out. `drag`: n more or fewer Drag, or
@@ -345,6 +354,7 @@ export type Act =
   | { readonly do: "activate"; readonly who: Who; readonly times?: number }
   | { readonly do: "swap"; readonly which: "ends" | "sides"; readonly activate?: true; readonly again?: true }
   | { readonly do: "destroy"; readonly who: Who; readonly to?: "hand"; readonly then?: readonly Act[] }
+  | { readonly do: "playLine"; readonly who: "heard" | "gone"; readonly times?: number }
   | { readonly do: "sitOut"; readonly who: Who }
   | { readonly do: "highball"; readonly per?: Tally; readonly clean?: true }
   | ({ readonly do: "cows"; readonly who: Who | "cab" } & Count)
