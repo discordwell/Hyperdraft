@@ -1,4 +1,4 @@
-# The 34 parts off ships
+# The 37 parts off ships
 
 Asked for so, 2026-12-23. For whoever paints them and whoever makes them move. How her body looks is not settled, and this page does not say it: only
 what each piece is, how it is joined to her, what moves, its outline, and its two ways. The rules are in `content/parts/taken.ts` and `taken-rare.ts`, whose a
@@ -141,6 +141,30 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Outline:** a two-pronged fork on a jointed spar, crooked at two places.
 - **Own, Wide Line:** the fork has two more prongs of bone further out, which turn the ship lengthwise, and it covers the ribs on both sides.
 - **Metal, Tightening Line:** a slate drive in the last joint draws the fork tighter by a step with each blow the ship takes.
+
+### Pile-Up (`pileUp`), off a Raider
+- **Was:** the two halves of a Raider's bow, buckled in a crash and pinned together again so that they shut.
+- **Joined:** a collar of cartilage round the pin, one short thick muscle to each half.
+- **Moves:** two ships crash, and the halves shut over the place where they met. They stay jammed into each other, engines burning, and turn on the spot.
+- **Outline:** two broken plates that cross at a right angle, like a pair of shut jaws.
+- **Own, Head-On:** muscle turns the halves until both bows point at each other, and what they had ready goes into the one that is left.
+- **Metal, Long Daze:** a slate bar falls across the shut halves and holds them for one turn more.
+
+### Convoy Line (`convoyLine`), off an Albatross
+- **Was:** the cable by which a Bitaxi convoy keeps together: every ship on it goes no faster than the slowest.
+- **Joined:** her bone has grown on into the pale spindle it is wound on, and filaments go into the cable.
+- **Moves:** the hand takes the smallest ship. The cable runs taut to all the others, one after the other, and each of their engines burns lower until it pulls no harder than that one.
+- **Outline:** a spindle, and one straight line with a small ring and two larger ones on it.
+- **Own, Long Convoy:** living tissue grows along the cable, and what it took off their engines does not come back.
+- **Metal, Burnt Out:** slate clamps hold the ships while their engines still push, and the engines burn themselves out.
+
+### Burning Glass (`burningGlass`), off The Glasshouse
+- **Was:** a mirror that brought sunlight into a garden behind glass.
+- **Joined:** three thin spars out of her bone carry its rim, filaments turn it.
+- **Moves:** the mirror tips towards the city, then to the ship in the hand. Far off, along the whole city, small mirrors lift at once, and one white line comes across to that ship. Then three of them stay dark.
+- **Outline:** a round tilted disc on three thin legs, with one straight line from it.
+- **Own, Dark Glass:** a dark skin has grown over the mirror. It takes in what the dark windows no longer need.
+- **Metal, Passing Glare:** a slate hinge lets it swing on to the next ship while the line still stands.
 
 ### Perch (`hatStand`), off a Rookery
 - **Was:** the bar on which one of a Rookery's small ships rests in its dock.

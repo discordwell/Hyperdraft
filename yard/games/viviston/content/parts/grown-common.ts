@@ -2,6 +2,7 @@
 
 import { part } from "../../fight/types.ts";
 import { type C, type Hand, NEVER, type SeenFoe } from "../../fight/types.ts";
+import { lids } from "./lid.ts";
 
 // A part can grow both ways, and then a hook that both ways change is called for each. So where the ways bend the same
 // moment, the moment is the part's own and the ways change only its numbers.
@@ -256,6 +257,22 @@ export const goodRiddance = part({
   metal: { name: "Recoil", grip: 2, text: "Its throws hurt {each} more for each of those hands.", on: { adds: (c, _, n) => n.each * further(letGos(c)) } },
 });
 
+export const softSpot = part({
+  id: "softSpot", name: "Thin Skin", family: "grown", rarity: "common", looks: "gland", grip: 2, places: 1, n: { more: 1 },
+  text: "While it holds, a blunt blow takes no blood: it opens a wound of half its size.",
+  job: "makes of a hammer's blow what your hands can still close, throw or use",
+  // What it holds as the first of a turn's blows comes may break by that one: the others are halved too, or their order would decide, which nobody sees.
+  on: { after: (c, a) => { if (a.on !== null) c.memo(a, "holds", c.s.turn); }, bruises: (c, a, _n, x) => (a.on === null && a.memo["holds"] !== c.s.turn ? 0 : Math.ceil(x / 2)) },
+  own: {
+    name: "Wide Awake", grip: 3, text: "Each turn it does so, {more:word} more new hand comes next turn.",
+    on: { bruised: (c, a, n) => { if (a.memo["woken"] === c.s.turn) return; c.memo(a, "woken", c.s.turn); c.more(n.more, a.id); } },
+  },
+  metal: {
+    name: "Shared Bruise", grip: 3, text: "The ship that struck bleeds as much a turn while no hand is on it.",
+    on: { bruised: (c, _a, _n, x, _rib, by) => { const f = c.foe(by); if (f) c.bleedFoe(f, x); } },
+  },
+});
+
 /** Whether a wound grew by a hit from outside: not by her own hands. */
 const fromOutside = (by: string): boolean => by !== "self" && by[0] !== "a";
 export const cork = part({
@@ -465,4 +482,93 @@ export const greenThumb = part({
     now: { text: "{sum} this turn.", n: (_, a, n) => ({ sum: n.x * n.times ** a.turns }) },
     on: { work: (c, a, n, id) => { const x = c.thing(id); if (x) c.grow(x, n.x * n.times ** a.turns, a.id); } },
   },
+});
+
+/** The ship it holds, where that stands in front of the bay nearest her head and this hand can do something. */
+const ahead = (c: C, a: Hand): SeenFoe | undefined => { const f = c.foe(a.on); return f !== undefined && f.rib === 0 && c.front(0)?.id === f.id && a.stuck === null && a.out <= 0 ? f : undefined; };
+/** How many turns in a row it has rammed this ship. */
+const runs = (a: Hand, f: SeenFoe): number => (a.memo["rammed"] === f.id ? Number(a.memo["runs"] ?? 0) : 0);
+const rams = (c: C, a: Hand, n: { readonly each: number; readonly wreck: number; readonly more: number }, f: SeenFoe): number =>
+  crates(c) * (n.each + n.more * runs(a, f)) + n.wreck * c.s.things.filter((x) => x.kind === "wreck" && x.home !== null).length;
+export const deadAhead = part({
+  id: "deadAhead", name: "Dead Ahead", family: "grown", rarity: "common", looks: "horn", grip: 2, places: 1, n: { each: 1, wreck: 0, more: 0 },
+  // A bay and the cargo she has kept: nothing asked where a ship stands (asked for so, 2026-12-24).
+  text: "Each turn, this hand rams the ship it holds in front of the bay nearest your head: {each} for each container in your bays.",
+  job: "a ship at her head is run down by all she carries",
+  now: { text: "Rams for {sum} now.", n: (c, a, n) => { const f = ahead(c, a); return f === undefined ? null : { sum: rams(c, a, n, f) }; } },
+  seat: { bays: () => [0], text: "Rams for {sum}", n: (c, a, n, id) => { const f = ahead(c, a); return f === undefined || f.id !== id ? null : { sum: rams(c, a, n, f) }; } },
+  on: {
+    after: (c, a, n) => {
+      const f = ahead(c, a);
+      if (f === undefined) { if (a.memo["runs"]) c.memo(a, "runs", 0); return; }
+      const x = rams(c, a, n, f), was = runs(a, f);
+      c.memo(a, "rammed", f.id);
+      c.memo(a, "runs", was + 1);
+      // It is no squeeze: whoever answers a hurt from outside answers this.
+      if (x > 0) c.hurt(f, x, "ram");
+    },
+  },
+  own: { name: "Full Load", grip: 3, n: { wreck: 4 }, text: "And {wreck} for each wreck there." },
+  metal: { name: "Gathering Way", grip: 3, n: { more: 1 }, text: "Each turn in a row, {more} more for each container." },
+});
+
+/** A blow, and the ship it is from. */
+type Blow = { readonly by: string; readonly n: number };
+/** The bays a hand has laid itself on this turn; as the turn ends, the missiles that come down there; and once the blows have met, whose they were. */
+type Gap = { readonly turn: number; readonly bays: readonly number[]; readonly lands?: readonly Blow[]; readonly met?: readonly string[] };
+const gapOf = (c: C, a: Hand): Gap | null => { const gap = a.memo["gap"] === undefined ? null : (JSON.parse(String(a.memo["gap"])) as Gap); return gap?.turn === c.s.turn ? gap : null; };
+const keep = (c: C, a: Hand, gap: Gap): void => c.memo(a, "gap", JSON.stringify(gap));
+/** The bays a hand laid on this one would have: none that another has, and nothing where another lies already. */
+const gapAt = (c: C, a: Hand, rib: number, wide: number): readonly number[] => {
+  const others = c.s.arms.flatMap((b) => (b.id === a.id ? [] : (gapOf(c, b)?.bays ?? [])));
+  return others.includes(rib) ? [] : c.s.wounds.flatMap((_, r) => (Math.abs(r - rib) <= wide && !others.includes(r) ? [r] : []));
+};
+/** What strikes these bays as this turn ends, by the ships that are there: no blow that still waits, none of a ship that is caught, kept still or under a Heavy Lid. */
+const strikesAt = (c: C, bays: readonly number[]): readonly Blow[] =>
+  c.s.foes.flatMap((f) => (f.still > 0 ? [] : f.acts.flatMap((act): Blow[] => {
+    if ((act.t !== "shot" && act.t !== "blast") || !act.n || (act.in ?? 0) > 0 || (c.stayed(f) && act.always !== true) || c.s.arms.some((a) => lids(c, a, f, act))) return [];
+    const friend = act.if === undefined ? undefined : c.foe(act.if);
+    if (act.if !== undefined && (friend === undefined || c.stayed(friend))) return [];
+    const rib = act.t === "blast" ? (f.rib ?? act.rib) : act.rib === null || act.rib === undefined ? c.drawnTo(f) : c.aimedAt(act.rib, f);
+    return rib !== null && rib !== undefined && bays.includes(rib) ? [{ by: f.id, n: act.n }] : [];
+  })));
+/** The missiles that come down there as this turn ends: each is a blow of the ship that let it go. */
+const landsAt = (c: C, bays: readonly number[]): readonly Blow[] => c.s.things.flatMap((x) => (typeof x.land === "number" && x.air <= 0 && bays.includes(x.land) ? [{ by: x.by ?? x.id, n: x.n }] : []));
+/** The ships that strike so and are there, as they stand in their row. */
+const shipsIn = (c: C, blows: readonly Blow[]): readonly string[] => c.s.foes.filter((f) => blows.some((b) => b.by === f.id)).toSorted((p, q) => p.slot - q.slot).map((f) => f.id);
+/** The unguarded bays where a hand laid there would have the blows of two ships or more. */
+const meets = (c: C, a: Hand, n: { readonly ships: number; readonly wide: number }, rib: number): boolean => {
+  if (c.front(rib) !== undefined) return false;
+  const bays = gapAt(c, a, rib, n.wide);
+  return shipsIn(c, [...landsAt(c, bays), ...strikesAt(c, bays)]).length >= n.ships;
+};
+export const falseRib = part({
+  id: "falseRib", name: "False Rib", family: "grown", rarity: "common", looks: "rib", grip: 3, places: 1, n: { ships: 2, wide: 0, still: 0 },
+  // For a bay that is struck twice, where every other answer is for one blow (asked for so, 2026-12-24).
+  text: "Can grab an unguarded bay that {ships:word} or more ships strike: they strike each other instead.",
+  job: "two blows at one place meet there",
+  // Nothing has to stand there: they glow while the hand is pointed at.
+  seat: { bays: (c, a, n) => (a.on === null && !a.acted ? c.s.wounds.flatMap((_, rib) => (meets(c, a, n, rib) ? [rib] : [])) : []), text: "", n: () => null },
+  on: {
+    canGrab: (c, a, n, id) => (id[0] === "r" && meets(c, a, n, ribOf(id)) ? true : undefined),
+    grab: (c, a, n, id) => { if (id[0] === "r") keep(c, a, { turn: c.s.turn, bays: gapAt(c, a, ribOf(id), n.wide) }); },
+    // A missile is gone by the time its blow is asked about.
+    after: (c, a) => { const gap = gapOf(c, a); if (gap !== null) keep(c, a, { ...gap, lands: landsAt(c, gap.bays) }); },
+    blanks: (c, a, n, rib, x, by) => {
+      const gap = gapOf(c, a);
+      if (gap?.lands === undefined || !gap.bays.includes(rib)) return;
+      if (gap.met !== undefined) return true;
+      // So is a ship that goes off, and it has struck all the same.
+      const due = [...gap.lands, ...strikesAt(c, gap.bays)], off = !due.some((b) => b.by === by), blows = off ? [{ by, n: x }, ...due] : due, ships = [...(off && c.foe(by) === undefined ? [by] : []), ...shipsIn(c, blows)];
+      if (ships.length < n.ships) return;
+      keep(c, a, { ...gap, met: ships });
+      // Each is struck by the next one, all at once: who breaks by it has struck too. A missile whose ship is gone hits the first of them.
+      c.cross(rib, blows.flatMap((b) => { const f = c.foe(ships[Math.max(0, ships.indexOf(b.by) + ships.length - 1) % ships.length] ?? null); return f ? [{ by: b.by, at: f.id, n: b.n }] : []; }));
+      return true;
+    },
+    // Not before: what else they had for this turn would be lost.
+    foesDone: (c, a, n) => { if (n.still > 0) for (const id of gapOf(c, a)?.met ?? []) { const f = c.foe(id); if (f) c.still(f, n.still); } },
+  },
+  own: { name: "Wide Gap", grip: 4, n: { wide: 1 }, text: "Blows at the bays on both sides meet there, too." },
+  metal: { name: "Locked Horns", grip: 4, n: { still: 2 }, text: "Those ships do nothing next turn." },
 });

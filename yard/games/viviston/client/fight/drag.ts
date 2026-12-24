@@ -71,7 +71,7 @@ export function gripAt(m: Move, a: Hand, before: Fight, then: Fight, rules: Rule
 
 /** What will stand before that rib stops of all that comes there: "Stops 7 of 19". It was learnt by letting go of it, and taken back (asked for so, 2026-12-23). */
 function stops(id: string, rib: number, end: Tried | null): string | null {
-  const at = (end?.events ?? []).filter((e) => e.rib === rib), sum = (t: string): number => at.reduce((n, e) => n + (e.t === t && (t !== "block" || e.id === id) ? (e.n ?? 0) : 0), 0), n = sum("block"), more = sum("wound") + sum("batter");
+  const at = (end?.events ?? []).filter((e) => e.rib === rib), sum = (t: string): number => at.reduce((n, e) => n + (e.t === t && (t !== "block" || e.id === id) ? (e.n ?? 0) : 0), 0), n = sum("block"), more = sum("wound") + sum("batter") + /* what a Thin Skin takes off a blunt blow came all the same */ at.reduce((k, e) => k + (e.whole === undefined ? 0 : e.whole - (e.n ?? 0)), 0);
   return n <= 0 ? null : more > 0 ? `Stops ${n} of ${n + more}` : `Stops ${n}`;
 }
 
@@ -94,6 +94,8 @@ export function effect(asked: Move, before: Fight, it: Tried, end: Tried | null,
     // Two ships of a kind, or two containers: what it takes now is this one (2026-12-22: "Lets go of the Picket. Catches it").
     const one = instead ? "this one" : "it", the = instead ? "this" : "the";
     // A rib that a hand takes hold of itself: what comes of it, a plate before it or a wound in it (2026-12-22).
+    // The blows that meet there, by their numbers (False Rib: asked for so, 2026-12-24).
+    const meet = m.to !== null && /^r\d$/.test(m.to) ? (end?.events ?? []).flatMap((e) => (e.t === "gun" && e.rib === Number(m.to?.[1]) ? [e.n ?? 0] : [])) : []; if (meet.length > 1) return `${meet.slice(0, -1).join(", ")} and ${meet.at(-1)} meet here`;
     if (m.to !== null && /^r\d$/.test(m.to)) { const made = it.events.find((e) => (e.t === "make" && e.kind === "plate") || goesIn(e)); return made === undefined ? "Holds the bay" : made.t === "make" ? `Grows a plate of ${made.n ?? 0} here` : `Opens a wound of ${made.n ?? 0} here`; }
     // A piece that comes off in the hand is what it holds then, and not the ship.
     const torn = it.events.some((e) => e.t === "make" && e.kind === "wreck") ? thingOf(it.state, handOf(it.state, m.who)?.on ?? "") : undefined;

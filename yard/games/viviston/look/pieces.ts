@@ -7,8 +7,8 @@ import type { Hide } from './stow.ts';
 /** Whose make a part is. Hers is all that is not named here. */
 export type People = 'melk' | 'bitaxi' | 'court' | 'own';
 const MADE: Readonly<Record<Exclude<People, 'own'>, readonly string[]>> = {
-  melk: ['sorryGun', 'bootScraper', 'frontDoor', 'coldHands', 'coatHooks', 'goodBoots', 'bagOfBolts', 'tinOpener', 'letterbox', 'fishSlice', 'readingLamp', 'dogLead', 'jackInTheBox', 'stillTicking', 'captainsChair', 'goodSilver', 'paperweight', 'cargoVise'],
-  bitaxi: ['looseOne', 'hatStand', 'longNose', 'bigLoudOne', 'bilgePump', 'teaUrn', 'politeCough', 'inTow'],
+  melk: ['sorryGun', 'bootScraper', 'frontDoor', 'coldHands', 'coatHooks', 'goodBoots', 'bagOfBolts', 'tinOpener', 'letterbox', 'fishSlice', 'readingLamp', 'dogLead', 'jackInTheBox', 'stillTicking', 'captainsChair', 'goodSilver', 'paperweight', 'pileUp', 'cargoVise'],
+  bitaxi: ['looseOne', 'hatStand', 'longNose', 'bigLoudOne', 'bilgePump', 'teaUrn', 'politeCough', 'convoyLine', 'burningGlass', 'inTow'],
   court: ['doorstop', 'kettleLid', 'oneWithButtons', 'niceGun', 'sundayBest'],
 };
 export const peopleOf = (part: string): People => (Object.keys(MADE) as (keyof typeof MADE)[]).find((k) => MADE[k].includes(part)) ?? 'own';

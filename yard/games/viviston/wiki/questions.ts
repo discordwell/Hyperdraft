@@ -41,8 +41,9 @@ const of = (part: string, key: string): number => Number(PARTS[part]!.n[key]);
 
 const [great, suture, sling, ram, stopper, parting] = [nameOf("greatArm"), nameOf("seam"), nameOf("sling"), nameOf("bootScraper"), nameOf("coldHands"), nameOf("sorryGun")];
 const [engine, perch, feeder, command, plate, rebuttal] = [nameOf("goodBoots"), nameOf("hatStand"), nameOf("mother"), nameOf("oneWithButtons"), nameOf("frontDoor"), nameOf("sundayBest")];
-const [triple, flaying, rod, hook, clot, cradle, joint] = [nameOf("politeCough"), nameOf("goodSilver"), nameOf("bigLoudOne"), nameOf("coatHooks"), nameOf("cork"), nameOf("lap"), nameOf("davit")];
+const [triple, flaying, rod, hook, clot, cradle, joint, thin, gullet] = [nameOf("politeCough"), nameOf("goodSilver"), nameOf("bigLoudOne"), nameOf("coatHooks"), nameOf("cork"), nameOf("lap"), nameOf("davit"), nameOf("softSpot"), nameOf("gullet")];
 const [cramp, phantom, shears, submission, override] = [nameOf("lastGasp"), nameOf("phantomLimb"), nameOf("tinOpener"), nameOf("hush"), nameOf("captainsChair")];
+const [ahead, falseRib, pileUp, convoy, glass, hostage, pouch, norm, dark] = [nameOf("deadAhead"), nameOf("falseRib"), nameOf("pileUp"), nameOf("convoyLine"), nameOf("burningGlass"), nameOf("dogLead"), nameOf("pouch"), nameOf("norm"), PARTS["burningGlass"]!.own!.name];
 const [snatcher, lurker, boarder, fuse, slick, raider, eclipse, catcher] = [nameOf("bailiff"), nameOf("tagalong"), nameOf("limpet"), nameOf("fireship"), nameOf("greaser"), nameOf("picket"), nameOf("monitor"), nameOf("bumboat")];
 const looter = nameOf("lighter");
 const [harrow, capstan, glasshouse, precedent, eider] = [amid("usualChannels"), amid("capstan"), amid("glasshouse"), nameOf("ifEveryoneDidThat"), nameOf("leastSaid")];
@@ -228,6 +229,16 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "c:seam": [
     { id: "suture-and-feeder", q: `Does ${suture} triple the grip it gets from ${feeder}?`, a: `No. Only its own grip is worth ${times(of("seam", "x"))} as much on a wound, and the rest is added after that: ${grip("seam")} grip closes ${grip("seam") * of("seam", "x")}, and a ${feeder} with ${grip("mother")} grip adds ${of("mother", "x") * grip("mother")}.`, also: ["what comes first, adding grip or tripling it", `does ${suture} times three count extra grip`, `does ${feeder} work on a wound`] },
   ],
+  "c:gullet": [
+    { id: "gullet-hull", q: `Can ${gullet} swallow a ship with a very large hull, too?`, a: "Yes. The hull makes no difference, at the way out neither. The ship only has to stay caught before that bay for two turns, so you need hands for its pull.", also: [`does ${gullet} work on a boss`, "is there a limit to how large a ship it can swallow", `does ${gullet} kill at once`] },
+    { id: "gullet-hand", q: "Is a bay empty when I hold its only container in a hand?", a: `Yes. Only what is stored in the bay makes it full. ${gullet} puts a new container into that cubicle, too, and the one in your hand goes to another free cubicle.`, also: ["how do I get an empty bay", `where does ${gullet} work`, "how do I empty a bay"] },
+    { id: "gullet-prisoner", q: `If ${gullet} swallows a prison ship, is whoever was in it lost?`, a: "No. They ask to come aboard once the fight is won. Only the wreck is lost, with its parts.", also: [`do I still get the person if I use ${gullet}`, "what do I lose when a ship is swallowed"] },
+  ],
+  "c:softSpot": [
+    { id: "thin-when", q: `Does a wound from ${thin} bleed on the turn it opens?`, a: "No. Your wounds have bled before the blows come. You have the whole next turn to close it or to use it, and what is left bleeds as that turn ends.", also: ["how long do I have to close the new wound", `does ${thin} only put the damage off`] },
+    { id: "thin-empty", q: `Does ${thin} work if what it holds is gone by the end of the turn?`, a: "No. Your hands squeeze before the blows come. If its wound closes by that, it holds nothing any more, and a blunt blow takes blood. Put it on something that stays: a ship, a container or a larger wound.", also: [`why did ${thin} not work`, `what should ${thin} hold`, "the wound it held closed and I lost blood"] },
+    { id: "thin-cuts", q: `Does ${thin} make a cut smaller, too?`, a: "No. A cut opens a wound as large as what gets through, with it or without it. Only a blunt blow is halved.", also: [`does ${thin} work on every ship`, "does it halve wounds"] },
+  ],
   "c:cork": [
     { id: "close-under-clot", q: `How do I close a wound that has a ${clot} on it?`, a: `Let go with the ${clot}, and other hands on that wound close it as the same turn ends. While the ${clot} is on it, no squeeze makes it smaller, and neither does ${nameOf("colin")}.`, also: [`can I close a wound while a ${clot} is on it`, `does ${suture} work under a ${clot}`, `does ${nameOf("colin")} close a wound with a ${clot} on it`] },
   ],
@@ -248,6 +259,31 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:phantomLimb": [
     { id: "phantom-no-slip", q: `Has ${phantom} slipped when it holds on at ${of("phantomLimb", "one")}?`, a: `No, so nothing happens that answers a slip: ${nameOf("luis")} adds no grip, and ${nameOf("ulla")} leaves no line.`, also: [`does ${phantom} count as a slip`, `does Luis work with ${phantom}`, `does Ulla leave a line for ${phantom}`] },
+  ],
+  "c:deadAhead": [
+    { id: "ram-uncaught", q: `Does the ship have to be caught for ${ahead}?`, a: `Yes, unless a ${hostage} holds it. A ship that is not caught stands in front of no bay, and you can't drag it there. A ${hostage} puts any ship in front of a bay, and there ${ahead} rams it.`, also: [`why does ${ahead} not ram`, `how do I get a ship in front of the bay at my head`, `does ${ahead} work with ${hostage}`] },
+    { id: "ram-containers-out", q: `Do containers in my hands add to the ram of ${ahead}?`, a: `No. Only the ones that stand in their places in your bays as the turn ends add to it. If a ${pouch} grabs one and stows it in the same turn, it is one of them again.`, also: [`does a container I throw count for ${ahead}`, "which containers count for the ram", "do containers in front of a bay count"] },
+    { id: "ram-no-squeeze", q: `Is the ram of ${ahead} a squeeze?`, a: `No. A ${slick} takes only half from a squeeze, but all of the ram. And ${norm} has every hand on that ship squeeze when it is rammed.`, also: [`does ${ahead} work on a ${slick}`, `does ${norm} work with ${ahead}`, "is ramming a hit"] },
+  ],
+  "c:falseRib": [
+    { id: "gap-one-left", q: `What if I catch one of the two ships after I laid ${falseRib} on the bay?`, a: "The blow of the other one reaches you. It takes blows of two ships, and a caught ship doesn't strike.", also: [`${falseRib} did nothing`, "why did the blow come through", `can I hold one of the ships ${falseRib} uses`] },
+    { id: "gap-one-ship-twice", q: `Does ${falseRib} work on one ship that strikes a bay twice?`, a: "No. The blows have to come from two ships or more.", also: [`why can't ${falseRib} grab that bay`, `does ${falseRib} work against a single ship`] },
+    { id: "gap-breaks", q: `If one ship breaks by ${falseRib}, is the other one still hit?`, a: "Yes. Both strike in the same moment, so the blow of the one that breaks lands, too.", also: ["who strikes first", `can ${falseRib} break both ships`] },
+  ],
+  "c:pileUp": [
+    { id: "pile-who-throws", q: `Does ${pileUp} have to throw the ship itself?`, a: "No. Any hand can throw it, as long as this one is out and hasn't let go this turn. It can be empty or hold something else.", also: [`does ${pileUp} need to hold the ship`, `what does ${pileUp} do while it is empty`] },
+    { id: "pile-container", q: `Does ${pileUp} work when I throw a container at a ship?`, a: "No. It works only when you throw a ship.", also: ["does a thrown wreck stop a ship", `does ${pileUp} work with a missile`] },
+    { id: "pile-kept-blow", q: `Does the ship that ${pileUp} stopped strike twice as hard next turn?`, a: "No. The blow it had for this turn is gone, and next turn it does what it would have done anyway.", also: ["is the blow only put off", "when does the stopped ship strike again"] },
+  ],
+  "c:convoyLine": [
+    { id: "convoy-at-once", q: `Do ships get caught at once when ${convoy} takes hold?`, a: "Yes, each one on which your hands have as much grip as the held ship has pull. A ship that is caught like this doesn't strike this turn.", also: [`when does ${convoy} start to work`, "does the pull change this turn", "can I catch a big ship with one hand"] },
+    { id: "convoy-small-breaks", q: `What happens when the ship that ${convoy} holds breaks?`, a: "Every other ship has its own pull again at once. One that your hands hold with less grip than that is loose, and strikes.", also: ["should I keep the small ship alive", `what if ${convoy} lets go`, "my ships came loose"] },
+    { id: "convoy-uncatchable", q: `Can I catch a ${slick} with ${convoy}?`, a: `No. A ship that nothing catches stays so. If ${convoy} holds such a ship itself, it does nothing.`, also: [`does ${convoy} work on ${capstan}`, `what if ${convoy} holds a ${slick}`] },
+  ],
+  "c:burningGlass": [
+    { id: "glass-lights-back", q: `Do the lights that ${glass} puts out come back after the fight?`, a: "No. They are out for the rest of the run. Every light that still burns in the last fight hurts a ship there each turn, so they are missing then.", also: [`what does ${glass} cost`, "do the city's lights come back", "is it worth three lights"] },
+    { id: "glass-two", q: `Can two hands with ${glass} both call in one fight?`, a: "Yes, each of them once. The second one finds three lights fewer.", also: [`is ${glass} once a fight for all copies`, `do two copies of ${glass} work`] },
+    { id: "glass-drawn-again", q: `Can ${glass} call again when I draw it a second time in the same fight?`, a: `No. Once a fight goes for the card, however often it is drawn. The same goes for ${dark}.`, also: [`does ${glass} reset`, "does it work again next turn"] },
   ],
   "c:lap": [
     { id: "cradle-the-but", q: `On a ${cradle}, does a person's "But" happen twice, too?`, a: `No. Only what they do for you happens twice. ${nameOf("sunny")} on a ${cradle} gives ${word(2 * sunny.pay)} containers for a quick fight, and still takes ${word(sunny.take)} for a slow one.`, also: [`does the downside double on a ${cradle}`, `does Sunny take two containers on a ${cradle}`, "is the bad half doubled too"] },
