@@ -9,6 +9,9 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { GateDeck } from "../content/gate-decks.ts";
 import { GATE_DECKS } from "../content/gate-decks.ts";
+import type { GateWay } from "../mechanics/types.ts";
+import { game } from "../content/index.ts";
+import { BOSSES_LATER } from "./acts.ts";
 import { GATE_HEALTH, gateStart } from "./gate.ts";
 import { TAP } from "./phone/rect.tsx";
 import { Card, useCardPicture } from "./pictured.tsx";
@@ -17,7 +20,7 @@ import { liesIn } from "./skin/pictures.ts";
 import { cardFace, upgradesOf } from "./wiki.tsx";
 
 export const GATE_WORDS = {
-  title: "The Front Gate",
+  title: (way: GateWay): string => game.content.cases[BOSSES_LATER.cases.gates[way]]!.name,
   line: `The last fight, on Hard, with ${GATE_HEALTH} health. Pick a deck.`,
   /** What it leaves alone, said where he presses. */
   counts: "It counts for nothing, and a saved run stays as it is.",
@@ -52,18 +55,18 @@ function SmallPicture(props: { readonly card: string | null }) {
   return <span style={{ flex: "none", width: 64, height: 64 }}>{art !== null && <Art artKey={art} w={64} h={64} fit="cover" style={{ borderRadius: 4, objectPosition: liesIn(art, 64, 64) }} />}</span>;
 }
 
-function DeckTile(props: { readonly deck: GateDeck; readonly phone: boolean; readonly send: Send<Shape> }) {
+function DeckTile(props: { readonly deck: GateDeck; readonly way: GateWay; readonly phone: boolean; readonly send: Send<Shape> }) {
   const { deck, phone } = props;
   const [held, setHeld] = useState(false);
   const faces = deck.shows.map(faceBy).filter((f) => f !== null);
   return (
     <TipButton
       words={{ title: deck.name, line: `Stand before the Front Gate with it: ${deck.cards.length} cards and ${deck.trophies.length} trophies.` }}
-      data-control={gateStart(deck)}
+      data-control={gateStart(deck, props.way)}
       data-move-on="new-run"
       onPointerEnter={(e) => e.pointerType === "mouse" && setHeld(true)}
       onPointerLeave={() => setHeld(false)}
-      onClick={() => props.send({ kind: "start", name: gateStart(deck) })}
+      onClick={() => props.send({ kind: "start", name: gateStart(deck, props.way) })}
       style={{ flex: "1 1 0", minWidth: 0, minHeight: TAP, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", gap: phone ? 4 : 12, padding: phone ? "8px 6px" : "16px 10px 12px", textTransform: "none", overflow: "hidden" }}
     >
       <span className="display" style={{ fontSize: phone ? 15 : "var(--fs-lg)", lineHeight: 1.1, whiteSpace: "nowrap" }}>
@@ -89,18 +92,18 @@ function DeckTile(props: { readonly deck: GateDeck; readonly phone: boolean; rea
   );
 }
 
-export function GateCard(props: { readonly paper: CSSProperties; /** The title page's letters, which its heading is in too. */ readonly name: CSSProperties; readonly phone: boolean; readonly send: Send<Shape>; readonly onTitle: () => void }) {
+export function GateCard(props: { readonly way: GateWay; readonly paper: CSSProperties; /** The title page's letters, which its heading is in too. */ readonly name: CSSProperties; readonly phone: boolean; readonly send: Send<Shape>; readonly onTitle: () => void }) {
   const { phone } = props;
   const small = phone ? 13 : "var(--fs-md)";
   return (
     <div data-region="gate-decks" className="col" style={{ ...props.paper, ...(phone ? { left: 12, right: 12, width: "auto" } : { width: GATE_CARD_W, gap: 14 }) }}>
       <h1 className="display" style={{ ...props.name, whiteSpace: "nowrap" }}>
-        {GATE_WORDS.title}
+        {GATE_WORDS.title(props.way)}
       </h1>
       <p style={{ margin: 0, fontSize: phone ? 14 : "var(--fs-lg)", lineHeight: 1.25 }}>{GATE_WORDS.line}</p>
       <div style={{ display: "flex", gap: phone ? 8 : 14, alignItems: "stretch" }}>
         {GATE_DECKS.map((d) => (
-          <DeckTile key={d.id} deck={d} phone={phone} send={props.send} />
+          <DeckTile key={d.id} deck={d} way={props.way} phone={phone} send={props.send} />
         ))}
       </div>
       <div className="row" style={{ gap: 14, alignItems: "center", justifyContent: "space-between", flexWrap: "nowrap" }}>
