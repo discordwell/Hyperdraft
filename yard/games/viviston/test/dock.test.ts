@@ -107,6 +107,15 @@ describe("a list of her parts, where one is chosen or only looked at", () => {
   });
 });
 
+// "You leave one part here" with somebody who comes back for it: the words of what was pointed at lay over that on a phone, and the first row did in a narrow window (2026-12-24).
+it("what is under the title of a list begins where the title ends, and one that is short moves nothing", () => {
+  const cells = ["palm", "sling", "greatArm", "greenThumb", "mother"].map((id) => ({ ...faceOf({ id, way: "own" }), broad: 0.8 }));
+  for (const [form, w, h, bar] of [["phone", 844, 390, 40], ["desk", 1024, 768, 36], ["desk", 1440, 800, 50]] as const) {
+    const box = { form, size: { w, h } }, was = listed(box, [{ cells }], bar), at = listed(box, [{ cells }], bar, 77), under = form === "phone" ? "place" : "view";
+    expect(listed(box, [{ cells }], bar, 33)).toEqual(was); expect(at[under].y, `${w}`).toBeGreaterThan(at.title.y + 77); expect(at[under].y + at[under].h, `${w}`).toBeCloseTo(was[under].y + was[under].h);
+  }
+});
+
 const count = (html: string, what: string): number => html.split(what).length - 1;
 /** The first page of a run that is wanted. */
 function met(wants: (obs: Observation) => boolean): Observation {

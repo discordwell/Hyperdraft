@@ -400,17 +400,31 @@ export class Fight implements C {
   private mayStand(id: string, rib: number): boolean {
     return this.keepsOff(id, rib) === null;
   }
-  /** What is known to be fired at a rib as this turn ends. */
-  private firedAt(rib: number): number {
-    return this.s.foes.reduce((n, f) => n + (f.still > 0 ? 0 : f.acts.reduce((m, a) => m + (a.t === "shot" && a.rib === rib && (a.in ?? 0) <= 0 && (a.always === true || !this.caught(f)) ? (a.n ?? 0) : 0), 0)), 0);
+  /** What is known to come down on a rib as this turn ends: the missiles that land there, the blows that go there, and a ship that goes off there. A container goes to a missile and to a Fuse as it does to a blow (asked for so, 2026-12-24). */
+  private comesAt(rib: number): number {
+    const { s } = this;
+    let n = 0;
+    for (const x of s.things) if (x.land === rib && x.air <= 0) n += x.n;
+    for (const f of s.foes) {
+      if (f.still > 0) continue;
+      const caught = this.caught(f);
+      for (const a of f.acts) {
+        if ((a.t !== "shot" && a.t !== "blast") || (a.in ?? 0) > 0 || (caught && a.always !== true)) continue;
+        const other = this.foe(a.if ?? null);
+        if (a.if !== undefined && (other === undefined || this.caught(other))) continue;
+        const at = a.t === "blast" ? (f.rib ?? a.rib) : typeof a.rib === "number" ? this.aimedAt(a.rib, f) : this.drawnTo(f);
+        if (at === rib) n += a.n ?? 0;
+      }
+    }
+    return n;
   }
   /** Where a container stands that is taken from her back: before the rib it lay at, unless nothing comes there and another is hit with nothing before it: no second drag is needed for that (asked for so by a tester, 2026-12-22). */
   private shield(id: string, home: number): number | null {
     const own = this.at(home) === undefined ? home : null;
-    if (own !== null && this.firedAt(own) > 0) return own;
+    if (own !== null && this.comesAt(own) > 0) return own;
     let worst = own, most = 0;
     for (let r = 0; r < this.s.wounds.length; r++) {
-      const n = this.firedAt(r);
+      const n = this.comesAt(r);
       if (n > most && this.front(r) === undefined && this.mayStand(id, r)) { most = n; worst = r; }
     }
     return worst;
