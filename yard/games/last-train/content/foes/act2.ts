@@ -11,9 +11,10 @@ import { block, drag, everyFoe, hit, move, onCar, word } from "./rows.ts";
 
 export const ACT2_FOES = {
   // ---- the openings ----
-  // 3 Strength with every move, and it does nothing but hit: the fight is as long as she lets it be. grown: 116; 10
+  // 3 Strength with every move, and it does nothing but hit: the fight is as long as she lets it be, and each turn she waits
+  // makes the Highball that ends it dearer, for the hit comes before its pass. grown: 116; 10
   model_one: {
-    name: "Model One", role: "regular", hp: 104, data: { at: "alongside" },
+    name: "Model One", role: "regular", hp: 104, data: { at: "alongside", quick: true },
     cycle: [move("Break In", "club", [hit(11)], 3)],
   },
   // The worked fight fells it on turn 4 with the Hammer (keys.ts `EXAMPLE`), so it lost a tenth of its health and not a
