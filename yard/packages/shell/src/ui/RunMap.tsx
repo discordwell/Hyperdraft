@@ -199,7 +199,7 @@ const keyHeight = (w: number): number => (w >= 640 ? 40 : 72);
  * Where the map draws each stop in its box (design px, the centre) and how large, the room under a stop for a mark of the
  * game's, and the key's strip under it all: what a game reads to hang its own marks beside a stop without a copy of these sums (ask A1-map-marks).
  */
-export function mapGeometry(map: MapFacts, box: { readonly w: number; readonly h: number }, opts: Pick<RunMapProps, "legend" | "direction"> = {}): { readonly stop: number; readonly keyH: number; readonly mapH: number; readonly under: number; at(id: string): { readonly x: number; readonly y: number } } {
+export function mapGeometry(map: MapFacts, box: { readonly w: number; readonly h: number }, opts: Pick<RunMapProps, "legend" | "direction" | "walked"> = {}): { readonly stop: number; readonly keyH: number; readonly mapH: number; readonly under: number; at(id: string): { readonly x: number; readonly y: number } } {
   const { w, h } = box;
   const at = mapLayout(map, opts.direction);
   const rows = Math.max(1, ...[...at.values()].map((p) => p.row)) + 1;
@@ -208,7 +208,9 @@ export function mapGeometry(map: MapFacts, box: { readonly w: number; readonly h
   const mapH = h - keyH;
   // A stop is as large as its row's height and the widest row's spacing allow, and never smaller than a tap.
   const across = opts.direction === "across";
-  const stop = Math.max(44, Math.min(60, ...(across ? [(w / rows) * 0.74, (mapH / widest) * 0.74] : [(mapH / rows) * 0.62, (w / (widest + 1)) * 0.6])));
+  const tap = Math.max(44, Math.min(60, ...(across ? [(w / rows) * 0.74, (mapH / widest) * 0.74] : [(mapH / rows) * 0.62, (w / (widest + 1)) * 0.6])));
+  // On a way that is only looked back at a press goes to the stop nearest to it (kept/Kept.tsx): there none lies over the next.
+  const stop = opts.walked === true ? Math.min(tap, ((across ? w : mapH) / rows) * 0.92) : tap;
   // Across, the act's length is short of room: its ends keep half a stop open now (drawn 1.12 of its size) and a line.
   const pad = across ? stop * 0.56 + 2 : stop * 0.75;
   return {

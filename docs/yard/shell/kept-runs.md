@@ -45,6 +45,6 @@ A game with an observation of its own has its fights there and no offers.
 
 - A run is told right after it is kept, a few milliseconds at a time, and the story is stored beside it. A later build of the game,
   which could not step the run again, draws the same page from that.
-- The browser has about 5 MB for all games together. A run of 1,500 steps takes 80 KB and its story 4 KB. A run is kept only while the
+- The browser has about 5 MB for all games together. A run of 280 to 490 steps takes 14 to 24 KB and its story 42 to 55 KB (Last Train, measured). A run is kept only while the
   save of the next one still fits beside it.
 - `src/kept/shelf.ts` is what lies in the browser, `story.ts` what a story is, `tell.ts` how it is told; `test/kept.test.ts` proves them.

@@ -5,8 +5,8 @@
 //
 // Under the game's own keys: `yard.<ns>.runs`, the index, oldest first; `yard.<ns>.run.<id>`, a run's log, its lines as
 // JSONL (@yard/protocol `readRunLog`); `yard.<ns>.kept.<id>`, its story as the build that played it tells it (tell.ts).
-// Every game of the site shares one store of about 5 MB. Measured 2026-12-24: a run of 1,500 steps takes 80,000 characters
-// and its story 4,000, its save up to 205,000. So a run is kept only while the save of the next one still fits beside it
+// Every game of the site shares one store of about 5 MB. Measured 2026-12-24: a run of 280 to 490 steps takes 14,000 to
+// 24,000 characters and its story 42,000 to 55,000, its save up to 205,000. So a run is kept only while the save of the next one still fits beside it
 // (`SAVE_ROOM`), and one that finds no room is not kept: no other run goes for it.
 
 import type { RecordLine } from "../session/record.ts";

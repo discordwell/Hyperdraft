@@ -14,12 +14,15 @@ import { askingOf } from "../lookback/asking.ts";
 import type { FightKept } from "../lookback/kept.ts";
 import { DIFFICULTIES, DIFFICULTY_NAME, whenOf } from "../session/past.ts";
 import { PHONE } from "../theme/css.ts";
+import { QUIET } from "../ui/Again.tsx";
 import { TipButton } from "../ui/Button.tsx";
+import { CardsBeside } from "../ui/CardsBeside.tsx";
 import { useHeldKey } from "../ui/click.ts";
-import { Card, FACE_ASPECT } from "../ui/card/Card.tsx";
+import { Card } from "../ui/card/Card.tsx";
 import { FoePicture } from "../ui/Foe.tsx";
 import { Glyph } from "../ui/Glyph.tsx";
 import { ThingHeld } from "../ui/Offer.tsx";
+import { smallCard } from "../ui/Offered.tsx";
 import { RunMark } from "../ui/Past.tsx";
 import { RunMap } from "../ui/RunMap.tsx";
 import { ScrollMore } from "../ui/ScrollMore.tsx";
@@ -146,7 +149,7 @@ function Head({ run, runs, phone, h }: { readonly run: KeptRun; readonly runs: r
 
 function Tabs({ acts, at, pick, phone }: { readonly acts: readonly number[]; readonly at: number | "deck"; readonly pick: (to: number | "deck") => void; readonly phone: boolean }) {
   const tab = (to: number | "deck", word: string) => (
-    <button key={to} type="button" role="tab" aria-selected={at === to} data-selected={at === to ? "true" : undefined} data-control={`kept-${to === "deck" ? to : `act-${to}`}`} onClick={() => pick(to)} style={{ fontSize: "var(--fs-md)", padding: "0 12px", minHeight: phone ? PHONE.tap : 32 }}>
+    <button key={to} type="button" role="tab" aria-selected={at === to} data-selected={at === to ? "true" : undefined} data-control={`kept-${to === "deck" ? to : `act-${to}`}`} onClick={() => pick(to)} style={{ ...(at === to ? {} : QUIET), fontSize: "var(--fs-md)", padding: "0 12px", minHeight: phone ? PHONE.tap : 32 }}>
       {word}
     </button>
   );
@@ -165,6 +168,15 @@ function Way({ map, w, h, phone }: Room & { readonly map: MapFacts; readonly pho
 }
 
 const GAP = 14;
+/** How far from a stop a press on the map still goes to it. */
+const NEAR = 40;
+
+/** The stop of those named in `ids` that a press on the map is nearest to. */
+function pressedStop(e: MouseEvent, ids: ReadonlySet<string>): string | null {
+  const far = (el: Element): number => ((r) => Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2))(el.getBoundingClientRect());
+  const near = [...e.currentTarget.querySelectorAll("[data-stop]")].map((el) => ({ id: el.getAttribute("data-stop")!, far: far(el) })).filter((s) => ids.has(s.id) && s.far <= NEAR);
+  return near.sort((a, b) => a.far - b.far)[0]?.id ?? null;
+}
 
 function Act(props: { readonly story: KeptStory; readonly act: number; readonly room: Room; readonly phone: boolean; readonly tabs: ReactNode; readonly note: string | null; readonly foot: ReactNode; readonly ends: boolean }) {
   const { story, act, room, phone, tabs, note } = props;
@@ -177,8 +189,8 @@ function Act(props: { readonly story: KeptStory; readonly act: number; readonly 
     if (el !== null) el.scrollTop = props.ends && act === story.stops.at(-1)?.act ? el.scrollHeight : 0;
   }, [act]);
   const goTo = (e: MouseEvent): void => {
-    const id = (e.target as Element).closest("[data-stop]")?.getAttribute("data-stop");
-    if (id != null) list.current?.querySelector(`[data-kept-stop="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "start" });
+    const id = pressedStop(e, new Set(stops.flatMap((s) => (s.at === null ? [] : [s.at]))));
+    if (id !== null) list.current?.querySelector(`[data-kept-stop="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "start" });
   };
   return (
     <div style={{ flex: 1, minHeight: 0, display: "flex", gap: GAP }}>
@@ -194,7 +206,7 @@ function Act(props: { readonly story: KeptStory; readonly act: number; readonly 
         {map === null && tabs}
         <div ref={list} data-region="kept-stops" tabIndex={0} style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", outline: "none", display: "flex", flexDirection: "column", gap: phone ? 10 : 14, padding: "2px 2px 8px" }}>
           {stops.map((s, i) => (
-            <Stop key={i} stop={s} story={story} map={map} phone={phone} />
+            <Stop key={i} first={i === 0} stop={s} story={story} map={map} phone={phone} />
           ))}
           {note !== null && (
             <p data-kept-note="" className="small" style={{ margin: 0, textWrap: "balance" }}>
@@ -209,7 +221,7 @@ function Act(props: { readonly story: KeptStory; readonly act: number; readonly 
   );
 }
 
-function Stop({ stop, story, map, phone }: { readonly stop: StopTold; readonly story: KeptStory; readonly map: MapFacts | null; readonly phone: boolean }) {
+function Stop({ stop, story, map, phone, first }: { readonly first: boolean; readonly stop: StopTold; readonly story: KeptStory; readonly map: MapFacts | null; readonly phone: boolean }) {
   const { game } = useStore();
   const glyph = stop.kind === null ? null : (game.stopGlyphs?.()[stop.kind] ?? stop.kind), kind = stop.kind === null ? null : (map?.kinds[stop.kind] ?? null);
   const fight = stop.parts.find((p): p is FightTold => p.t === "fight");
@@ -217,7 +229,7 @@ function Stop({ stop, story, map, phone }: { readonly stop: StopTold; readonly s
   const name = stop.name ?? fight?.name ?? kind;
   const tip = useTip({ title: kind ?? name ?? "", line: "" });
   return (
-    <section data-kept-stop={stop.at ?? ""} style={{ display: "flex", gap: phone ? 8 : 12, paddingTop: phone ? 8 : 12, borderTop: "var(--stroke-hair) solid currentColor" }}>
+    <section data-kept-stop={stop.at ?? ""} style={{ display: "flex", gap: phone ? 8 : 12, ...(first ? {} : { paddingTop: phone ? 8 : 12, borderTop: "var(--stroke-hair) solid currentColor" }) }}>
       <span {...tip} role="img" aria-label={kind ?? name ?? undefined} style={{ flex: "none", width: 26, height: 26, display: "grid", placeItems: "center" }}>
         {glyph !== null && game.glyphs[glyph] !== undefined && <Glyph name={glyph} size={22} />}
       </span>
@@ -311,15 +323,13 @@ function Fight({ fight, phone }: { readonly fight: FightTold; readonly phone: bo
   );
 }
 
-/** A card's width in a list of the page. */
-const FACE = { desk: 104, phone: 76 } as const;
-
-function Face({ face, w, taken, n }: { readonly face: CardFace | undefined; readonly w: number; readonly taken?: boolean; readonly n?: number }) {
+/** A card of a stop, by its picture, its cost and its name: pointed at, it says the rest. */
+function Face({ face, phone, taken }: { readonly face: CardFace | undefined; readonly phone: boolean; readonly taken?: boolean }) {
   if (face === undefined) return null;
+  const { w, h } = smallCard(phone);
   return (
     <span data-kept-card={taken === true ? "taken" : taken === false ? "left" : ""} style={{ position: "relative", display: "inline-flex", borderRadius: "var(--radius)", ...(taken === true ? { outline: "3px solid var(--focus)", outlineOffset: 1 } : {}), ...(taken === false ? { opacity: 0.5 } : {}) }}>
-      <Card face={face} w={w} h={Math.round(w / FACE_ASPECT)} short="first" kindWord={false} tips={false} />
-      {n !== undefined && n > 1 && <b style={{ position: "absolute", right: -4, bottom: -4, padding: "1px 7px", borderRadius: 999, background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-hair) solid var(--line)" }}>×{n}</b>}
+      <Card face={face} w={w} h={h} brief tips={false} />
     </span>
   );
 }
@@ -332,12 +342,12 @@ const Relic = ({ id, story, size, left }: { readonly id: string; readonly story:
 
 /** What a step gave and took, but what `shown` says already. */
 function Gains({ got, story, phone, shown }: { readonly got: Got; readonly story: KeptStory; readonly phone: boolean; readonly shown?: Pick<OfferTold, "cards" | "relics"> }) {
-  const w = FACE[phone ? "phone" : "desk"], size = phone ? 36 : 40;
+  const size = phone ? 36 : 40;
   const row = (word: string, cards: readonly CardKey[] | undefined, relics?: readonly string[]) =>
     ((cards?.length ?? 0) > 0 || (relics?.length ?? 0) > 0) && (
       <span style={{ ...ROW, gap: 6 }}>
         {word !== "" && <small style={{ opacity: 0.8 }}>{word}</small>}
-        {cards?.map((c, i) => <Face key={i} face={story.faces[c]} w={w} />)}
+        {cards?.map((c, i) => <Face key={i} face={story.faces[c]} phone={phone} />)}
         {relics?.map((r) => <Relic key={r} id={r} story={story} size={size} />)}
       </span>
     );
@@ -354,14 +364,14 @@ function Gains({ got, story, phone, shown }: { readonly got: Got; readonly story
 }
 
 function Offer({ offer, story, phone }: { readonly offer: OfferTold; readonly story: KeptStory; readonly phone: boolean }) {
-  const w = FACE[phone ? "phone" : "desk"], took = [...(offer.got.cards ?? [])];
+  const took = [...(offer.got.cards ?? [])];
   // Of two alike on offer, as many are ringed as were taken.
   const taken = offer.cards.map((c) => ((i) => i >= 0 && took.splice(i, 1).length > 0)(took.indexOf(c)));
   return (
     <div data-kept-offer={offer.shop ? "shop" : ""} className="col" style={{ gap: 6 }}>
       <div style={ROW}>
         {offer.cards.map((c, i) => (
-          <Face key={i} face={story.faces[c]} w={w} taken={taken[i]!} />
+          <Face key={i} face={story.faces[c]} phone={phone} taken={taken[i]!} />
         ))}
         {offer.relics.map((r) => (
           <Relic key={r} id={r} story={story} size={phone ? 36 : 40} left={offer.got.relics?.includes(r) !== true} />
@@ -375,7 +385,9 @@ function Offer({ offer, story, phone }: { readonly offer: OfferTold; readonly st
 }
 
 function Deck({ story, room, phone, tabs }: { readonly story: KeptStory; readonly room: Room; readonly phone: boolean; readonly tabs: ReactNode }) {
-  const list = useRef<HTMLDivElement>(null), { end } = story, { glyphs } = useStore().game;
+  const { end } = story, { glyphs } = useStore().game;
+  // The list tells its cards apart by their uid, and none may pass for one of the page beneath.
+  const cards = (end?.deck ?? []).flatMap(({ card, n }, i) => ((face) => (face === undefined ? [] : [{ face: { ...face, uid: -1 - i }, n }]))(story.faces[card]));
   const held = (of: "health" | "gold", says: string) => (
     <span style={CHIP}>
       {glyphs[of] === undefined ? <small>{of === "health" ? "Health" : "Gold"}</small> : <Glyph name={of} size={18} />}
@@ -390,10 +402,7 @@ function Deck({ story, room, phone, tabs }: { readonly story: KeptStory; readonl
         {end !== null && held("gold", String(end.gold))}
         {end?.relics.map((r) => <Relic key={r} id={r} story={story} size={phone ? 32 : 36} />)}
       </div>
-      <div ref={list} data-region="kept-deck" tabIndex={0} style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", outline: "none", display: "flex", flexWrap: "wrap", alignContent: "flex-start", gap: phone ? 10 : 14, padding: 6 }}>
-        {end?.deck.map(({ card, n }) => <Face key={card} face={story.faces[card]} n={n} w={phone ? 92 : 132} />)}
-      </div>
-      <ScrollMore list={list} name="the deck" bare />
+      <CardsBeside zone="kept" cards={cards} />
     </div>
   );
 }
