@@ -327,12 +327,12 @@ const AIRS = {
 export type AirId = keyof typeof AIRS;
 export const AIR_IDS = Object.keys(AIRS) as readonly AirId[];
 
-/** The loop of an air, its end already laid over its start. */
-export async function drawAir(make: (channels: number, length: number, rate: number) => OfflineAudioContext, id: AirId): Promise<AudioBuffer> {
+/** The loop of an air, its end already laid over its start. `spare`: what the page's own thread does of it waits for this, once for each half. */
+export async function drawAir(make: (channels: number, length: number, rate: number) => OfflineAudioContext, id: AirId, spare: () => Promise<void> = async () => {}): Promise<AudioBuffer> {
+  await spare();
   const ctx = make(2, ALL * RATE, RATE), s = new Synth(ctx, takeSeed(id, 0)), { loud, lay } = AIRS[id];
   blow(s);
-  // The page draws a frame between the two halves of the work.
-  await new Promise((go) => setTimeout(go, 0));
+  await spare();
   lay(at(s, loud));
   const all = await ctx.startRendering(), loop = ctx.createBuffer(2, LONG * RATE, RATE);
   for (let c = 0; c < 2; c++) {

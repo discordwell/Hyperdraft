@@ -16,6 +16,8 @@ import { answerKey, answerTakes, answersHim } from "./answer.ts";
 import { askedFirst, askedOf } from "./asked.ts";
 import { stepsOf } from "./beats.ts";
 import { dragOf } from "./drag.ts";
+import { hunchWith } from "./hunch.ts";
+import type { HunchWith } from "./hunch.ts";
 import type { EncounterModel } from "./model.ts";
 import { optionalTakes, stepTakes } from "./optional.ts";
 
@@ -66,12 +68,20 @@ const fills = (p: EndTurnPlan, step: string): boolean => p.landing.filled.some((
 const NONE: Places = new Map();
 const kept = new WeakMap<EncounterModel, { readonly staged: unknown; readonly uid: number; readonly places: Places }>();
 
+/** The places one after another, each found by a question or two to the rules. */
+function* found(store: Store, m: EncounterModel, uid: CardUid): Generator<readonly [string, Spot]> {
+  if (m.enc.pending !== null) return yield* now(store, m, uid);
+  yield* plays(store, m, uid);
+  yield* answers(store, m, uid);
+  yield* spends(store, m, uid);
+}
+
 /** Every place that takes the card `uid` as the turn stands. */
 export function placesOf(store: Store, m: EncounterModel, uid: CardUid): Places {
   const { staging } = store.getSnapshot();
   const was = kept.get(m);
   if (was !== undefined && was.uid === uid && was.staged === staging) return was.places;
-  const places = !m.live ? NONE : m.enc.pending !== null ? new Map(now(store, m, uid)) : new Map([...plays(store, m, uid), ...answers(store, m, uid), ...spends(store, m, uid)]);
+  const places = !m.live ? NONE : new Map(found(store, m, uid));
   kept.set(m, { staged: staging, uid, places });
   return places;
 }
@@ -173,6 +183,26 @@ export function thenOf(store: Store, m: EncounterModel, h: Held): Then | null {
   if (key === undefined) return spent(rest);
   const after = s.planAfter(key, rest.spend, rest.optionalFirst, rest.sent);
   return { ...rest, plan: after === "over" || after === null ? null : h.zone === "now" ? landsNow(m, s.previewPlay(key)?.obs ?? null, after) : after, over: after === "over" };
+}
+
+/** All that taking the card `uid` up and carrying it over each of its places asks of the rules, a question or two at a time (foresee.ts). */
+export function* asks(store: Store, m: EncounterModel, uid: CardUid): Generator<void> {
+  if (!m.live) return;
+  const to: Goes[] = [];
+  for (const [, spot] of found(store, m, uid)) yield void to.push(spot.goes);
+  for (const h of [NOWHERE, ...to]) {
+    const then = thenOf(store, m, { uid, ...h });
+    yield;
+    if (then !== null) yield void saidOf(store, m, then.spend, then.plan);
+  }
+}
+
+/** What the slots say of a spend beside its plan: the card of the hand that would make a Hunch of it, and those of its cards that come to nothing. */
+export function saidOf(store: Store, m: EncounterModel, spent: readonly CardUid[], plan: EndTurnPlan | null): { readonly near: HunchWith | null; readonly wasted: readonly CardUid[] } {
+  const s = store.currentSession();
+  if (s === null || plan === null || spent.length === 0) return { near: null, wasted: [] };
+  const { optionalFirst, sent } = store.getSnapshot().staging;
+  return { near: hunchWith(m, s, spent, store.spendable()), wasted: s.wasted(spent, optionalFirst, sent) };
 }
 
 /** What a card put on the case at once does to the steps, said as what the end of the turn puts there is: in their boxes, beforehand. */
