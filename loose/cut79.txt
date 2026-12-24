@@ -3,3 +3,12 @@ changed on the server: src/ai/depths/port.py src/ai/yugioh/bot.py src/engine/dep
 older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
 0 names gone from all of src/cards
 matches: hearthstone phone pokemon desk mtg phone yugioh desk depths phone draft desk clankers phone finance desk minecraft phone kindling desk cats phone scp desk
+ FAIL  src/table/games/kindling/Shrink.test.tsx > burns as the small one
+type check: exit 0
+      Tests  1 failed | 2304 passed (2305)
+5279 tests dealt:
+2640 passed in 328.81s (0:05:28)
+2638 passed, 1 skipped in 158.98s (0:02:38)
+1335 passed, 67 skipped, 5 errors in 197.93s (0:03:17)
+matches: 12 of 12, threw: 0, broke: 0
+18:38

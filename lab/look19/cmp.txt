@@ -1,0 +1,306 @@
+1183 1183 69
+* probe 204 
+   old [204, {'x-kept': '1', 'retry-after': '9', 'www-authenticate': 'Basic', 'allow': 'GET', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 0, '', 0.046] 
+   new [204, {'x-kept': '1', 'retry-after': '9', 'www-authenticate': 'Basic', 'allow': 'GET', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 14, '{"detail":"d"}', 0.05]
+* probe 205 
+   old [205, {'x-kept': '1', 'retry-after': '9', 'www-authenticate': 'Basic', 'allow': 'GET', 'content-length': '0', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 0, '', 0.016] 
+   new [205, {'x-kept': '1', 'retry-after': '9', 'www-authenticate': 'Basic', 'allow': 'GET', 'content-length': '14', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 14, '{"detail":"d"}', 0.044]
+* probe 304 
+   old [304, {'x-kept': '1', 'retry-after': '9', 'www-authenticate': 'Basic', 'allow': 'GET', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 0, '', 0.03] 
+   new [304, {'x-kept': '1', 'retry-after': '9', 'www-authenticate': 'Basic', 'allow': 'GET', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 14, '{"detail":"d"}', 0.006]
+* post /api/match/create str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.004] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/match/create nan application/json 
+   old [200, {'content-length': '90', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 90, '{"match_id":"c34e190c","player_id":"f1b14c56","opponent_id":"91c7ae15","status":"created"}', 0.042] 
+   new [200, {'content-length': '90', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 90, '{"match_id":"4e4e32b3","player_id":"5c3aa8fa","opponent_id":"4be2f280","status":"created"}', 0.048]
+* post /api/match/create sur application/json 
+   old [200, {'content-length': '90', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 90, '{"match_id":"fdc2d87e","player_id":"8d7eb58a","opponent_id":"725daf1b","status":"created"}', 0.014] 
+   new [200, {'content-length': '90', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 90, '{"match_id":"70311434","player_id":"69daac03","opponent_id":"9a0e2917","status":"created"}', 0.017]
+* post /api/match/create deep application/json 
+   old [200, {'content-length': '90', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 90, '{"match_id":"01bcb68f","player_id":"df6e69f1","opponent_id":"02b179c2","status":"created"}', 0.016] 
+   new [200, {'content-length': '90', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 90, '{"match_id":"8732b1c5","player_id":"4ec3f2f7","opponent_id":"34ab4094","status":"created"}', 0.018]
+* post /api/match/{match_id}/action str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.004] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/match/{match_id}/action nan application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '290', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 290, '{"detail":[{"type":"missing","loc":["body","action_type"],"msg":"Field required","input":{"game":NaN,"at":NaN,"move":Infinity,"seed":NaN,"
+* post /api/match/{match_id}/action sur application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '300', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 300, '{"detail":[{"type":"missing","loc":["body","action_type"],"msg":"Field required","input":{"game":"?","deck":"?","move":["?"],"at":"?","lev
+* post /api/match/{match_id}/choice str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.004] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/match/{match_id}/choice nan application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.003] 
+   new [422, {'content-length': '288', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 288, '{"detail":[{"type":"missing","loc":["body","choice_id"],"msg":"Field required","input":{"game":NaN,"at":NaN,"move":Infinity,"seed":NaN,"le
+* post /api/match/{match_id}/choice sur application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '298', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 298, '{"detail":[{"type":"missing","loc":["body","choice_id"],"msg":"Field required","input":{"game":"?","deck":"?","move":["?"],"at":"?","level
+* post /api/bot-game/start str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/bot-game/start nan application/json 
+   old [200, {'content-length': '41', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 41, '{"game_id":"4864aa52","status":"running"}', 44.036] 
+   new [200, {'content-length': '41', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 41, '{"game_id":"02775172","status":"running"}', 40.761]
+* post /api/bot-game/start sur application/json 
+   old [200, {'content-length': '41', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 41, '{"game_id":"74340d56","status":"running"}', 36.492] 
+   new [200, {'content-length': '41', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 41, '{"game_id":"efce4cb4","status":"running"}', 29.448]
+* post /api/bot-game/start deep application/json 
+   old [200, {'content-length': '41', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 41, '{"game_id":"ed7e3d46","status":"running"}', 17.076] 
+   new [200, {'content-length': '41', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 41, '{"game_id":"3cbdc807","status":"running"}', 26.064]
+* get /api/bot-game/list q 
+   old [200, {'content-length': '576', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 576, '{"games":[{"game_id":"4864aa52","status":"finished","turn":20,"winner":"089f1014","game_mode":"mtg","player1_label":"Heuristic · medium"," 
+   new [200, {'content-length': '576', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 576, '{"games":[{"game_id":"02775172","status":"finished","turn":13,"winner":"1f1a6e15","game_mode":"mtg","player1_label":"Heuristic · medium","
+* post /api/deckbuilder/cards/search str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.003] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/deckbuilder/cards/search nan application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.003] 
+   new [422, {'content-length': '108', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 108, '{"detail":[{"type":"string_type","loc":["body","game"],"msg":"Input should be a valid string","input":NaN}]}', 0.004]
+* post /api/deckbuilder/decks str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/deckbuilder/decks nan application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.004] 
+   new [422, {'content-length': '379', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 379, '{"detail":[{"type":"string_type","loc":["body","game"],"msg":"Input should be a valid string","input":NaN},{"type":"missing","loc":["body"
+* post /api/deckbuilder/decks sur application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.005] 
+   new [422, {'content-length': '293', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 293, '{"detail":[{"type":"missing","loc":["body","name"],"msg":"Field required","input":{"game":"?","deck":"?","move":["?"],"at":"?","level":["?
+* put /api/deckbuilder/decks/{deck_id} str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* put /api/deckbuilder/decks/{deck_id} nan application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.004] 
+   new [422, {'content-length': '379', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 379, '{"detail":[{"type":"string_type","loc":["body","game"],"msg":"Input should be a valid string","input":NaN},{"type":"missing","loc":["body"
+* put /api/deckbuilder/decks/{deck_id} sur application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.005] 
+   new [422, {'content-length': '293', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 293, '{"detail":[{"type":"missing","loc":["body","name"],"msg":"Field required","input":{"game":"?","deck":"?","move":["?"],"at":"?","level":["?
+* post /api/deckbuilder/decks/stats str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.003] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/deckbuilder/decks/stats nan application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.003] 
+   new [422, {'content-length': '246', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 246, '{"detail":[{"type":"string_type","loc":["body","game"],"msg":"Input should be a valid string","input":NaN},{"type":"missing","loc":["body"
+* post /api/deckbuilder/decks/stats sur application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.005] 
+   new [422, {'content-length': '155', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 155, '{"detail":[{"type":"missing","loc":["body","mainboard"],"msg":"Field required","input":{"game":"?","deck":"?","move":["?"],"at":"?","level
+* post /api/deckbuilder/decks/validate str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.004] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/deckbuilder/decks/validate nan application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.005] 
+   new [422, {'content-length': '246', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 246, '{"detail":[{"type":"string_type","loc":["body","game"],"msg":"Input should be a valid string","input":NaN},{"type":"missing","loc":["body"
+* post /api/deckbuilder/decks/validate sur application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '155', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 155, '{"detail":[{"type":"missing","loc":["body","mainboard"],"msg":"Field required","input":{"game":"?","deck":"?","move":["?"],"at":"?","level
+* post /api/deckbuilder/import str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.003] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/deckbuilder/import nan application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '241', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 241, '{"detail":[{"type":"missing","loc":["body","text"],"msg":"Field required","input":{"game":NaN,"at":NaN,"move":Infinity,"seed":NaN,"level":
+* post /api/deckbuilder/import sur application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '150', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 150, '{"detail":[{"type":"missing","loc":["body","text"],"msg":"Field required","input":{"game":"?","deck":"?","move":["?"],"at":"?","level":["?
+* post /api/deckbuilder/llm/build str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.004] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/deckbuilder/llm/build nan application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '147', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 147, '{"detail":[{"type":"missing","loc":["body","prompt"],"msg":"Field required","input":{"game":NaN,"at":NaN,"move":Infinity,"seed":NaN,"level
+* post /api/deckbuilder/llm/build sur application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '152', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 152, '{"detail":[{"type":"missing","loc":["body","prompt"],"msg":"Field required","input":{"game":"?","deck":"?","move":["?"],"at":"?","level":[
+* post /api/deckbuilder/llm/suggest str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/deckbuilder/llm/suggest nan application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '283', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 283, '{"detail":[{"type":"missing","loc":["body","deck_id"],"msg":"Field required","input":{"game":NaN,"at":NaN,"move":Infinity,"seed":NaN,"leve
+* post /api/deckbuilder/llm/suggest sur application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '293', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 293, '{"detail":[{"type":"missing","loc":["body","deck_id"],"msg":"Field required","input":{"game":"?","deck":"?","move":["?"],"at":"?","level":
+* post /api/deckbuilder/hybrid/build str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/deckbuilder/hybrid/build nan application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '285', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 285, '{"detail":[{"type":"missing","loc":["body","archetype"],"msg":"Field required","input":{"game":NaN,"at":NaN,"move":Infinity,"seed":NaN,"le
+* post /api/deckbuilder/hybrid/build sur application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '295', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 295, '{"detail":[{"type":"missing","loc":["body","archetype"],"msg":"Field required","input":{"game":"?","deck":"?","move":["?"],"at":"?","level
+* post /api/spectate/start str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.001] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/table str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/table nan application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.003] 
+   new [422, {'content-length': '304', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 304, '{"detail":[{"type":"string_type","loc":["body","game"],"msg":"Input should be a valid string","input":NaN},{"type":"string_type","loc":["b
+* post /api/table sur application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.004] 
+   new [422, {'content-length': '111', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 111, '{"detail":[{"type":"string_type","loc":["body","level"],"msg":"Input should be a valid string","input":["?"]}]}', 0.002]
+* post /api/table/{match_id}/move str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.003] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/table/{match_id}/move nan application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.003] 
+   new [422, {'content-length': '210', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 210, '{"detail":[{"type":"string_type","loc":["body","move"],"msg":"Input should be a valid string","input":Infinity},{"type":"finite_number","l
+* post /api/table/{match_id}/move sur application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.004] 
+   new [422, {'content-length': '253', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 253, '{"detail":[{"type":"string_type","loc":["body","move"],"msg":"Input should be a valid string","input":["?"]},{"type":"string_unicode","loc
+* post /api/table/{match_id}/preview str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.004] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/table/{match_id}/preview nan application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.004] 
+   new [422, {'content-length': '210', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 210, '{"detail":[{"type":"string_type","loc":["body","move"],"msg":"Input should be a valid string","input":Infinity},{"type":"finite_number","l
+* post /api/table/{match_id}/preview sur application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.004] 
+   new [422, {'content-length': '253', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 253, '{"detail":[{"type":"string_type","loc":["body","move"],"msg":"Input should be a valid string","input":["?"]},{"type":"string_unicode","loc
+* post /api/table/{match_id}/undo str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.004] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/table/{match_id}/undo nan application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.003] 
+   new [422, {'content-length': '109', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 109, '{"detail":[{"type":"finite_number","loc":["body","at"],"msg":"Input should be a finite number","input":NaN}]}', 0.002]
+* post /api/table/{match_id}/undo sur application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.004] 
+   new [422, {'content-length': '155', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 155, '{"detail":[{"type":"string_unicode","loc":["body","at"],"msg":"Input should be a valid string, unable to parse raw data as a unicode strin
+* post /api/table/{match_id}/concede str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.004] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/table/{match_id}/concede nan application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '109', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 109, '{"detail":[{"type":"finite_number","loc":["body","at"],"msg":"Input should be a finite number","input":NaN}]}', 0.006]
+* post /api/table/{match_id}/concede sur application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.004] 
+   new [422, {'content-length': '155', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 155, '{"detail":[{"type":"string_unicode","loc":["body","at"],"msg":"Input should be a valid string, unable to parse raw data as a unicode strin
+* post /api/draft str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/draft nan application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '256', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 256, '{"detail":[{"type":"literal_error","loc":["body","level"],"msg":"Input should be \'regular\' or \'hard\'","input":NaN,"ctx":{"expected":"\
+* post /api/draft sur application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '159', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 159, '{"detail":[{"type":"literal_error","loc":["body","level"],"msg":"Input should be \'regular\' or \'hard\'","input":["?"],"ctx":{"expected":
+* post /api/draft deep application/json 
+   old [200, {'content-length': '8904', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 8904, '{"id":"6f8cb521b227455c","level":"regular","phase":"pick","pool":[],"plan":null,"picks":{"made":0,"of":21},"least":40,"round":1,"rounds" 
+   new [200, {'content-length': '9240', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 9240, '{"id":"808f61c54f36455b","level":"regular","phase":"pick","pool":[],"plan":null,"picks":{"made":0,"of":21},"least":40,"round":1,"rounds"
+* post /api/draft/{run_id}/pick str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/draft/{run_id}/pick nan application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.002] 
+   new [422, {'content-length': '279', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 279, '{"detail":[{"type":"missing","loc":["body","cards"],"msg":"Field required","input":{"game":NaN,"at":NaN,"move":Infinity,"seed":NaN,"level"
+* post /api/draft/{run_id}/pick sur application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.003] 
+   new [422, {'content-length': '289', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 289, '{"detail":[{"type":"missing","loc":["body","cards"],"msg":"Field required","input":{"game":"?","deck":"?","move":["?"],"at":"?","level":["
+* post /api/draft/{run_id}/take str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.004] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/draft/{run_id}/deck str application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.003] 
+   new [422, {'content-length': '148', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 148, '{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","inp
+* post /api/draft/{run_id}/deck nan application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.004] 
+   new [422, {'content-length': '281', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 281, '{"detail":[{"type":"missing","loc":["body","spells"],"msg":"Field required","input":{"game":NaN,"at":NaN,"move":Infinity,"seed":NaN,"level
+* post /api/draft/{run_id}/deck sur application/json 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.003] 
+   new [422, {'content-length': '291', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, 291, '{"detail":[{"type":"missing","loc":["body","spells"],"msg":"Field required","input":{"game":"?","deck":"?","move":["?"],"at":"?","level":[
+* big game 
+   old [404, {'content-length': '3000036', 'content-type': 'application/json', 'vary': 'Origin'}, 3000036, '{"detail":"There is no table for xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', 0.021] 
+   new [404, {'content-length': '116', 'content-type': 'application/json', 'vary': 'Origin'}, 116, '{"detail":"There is no table for xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx."}', 0.011]
+* big deck 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.008] 
+   new [400, {'content-length': '118', 'content-type': 'application/json', 'vary': 'Origin'}, 118, '{"detail":"There is no deck called xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx."}', 0.013]
+* big sur 
+   old [500, {'content-length': '21', 'content-type': 'text/plain; charset=utf-8'}, 21, 'Internal Server Error', 0.014] 
+   new [422, {'content-length': '500109', 'content-type': 'application/json', 'vary': 'Origin'}, 500109, '{"detail":[{"type":"string_type","loc":["body","game"],"msg":"Input should be a valid string","input":["????????????????????????????????????????????????????????', 0.015]
+* seat cats '' 'Couch Empire' 
+   old [200, {'you': 'Couch Empire', 'foe': 'Couch Empire'}] 
+   new [200, {'you': 'Snack Rush', 'foe': 'Couch Empire'}]
+* seat hearthstone '' 'Warrior' 
+   old [200, {'you': 'Warrior', 'foe': 'Warrior'}] 
+   new [200, {'you': 'Rogue', 'foe': 'Warrior'}]
+* seat mtg '' 'mono_red_netdeck' 
+   old [200, {'you': 'mono_red_netdeck', 'foe': 'mono_red_netdeck'}] 
+   new [200, {'you': 'sc32_2026_02_03_4th_izzet_lessons_netdeck', 'foe': 'mono_red_netdeck'}]
+* seat yugioh '' 'warrior' 
+   old [200, {'you': 'warrior', 'foe': 'warrior'}] 
+   new [200, {'you': 'dragon', 'foe': 'warrior'}]
+* seat draft '' 'WG' 
+   old [200, {'you': 'WG', 'foe': 'WG'}] 
+   new [200, {'you': 'WU', 'foe': 'WG'}]
+* seat depths '' 'wolfpack' 
+   old [200, {'you': 'wolfpack', 'foe': 'wolfpack'}] 
+   new [200, {'you': 'silent', 'foe': 'wolfpack'}]
+* seat scp None '' 
+   old [500, None] 
+   new [200, {'you': 'graves', 'foe': 'blackfiles'}]
+* seat scp None 'nobody' 
+   old [500, None] 
+   new [400, 'There is no deck called nobody.']
+* seat scp '' 'graves' 
+   old [400, 'Both decks play the same side.'] 
+   new [200, {'you': 'blackfiles', 'foe': 'graves'}]
+* seat scp 'nobody' None 
+   old [500, None] 
+   new [400, 'There is no deck called nobody.']
+* seat scp 'nobody' '' 
+   old [500, None] 
+   new [400, 'There is no deck called nobody.']
+* seat scp ' ' None 
+   old [500, None] 
+   new [400, 'There is no deck called  .']
+* seat scp ' ' '' 
+   old [500, None] 
+   new [400, 'There is no deck called  .']
+* seat scp 'GRAVES' None 
+   old [500, None] 
+   new [400, 'There is no deck called GRAVES.']
+* seat scp 'GRAVES' '' 
+   old [500, None] 
+   new [400, 'There is no deck called GRAVES.']
+* seat scp 'graves ' None 
+   old [500, None] 
+   new [400, 'There is no deck called graves .']
+* seat scp 'graves ' '' 
+   old [500, None] 
+   new [400, 'There is no deck called graves .']
+* seat scp '\x00' None 
+   old [500, None] 
+   new [400, 'There is no deck called \x00.']
+* seat scp '\x00' '' 
+   old [500, None] 
+   new [400, 'There is no deck called \x00.']
+* seat scp '../x' None 
+   old [500, None] 
+   new [400, 'There is no deck called ../x.']
+* seat scp '../x' '' 
+   old [500, None] 
+   new [400, 'There is no deck called ../x.']
+* seat clankers '' 'forge' 
+   old [200, {'you': 'forge', 'foe': 'forge'}] 
+   new [200, {'you': 'mirth', 'foe': 'forge'}]
+* seat pokemon '' 'Miraidon' 
+   old [200, {'you': 'Miraidon', 'foe': 'Miraidon'}] 
+   new [200, {'you': 'Dragapult', 'foe': 'Miraidon'}]
+* seat finance '' 'Bull Run' 
+   old [200, {'you': 'Bull Run', 'foe': 'Bull Run'}] 
+   new [200, {'you': 'Vulture Fund', 'foe': 'Bull Run'}]
+* seat minecraft '' 'raider' 
+   old [200, {'you': 'raider', 'foe': 'raider'}] 
+   new [200, {'you': 'compleated', 'foe': 'raider'}]
+* seat kindling '' 'dawn' 
+   old [200, {'you': 'dawn', 'foe': 'dawn'}] 
+   new [200, {'you': 'storm', 'foe': 'dawn'}]
+differ 100
+still >=500 in new: [('probe 503', 503), ('POST /roguelike/x/runlog', 503), ('post /api/match/create bytes text/plain', 500), ('post /api/match/{match_id}/action bytes text/plain', 500), ('post /api/match/{match_id}/choice bytes text/plain', 500), ('post /api/bot-game/start bytes text/plain', 500), ('post /api/deckbuilder/cards/search bytes text/plain', 500), ('post /api/deckbuilder/decks bytes text/plain', 500), ('put /api/deckbuilder/decks/{deck_id} bytes text/plain', 500), ('post /api/deckbuilder/decks/stats bytes text/plain', 500), ('post /api/deckbuilder/decks/validate bytes text/plain', 500), ('post /api/deckbuilder/import bytes text/plain', 500), ('post /api/deckbuilder/llm/build bytes text/plain', 500), ('post /api/deckbuilder/llm/suggest bytes text/plain', 500), ('post /api/deckbuilder/hybrid/build bytes text/plain', 500), ('post /api/spectate/start bytes text/plain', 500), ('post /api/table bytes text/plain', 500), ('post /api/table/{match_id}/move bytes text/plain', 500), ('post /api/table/{match_id}/preview bytes text/plain', 500), ('post /api/table/{match_id}/undo bytes text/plain', 500), ('post /api/table/{match_id}/concede bytes text/plain', 500), ('post /api/draft bytes text/plain', 500), ('post /api/draft/{run_id}/pick bytes text/plain', 500), ('post /api/draft/{run_id}/take bytes text/plain', 500), ('post /api/draft/{run_id}/deck bytes text/plain', 500)]
+[('big input', 3000203, 0.036), ('big game', 116, 0.011), ('big deck', 118, 0.013), ('big sur', 500109, 0.015), ('many errors', 31, 0.006)]
+429 [429, {'content-length': '77', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'}, '{"detail":"That is a lot of matches for one hour. Try again a little later."}']
+[('first cats', [6, []]), ('first hearthstone', [9, []]), ('first mtg', [8, []]), ('first yugioh', [5, []]), ('first draft', [10, []]), ('first depths', [4, []]), ('first scp', [8, []]), ('first clankers', [4, []]), ('first pokemon', [6, []]), ('first finance', [6, []]), ('first minecraft', [5, []]), ('first kindling', [6, []])]

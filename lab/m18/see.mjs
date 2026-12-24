@@ -18,7 +18,15 @@ export const census = () => [...document.querySelectorAll('.ty-fig:not([data-gho
 try {
   await l.go('/play/' + id, 7000); await l.shot(n)
   const acts = process.argv.slice(5); let i = 1
-  for (const a of acts) { if (/^\d+$/.test(a)) await wait(+a); else await l.p.locator(`button:has-text("${a}")`).first().click({ timeout: 5000 }); await wait(1800); await l.shot(`${n}-${i++}`) }
+  const fig = async (name, n = 0) => { const all = await l.p.locator('.ty-fig:not([data-ghost])').all(); let hit = []; for (const f of all) if ((await f.getAttribute('aria-label') ?? '').startsWith(name)) hit.push(f); if (!hit[n]) throw new Error('nobody called ' + name); const id = await hit[n].getAttribute('data-thing'), r = await l.p.locator(`.ty-plate[data-of="${id}"] .ty-pt`).first().boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2] }
+  const card = async (name) => { for (const f of await l.p.locator('.t-hand [data-thing]').all()) if ((await f.getAttribute('aria-label') ?? '').startsWith(name)) { const r = await f.boundingBox(); return [r.x + r.width / 2, r.y + 40] } throw new Error('not in the hand ' + name) }
+  const W = l.p.viewportSize()
+  for (const a of acts) { const [, verb, who, nth, to, tn] = /^(send|play|hold|block|tap):([^>#]+)#?(\d*)(?:>([^#]+)#?(\d*))?$/.exec(a) ?? []
+    if (verb === 'send') await l.drag(await fig(who, +nth), [W.width / 2, W.height * .42])
+    else if (verb === 'play' || verb === 'hold') await l.drag(await card(who), to ? await fig(to, +tn) : [W.width / 2, W.height * .55], { drop: verb === 'play' })
+    else if (verb === 'block') await l.drag(await fig(who, +nth), await fig(to, +tn))
+    else if (verb === 'tap') await l.tap(await fig(who, +nth))
+    else if (/^\d+$/.test(a)) await wait(+a); else await l.p.locator(`button:has-text("${a}")`).first().click({ timeout: 5000 }); await wait(1800); await l.shot(`${n}-${i++}`) }
   const c = await l.p.evaluate(census); for (const o of c) console.log(JSON.stringify(o))
   console.log('least px in sight', Math.min(...c.map((o) => o.px)), 'without a name', c.filter((o) => !o.called).length, 'of', c.length)
 } catch (e) { console.log(n, String(e).slice(0, 400)); await l.shot(n + '-x').catch(() => {}) }

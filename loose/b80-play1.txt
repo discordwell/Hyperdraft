@@ -1,0 +1,2 @@
+cats desk: "moves": 11, "over": { "won": false, "cause": "28 points to -5", "turns": 10, "broke": false }, "pressed": 28, "previews": 32, "preview_ms": { "median": 69, "worst": 87 }, "wrong": {}}
+scp phone: "moves": 18, "over": { "won": false, "cause": "burned out", "turns": 3, "broke": false }, "pressed": 46, "previews": 32, "preview_ms": { "median": 73, "worst": 126 }, "wrong": {}}

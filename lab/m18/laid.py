@@ -61,21 +61,8 @@ async def mid(body: dict):
     return m.id
 r = app.router.routes; r.insert(0, r.pop()); r.insert(0, r.pop())
 
-KEPT = {}
-def reach(seed, decks, n):
-    import os, json
-    from src.ai.mtg import registry as R, port as P
-    os.makedirs('~/lab/m18/logs', exist_ok=True); f = f'~/lab/m18/logs/{seed}.json'
-    known = json.load(open(f)) if os.path.exists(f) else []
-    m = R.build_match(seed, *decks, R.BOTS['regular'](1, decks[0]), R.BOTS['regular'](2, decks[1])); g = m.game
-    P.PORT.start(g); made = []
-    for i in range(n):
-        d = P.PORT.decision(g)
-        a = next((x for x in P.PORT.legal(g, d) if x.id == known[i]), None) if i < len(known) else None
-        if a is None: known = known[:i]; a = m.bots[d.seat].decide(g, d, P.PORT)
-        made.append(a.id); P.PORT.apply(g, a)
-    if len(made) > len(known): json.dump(made, open(f, 'w'))
-    return g
+from marks import KEPT, play
+play()
 
 @app.post('/api/full')
 async def full(body: dict):
@@ -87,7 +74,6 @@ async def full(body: dict):
         def deal(self, setup):
             from src.ai.core.fork import fork
             key = (body['seed'], body['n'])
-            if key not in KEPT: KEPT[key] = reach(body['seed'], decks, body['n'])
             g = fork(KEPT[key]); seats = list(g.state.players)
             sit(g, seats[me])
             return Dealt(g, (seats[me], seats[1 - me]), {seats[1 - me]: MagicTable().bot(seats[1 - me], decks[1 - me], 'regular', 1)})
