@@ -105,15 +105,18 @@ describe("who has grown by the noise of the act's earlier fights", () => {
 
 describe("one who sleeps there and one on his way", () => {
   // Regression (2026-12-23, a first-time player on Wolves at the Door): "two marks for coming wolves both said 16; only hover tells them apart."
-  // As asked (2026-12-23): each has his health by the heart, the one that he sleeps after it, the other his turn over it.
-  it("each have their health by the heart, and the one says that he sleeps and the other, over it, in how many turns he comes", () => {
+  // As asked, 2026-12-24 (a stranger counted eight signs on a first turn, "a wolf 16" among them): what sleeps and what comes later is
+  // quiet. The one says that he sleeps and the other in how many turns he comes; their health is in their words.
+  it("the one says that he sleeps and the other in how many turns he comes, and neither his health but in his words", () => {
     const inner = encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: Array.from({ length: 8 }, () => ({ card: kindId("brace"), upgraded: false, tier: 0 })), relics: [], flags: [], hp: 70 }, 1);
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });
     store.loadFixture({ inner, row: [] });
     const page = pageOf(store), chip = (from: string) => page.slice(page.indexOf(from));
-    expect(chip('data-den="delve_wolf"')).toMatch(/^[^]*?data-glyph="health"[^]*?<\/svg><span>16<\/span><span[^>]*><svg[^>]*data-glyph="asleep"/);
-    expect(chip("data-waiting=")).toMatch(/^[^]*?data-glyph="health"[^]*?<\/svg><span[^>]*>16<\/span>[^]*?data-turns="1"[^>]*>1 turn</);
+    const den = chip('data-den="delve_wolf"').split("data-work-look")[0]!, comes = chip("data-waiting=").split("</div>")[0]!;
+    expect([den, comes].map((x) => [...x.matchAll(/data-glyph="(\w+)"/g)].map((m) => m[1]))).toEqual([["asleep"], []]);
+    expect(comes).toMatch(/data-turns="1"[^>]*>1 turn</);
+    for (const x of [/data-den="delve_wolf"[^>]*aria-label="([^"]*)"/, /data-turns="1"[^>]*aria-label="([^"]*)"/]) expect(x.exec(page)![1]).toContain("16 health");
   });
 });
 

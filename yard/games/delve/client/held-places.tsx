@@ -19,7 +19,7 @@ import { isReckoned, whatIf } from "./engine.tsx";
 import { hitsSay } from "./face-words.ts";
 import { MossTag, RAISED } from "./lifts.tsx";
 import type { DelveObs, Model } from "./shape.tsx";
-import { OVER_HAND, SEAM_TAKEN_W, type Sign, signsOf, spanOf } from "./signs.tsx";
+import { OVER_HAND, SEAM_TAKEN_W, type Sign, metWhole, signsOf, spanOf } from "./signs.tsx";
 import { INK } from "./skin.tsx";
 import type { CourseBox } from "./table.tsx";
 import { cellAt, oreOut, playedGame } from "./table.tsx";
@@ -115,7 +115,7 @@ function blowsOn(m: Model, uid: number, at: number, width: number): { readonly o
   const signs = signsOf(m), on = new Set<number>(), its = (b: number): boolean => b >= at && b < at + width;
   let card = false;
   for (const s of signs) {
-    if (!BLOWS.has(s.kind)) continue;
+    if (!BLOWS.has(s.kind) || metWhole(s)) continue;
     const span = spanOf(s);
     if (span !== null) for (let b = span[0]; b <= span[1]; b++) if (its(b)) on.add(b);
     if (!("card" in s.on) || s.on.card !== uid) continue;

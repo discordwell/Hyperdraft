@@ -214,7 +214,7 @@ export function takeChosen(es: EncSim, s: CageState, ev: string, card: CardUid):
 const worths = new WeakMap<Game, Map<string, number>>();
 
 /** What one play of a card is worth, the pack's own reading (value.ts), kept by game: a search asks it at every choice. */
-function worthOf(es: EncSim, uid: CardUid): number {
+export function worthOf(es: EncSim, uid: CardUid): number {
   const up = (es.run.deck[uid]?.tier ?? 0) > 0;
   const had = worths.get(es.game) ?? new Map<string, number>();
   worths.set(es.game, had);

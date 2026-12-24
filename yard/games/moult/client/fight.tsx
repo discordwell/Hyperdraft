@@ -73,13 +73,14 @@ import type { Going, Question } from "./stage/Give.tsx";
 import { GIVE_CSS, GIVEN, GiveButton, Given, askOf, goes, useMarked } from "./stage/Give.tsx";
 import type { Climb } from "./stage/Moult.tsx";
 import { bodyRect, noteAt, noteCss, skyIn } from "./stage/note.ts";
+import { METRICS } from "../../../packages/shell/src/theme/css.ts";
 import { BIG, CastPlate, Shelled, climbWords } from "./stage/Moult.tsx";
 import { EndButton, OnEndTurn } from "./ends.tsx";
 import { MOULT_KEY } from "./stage/keys.ts";
 import { Worn } from "./stage/Worn.tsx";
 import { AtFeet, FEET_CSS } from "./stage/AtFeet.tsx";
 import type { Needs } from "./stage/phone.tsx";
-import { PhoneCard, PhoneLook, PhoneSheet, phoneJars, phoneSpots, skyOf, tagsAt } from "./stage/phone.tsx";
+import { PhoneCard, PhoneLook, PhoneSheet, lowOn, phoneJars, phoneSpots, skyOf, tagsAt } from "./stage/phone.tsx";
 import { CORNER, CORNER_CSS, Corner, cornerHigh } from "./stage/Corner.tsx";
 import { EmptyPlaces, JAR_CSS, JarFace, JarSays, LIFTS_CSS, Lifts, jarCard, rackPlaces, rowWith, spotIn } from "./stage/Rack.tsx";
 import { BAR_H, COUNTERS, HERO, aheadOf, allOf, countField, encounterOf, enemyId, enemyPlate, faceOf, foeShown, heroPlate, intentOf, landing, layoutOf, meansAt, plateShown, presentedHand, signOfRule, standing, statusChips, toldOf, withSigns, wordOf } from "./table.tsx";
@@ -120,7 +121,7 @@ function Counter(props: { /** What it would be after a moult, while the moult is
   // A pile opens at a tap, and is explained to a finger that is held on it (2026-12-23: a tap on a phone only explained it, test/lists.browser.ts).
   const tip = useTip({ title: props.title, line: props.line }, { acts: props.onOpen !== undefined });
   return (
-    <span {...tip} data-zone={props.zone} role={props.onOpen === undefined ? "img" : "group"} aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.big === true ? BIG : "var(--fs-xl)", lineHeight: 1 }}>
+    <span {...tip} data-zone={props.zone} role={props.onOpen === undefined ? "img" : "group"} aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.big === true ? BIG : METRICS.fontSize.xl, lineHeight: 1 }}>
       <Glyph name={props.glyph} size={props.big === true ? 24 : 22} />
       {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : props.then !== undefined && props.then !== props.n ? <span style={{ color: "var(--focus)" }}>{props.then}</span> : <span data-value-of={props.valueOf}>{props.n}</span>}
       {props.of !== undefined && <span style={{ opacity: 0.6, marginLeft: -4, fontSize: "var(--fs-lg)", alignSelf: "flex-end", paddingBottom: 3 }}>/{props.of}</span>}
@@ -612,7 +613,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <FigureTip foe={false} name="Dame Gunnora Tull" line={mine.tip ?? ""} own={toldOf(mine)} rect={bodyRect(hero)} />
       <AtFeet plate={mine} name="Dame Gunnora Tull" rect={hero.plate} written={l.written!.get(HERO)!} vellum={phone} />
       {(hers !== undefined || left !== null) && <HerSays took={hers ?? { health: 0, shell: 0 }} gains={left === null ? [] : more(onHer(enc), onHer(left))} hp={hp} shell={v?.block ?? enc.block} at={hero} phone={phone} />}
-      {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} told={o !== m.obs} climb={moulting} peek={wakesAs ?? viewOf(then ?? {})} woken={woken !== null} wakes={theirs ? null : ends?.shell ?? null} limbsGo={theirs ? 0 : ends?.limbs ?? 0} named={theirs || beasts?.measure == null ? null : { n: beasts.measure.n, off: ends?.misfit ?? 0 }} onPeek={peeks("moult")} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} wide={l.shell.w} style={{ ...at(l.shell), height: "auto" }} />}
+      {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} told={o !== m.obs} climb={moulting} peek={wakesAs ?? viewOf(then ?? {})} woken={woken !== null} wakes={theirs ? null : ends?.shell ?? null} limbsGo={theirs ? 0 : ends?.limbs ?? 0} named={theirs || beasts?.measure == null ? null : { n: beasts.measure.n, off: ends?.misfit ?? 0 }} onPeek={peeks("moult")} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} low={box.form === "phone" && lowOn(l.shell)} wide={l.shell.w} style={{ ...at(l.shell), height: "auto" }} />}
       {hurdle !== null && <HurdleSays at={hurdle} held={heldUid !== null} />}
       {shell !== null && <CastPlate v={shell} at={l.cast} lodger={o.run.relics.some((r) => (r.relic as string) === "lodger" && r.off !== true)} her={hero} under={tagged + tagsTo(habits, phone)} />}
       {enemies.map((e) => {

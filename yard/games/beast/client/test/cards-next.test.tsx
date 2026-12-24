@@ -10,8 +10,9 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { listAsked } from "../card-now.ts";
 import { cardsNext, cardsOn } from "../cards-next.ts";
-import { engine, shopsNext } from "../engine.tsx";
+import { engine, pagesNext } from "../engine.tsx";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
 import { keyOf } from "../skin/acts.ts";
@@ -125,9 +126,19 @@ describe("the cards the player may see next", () => {
     const before = stops.find((x) => x.to.some(shop))!;
     s.screen = { screen: "board" };
     Object.assign(s.run.map!, { at: before.id, taken: [...s.run.map!.taken, before.id] });
-    const was = JSON.stringify(s), pages = shopsNext(engine.observe(s as unknown as BeastState)).map((look) => look());
+    const was = JSON.stringify(s), pages = pagesNext(engine.observe(s as unknown as BeastState)).map((look) => look());
     expect(pages.map((o) => o?.screen.view)).toEqual(before.to.filter(shop).map(() => "fence"));
     for (const o of pages) expect(cardsOn(o!).length).toBeGreaterThan(0);
     expect(JSON.stringify(s)).toBe(was);
+  });
+
+  // Regression (2026-12-24): Free Samples' three lay on its page as bare signs, since nothing asked for their pictures before.
+  it("are, with Free Samples in his hand, the three its page will lay out", () => {
+    const f = foeFight(["grey"], ["duck", "free_samples"]);
+    const pages = pagesNext(engine.observe(f.s as unknown as BeastState)).map((look) => look());
+    expect(pages.map((o) => listAsked(o)?.title)).toEqual(["Pick a card"]);
+    const laid = listAsked(pages[0]!)!.cards.map((x) => x.card.card as string);
+    expect(laid).toHaveLength(3);
+    expect(cardsOn(pages[0]!)).toEqual(expect.arrayContaining(laid));
   });
 });

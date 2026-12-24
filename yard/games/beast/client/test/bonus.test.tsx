@@ -21,10 +21,10 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import type { CageState } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import client from "../index.tsx";
-import { BonusSign, payRows } from "../pay.tsx";
+import { CageSlips, payRows } from "../pay.tsx";
 import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
 import { turnOf } from "../turn.tsx";
-import { bonusTaken, rewardParts } from "../views.tsx";
+import { bonusTaken, bonusAsks, rewardParts } from "../views.tsx";
 
 const [DEV] = seedsOf("dev", 1);
 const CASE = (key: string): CaseId => caseId(`beast_${key}`);
@@ -76,8 +76,8 @@ const drawn = (key: string, form?: "phone"): string => page(fight(key), form ===
 /** The bonus's sign alone, with a store of its own: the words behind it, the pictures on it in order, and its number. */
 function sign(step: ReturnType<typeof stepIn>, won = false): { readonly now: string; readonly lit: boolean; readonly line: string; readonly glyphs: readonly string[]; readonly n: string } | null {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BonusSign, { step: step!, won, rect: { x: 0, y: 0, w: 300, h: 200 } })));
-  if (markup === "") return null;
+  const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(CageSlips, { cage: { pays: { at: 0, rungs: [], shut: [] }, ...(step === undefined ? {} : { step }) }, won, preview: null, rect: { x: 0, y: 0, w: 300, h: 200 }, plate: null })));
+  if (!markup.includes("data-step=")) return null;
   return {
     now: /data-step="(\w+)"/.exec(markup)![1]!,
     lit: markup.includes('data-lit=""'),
@@ -137,7 +137,10 @@ describe("a room's bonus on the reward page", () => {
     expect(parts.plain.map((l) => l.action.t)).not.toContain("mech");
     const markup = page(state);
     expect(markup).toContain('data-region="bonus"');
-    expect(markup).toContain(html(`For ${parts.bonus[0]!.price}: ${parts.bonus[0]!.gives}`));
+    // What it pays, and at its end what it asks, on the tag its button grows out of.
+    expect(markup).toContain(html(parts.bonus[0]!.gives!));
+    expect(parts.bonus[0]!.price).toContain(` ${bonusAsks(parts.bonus[0]!)} prize money`);
+    expect(/data-bonus-price="".*?<\/span><\/span>/.exec(markup)?.[0]).toContain(`${bonusAsks(parts.bonus[0]!)}<`);
     expect(markup).not.toContain(">MECH<");
     // Its popout goes on to the bonus's page in the wiki, on a desk and on a phone.
     for (const drawn of [markup, page(state, { w: 844, h: 390 }, "phone")]) expect(/data-region="bonus"[\s\S]*?<button[^>]*>/.exec(drawn)?.[0]).toContain('data-thing="t:bonus"');

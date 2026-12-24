@@ -42,11 +42,11 @@ const COUNTS_BY: Readonly<Partial<Record<string, readonly ["bars" | "hype", 1 | 
 };
 
 /**
- * What the dare's words say of a dare judged. One lost as its room clears is told `owed`, and in the run's last fight
- * `last` (mechanics/dare `settle`). Regression (the coordinator's walk of One to One, 2026-12-23): those two were not
- * told here, so two lost dares were heard, and their chips stood open until the page was gone.
+ * What the dare's words say of a dare judged. One lost as its room clears is told `owed` (mechanics/dare `settle`).
+ * Regression (the coordinator's walk of One to One, 2026-12-23): that was not told here, so two lost dares were heard,
+ * and their chips stood open until the page was gone.
  */
-const JUDGED: Readonly<Record<string, DareTold["now"] | undefined>> = { won: "won", lost: "lost", owed: "lost", last: "lost" };
+const JUDGED: Readonly<Record<string, DareTold["now"] | undefined>> = { won: "won", lost: "lost", owed: "lost" };
 
 /**
  * Who the cage holds as a replay's cues are delivered (shape.tsx `CageTold`): a thing that runs in is added; a burst

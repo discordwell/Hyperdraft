@@ -19,7 +19,7 @@ import type { SignKind } from "../mechanics/types.ts";
 import { BEDS } from "./beds.ts";
 import { AUDIO_CREDITS, EFFECTS_LINE, audioCredits } from "./credits.ts";
 import type { BeastSound } from "./cues.ts";
-import { BOSS_SLAM, CAGE_SOUND, CARD_HORN, CARD_SOUND, COMES_SOUND, CUES, DARE_SOUND, LAST_ACT, PACK_BOSSES, SCRIPT_SOUND, SIGN_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, slam, soundOf, touchSound, BOSS_FALLS, HIS_FALLS } from "./cues.ts";
+import { BOSS_FIRST, BOSS_LUNGES, BOSS_SLAM, CAGE_SOUND, CARD_HORN, CARD_SOUND, COMES_SOUND, CUES, DARE_SOUND, LAST_ACT, PACK_BOSSES, SCRIPT_SOUND, SIGN_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, slam, soundOf, touchSound, BOSS_FALLS, HIS_FALLS } from "./cues.ts";
 import { WON_SOUND } from "../client/last-door.ts";
 import { ENTERS_SOUND, KIND_ENTERS, KIND_LANDS, LANDS_SOUND } from "./kinds.ts";
 import { PATCHES } from "./patches.ts";
@@ -212,6 +212,8 @@ describe("the cue table", () => {
     for (const s of ["blow.deep", "block.breaks"] as const) played.add(s);
     // Each kind of thing as it comes for him (client/beats.tsx `comesAs`).
     for (const s of Object.values(COMES_SOUND)) played.add(s);
+    // A boss's own, as he walks in and as he sets out for a blow (client/beats.tsx).
+    for (const s of [...Object.values(BOSS_FIRST), ...Object.values(BOSS_LUNGES)]) played.add(s.sound);
     // As it walks in, by its kind or as anybody (client/beats.tsx `entersBeats`), and as its blow lands on him (`landsAs`).
     for (const s of [...Object.values(ENTERS_SOUND), "thing.arrive"] as const) played.add(s);
     for (const s of Object.values(LANDS_SOUND)) played.add(s);

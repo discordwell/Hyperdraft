@@ -714,6 +714,7 @@ export const story: Bible = {
     { path: "credits/entries/scp-682", text: "\"SCP-682\" (\"Hard-to-Destroy Reptile\") by Dr Gears and Epic Phail Spy, from the SCP Wiki, page scp-682, licensed under CC BY-SA 3.0. A Hard fight of Act 3 is based on it.", story: false },
     // 2026-12-24: one of the three ways the Doorman fights at the end (content/act3/ways.ts).
     { path: "credits/entries/scp-2317", text: "\"SCP-2317\" (\"A Door to Another World\") by DrClef, from the SCP Wiki, page scp-2317, licensed under CC BY-SA 3.0. One of the three ways the boss of Act 3 fights is based on it.", story: false },
+    { path: "credits/entries/scp-457", text: "\"SCP-457\" (\"Burning Man\") by agatharights, from the SCP Wiki, page scp-457, licensed under CC BY-SA 3.0. One of the three ways the boss of Act 3 fights is based on it.", story: false },
     // 2026-12-24: the numbers that took the places of Act 1 to 3's odd creatures, the soldiers' units, Dr. Gears and D-9341.
     { path: "credits/entries/scp-966", text: "\"SCP-966\" (\"Sleep Killer\") by Enma Ai, from the SCP Wiki, page scp-966, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
     { path: "credits/entries/scp-650", text: "\"SCP-650\" (\"Startling Statue\") by Dr Talson, from the SCP Wiki, page scp-650, licensed under CC BY-SA 3.0. Fights of Act 1 are based on it.", story: false },
@@ -727,8 +728,10 @@ export const story: Bible = {
     { path: "credits/entries/scp-023", text: "\"SCP-023\" (\"Black Shuck\") by Pig_catapult, from the SCP Wiki, page scp-023, licensed under CC BY-SA 3.0. A fight of Act 3 is based on it.", story: false },
     { path: "credits/entries/scp-076", text: "\"SCP-076\" (\"Able\") by Kain Pathos Crow, rewritten by DrClef, from the SCP Wiki, page scp-076, licensed under CC BY-SA 3.0. A fight of Act 3 is based on it.", story: false },
     { path: "credits/entries/scp-2662", text: "\"SCP-2662\" (\"cthulhu f'UCK OFF!\") by SoullessSingularity, from the SCP Wiki, page scp-2662, licensed under CC BY-SA 3.0. Fights of Act 3 are based on it.", story: false },
-    { path: "credits/entries/task-forces", text: "\"Mobile Task Forces\" by various authors, from the SCP Wiki, page task-forces, licensed under CC BY-SA 3.0. The names of the Mobile Task Forces come from it.", story: false },
-    { path: "credits/entries/personnel-and-character-dossier", text: "\"Personnel And Character Dossier\" by various authors, from the SCP Wiki, page personnel-and-character-dossier, licensed under CC BY-SA 3.0. Dr. Gears, in Act 2, comes from it.", story: false },
+    { path: "credits/entries/task-forces", text: "\"Mobile Task Forces\" by Anonymous and various authors, from the SCP Wiki, page task-forces, licensed under CC BY-SA 3.0. The names of the Mobile Task Forces come from it.", story: false },
+    // The one of the ten forces with a page of its own there (looked for 2026-12-24).
+    { path: "credits/entries/mtf-theta-90-hub-page", text: "\"MTF Theta-90 Hub Page\" by Mr Carbon, from the SCP Wiki, page mtf-theta-90-hub-page, licensed under CC BY-SA 3.0. The Angle Grinder, in Act 3, comes from it.", story: false },
+    { path: "credits/entries/personnel-and-character-dossier", text: "\"Personnel And Character Dossier\" by Staff, from the SCP Wiki, page personnel-and-character-dossier, licensed under CC BY-SA 3.0. Dr. Gears, in Act 2, comes from it.", story: false },
     { path: "credits/game-containment-breach", text: "\"SCP - Containment Breach\" by Joonas Rikkonen, a game, licensed under CC BY-SA 3.0. D-9341, in Act 2, comes from it.", story: false },
   ],
 };

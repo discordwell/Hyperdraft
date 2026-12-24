@@ -434,17 +434,17 @@ const DARE_SLAM_CLEARS: ModuleExample = {
   ],
 };
 
-// dare.cleared, in the run's last fight: a dare lost as the boss's room clears lands at once, and never takes his last
-// health. The run's last fight is the last act's boss (dare/index.ts `lastFight`); the run stands in Act 3 here, with
-// the Grey Man's room for its numbers (A4 r1, the integrator, 2026-12-19: Act 1's boss was the run's last fight
-// while the pack had one act). A4 r3 (the integrator, 2026-12-21; LN701): the Grey Man's field takes a card from the
-// hand at every second card of a turn, so four cards are played a turn and the field's two picks are stated: Selfie on
-// turn 1, Put Up Bars on turn 2. Turn 1 frightens the Grey Man to 43 of his nerve, and his hit takes the Beast from 8
-// to 2. Turn 2 frightens him to 11, Last One In runs him in, the door shuts on one, and it loses Last to Leave's dare on
-// two. Its forfeit of 7 finds the Beast at 2 and takes 1.
+// dare.cleared, in the run's last fight: a dare not met as the boss's room clears falls away, and costs nothing. The
+// run's last fight is the last act's boss (dare/index.ts `lastFight`); the run stands in Act 3 here, with the Grey
+// Man's room for its numbers (A4 r1, the integrator, 2026-12-19: Act 1's boss was the run's last fight while the pack
+// had one act). A4 r3 (the integrator, 2026-12-21; LN701): the Grey Man's field takes a card from the hand at every
+// second card of a turn, so four cards are played a turn and the field's two picks are stated: Selfie on turn 1, Put Up
+// Bars on turn 2. Turn 1 frightens the Grey Man to 43 of his nerve, and his hit takes the Beast from 8 to 2. Turn 2
+// frightens him to 11, Last One In runs him in, the door shuts on one, and Last to Leave's dare on two falls away: he
+// has the 2 he had.
 const DARE_LAST_FIGHT: ModuleExample = {
   id: "dare-last-fight",
-  title: "A dare lost as the run's last room clears lands at once, and never takes your last health: a forfeit of 7 at 2 health leaves 1",
+  title: "A dare still open as the run's last room clears falls away: he has 2 health, and keeps both",
   teaches: [],
   setup: {
     ...BOSS,
@@ -488,16 +488,16 @@ const DARE_LAST_FIGHT: ModuleExample = {
       expect: [
         { check: "hp", is: 2 },
         { check: "observed", id: "cage", at: "door.press", is: "shut" },
-        { check: "observed", id: "dare", at: "open.0.end", is: "lost" },
-        { check: "observed", id: "dare", at: "lands", is: "now" },
+        { check: "observed", id: "dare", at: "open.0.end", is: null },
+        { check: "observed", id: "dare", at: "lands", is: "never" },
       ],
     },
     { act: { do: "endTurn", payload: "press" } },
     {
       expect: [
         { check: "ended", result: "victory" },
-        { check: "events", id: "dare", are: ["last:7/LtL", "forfeit:7"] },
-        { check: "hp", is: 1 },
+        { check: "events", id: "dare", are: [] },
+        { check: "hp", is: 2 },
         { check: "carried", id: "dare", at: "owed", is: [] },
       ],
     },

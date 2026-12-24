@@ -122,12 +122,16 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
     next();
   };
   let begun = far === undefined;
-  presses(() => {
-    player.unlock();
+  const heard = () => {
     if (begun) return;
     begun = true;
     next();
+  };
+  presses(() => {
+    player.unlock();
+    heard();
   });
+  if (world.pressed?.() === true) void player.wake().then(heard);
   if (audio.touch !== undefined)
     touched?.((what, on) => {
       const a = audio.touch!(what, on);

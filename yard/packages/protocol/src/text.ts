@@ -38,6 +38,7 @@ export function shownCardTexts(obs: Observation): string[] {
   if (s.view !== "encounter") return [];
   const cards: CardFaceView[] = [...s.hand, ...s.window, ...s.habits];
   if (s.pending !== null && s.pending.choice === "scryPlace") cards.push(...s.pending.revealed);
+  if (s.pending !== null && s.pending.choice !== "scryPlace" && s.pending.list !== undefined) cards.push(...s.pending.list.cards.map((x) => x.card));
   const names = vocabularyOf(obs);
   return [...cards.map(cardTextKey), ...statusesNoted(s, names.statuses, names.words).map((d) => statusNoteKey(d.id))];
 }
@@ -469,6 +470,10 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
       // in after the shuffle don't need to be specifically marked. You can just shuffle."
       p.revealed.forEach((c, i) => lines.push(`  ${p.window.length + i + 1}. new: ${card(c)}`));
       lines.push('  Answer once with "scry: keep" and the cards to keep, front first, each by its name and number ("Jab #3") or its number ("#3"), separated by commas; each card you leave out goes to your discard pile. "scry: keep" alone discards them all.');
+    }
+    else if (p.list !== undefined) {
+      lines.push(`${p.list.title}${p.list.cost === undefined ? "" : ` (${p.list.cost})`}:`);
+      p.list.cards.forEach((c, i) => lines.push(`  ${i + 1}. ${card(c.card)}${c.why === null ? "" : ` [not now: ${c.why}]`}`));
     }
     else if (p.tears !== undefined) lines.push(`Take symbols off the case, one at a time: ${p.tears.from.map((x) => `up to ${x.n} off ${v.beats.flatMap((b) => b.steps).find((s) => s.key === x.step)?.name ?? x.step}`).join(", ")}.`);
     else if (p.choice === "topdeck") lines.push(`Choose ${p.remaining === 1 ? "a card" : `${p.remaining} cards`} of your hand to put on top of your draw pile.`);

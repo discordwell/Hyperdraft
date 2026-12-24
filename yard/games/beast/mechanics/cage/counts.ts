@@ -203,7 +203,7 @@ export function cageCounts(): readonly CountDef[] {
       set: (_es, s, n) => void (stateOf(s).hype = whole(n)),
       // A3 r2 (TT-9): Trending draws with it, and Teleprompter, a trophy, reads it.
       says: "It stays from turn to turn. The cards and trophies that name it turn it into Fright, bars, Block or cards.",
-      // Spent only by The Big Reveal and Cool Down. Taken away, Worth the Hype, The Big Reveal and Star Power frighten less.
+      // Spent only by The Big Reveal, Cool Down and Premiere Night. Taken away, Worth the Hype and Star Power frighten less.
       claims: { raisedBy: ["card"], loweredBy: ["card"], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the show",
     },

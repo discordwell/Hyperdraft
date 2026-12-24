@@ -651,9 +651,23 @@ export type Frame = {
 export type Choice =
   | { readonly choice: "scryPlace"; readonly revealed: readonly CardUid[]; readonly shuffledAt: number | null; readonly take?: 1 }
   | { readonly choice: "topdeck"; readonly remaining: number }
-  | { readonly choice: "exhaustFromHand"; readonly remaining: number; readonly by?: ModuleWord; readonly must?: true; readonly cards?: readonly CardUid[]; readonly steps?: readonly StepKey[] };
+  | { readonly choice: "exhaustFromHand"; readonly remaining: number; readonly by?: ModuleWord; readonly must?: true; readonly cards?: readonly CardUid[]; readonly steps?: readonly StepKey[] }
+  | ListChoice;
 
-/** A module's word that asks for cards of the hand: the module, and the word its card said to it. */
+/** Cards of a list, one at a time, as the module whose word asked says (engine/pick.ts). */
+export type ListChoice = {
+  readonly choice: "fromList";
+  readonly by: ModuleWord;
+  /** The word's number, as the card prints it. */
+  readonly n: number;
+  readonly taken: number;
+  /** Cards laid out for this list alone, in no pile: each not taken goes with it. */
+  readonly laid: readonly CardUid[];
+  /** The play that waits for the first card taken: nothing of it has happened. Absent once the card is played. */
+  readonly play?: { readonly card: CardUid; readonly target: EnemyUid | null; readonly how?: string };
+};
+
+/** A module's word that asks for cards: the module, and the word its card said to it. */
 export type ModuleWord = { readonly id: MechanicId; readonly ev: string };
 
 /** V11: an effect stored to happen at the end of rule 13 on `turn`. */

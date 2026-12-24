@@ -5,13 +5,13 @@
 import type { Foe } from "./foe.ts";
 
 /** What everyone in the cage with him adds to his push. */
-const EACH = 2;
+export const EACH = 2;
 
 export const captain: Foe = {
   says: () => `In the cage he pushes ${EACH} harder for everyone in there with him.`,
   more: [
     "Everyone counts, soldier or not, another Fox Captain too.",
-    "He pushes so from the moment he is in there, whoever ran in first, and no longer for anyone who gets out.",
+    `He pushes so from the moment he is in there, whoever ran in first. When one of them gets out, he pushes ${EACH} less.`,
     "Loose, he pushes nothing, as anyone loose does.",
   ],
   pushes: ({ s, uid, inside }) => (inside ? EACH * s.inCage.filter((u) => u !== uid).length : 0),

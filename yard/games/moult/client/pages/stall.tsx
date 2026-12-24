@@ -48,6 +48,14 @@ const phoneAt = (room: number): typeof PHONE => {
 /** How high his counter is under it on a phone, px: over it is either all that hangs or all that lies on the board. */
 export const COUNTER = 51;
 
+/** On a phone's cord: how high a card's head is, its price with what is over and under it, and the least of its miniature; a line of its words, and how wide a letter, in their own size. */
+const HUNG = { head: 30, price: 44, mini: 30, line: 1.12, letter: 0.5 } as const;
+/** On a low phone a long card's price hung behind the counter (2026-12-24): it goes without its miniature there, and where that is not enough its words end early. A press shows all of it. */
+export function hungLow(letters: number, wide: number, most: number): { readonly bare: boolean; readonly lines: number | null } {
+  const narrow = wide < NARROW, px = narrow ? 13.5 : 15, lines = Math.ceil((letters * HUNG.letter * px) / (wide - (narrow ? 11 : 15))), left = most - HUNG.head - HUNG.price, fits = Math.floor(left / (HUNG.line * px));
+  return { bare: lines * HUNG.line * px + HUNG.mini > left, lines: lines > fits ? fits : null };
+}
+
 /** How one sees what a card becomes: with a finger it is there already, since what opened its words was a hold (ui/Tip.tsx). */
 const upgradeHint = (form: string): string => (form === "phone" ? "" : "Right-click to see it upgraded.");
 
@@ -57,7 +65,7 @@ const LIGHTER = { ms: 640, hangs: [1, 0.35, 1.3, 0.8, 1.1, 1], swings: [0, 1.5, 
 export function Stall(props: { readonly box: Props["box"]; readonly act: number; readonly wares: readonly Ware[]; /** How many cards the run has bought here: as one more is, the cord goes up. */ readonly sold: number; /** The pearls that go to him for one of them, while it goes to her. */ readonly paid: number; /** On a phone: shows one of them large. */ readonly onSee?: (id: string) => void; /** What hangs last on the cord, and whether it still does. */ readonly last?: ReactNode; readonly children?: ReactNode }): ReactNode {
   const { box, wares } = props, phone = onPhone(box), u = phone ? 1 : unitOf(box), at = phone ? phoneAt(roomOf(box).w) : DESK, of = fieldIn(props.act);
   const px = (n: number): number => Math.round(n * u * 10) / 10, step = at.wide + at.gap, mid = at.x + at.w / 2;
-  const seen = roomOf(box).h - COUNTER, more = phone ? Math.max(0, seen + at.lies - at.board) : Math.min(LEAF.spare, Math.max(0, box.size.h / u - LEAF.h)), board = at.board + more, edge = 24 * at.k - 1;
+  const seen = roomOf(box).h - COUNTER, most = px(phone ? seen - at.cord - at.sag - at.hangs - 5 : at.most), more = phone ? Math.max(0, seen + at.lies - at.board) : Math.min(LEAF.spare, Math.max(0, box.size.h / u - LEAF.h)), board = at.board + more, edge = 24 * at.k - 1;
   /** How far under its ends the cord hangs at a place. */
   const sags = (x: number): number => at.sag * (1 - ((x - mid) / (at.w / 2)) ** 2);
   const place = (i: number): { readonly left: number; readonly width: number } => ({ left: px(at.first + i * step), width: px(at.wide) });
@@ -75,7 +83,7 @@ export function Stall(props: { readonly box: Props["box"]; readonly act: number;
     }
   }, [props.sold]);
   return (
-    <div ref={all} className="m-stall" data-narrow={at.wide < NARROW ? "" : undefined} style={{ height: px((phone ? PHONE_H : LEAF.h) + more), ...(phone ? {} : { width: px(LEAF.w), marginLeft: Math.max(0, (box.size.w - px(LEAF.w)) / 2) }), ["--most" as string]: `${px(phone ? seen - at.cord - at.sag - at.hangs - 5 : at.most + more)}px` }}>
+    <div ref={all} className="m-stall" data-narrow={at.wide < NARROW ? "" : undefined} style={{ height: px((phone ? PHONE_H : LEAF.h) + more), ...(phone ? {} : { width: px(LEAF.w), marginLeft: Math.max(0, (box.size.w - px(LEAF.w)) / 2) }), ["--most" as string]: `${most + (phone ? 0 : px(more))}px` }}>
       <style>{HAND_CSS}</style>
       <Inked />
       <Bare />
@@ -92,7 +100,7 @@ export function Stall(props: { readonly box: Props["box"]; readonly act: number;
         const sag = sags(pegs[i]!);
         return (
           <div key={w.id} className="m-on-cord" data-sags={px(sag)} style={{ ...place(i), top: px(at.cord + sag + at.hangs) }}>
-            <Has ware={w} onSee={props.onSee} className="m-hangs">{w.gone ? <span className="m-hung-gone"><Slip /><b>Sold</b></span> : <Hung ware={w} face={withArt(w.face!)} u={phone ? null : u} />}</Has>
+            <Has ware={w} onSee={props.onSee} className="m-hangs">{w.gone ? <span className="m-hung-gone"><Slip /><b>Sold</b></span> : <Hung ware={w} face={withArt(w.face!)} u={phone ? null : u} {...(phone ? { low: hungLow(w.face!.text.length, px(at.wide), most) } : {})} />}</Has>
           </div>
         );
       })}
@@ -150,7 +158,7 @@ export const Lies = (props: { readonly ware: Ware }): ReactNode => {
 };
 
 /** A card on the cord. `u`: how large its penwork is drawn, or nothing on a phone, where it has none; `initial`: how large its initial is, px. */
-export function Hung(props: { readonly ware: Ware; readonly face: CardFace; readonly u: number | null; readonly initial?: number }): ReactNode {
+export function Hung(props: { readonly ware: Ware; readonly face: CardFace; readonly u: number | null; readonly initial?: number; readonly low?: ReturnType<typeof hungLow> }): ReactNode {
   const { ware: w, face, u } = props, { flying: _, ...card } = useCard(face), says = useRef<HTMLSpanElement>(null), [ends, setEnds] = useState(250), paint = paintOf(w);
   // The penwork ends where the words do.
   useLayoutEffect(() => {
@@ -168,8 +176,8 @@ export function Hung(props: { readonly ware: Ware; readonly face: CardFace; read
       <Slip />
       {bar !== null && <span className="m-hung-bar"><span className="h-bar h-ink">{bar}</span><span className="h-bar h-paint">{bar}</span></span>}
       <span className="m-hung-head"><Letter face={face} size={props.initial ?? (u === null ? 30 : 46 * u)} paint={paint === "on"} /><b data-card-name="true"><span><Named face={face} /></span></b></span>
-      <Mini face={face} style={{}} />
-      <span ref={says} className="m-hung-says" data-words="rules"><Marked text={face.text} /></span>
+      {props.low?.bare !== true && <Mini face={face} style={{}} />}
+      <span ref={says} className="m-hung-says" data-words="rules" style={props.low?.lines == null ? undefined : { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: props.low.lines, overflow: "hidden" }}><Marked text={face.text} /></span>
       {w.price}
     </span>
   );

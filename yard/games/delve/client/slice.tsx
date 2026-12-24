@@ -7,7 +7,8 @@
 
 import type { CardView } from "../../../packages/core/src/index.ts";
 import { swungOf } from "./dig-times.ts";
-import { dugBy, paysAt } from "./place-times.ts";
+import { dugBy } from "./place-times.ts";
+import { goldPaid, paysAt } from "./stall-times.ts";
 import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { forgeOffers, forgePlaces, forgeStands, forgeTiles } from "./views.tsx";
@@ -167,7 +168,8 @@ export function paidBy(step: Pick<Committed<Shape>, "before" | "after" | "action
   const { before, after, action: a } = step;
   if (paysAt(before.event, after.event)) {
     const left = before.inner.run.deck.find((c) => after.inner.run.deck.every((x) => x.uid !== c.uid));
-    return { card: left ?? null, crushed: false, gold: Math.max(0, before.inner.run.gold - after.inner.run.gold) };
+    // Regression (2026-12-24, filmed): read off her gold before and after, a bet that won more than it cost had paid nothing, and no coin was seen to go.
+    return { card: left ?? null, crushed: false, gold: goldPaid(before.event, after.event) };
   }
   if (a.t !== "inner" || before.inner.screen.view !== "fence" || after.inner.screen.view !== "fence") return null;
   const crushed = removedBy(step), gave = a.action.t === "tradeCard" ? (a.action.give as unknown) : null;
@@ -329,7 +331,7 @@ export const slice: Slice<Shape> = {
       took: tookOff(step),
     };
   },
-  // A turn's `spots` hold every hand card not laid: a pick of any other card, or with no turn open, goes.
-  onSettle: (obs, local) => (local.aim !== null && obs.turn?.spots[local.aim] !== undefined ? local : { ...local, aim: null, walk: null, took: null }),
+  // A turn's `spots` hold every hand card not laid and its `moves` every laid one, which a mouse can take up: a pick of any other card, or with no turn open, goes.
+  onSettle: (obs, local) => (local.aim !== null && (obs.turn?.spots[local.aim] ?? obs.turn?.moves[local.aim]) !== undefined ? local : { ...local, aim: null, walk: null, took: null }),
   cancel,
 };

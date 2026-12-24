@@ -30,7 +30,7 @@ export function usedUp(es: EncSim): readonly CardUid[] {
 }
 
 /** The cage's words that count the cards used up this fight. */
-export const READS_USED: ReadonlySet<string> = new Set(["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "blockByUsed"]);
+export const READS_USED: ReadonlySet<string> = new Set(["scareByUsed", "barsByUsed", "scareLooseByUsed", "blockByUsed"]);
 
 /** How many cards of his hand the choice the fight waits on may still use up; 0 while it waits on none. */
 export function mayUse(es: EncSim): number {

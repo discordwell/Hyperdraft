@@ -6,6 +6,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { StopWho } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { figureAspect, look } from "./art.tsx";
 import type { MapHeads } from "./shape.tsx";
+import { foePage } from "./things.tsx";
 
 /** Where a foe's head is in his figure: its middle across, its top, and how much a square round it takes, each in shares of his height. */
 type Frame = { readonly x: number; readonly y: number; readonly side: number };
@@ -34,8 +35,9 @@ export function FoeHead(props: { readonly foe: string; readonly h: number }) {
   );
 }
 
-/** The heads the shell's map draws in its stops, from who waits there. */
-export const mapWho = (heads: MapHeads | undefined): Readonly<Record<string, StopWho>> => Object.fromEntries(Object.entries(heads ?? {}).map(([id, { foe, name }]) => [id, { name, head: (size) => <FoeHead foe={foe} h={size} /> }]));
+/** Who waits at the map's stops: his name, the head a sign shows, and his page in the wiki. */
+export const mapWho = (heads: MapHeads | undefined): Readonly<Record<string, StopWho>> =>
+  Object.fromEntries(Object.entries(heads ?? {}).map(([id, { foe, name }]) => [id, { name, head: (size) => <FoeHead foe={foe} h={size} />, ...((page) => (page === null ? {} : { page }))(foePage(foe)) }]));
 
 /** Who waits at a stop, in its words: his name, or how The King comes this time. */
 export const whoSaid = (who: MapHeads[string] | undefined): string | undefined => who?.comes?.says ?? who?.name;
