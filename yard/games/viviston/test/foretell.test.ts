@@ -183,3 +183,14 @@ test("the Successor says when it takes a wreck, the Champion that it leaves, and
   const every = Number(KINDS["monitor"]!.n["every"]);
   expect([dark(every).includes("[light]"), dark(every + 1).includes("[load]")]).toEqual([true, true]);
 });
+
+// Beside a Bosun a Lyrebird struck three bays, two of them again, and its line said four (2026-12-24).
+test("many small blows of one ship are told by the bays they fall on, and how many they are where one falls on a bay again", () => {
+  const WORD = ["no", "one", "two", "three", "four", "five", "six"], told = new Set<string>();
+  for (let seed = 1; seed <= 12; seed++) {
+    const s = end(board({ hand: [], deck: ["palm:20"], foes: ["bouncer", "bosun"], blood: 200, seed })), blows = s.foes[0]!.acts.filter((a) => a.t === "shot"), bays = new Set(blows.map((a) => a.rib)).size, line = rules.tell(s as unknown as Fight, "f1")?.now ?? "";
+    const sentence = `Strikes ${bays === 5 ? "all five" : WORD[bays]} bays for ${blows[0]!.n} each${blows.length > bays ? `, ${WORD[blows.length]} blows in all` : ""}.`;
+    expect(line, `seed ${seed}`).toContain(sentence); expect(line.split("Strikes"), `seed ${seed}`).toHaveLength(2); told.add(`${bays} of ${blows.length}`);
+  }
+  expect(told.size).toBeGreaterThan(1);
+});

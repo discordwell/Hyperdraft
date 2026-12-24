@@ -5,9 +5,12 @@ const had = new Map<string, Promise<HTMLImageElement>>();
 export const NAMES: readonly string[] = Object.keys(ART).map((at) => at.slice('./art/'.length, -'.webp'.length));
 export const has = (name: string): boolean => ART[`./art/${name}.webp`] !== undefined;
 export const url = (name: string): string => { const at = ART[`./art/${name}.webp`]; if (at === undefined) throw new Error(`no picture of ${name}`); return at; };
-export function picture(name: string): Promise<HTMLImageElement> {
-  let p = had.get(name); if (p === undefined) { const im = new Image(); im.src = url(name); had.set(name, (p = im.decode().then(() => im))); /* one that did not come is asked for again */ p.catch(() => had.delete(name)); } return p;
+function asks(name: string, first: boolean): Promise<HTMLImageElement> {
+  let p = had.get(name); if (p === undefined) { const im = new Image(); if (first) im.fetchPriority = 'high'; im.src = url(name); had.set(name, (p = im.decode().then(() => im))); /* one that did not come is asked for again */ p.catch(() => had.delete(name)); } return p;
 }
+export const picture = (name: string): Promise<HTMLImageElement> => asks(name, false);
+/** Before all others that are on their way with it. */
+export const pictureFirst = (name: string): Promise<HTMLImageElement> => asks(name, true);
 export function layer(host: HTMLElement, first = false): readonly [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas'); c.className = 'hff-look'; c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; if (first) host.prepend(c); else host.append(c); return [c, c.getContext('2d')!];
 }
