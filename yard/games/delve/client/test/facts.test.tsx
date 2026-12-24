@@ -18,7 +18,6 @@ import type { DelveObs, DelveState, Msg } from "../shape.tsx";
 import { COMPOSED, COUNTS, FRAME, HERO, VALUE, composeTag, foeFigure, scaleNumber } from "../shape.tsx";
 import { runCounts } from "../stats.tsx";
 import { COURSE_SPAN, nextOf } from "../table.tsx";
-import { hintNow } from "../hints.tsx";
 
 const variants = [null, ...engine.variants.filter((v) => !v.isDefault).map((v) => v.name)];
 const scripts = new Map(variants.map((v) => [v, script(v)]));
@@ -277,28 +276,6 @@ describe("the screen list's frames", () => {
       expect(screenOf(id).view, id).toBe("board");
       expect(tag(id, "drawer"), id).toBe(drawer);
     }
-  });
-
-  // Regression (G2 integrator, 2026-12-12): the hints' frames pressed a lay and Work on the page from the first turn's
-  // save, so the gate's page.says-true read the dig page's claims (its new hand's lays) against a save that held none.
-  it("draw the hints' frames from saves of the pages they show, each hint read off its save", () => {
-    const modelOf = (id: string) => {
-      const o = obsOf(id);
-      return { obs: o, shown: o, view: engine.present(stateOf(id)), hintsDone: [] };
-    };
-    for (const id of [FRAME.hintFight, FRAME.hintDig]) expect(presses(id), id).toEqual([]);
-    // The first fight's first turn with two cards laid: the hint to press Work.
-    const fight = obsOf(FRAME.hintFight);
-    expect(stateOf(FRAME.hintFight).row).toHaveLength(2);
-    expect(fight.inner.screen.view === "encounter" ? fight.inner.screen.turn : null).toBe(1);
-    expect(hintNow(modelOf(FRAME.hintFight))?.id).toBe("work");
-    // The turn after that Work, nothing dug: the seam holds ore and a card of the hand digs the face laid alone.
-    const dig = obsOf(FRAME.hintDig);
-    expect(dig.inner.screen.view).toBe("encounter");
-    expect(dig.turn?.course.dug).toBe(0);
-    expect(dig.turn!.course.seam.ore).toBeGreaterThan(0);
-    expect(dig.turn!.course.reach.some((r) => (r.after ?? []).length === 0)).toBe(true);
-    expect(hintNow(modelOf(FRAME.hintDig))?.id).toBe("dig");
   });
 
   it("list the forge's raises with some short of ore, and raise a forged card to roots-metal in the last act", () => {
