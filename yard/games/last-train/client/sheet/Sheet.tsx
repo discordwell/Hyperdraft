@@ -544,8 +544,8 @@ function NameOf(props: { readonly id: string; readonly named: StopNamed; readonl
     // It makes no layer of its own, or its two parts would lie on the stops as one; so it answers a press in its own way too.
     <UiButton onClick={closes(() => page !== null && openWiki(page))} label={named.label} control={`known-${id}`} tip={rests} attrs={{ "data-known": id, "data-own-touch": "" }} style={{ ...placed(press), ...CLEAR, pointerEvents: "none" }}>
       <span data-round="" style={{ position: "absolute", inset: 0, zIndex: -1, pointerEvents: "auto" }} />
-      <span style={{ ...placed({ ...slip, x: slip.x - press.x, y: slip.y - press.y }), zIndex: 2, pointerEvents: "auto", display: "flex", justifyContent: "center", alignItems: "center" }}>
-        <span data-slip="" className="display" style={{ padding: "0 6px", borderRadius: 4, border: `1.5px solid ${INK.plum}`, background: INK.plumLight, color: INK.bone, fontSize: px, lineHeight: 1.25, textAlign: "center", whiteSpace: "nowrap", textTransform: "none" }}>
+      <span data-over="" style={{ ...placed({ ...slip, x: slip.x - press.x, y: slip.y - press.y }), zIndex: 2, display: "flex", justifyContent: "center", alignItems: "center" }}>
+        <span data-slip="" className="display" style={{ pointerEvents: "auto", padding: "0 6px", borderRadius: 4, border: `1.5px solid ${INK.plum}`, background: INK.plumLight, color: INK.bone, fontSize: px, lineHeight: 1.25, textAlign: "center", whiteSpace: "nowrap", textTransform: "none" }}>
           {lines.map((x) => (
             <span key={x} style={{ display: "block" }}>
               {x}
