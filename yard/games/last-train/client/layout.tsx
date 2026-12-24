@@ -564,9 +564,12 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   );
   const heroPlate: Rect = { x: row[0]!.x, y: rowY, w: row[0]!.w, h: PLATE.h };
   const rowPlate = new Map(rowFoes.map((f, i) => [f.uid, { x: row[i + 1]!.x, y: rowY, w: row[i + 1]!.w, h: PLATE.h } satisfies Rect]));
-  const rowChip = new Map(boardedCars.map((n, i) => {
-    const r = row[1 + rowFoes.length + i]!;
-    return [n, { x: r.x + (r.w - Math.min(r.w, chipW)) / 2, y: rowY, w: Math.min(r.w, chipW), h: Math.round(Math.min(r.w, chipW) * CHIP.ratio) } satisfies Rect];
+  // Under the moon the last ones stand over their roofs, in open sky, where the lever's rim comes up into this row.
+  // Regression (lever.test, 2026-12-24): at 1024 by 768 it lay over the cards of carriages 9 and 10.
+  const rowChip = new Map(boardedCars.flatMap((n, i) => {
+    const r = row[1 + rowFoes.length + i]!, w = Math.min(r.w, chipW);
+    const chip = { x: r.x + (r.w - w) / 2, y: rowY, w, h: Math.round(w * CHIP.ratio) } satisfies Rect;
+    return meets(chipBox(chip), leverRim(leverPlace(box.size))) ? [] : [[n, chip] as const];
   }));
 
   // ---- foes alongside: side by side over the open ground's right part, each plate under its feet. The figures spread
