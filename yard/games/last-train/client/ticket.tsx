@@ -22,6 +22,7 @@ import { SINKS } from "./cardwords.ts";
 import type { Gives, Sign } from "./gives.ts";
 import { givesOf, only } from "./gives.ts";
 import { Count } from "./kit.tsx";
+import { Needs } from "./needs.tsx";
 import { textW } from "./phone/rect.tsx";
 import { Plus } from "./plus.tsx";
 import { cardSides } from "./sides.ts";
@@ -364,8 +365,8 @@ export function TicketFace(props: CardDrawn): ReactNode {
           </div>
         ) : (
           <div ref={text} className="card-text" style={{ position: "relative", flex: "none", ...(low ? { display: "flex" } : {}), "--covered": `${w - seen}px` } as CSSProperties}>
-            {(burnt ? [] : one ? [halves[0]!] : halves).map((half, i) => (
-              <div key={i} data-side={i} style={{ position: "relative", ...(low ? { flex: "1 1 0", minWidth: 0, padding: `2px ${beside(half, i)[1]}px 3px` } : {}), paddingLeft: beside(half, i)[0] }}>
+            {(one ? [halves[0]!] : halves).map((half, i) => (
+              <div key={i} data-side={parts === null ? "one" : i} style={{ position: "relative", ...(low ? { flex: "1 1 0", minWidth: 0, padding: `2px ${beside(half, i)[1]}px 3px` } : {}), paddingLeft: beside(half, i)[0] }}>
                 {half.price !== undefined && <LayPrice n={half.price} px={lay} price={paid || couples ? priceOf(!couples, rests) : undefined} style={{ position: "absolute", left: phone ? 3 : 6, top: 5 + (signs - lay) / 2 }} />}
                 <Signs signs={half.signs} px={signs} />
               </div>
@@ -383,6 +384,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
         {face.upgraded && [[0, 0, 45], [w, 0, -45], [w, h, 45], [0, h, -45]].map(([x, y, turn], i) => <Bolt key={i} x={x! === 0 ? 1.5 : w - 1.5} y={y! === 0 ? 1.5 : h - 1.5} r={bolt} turn={turn!} />)}
       </svg>
       {many > 1 && <Count n={many} data-many="" style={{ position: "absolute", right: phone ? -4 : -6, top: now.foot - (phone ? 20 : 33) }} />}
+      {!narrow && <Needs foot={now.foot} phone={phone} />}
       {face.also !== undefined && <CardAlso mark={face.also} left={phone ? 5 : 7} top={disc + (phone ? 6 : 10)} />}
       {face.pinned !== undefined && <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: seen, pointerEvents: "none" }}>{slots?.pinned?.(face.pinned, h)}</span>}
       <span className="sr-only">{narrow ? title : ""}</span>

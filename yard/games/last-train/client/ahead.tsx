@@ -497,19 +497,19 @@ export function BurntAfter(props: { readonly uid: number; readonly plate: Rect; 
   );
 }
 
-/** When a carriage's fire takes it: as this turn ends or as the next one does. */
-export type GoneAt = "this" | "next";
+/** When a carriage's fire takes it: as this turn ends or as the next one does; and whether its card comes back to the hand. */
+export type GoneAt = { readonly at: "this" | "next"; readonly back: boolean };
 /**
  * When a card's carriage will be gone, by the turn the page shows; a carriage alight now keeps its mark while nothing is
  * forecast (`alight`: how many of the player's turns' ends it has left, the train's own count).
  */
 export function goneAt(a: TurnAhead | null, card: number, alight: number | null): GoneAt | null {
-  const told = a?.fire?.gone.find((g) => g.card === card)?.at ?? null;
-  return told ?? (alight === null ? null : alight <= 1 ? "this" : "next");
+  const told = a?.fire?.gone.find((g) => g.card === card) ?? null;
+  return told ?? (alight === null ? null : { at: alight <= 1 ? "this" : "next", back: true });
 }
 
 /** What the fire's mark on a carriage says. `now`: it is alight already; else it will be, once the turn has gone as it stands. `times`: how often one alight activates in a pass (shape.tsx `FightObs.makes`). */
-export const goneSaid = (at: GoneAt, now: boolean, times: number): { readonly title: string; readonly line: string } => ({ title: now ? "Alight" : "It will be alight", line: `It burns up as ${at === "this" ? "this turn" : "your next turn"} ends. Until then it activates ${often(times)} in each pass.` });
+export const goneSaid = ({ at, back }: GoneAt, now: boolean, times: number): { readonly title: string; readonly line: string } => ({ title: now ? "Alight" : "It will be alight", line: `It burns up as ${at === "this" ? "this turn" : "your next turn"} ends${back ? ", and its card comes back to your hand" : ""}. Until then it activates ${often(times)} in each pass.` });
 
 /**
  * The cows aboard a carriage, and what they give its numbers (view.ts `herd`). Regression (a player's run with a Herd
@@ -521,19 +521,20 @@ export const cowsSaid = (n: number, herd: number): { readonly title: string; rea
 const MARK = { desk: { h: 20, px: 15.5 }, phone: { h: 16, px: 12 } } as const;
 /**
  * The mark on a carriage that will be gone, at the foot of its card right of its number, a part of the card it lies on: a
- * flame, hot for one that burns up as this turn ends, an hourglass by it for next turn's; its frame whole for one alight
- * already. It stands on the card alone, whatever the carriage's length: beside it lay the plate of a foe on the carriage.
+ * flame, hot for one that burns up as this turn ends, an hourglass by it for next turn's, a hand for a card that comes
+ * back to it; its frame whole for one alight already. It stands on the card alone, whatever the carriage's length: beside it lay the plate of a foe on the carriage.
  */
-export function GoneMark(props: { readonly at: GoneAt; readonly now: boolean; readonly times: number; readonly chip: Rect }) {
-  const { chip } = props;
+export function GoneMark(props: { readonly gone: GoneAt; readonly now: boolean; readonly times: number; readonly chip: Rect }) {
+  const { chip, gone } = props;
   const look = MARK[useForm()];
-  const hot = props.at === "this";
-  const said = goneSaid(props.at, props.now, props.times);
+  const hot = gone.at === "this";
+  const said = goneSaid(gone, props.now, props.times);
   const tip = useTip(said, { focusable: false, page: "t:alight" });
   return (
-    <span {...tip} data-gone={props.at} role="img" aria-label={`${said.title}. ${said.line}`} style={{ position: "absolute", left: 16, top: chip.h - 11, display: "inline-flex", alignItems: "center", gap: 2, height: look.h, boxSizing: "border-box", padding: "0 2px", borderRadius: 4, background: hot ? "var(--game-ink-raspberry)" : "var(--plate)", color: hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)", border: `1.5px ${props.now ? "solid" : "dashed"} ${hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)"}`, lineHeight: 1, zIndex: 1 }}>
+    <span {...tip} data-gone={gone.at} data-back={gone.back} role="img" aria-label={`${said.title}. ${said.line}`} style={{ position: "absolute", left: 16, top: chip.h - 11, display: "inline-flex", alignItems: "center", gap: 2, height: look.h, boxSizing: "border-box", padding: "0 2px", borderRadius: 4, background: hot ? "var(--game-ink-raspberry)" : "var(--plate)", color: hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)", border: `1.5px ${props.now ? "solid" : "dashed"} ${hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)"}`, lineHeight: 1, zIndex: 1 }}>
       <Glyph name="light" size={look.px} />
       {!hot && <Glyph name="later" size={look.px} />}
+      {gone.back && <Glyph name="hand" size={look.px} />}
     </span>
   );
 }
@@ -617,16 +618,23 @@ export function NowBlock(props: { readonly gained: number; readonly plate: Rect 
   );
 }
 
-/** A count kept for next turn, small beside the count it joins: the cards by the draw pile, the energy by the gauge. `corner`: over the corner of its plate, on a phone. */
-export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: number; readonly corner?: boolean }) {
-  const { n } = props;
-  const what = props.of === "draw" ? (n === 1 ? "1 more card" : `${n} more cards`) : `${n} more energy`;
-  const tip = useTip({ title: what, line: "Kept for the start of your next turn." }, { focusable: false, page: "t:next-turn" });
-  if (n === 0) return null;
+/**
+ * A count kept for next turn, small beside the count it joins: the cards by the draw pile, the energy by the gauge.
+ * `back`: the cards that come back to the hand by then, burned carriages' above all, by a hand of their own beside the
+ * draw's. `corner`: over the corner of its plate, on a phone.
+ */
+export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: number; readonly back?: number; readonly corner?: boolean }) {
+  const { n, back = 0 } = props;
+  const more = n === 0 ? [] : [props.of === "draw" ? (n === 1 ? "1 more card" : `${n} more cards`) : `${n} more energy`];
+  const what = [...more, ...(back === 0 ? [] : [back === 1 ? "1 card back in your hand" : `${back} cards back in your hand`])].join(", ");
+  const tip = useTip({ title: what, line: back === 0 ? "Kept for the start of your next turn." : "There as your next turn starts, before you draw." }, { focusable: false, page: "t:next-turn" });
+  if (n === 0 && back === 0) return null;
   return (
-    <span {...tip} data-next-turn={props.of} data-n={n} role="img" aria-label={`${what} next turn`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 15.5, lineHeight: 1, opacity: 0.85, whiteSpace: "nowrap", ...(props.corner === true ? { position: "absolute", right: -5, top: -8, padding: "2px 4px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--line)", fontSize: 12, opacity: 1 } : {}) }}>
+    <span {...tip} data-next-turn={props.of} data-n={n} data-back={back} role="img" aria-label={`${what} next turn`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 15.5, lineHeight: 1, opacity: 0.85, whiteSpace: "nowrap", ...(props.corner === true ? { position: "absolute", right: -5, top: -8, padding: "2px 4px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--line)", fontSize: 12, opacity: 1 } : {}) }}>
       <Glyph name="later" size={props.corner === true ? 10 : 13} />
-      {`+${n}`}
+      {n > 0 && `+${n}`}
+      {back > 0 && <Glyph name="hand" size={props.corner === true ? 10 : 13} />}
+      {back > 0 && `+${back}`}
     </span>
   );
 }

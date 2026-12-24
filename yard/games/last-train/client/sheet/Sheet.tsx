@@ -23,9 +23,11 @@ import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import type { PressAt } from "../../../../packages/shell/src/ui/again.ts";
 import { isAgain } from "../../../../packages/shell/src/ui/again.ts";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { closes } from "../../../../packages/shell/src/ui/click.ts";
 import { at as placed } from "../../../../packages/shell/src/ui/place.ts";
-import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
+import type { TipProps, TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_SPARE, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Trouble } from "../../mechanics/types.ts";
 import { ART, CONTROL } from "../shape.tsx";
 import { useUnfolds } from "../going.ts";
@@ -38,10 +40,13 @@ import type { Laid, Place, Pt, StopState, Stood, Turn, Way, Ways } from "./layou
 import { RUN, SLOWS, YARD, alongWay, chartKey, clamp, hash, joined, keyTo, layOut, onFrom, ownWays, plotted, ranMs, runsAt, settled, standing, takenOf, waysAhead, waysTo, wentTo } from "./layout.ts";
 import { Land } from "./land.tsx";
 import { Engine, StopPicture } from "./pictures.tsx";
-import { askedBox, boardBox, plateOf, pressBox, slipOf, titleOf } from "./press.ts";
+import type { NameLaid } from "./press.ts";
+import { askedBox, boardBox, namesLaid, plateOf, pressBox, titleOf } from "./press.ts";
 
-/** What a stop says (chart.tsx `stopSaid`): its tooltip, what a screen reader calls it, and a name of its own drawn under it. */
-export type StopSaid = { readonly tip: TipWords; readonly label: string; readonly page?: string | null; readonly name?: string };
+/** What a stop says (chart.tsx `stopSaid`): its tooltip and what a screen reader calls it. `named`: it has a name of its own, drawn by it, which says what stands there and opens its page. */
+export type StopSaid = { readonly tip: TipWords; readonly label: string; readonly page?: string | null; readonly named?: StopNamed };
+/** `page`: the wiki's, which a press on the name opens; null for a name that says no more than itself. */
+export type StopNamed = { readonly name: string; readonly tip: TipWords; readonly label: string; readonly page: string | null };
 
 export type SheetProps = {
   readonly act: number;
@@ -87,6 +92,9 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .lt-lamp { animation: none; opacity: .4; } .lt-in { animation: none; } }
 html[data-frozen] .lt-lamp { animation: none; opacity: .4; }
 html[data-frozen] .lt-in { animation: none; }
+[data-known]:is(:hover, :focus-visible):not(:disabled) { outline: none; box-shadow: none; }
+@media (hover: hover) { [data-known]:hover [data-slip] { outline: 2px solid var(--focus); } }
+:root[data-input="keys"] [data-known]:focus-visible [data-slip] { outline: 3px solid var(--focus); outline-offset: 1px; }
 `;
 
 /** A stop's picture, which comes up over the ground when it becomes another; what a chart comes with stands there. */
@@ -176,6 +184,8 @@ export function Sheet(props: SheetProps) {
     const state = stood.of[id]!;
     return props.said(id, state, { marked: marked.includes(id), leaves: state === "open" && marked.length > 0 ? marked.filter((x) => !onFrom(stood, id).has(x)).length : 0, taught, look });
   };
+  const named = drawn.flatMap((id) => { const n = saidOf(id).named; return n === undefined ? [] : [{ id, ...n }]; });
+  const names = useMemo(() => namesLaid(laid, named, still, dark), [laid, named.map((n) => `${n.id} ${n.name}`).join(), still.join()]);
   const press = (s: MapFacts["stops"][number]): ReactNode => {
     const state = stood.of[s.id]!;
     return (
@@ -240,10 +250,7 @@ export function Sheet(props: SheetProps) {
       {/* The stops she can go to come first to the Tab key, and lie over all else: on a short phone the board may stand on the edge of one, and a press on it is always its own. */}
       {map.stops.filter((s) => stood.of[s.id] === "open").map(press)}
       {map.stops.filter((s) => stood.of[s.id] !== "open").map(press)}
-      {stops.map((s) => {
-        const { name } = saidOf(s.id);
-        return name === undefined ? null : <NameOf key={s.id} id={s.id} name={name} laid={laid} stops={still} gone={dark} />;
-      })}
+      {named.map((n) => names[n.id] !== undefined && <NameOf key={n.id} id={n.id} named={n} laid={names[n.id]!} over={rest} />)}
       {asked !== null && runTo === null && marked.includes(asked) && <Asked laid={laid} title={saidOf(asked).tip.title} />}
       <div style={{ position: "absolute", left: rim + (phone ? 4 : 8), bottom: rim + (phone ? 4 : 6), width: laid.bossW + (phone ? 20 : 34), maxHeight: h - rim - 12 - plate.y - plate.h, display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 6 }}>{props.foot}</div>
       {props.board !== null && her !== null && <Board laid={laid} her={her} next={stood.here === null ? (map.next ?? []) : map.paths.filter(([a]) => a === stood.here).map(([, b]) => b)} ahead={drawn.filter((id) => stood.of[id] === "ahead")} size={props.board}>{props.board.node}</Board>}
@@ -419,6 +426,39 @@ function Hauled(props: { readonly left: number; readonly foot: number; readonly 
 /** What a press lies in: nothing of its own is drawn, since the picture under it says what it is. */
 const CLEAR = { minWidth: 0, minHeight: 0, padding: 0, margin: 0, background: "none", border: "none", WebkitTapHighlightColor: "transparent", touchAction: "manipulation" } as const;
 
+/** An anchor's handlers, which also light the ways to its stop while the pointer, a finger or the keys rest on it. `finger`: whether the last press was one's. */
+function restsOn(tip: TipProps, id: string, over: (id: string | null) => void, finger: { current: boolean }): TipProps {
+  return {
+    ...tip,
+    onPointerEnter: (e) => {
+      tip.onPointerEnter(e);
+      if (e.pointerType === "mouse") over(id);
+    },
+    onPointerLeave: (e) => {
+      tip.onPointerLeave(e);
+      over(null);
+    },
+    // A finger held on a stop lights the ways to it for as long as it is held.
+    onPointerDown: (e) => {
+      tip.onPointerDown(e);
+      finger.current = e.pointerType !== "mouse";
+      if (finger.current) over(id);
+    },
+    onPointerCancel: (e) => {
+      tip.onPointerCancel(e);
+      over(null);
+    },
+    onFocus: (e) => {
+      tip.onFocus(e);
+      if (e.currentTarget.matches(":focus-visible")) over(id);
+    },
+    onBlur: (e) => {
+      tip.onBlur(e);
+      over(null);
+    },
+  };
+}
+
 function Stop(props: {
   readonly id: string;
   readonly kind: string;
@@ -436,38 +476,9 @@ function Stop(props: {
 }) {
   const { id, state, said, over } = props;
   const pressed = props.action !== undefined || (state === "ahead" && props.mark !== null);
-  const tip = useTip(said.tip, { focusable: pressed || (props.look && (state === "ahead" || state === "open")), page: said.page ?? null });
-  const rests = {
-    ...tip,
-    onPointerEnter: (e: Parameters<typeof tip.onPointerEnter>[0]) => {
-      tip.onPointerEnter(e);
-      if (e.pointerType === "mouse") over(id);
-    },
-    onPointerLeave: (e: Parameters<typeof tip.onPointerLeave>[0]) => {
-      tip.onPointerLeave(e);
-      over(null);
-    },
-    // A finger held on a stop lights the ways to it for as long as it is held.
-    onPointerDown: (e: Parameters<typeof tip.onPointerDown>[0]) => {
-      tip.onPointerDown(e);
-      finger.current = e.pointerType !== "mouse";
-      if (finger.current) over(id);
-    },
-    onPointerCancel: (e: Parameters<typeof tip.onPointerCancel>[0]) => {
-      tip.onPointerCancel(e);
-      over(null);
-    },
-    onFocus: (e: Parameters<typeof tip.onFocus>[0]) => {
-      tip.onFocus(e);
-      if (e.currentTarget.matches(":focus-visible")) over(id);
-    },
-    onBlur: (e: Parameters<typeof tip.onBlur>[0]) => {
-      tip.onBlur(e);
-      over(null);
-    },
-  };
-  const last = useRef<PressAt | null>(null);
   const finger = useRef(false);
+  const rests = restsOn(useTip(said.tip, { focusable: pressed || (props.look && (state === "ahead" || state === "open")), page: said.page ?? null }), id, over, finger);
+  const last = useRef<PressAt | null>(null);
   const style = { ...placed(props.box), ...CLEAR, borderRadius: props.round ? "50%" : 12, ...(state === "open" ? { zIndex: 1 } : {}) } as const;
   // A tooltip keeps off her and off every stop she can go to, and hides the least it can of those ahead: they are what
   // its words are weighed against.
@@ -512,22 +523,30 @@ function Asked(props: { readonly laid: Laid; readonly title: string }) {
   );
 }
 
-/** The name of a stop that has one of its own (an Unknown she has been told of), on a slip by it. */
-function NameOf(props: { readonly id: string; readonly name: string; readonly laid: Laid; readonly stops: readonly string[]; readonly gone: readonly string[] }) {
-  const { laid, id, name, stops, gone } = props;
-  const slip = useMemo(() => slipOf(laid, id, name, stops, gone), [laid, id, name, stops.join()]);
-  if (slip === null) return null;
-  const { px, lines, ...box } = slip;
+/**
+ * The name of a stop that has one of its own (an Unknown she has been told of), on a slip by it: a thing of its own beside
+ * the stop's sign. Pointed at, held by a finger or stood on by the keys it says what can be done there (told.tsx), and a
+ * press opens its page in the wiki over this one. It lies over the signs, so a press on it never travels.
+ * The owner, 2026-12-24: "if I had the cow who reveals unknown events, to actually be able to look up what those are in the wiki!"
+ */
+function NameOf(props: { readonly id: string; readonly named: StopNamed; readonly laid: NameLaid; readonly over: (id: string | null) => void }) {
+  const { id, named } = props;
+  const { page } = named;
+  const { slip, press, px, lines } = props.laid;
+  const finger = useRef(false);
+  const rests = restsOn(useTip(named.tip, { page }), id, props.over, finger);
   return (
-    <span data-known={props.id} aria-hidden="true" style={{ ...placed(box), display: "flex", justifyContent: "center", alignItems: "center", pointerEvents: "none" }}>
-      <span className="display" style={{ padding: "0 6px", borderRadius: 4, border: `1.5px solid ${INK.plum}`, background: INK.bone, color: INK.plum, fontSize: px, lineHeight: 1.25, textAlign: "center", whiteSpace: "nowrap" }}>
-        {lines.map((x) => (
-          <span key={x} style={{ display: "block" }}>
-            {x}
-          </span>
-        ))}
+    <UiButton onClick={closes(() => page !== null && openWiki(page))} label={named.label} control={`known-${id}`} tip={rests} attrs={{ "data-known": id }} style={{ ...placed(press), ...CLEAR, zIndex: 2, borderRadius: 4 }}>
+      <span style={{ ...placed({ ...slip, x: slip.x - press.x, y: slip.y - press.y }), display: "flex", justifyContent: "center", alignItems: "center" }}>
+        <span data-slip="" className="display" style={{ padding: "0 6px", borderRadius: 4, border: `1.5px solid ${INK.plum}`, background: INK.bone, color: INK.plum, fontSize: px, lineHeight: 1.25, textAlign: "center", whiteSpace: "nowrap", textTransform: "none" }}>
+          {lines.map((x) => (
+            <span key={x} style={{ display: "block" }}>
+              {x}
+            </span>
+          ))}
+        </span>
       </span>
-    </span>
+    </UiButton>
   );
 }
 

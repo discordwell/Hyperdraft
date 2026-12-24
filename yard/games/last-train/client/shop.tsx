@@ -20,6 +20,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { SHE_BUYS } from "../mechanics/road/shop.ts";
+import type { NeedSign } from "../mechanics/train/needs.ts";
 import { TrainBar } from "./chart.tsx";
 import { Clopper, SPENT_LINE } from "./clopper.tsx";
 import { GOES, paceOf } from "./going.ts";
@@ -27,6 +28,7 @@ import { KEYS_AT, useKeysGoOn } from "./keys.ts";
 import { Tag, PriceTag, press } from "./kit.tsx";
 import { PLATE, benchLay, shopLay } from "./near.ts";
 import { NearCar, Reach, Rolls, Trader, WARE, comeTo, placed, useArrives } from "./near.tsx";
+import { Offered, needsOf } from "./needs.tsx";
 import { RemovalBench, SaleBench, openAt, outOver, removalOf, sellsOf } from "./outs.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { ZONE, faceOf, pageObs } from "./shape.tsx";
@@ -78,6 +80,7 @@ export function Shop(props: Props) {
   const { gold } = o.run;
   const key = (t: string, test: (a: Record<string, unknown>) => boolean): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === t && test(l.action.action as unknown as Record<string, unknown>))?.key ?? null;
   const L = shopLay(props.box, s.cards.length, s.relics);
+  const needs = needsOf(m);
   const removal = removalOf(m);
   const sells = sellsOf(m);
   const open = openAt(m);
@@ -96,7 +99,7 @@ export function Shop(props: Props) {
   const cards = s.cards.map((c, i) => {
     const r = L.cards[i]!;
     const k = c.sold ? null : key("buyCard", (a) => a["card"] === c.card.card);
-    return <CardWare key={`${c.card.card}-${i}`} face={c.card} uid={2000 + i} r={{ ...r, y: r.y - at.y }} tag={L.prices[i]!.y - r.y} price={c.price} gold={gold} actionKey={k} sold={c.sold} phone={L.phone} />;
+    return <CardWare key={`${c.card.card}-${i}`} face={c.card} needs={needs(c.card)} uid={2000 + i} r={{ ...r, y: r.y - at.y }} tag={L.prices[i]!.y - r.y} price={c.price} gold={gold} actionKey={k} sold={c.sold} phone={L.phone} />;
   });
   return (
     <>
@@ -212,7 +215,7 @@ function Sold(props: { readonly name: string; readonly at: string; readonly x: n
 }
 
 /** A card on her deck: the whole of it, down to its price, is what buys it. */
-function CardWare(props: { readonly face: CardFaceView; readonly uid: number; readonly r: Rect; readonly tag: number; readonly price: number; readonly gold: number; readonly actionKey: ActionKey | null; readonly sold: boolean; readonly phone: boolean }) {
+function CardWare(props: { readonly face: CardFaceView; readonly needs: readonly NeedSign[]; readonly uid: number; readonly r: Rect; readonly tag: number; readonly price: number; readonly gold: number; readonly actionKey: ActionKey | null; readonly sold: boolean; readonly phone: boolean }) {
   const { face, r, price, gold } = props;
   const can = props.actionKey !== null;
   const card = useRef<HTMLSpanElement>(null);
@@ -226,7 +229,9 @@ function CardWare(props: { readonly face: CardFaceView; readonly uid: number; re
     <>
       <Reach by={card} h={r.h} rises={rises} />
       <span data-forward="" style={{ position: "absolute", left: 0, top: 0, width: r.w, height: r.h, ["--rises" as string]: `${-rises}px` }}>
-        <Card face={faceOf(face, props.uid)} w={r.w} h={r.h} zone={ZONE.shop} tips kindWord={false} pick />
+        <Offered signs={props.needs}>
+          <Card face={faceOf(face, props.uid)} w={r.w} h={r.h} zone={ZONE.shop} tips kindWord={false} pick />
+        </Offered>
       </span>
       <PriceTag n={price} can={can} {...{ [WHY_AT]: "" }} {...costs(price, can ? [props.actionKey!] : [])} style={{ position: "absolute", left: "50%", top: props.tag, translate: "-50% 0" }} />
     </>

@@ -99,8 +99,8 @@ export type Left = { readonly n: number; readonly sure: boolean };
  */
 export type ByFoes = Readonly<Record<"damage" | "block" | "draw" | "energy" | "heat", Left>>;
 
-/** A carriage that burns up, as this turn ends or as the next one does, where it stands then, and the foes that fall as it goes. */
-export type Gone = { readonly at: "this" | "next"; readonly card: number; readonly flatcar: number; readonly fells: readonly number[]; readonly sure: boolean };
+/** A carriage that burns up, as this turn ends or as the next one does, where it stands then, the foes that fall as it goes, and whether its card comes `back` to the hand as the turn after starts. */
+export type Gone = { readonly at: "this" | "next"; readonly card: number; readonly flatcar: number; readonly fells: readonly number[]; readonly back: boolean; readonly sure: boolean };
 
 /**
  * What the fires come to, two turn ends ahead, were the next turn only ended.
@@ -131,8 +131,11 @@ export type TurnAhead = {
   readonly cinders: number;
   /** The Cinders in the ash pan then. `tips`: a draw by then shuffles, and what is in the pan goes into the draw pile with it. */
   readonly pan: Left & { readonly tips: boolean };
-  /** What the train gives as the turn ends and in the foes' turn: there as the next turn starts, past its own cards and energy. */
-  readonly next: { readonly draw: number; readonly energy: number; readonly block: number };
+  /**
+   * What the train gives as the turn ends and in the foes' turn: there as the next turn starts, past its own cards and
+   * energy. `back`: the cards that come back to the hand by then, which are there before the draw.
+   */
+  readonly next: { readonly draw: number; readonly energy: number; readonly block: number; readonly back: number };
   /** The flatcars a card off the top of the draw pile couples on by then: which card it is nobody knows, so what it would do is in no number here. */
   readonly fromPile: readonly number[];
   /** The Drag then, and the flatcars whose cars sit out the pass for it. `rests`: those whose cars miss their turn in it for having been told to (a `sitOut`, a foe's `freeze`). */
@@ -340,7 +343,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   const onBurn = (e: GameEvent, at: Gone["at"]): void => {
     if (e.e === "defeated") burning?.fells.push(e.enemy as number);
     if (!byTrain(e) || e.ev !== "burnUp") return;
-    gone.push((burning = { at, card: e.about!.card as number, flatcar: flatcarOf(e)!, fells: [] }));
+    gone.push((burning = { at, card: e.about!.card as number, flatcar: flatcarOf(e)!, fells: [], back: false }));
   };
 
   const onTrain = (e: Mech): void => {
@@ -571,6 +574,8 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     if (block === "enemyAct") act = null;
   };
   endTurn(es, payload);
+  const returned = es.enc.outcome === null ? (s.turn.returned ?? []) : [];
+  for (const g of gone) g.back = returned.includes(g.card);
 
   const blind = s.blind ?? [];
   const read = {
@@ -584,7 +589,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     cinders: (ashIn(es)?.thrown ?? 0) - thrown,
     pan: panOf(es),
     tips,
-    next,
+    next: { ...next, back: returned.length },
     fromPile: coupledNow().filter((f) => blind.includes(s.cars[at(f)]!)),
     drag: s.drag,
     sitsOut: es.enc.outcome === null ? heldNow() : heldThen,
@@ -622,6 +627,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   es.run.maxHp += UNHURT;
   burning = null;
   runTurnEnd(es, "");
+  for (const g of gone) if (g.at === "next") g.back = s.next.hand.includes(g.card);
   return { ...read, burnt: burnt ?? new Map(hp), burntBlind };
 }
 
@@ -847,7 +853,7 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
     burned: 0,
     cinders: 0,
     pan: { n: panIn(state), sure: true, tips: false },
-    next: { draw: 0, energy: 0, block: 0 },
+    next: { draw: 0, energy: 0, block: 0, back: 0 },
     fromPile: [],
     drag: s?.drag ?? 0,
     sitsOut: [],
@@ -939,7 +945,10 @@ export function playAhead(game: Game, state: GameState, play: string, payload: s
   const all = reads.map((r) => r.turn);
   const t = first.turn;
   const counted = chance && turnsOnTheDraw(game, state, payload, Number(/^play:(\d+)/.exec(play)?.[1]));
-  const same = (f: (x: PlayAhead) => unknown): boolean => !counted && all.every((x) => f(x) === f(t));
+  // The Cinders that came up on the draws played and felled her need not come up: then she stands, and the train makes its
+  // next pass. Regression (2026-12-24, any-train's 561): every draw played felled her, and the foe's health was told as sure.
+  const spares = chance && all.some((x) => x.daisy.falls);
+  const same = (f: (x: PlayAhead) => unknown): boolean => !counted && !spares && all.every((x) => f(x) === f(t));
   /** A number every draw gives the same, or the most any gives; where the few draws played need not show the most there is, no less than `now`. */
   const most = (f: (x: PlayAhead) => Left | undefined, now = 0): Left => {
     const n = f(t)!;

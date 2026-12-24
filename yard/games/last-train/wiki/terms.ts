@@ -327,7 +327,7 @@ export const terms: GameTerms = {
         `It costs ${LEVER.wide}.`,
         "Every carriage is alight as the pass begins, so each activates twice in it, past the Drag.",
         "The cards you laid this turn have coupled by then, so they are set alight too.",
-        `As your next turn ends the whole train burns up. Each carriage is destroyed, and each deals ${t.burnUp} damage to every foe.`,
+        `As your next turn ends the whole train burns up. Each carriage is destroyed and deals ${t.burnUp} damage to every foe, and its card comes back to your hand.`,
         "It drops Cinders and clears your Drag as a Highball does.",
         "You need a card on your train, or one you lay this turn.",
       ],
@@ -338,7 +338,7 @@ export const terms: GameTerms = {
       name: "alight",
       kind: "keyword",
       forms: ["[Aa]light", "(?<=every )fire(?= on your train)", "(?<=[Ii]ts )fire(?= goes out)", "(?<=[Tt]heir )fires(?= go out)"],
-      short: `The carriage activates twice in each pass. As your next turn ends it burns up: it is destroyed, and every foe takes ${t.burnUp} damage.`,
+      short: `The carriage activates twice in each pass. As your next turn ends it burns up: it is destroyed and deals ${t.burnUp} damage to every foe, and its card comes back to your hand.`,
       page: [
         "Its second time in a pass comes right after its first, and is a repeat.",
         `Wide open sets your whole train alight. ${cardsWith("light")} set carriages alight too, and so do some foes${LIGHTS.length === 0 ? "" : `, such as ${inside(LIGHTS[0]!)}`}.`,
@@ -346,7 +346,7 @@ export const terms: GameTerms = {
         "Setting it alight again changes nothing.",
         `With ${card("rolling_blaze")} coupled it activates three times in each pass, not twice.`,
         `${card("fire_drill")} puts the fires out when you play it, and makes them last longer when it is coupled. ${fit("fire_bucket")} puts out the first ${numberWord(fittingNumber("fire_bucket", "spareFires"))} each fight that would burn a carriage up, and ${fit("fireproof_paint")} keeps your front carriage from burning up.`,
-        "When it burns up its card goes to your discard pile, and you can draw it and lay it again.",
+        "Its card lies in your discard pile until your next turn starts, and then it is in your hand, if there is room. You draw as many cards as ever beside it.",
         "Take the carriage off your train before then, and nothing burns.",
         "Drag and a foe standing on it still hold it. Then it does nothing, and it burns up all the same.",
       ],
@@ -393,13 +393,15 @@ export const terms: GameTerms = {
       // 2026-12-23, the owner's own words.
       short: "A Highball drops Cinders into your ash pan. They come back when you shuffle.",
       page: [
+        "Wide open drops them there too, and so do the cards that say so.",
         "The Cinders in it are in no pile. You don't draw them, and they don't burn you.",
         "When your draw pile runs out and your discard pile is shuffled into it, every Cinder in your ash pan goes in too. With nothing in your discard pile there is no shuffle, and they stay.",
+        "The pan tips when your next hand needs a shuffle.",
         "What burns, counts or discards Cinders takes those in your hand first, then those in your ash pan.",
         `With ${card("slingshot")} or ${fit("asbestos_gloves")} you can throw one out of your ash pan at a foe, for free.`,
         "It is empty when the fight ends.",
       ],
-      rules: ["ash.throw", "ash.pan", "ash.hand", "ash.gone"],
+      rules: ["ash.throw", "ash.shuffle", "ash.hand", "ash.gone"],
     }),
     row({
       id: T.dead,
@@ -497,7 +499,7 @@ export const terms: GameTerms = {
       forms: ["draw pile", "(?<=your next )draw(?= pile|\\b)", "(?<=you )shuffle"],
       short: "The cards you have still to draw. When it runs out, your discard pile is shuffled and becomes the new one.",
       page: [`You draw ${draws} cards at the start of each turn, one more with ${fit("mailbag")}, and hold ${numberWord(eco.handCap)} at most.`, "The Cinders in your ash pan are shuffled in with your discard pile.", "A card riding on your train is not in it."],
-      rules: ["ash.pan", "train.berth", "train.coupled"],
+      rules: ["ash.shuffle", "train.berth", "train.coupled"],
     }),
     row({
       id: T.discard,
@@ -550,7 +552,7 @@ export const terms: GameTerms = {
       name: "destroyed",
       kind: "keyword",
       forms: ["[Dd]estroy(?:ed|s)?", "[Kk]nocked loose"],
-      short: "The carriage is off your train, whichever way it went. Its card goes to your discard pile, unless it was hooked or uncoupled.",
+      short: "The carriage is off your train, whichever way it went. Its card goes to your discard pile, unless it was hooked, uncoupled or burned up.",
       page: [
         "A carriage is destroyed when any of a hit on it gets past your Block.",
         "It is destroyed when it burns up too, when a foe hooks it or pulls it off, and when a card of yours uncouples or destroys it.",

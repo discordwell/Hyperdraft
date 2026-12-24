@@ -81,12 +81,13 @@ function faceAt(k: Kind, tier: 0 | 1): CardFace {
 /** Whether an act makes Heat, grows it or answers for it, or only says when: a card of these alone does nothing until another spends Heat. */
 const makesHeat = (a: Act): boolean =>
   a.do === "heat" || a.do === "boiler" || (a.do === "multiply" && a.what === "heat") || (a.do === "activate" && a.who === "heaters") || (a.do === "while" && a.what === "moreHeat") || a.do === "on" || a.do === "if" || a.do === "burn";
-const spendsHeat = (a: Act): boolean => a.do === "spend" && a.what === undefined;
+/** Whether an act is paid for by Heat: it spends some, or hits by what was made. */
+const paysForHeat = (a: Act): boolean => (a.do === "spend" && a.what === undefined) || (a.do === "hit" && (a.per === "heatRun" || a.per === "heatTurn"));
 
-/** What core's offers read of a kind (core CardDef `onlyMakes`, `spends`), from the acts of its faces: whether Heat is all it makes, and whether it spends Heat. */
+/** What core's offers read of a kind (core CardDef `onlyMakes`, `spends`), from the acts of its faces: whether Heat is all it makes, and whether it is one that Heat is made for. */
 function heatOf(k: Kind): Pick<ActionCardDef, "onlyMakes" | "spends"> {
   const acts = [...k.played, ...k.coupled].flatMap(flatActs);
-  if (acts.some(spendsHeat)) return { spends: ["heat"] };
+  if (acts.some(paysForHeat)) return { spends: ["heat"] };
   return acts.every(makesHeat) ? { onlyMakes: "heat" } : {};
 }
 

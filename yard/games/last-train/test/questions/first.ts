@@ -16,7 +16,7 @@ import { TRAIN } from "../../mechanics/types.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
 import { DROVE, ONE, actOf, c, can, car, couples, end, events, fightOf, fires, healthOf, heat, many, now, play, seen, townAfter } from "../helpers/proof.ts";
 import {
-  HP, STRIKE, after, aim, ashEvents, block, blow, bolted, burnsUp, canPlay, cinders, ended, enemyBlock, energy, flagged, foeHp, foesAre, hand, hp, lit, loose, pile, playedIn, sits, spare, strikes, twice, withRoom,
+  HP, STRIKE, after, aim, ashEvents, block, blow, bolted, burnsUp, canPlay, cinders, ended, enemyBlock, energy, flagged, foeHp, foesAre, hand, hp, lit, loose, pile, playedIn, returned, sits, spare, strikes, twice, withRoom,
 } from "./moves.ts";
 
 const t = trainTuning(game);
@@ -53,6 +53,7 @@ const BUCKSHOT = actOf("buckshot", "coupled", "hit") as { readonly n: number; re
 /** What a played Steer Into It deals for each Block it loses. */
 const STEERS = actOf("ram", "played", "hit").n;
 const DONE = actOf("well_done", "coupled", "if").when.least!;
+const DONE_HEAT = actOf("well_done", "coupled", "heat").n;
 /** Its hit for each Heat it spends. */
 const DONE_EACH = actOf("well_done", "coupled", "if").then.flatMap((a) => (a.do === "hit" ? [a.n] : []))[0]!;
 /** What a hit does to a Flagged foe. */
@@ -99,18 +100,18 @@ export const PROOFS: Proofs = {
           end(":wo"),
           now(events("wide:2", lit("Head1", 1, 2), lit("Head2", 2, 2), ...twice("Head1", 1, BUTT), ...twice("Head2", 2, BUTT), "highball:2", ...twice("Head1", 1, BUTT), ...twice("Head2", 2, BUTT), "run:2")),
           end(),
-          now(events(burnsUp("Head1", 1), burnsUp("Head2", 2), "run:0"), car(1, null), car(2, null)),
+          now(events(burnsUp("Head1", 1), burnsUp("Head2", 2), returned("Head1"), returned("Head2"), "run:0"), car(1, null), car(2, null)),
         ],
       },
       { setup: town([c("Head", "headbutt"), ...spare(14)]), script: [end("{Head}@1"), play("Spare5"), now(energy(2), can(":hb", true), can(":wo", false)), play("Spare6"), now(energy(t.highball), can(":hb", true), can(":wo", false))] },
     ],
   },
   "wide-lose": {
-    says: "yes",
-    shows: `Two Braces go Wide open. As the next turn ends both burn up, for ${t.burnUp} each to Model One, and are in the discard pile.`,
+    says: "fact",
+    shows: `Two Braces go Wide open. As the next turn ends both burn up, for ${t.burnUp} each to Model One. The turn after that both are in the hand beside the five it draws.`,
     plays: [
       {
-        setup: town([c("Rail1", "brace"), c("Rail2", "brace"), ...spare(13)]),
+        setup: town([c("Rail1", "brace"), c("Rail2", "brace"), ...spare(18)]),
         script: [
           end("{Rail1}@1,{Rail2}@2"),
           end(":wo"),
@@ -118,7 +119,7 @@ export const PROOFS: Proofs = {
           end(),
           // The turn's hand follows them.
           after(foeHp("One", healthOf("model_one") - 2 * t.burnUp), pile("discard", ...labels(spare(8)), "Rail1", "Rail2", ...labels(spare(5, 9)))),
-          now(car(1, null), car(2, null)),
+          now(car(1, null), car(2, null), hand("Rail1", "Rail2", ...labels(spare(5, 14)))),
         ],
       },
     ],
@@ -162,7 +163,7 @@ export const PROOFS: Proofs = {
           end(),
           now(car(1, "headbutt"), events(...twice("Head", 1, BUTT), "run:1")),
           end(),
-          now(car(1, null), events(burnsUp("Head", 1), "run:0")),
+          now(car(1, null), events(burnsUp("Head", 1), returned("Head"), "run:0")),
         ],
       },
     ],
@@ -173,7 +174,7 @@ export const PROOFS: Proofs = {
     plays: [
       {
         setup: fightOf("a2_slag" as FightKey, { LadleA: 1, LadleB: 2 }, [c("Head", "headbutt"), ...spare(14)]),
-        script: [end("{Head}@1"), now(events(couples("Head", 1), ...fires("Head", 1, [], BUTT), lit("Head", 1, 1), ...twice("Head", 1, BUTT), "run:1")), end(), now(car(1, null), events(burnsUp("Head", 1), "run:0"))],
+        script: [end("{Head}@1"), now(events(couples("Head", 1), ...fires("Head", 1, [], BUTT), lit("Head", 1, 1), ...twice("Head", 1, BUTT), "run:1")), end(), now(car(1, null), events(burnsUp("Head", 1), returned("Head"), "run:0"))],
       },
     ],
   },
@@ -198,11 +199,10 @@ export const PROOFS: Proofs = {
   },
   "alight-lost": {
     says: "no",
-    shows: "A Headbutt burns up, is drawn on the next turn, and can be played or laid.",
+    shows: "A Headbutt burns up, is in the hand on the next turn beside the five it draws, and can be played or laid.",
     plays: [
       {
-        // Five cards, so every turn draws the discard pile whole.
-        setup: town([c("Head", "headbutt"), ...spare(3), c("Oil", "kerosene")]),
+        setup: town(oiled()),
         script: [end("{Head}@1"), play("Oil"), end(), end(), now(car(1, null), canPlay("Head", true), can("{Head}@1", true))],
       },
     ],
@@ -223,7 +223,7 @@ export const PROOFS: Proofs = {
           play("Oil3"),
           now(events()),
           end(),
-          now(events(burnsUp("Head", 1), "run:0")),
+          now(events(burnsUp("Head", 1), returned("Head"), "run:0")),
         ],
       },
     ],
@@ -234,7 +234,7 @@ export const PROOFS: Proofs = {
     plays: [
       {
         setup: fightOf("a2_gang", { Gang: 1 }, oiled()),
-        script: [end("{Head}@1"), play("Oil"), end(), now(sits(1, "drag"), events("run:0")), end(), now(car(1, null), events(burnsUp("Head", 1), "drag:1", "run:0"))],
+        script: [end("{Head}@1"), play("Oil"), end(), now(sits(1, "drag"), events("run:0")), end(), now(car(1, null), events(burnsUp("Head", 1), "drag:1", returned("Head"), "run:0"))],
       },
       {
         setup: fightOf("a2_gang", { Gang: 1 }, oiled()),
@@ -267,7 +267,7 @@ export const PROOFS: Proofs = {
     plays: [
       {
         setup: town([c("Head", "headbutt"), c("Rail", "brace"), c("Switch", "dead_mans_switch"), ...spare(2), c("Oil", "kerosene"), ...spare(9, 3)]),
-        script: [end("{Head}@1,{Rail}@2,{Switch}@3"), play("Oil"), end(), end(), now(events(burnsUp("Rail", 2), burnsUp("Switch", 3), ...fires("Head", 1, [], BUTT), ...fires("Head", 1, [], BUTT), "run:1"))],
+        script: [end("{Head}@1,{Rail}@2,{Switch}@3"), play("Oil"), end(), end(), now(events(burnsUp("Rail", 2), burnsUp("Switch", 3), ...fires("Head", 1, [], BUTT), returned("Rail"), returned("Switch"), ...fires("Head", 1, [], BUTT), "run:1"))],
       },
       {
         setup: town([c("Powder", "powder_car"), ...spare(4), c("Oil", "kerosene"), ...spare(9, 5)]),
@@ -364,7 +364,7 @@ export const PROOFS: Proofs = {
           play("Oil"),
           end(),
           end("{Late}@2:hb"),
-          now(events(couples("Late", 2), ...fires("Late", 2, [], BUTT), ...twice("Head", 1, BUTT), ...fires("Late", 2, [], BUTT), "highball:2", burnsUp("Head", 1), "burned:1/Ash1", "held:1", ...fires("Late", 2, [], BUTT), "run:1")),
+          now(events(couples("Late", 2), ...fires("Late", 2, [], BUTT), ...twice("Head", 1, BUTT), ...fires("Late", 2, [], BUTT), "highball:2", burnsUp("Head", 1), "burned:1/Ash1", "held:1", returned("Head"), ...fires("Late", 2, [], BUTT), "run:1")),
         ],
       },
     ],
@@ -375,7 +375,7 @@ export const PROOFS: Proofs = {
     plays: [
       {
         setup: town([c("Shovel", "coal_shovel"), c("Valve", "pressure_valve"), ...spare(13)]),
-        script: [play("Shovel"), end("{Valve}@1"), now(seen("heat", SHOVEL_PLAYED - 2 * VALVE), energy(eco.energy + 2), hand("Spare4", "Spare5", "Spare6", "Spare7", "Spare8", "Spare9", "Spare10"))],
+        script: [play("Shovel"), end("{Valve}@1"), now(seen("heat", SHOVEL_PLAYED - 2 * VALVE), energy(eco.energy + 2), hand("Spare5", "Spare6", "Spare7", "Spare8", "Spare9", "Spare10", "Spare11"))],
       },
     ],
   },
@@ -452,7 +452,7 @@ export const PROOFS: Proofs = {
     shows: `With a model in the Company Town's way, a Scalding Jet carriage hits both for ${JET}, and Powder Car played hits both for ${POWDER}.`,
     plays: [
       {
-        setup: models([c("Shovel", "coal_shovel"), c("Jet", "scalding_jet"), ...spare(3), c("Powder", "powder_car"), ...spare(9, 4)]),
+        setup: models([c("Shovel", "coal_shovel"), c("Jet", "scalding_jet"), ...spare(4), c("Powder", "powder_car"), ...spare(9, 5)]),
         script: [
           play("Shovel"),
           end("{Jet}@1,{Spare1}@2"),
@@ -543,18 +543,16 @@ export const PROOFS: Proofs = {
   },
   "done-short": {
     says: "fact",
-    shows: `Well Done coupled at ${SHOVEL_PLAYED} Heat: nothing as it couples or in the pass, and the Heat stays. At ${SHOVEL_PLAYED + SHOVEL_BETTER}, over its ${DONE}, it spends all of it and hits.`,
+    shows: `Well Done coupled with no Heat generates ${DONE_HEAT} as it couples and ${DONE_HEAT} in the pass, and the Heat stays. With ${SHOVEL_BETTER} more it is over its ${DONE}, spends all of it and hits.`,
     plays: [
       {
-        setup: town([c("Shovel1", "coal_shovel"), c("Done", "well_done"), ...spare(3), c("Shovel2", "coal_shovel", true), ...spare(9, 4)]),
+        setup: town([c("Done", "well_done"), ...spare(4), c("Shovel", "coal_shovel", true), ...spare(9, 5)]),
         script: [
-          play("Shovel1"),
           end("{Done}@1"),
-          now(seen("heat", SHOVEL_PLAYED), events(couples("Done", 1), ...fires("Done", 1), ...fires("Done", 1), "run:1")),
-          play("Shovel2"),
-          now(seen("heat", SHOVEL_PLAYED + SHOVEL_BETTER)),
+          now(seen("heat", 2 * DONE_HEAT), foeHp("One", healthOf("model_one"))),
+          play("Shovel"),
           end(),
-          now(seen("heat", 0), foeHp("One", healthOf("model_one") - DONE_EACH * (SHOVEL_PLAYED + SHOVEL_BETTER))),
+          now(seen("heat", 0), foeHp("One", healthOf("model_one") - DONE_EACH * (3 * DONE_HEAT + SHOVEL_BETTER))),
         ],
       },
     ],
@@ -579,7 +577,7 @@ export const PROOFS: Proofs = {
           end("{Head}@2,{Oil}@3"),
           now(seen("flatcars.1.alight", 1)),
           end("{Late}@1"),
-          now(events(couples("Late", 1), ...fires("Late", 1, [], BUTT), burnsUp("Head", 2), ...fires("Late", 1, [], BUTT), ...fires("Oil", 3, [lit("Late", 1, 2)]), "run:2")),
+          now(events(couples("Late", 1), ...fires("Late", 1, [], BUTT), burnsUp("Head", 2), returned("Head"), ...fires("Late", 1, [], BUTT), ...fires("Oil", 3, [lit("Late", 1, 2)]), "run:2")),
         ],
       },
       { setup: town([c("Oil", "kerosene"), c("Head", "headbutt"), ...spare(8)]), script: [end("{Oil}@1,{Head}@2"), now(events(couples("Oil", 1), couples("Head", 2), ...fires("Oil", 1), ...fires("Head", 2, [], BUTT), ...fires("Oil", 1), ...fires("Head", 2, [], BUTT), "run:2"))] },
