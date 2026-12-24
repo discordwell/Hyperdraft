@@ -21,10 +21,13 @@ export const denMother: Body = (m, s) => {
     // The ruff: long fur round her neck, in tufts that stand out over one another.
     b(I.mane, -1,hip-6,-.6, 9,18,11.4, "hide");
     for (const [y, long, z] of [[8,4,2],[3,6,-.4],[-3,7,-1.6],[-8,6,-.6]] as const) { b(I.ash, -4-(y < 0 ? 1 : 0),hip+y,z, 5,long,12-z*2, "hide", y%2 ? 1 : 0); b(I.mane, 2,hip+y-1.6,z-1, 4,long-1,2, "hide", 1); }
-    // Her hackles, from her brow to her tail: they rise when she bristles.
-    for (let i = 0; i < 6; i++) { const up = (ready ? 10 : 4)-Math.abs(i-1.4)*.9; b(I.mane, i*3.7,hip+6+(i < 2 ? 5 : 0),2.6, 3.8,up,5, "hide", i%2); b(I.ash, i*3.7+.8,hip+6+(i < 2 ? 5 : 0)+up,3.2, 2.2,ready ? 3 : 1.6,3.6, "hide"); }
+    // Her hackles, from her brow to her tail. As she bristles they stand up apart, in points that lean back.
+    for (let i = 0; i < 6; i++) { const x = i*3.7, y = hip+6+(i < 2 ? 4 : 0);
+      if (!ready) { const up = 4-Math.abs(i-1.4)*.9; b(I.mane, x,y,2.6, 3.8,up,5, "hide", i%2); b(I.ash, x+.8,y+up,3.2, 2.2,1.6,3.6, "hide"); continue; }
+      const up = [7,11,13,11,9,7][i]!; about(m, x+1.5,y, i*7-4, () => { b(I.mane, x-.4,y-1,1.8, 3.4,up*.4+1,6, "hide", i%2); b(I.mane, x+.2,y+up*.4,2.6, 2.4,up*.35,4, "hide", 1); b(I.ash, x+.6,y+up*.75,3.4, 1.8,up*.4,2.6, "hide"); });
+    }
     // Her tail: a sickle of fur, carried up over her back, and along the ground behind her once she is down.
-    about(m, 24,hip+5, ready ? -14 : 6-s.tilt*.4+84*flat, () => {
+    about(m, 24,hip+5, ready ? 16 : 6-s.tilt*.4+84*flat, () => {
       for (const [x, y, w, h, d, fur, light, out, on] of [[23,1,5,6,4,I.furDeep,0,0,0],[25,5,6,7,5.4,I.furDeep,1,-1,0],[24.4,11,7.4,6,6.6,I.furDeep,0,-1,0],[21.6,15.6,7.6,5,7,I.ash,-1,2,1],[17,17.6,6.4,4.4,6,I.ash,0,7,3],[13.6,17,4.4,3.4,4.4,I.ash,1,11,7]] as const) b(fur, x+out*flat,hip+y+on*flat,4.6-d/2, w,h,d, "hide", light);
     });
     m.joint(-12+s.reach,hip-3+s.rise-(ready ? 2 : 0),-.4, () => about(m, 10,4, s.nod+(ready ? 6 : 0), () => {
