@@ -2,6 +2,10 @@
 // runs of the game's own rules (content/index.ts) through their real `step`, every number read from the pack.
 
 import { expect } from "vitest";
+import { namespaceOf } from "../../../../packages/shell/src/game.ts";
+import { Session } from "../../../../packages/shell/src/session/session.ts";
+import { engine, type Shape } from "../../client/engine.ts";
+import { profiles } from "../../client/streak.ts";
 import { KINDS } from "../../content/foes.ts";
 import { GROUPS } from "../../content/groups.ts";
 import { book, run, tongue } from "../../content/index.ts";
@@ -13,7 +17,7 @@ import { RULES } from "../../fight/engine.ts";
 import type { State, Thing } from "../../fight/types.ts";
 import { freeRacks, hitsIn, liftOf, meetingOf, rulesOf } from "../../rules/reckon.ts";
 import { costless } from "../../rules/stock.ts";
-import type { CardOffer, Place, RunState, Stop } from "../../rules/types.ts";
+import type { CardOffer, Difficulty, Place, RunState, Stop } from "../../rules/types.ts";
 import { entryAt } from "../../wiki/pages.ts";
 import { MIRROR } from "../../wiki/questions.ts";
 import { CITY } from "../../wiki/words.ts";
@@ -41,7 +45,39 @@ const wreck = (s: RunState): RunState => ({ ...s, asks: [{ ask: "wrecks", rank: 
 /** A part is cut out of a wreck. */
 const grafts = (s: RunState): RunState => { const w = wreck(s); return go(w, keysOf(w).find((k) => k.startsWith("graft"))!); };
 
+/** The page's own session on this run, pressed so: how many steps Undo has, and whether the one before the last press comes back whole. */
+const undone = (s: RunState, difficulty: Difficulty, ...pressed: readonly string[]): { readonly depth: number; readonly back: boolean } => {
+  const page = Session.fixture<Shape>({ id: "viviston", ns: namespaceOf("viviston"), engine }, { ...s, difficulty }, profiles.fresh), seen = (): string => JSON.stringify(page.obs());
+  let was = seen();
+  for (const key of pressed) { was = seen(); if (!page.act(key).ok) throw new Error(`cannot ${key}`); }
+  const depth = page.undoDepth();
+  return { depth, back: page.undo() && seen() === was };
+};
+/** A fight whose only ship breaks as this turn ends, with a hand on it. */
+const nearly = (kind: string): State => board({ hand: ["palm:9"], deck: DECK, foes: [{ kind, hull: 1 }], on: { a0: "f1" } });
+
 export const PROOFS: Proofs = {
+  // ---- how far Undo goes ---------------------------------------------------------------------------------------------------
+  "end-of-turn": {
+    says: "yes", shows: "In a fight that goes on a hand grabs and the turn ends. On Regular one press of Undo is the turn before its end again, on Hard there is nothing to take back.",
+    run: () => {
+      const s = fighting(board({ hand: palms(2), deck: DECK, foes: ["picket"] })), at = (d: Difficulty) => undone(s, d, "f:grab:a0:f1", "f:end");
+      expect([at("regular"), at("hard")]).toEqual([{ depth: 2, back: true }, { depth: 0, back: false }]);
+      expect(undone(s, "hard", "f:grab:a0:f1"), "what shows nothing new goes back on Hard too").toEqual({ depth: 1, back: true });
+    },
+  },
+  "undo-on-regular": {
+    says: "fact", shows: "A fight won and a run lost go back on Regular and stand on Hard. The great ship at a way out, once broken, stands on both.",
+    run: () => {
+      const both = (s: RunState, ...keys: readonly string[]) => (["regular", "hard"] as const).map((d) => undone(s, d, ...keys));
+      const won = fighting(nearly("picket")), lost = fighting(board({ hand: palms(2), deck: DECK, foes: ["picket"], wounds: { 2: 9 }, blood: 2 })), boss = fighting(nearly("usualChannels"), begun(), "boss", "usualChannels");
+      expect(both(won, "f:end")).toEqual([{ depth: 1, back: true }, { depth: 0, back: false }]);
+      expect(run.ended(go(lost, "f:end"))).toBe("lost");
+      expect(both(lost, "f:end")).toEqual([{ depth: 1, back: true }, { depth: 0, back: false }]);
+      expect(go(boss, "f:end").asks.map((a) => a.ask)).toContain("arm");
+      expect(both(boss, "f:end")).toEqual([{ depth: 0, back: false }, { depth: 0, back: false }]);
+    },
+  },
   // ---- out of a fight and into the next ----------------------------------------------------------------------------------
   "containers-after": {
     says: "yes", shows: "Of seven containers two lie in cubicles, two are held, one of them struck, one is thrown, one broken and one adrift as the fight ends: four are left, and in the next fight all have 7.",
@@ -211,7 +247,7 @@ export const PROOFS: Proofs = {
     },
   },
   "look-free": {
-    says: "fact", shows: "The drift is entered and left on the same day.",
+    says: "no", shows: "The drift is entered and left on the same day.",
     run: () => {
       const s = quiet(begun());
       expect(go(s, "leave").day).toBe(s.day);

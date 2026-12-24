@@ -4,6 +4,7 @@
 import { NEVER, part } from "../../fight/types.ts";
 import type { Broken, C, Card, Face, Hand, Let, SeenFoe } from "../../fight/types.ts";
 import type { Way } from "../../rules/types.ts";
+import { passes } from "./blows.ts";
 
 const grown = (at: Face, way: Way): boolean => at === way || at === "both";
 /** Whether a hand has these words, its own or learned. */
@@ -101,7 +102,7 @@ export const takeThis = part({
     flies: (_c, _a, _n, id) => (isWound(id) ? true : undefined),
     again: (_c, _a, _n, id) => isWound(id),
     // Two of them on one wound lift it no harder than one.
-    weight: (c, a, n, w, id) => (isWound(id) && c.holders(id).find((b) => has(b, "takeThis"))?.id === a.id ? w * n.x : w),
+    multiplies: (c, a, n, id) => (isWound(id) && c.holders(id).find((b) => has(b, "takeThis"))?.id === a.id ? n.x : 1),
   },
   own: { name: "Copied Wound", grip: 4, text: "Instead: can throw a wound at a ship in the turn it grabs it, {x:times} as hard. The wound stays on you as large as it was, with every other hand on it.", on: { comesBack: (_c, _a, _n, id) => (isWound(id) ? "there" : undefined) } },
   metal: {
@@ -132,8 +133,8 @@ export const secondBreakfast = part({
   job: "eats in the middle of a fight, and eats the pay",
   on: {
     work: (c, a, _n, id, g) => {
-      const x = c.thing(id);
-      if (c.foe(id)) c.memo(a, "share", g);
+      const x = c.thing(id), f = c.foe(id);
+      if (f) c.memo(a, "share", c.squeezeOn(a, f, g));
       if (!x) return;
       const bite = Math.min(x.n, g);
       c.grow(x, -bite, a.id);
@@ -141,9 +142,9 @@ export const secondBreakfast = part({
     },
     // The squeeze of all hands is one hurt: her share is what this one put in, and no more than came off.
     hurtHeld: (c, a, _n, f, x, by) => {
-      if (by !== "hands") return;
-      const bite = Math.min(took(f, x), num(a.memo["share"]));
-      c.memo(a, "share", 0);
+      if (!c.squeezing || (by !== "hands" && by !== a.id)) return;
+      const bite = by === a.id ? took(f, x) : Math.min(took(f, x), num(a.memo["share"]));
+      if (by !== a.id) c.memo(a, "share", 0);
       if (bite > 0) eats(c, a, bite, f.hull <= 0 ? f.id : undefined);
     },
   },
@@ -167,7 +168,7 @@ export const giveAHand = part({
       // Nobody is asked which hand throws: the one that is worth least.
       return c.s.arms.filter((h) => h.id !== a.id && h.id !== b.id && idle(h)).sort((p, q) => p.grip - q.grip)[0];
     },
-    weight: (c, _a, n, w, id) => { const b = c.hand(id); return b && b.on === null ? Math.max(w, b.grip * n.x) : w; },
+    multiplies: (c, _a, n, id) => (c.hand(id)?.on === null ? n.x : 1),
   },
   own: {
     name: "Clinging Limb", grip: 4, text: "Instead: can throw another empty hand for {x:times} that hand's grip. The thrown hand then holds that ship, or its wreck.",
@@ -248,12 +249,12 @@ export const boa = part({
   },
   metal: {
     name: "One Contraction", grip: 5, text: "Instead: each turn it holds the same ship, its grip there doubles, up to {most:times} as much. It squeezes only when it lets go: {all:times} the sum of all those turns.",
-    now: { text: "Lets go now: {sum}.", n: (_c, a, n) => ({ sum: num(a.memo["sum"]) * n.all }) },
+    now: { text: "Lets go now: {sum}.", n: (c, a, n) => { const f = c.foe(a.on), sum = num(a.memo["sum"]) * n.all; return { sum: f ? c.squeezeOn(a, f, sum) : sum }; } },
     on: {
       letGo: (c, a, n, l) => {
         const [f, sum] = [c.foe(l.id), num(a.memo["sum"])];
         c.memo(a, "sum", 0);
-        if (f && sum > 0) c.hurt(f, sum * n.all, a);
+        if (f && sum > 0) c.squeezes(a, f, sum * n.all);
       },
     },
   },
@@ -303,7 +304,7 @@ export const heaveHo = part({
   text: "Its throw hurts {more} more for each other hand on what it throws.",
   job: "a crowd into one throw",
   on: {
-    weight: (c, a, n, w, id) => (c.holders(id).find((b) => has(b, "heaveHo") && throwing(b))?.id === a.id ? w + n.more * crowd(c, id, has(a, "heaveHo", "own")) : w),
+    adds: (c, a, n, id) => (c.holders(id).find((b) => has(b, "heaveHo") && throwing(b))?.id === a.id ? n.more * crowd(c, id, has(a, "heaveHo", "own")) : 0),
   },
   own: { name: "Whole Chain", grip: 4, text: "And {more} harder for each hand that holds one of those hands, all down the chain." },
   metal: {
@@ -314,7 +315,8 @@ export const heaveHo = part({
         c.memo(a, "ours", throwing(a) ? l.id : "");
         c.memo(a, `line.${l.id}`, `${a.memo[`line.${l.id}`] ?? ""} ${a.id}`);
       },
-      otherLetGo: (c, a, _n, b, l) => { if (l.why === "throw") c.memo(a, `line.${l.id}`, `${a.memo[`line.${l.id}`] ?? ""} ${b.id}`); },
+      // A hand that has it back is not free to hold a ship.
+      otherLetGo: (c, a, _n, b, l) => { if (l.why === "throw" && !c.held(b).includes(l.id)) c.memo(a, `line.${l.id}`, `${a.memo[`line.${l.id}`] ?? ""} ${b.id}`); },
       anyBroke: (c, a, _n, what) => noted(c, a, what),
       threw: (c, a, _n, t) => {
         const line = String(a.memo[`line.${t.id}`] ?? "").split(" ").flatMap((id) => c.hand(id) ?? []);
@@ -334,11 +336,13 @@ export const fatLip = part({
   text: "A blow on a ship, container, wreck or missile it holds makes it larger by half of the blow. Each costs this hand {cost} grip.",
   job: "turns being struck into a number",
   on: {
-    stop: (_c, _a, n, h) => {
+    stop: (c, _a, n, h) => {
+      if (passes(c, h)) return;
       h.loss = -Math.ceil(h.n / n.share);
       h.through = 0;
     },
     hitOnHeld: (c, a, n, h) => {
+      if (passes(c, h)) return;
       const f = has(a, "fatLip", "metal") ? c.foe(h.by) : undefined;
       if (f) c.hurt(f, Math.ceil(h.n / n.share), a);
       c.tire(a, n.cost);

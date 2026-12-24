@@ -147,7 +147,7 @@ const wordsOf = (f: Fight, a: Arm, ...hooks: readonly (keyof Hooks)[]): boolean 
 function promised(k: Known, s: State): number {
   if (s.over !== null) return 0;
   const f = new Fight(k, s), out = s.arms.filter((a) => !a.limp && a.on !== null);
-  const throws = out.some((a) => wordsOf(f, a, "weight", "weightOther", "hurls", "fliesOn", "pierces", "threw", "otherThrew"));
+  const throws = out.some((a) => wordsOf(f, a, "multiplies", "multipliesOther", "adds", "addsOther", "hurls", "fliesOn", "pierces", "threw", "otherThrew"));
   const tries: string[][] = [];
   for (const x of s.things) if ((throws || (x.kind === "crate" && x.n > RULES.crate)) && out.some((a) => holds(a, x.id))) tries.push(s.foes.map((g) => `throw:${x.id}:${g.id}`));
   for (const a of out) if (wordsOf(f, a, "uses")) tries.push(s.foes.map((g) => `use:${a.id}:${g.id}`));
