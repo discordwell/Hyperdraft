@@ -144,6 +144,7 @@ const RULES: GlyphSet = {
   // Two alike.
   copies: { svg: cut(`${round(6.3, 6, 3.3)}M1 21C1 14.4 3 10.8 6.3 10.8S11.6 14.4 11.6 21Z${round(17.7, 6, 3.3)}M12.4 21C12.4 14.4 14.4 10.8 17.7 10.8S23 14.4 23 21Z`), title: "Does what you do" },
   // A break, and the stitches over it.
+  follows: { svg: cut("M1.4 5.4L10 2.4L14.4 7.2L9.6 8.4L12.2 19L6 19.6ZM11.4 9.6L19.6 7.8L22.8 20.6L14.6 22.4Z"), title: "Card for card" },
   mended: { svg: cut("M3 2.4H11L9 8.4L11.6 14L9.6 21.6H3ZM14 2.4H21V21.6H12.6L14.6 14L12 8.4Z") + line("M7 5.6H17.4M7 11.4H17.4M7 17.6H17.4", 1.7), title: "Mended on the left" },
 };
 /** What stands on one of them now, where it is not its rule's own number (`marks` of a rule). */

@@ -125,6 +125,7 @@ const FOES: Readonly<Record<string, Foe>> = {
   // ---- Perkin Loy, in what he has to hand ----
   loy_king: { ...LOY, size: 0.62, voice: "loy.hauls", hit: "levers.legs", hits: { arm: "loy.arm" }, moves: { lifts: "loy.hauls", ropes: "loy.hauls" } },
   loy_her: { ...LOY, size: 0.95, voice: "loy.gets_in", hit: "blow.cut", hits: { ...LOY_FALLS.hits, crusher: "blow.crusher" }, moves: LOY_FALLS.moves },
+  loy_you: { ...LOY, size: 0.95, voice: "loy.gets_in", hit: "blow.cut", hits: {} },
   loy_cast: { ...LOY, on: "on.held", size: 1, voice: "loy.gets_in", hit: "pole", hits: {} },
   loy_open: {
     ...LOY, falls: "down.man", on: "on.flesh", size: 1.1, voice: "loy.runs", hit: "blow.body",

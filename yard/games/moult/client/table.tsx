@@ -388,7 +388,7 @@ const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.i
 /** What only says how hard the blow of the next turn is, however the beast makes ready for it: one sign, jaws wide open and without their colour. Each had a picture of its own, and some of them the one of a blow that comes now. */
 const LATER: ReadonlySet<string> = new Set(["winds", "steps", "coming", "out", "looks", "behind", "ropes", "feelers"]);
 /** What still happens where its number is 0 ("your shell holds 0"); and what then does not happen at all, and has no sign. */
-const AT_NONE: ReadonlySet<string> = new Set(["undoes", "pours"]), IDLE: ReadonlySet<string> = new Set(["lays"]);
+const AT_NONE: ReadonlySet<string> = new Set(["undoes", "pours"]), IDLE: ReadonlySet<string> = new Set(["lays", "dons"]);
 /** What takes a limb and heals by its number: beside the sign it would be read as so many limbs. */
 const NUMBERLESS: ReadonlySet<string> = new Set(["trims"]);
 /** Loy pulls on a shell: her cast, by the sign it has at his feet, or if none is left the next of his own. */

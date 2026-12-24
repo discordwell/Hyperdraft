@@ -5,6 +5,7 @@ import type { DesignBox, StageFigure, StageScene } from "../../../../packages/sh
 import type { EncounterView, EnemyView } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { beastsIn } from "../../mechanics/beasts.ts";
+import { LOYS } from "../../mechanics/beasts/loy.ts";
 import type { MoultView } from "../../mechanics/moult.ts";
 import { viewOf } from "../../mechanics/moult.ts";
 import type { Model } from "../engine.tsx";
@@ -23,7 +24,7 @@ const GROUNDS: Readonly<Record<string, string>> = {
   a2_nine: "hasp-front", a2_robber: "hasp-front", a2_upholsterer: "hasp-street",
   // Out on the King's back whatever lives there, and the Barber-Surgeon, who is as pale as the walls of the house.
   a3_seam: "king-back", a3_coursers: "king-back", a3_kennels: "king-back", a3_vinegar: "king-back", a3_battery: "king-back", a3_stall: "king-back", a3_chair: "king-back", a3_back: "king-back",
-  a3_tongue: "king-door", a3_loy: "king-door",
+  a3_tongue: "king-door", ...Object.fromEntries(LOYS.map((id) => [id, "king-door"])),
 };
 const OF_ACT: Readonly<Record<string, string>> = { a1: "hanger-wood", a2: "hasp-stair", a3: "king-stairs" };
 /** Which fight has these foes, for the last page, which knows nothing else of it. */

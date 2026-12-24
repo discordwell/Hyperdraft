@@ -221,6 +221,11 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
       leaves: rush({ wind: 220, wait: 90, go: 90, stop: 110, stay: 80, back: 380, draw: { x: -0.12, lean: -0.16 }, hit: { lean: 0.22, reach: 0.12 }, poses: ["rest", "rest"], at: 0.6, force: 0.6 }),
     },
   },
+  // Card for card: each hit is a Cut.
+  loy_you: {
+    ...PLAIN, breath: [3300, 0.012], heavy: 0.9, falls: HUSK,
+    moves: { follows: bite({ wind: 170, wait: 40, go: 60, stop: 60, stay: 60, back: 320, draw: { x: -0.12, lean: -0.08 }, hit: { lean: 0.16, reach: 0.12 }, poses: ["rest", "rest"], at: 0.62, force: 0.4 }) },
+  },
   loy_cast: { ...PLAIN, breath: [3000, 0.006], falls: HUSK, moves: { pokes: point({ wind: 260, wait: 120, go: 70, stop: 110, stay: 90, back: 380, draw: { x: -0.12, lean: -0.08 }, poses: ["rest", "rest"], at: 0.6, force: 0.6 }) } },
   // Out of it he is a thin old man on the floor.
   loy_open: { ...PLAIN, sheds: "wet", breath: [900, 0.02], heavy: 0.5, hurt: { x: -0.24, rot: -0.26, bend: -0.16 }, moves: { ...COMES_DOWN, takes_cast: rush({ wind: 260, wait: 80, go: 120, stop: 120, stay: 60, back: 300, draw: { x: -0.1, lean: -0.12 }, hit: { lean: 0.2, reach: 0.2 }, poses: ["rest", "rest"], mark: "rake", at: 0.6, force: 0.5 }), runs: quiet({ wind: 60, stay: 0, back: 60, poses: ["rest", "rest"] }) } },

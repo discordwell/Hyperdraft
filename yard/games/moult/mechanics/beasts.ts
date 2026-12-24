@@ -14,7 +14,7 @@ import { GUARDS, KING, KING_DEEDS } from "./beasts/king.ts";
 import type { LoyRule } from "./beasts/loy.ts";
 import { LOY, LOY_DEEDS, nextOf, runsFor } from "./beasts/loy.ts";
 import type { At, Beasts, Blow, Coming, DeedOf, Own, RuleOf, S, Table } from "./beasts/own.ts";
-import { ASIDE, BALL, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, calledBy, comesNext, might, nameOf, pick, plates, say, shows, smellsSays, unit, yourTurn } from "./beasts/own.ts";
+import { ASIDE, BALL, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, calledBy, comesNext, might, nameOf, pick, plates, quarterOf, say, shows, smellsSays, unit, yourTurn } from "./beasts/own.ts";
 import type { WoodRule } from "./beasts/wood.ts";
 import { WOOD, WOOD_DEEDS, ballIn } from "./beasts/wood.ts";
 import type { Fight } from "./moult.ts";
@@ -67,7 +67,7 @@ export function insteadOf(es: EncSim, foe: EnemyUid): Instead | null {
   if (e === null || s === undefined) return null;
   const a = seen(es, s, e);
   for (const r of dataOf(es, e.enemy).rules) { const says = answers(r).instead?.(a, r) ?? null; if (says !== null) return { rule: r.is, says }; }
-  return e.block === 0 && e.hp <= (floorOf(a) ?? 0) ? { rule: "keeps", says: "Down to a quarter: it takes no more." } : null;
+  return e.block === 0 && e.hp <= (floorOf(a) ?? 0) ? { rule: "keeps", says: e.hp === quarterOf(e) ? "Down to a quarter: it takes no more." : "It takes no more this turn." } : null;
 }
 
 /** The beasts' operations: what their own moves do beside core's words. */
@@ -226,7 +226,7 @@ const nowOf = (a: At, ev: Deed, n: number): number => deedOf(ev).now?.(a, n) ?? 
 function deed(a: At, ev: Deed, n: number): void {
   const now = nowOf(a, ev, n), { does } = deedOf(ev);
   // Said, so that a quiet move is seen to be made: one that says nothing is shown as a move that comes to nothing.
-  if (does === undefined) emitMech(a.es, MOULT, ev, now, () => null, { foe: a.e.uid });
+  if (does === undefined) emitMech(a.es, MOULT, ev, now, () => "", { foe: a.e.uid });
   else does(a, now, n);
 }
 

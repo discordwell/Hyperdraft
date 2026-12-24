@@ -3,11 +3,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { createLog, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, createLog, dealtAct, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { beastsIn } from "../../mechanics/beasts.ts";
 import type { Tried } from "../engine.tsx";
 import { engine } from "../engine.tsx";
+import { STARTS } from "../starts.ts";
 
 const enc = (state: GameState) => {
   if (state.screen.screen !== "encounter") throw new Error("the fight is over");
@@ -175,4 +176,18 @@ describe("the Upholsterer and the Shell she names", () => {
       expect(then).toBe(Math.abs(enc(state).player.block - wants(state)!));
     }
   });
+});
+
+describe("Loy, card for card", () => {
+  it.each(["cut", "plate", "crusher", "under"])("the sign with a card pointed at is the sign once it is played: %s", (card) => {
+    const state = facing("a3_loy_you", card), key = keyOf(state, "play");
+    const told = page(state).after!(key)!.enemies[0]!.intent;
+    expect(told).toEqual(seen(plays(state)).enemies[0]!.intent);
+    expect(told).not.toEqual(seen(state).enemies[0]!.intent);
+  });
+});
+
+it("every boss has a way to be opened at his door: ?start=", () => {
+  const doors = Object.values(STARTS).map((opens) => { const { run } = opens(1), at = run.map!.stops.find((x) => x.id === run.map!.at)!; expect(run.map!.stops.find((x) => x.id === at.to[0])!.kind).toBe(LAST_STOP); return dealtAct(game.content.acts.find((a) => a.act === run.act)!, run).boss.fallback; });
+  expect(doors.sort()).toEqual(Object.values(game.content.cases).filter((c) => c.tier === "boss").map((c) => c.id).sort());
 });
