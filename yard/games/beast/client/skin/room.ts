@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { paintedTexture } from "../../../../packages/shell/src/cinema/painted-texture.ts";
 import type { Pen } from "./brush.ts";
 import type { OnWall } from "./lives.ts";
+import { movesOf, type Part } from "./moves.ts";
 
 // How a room of its own stands round a fight (2026-12-23): one painted wall, a floor that takes the wall's light, and the
 // few things on it that move. What is in each room is skin/rooms/.
@@ -27,8 +28,10 @@ export type Room = {
   readonly floor: string;
   /** Colours the floor asks for by name, each a `uniform vec3`. */
   readonly tints: Readonly<Record<string, string>>;
-  /** Adds what moves, and says how it is at a time in seconds; at 0 the room is held still and looks its best. */
-  readonly lives: (stand: Stand) => (time: number) => void;
+  /** The middle of the sign a scene hangs up, a boss's name; the hall's place for it where a room says none. */
+  readonly name?: readonly [x: number, y: number];
+  /** What moves in it (moves.ts), the farthest first. */
+  readonly moves: readonly Part[];
 };
 
 /** Where the floor meets the wall, in its px down. */
@@ -98,7 +101,7 @@ export function makeRoom(room: Room, onWall: (paint: (pen: Pen) => void) => THRE
     map.colorSpace = THREE.SRGBColorSpace;
     return map;
   };
-  const move = room.lives({
+  const stand: Stand = {
     patch({ x, y, w, h }, near, material) {
       const mesh = new THREE.Mesh(plane, material);
       mesh.scale.set(w / 100, h / 100, 1);
@@ -115,7 +118,8 @@ export function makeRoom(room: Room, onWall: (paint: (pen: Pen) => void) => THRE
       }));
     },
     picture,
-  });
+  };
+  const move = movesOf(room.moves, stand);
   move(0);
   return { root, animate(time) { clock.value = time; move(time); } };
 }

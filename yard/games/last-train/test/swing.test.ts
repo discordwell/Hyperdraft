@@ -126,6 +126,19 @@ describe("a card laid over a loaded carriage, in company", () => {
     expect(handOf(r.state)).toEqual([cars[0]]);
   });
 
+  // Regression (a played run, 2026-12-24): the end of the turn took lays by a price that let the old card lay the ones after it
+  // for nothing, though it was off the train by then: one lay at a time, the same three cost 1 energy more.
+  it("takes with it what the old card laid for nothing: the lays of one end of the turn cost what they do made one by one", () => {
+    const greased = gameWith({ headbutt: { coupled: [{ do: "while", what: "freeLays", first: 2 }] } });
+    const { s, hand } = fightWith(greased, { hand: ["brace", "brace", "brace"], cars: ["headbutt"], fittings: ["swing_coupling"], energy: 1 });
+    const [over, second, third] = [hand[0]!, hand[1]!, hand[2]!];
+    expect(legalAction(greased, s, `endTurn:${over}@1,${second}@2`)).not.toBeNull();
+    expect(legalAction(greased, s, `endTurn:${over}@1,${second}@2,${third}@3`)).toBeNull();
+    // While the old card stays on, two lays are for nothing.
+    const back = fightWith(greased, { hand: ["brace", "brace"], cars: ["headbutt"], fittings: ["swing_coupling"], energy: 0 });
+    expect(legalAction(greased, back.s, `endTurn:${back.hand[0]!}@2,${back.hand[1]!}@3`)).not.toBeNull();
+  });
+
   // Regression (random trains, 2026-12-22): cards laid with the end of the turn left the hand one by one, so what the first
   // set off as it took its place coupled the second from the hand, and that one then stood on two carriages.
   it("is out of the hand, with every other laid, before the first of them takes its place", () => {

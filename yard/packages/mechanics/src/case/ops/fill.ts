@@ -5,7 +5,7 @@
 
 import type { OpModule } from "@yard/core";
 import { eachPhrase, evalAmount, progressSteps, shownAmount } from "@yard/core";
-import { fillWilds, optionalRoom } from "../spend.ts";
+import { fillWilds, openRoom, optionalRoom } from "../spend.ts";
 
 export const fill: OpModule<"fill"> = {
   execute(op, ctx, es) {
@@ -19,12 +19,12 @@ export const fill: OpModule<"fill"> = {
     for (const s of progressSteps(es.enc.progress)) if (s.placed > before.get(s.key)! && s.startedBy?.some((x) => "relic" in x && x.relic === source.relic) !== true) s.startedBy = [...(s.startedBy ?? []), { relic: source.relic }];
   },
   text(op, tc) {
-    const where = op.on === "optional" ? " on the optional step" : "";
+    const where = op.on === "optional" ? " on the optional step" : op.on === "open" ? " on the open step" : "";
     const shown = shownAmount(tc, op.n);
     // A count that comes to 0 shows its words, as every other operation does: what the card waits on, not "Fill 0".
     if (shown !== null && (shown !== 0 || typeof op.n === "number" || op.on === "optional")) {
-      // In combat, only what the optional step has room for.
-      const n = op.on === "optional" && tc.combat !== null ? Math.min(shown, optionalRoom(tc.combat.es)) : shown;
+      // In combat, only what there is room for.
+      const n = tc.combat === null ? shown : op.on === "optional" ? Math.min(shown, optionalRoom(tc.combat.es)) : op.on === "open" ? Math.min(shown, openRoom(tc.combat.es)) : shown;
       if (op.on === "optional" && n === 0) return "no optional step to fill";
       return `fill ${n}${where}${tc.inHand !== true || typeof op.n === "number" ? "" : ` (${op.n.base === 0 ? "" : `${op.n.base}, plus `}${op.n.per} for each ${eachPhrase(tc, op.n.of)})`}`;
     }

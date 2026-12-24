@@ -11,17 +11,19 @@ import { installAudio, pageShown, pageTouched, windowPresses } from "./audio/ins
 import { browserWorld } from "./audio/player.ts";
 import { readBuild } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
-import { doLeft, leftStills, takeEarly } from "./app/early.ts";
+import { beginsRun, doLeft, leftStills, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
 import { behind, behindTitle } from "./app/later.ts";
-import { keepStills, quiet } from "./art/coming.ts";
+import { drawnEarly, keepStills, quiet } from "./art/coming.ts";
+import { keepSmall } from "./art/small.ts";
 import { trackWikiLinks } from "./app/looks.ts";
 import { browserNewest, dropNext, isOther, nextRun } from "./app/newest.ts";
+import { Stopped, leaveBack, takeBack } from "./app/stopped.tsx";
 import { Store } from "./app/store.ts";
 import { installTurns, standing } from "./app/turn.ts";
 import type { GameShape } from "./game.ts";
-import { clientRefusal } from "./game.ts";
+import { KEY, clientRefusal, storageKey } from "./game.ts";
 import { installHooks } from "./hooks/hooks.ts";
 import { keepRun } from "./session/lifecycle.ts";
 import { RunLogBox, browserTransport } from "./session/runlog.ts";
@@ -34,17 +36,23 @@ import { installSkin } from "./theme/css.ts";
 import { installTouchPage } from "./theme/touch.ts";
 import { designPoint, drags } from "./ui/drag.ts";
 import { movesOf, watchHand } from "./ui/hand/moves.ts";
-import { sendHome, undoneMs } from "./ui/hand/undone.ts";
+import { sendHome, turnBackMs, undoneMs } from "./ui/hand/undone.ts";
 import { countsOf } from "./ui/count.ts";
 import { watchNumbers } from "./ui/numbers.ts";
 import { keepClicks } from "./ui/kept-click.ts";
+import { keepPresses } from "./ui/kept-press.ts";
 import { watchPressed } from "./ui/pressed.ts";
 import { OVER_FINGER, refusals, watchRefused } from "./ui/refused.ts";
 import { facesOnce, withPageFaces } from "./ui/fonts.ts";
 import { focusQuietly, tips } from "./ui/Tip.tsx";
+import { wikiParts } from "./wiki/Framed.tsx";
+import { followAddress } from "./wiki/address.ts";
 import { PANEL } from "./wiki/Layer.tsx";
 import { wantPages } from "./wiki/pages.ts";
 import { wiki } from "./wiki/store.ts";
+
+/** How long the first page waits for its faces once the script is here, ms. */
+const FACES_MS = 4000;
 
 const id = import.meta.env["VITE_YARD_GAME"] as string | undefined;
 const refused = clientRefusal(game, id);
@@ -90,7 +98,7 @@ const newest = hooks
       isOther: (there) => isOther(there, mine),
       idle: () => {
         const { shell } = store.getSnapshot();
-        return shell.screen === "title" && shell.save.kind !== "ok" && shell.drawer === null && !wiki.isOpen() && store.turning === null;
+        return shell.screen === "title" && (shell.save.kind !== "ok" || shell.save.lost === true) && shell.drawer === null && !wiki.isOpen() && store.turning === null;
       },
     });
 // Recording what players do (the owner, 2026-12-06, BRIEF 5.13): where a run's record goes is a build setting,
@@ -102,7 +110,7 @@ const runlogUrl = ((): string | null => {
   const at = v === undefined ? "runlog" : v;
   return at === "" || at === "off" ? null : new URL(at, document.baseURI).toString();
 })();
-const runlog = hooks && !params.has("record")
+const runlog = game.opensOn !== undefined || (hooks && !params.has("record"))
   ? null
   : new RunLogBox({
       ns: game.ns,
@@ -149,11 +157,11 @@ const store: Store<GameShape> = new Store<GameShape>({
   // A run a test or a check plays through the hooks is nobody's: it counts in no row of wins (session/past.ts).
   uncounted: hooks,
   letGo: drags.letGo,
-  // The page as it stood is there at once: going back is no turn of it.
-  undone: (draw) => {
-    const ms = clock.frozen() ? null : undoneMs(game.handMoves, store.getSnapshot().shell.settings), cut = () => atOnce(draw);
-    if (ms === null) cut();
-    else sendHome(() => flushSync(cut), ms);
+  undone: (draw, turn) => {
+    const ms = clock.frozen() ? null : (turn ? turnBackMs : undoneMs)(game.handMoves, store.getSnapshot().shell.settings);
+    if (ms === null) draw();
+    else if (turn) store.fx.handTurns(() => flushSync(draw), ms);
+    else sendHome(() => flushSync(draw), ms);
   },
   ...(newest === null ? {} : { newest: newest.begin }),
 });
@@ -165,6 +173,7 @@ const named = buildRead.then((there) => {
 });
 installSkin(store.skin);
 keepStills(leftStills());
+if (game.art.small !== undefined) keepSmall(game.art.small);
 document.title = game.words.title;
 trackWikiLinks(document);
 if (runlog !== null) {
@@ -188,12 +197,15 @@ keepRun(store, {
 });
 
 // One of the game's starts by the page's address (`?start=<name>`): the page opens on it, and on the title for a name the game has none by.
-const start = params.get("start");
+// A trial (`opensOn`) opens on its start until a real run is kept there; then the page opens on the title, which goes on with it.
+const start = params.get("start") ?? (store.getSnapshot().shell.save.kind === "none" ? game.opensOn : undefined) ?? null;
 if (start !== null) store.openStart(start);
 
 // Every face loaded before the first layout (FontSet.load): a layout measured on a fallback face moved chips. A test's
 // `ready()` waits for the commit too, so a run it records names it.
-const ready = store.skin.fonts.load(withPageFaces(document.fonts));
+const faces = store.skin.fonts.load(withPageFaces(document.fonts));
+// A player's page goes on without one that does not come: its words stand in another face, and are fitted again when it is there.
+const ready = hooks ? faces : Promise.race([faces, new Promise<void>((on) => setTimeout(on, FACES_MS))]);
 // Before the sound, which follows the page as the turn draws it.
 const atOnce = installTurns(store, clock);
 // The game's sound, when its client gives a table the shell plays (audio/install.ts): nothing sounds before a press.
@@ -203,15 +215,20 @@ const audio = installAudio(store, browserWorld(), windowPresses, pageShown, page
 // Regression (2026-12-21): the file was asked for when an explanation was first held, so until then a click on a foe, a
 // card or a trophy opened nothing: only the terms' pages are known without it.
 const stageFirst = stagePart(game.stage);
-const thenOthers: readonly Later<unknown>[] = [game.views.part ?? null, PANEL].filter((p) => p !== null);
+const wikis: readonly Later<unknown>[] = game.wiki?.frame === undefined ? [PANEL] : wikiParts(game);
+const thenOthers: readonly Later<unknown>[] = [...(game.views.part === undefined ? [] : [game.views.part]), ...wikis];
 if (hooks) installHooks(store, clock, () => Promise.all([ready, named, stageFirst?.want(), ...thenOthers.map((p) => p.want())]).then(() => undefined), audio);
 
 /** ms after which a title he is still on has the rules fetched too: he may well open them next. */
 const TITLE_STOOD = 2000;
-/** He has gone on from the title: its pictures are waited for no more, and the stage is what he waits for now. */
+/**
+ * He has gone on from the title, and from the story a run opens with where it covers the page (game.ts `Intro.draw`):
+ * their pictures are waited for no more, and the stage is what he waits for now.
+ */
 const goneOn = new Promise<void>((on) => {
   const look = () => {
-    if (store.getSnapshot().shell.screen === "title") return;
+    const { screen, intro } = store.getSnapshot().shell;
+    if (screen === "title" || store.passing || (intro && game.words.intro?.draw !== undefined)) return;
     stop();
     on();
   };
@@ -246,6 +263,7 @@ watchNumbers(root, {
   counts: () => (clock.frozen() || document.visibilityState === "hidden" ? null : countsOf(game.counts, store.getSnapshot().shell.settings, { replay: store.replayer.progress(), sinceStep: clock.now() - store.changedAt, tooSlow: tooSlowFor })),
 });
 keepClicks();
+keepPresses(store);
 watchPressed(() => store.atWork());
 watchRefused({
   moves: () => !clock.frozen() && levelOf(store.getSnapshot().shell.settings.motion) !== "off",
@@ -258,32 +276,56 @@ watchRefused({
 });
 // A run the page before this one left it to begin is this build's, and its record says so.
 const next = () => nextRun(tab, game.ns, Date.now());
+// The page before it stopped, and he pressed to go on (app/stopped.tsx).
+const back = takeBack(tab, game.ns, Date.now());
+/** Opens the run where it was saved; one that will not open leaves the title, which says what it offers. */
+const goOn = (): boolean => {
+  try {
+    return store.continueRun();
+  } catch (error) {
+    console.error(error);
+    return false;
+  }
+};
+const load = (into: "run" | "title"): void => {
+  if (into === "run") leaveBack(tab, game.ns, Date.now());
+  location.reload();
+};
+/** What a check that listens for a page's errors hears, though the page now says so itself. */
+const report = typeof reportError === "function" ? reportError : (error: unknown) => console.error(error);
 void Promise.all([ready, next() === null ? null : named]).then(() => {
   // The page that stood before the script (app/early.ts) gives way in one draw, and what he pressed on it is done.
+  for (const img of root.querySelectorAll("img")) drawnEarly(img);
   const left = takeEarly(root);
   const run = next();
   dropNext(tab, game.ns);
   if (run !== null) store.newRun(run.difficulty, { variant: run.variant, intro: !run.again });
+  const inRun = run !== null || (back && goOn());
   // React listens for every event there is. Each round of an endless animation would wake the page for one that nobody hears.
   const listen = root.addEventListener.bind(root) as (type: string, ...rest: unknown[]) => void;
   root.addEventListener = ((type: string, ...rest: unknown[]) => (type === "animationiteration" ? undefined : listen(type, ...rest))) as typeof root.addEventListener;
+  store.passing = beginsRun(left.presses);
   flushSync(() =>
-    createRoot(root).render(
-      <StoreContext.Provider value={store}>
-        <PartsContext.Provider value={{ Stage, load: loadFigures }}>
-          <App />
-        </PartsContext.Provider>
-      </StoreContext.Provider>,
+    createRoot(root, { onCaughtError: (error, { errorBoundary }) => (errorBoundary instanceof Stopped ? report(error) : console.error(error)) }).render(
+      <Stopped back={back} saved={() => storage !== null && storage.getItem(storageKey(game.ns, KEY.save)) !== null} load={load} now={() => performance.now()}>
+        <StoreContext.Provider value={store}>
+          <PartsContext.Provider value={{ Stage, load: loadFigures }}>
+            <App />
+          </PartsContext.Provider>
+        </StoreContext.Provider>
+      </Stopped>,
     ),
   );
   // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
-  if (run === null) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
+  if (!inRun) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
+  if (store.passing && !store.atWork()) store.stay();
+  if (game.wiki?.frame !== undefined) followAddress();
   void behindTitle(stageFirst, thenOthers, goneOn).then(wantPages);
   // The rules, before they are asked for: as a pointer comes to a control that opens them, and on a title that has
   // stood a while, once the stage is here: on a slow line the two would share it, and the stage is what a fight waits for.
   const stageHere = behind(stageFirst === null ? [] : [stageFirst], () => Promise.race([quiet(), goneOn]));
   const near = (): void => {
-    void PANEL.want();
+    for (const p of wikis) void p.want();
     wantPages();
     game.wiki?.near?.();
   };

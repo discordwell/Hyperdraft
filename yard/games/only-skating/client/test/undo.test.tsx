@@ -1,5 +1,5 @@
-// What Undo takes back between fights (client/undo.ts `goesBack`): whatever was chosen at a stop, one after another, until
-// she sets out for the next one, on both difficulties. Random runs go through every stop the run has, each fight won where
+// What Undo takes back between fights: on Hard whatever was chosen at a stop, one after another, until she sets out for the
+// next one (client/undo.ts `goesBack`), on Regular that and the way there (the shell's session/way.ts `settles`). Random runs go through every stop the run has, each fight won where
 // it stands, and everything chosen there is taken back, compared whole, and chosen again.
 
 import { describe, expect, it } from "vitest";
@@ -19,7 +19,6 @@ import { game } from "../../content/index.ts";
 import { won } from "../../test/helpers/stops.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
-import { takenBack } from "../take-back.tsx";
 import { rolled } from "../undo.ts";
 
 const { engine } = client;
@@ -28,7 +27,7 @@ const profile = { ...engine.profiles.fresh, runsPlayed: 3 };
 const begun = (seed: number, difficulty: (typeof DIFFICULTIES)[number]): GameState => engine.newRun({ seed, difficulty, variant: null }, profile);
 
 const at = (state: GameState) => Session.fixture(client, state, profile);
-const stateOf = (s: object): GameState => (s as { readonly state: GameState }).state;
+const stateOf = (s: object): GameState => (s as { readonly now: { readonly state: GameState } }).now.state;
 /** Where a run stands, for a table of its steps: the page, and what it asks. */
 const page = ({ screen: s }: GameState): string => (s.screen === "reward" ? `reward ${s.queue[0]?.choice ?? "none"}` : s.screen === "study" ? (atRest(s) ? "rest fix" : `study ${s.does ?? "upgrade"}`) : s.screen);
 /** The deck opened at a Rest to fix a card, by her own choice of what the Rest offers. */
@@ -82,10 +81,10 @@ describe("a choice at a stop", () => {
         const after = stateOf(s), what = `${seed}: ${page(before)}, ${name}`;
         const { action } = l, does = action.t === "offDuty" ? action.what : action.t === "mech" ? (l.key.includes(":walk") ? "walk" : "take") : action.t, kind = `${page(before)}: ${does}`;
         kinds.set(kind, (kinds.get(kind) ?? new Set()).add(s.undoDepth() > 0 ? "goes back" : "stands"));
-        expect(s.undoDepth(), what).toBe(stands(before, after) ? 0 : taken.length + 1);
+        expect(s.undoDepth(), what).toBe(difficulty === "hard" && stands(before, after) ? 0 : taken.length + 1);
         if (s.undoDepth() === 0) taken = [];
         else {
-          expect(takenBack(s.undoName()!), what).not.toBe(name);
+          expect(s.undoName(), what).toBe(name);
           taken.push({ key: l.key, before });
           s.undo();
           expect(stateOf(s), what).toEqual(before);
@@ -108,6 +107,7 @@ describe("a choice at a stop", () => {
     // Each kind of choice by its name; one that also stands has at times shown the next offer.
     const how = (kind: string): string => [...(kinds.get(kind) ?? ["never met"])].sort().join(" or ");
     const said = Object.fromEntries(Object.entries(KINDS).map(([name, kind]) => [name, how(kind)]));
+    if (difficulty === "regular") return expect(new Set([...kinds.values()].flatMap((is) => [...is]))).toEqual(new Set(["goes back"]));
     expect(said).toMatchObject({ "a card bought": "goes back", "a part bought": "goes back", "a card removed": "goes back", "the shop left": "goes back", rested: "goes back", "a card fixed at a Rest": "goes back", "a stash's thing taken": "goes back", "a debt taken on": "goes back", "a debt walked past": "goes back", "setting out": "stands", "a boss's part taken": "stands" });
     for (const name of ["a card taken", "a card skipped", "a card fixed"] as const) expect(said[name], name).toContain("goes back");
   });

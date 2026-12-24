@@ -48,8 +48,8 @@ export const dayTwenty: Fight = {
     ],
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [
-      { when: [still], says: `${KIND} Sway or less`, gold: { min: BET - KIND * EACH, max: BET }, counts: left, card: false, owes: SPARROW_QUINN },
-      { when: [], says: "More than that", gold: { min: EACH, max: BET - (KIND + 1) * EACH }, counts: left, card: false },
+      { when: [still], says: `${KIND} Sway or less`, mark: { pic: "saw", atMost: KIND }, gold: { min: BET - KIND * EACH, max: BET }, counts: left, card: false, owes: SPARROW_QUINN },
+      { when: [], says: "More than that", mark: { pic: "saw", atLeast: KIND + 1 }, gold: { min: EACH, max: BET - (KIND + 1) * EACH }, counts: left, card: false },
     ],
   },
   lead: {

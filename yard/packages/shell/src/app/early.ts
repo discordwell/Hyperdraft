@@ -1,12 +1,13 @@
-// The title before the script (2026-12-22: on the owner's line a game's script is five seconds and more on its way), and
-// the new-run page behind its NEW RUN. The build draws both as the script will draw them (early-draw.tsx) at the sizes a
-// window gives them, and writes that into the page with this file (node/early.ts), which stands the right one while the
-// page is read: laid out for this window (layout/screens.ts `boxOf`, as the app has it) and for what this browser keeps
-// of the game. NEW RUN, BACK and the two difficulties answer at once. Every other button is dim, and a press on one is
-// kept. When the script stands it makes the same presses (main.tsx), so he finds the page he left, or his run begun.
-// A page that came for a run asked for on the one before it (newest.ts) stands on the new-run page with START pressed.
-// A title that begins a run itself (begins.ts) has no page behind it: the way that is lit is lit here too, a press on any
-// of them is kept, and a run asked for before stands as a press on its difficulty.
+// The title before the script (2026-12-22: on the owner's line a game's script is five seconds and more on its way). The
+// build draws it as the script will draw it (early-draw.tsx) at the sizes a window gives it, and writes that into the page
+// with this file (node/early.ts), which stands the right one while the page is read: laid out for this window
+// (layout/screens.ts `boxOf`, as the app has it) and for what this browser keeps of the game. A press on Continue,
+// Regular, Hard or Tutorial is kept, and shown to be; when the script stands it makes the same press (main.tsx), so he
+// finds his run begun. Every other button is dim, and a press on one is kept too. A page that came for a run asked for on
+// the one before it (newest.ts) stands with that run's button pressed.
+//
+// A title that leads to a new-run page of the game's own (game.ts `Views.newRun`) has that page drawn behind it: NEW RUN,
+// BACK and the two difficulties answer at once, and START is kept.
 //
 // What only the script can say, his wins in a row, the marks of his last runs and the run a new one gives up, has its
 // place kept and is drawn in it when the script comes. Where the title cannot be told from here (a save this build may not open, another skin, a page
@@ -21,12 +22,13 @@ import { boxOf } from "../layout/screens.ts";
 import type { Size } from "../page.ts";
 import { DIFFICULTIES, streakLine } from "../session/past.ts";
 import type { KeyValueStore } from "../session/save.ts";
-import { firstPast, readLast, readSettings } from "../session/save.ts";
+import { firstPast, playedBefore, readLast, readSettings } from "../session/save.ts";
 import { fingerCanTouch } from "../theme/touch.ts";
 import type { PressAt } from "../ui/again.ts";
 import { isAgain } from "../ui/again.ts";
-import { LIT, WAY, WAY_CONTROL, litWay, playedHere } from "./begins.ts";
+import { watchScript } from "./lost.ts";
 import { dropNext, nextRun } from "./newest.ts";
+import { START_CONTROL } from "./starts.ts";
 import { readWindow } from "./window.ts";
 
 /** What a browser keeps that a title draws: a run to go on with or one that is won (going-on.ts), how many runs it finished, whether his wins say anything, and what the game keeps on the device (`EarlyTitles.device`, or null). */
@@ -46,9 +48,33 @@ export type Grid = { readonly w: readonly number[]; readonly h: readonly number[
 export type Row = readonly number[];
 
 /**
+ * A row as the page has it written: its numbers, or, for one that follows the window as its form's others do (nearly
+ * all), its shares of a one, of the grid's widths and of its heights, and then of the rows before it that `of` names. Regression
+ * (measured at 60 KB a second, 2026-12-23): written in full, one title's numbers alone kept it from the screen a quarter
+ * of a second.
+ */
+export type Told = Row | { readonly of: readonly number[]; readonly by: readonly number[] };
+
+/** What a told row is made of, at every size of the grid: one, its width and its height in thousands, and the rows it names in hundreds, so that its shares are all as long as they are fine. */
+export const partsOf = (of: readonly number[], rows: readonly Row[], { w, h }: Grid): readonly Row[] => [
+  h.flatMap(() => w.map(() => 1)),
+  h.flatMap(() => w.map((x) => x / 1000)),
+  h.flatMap((y) => w.map(() => y / 1000)),
+  ...of.map((n) => rows[n]!.map((x) => x / 100)),
+];
+export const madeOf = (parts: readonly Row[], by: readonly number[]): Row => parts[0]!.map((_, i) => parts.reduce((sum, part, k) => sum + part[i]! * by[k]!, 0));
+
+/** A form's rows, each as its numbers. */
+export function rowsOf(told: readonly Told[], grid: Grid): readonly Row[] {
+  const rows: Row[] = [];
+  for (const t of told) rows.push("by" in t ? madeOf(partsOf(t.of, rows, grid), t.by) : t);
+  return rows;
+}
+
+/**
  * A title at every size of its form's grid. `texts`: its markup, one for each way it is laid out, with a mark in place
  * of each number that follows the size (`numberMark`) and of each drawing (`drawingMark`). `text`: by size, which of
- * them. `rows`: by text, its numbers in order, each a row of the table every page shares (`EarlyTitles.rows`).
+ * them. `rows`: by text, its numbers in order, each a row of the table its form's pages share (`EarlyTitles.rows`).
  */
 export type EarlyPage = { readonly texts: readonly string[]; readonly text: readonly number[]; readonly rows: readonly (readonly number[])[] };
 
@@ -69,15 +95,15 @@ export type EarlyTitles = {
   readonly runs: Partial<Readonly<Record<Form, readonly number[]>>>;
   /** What the text the game keeps on the device holds, by each way the title draws it (engine.ts `Slice.device`). */
   readonly device: readonly (readonly string[])[];
-  /** Whether the title begins a run itself, at one press on its difficulty (begins.ts): then no new-run page is drawn. */
-  readonly direct: boolean;
+  /** Whether the title starts its runs itself (starts.ts `startsHere`): there is no new-run page behind it. */
+  readonly starts: boolean;
   /** Whether the game lays deals out on the new-run page for one who has won on Hard, and whether this build records runs: both change that page. */
   readonly deals: boolean;
   readonly records: boolean;
   /** A page's place in `pages`: a title's by `<form> <keptName>`, a new-run page's by `<form> <askedName>`. */
   readonly at: Readonly<Record<string, number>>;
   readonly pages: readonly EarlyPage[];
-  readonly rows: readonly Row[];
+  readonly rows: Partial<Readonly<Record<Form, readonly Told[]>>>;
   /**
    * What stands in for its pictures: a drawing as SVG, or the picture's own small copy as an address (art/coming.ts
    * `stillOf`); and by form, by drawing mark, one for each width of the grid, or one for all.
@@ -159,7 +185,7 @@ export function earlyMarkup(t: EarlyTitles, of: Kept | Asked, box: DesignBox): s
     return t.drawings[by[Math.min(w, by.length - 1)]!]!;
   };
   const style = `position:absolute;left:${box.offset.x}px;top:${box.offset.y}px;width:${box.size.w}px;height:${box.size.h}px;transform:scale(${box.scale});transform-origin:0 0;overflow:clip`;
-  return `<div data-form="${form}"${t.fills === false ? "" : ' data-fills="true"'} style="${style}">${markupAt(page, t.rows, grid, drawing, box.size)}</div>`;
+  return `<div data-form="${form}"${t.fills === false ? "" : ' data-fills="true"'} style="${style}">${markupAt(page, rowsOf(t.rows[form]!, grid), grid, drawing, box.size)}</div>`;
 }
 
 /** The page of a phone held upright, which fills the window whatever its size, or null where the game's is not drawn early. */
@@ -176,13 +202,16 @@ export function keptNow(t: EarlyTitles, storage: KeyValueStore | null): Kept | n
   if (skin !== null && skin !== t.skin) return null;
   const slot = slotOf(t, storage);
   if (slot.kind === "stale") return null;
-  // A lost run's save is its ending's, and the title does not offer it.
-  const save = slot.kind === "ok" && (slot.envelope.won === true ? "won" : slot.envelope.run?.end === undefined);
+  // A lost run's save is its ending's, and the title does not offer it, but where the game can look back at its last fight: then it is offered as a won run's is.
+  const save = slot.kind === "ok" && (slot.envelope.won === true || slot.envelope.fights?.now?.lost === true ? "won" : slot.envelope.run?.end === undefined);
   const past = firstPast(storage, t.ns);
   const device = storage.getItem(storageKey(t.ns, KEY.device)) ?? "";
   const holds = t.device.findIndex((parts) => parts.every((p) => device.includes(p)));
   return { save, runs: past.last.length, streak: DIFFICULTIES.some((d) => streakLine(past.streaks[d], d) !== null), device: holds < 0 ? null : holds };
 }
+
+/** Whether the line about recording is due, as `Store.recordNotice` has it. */
+const noticeNow = (t: EarlyTitles, storage: KeyValueStore | null): boolean => t.records && readSettings(storage, t.ns).record && (storage?.getItem(storageKey(t.ns, KEY.player)) ?? null) === null;
 
 function laidByLosses(t: EarlyTitles, storage: KeyValueStore | null): boolean {
   const slot = storage === null ? null : slotOf(t, storage);
@@ -199,7 +228,7 @@ export function askedNow(t: EarlyTitles, storage: KeyValueStore | null, kept: Ke
   const { streaks } = firstPast(storage, t.ns);
   if (t.deals && (streaks.hard.wins > 0 || laidByLosses(t, storage))) return null;
   const last = readLast(storage, t.ns) === "hard";
-  const notice = t.records && readSettings(storage, t.ns).record && (storage?.getItem(storageKey(t.ns, KEY.player)) ?? null) === null;
+  const notice = noticeNow(t, storage);
   return (hard = last) => {
     const d = hard ? "hard" : "regular";
     // A run that is won is over: a new one gives up nothing.
@@ -216,14 +245,19 @@ export const leftStills = (): Readonly<Record<string, string>> => (globalThis as
 
 const NEW_RUN = '[data-control="new-run"]';
 const BACK = '[data-control="back"]';
-const START = '[data-control="start"]';
+export const START = '[data-control="start"]';
 const REGULAR = '[data-setting="difficulty-regular"]';
 const HARD = '[data-setting="difficulty-hard"]';
+const named = (control: string): string => `[data-control="${control}"]`;
+const BEGINS = { regular: named(START_CONTROL.regular), hard: named(START_CONTROL.hard) } as const;
+const WAYS = Object.values(START_CONTROL).map(named);
+/** Whether these presses begin a run, or ask first: the page is only gone through (main.tsx). */
+export const beginsRun = (presses: readonly string[]): boolean => presses.some((p) => p === START || p === BEGINS.regular || p === BEGINS.hard);
 
 /** A button as this file and the script both find it: by the control or the setting it is. */
 function nameOf(el: Element | null): string | null {
   const [control, setting] = [el?.getAttribute("data-control"), el?.getAttribute("data-setting")];
-  return control != null ? `[data-control="${control}"]` : setting != null ? `[data-setting="${setting}"]` : null;
+  return control != null ? named(control) : setting != null ? `[data-setting="${setting}"]` : null;
 }
 
 /** What moves on the page by a sheet's own @keyframes, by their name. */
@@ -249,9 +283,9 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   }
   const next = nextRun(tab, t.ns, Date.now());
   /** The difficulty the new-run page stands on; null while the title stands. */
-  let hard: boolean | null = next === null || t.direct ? null : next.difficulty === "hard";
+  let hard: boolean | null = next === null || t.starts ? null : next.difficulty === "hard";
   /** The button whose press is kept for the script. */
-  let pressed: string | null = next === null ? null : t.direct ? `[data-control="${WAY_CONTROL[next.difficulty]}"]` : START;
+  let pressed: string | null = next === null ? null : t.starts ? BEGINS[next.difficulty] : START;
   let ask: ReturnType<typeof askedNow> = null;
   const presses = () => [...(hard === null ? [] : [NEW_RUN, ...(hard === ask!().hard ? [] : [hard ? HARD : REGULAR])]), ...(pressed === null ? [] : [pressed])];
   /** What began to move as the page was drawn, when that was, and which page. */
@@ -281,14 +315,26 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   // His run is on its way, and the title is no page of it: where the new-run page cannot be drawn, the page waits.
   if (kept === null || (hard !== null && ask === null)) return;
   const known = kept;
-  const lit = t.direct ? litWay({ goesOn: known.save === true, played: playedHere(storage, t.ns), last: readLast(storage, t.ns) }) : null;
   const still = readSettings(storage, t.ns).motion;
   const loading = root.innerHTML;
   const button = (name: string | null) => (name === null ? null : root.querySelector<HTMLElement>(`[${EARLY}] ${name}`));
   const mark = () => {
     for (const el of root.querySelectorAll(`[${KEPT_PRESS}]`)) el.removeAttribute(KEPT_PRESS);
     button(pressed)?.setAttribute(KEPT_PRESS, "");
+    // The ways to begin take a press as they stand; once one has it, it alone is lit among them.
+    if (t.starts) for (const way of WAYS) button(way)?.toggleAttribute(ANSWERS, pressed === null);
   };
+  /** What a title says of this browser that a drawing cannot: the way that is lit (starts.ts `litOf`), and whether the line about recording is due. */
+  const tell = () => {
+    const last = readLast(storage, t.ns);
+    const played = known.runs > 0 || (storage !== null && playedBefore(storage, t.ns));
+    const lit = known.save === true ? named(START_CONTROL.continue) : !played && button(named(START_CONTROL.tutorial)) !== null ? named(START_CONTROL.tutorial) : BEGINS[last];
+    for (const way of WAYS) button(way)?.toggleAttribute("data-lit", way === lit);
+    const notice = root.querySelector<HTMLElement>(`[${EARLY}] [data-region="record-notice"]`);
+    if (notice !== null) notice.style.visibility = noticeNow(t, storage) ? "visible" : "hidden";
+  };
+  /** The buttons that turn the page at once. */
+  let turns: readonly string[] = [];
   const draw = () => {
     if (!root.hasAttribute(STANDING)) return removeEventListener("resize", draw);
     const { w, h, insets } = readWindow();
@@ -297,10 +343,9 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
     const on = focused(root);
     const is = hard === null ? "title" : "new-run", again = moved.page === is ? { at: moved.at, moves: moves() } : null;
     root.innerHTML = page === null ? loading : `<div ${EARLY}=""${still === "reduced" ? ` ${STILL}=""` : ""} aria-busy="true">${page}${t.busy}</div>`;
-    const turns = !fit.ok || ask === null || pageFor(t, ask(), fit.box.form ?? "desk") === undefined ? [] : [NEW_RUN, BACK, REGULAR, HARD];
+    turns = t.starts || !fit.ok || ask === null || pageFor(t, ask(), fit.box.form ?? "desk") === undefined ? [] : [NEW_RUN, BACK, REGULAR, HARD];
     for (const name of turns) button(name)?.setAttribute(ANSWERS, "");
-    // Drawn for somebody new, or for a run on Regular.
-    for (const way of root.querySelectorAll(`[${EARLY}] [${WAY}]`)) way.toggleAttribute(LIT, way.getAttribute(WAY) === lit);
+    if (t.starts) tell();
     mark();
     // Drawn for a run at its start: the save says where his stands.
     const place = goesOn === null ? null : root.querySelector<HTMLElement>(`[${EARLY}] [data-region="goes-on"]`);
@@ -323,7 +368,7 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
     const at = { x: e.clientX, y: e.clientY, at: e.timeStamp };
     // A key's click has no place, and is no second press.
     if (name === null || (e.detail !== 0 && turned !== null && isAgain(turned, at))) return;
-    if (!el!.hasAttribute(ANSWERS)) {
+    if (!turns.includes(name)) {
       pressed = name;
       return mark();
     }
@@ -356,6 +401,7 @@ export function startScript(root: HTMLElement): void {
     script.type = "module";
     script.crossOrigin = link.crossOrigin;
     script.src = link.href;
+    watchScript(script, root);
     document.head.append(script);
   };
   // A page nobody looks at paints nothing, and a browser that does not know the link has fetched nothing yet.

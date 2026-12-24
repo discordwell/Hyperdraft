@@ -2,9 +2,7 @@
 // title and the page of boards round her sprayed name, and how one page gives way to the next (turns.ts). It is part of the
 // skin's stylesheet, so the title that stands before the script has it too. Colours are the skin's, by name.
 
-import { LIT, WAY } from "../../../packages/shell/src/app/begins.ts";
 import { CORNER_KEY } from "../../../packages/shell/src/app/corner.ts";
-import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { DESK_EDGE, UNDER_SIGN, marginOf } from "./margins.ts";
 import { CURVE } from "./pace.ts";
 import { DRAWER } from "./shape.tsx";
@@ -41,10 +39,10 @@ ${TITLE} h1, ${NEW_RUN} h2 { position: absolute; width: 1px; height: 1px; overfl
 ${TITLE} p { margin: 0; max-width: 880px !important; text-align: left !important; font: 400 ${LINE}/1.33 var(--font-body) !important; }
 ${TITLE} > p { max-width: none !important; font: 400 25px/34px var(--font-body) !important; white-space: nowrap; }
 ${WAYS} { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; width: 636px; margin-top: 58px; }
-${WAYS}:has([${WAY}="continue"]) { margin-top: 20px; }
+${WAYS}:has([data-control="continue"]) { margin-top: 20px; }
 ${WAYS} button { position: relative; flex: none; width: 200px; height: 74px; margin: 0; padding: 0; border: none; border-radius: 6px; background: color-mix(in srgb, var(--back) 60%, transparent); box-shadow: inset 0 0 0 2px var(--game-bone-dim); color: var(--game-bone); letter-spacing: 0.04em; opacity: 1; font-size: ${gothic(50)}; line-height: 1; white-space: nowrap; }
-${WAYS} [${LIT}] { ${PLATE}; box-shadow: none; }
-${WAYS} [${WAY}="continue"] { width: 340px; margin-right: 200px; font-size: ${gothic(44)}; }
+${WAYS} [data-lit] { ${PLATE}; box-shadow: none; }
+${WAYS} [data-control="continue"] { width: 340px; margin-right: 200px; font-size: ${gothic(44)}; }
 ${WAYS} [data-region="goes-on"] { font-size: ${LINE}; line-height: 1.15; }
 ${WAYS} :is(button:focus-visible, [data-kept-press]):not([data-asks])::after, ${QUIET} [data-kept-press]::after { ${STROKE} }
 @media (hover: hover) { ${WAYS} button:hover:not([data-asks])::after { ${STROKE} } }
@@ -64,10 +62,10 @@ body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline:
 [data-form="phone"] ${TITLE} > p { max-width: none !important; font: 400 15px/22px var(--font-body) !important; }
 /* Side by side up to her on a phone, as wide as there is room, their letters with them. */
 [data-form="phone"] ${WAYS} { container-type: inline-size; flex-wrap: nowrap; gap: 10px; width: min(410px, 60%); margin-top: 6px; }
-[data-form="phone"] ${WAYS}:has([${WAY}="continue"]) { width: min(480px, 60%); }
+[data-form="phone"] ${WAYS}:has([data-control="continue"]) { width: min(480px, 60%); }
 [data-form="phone"] ${WAYS} button { flex: 1 1 60px; width: auto; min-width: 0; height: 48px; font-size: calc(7.6cqi / 1.25); }
-[data-form="phone"] ${WAYS}:has([${WAY}="continue"]) button { font-size: calc(5.8cqi / 1.25); }
-[data-form="phone"] ${WAYS} [${WAY}="continue"] { flex: 0 0 31%; margin: 0; }
+[data-form="phone"] ${WAYS}:has([data-control="continue"]) button { font-size: calc(5.8cqi / 1.25); }
+[data-form="phone"] ${WAYS} [data-control="continue"] { flex: 0 0 31%; margin: 0; }
 [data-form="phone"] ${TITLE} [data-region="goes-on"] { font-size: 14px; line-height: 16px; }
 [data-form="phone"] ${WAYS} [data-asks] { padding-inline: 4px; font-size: ${gothic(22)} !important; }
 [data-form="phone"] ${WAYS} [data-asks] > small { top: calc(100% + 3px); max-width: 330px; font: 400 14px/16px var(--font-body); }
@@ -128,18 +126,23 @@ ${INTRO} [data-control="intro-continue"] { ${PLATE}; width: 260px; height: 64px;
 `;
 
 /** Over a button it is lighter and 1 px up; pressed, darker and 2 px down on that frame. A card and a thing on a shelf answer in their own way. */
-const PLAIN = "button:not(:disabled, [data-hand-card] *, [data-own-touch], :has([data-card]))";
-/** The cards a won fight offers: the one under the pointer comes forward and the others stand back. */
-const ROW = '[data-region="reward"] > [data-zone="reward"]';
+const PLAIN = 'button:not(:disabled, [data-hand-card] *, [data-own-touch], [data-region="tail"] *, [data-region="over-tail"] *, :has([data-card]))';
 const buttons = `
 button { transition: translate var(--let-go) ease-out, filter var(--let-go) ease-out, opacity var(--let-go) ease-out, color var(--let-go) ease-out; }
 @media (hover: hover) {
   button:hover:not(:disabled) { outline: none; }
   ${PLAIN}:hover { translate: 0 -1px; filter: brightness(1.22); opacity: 1; transition-duration: var(--grab); }
-  ${ROW} > button { transition: scale var(--grab) var(--ride-ease), opacity var(--grab) linear; }
-  ${ROW} > button:hover { scale: 1.06; z-index: 1; }
-  ${ROW}:has(> button:hover) > button:not(:hover) { filter: brightness(0.72); }
+  [data-raises]:not([data-raised]):has(> button:hover:not(:disabled)) { translate: 0 calc(var(--u, 1px) * -8); }
 }
+/* What is given for nothing (raise.tsx): the one she has chosen is lifted and the others go dark (the owner's sheet, 2026-12-24). */
+[data-raises] { transition: translate .12s ease-out, filter .12s ease-out; }
+[data-raises][data-raised] { translate: 0 calc(var(--u, 1px) * -16); z-index: 1; }
+[data-form="phone"] [data-raises][data-raised] { translate: 0 -7px; }
+[data-raises][data-not] { filter: saturate(.6) brightness(.68); }
+[data-raises] > button { background: none; color: inherit; }
+[data-raises] > button:not(:focus-visible) { outline: none; }
+[data-raises] > button:focus-visible { filter: brightness(1.15); }
+@keyframes skate-sticks { from { scale: 1.3; opacity: 0; } }
 ${PLAIN}:active { translate: 0 2px; filter: brightness(0.8); transition-duration: 0s; }
 button[data-selected="true"]:focus-visible { outline: 3px solid var(--focus); }
 `;
@@ -159,8 +162,8 @@ ${CORNER} :is([aria-pressed="true"], [aria-expanded="true"]) > :is(svg, [data-bo
 /* The map ends on the kerb, which is read under it as on every page. */
 [data-drawer-beside]:has(+ [data-region="drawer-${DRAWER.map}"]) { background: none !important; }
 `;
-/** The kerb (kerb.tsx, kerb-bar.tsx). The way on is the whole of its tail. */
-const ON = '[data-region="tail"] > button';
+/** The way on between fights (way-on.tsx), which is the whole of the tail, and what else can be pressed there, on strips of paper over it. */
+const ON = '[data-region="tail"] > *', OVER = '[data-region="over-tail"] > button';
 /**
  * A foe's part of the stone (kerb-fight.tsx `StonePlate`). His number and his bar beside it stand on one foot. On a desk what
  * is stuck to him stands over the bar and his Block's shield over its left end: neither takes from it (the owner's sheet,
@@ -178,20 +181,18 @@ ${its} > [data-scrape] { grid-area: 1 / 2; align-self: end; z-index: 1; }
 ${its} > :not([data-hp], [data-hp-bar], [data-scrape], [data-status-row]) { grid-area: 1 / 2; z-index: 1; justify-self: start; margin: 0 0 -2px -4px !important; scale: var(--foe-shield); transform-origin: 0 100%; }
 ${of}`; };
 /** What ends the turn, each a thing she lays a hand on: her board's tail tips under it, a strip of paper lifts; pressed, both give. */
-const RIDES = "[data-tail]:not(:disabled)", LANDS = "[data-land] > *";
+const TAILS = `:is([data-tail], ${ON})`, RIDES = `${TAILS}:not(:disabled)`, LANDS = "[data-land] > *";
 const kerb = `
-${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0 22px 12px 38px; border: none; background: var(--tail) 0 0 / 100% 100% no-repeat; color: var(--game-bone); font-family: var(--font-display); font-size: 56px; line-height: 1; letter-spacing: 0; text-transform: uppercase; white-space: nowrap; text-shadow: 0 2px 3px var(--game-night); }
-[data-form="phone"] ${ON} { padding: 0 16px 6px 22px; font-size: 27px; }
-/* What takes a thing has its price on it too, and is the wider for it: the word stands clear of the bolts. */
-[data-form="desk"] [data-region="closer"] ${ON} { padding-left: 50px; }
+${ON} { position: absolute; inset: 0; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0; border: none; border-radius: 0; background: var(--tail) 0 0 / 100% 100% no-repeat; clip-path: polygon(2.1% 0, 100% 0, 100% 100%, .4% 100%); color: var(--game-bone); font-family: var(--font-display); letter-spacing: 0; opacity: 1; }
+${ON}:focus-visible { outline: none; filter: brightness(1.35); }
+${OVER} { pointer-events: auto; min-width: 0; min-height: 0; margin: 0; padding: 0; border: none; border-radius: 0; background: none; transition: transform .12s ease-out; }
+[data-form="phone"] ${OVER} { min-height: 44px; }
+@media (hover: hover) { ${OVER}:hover { transform: rotate(-2deg) translateY(-4px); } }
+${OVER}:active { transform: translateY(2px); }
 /* The question is a line of ink on the rules' paper, in the page's own letters. */
 [data-wiki-ask] [data-wiki-question] { font: inherit; font-size: 18px !important; border: none; border-bottom: 2px solid currentColor; border-radius: 0; background: none; color: inherit; }
 [data-form="phone"] [data-wiki-ask] [data-wiki-question] { font-size: 16px !important; }
 [data-wiki-question]::placeholder { color: inherit; opacity: 0.6; }
-/* What she can't take yet lies over the page's own way on all the same: the board whole, its word dim. */
-[data-region="closer"] ${ON}:disabled { opacity: 1; color: color-mix(in srgb, var(--game-bone) 42%, transparent); }
-[data-region="closer"] [data-control="${WAY_BACK}"] { ${BARE}; font-size: ${gothic(34)}; }
-[data-form="phone"] [data-region="closer"] [data-control="${WAY_BACK}"] { font-size: ${gothic(24)}; }
 @keyframes skate-peels { 0%, 42% { opacity: 0.5; } 100% { opacity: 0; } }
 [data-region="fight"] .plate { border-color: transparent; background: none; }
 [data-region="fight"] .plate > button { background: none !important; }
@@ -213,11 +214,11 @@ ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0
 ${row(`${LAID.desk} > [data-status-row] { grid-area: 1 / 2; min-height: 0 !important; width: max-content; justify-self: center; margin: -40px -60px var(--foe-bar) !important; padding-bottom: 2px; flex-wrap: nowrap !important; }`, "desk")}
 ${row(`${LAID.phone} > [data-status-row] { position: absolute; left: 0; bottom: calc(100% + var(--iron)); width: max-content; max-width: 100%; }`, "phone")}
 [data-form="phone"] ${FOES} { position: relative; }
-[data-tail] { transform-origin: 0 70%; transition: transform .12s ease-out, filter .12s ease-out !important; }
+${TAILS} { transform-origin: 0 70%; transition: transform .12s ease-out, filter .12s ease-out !important; }
 ${LANDS} { transition: translate .12s ease-out; }
 @media (hover: hover) { ${RIDES}:hover { transform: rotate(-1.6deg) translateY(-4px); } [data-land]:hover > * { translate: 0 -5px; } }
 [data-land][data-points] > * { translate: 0 -5px; }
-[data-tail]:not(:disabled):active { transform: rotate(1deg) translateY(3px); transition-duration: 0s !important; }
+${RIDES}:active { transform: rotate(1deg) translateY(3px); transition-duration: 0s !important; }
 [data-land]:active > * { translate: 0 2px; transition-duration: 0s; }
 /* UNDO is a strip of paper, there only while there is something to take back. */
 [data-undo] button { background: var(--paper-of), #e9dfc6 !important; background-blend-mode: multiply !important; color: #171b25; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); line-height: 1; transition: transform .12s ease-out; }

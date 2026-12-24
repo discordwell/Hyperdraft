@@ -27,7 +27,7 @@ export const SPANS: Readonly<Record<string, Span>> = {
   inspector: { left: 0.316, right: 0.287, canvas: [1232, 1392] },
   knight: { left: 0.521, right: 0.42, canvas: [2336, 1968] },
   knight_captain: { left: 0.52, right: 0.717, canvas: [3712, 2224] },
-  lord: { left: 0.162, right: 0.251, canvas: [1616, 1376] },
+  lord: { left: 0.793, right: 0.451, canvas: [1760, 1536] },
   lost: { left: 0.588, right: 0.647, canvas: [1760, 1360] },
   many: { left: 0.351, right: 0.372, canvas: [1264, 1392] },
   marshal: { left: 0.371, right: 0.317 },

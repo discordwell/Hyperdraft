@@ -10,8 +10,9 @@
   take_in.py lay JOBS.json  each job {"from", "to", "degrees", "round"}: a painting turned about, or turned round
   take_in.py stands FINALS FOES.json OUT.json [--only [ID ...]]
                             finds in the finals the wheels of every carriage and of every foe that FOES.json has on
-                            wheels (or takes the ones that row sets by hand), and the boots of every one it has on a
-                            trolley, into OUT.json: for all, or for these and any that FOES.json now says otherwise
+                            wheels (or takes the ones that row sets by hand), the boots of every one it has on a
+                            trolley, and where every foe's feet are, into OUT.json: for all, or for these and any that
+                            FOES.json now says otherwise
   take_in.py sheet JOB.json OUT.png
                             {"finals", "stands", "sizes", "middles", "names"}: these finals as large as the
                             game draws them, on as few pages as they fit to look at, whose files it prints
@@ -33,8 +34,8 @@ PAINT = {"blue": "azure", "white": "bone", "black": "ash", "yellow": "lemon", "g
 
 def words(asks):
     """What goes into the game together, one a line: a card's picture; its carriage at rest and at work; a foe in all its
-    poses; a rider; a fitting; a scene. `names` are its pictures, whether or not its row has words for them all yet, and
-    `says` the words they are painted from."""
+    poses; a rider; a fitting; a scene. `names` are its pictures, whether or not its row has words for them all yet, `says`
+    the words they are painted from, and `other` what a second take of a card's picture or a scene has otherwise."""
     sys.path.insert(0, str(asks))
     import kit
 
@@ -44,11 +45,12 @@ def words(asks):
     for file in sorted((asks / "rows").glob("*.json")):
         for r in json.loads(file.read_text()):
             id = r["id"]
-            say = lambda kind, names, says: out.append({"id": id, "kind": kind, "names": names, "says": says})
+            say = lambda kind, names, says, **more: out.append({"id": id, "kind": kind, "names": names, "says": says, **more})
+            other = {"other": kit.end(base.filled(r, r["other"]))} if "other" in r else {}
             if r["kind"] == "card":
                 own = {"name": r["name"], "paint": PAINT[r["paint"]]}
                 if "card" in r:
-                    say("cards", [f"card.{id}"], {**own, "card": kit.card_subject(r)})
+                    say("cards", [f"card.{id}"], {**own, "card": kit.card_subject(r)}, **other)
                 if "car" in r:
                     # The deck's own sentence is the art tables' (ON_DECK).
                     car = base.carriage(r).replace(base.foot(r["foot"]) + " ", "")
@@ -58,7 +60,7 @@ def words(asks):
             elif r["kind"] == "panel":
                 # "the first shows Daisy, a cow, the second shows ...": the art tables number them themselves.
                 who = [w for w in re.split(r"(?:^|, )the \w+ shows ", r["people"]) if w]
-                say("panels", [f"panel.{id}"], {"act": int(re.search(r"\d", id)[0]), "scene": r["scene"], "cast": [{"file": f, "who": w} for f, w in zip(r["refs"], who, strict=True)]})
+                say("panels", [f"panel.{id}"], {"act": int(re.search(r"\d", id)[0]), "scene": r["scene"], "cast": [{"file": f, "who": w} for f, w in zip(r["refs"], who, strict=True)]}, **other)
             else:
                 foe = r["kind"] == "foe"
                 wide = {"wide": True} if r.get("wide") or r.get("like") in ("train", "horseman") else {}
@@ -253,11 +255,17 @@ def fit(job):
 
 
 def lay(job):
-    """A painting turned round to face the other way, or turned about by some degrees, clockwise."""
-    from PIL import Image
+    """A painting with what is outlined in `cut` cut out, turned round to face the other way, or turned about by some
+    degrees, clockwise."""
+    from PIL import Image, ImageChops, ImageDraw
 
     with Image.open(job["from"]) as im:
         im = im.convert("RGBA")
+        if job["cut"]:
+            stays = Image.new("L", im.size, 255)
+            for outline in job["cut"]:
+                ImageDraw.Draw(stays).polygon([tuple(p) for p in outline], fill=0)
+            im.putalpha(ImageChops.multiply(im.getchannel("A"), stays))
         if job["degrees"]:
             im = im.rotate(-job["degrees"], Image.Resampling.BICUBIC, expand=True)
         if job["round"]:
@@ -331,9 +339,47 @@ def stand(job):
     return id, how, at, said
 
 
+def footing(job):
+    """(id, {pose: where the stage takes its feet to be, across})."""
+    finals, id = job
+    return id, {f.name.split(".")[2]: round(stance(picture(f))["feet"]) for f in sorted(finals.glob(f"char.{id}.*.webp"))}
+
+
+def load(job):
+    """(id, how far under a carriage's highest point one who stands on the middle of its load stands, as a share of its height)."""
+    import numpy as np
+
+    finals, id = job
+    a = picture(finals / f"char.{id}.idle.webp")[:, :, 3] > 32
+    ys, xs = np.where(a.any(axis=1))[0], np.where(a.any(axis=0))[0]
+    middle, half = (xs[0] + xs[-1]) // 2, (xs[-1] - xs[0]) // 10
+    under = a[:, middle - half:middle + half]
+    return id, round(float(np.median(under.argmax(axis=0)[under.any(axis=0)]) - ys[0]) / float(ys[-1] + 1 - ys[0]), 3)
+
+
+def deck(job):
+    """(id, how high a carriage's boards lie, as a share of its length: the lowest anything of it stands between its ends; a coach's is its roof)."""
+    import numpy as np
+
+    finals, id = job
+    a = picture(finals / f"char.{id}.idle.webp")[:, :, 3] > 32
+    ys, xs = np.where(a.any(axis=1))[0], np.where(a.any(axis=0))[0]
+    long = xs[-1] + 1 - xs[0]
+    between = a[:, xs[0] + long // 10:xs[-1] + 1 - long // 10]
+    return id, round(float(ys[-1] + 1 - between.argmax(axis=0).max()) / float(long), 3)
+
+
 def stands(finals, foes, out, only):
     ways = json.loads(foes.read_text())
-    found = json.loads(out.read_text()) if out.exists() else {"wheels": {}, "boots": {}}
+    found = json.loads(out.read_text()) if out.exists() else {}
+    found = {part: found.get(part, {}) for part in ("wheels", "boots", "feet", "loads", "decks")}
+    cars = [file.name.split(".")[1] for file in sorted(finals.glob("char.car_*.idle.webp"))]
+    loads = {id: at for id, at in found.pop("loads").items() if id in cars and only is not None and id not in only}
+    loads |= dict(each(load, [(finals, id) for id in cars if id not in loads], 4))
+    decks = {id: at for id, at in found.pop("decks").items() if id in cars and only is not None and id not in only}
+    decks |= dict(each(deck, [(finals, id) for id in cars if id not in decks], 4))
+    feet = {id: at for id, at in found.pop("feet").items() if id in ways and only is not None and id not in only}
+    feet |= dict(each(footing, [(finals, id) for id in ways if id not in feet and (finals / f"char.{id}.idle.webp").exists()], 4))
     jobs = []
     for file in sorted(finals.glob("char.*.idle.webp")):
         id = file.name.split(".")[1]
@@ -352,6 +398,9 @@ def stands(finals, foes, out, only):
         found[how][id] = at
         for line in said:
             print(line)
+    found["feet"] = feet
+    found["loads"] = loads
+    found["decks"] = decks
     rows = lambda d: "{\n" + ",\n".join(f"    {json.dumps(k)}: {json.dumps(d[k])}" for k in sorted(d)) + "\n  }" if d else "{}"
     out.write_text("{\n" + ",\n".join(f"  {json.dumps(k)}: {rows(v)}" for k, v in found.items()) + "\n}\n")
 

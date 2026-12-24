@@ -49,6 +49,8 @@ export type Standing = {
   readonly feet?: (() => readonly (readonly [at: number, high: number, wide: number])[]) | undefined;
   /** How far it lies over by a fall of its own, 0 to 1, below 0 to the left. */
   readonly lies: number;
+  /** How far it is down on its own legs, 0 to 1: its feet are under it then, and one shadow lies under all of it. */
+  readonly sunk: number;
   /** How far off the floor its place is, in the stage's units: a step, a hop. */
   aloft: number;
   /** How high the ground is that it lies on, in the stage's units, or null for one on its feet, whose soles say. */
@@ -116,7 +118,7 @@ function softSpot(): THREE.CanvasTexture {
 
 /** Under one figure: a dark spot for each foot and one wide soft one. They lie on the floor whatever the figure does. */
 type Ground = { readonly group: THREE.Group; readonly low: number; readonly wide: THREE.Sprite; readonly feet: readonly { readonly spot: THREE.Sprite; readonly at: number }[]; readonly mid: number; readonly across: number };
-const SHADE = { wide: { tall: 0.17, dark: 0.62 }, foot: { tall: 0.062, dark: 0.95 } } as const;
+const SHADE = { wide: { tall: 0.17, dark: 0.62, sat: 0.9 }, foot: { tall: 0.062, dark: 0.95 } } as const;
 
 type Stage = { readonly renderer: THREE.WebGLRenderer; readonly actors: THREE.Scene; readonly camera: THREE.OrthographicCamera };
 /** What the stage has of its lamp, frame by frame. */
@@ -214,7 +216,7 @@ function stand({ renderer, actors, camera }: Stage, lit: Lit): Keyed {
       const tall = f.body.high - g.low;
       g.wide.position.set(across + (g.mid + 0.1) * (1 - over) + side * over * tall * 0.5, -0.004, 0);
       g.wide.scale.set(THREE.MathUtils.lerp(g.across * 1.35 + 0.34, tall * 1.25, over), SHADE.wide.tall, 1);
-      g.wide.material.opacity = SHADE.wide.dark * thin;
+      g.wide.material.opacity = THREE.MathUtils.lerp(SHADE.wide.dark, SHADE.wide.sat, f.sunk) * thin;
       const feet = f.feet?.();
       if (feet !== undefined) {
         // One on many feet that run has a shadow under each, the fainter the higher it is, and the wide one under all of them.
@@ -231,7 +233,7 @@ function stand({ renderer, actors, camera }: Stage, lit: Lit): Keyed {
       }
       for (const { spot, at } of g.feet) {
         spot.position.set(at + across, 0.002, 0.001);
-        spot.material.opacity = SHADE.foot.dark * thin * (1 - over);
+        spot.material.opacity = SHADE.foot.dark * thin * (1 - Math.max(over, f.sunk));
       }
     }
   }
@@ -266,6 +268,8 @@ function stand({ renderer, actors, camera }: Stage, lit: Lit): Keyed {
       renderer.toneMappingExposure = lit.exposure;
     },
     destroy() {
+      // The next fight is drawn by the same renderer, under a lamp of its own or none (easel.ts).
+      Object.assign(renderer.shadowMap, { enabled: false, autoUpdate: true });
       for (const [f, g] of [...grounds]) drop(f, g);
       soft.dispose();
       room.dispose();

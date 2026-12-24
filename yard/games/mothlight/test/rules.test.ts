@@ -166,7 +166,7 @@ describe("1. Lights", () => {
     const pair = ["Moth Dance", "Daybreak", "Flying Cinders", "Tinderbox"];
     expect(bare(1)(...pair, "Ash Moths")).toEqual([...pair, "Ash Moths"]);
     expect(bare(1, "ashmoths+")(...pair, "Ash Moths", "Open the Jar")).toEqual(["Ash Moths", "Open the Jar"]);
-    expect(bare(1, "dance")("Ash Moths", "Open the Jar", "Moth Swarm", "Tinderbox")).toEqual(["Tinderbox"]);
+    expect(bare(1, "dance")("Ash Moths", "Open the Jar", "Firefly Swarm", "Tinderbox")).toEqual(["Tinderbox"]);
     expect(bare(2, "ashmoths")(...pair)).toEqual(pair);
   });
 
@@ -185,7 +185,7 @@ describe("1. Lights", () => {
     const all = rewardCards(game);
     const offered = mechOfferCards(game, run, all);
     const cards = all.filter((c) => !offered.includes(c)).map((c) => c.name);
-    expect(cards.sort()).toEqual(["Cover the Lamp", "Lightkeeper"]);
+    expect(cards.sort()).toEqual(["Lightkeeper", "Shelter the Lamp"]);
     const pool = (relics: string[]) => relicPool(game, fight(FILL, { relics }).run, ["common", "uncommon", "rare", "boss"]);
     expect(pool(["jar"]).filter((r) => !pool(["dark"]).includes(r)).map((r) => game.content.relics[r]!.name).sort())
       .toEqual(["Dark Lantern", "Lamplighter's Fee", "North Star", "Porch Lamp", "Reading Lamp", "Warm Stone"]);
@@ -457,10 +457,10 @@ describe("6. Costs that change", () => {
     enc(set).player.block = 15;
     expect(costs(set, "Shellback")).toBe(0);
     const low = fight(["low", "sunrise+", "foam+", "fold", "fold"]);
-    expect(costs(low, "Low Water")).toBe(0);
+    expect(costs(low, "Deep Water")).toBe(0);
     enc(low).piles.exhausted.push(...enc(low).piles.hand.splice(3).map((h) => h.uid));
     expect(costs(low, "Daybreak")).toBe(2);
-    expect(costs(fight(["low", ...FILL]), "Low Water")).toBe(1);
+    expect(costs(fight(["low", ...FILL]), "Deep Water")).toBe(1);
   });
 
   it("makes everything free with Burn the Boats, and a free card is one for which 0 was paid", () => {
@@ -871,7 +871,7 @@ describe("15. What a card says", () => {
       const counts = (text: string): number => text.split(why).length - 1, printed = cardTextAt({ game, combat: null }, def, key.endsWith("+") ? 1 : 0);
       const rule = (text: string) => text.match(/for each [^.,:]+/g);
       for (const now of [s, play(s, "play:2"), play(s, "play:2", "play:3:e1")]) expect(rule(says(now, def.name)), def.name).toEqual(rule(printed));
-      for (const now of [s, play(s, "play:2", "play:3:e1")]) expect(counts(says(now, def.name)) > 0, `${def.name}: ${says(now, def.name)}`).toBe(counts(printed) > 0 || / equal to (your Block|the|its Bleeding)| plus your /.test(printed));
+      for (const now of [s, play(s, "play:2", "play:3:e1")]) expect(counts(says(now, def.name)) > 0, `${def.name}: ${says(now, def.name)}`).toBe(counts(printed) > 0 || / equal to (your Block|half your Block|the|its Bleeding)| plus your /.test(printed));
     }
   });
   // Regression (a stranger, 2026-12-23): First Light said "1 less for each energy you spend first", two cards later "3 more for
@@ -1078,3 +1078,37 @@ describe("What a beacon gives, for something given up", () => {
     expect([kept([]), kept(["chain"])]).toEqual([0, 21]);
   });
 });
+
+// Three lanterns to set out with, each for a kind that had none to begin with (2026-12-24).
+describe("The Red Lantern, the Turning Lamp and the Bullseye Lantern", () => {
+  it("the Red Lantern marks every foe each time energy comes to 1, and not on the way past it", () => {
+    const s = fight(["fold", "fold", "stump", ...FILL], { relics: ["port"], hp: 400 }), bleeding = (x: GameState) => page(x).enemies.map((_, i) => marks(x, i)["bleeding"] ?? 0);
+    expect(bleeding(play(s, "play:1"))).toEqual(page(s).enemies.map(() => 0));
+    expect(bleeding(play(s, "play:1", "play:2"))).toEqual(page(s).enemies.map(() => 2));
+    // Down to 0, and the Stub brings it back to 1 and counts twice more.
+    expect(bleeding(play(s, "play:1", "play:2", "play:4", "play:3"))).toEqual(page(s).enemies.map(() => 8));
+  });
+
+  it("the Turning Lamp comes round on turns 3 and 6, and on none between", () => {
+    let s = quiet(fight([...FILL, ...FILL, ...FILL], { relics: ["turning"], hp: 400 }));
+    const turns = [[page(s).energy, page(s).hand.length]];
+    for (let i = 0; i < 6; i++) { s = play(quiet(s), "endTurn:"); s.run.hp = s.run.maxHp; turns.push([page(s).energy, page(s).hand.length]); }
+    const [plain, round] = [turns[0]!, [turns[0]![0]! + 2, turns[0]![1]! + 1]];
+    expect(turns).toEqual([plain, plain, round, plain, plain, round, plain]);
+  });
+
+  it("the Bullseye Lantern starts with 2 Flame, and counts Flame twice in what is played down to 1 energy, says so on the card, and in nothing else", () => {
+    expect(flame(fight(FILL, { relics: ["bullseye"] }))).toBe(2);
+    const of = (relics: string[], energy: number) => {
+      const s = withEnergy(fight(["beam", ...FILL], { relics, room: "1_shore", foes: [400] }), energy);
+      enc(s).player.statuses.grit = 5;
+      return { left: energy - costs(s, "First Light")!, says: says(s, "First Light"), lost: lost(play(s, "play:1:e1"))[0]! };
+    };
+    for (const energy of [1, 2, 3]) {
+      const plain = of([], energy), with_ = of(["bullseye"], energy);
+      expect(with_.lost - plain.lost, `${plain.left} left`).toBe(plain.left === 1 ? 5 : 0);
+      expect(with_.says).toContain(`${with_.lost} damage`);
+    }
+  });
+});
+

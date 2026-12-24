@@ -29,7 +29,7 @@ import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
-import { CAGE_POOL, STORAGE, burstFright } from "./tuning.ts";
+import { STORAGE, burstFright } from "./tuning.ts";
 import { asleepIn } from "./deals.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
@@ -51,7 +51,6 @@ export function emptyCage(written: number, hype: number): CageState {
     cornered: {},
     found: [],
     drawn: 0,
-    bigPlayed: 0,
     popperCount: 0,
     chalk: { ready: 0, pending: 0 },
     marks: [],
@@ -279,8 +278,8 @@ export function corneredStacks(th: ThingView, times: number, ctx: RuleCtx): numb
 
 const viewOf = (port: CagePort, uid: number): ThingView | undefined => port.things().find((th) => th.uid === uid);
 
-/** What `room` is asked with, of a thing (`own`: of the card's own Fright). */
-const roomAt = (s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, own: boolean) => ({ s, ctx, th, card: port.card(), ...(own && s.whole !== undefined ? { given: s.whole.given[key(th.uid)] ?? 0 } : {}) });
+/** What `room` is asked with, of a thing (`own`: of the card's own Fright; `noise`: of a noise). */
+const roomAt = (s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, own: boolean, noise = false) => ({ s, ctx, th, card: port.card(), ...(own && s.whole !== undefined ? { given: s.whole.given[key(th.uid)] ?? 0 } : {}), ...(noise ? { noise } : {}) });
 
 /** How much of n Fright the thing's own rule lets land on it (cage/foes): what is over that is lost, and nothing sends it on. */
 function meets(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, n: number, own = false): number {
@@ -289,11 +288,11 @@ function meets(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, n: num
 
 /**
  * How much of n Fright a thing takes now, the families' `room` folded in: all of it, or as far as a card lets it go. In
- * the cage only the things' own say (cage/foes; 2026-12-22). `own`: it is the card's own.
+ * the cage only the things' own say (cage/foes; 2026-12-22). `own`: it is the card's own; `noise`: it is a noise.
  */
-function takes(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, n: number, own = false): number {
+function takes(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, n: number, own = false, noise = false): number {
   const met = meets(s, port, ctx, th, n, own);
-  return acts("room") && !inCage(s, th.uid) ? Math.max(0, Math.min(met, at.room(roomAt(s, port, ctx, th, own), Infinity))) : met;
+  return acts("room") && !inCage(s, th.uid) ? Math.max(0, Math.min(met, at.room(roomAt(s, port, ctx, th, own, noise), Infinity))) : met;
 }
 
 /** The card being played, taken whole (types.ts `CageState.whole`), from its first word on. */
@@ -327,7 +326,7 @@ function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, frigh
   if (th === undefined) return;
   const own = how.stray !== true && how.whole !== true;
   if (own && cardMisses(s, uid)) return;
-  const lands = takes(s, port, ctx, th, Math.min(fright, how.most ?? fright), own);
+  const lands = takes(s, port, ctx, th, Math.min(fright, how.most ?? fright), own, how.most !== undefined);
   const n = meets(s, port, ctx, th, fright, own);
   if (n <= 0) return;
   // What a card itself frightens wakes in a room one hand long; its noise wakes nothing (one-hand.ts).
@@ -427,39 +426,35 @@ function runIn(s: CageState, port: CagePort, ctx: RuleCtx): void {
  * Second Camera the horn said one number and the words another): `lift`, The Bullhorn's part of it; `silent`, one Indoor
  * Voice keeps from landing. `printed`: its printed number, or the one its own count makes.
  */
-export function loudOf(s: CageState, ctx: RuleCtx, card: CardInfo | null, printed: number): { readonly loud: number; readonly lift: number; readonly bigPrinted: boolean; readonly silent: boolean } {
+export function loudOf(s: CageState, ctx: RuleCtx, card: CardInfo | null, printed: number): { readonly loud: number; readonly lift: number; readonly silent: boolean } {
   // The families' `loud` point first (A3 r1: Up to Eleven, Quiet on Set!, Superfan), on the card this port is made for.
   const n = acts("loud") ? at.loud({ s, ctx, card }, printed) : printed;
-  // A3 r2 (judge-true-text TT-1): The Bullhorn reads the Loud as printed, as its words and the comment below say; it read
-  // the Loud the families had lifted (Up to Eleven's), so a Hello, Everybody! after Up to Eleven was lifted too. Its
-  // price, an aimed card after a big one this turn, counts the big cards as printed alike.
-  const bigPrinted = printed >= ctx.t.bigLoud;
-  const lift = !ctx.r.bullhorn ? 0 : (bigPrinted ? ctx.t.bullhorn : 0) + (card?.aimed === true && s.bigPlayed > 0 ? CAGE_POOL.bullhornAimed : 0);
+  // 2026-12-24: The Bullhorn lifts whatever is loud once the rest is said, so a quiet card stays quiet.
+  const lift = ctx.r.bullhorn && n > 0 ? ctx.t.bullhorn : 0;
   const loud = n + lift;
-  return { loud, lift, bigPrinted, silent: loud === 1 && ctx.r.indoor === true };
+  return { loud, lift, silent: loud === 1 && ctx.r.indoor === true };
 }
 
 /**
  * A card's Loud number, as it lands (2.3, 3.1, 8.2; A3 r1). The families' `loud` point first (Up to Eleven, Quiet on
- * Set!, Superfan), which sets the card's Loud as printed. The Bullhorn (B14, no first): a card of the big noise's size
- * as printed is Loud `bullhorn` more, and a card aimed after a big card this turn `bullhornAimed` more. Indoor Voice: a
- * card that is then Loud 1 makes no noise. What lands: once, once more for each Make Some Noise! down on a card of the
- * big noise's size (B2), and once more for each count of Louder! this turn (B3: "for the rest of this turn"), its own
+ * Set!, Superfan), which sets the card's Loud as printed. The Bullhorn: a card that is loud is Loud `bullhorn` more.
+ * Indoor Voice: a card that is then Loud 1 makes no noise. What lands: once, once more for each Make Some Noise! down on a card of
+ * Loud 3 or more (B2), and once more for each count of Louder! this turn (B3: "for the rest of this turn"), its own
  * card's Loud among them. The counts add and never multiply (2026-12-22, the cards round's critic: two Louder!+ made a
  * Lights Out+ land 63 and an Air Horn+ after it 318). It lands on everything not shut in, once more on a Spooked thing for each Spooked on it wherever it stands
- * (B7), and not in the cage under Earplugs. A card whose Loud is the big noise's size adds what landed to the big noise.
+ * (B7), once more in the cage under Feedback Loop, and not in the cage under Earplugs. Every loud card adds the number on its
+ * speaker to the turn's Loud, once however often it lands (2026-12-24: only a Loud of 3 or more did, as it landed, and a
+ * first-time player held Stage Dive a whole run for its bare 4).
  * Party Popper draws on every card whose Loud is `popperLoud` or more (B8: no first; promise 25: no rule fires on a count
  * reaching a number, so `popperNth` and `popperCount` are read no more, and the integrator drops them from types.ts).
  * True for a card that was loud.
  *
- * A card's Loud is the Loud it has as it lands: an Encore (Loud 3) under The Bullhorn is a card of Loud 5, counted in the
- * big noise at 5 and twice under Make Some Noise! (T5 r5 triage F3: the big noise read the printed Loud). The Bullhorn
- * itself reads the Loud as printed, so it lifts only a card a deck drafts as big. Returns the Loud as it landed.
+ * A card's Loud is the Loud it has as it lands: an Encore (Loud 3) under The Bullhorn is a card of Loud 4, counted in the
+ * turn's Loud at 4 (T5 r5 triage F3: it read the printed Loud). Returns the Loud as it landed.
  */
 function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): number {
   const card = port.card();
-  const { loud, lift, bigPrinted, silent } = loudOf(s, ctx, card, printed);
-  if (bigPrinted) s.bigPlayed += 1;
+  const { loud, lift, silent } = loudOf(s, ctx, card, printed);
   if (loud <= 0) return 0;
   // A trophy that changes a number says so where it changes it (T5 r7, looker-screen S3).
   if (lift > 0) port.emit("bullhorn", loud);
@@ -468,15 +463,15 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): num
     return 0;
   }
   const isBig = loud >= ctx.t.bigLoud;
-  const landed = loud * (1 + (isBig ? s.powers.amp : 0) + s.louder);
+  const landed = loud * (1 + (isBig ? s.powers.amp : 0) + (s.powers.ampFrom ?? []).filter((from) => loud >= from).length + s.louder);
   // Earplugs says so where it keeps the noise off a thing in the cage (T5 r9, looker-screen S5).
   if (ctx.r.earplugs && s.inCage.length > 0) port.emit("earplugs", landed);
   // 2026-12-22: the part of the noise that may panic a thing; the rest frightens it as far as its nerve (Lights Out's
-  // better face, Make Some Noise!'s extra). All of it is noise: it counts in the big noise, and what hears it hears it.
-  const rough = acts("noisePanic") ? at.noisePanic({ s, ctx, card, landed, big: isBig }, landed) : landed;
+  // better face). All of it is noise, and what hears it hears it.
+  const rough = acts("noisePanic") ? at.noisePanic({ s, ctx, card, landed }, landed) : landed;
   const heard = landNoise(s, port, ctx, { landed, rough });
   if (s.foes !== undefined && card !== null && landed > (s.sound?.landed ?? 0)) s.sound = { card: card.uid, landed, rough };
-  if (isBig) s.noise += landed;
+  s.noise += loud;
   if (ctx.r.popper && loud >= ctx.t.popperLoud) {
     port.emit("popper", ctx.t.popperLoud);
     dig(s, port, ctx, 1);
@@ -486,8 +481,8 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): num
 }
 
 /**
- * A noise lands on everything not shut in: once more on a Spooked thing for each Spooked on it, not in the cage under
- * Earplugs, and as each thing's own rule hears it (cage/foes; 2026-12-22). `rough`: the part of it that may panic a thing;
+ * A noise lands on everything not shut in: once more on a Spooked thing for each Spooked on it, once more in the cage
+ * under Feedback Loop (its price), not in the cage under Earplugs, and as each thing's own rule hears it (cage/foes; 2026-12-22). `rough`: the part of it that may panic a thing;
  * the rest frightens it as far as its nerve; what its own rule or another's adds as it hears it is of the same kind. `stray`: it is no card's own. Returns who heard it, by uid.
  */
 function landNoise(s: CageState, port: CagePort, ctx: RuleCtx, { landed, rough, stray = false }: { readonly landed: number; readonly rough: number; readonly stray?: boolean }): readonly number[] {
@@ -495,8 +490,9 @@ function landNoise(s: CageState, port: CagePort, ctx: RuleCtx, { landed, rough, 
   for (const { uid } of port.things()) {
     // As it is now: one before it in the row may have sent Fright on to it.
     const th = viewOf(port, uid)!;
-    if (ctx.r.earplugs && inCage(s, th.uid)) continue;
-    const times = 1 + spookedOn(s, th.uid);
+    const caged = inCage(s, th.uid);
+    if (ctx.r.earplugs && caged) continue;
+    const times = 1 + spookedOn(s, th.uid) + (ctx.r.feedback_loop && caged ? 1 : 0);
     const heard = acts("hears") ? at.hears({ s, ctx, th }, landed * times) : landed * times;
     if (heard > 0 && (stray || !cardMisses(s, uid))) who.push(uid);
     const may = rough > 0 ? rough * times + Math.max(0, heard - landed * times) : 0;
@@ -645,13 +641,8 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   // The Crowd Goes Wild names itself where it pays (T5 r9, looker-screen S5: a bare "You gain 1 Hype."). A3 r2
   // (judge-bold B20): it pays by the head, so a Special Guest raises it, the Crowd's multiplier into the Show's count.
   addHype(s, port, ctx, s.powers.wild * heads, "wildHype");
-  // The Stick of Chalk lands with his next card (T5 r6): a door in the middle of a turn readies it once its own card is
-  // done. Its Fright is for each head (2026-12-23: a door on one gave nothing, and most doors shut on one).
-  if (ctx.r.chalk) {
-    const chalk = ctx.t.chalk * heads;
-    if (how.mid) s.chalk.pending += chalk;
-    else s.chalk.ready += chalk;
-  }
+  // The Stick of Chalk lands with his next card (T5 r6): a door in the middle of a turn readies it once its own card is done.
+  if (ctx.r.chalk) s.chalk[how.mid ? "pending" : "ready"] = ctx.t.chalk;
   if (acts("door")) at.door({ ...pointCtx(s, port, ctx), mark, cell, mid: how.mid, held: how.held });
   if (s.foes !== undefined) foesShutOut(pointCtx(s, port, ctx), { cell, held: how.held, mid: how.mid });
   return mark;
@@ -696,10 +687,9 @@ export function burstNow(s: CageState, port: CagePort, ctx: RuleCtx): void {
   if (s.inCage.length > 0) burst(s, port, ctx);
 }
 
-/** A thing cuts n bars, by its move or by its own rule: the families' `cut` first (Steel Bars' weld), and never more than stand. Returns the bars it took. */
-function cutBars(s: CageState, ctx: RuleCtx, n: number): number {
-  const cuts = acts("cut") ? at.cut({ s, ctx }, Math.max(0, n)) : Math.max(0, n);
-  const took = Math.min(s.bars, Math.max(0, cuts));
+/** A thing cuts n bars, by its move or by its own rule, and never more than stand. Returns the bars it took. */
+function cutBars(s: CageState, n: number): number {
+  const took = Math.min(s.bars, Math.max(0, n));
   s.bars -= took;
   return took;
 }
@@ -725,7 +715,7 @@ export function breakBars(s: CageState, port: CagePort, by: number, amount: numb
  * them from it (wiki/terms.ts; TT-0.4). 2026-12-22: the owner's round made "mark" the word for all eight.
  */
 export const STATUS_LIST: readonly { readonly name: string; readonly on: (s: CageState, th: ThingView) => boolean }[] = [
-  { name: "Cornered", on: (s, th) => (s.cornered[key(th.uid)] ?? 0) > 0 },
+  { name: "harder hits", on: (s, th) => (s.cornered[key(th.uid)] ?? 0) > 0 },
   { name: "Spooked", on: (s, th) => s.spooked.includes(th.uid) },
   { name: "Starstruck", on: (_s, th) => th.stars > 0 },
   { name: "a prize", on: (s, th) => s.prized.includes(th.uid) },
@@ -796,7 +786,8 @@ function spendHype(s: CageState, port: CagePort, ctx: RuleCtx): number {
   if (spent > 0) port.emit("hypeSpent", spent);
   else idle(port, "noHype");
   if (ctx.r.confetti && s.hype > 0) port.emit("confetti", s.hype);
-  return spent;
+  // 2026-12-24: Second Camera counts what he spends too.
+  return acts("hypeRead") ? at.hypeRead({ s, ctx }, spent) : spent;
 }
 
 /** What the card being played has calmed and what it pays for it, made where the card has neither yet. */
@@ -866,7 +857,7 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     headsOf: (th) => headsOf(s, th, ctx),
     heads: () => headsRead(s, port, ctx),
     addBars: (n) => addBars(s, port, ctx, n),
-    cutBars: (n) => cutBars(s, ctx, n),
+    cutBars: (n) => cutBars(s, n),
     addHype: (n, ev, foe) => addHype(s, port, ctx, n, ev, foe),
     hype: () => hypeRead(s, ctx),
     spendHype: () => spendHype(s, port, ctx),
@@ -926,7 +917,7 @@ function aimAt(s: CageState, port: CagePort, ctx: RuleCtx, aim: ThingView): void
 /**
  * One card word's act (types.ts `CageCardEv`, each word's meaning there), on the card's target where it has one. `loud`
  * is the card's last word: The Stick of Chalk's Fright lands if it is ready, its noise lands (2.3; Louder!, Make Some
- * Noise!, Spooked, The Bullhorn, Indoor Voice, Earplugs, Party Popper; the big noise of 8.2), then the run-in runs (2.4;
+ * Noise!, Spooked, The Bullhorn, Indoor Voice, Earplugs, Party Popper; the turn's Loud of 8.2), then the run-in runs (2.4;
  * Everybody Back In's echo) until no one else runs, a Chalk this card's own door readied waits for the next card, and
  * last the card pays for the panic its calms took off (`payCalm`). `shutNow` and `lockOne` append their door's mark to `s.marks` before they cage anyone (LN248).
  *
@@ -997,7 +988,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       // As printed, so an Encore never reads what another Encore read.
       if (card !== null && n > (s.loudest ?? 0)) s.loudest = n;
       runIn(s, port, ctx);
-      s.chalk.ready += s.chalk.pending;
+      s.chalk.ready = Math.max(s.chalk.ready, s.chalk.pending);
       s.chalk.pending = 0;
       const whole = s.whole;
       delete s.whole;
@@ -1045,7 +1036,8 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       return;
     case "amp":
       // B2: a count of the copies down this fight.
-      s.powers.amp += 1;
+      if (n > 0) (s.powers.ampFrom ??= []).push(n);
+      else s.powers.amp += 1;
       port.emit("power", 0);
       return;
     case "megaphone":
@@ -1225,7 +1217,7 @@ export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ct
 }
 
 /**
- * The turn's start (13.1 `hooks.turnStart`), turn `turn` of the fight: the big noise, Louder!, Megaphone, the cards
+ * The turn's start (13.1 `hooks.turnStart`), turn `turn` of the fight: the turn's Loud, Louder!, Megaphone, the cards
  * drawn and the loud cards played back to none; the marks emptied; the prizes of the turn before gone with the moves
  * they took; the count (12.4, LN249): every thing with `counts` that had a move in the turn before, made or lost to a
  * prize, counts on once (a thing that came in after it, `s.arrived`, has none to count); and each Cornered thing's
@@ -1238,7 +1230,6 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   s.louder = 0;
   s.megaphone = 0;
   s.drawn = 0;
-  s.bigPlayed = 0;
   s.popperCount = 0;
   if (s.stored !== undefined) s.stored.awake = false;
   delete s.loudest;

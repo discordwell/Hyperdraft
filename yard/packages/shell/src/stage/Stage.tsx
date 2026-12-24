@@ -19,7 +19,6 @@ import type { Later } from "../app/later.ts";
 import { later, useLater, useLostPart } from "../app/later.ts";
 import { stageGaveUp, unavailable } from "../cinema/available.ts";
 import { StageFallback, StageUnder } from "./fallback.tsx";
-import { StageMarks } from "./marks.tsx";
 import { levelOf } from "./level.ts";
 
 /** The 2D stage's canvas, with Pixi. */
@@ -40,17 +39,11 @@ export function Stage(props: StageProps) {
   const [able] = useState(() => Theatre !== undefined && (props.table.drawsFlat === true ? typeof location !== "undefined" : !unavailable()));
   const drawable = !useLostPart(Theatre?.part ?? null) && able;
   const replay = useMemo(() => beatsOnly(props.replay), [props.replay]);
+  if (Theatre === undefined || !drawable) return <StandardStage {...props} />;
   return (
-    <>
-      {Theatre === undefined || !drawable ? (
-        <StandardStage {...props} />
-      ) : (
-        <TheatreFallback fallback={<StandardStage {...props} />}>
-          <Theatre {...props} replay={replay} />
-        </TheatreFallback>
-      )}
-      <StageMarks scene={props.scene} />
-    </>
+    <TheatreFallback fallback={<StandardStage {...props} />}>
+      <Theatre {...props} replay={replay} />
+    </TheatreFallback>
   );
 }
 
@@ -86,6 +79,9 @@ export const loadFigures: NonNullable<ShellParts["load"]> = (game, figures) => {
   void CANVAS.want().then(() => CANVAS.now().it?.loadFigures(game, figures));
 };
 
+/** Whether everyone stands in their place in the page's first picture. */
+export const standsAtOnce = (props: Pick<StageProps, "motion" | "jump">): boolean => levelOf(props.motion()) === "off" || (props.jump ?? null) !== null;
+
 /** The 2D stage: its canvas once it is here, the page's own drawing of the scene until then and where it will not come. */
 export function StandardStage(props: StageProps) {
   const [alone] = useState(inPage);
@@ -95,10 +91,10 @@ export function StandardStage(props: StageProps) {
   }, [alone]);
   if (alone || canvas.lost) return <StageInPage {...props} />;
   if (canvas.it !== null) return <canvas.it.CanvasStage {...props} />;
-  // At motion off nothing walks in: the figures stand in their places from the first frame.
+  // At motion off nothing walks in, and nobody does on a page one came back to: the figures stand in their places from the first frame.
   return (
     <StageBox scene={props.scene} bleed={props.bleed}>
-      <StageUnder scene={props.scene} table={props.table} art={props.art} tokens={props.tokens} figures={levelOf(props.motion()) === "off"} {...props.bleed} />
+      <StageUnder scene={props.scene} table={props.table} art={props.art} tokens={props.tokens} figures={standsAtOnce(props)} {...props.bleed} />
     </StageBox>
   );
 }

@@ -13,10 +13,12 @@ import { BUDGET, costsOf, overBudget, withSmallPictures } from "../../../../pack
 import { firstCopy } from "../../../../packages/shell/node/first-copy.ts";
 import type { Blow } from "../../../../packages/shell/src/cinema/figure/blows.ts";
 import { BLOWS as ROWS } from "../../../../packages/shell/src/cinema/figure/blows.ts";
+import { liesAfter } from "../../../../packages/shell/src/cinema/figure/falls.ts";
 import type { Figure, Strikes } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { figureOf, stand } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { cornerOf, holderOf, isWeapon, meshesOf, settle } from "../../../../packages/shell/src/cinema/figure/read.ts";
 import { GETS_UP_MS } from "../../../../packages/shell/src/stage/timing.ts";
+import { blowPause } from "../../../../packages/shell/src/stage/weight.ts";
 import { lay } from "../../../../packages/shell/src/cinema/ground.ts";
 import type { Cast } from "../../../../packages/shell/src/cinema/scene.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
@@ -34,7 +36,8 @@ import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { DRAWN_SHARE, FEET_DROP } from "../shape.tsx";
 import type { LayoutOf } from "../shape.tsx";
 import { OVER_HEAD, phoneLayoutOf } from "../phone/table.ts";
-import { groundOf, layoutOf, placeIn } from "../table.tsx";
+import { BOSS_GOES } from "../skin/plays.ts";
+import { groundOf, layoutOf, placeIn, weightOf } from "../table.tsx";
 
 const fileOf = (id: string): string => join(import.meta.dirname, `../skin/figures/${id}.glb`);
 const IDS = Object.keys(BODIES) as BodyId[], BLOWS: Readonly<Record<string, Blow>> = ROWS;
@@ -159,7 +162,7 @@ describe("the bodies out of files", () => {
         };
         for (let t = 0; t < 4; t += 0.8) (cast.animate(1 + t, 0, 0, null, { struck: null, walked: null }), look());
         // And in every stance by which he tells what he will do.
-        for (const ready of new Set(Object.keys({ ...body.strikes, ...as.strikes }).filter((how) => BLOWS[strikes[how]!].waits !== undefined))) (cast.animate(4, 0, 0, null, { struck: null, walked: null, ready }), cast.animate(5, 0, 0, null, { struck: null, walked: null, ready }), look());
+        for (const ready of new Set(Object.keys({ ...body.strikes, ...as.strikes }).filter((how) => BLOWS[strikes[how]!]!.waits !== undefined))) (cast.animate(4, 0, 0, null, { struck: null, walked: null, ready }), cast.animate(5, 0, 0, null, { struck: null, walked: null, ready }), look());
         const stood = top;
         (cast.animate(6, 0, 0, null, { struck: null, walked: null, swing: { at: 1, left: 1, by: "blow", with: "guard", held: 1 } }), look());
         if (strikes["guard"] === "bow") expect(top, `${foe} bows`).toBe(stood);
@@ -462,7 +465,7 @@ describe("the bodies out of files", () => {
 
   it("has the Picture Framer tell his three moves by how he has his frame, over the floor and in his hand, with a trick of hers in it wherever it goes, until he falls", async () => {
     const load = vi.spyOn(TextureLoader.prototype, "load").mockImplementation((_, then) => {
-      const map = new Texture({ width: 640, height: 320 });
+      const map = new Texture({ width: 640, height: 320 } as HTMLImageElement);
       then?.(map);
       return map as ReturnType<TextureLoader["load"]>;
     });
@@ -471,7 +474,7 @@ describe("the bodies out of files", () => {
       for (const runs of [1, 0]) {
         const cast = stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } });
         let time = 1;
-        const goesOn = (told: Partial<Told>): void => cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told });
+        const goesOn = (told: Partial<Told>): unknown => cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told });
         const frame = (): readonly Vector3[] => {
           settle(cast.root);
           return meshesOf(cast.root).filter((m) => m.name !== "picture" && m.name !== "pane").flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => i).filter((i) => holderOf(m, i).startsWith("second")).map((i) => cornerOf(m, i, new Vector3())));
@@ -528,7 +531,7 @@ describe("the bodies out of files", () => {
       const stood = () => {
         const cast = stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } });
         let time = 1;
-        return { cast, goesOn: (told: Partial<Told>): void => cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told }) };
+        return { cast, goesOn: (told: Partial<Told>): unknown => cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told }) };
       };
       const cornersOf = (cast: Cast, of: (holder: string) => boolean): readonly Vector3[] => {
         settle(cast.root);
@@ -568,8 +571,8 @@ describe("the bodies out of files", () => {
         expect(Math.min(...cornersOf(down.cast, () => true).map((p) => p.y)), `falls ${ms}, ${runs}`).toBeGreaterThan(-0.075);
         lids.set(ms, lidOf(down.cast));
       }
-      expect(high(lids.get(1100)!), `${runs}`).toBeGreaterThan(0.25);
-      expect(high(lids.get(1480)!), `${runs}`).toBeLessThan(0.12);
+      expect(high(lids.get(900)!), `${runs}`).toBeGreaterThan(0.25);
+      expect(high(lids.get(1200)!), `${runs}`).toBeLessThan(0.12);
       expect(down.cast.root.getObjectByName("hips")!.getWorldPosition(new Vector3()).y).toBeLessThan(0.25);
     }
   });
@@ -580,7 +583,7 @@ describe("the bodies out of files", () => {
       const stood = () => {
         const cast = stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } });
         let time = 1;
-        return { cast, goesOn: (told: Partial<Told>): void => cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told }) };
+        return { cast, goesOn: (told: Partial<Told>): unknown => cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told }) };
       };
       const cornersOf = (cast: Cast, joint: string): readonly Vector3[] => {
         settle(cast.root);
@@ -626,11 +629,11 @@ describe("the bodies out of files", () => {
   });
 
   it("has Lord Alabaster tell his moves by how he has his rod and where he looks, go down on it whole where he gets up again, and break it last where he does not", async () => {
-    const { falls, goes, strikes } = BODIES.lord, figure = await read("lord"), joint = (cast: Cast, name: string): Object3D => cast.root.getObjectByName(name)!;
+    const { falls, goes, idles, strikes } = BODIES.lord, figure = await read("lord"), joint = (cast: Cast, name: string): Object3D => cast.root.getObjectByName(name)!;
     const at = (cast: Cast, name: string): Vector3 => joint(cast, name).getWorldPosition(new Vector3()), turn = (cast: Cast, name: string): Quaternion => joint(cast, name).quaternion.clone();
     for (const runs of [1, 0]) {
       const stood = () => {
-        const cast = stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } });
+        const cast = stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, idles, strikes: { ...STRIKES, ...strikes } });
         let time = 1;
         return { cast, goesOn: (told: Partial<Told>): void => { cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told }); settle(cast.root); } };
       };
@@ -664,6 +667,17 @@ describe("the bodies out of files", () => {
       // Last of all, and well before the page turns (BOSS_GOES).
       expect(first[0]).toBeGreaterThan(750);
       expect(first[0]).toBeLessThan(1100);
+    }
+  });
+
+  // Regression (filmed 2026-12-24): the page after Suet's fight came up while his lid still stood on its rim, and it was heard to fall there.
+  it("has a boss's fall over before the page goes on, after the hardest blow there is, which holds him the longest", () => {
+    const bosses = Object.entries(WHOSE).filter(([foe]) => foe !== "player" && weightOf(foe) === "boss");
+    expect(bosses.map(([foe]) => foe)).toContain("cook");
+    for (const [foe, row] of bosses) {
+      const body: Body = BODIES[row!.body];
+      if (body.posed) continue;
+      expect(blowPause({ amount: 999, by: "small", blocked: false, force: 1 }) + liesAfter(body.falls), foe).toBeLessThanOrEqual(BOSS_GOES.ms - 100);
     }
   });
 

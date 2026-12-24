@@ -246,7 +246,7 @@ describe("the debts' count on the kerb", () => {
   it("counts the debts she owes", () => {
     const owed = (n: number) => ({ places: [], owed: Array.from({ length: n }, (_, i) => ({ id: i + 1, god: "spin" as const, blessing: null, stands: null, asks: "Land 4 spins in one line.", ways: [], shut: null })), letGo: 0, seen: [], line: null }) as never;
     const store = storeOf(troopers()) as unknown as Store<GameShape>;
-    const drawn = (n: number) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(DebtCount, { gods: owed(n), px: 20 })));
+    const drawn = (n: number) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(DebtCount, { gods: owed(n), h: 20 })));
     expect(drawn(0)).toBe("");
     for (const n of [1, 3]) expect(drawn(n)).toContain(`data-value-of="${VALUE.debts}">${n}<`);
   });
@@ -363,10 +363,10 @@ describe("undo", () => {
   it("is offered after a play that revealed nothing, and never after one that drew a card", () => {
     const action = { t: "play", card: 1, target: null } as never;
     const moved = (from: string, to: string) => ({ e: "cardMoved", uid: 1, from, to });
-    const log = (...children: unknown[]) => [{ block: "play", label: "", children }] as never;
-    expect(engine.undoable!(action, log(moved("hand", "discard")))).toBe(true);
-    expect(engine.undoable!(action, log(moved("unseen", "hand")))).toBe(false);
-    expect(engine.undoable!(action, log({ e: "shuffled" }))).toBe(false);
+    const log = (...children: unknown[]) => [{ block: "play", label: "", children }] as never, before = { screen: { screen: "encounter" } } as never;
+    expect(engine.undoable!(action, log(moved("hand", "discard")), before)).toBe(true);
+    expect(engine.undoable!(action, log(moved("unseen", "hand")), before)).toBe(false);
+    expect(engine.undoable!(action, log({ e: "shuffled" }), before)).toBe(false);
   });
 
   // Seen in a browser, 2026-12-19: undoing a fight's first play drew the fight's opening scene over the page again, and

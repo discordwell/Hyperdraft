@@ -12,12 +12,13 @@ import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { EnemyId } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { FIGHTS, hunterOf } from "../../content/keys.ts";
+import { FIGHTS, LAST_ACT, MET, hunterOf } from "../../content/keys.ts";
 import { TERM } from "../../content/term-ids.ts";
 import { idOf } from "../../mechanics/fall/data.ts";
 import { numberWord } from "../../mechanics/fall/words.ts";
 import type { Blow, HuntPart, HuntTurn, KinTurn } from "../../wiki/foes.ts";
-import { enemyParts, foe, huntOfFoe, kinRound, ruleSaid } from "../../wiki/foes.ts";
+import { helps } from "../../wiki/helps.ts";
+import { enemyParts, foe, huntOfFoe, kinRound, laterOf, ruleSaid } from "../../wiki/foes.ts";
 import { PLATE } from "../board/skin-paint.ts";
 import { depthSaid } from "../run-said.ts";
 import type { GlyphName } from "../shape.tsx";
@@ -139,22 +140,25 @@ export function FoePage(props: { readonly id: string; readonly hard: boolean }) 
   const hunt = huntOfFoe(id, hard);
   const kin = kinRound(id);
   const says = ruleSaid(id);
+  const later = laterOf(id, hard);
   const fight = FIGHTS.find((f) => idOf(hunterOf(f.key)) === id);
   /** How many could stand where a boss does. */
-  const bosses = fight?.tier === "boss" ? FIGHTS.filter((f) => f.tier === "boss" && f.act === fight.act).length : 0;
+  const bosses = fight?.tier === "boss" ? MET.filter((f) => f.tier === "boss" && f.act === fight.act).length : 0;
+  const place = fight?.tier !== "boss" ? "" : fight.act === LAST_ACT ? `. Every run ends here.${bosses > 1 ? ` He fights in one of ${numberWord(bosses)} ways, and the map of the act shows which.` : ""}` : bosses > 1 ? `, one of ${numberWord(bosses)} ${depthSaid(fight.act)}. Each run meets one of them.` : "";
   const sign = hunt === null ? null : ruleSign(id, hunt, hard);
-  const parts = enemyParts(id)
-    // Its turns stand there as signs; who it is and its rule's first line are beside its picture.
+  const parts = enemyParts(id, hard ? "hard" : "regular")
+    // Its turns stand there as signs; who it is, its rule and what that turns the fight into are beside its picture.
     .filter((p) => hunt === null || p.place !== "moves")
-    .map((p) => ({ ...p, lines: p.lines.filter((l) => l !== says && l !== foe(id)?.line) }))
+    .map((p) => ({ ...p, lines: p.lines.filter((l) => l !== says && l !== later && l !== foe(id)?.line) }))
     .filter((p) => p.lines.length > 0);
   return (
     <div data-lore-page="">
       <p data-lore-facts="">
         <span data-lore-does="" className="display">{kin === null ? <><Glyph name="life" size={20} style={{ color: COLOUR.hunt }} />{hard ? (def.hardBaseHp ?? def.hp) : def.hp}</> : `${kin.power}/${kin.toughness}`}</span>
-        <span>{foe(id)?.role}{bosses > 1 && `, one of ${numberWord(bosses)} ${depthSaid(actOf(id))}. Each run meets one of them.`}</span>
+        <span>{foe(id)?.role}{place}</span>
       </p>
-      {says !== null && <p data-lore-rule="">{sign !== null && <SignRow sign={sign} size={20} />}<Words text={says} way="link" /></p>}
+      {says !== null && <p data-lore-rule="">{sign !== null && <SignRow sign={sign} size={20} />}<Words text={later === null ? says : `${says} ${later}`} way="link" /></p>}
+      {helps[id] !== undefined && <section data-lore-helps=""><h3>What helps</h3><p><Words text={helps[id]} way="link" /></p></section>}
       <p>{foe(id)?.line}</p>
       <div data-lore-under="">
         {hunt !== null && <Hunt id={id} parts={hunt} />}

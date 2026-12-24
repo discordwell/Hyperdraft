@@ -1,5 +1,4 @@
-// The first lesson's box, over the game's own fight page (play.ts): the one thing to do, in one sentence. It is played when
-// it is asked for, and never lies itself over a run (the owner, 2026-12-24: "a tutorial that you can click on").
+// The box of the Tutorial that is a lesson, over the game's own fight page (play.ts): the one thing to do, in one sentence.
 
 import { useEffect, useRef } from "react";
 import { useForm } from "../app/box.ts";
@@ -9,7 +8,6 @@ import { focusQuietly } from "../ui/Tip.tsx";
 /** `covered`: the page is covered and inert (the run's introduction, a panel, a drawer, the wiki): the lesson waits. */
 export function LessonLayer(props: { readonly covered: boolean }) {
   const store = useStore();
-  // Drawn anew as the lesson says something else.
   useSnap();
   const phone = useForm() === "phone";
   const on = useRef<HTMLButtonElement>(null);
@@ -20,7 +18,7 @@ export function LessonLayer(props: { readonly covered: boolean }) {
   }, [said?.good, said?.at, props.covered]);
   if (said === null || props.covered) return null;
   return (
-    <aside data-region="lesson" data-waits={said.waits ?? undefined} data-good={said.good ?? undefined} data-low={said.low} data-form={phone ? "phone" : "desk"} aria-live="polite">
+    <aside data-region="lesson" data-waits={said.waits ?? undefined} data-good={said.good ?? undefined} data-low={said.low} data-shown={said.shown} data-form={phone ? "phone" : "desk"} aria-live="polite">
       <span>
         <small>{`${said.at + 1} of ${said.of}`}</small>
         <b className="display">{said.over}</b>

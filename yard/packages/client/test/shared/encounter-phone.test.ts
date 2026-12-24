@@ -5,7 +5,7 @@
 import { tabLines } from "../../src/encounter/PhoneHand.tsx";
 import { describe, expect, it } from "vitest";
 import type { EncounterCounts, EncounterLayout } from "../../src/shared/layout/encounter.ts";
-import { encounterLayout, STAGE } from "../../src/shared/layout/encounter.ts";
+import { CHIP_H, encounterLayout, STAGE } from "../../src/shared/layout/encounter.ts";
 import { PHONE_ENC, RAISED, phoneRaisedRects, phoneSlotRects } from "../../src/shared/layout/encounter-phone.ts";
 import type { Frame, Rect } from "../../src/shared/layout/screens.ts";
 import { frameOf } from "../../src/shared/layout/screens.ts";
@@ -99,6 +99,20 @@ describe("the phone's encounter", () => {
     });
   });
 
+  // Regression (a picture of ten cards on a phone, 2026-12-24): the tabs had a name and symbols and no card's picture.
+  it("shows as much of each card's picture over its name as the screen has height for, alike on every tab", () => {
+    each((f, l, c) => {
+      const over = l.handCards.map((r) => r.h - PHONE_ENC.row);
+      if (c.hand === 0 || new Set(l.handCards.map((r) => r.y)).size > 1) return;
+      expect(new Set(over).size).toBe(1);
+      const at = `at ${f.size.w}x${f.size.h}`;
+      if (f.size.h >= 390) expect(over[0], at).toBeGreaterThanOrEqual(24);
+      else expect(over[0], at).toBeGreaterThanOrEqual(0);
+      // The slots and END TURN stay a tap tall, on the foot.
+      expect(l.clip.h, at).toBe(PHONE_ENC.row);
+    });
+  });
+
   it("gives the figures room: the detective at least 90 px tall, standing on the plates", () => {
     each((f, l) => {
       // A hand too big for one row of presses takes a second, and the figures give up its height.
@@ -107,6 +121,24 @@ describe("the phone's encounter", () => {
       expect(l.floor).toBeLessThan(l.playerPlate.y + 1e-6);
       expect(l.augie.feet.y).toBeLessThanOrEqual(l.floor + 1e-6);
     });
+  });
+
+  // Regression (2026-12-24): at the Lamplighters' Round the third man's head rose into the lane, so his chips stood beside
+  // it, on the second man's.
+  it("a tall man's chips stand over his head where there is room under the run's bar, and every man's in a stretch of its own", () => {
+    each((f, l) => {
+      const at = `at ${f.size.w}x${f.size.h}, ${l.chips.length} foes`;
+      l.chips.forEach((c, i) => {
+        if (c.beside !== undefined) {
+          expect(c.align, at).toBe("centre");
+          expect(c.foot, at).toBeLessThan(l.enemyFeet[i]!.y - l.enemyDrawn[i]!);
+          expect(c.foot - CHIP_H * l.u, at).toBeGreaterThan(l.runBar.y + l.runBar.h);
+        }
+        if (i > 0) expect(l.chips[i - 1]!.x + l.chips[i - 1]!.w, at).toBeLessThanOrEqual(c.x + 1e-6);
+      });
+    });
+    const round = encounterLayout(phone(844, 390), { heights: [1, 1, 1.17], tallest: 1.17, hand: 6, spendSlots: 2, augie: 0.17 });
+    expect(round.chips.map((c) => c.beside !== undefined)).toEqual([false, false, true]);
   });
 
   it("draws a slot a card opens at the clip row's left, clear of END TURN", () => {

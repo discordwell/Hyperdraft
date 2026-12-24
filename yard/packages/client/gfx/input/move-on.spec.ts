@@ -75,7 +75,7 @@ const SCREENS: readonly { readonly name: string; readonly open: (page: Page) => 
       await openDayOff(page, "rest");
     },
   },
-  { name: "a run won: NEW RUN and TITLE", open: async (page) => void (await loadFrame(page, ["screen:won"])) },
+  { name: "a run won: AGAIN and TITLE", open: async (page) => void (await loadFrame(page, ["screen:won"])) },
   { name: "a run lost: AGAIN and TITLE", open: async (page) => void (await loadFrame(page, ["screen:lost"])) },
 ];
 

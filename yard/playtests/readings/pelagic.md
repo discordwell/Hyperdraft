@@ -1,9 +1,9 @@
-# Pelagic: the new cards and mana, 24 December 2026 (8b10f7706, the build that is out), read by 00:32 UTC
+# Pelagic: all four bosses of Act 2 settled (0c88326446), read by 07:56 UTC on 24 December 2026
 
-- **A strong human should win a bit under half the runs on Hard.** Our strongest test player won 9 of 20, so 26 to 66 in 100. On the same starts it won 14 on the build before (00042733b).
-- **A player with a person's habits wins about one run in three:** 6 of 20, so 15 to 52 in 100; 12 before.
-- **Act 1 asks something now.** A hard hunt there takes 14 health, where it took next to nothing, and Broadbill takes 21.
-- **Carmine, at the end, is the hardest thing in the game.** He takes 47 health from the strongest player and ended 6 of the 15 runs that came to him.
-- **Nearly every second turn leaves one way to spend the mana, or none:** 591 of 1,207 turns from turn 3 on.
-- **What to change first:** a small step off Carmine. Then a step on for two of Act 3's hard hunts, which take less than those of Act 1: Four Ribbons and The One That Hasn't Eaten take 7 health each.
-- How: 40 whole runs on Hard from the same 20 starts, 20 by each of two test players that see only what a player sees. Regular was not played.
+- **A strong human should win about half the runs on Hard.** Our strongest test player won 10 of 20 and one who plays by habit won 11. Both won 9 on the build before.
+- **Act 2 now ends at one of four full bosses.** Auntie Glim costs the most, 35 health; the Fire Body takes 24, Mother Holdfast 19 and the Flasher 18.
+- **Mother Holdfast is no longer the one you hope for.** One deck in three used to get past her unhurt, and nobody did this time.
+- **Runs end in Act 2 as often as in Act 3,** nine each. Carmine ended five, and one of his three fights waits for you there.
+- **The hunt to fear in Act 3 is The One That Hasn't Eaten:** 27 health, and it ended three runs. Four Ribbons is the mild one, 11 health.
+- **What to change first:** Four Ribbons, a little heavier. Nothing else asks for it.
+- How: Hard only, the same twenty starts as the page before, played whole by two test players who see what a player sees. Act 1 played out as before.

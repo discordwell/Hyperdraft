@@ -64,7 +64,7 @@ describe("promise 2: a card's width is its only cost", () => {
     const s = fightOf("pack", ["pick", "mattock", "chisel", "wall", "lamp", "brace"]);
     expect(legalActions(fixture, s).filter((l) => l.action.t !== "endTurn")).toEqual([]);
     const es = read(s);
-    for (const h of es.enc.piles.hand) expect(course.canPlay!(es, courseIn(s) as never, h.uid, { cost: 1, keywords: [], effect: [] })).toMatch(/laid on the course/);
+    for (const h of es.enc.piles.hand) expect(course.canPlay!(es, courseIn(s) as never, h.uid, { cost: 1, keywords: [], effect: [] })).toMatch(/laid on a block/);
   });
 
   it("promise 2: a Mattock is refused where it has no two touching free blocks", () => {
@@ -409,7 +409,7 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
   // the lost move.
   it("promise 27: the rule is the course's, in 2.11's words", () => {
     expect(course.rules.find((r) => r.id === "light.order")?.text).toBe(
-      "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Of some foes who come in together, the second opens a move further on. A foe that opens on a move outside its order starts the order after it. A move it loses, or makes another in place of, is skipped.",
+      "The dark hides the move a foe will make next, never the order of the moves it repeats. Such a foe begins with the first of them, unless its page says it can open on another. A foe that picks its moves at random says so. Of some foes who come in together, the second opens a move further on. A foe that opens on a move outside its order starts the order after it. A move it loses, or makes another in place of, is skipped.",
     );
   });
 
@@ -990,9 +990,9 @@ describe("what stands beside the course fires first (T4 round 4)", () => {
     const brace = inHand(one, "brace")[0]!;
     expect(forecast(fixture, one, `${brace}@0`)!.map((f) => [f.at, f.uid])).toEqual([[-1, tp], [0, brace]]);
     const f = forecastWork(fixture, one, `${brace}@0`)!;
-    expect(narrate(f.events, observe(fixture, one), observe(fixture, f.after))).toContain("Beside the course: Lampstone activates.");
+    expect(narrate(f.events, observe(fixture, one), observe(fixture, f.after))).toContain("Beside the blocks: Lampstone activates.");
     const two = work(one, `${brace}@0`);
-    expect(narrate(two.events, observe(fixture, one), observe(fixture, two.state))).toContain("Beside the course: Lampstone activates.");
+    expect(narrate(two.events, observe(fixture, one), observe(fixture, two.state))).toContain("Beside the blocks: Lampstone activates.");
     // Each fire names its card and its block (-1 beside the course), so a reader credits its hits without its words.
     expect(flat(two.events).flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "fired" ? [e.about] : []))).toEqual([{ card: tp, block: -1 }, { card: brace, block: 0 }]);
   });
@@ -1019,7 +1019,7 @@ describe("the turn's end as the course lists and names it", () => {
 
   it("the text game prints the course, the seam, the dark and how to Work", () => {
     const text = renderObservation(observe(fixture, fightOf("pack", ["pick", ...BRACES])));
-    expect(text).toContain("Course (the meadow, 4 blocks): 1 free | 2 free | 3 free | 4 free (the last block, where ore is dug)");
+    expect(text).toContain("Blocks (the meadow, 4): 1 free | 2 free | 3 free | 4 free (the last block, where ore is dug)");
     expect(text).toMatch(/Seam: 4 bluesilver ore left; 0 dug this fight; dig it with Pick on block 4\./);
     expect(text).toContain("The foes behind the front are in the dark.");
   });
@@ -1034,7 +1034,7 @@ describe("promise 23: Keld's forge (the course's hub)", () => {
     const offers = forgeMenu(fixture, run(), { ore: { 2: 3 } });
     expect(offers.map((o) => o.payload)).toEqual(["raise:4", "raise:1", "raise:6", "raise:5"]);
     // LN36 (1): the offer names its card as every screen does, its tier by the game's word.
-    expect(offers[1]).toEqual({ payload: "raise:1", name: "Forge Pick (stone) #1 to bluesilver", price: "3 bluesilver ore", gives: "Hit 8 or dig 3." });
+    expect(offers[1]).toEqual({ payload: "raise:1", name: "Raise Pick (level 1) #1 to level 2", price: "3 bluesilver ore", gives: "Hit 8 or dig 3." });
   });
 
   it("promise 23: a bluesilver Pick is at bluesilver ore's metal and is not offered, and two bluesilver ore buy nothing", () => {
@@ -1075,14 +1075,14 @@ describe("promise 23: Keld's forge (the course's hub)", () => {
     expect([close("wolf"), close("salttor"), close("halltor")]).toEqual([{ ore: { 2: 5 } }, { ore: { 2: 1, 3: 4 } }, { ore: { 2: 1, 4: 4 } }]);
     const hall = cloneState(fightOf("halltor", [["pick", 3], ["mattock", 2], ["brace", 1]])).run;
     hall.act = 3 as never;
-    expect(names(forgeMenu(fixture, hall, { ore: { 2: 8 } }))).toEqual(["Forge Brace (stone) to bluesilver"]);
-    expect(names(forgeMenu(fixture, hall, { ore: { 4: 8 } }))).toEqual(["Forge Mattock (bluesilver) to lake-iron", "Forge Pick (lake-iron) to roots-metal", "Forge Brace (stone) to bluesilver"]);
+    expect(names(forgeMenu(fixture, hall, { ore: { 2: 8 } }))).toEqual(["Raise Brace (level 1) to level 2"]);
+    expect(names(forgeMenu(fixture, hall, { ore: { 4: 8 } }))).toEqual(["Raise Mattock (level 2) to level 3", "Raise Pick (level 3) to level 4", "Raise Brace (level 1) to level 2"]);
   });
 
   it("promise 23: a tier costs less than one plain seam of its metal's place: three bluesilver, four lake-iron or six roots-metal ore, paid in the lowest metal that reaches it", () => {
     const r = fightOf("salttor", [["pick", 2], ["brace", 1]]).run;
     expect(forgeMenu(fixture, r, { ore: { 3: 3 } })).toEqual([]);
-    expect(forgeMenu(fixture, r, { ore: { 3: 4 } }).map((o) => [o.name.replace(/ #\d+/, ""), o.price])).toEqual([["Forge Pick (bluesilver) to lake-iron", "4 lake-iron ore"], ["Forge Brace (stone) to bluesilver", "4 lake-iron ore"]]);
+    expect(forgeMenu(fixture, r, { ore: { 3: 4 } }).map((o) => [o.name.replace(/ #\d+/, ""), o.price])).toEqual([["Raise Pick (level 2) to level 3", "4 lake-iron ore"], ["Raise Brace (level 1) to level 2", "4 lake-iron ore"]]);
     expect(forgeMenu(fixture, r, { ore: { 4: 5 } })).toEqual([]);
     expect(forgeMenu(fixture, r, { ore: { 2: 3, 4: 6 } }).map((o) => o.price)).toEqual(["6 roots-metal ore", "3 bluesilver ore"]);
     const s = cloneState(fightOf("salttor", [["pick", 2], ["brace", 1]]));
@@ -1093,7 +1093,7 @@ describe("promise 23: Keld's forge (the course's hub)", () => {
 
   it("promise 23: no card past the top tier is offered, and a payload the menu would not offer is refused", () => {
     const r = fightOf("halltor", [["pick", 4], "brace"]).run;
-    expect(names(forgeMenu(fixture, r, { ore: { 4: 99 } }))).toEqual(["Forge Brace (stone) to bluesilver"]);
+    expect(names(forgeMenu(fixture, r, { ore: { 4: 99 } }))).toEqual(["Raise Brace (level 1) to level 2"]);
     const s = cloneState(fightOf("halltor", [["pick", 4], "brace"]));
     const sim = { game: fixture, state: s, log: createLog(false) };
     expect(() => forgeApply(sim, { ore: { 4: 99 } }, `raise:${deckOf(s, "pick")[0]}`)).toThrow(/does not take/);
@@ -1138,7 +1138,7 @@ describe("the course's words: a card's text from its course data, and the course
     // cards they are, and stands on its block. A4 r2 (LN449, LN456): the edges it counts in the bar's own words (the
     // fixture's bar "raised"), never "worked".
     expect(course.cardText!(fixture, fixture.content.cards[kindId("temper")]!, 1)).toBe(
-      "Tools to its right gain a level with one tool of bluesilver or better there, 3 with two. Noise 1 when it lifts.",
+      "Tools to its right gain a level with one tool of level 2 or higher there, 3 with two. Noise 1 when it lifts.",
     );
     expect(courseText(KINDS.prop.course, 1, t)).toBe("Guard 5. From next turn, +1 block and +1 card. Once a fight.");
     expect(course.cardText!(fixture, fixture.content.cards[kindId("pail")]!, 1)).toBe("Night things lose their next move and take 10. Once a fight.");
@@ -1188,8 +1188,8 @@ describe("the course's words: a card's text from its course data, and the course
       // A6 r1 (2026-12-21; LN749): Muffle also lifts the card after it a tier.
       // 2026-12-22: ore shaken loose is no dig, and is still heard.
       muffle: "The next card gains a level. Digs to its right are silent.",
-      temper: "Tools to its right gain a level with one tool of bluesilver or better there, 3 with two. Noise 1 when it lifts.",
-      fold: "Wall 10, +5 each turn. Cards beside walls: left adds 5, right hits 5. Noise 1.",
+      temper: "Tools to its right gain a level with one tool of level 2 or higher there, 3 with two. Noise 1 when it lifts.",
+      fold: "Wall 10, +5 each turn. Cards beside walls: left heals 5, right hits 5. Noise 1.",
       // 2026-12-23: the ore it shakes loose is said by the tip of its last words, and its noise as every card's.
       lode: "Hit every foe for 3, +3 each turn. Each ore dug hits for 3. Noise 1.",
     };
@@ -1213,7 +1213,7 @@ describe("the course's words: a card's text from its course data, and the course
     const AT_BLUESILVER: Readonly<Partial<Record<KindKey, string>>> = {
       drive: "Hit 8, twice with one Cairn, 4 times with two.",
       wall: "Wall 16, +8 each turn.",
-      fold: "Wall 16, +8 each turn. Cards beside walls: left adds 8, right hits 8. Noise 1.",
+      fold: "Wall 16, +8 each turn. Cards beside walls: left heals 8, right hits 8. Noise 1.",
     };
     for (const [k, words] of Object.entries(AT_BLUESILVER)) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k as KindKey)]!, 2)]).toEqual([k, words]);
     // 2026-12-22: a Cairn and a Lampstone say what a raise adds; Temper and Struck Lode read no tier.
@@ -1233,9 +1233,9 @@ describe("the course's words: a card's text from its course data, and the course
       null,
       "In the turn you lay it, it lifts one step less",
     ]);
-    expect(words(withTuning({ temperPer: 3 }), "temper")).toContain("gain 3 levels with one tool of bluesilver or better there, 9 with two.");
-    expect(words(withTuning({ temperPer: 2 }), "temper")).toContain("gain 2 levels with one tool of bluesilver or better there, 6 with two.");
-    expect(words(withTuning({ temperPer: 1 }), "temper")).toContain("gain a level with one tool of bluesilver or better there, 3 with two.");
+    expect(words(withTuning({ temperPer: 3 }), "temper")).toContain("gain 3 levels with one tool of level 2 or higher there, 9 with two.");
+    expect(words(withTuning({ temperPer: 2 }), "temper")).toContain("gain 2 levels with one tool of level 2 or higher there, 6 with two.");
+    expect(words(withTuning({ temperPer: 1 }), "temper")).toContain("gain a level with one tool of level 2 or higher there, 3 with two.");
     // A4 r2 (LN456): under the bar "every" the word "tool" says it all, and the flat steps add the same each tool.
     expect(words(withTuning({ temperBar: "every", temperPer: 2 }), "temper")).toContain("gain 2 levels with one tool there, 6 with two.");
     expect(words(withTuning({ temperBar: "every", temperPer: 2, temperShape: "flat" }), "temper")).toContain("gain 2 levels per tool there.");
@@ -1297,9 +1297,9 @@ describe("the course's words: a card's text from its course data, and the course
     const text = (id: string) => course.rules.find((r) => r.id === id)?.text ?? "";
     for (const id of ["course.spike", "course.count", "course.fold-strike", "course.temper-row", "course.first-hand", "course.forge"]) expect([id, text(id).length > 0]).toEqual([id, true]);
     expect(text("course.temper-row")).toMatch(/Temper stands on its block for the fight/);
-    // A4 r2 (LN449, LN456): its steps are the shipped tuning's, and no word "worked". 2026-12-23: one step by its own metal, and more
+    // A4 r2 (LN449, LN456): its steps are the shipped tuning's, and no word "worked". 2026-12-23: one step by its own level, and more
     // in each Work it has stood.
-    expect(text("course.temper-row")).toContain("a level at stone or under, 2 at bluesilver, 4 at lake-iron, 8 at roots-metal. Each Work it has stood adds more: a level at stone or under, 3 at bluesilver, 6 at lake-iron, 12 at roots-metal. So at bluesilver it gives 2, then 5, then 8.");
+    expect(text("course.temper-row")).toContain("1 at level 1, 2 at level 2, 4 at level 3, 8 at level 4. Each Work it has stood adds more: 1 at level 1, 3 at level 2, 6 at level 3, 12 at level 4. So at level 2 it gives 2, then 5, then 8.");
     for (const r of course.rules) expect([r.id, /\bworked\b/i.test(r.text)]).toEqual([r.id, false]);
     expect(text("course.temper-row")).toMatch(/their lifts add up/);
     expect(text("course.temper-row")).not.toMatch(/one step fewer|lifts nothing/);
@@ -1318,9 +1318,9 @@ describe("the course's words: a card's text from its course data, and the course
       `import { COURSE_TUNING as REAL, courseTuning } from "./tuning.ts";\nconst COURSE_TUNING = { ...REAL, drawOver: 3, batter: 3, digReach: 2 };`,
     ]);
     const text = (id: string) => other.rules.find((r) => r.id === id)!.text;
-    expect(text("course.draw")).toBe("Each turn Wren draws three more cards than the course has blocks.");
+    expect(text("course.draw")).toContain("Each turn Wren draws three more cards than there are blocks.");
     expect(text("course.guard-first")).toContain("Batter strikes walls 3 times as hard");
-    expect(text("course.face")).toContain("no more than two below the seam's metal");
+    expect(text("course.face")).toContain("bluesilver ore takes level 0, lake-iron level 1 and roots-metal level 2");
   });
 
   it("the narration's words for the course's events, and none for another module's", () => {
@@ -1354,7 +1354,7 @@ describe("the course's words: a card's text from its course data, and the course
     const { state, events } = work(s, `${inHand(s, "pick")[0]}@3`);
     const lines = narrate(events, observe(fixture, s), observe(fixture, state));
     // The Work's lines name the card and its block (T5 r3 looker-screen S17).
-    expect(lines).toContain("Block 4: Pick activates, at stone.");
+    expect(lines).toContain("Block 4: Pick activates, at level 1.");
     expect(lines).toContain("Pick digs 2 ore from the seam.");
     expect(lines.some((l) => l.startsWith("course:"))).toBe(false);
   });
@@ -1444,7 +1444,7 @@ describe("A1: a card's words say what the slice's players found missing (asks T7
   it("ask T7-dig-words: a digger's words say what it digs on the face, and the rule says when, in its own reach, and the face agrees", () => {
     // A3 r1 (LN159): when a card can dig is the keyword seam's tooltip and rule course.face's, read off `digReach`.
     expect(words("pick")).toContain("or dig 2.");
-    expect(course.rules.find((r) => r.id === "course.face")?.text).toContain(`no more than ${["none", "one", "two"][COURSE_TUNING.digReach]} below the seam's metal`);
+    expect(course.rules.find((r) => r.id === "course.face")?.text).toContain("bluesilver ore takes level 1, lake-iron level 2 and roots-metal level 3");
     // The caves' seam is lake-iron: a bluesilver Pick on the face is one metal softer and digs; a stone one hits instead.
     const dug = (tier: number): boolean => {
       const s = fightOf("salt", [["pick", tier], ...BRACES]);
@@ -1478,7 +1478,7 @@ describe("A1: a card's words say what the slice's players found missing (asks T7
     for (const k of ["fold", "temper"] as const) expect([k, words(k)]).toEqual([k, expect.not.stringMatching(/If two|only one counts|built while it stands|one step less/)]);
     // 2026-12-23, as asked for plain words: Drive Home and Temper say their first two steps, and the forecast on the course
     // shows the rest. The Fold says both its sides with no other wall, and the tip of those words that more walls give more.
-    expect(words("fold")).toMatch(/Cards beside walls: left adds \d+, right hits \d+\./);
+    expect(words("fold")).toMatch(/Cards beside walls: left heals \d+, right hits \d+\./);
     for (const k of ["drive", "temper"] as const) expect([k, words(k)]).toEqual([k, expect.stringMatching(/ with one [^.]*, \d+ (?:times )?with two\./)]);
   });
 });

@@ -11,7 +11,7 @@ import { sound } from './sound.js'
 const WINDS = 0.1, FLIES = 0.36, TIGHT = 0.24
 /** how large it is, how far its middle stays off the plates, where its cable is made fast to it, and its three points, in its own units */
 const K = 1.5, OFF = 42, TAIL = [-14, 1, 0], KNEE = [3.5, 0, 7.5], TIPS = [[32, 0], [31, 4], [31, -4]]
-const SHUT = 0.16 /* so far open its arms stay when they have the hull */, N = 22, HIGH = 16 /* over the barrels of the guns that lie about it */, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), quick = (q) => 1 - (1 - clamp(q)) ** 3
+const SHUT = 0.16 /* so far open its arms stay when they have the hull */, N = 22, HIGH = 9 /* it hangs low against the hull, and `above` draws it over the barrels about it: as high as her deck it was seen over the next space, and the Fighters there that could break it were not seen and could not be taken up (2026-12-23, letter 46) */, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), quick = (q) => 1 - (1 - clamp(q)) ** 3
 const PAINT = { you: { dark: INK.space, steel: INK.hersSide, lit: INK.hers, band: INK.hersToo }, them: { dark: INK.space, steel: INK.foeToo, lit: INK.himEdge, band: INK.foe } }, HURT = { you: [INK.herDark, INK.herToo, INK.herEdge], them: [INK.himDark, INK.himToo, INK.himEdge] }
 let space, steel, torn, calm = false, big = 1, clock = 0, ropes = [], tools
 /** It lies on top of what stands about it on a hull, plates of a bow and barrels of guns: what is to be hit is seen whole */
@@ -33,7 +33,7 @@ export function made(p) { p.k = K * big; p.claw = {}; rests(p); p.talons = [1, -
 function bite(p, g) {
   const c = Math.cos(g.rotation.y), n = Math.sin(g.rotation.y), a = p.at0.x - g.position.x, b = p.at0.z - g.position.z, u = a * c - b * n, v = a * n + b * c, off = OFF * big
   if (Math.abs(v) > 60) { const x = clamp(u, -160, 138), s = Math.sign(v); return { x, z: s * (Math.max(20, g.build.side(x)) + off), turn: -s * Math.PI / 2 } }
-  const z = clamp(v, -24, 24), s = Math.sign(u) || 1; let x = 176; while (x > 120 && g.build.side(s * x) < Math.abs(z) + 4) x -= 4; return { x: s * (x + off), z, turn: s > 0 ? Math.PI : 0 }
+  const z = clamp(v, -47, 47) /* at a corner of a bow too it stays on its own space */, s = Math.sign(u) || 1; let x = 176; while (x > 120 && g.build.side(s * x) < Math.abs(z) + 4) x -= 4; return { x: s * Math.max(x + off, 192) /* a corner lies further back, and it hangs before that and not on it */, z, turn: s > 0 ? Math.PI : 0 }
 }
 /** The place on the hull of g that is nearest to there, a little in from its edge: the drum of the cable stands on it */
 function edge(g, w) { const [u, v] = local(g, w); let best = null, far = 1e9; for (let x = -164; x <= 164; x += 4) { const r = Math.max(2, g.build.side(x) - 9), z = clamp(v, -r, r), d = Math.hypot(u - x, v - z); if (d < far) { far = d; best = [x, z] } } return best }
@@ -64,7 +64,7 @@ function tugs(p, k) { const g = held(p), o = holder(p), r = rope(p); if (r) r.ri
 function dents(p, g) { g.dents = (g.dents ?? []).filter((e) => e.seed !== p.seed); p.updateMatrixWorld(true); g.dents.push({ seed: p.seed, turn: p.claw.turn + g.rotation.y, side: p.side, at: TIPS.map(([x, z]) => local(g, p.sway.localToWorld(V(x, 0, z)))) }) }
 
 /** Whoever is held would go now, and cannot: its engines burn, it heaves ahead twice until the cable stops it, and each time both feel it */
-export function strains() { if (calm) return; for (const r of ropes) if (r.p && !r.p.claw.free && r.p.claw.fly >= 1) r.p.claw.pulls = { t0: clock, n: 0 } }
+export function strains(go = []) { if (calm) return; for (const r of ropes) if (r.p && !r.p.claw.free && r.p.claw.fly >= 1 && !go.includes(r.p.side === 'you' ? 'him' : 'me') /* in the turn in which it closes that ship still goes */) r.p.claw.pulls = { t0: clock, n: 0 } }
 const HEAVES = [[0.1, 0.42], [0.66, 0.34]], LASTS = 1.5
 function pulls(p) {
   const c = p.claw, g = held(p); if (!c.pulls || !g) return; const t = clock - c.pulls.t0; g.at0.burn = 0.8 * smooth(0, 0.18, t) * (1 - smooth(1.05, LASTS, t)); let x = 0
@@ -118,7 +118,7 @@ function buckled(g) {
 
 /** It hangs on the hull it holds, or is on its way there or back */
 export function lies(p) {
-  const c = p.claw, g = held(p), o = holder(p); if (c.free || !g || !o || !g.build) return; const b = bite(p, g), W = (g.sway.updateMatrixWorld(true), g.sway.localToWorld(V(b.x, g.build.deck + HIGH, b.z))), turn = -g.rotation.y + b.turn; c.at = W; const r = rope(p) ?? spool(p, W)
+  const c = p.claw, g = held(p), o = holder(p); if (c.free || !g || !o || !g.build) return; const b = bite(p, g), W = (g.sway.updateMatrixWorld(true), g.sway.localToWorld(V(b.x, HIGH, b.z))), turn = -g.rotation.y + b.turn; c.at = W; const r = rope(p) ?? spool(p, W)
   let to = W, face = turn; if (c.fly < 1) { const from = o.sway.localToWorld(V(r.at[0], o.build.deck + 9, r.at[1])), d = Math.atan2(W.z - from.z, W.x - from.x); to = from.lerp(W, c.fly); to.y += 26 * Math.sin(Math.PI * c.fly); if (c.winds) { to.x -= Math.cos(d) * 6 * Math.sin(Math.PI * c.winds); to.z -= Math.sin(d) * 6 * Math.sin(Math.PI * c.winds) } face = d + wrap(turn - d) * smooth(0.45, 1, c.fly) }
   c.turn = face; const dx = to.x - p.position.x, dz = to.z - p.position.z, cs = Math.cos(p.rotation.y), n = Math.sin(p.rotation.y), k = p.k * (c.fly < 0.2 ? 0.55 + 2.25 * c.fly : 1); p.scale.setScalar(k)
   p.sway.position.x += (dx * cs - dz * n) / k; p.sway.position.z += (dx * n + dz * cs) / k; p.sway.position.y = (to.y - p.position.y) / k; p.sway.rotation.y += -wrap(face + p.rotation.y); p.talons.forEach((m, i) => { m.rotation.y = (i ? 1 : -1) * 0.62 * c.open }); if (c.fly < 1 || c.back) return; const e = g.dents?.find((q) => q.seed === p.seed); if (!e) dents(p, g); else e.stays = e.empty = false
