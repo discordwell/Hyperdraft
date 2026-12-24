@@ -528,7 +528,7 @@ export function makeRoad(table, toy, words) {
     const now = s, shot = table.scene.shot(), last = now.end === 'won', q = now.log.at(-1); if (near.him?.end) lain(q, near.him.end)
     s = was; folds(); floats(); paints(everyWay(() => 0.12), () => 0.3, near.him?.end ?? { x: 0, z: 0 }); s = now
     sheet.className = 'road through'; sheet.innerHTML = ''; sheet.dataset.place = ''; sheet.hidden = false; root.classList.add('on-road'); melts(shot); W.fit([0, 0, innerWidth, innerHeight], [was.at - 3.6, was.at + 0.7]) /* nothing else is on the page, and what there is to see is at the end of the act */; W.draws(was.at, null, OUT, near)
-    let gone = false; const after = () => { const shot = table.scene.shot(); sheet.classList.remove('through'); then(); melts(shot) }; goes(last ? 3.6 : 3, 'leaving', { at: (t) => { if (gone || t < OUT * 0.4) return; gone = true; W.leaves(last) } }, after, after)
+    let gone = false; const after = () => { const shot = table.scene.shot(); sheet.classList.remove('through'); then(); melts(shot) }; goes(last ? 5.2 /* the picture that stays with whoever has done it: a breath longer (the lead, 2026-12-24) */ : 3, 'leaving', { at: (t) => { if (gone || t < OUT * 0.4) return; gone = true; W.leaves(last) } }, after, after)
   }
   /** She has come to a stop: one hears which it is, and its page is there. */
   function comes() { table.scene.voice.lands(R.stopAt(s).kind); enter() }

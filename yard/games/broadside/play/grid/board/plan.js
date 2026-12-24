@@ -8,8 +8,8 @@ const same = (a, b) => String(a) === String(b), TAU = Math.PI * 2
 
 /** How a ship looks as a mark, in cells, its bow to the right. Three darts are a flight; the others are as long and broad as they are heavy. */
 const dart = (x, z, s) => [[x + 0.16 * s, z], [x - 0.12 * s, z + 0.12 * s], [x - 0.05 * s, z], [x - 0.12 * s, z - 0.12 * s]], hull = (l, w) => [[l / 2, 0], [l * 0.22, w / 2], [-l / 2, w * 0.42], [-l / 2, -w * 0.42], [l * 0.22, -w / 2]]
-const FLIGHT = [dart(0.16, 0, 1.2), dart(-0.14, 0.2, 1.2), dart(-0.14, -0.2, 1.2)], LONG = { corvette: [0.6, 0.26], tug: [0.42, 0.3], boardingBoat: [0.46, 0.2], frigate: [0.8, 0.34], destroyer: [0.8, 0.24], tender: [0.66, 0.36], decoy: [0.44, 0.26], minelayer: [0.6, 0.3], torpedo: [0.44, 0.1], slowTorpedo: [0.5, 0.16], smallTorpedo: [0.3, 0.08] }
-const FLIES = new Set(['fighters', 'bombers', 'drones', 'leadFlight', 'guardFlight', 'flight'])
+const FLIGHT = [dart(0.16, 0, 1.2), dart(-0.14, 0.2, 1.2), dart(-0.14, -0.2, 1.2)], LONG = { corvette: [0.6, 0.26], tug: [0.42, 0.3], boat: [0.46, 0.2], frigate: [0.8, 0.34], destroyer: [0.8, 0.24], tender: [0.66, 0.36], decoy: [0.44, 0.26], minelayer: [0.6, 0.3], layer: [0.6, 0.3], torpedo: [0.44, 0.1], slowTorpedo: [0.5, 0.16], smallTorpedo: [0.3, 0.08] }
+const FLIES = new Set(['fighters', 'bombers', 'drones', 'lead', 'guard', 'flight']) // by their kind: a Lead Flight was drawn as a hull with a ridge, like a house (2026-12-24)
 /** A mine: a ball with its horns, as it lies there afterwards. */
 const MINE = [Array.from({ length: 12 }, (_, i) => [Math.cos(i * TAU / 12) * 0.18, Math.sin(i * TAU / 12) * 0.18]), ...Array.from({ length: 8 }, (_, i) => [[-0.035, 0.16], [-0.03, 0.31], [0.03, 0.31], [0.035, 0.16]].map(([u, w]) => { const a = i * TAU / 8, c = Math.cos(a), n = Math.sin(a); return [u * c - w * n, u * n + w * c] }))]
 export const mark = (kind, big = 1) => (kind === 'mine' ? MINE : FLIES.has(kind) ? FLIGHT : [hull(...(LONG[kind] ?? [0.7, 0.24]).map((n) => n * big))])
@@ -36,11 +36,11 @@ export function plan(t, f, idle = new Map()) {
   for (const q of v.foes) { const to = after.get(q.id); if (!to || same(q.at, to.at)) continue; low.line([at(q.at), at(to.at)], 1.8, THEIRS, 0.55, { dash: 8 }); ghost(q.kind, to.at, to.face, THEIRS, 0.42, q.cells.length > 1 ? 1.7 : 1); t.outline(low, to.cells, THEIRS, 0.4, { w: 1.4 }) }
 
   // where hers will lie, and what goes out. Whoever is only carried along with a great ship goes where that one goes, and its way is drawn when one points at it or at that ship: five dashed lines and five shadows beside his hull were "tiny, dark and tangled" (the lead, 2026-12-23, letter 35)
-  const looks = (id) => id != null && [t.focus, t.held, t.near].includes(id), carried = (id, mine) => { const by = turn.events.filter((e) => e.id === id && ['shove', 'go'].includes(e.t)); return by.length > 0 && by.every((e) => e.t === 'shove' && ['me', 'him'].includes(e.by)) && !looks(id) && t.focus !== (mine ? 'me' : 'him') }
+  const looks = (id) => id != null && [t.focus, t.held, t.near].includes(id), carried = (id, mine) => { const by = turn.events.filter((e) => e.id === id && ['shove', 'go'].includes(e.t)); return by.length > 0 && by.every((e) => e.t === 'shove' && ['me', 'him'].includes(e.by)) && !looks(id) && id !== t.went && t.focus !== (mine ? 'me' : 'him') }
   for (const [id, to] of after) if (to.ship) {
     const q = body.get(id), from = q?.at ?? v.me.bays?.find((b) => b.holds === 'out' && b.card && to.kind === String(b.card).replace(/2$/, '') && !taken.has(b.bay) && taken.add(b.bay))?.at
     if (from && same(from, to.at) || (q ? carried(id, to.mine) : !to.mine && t.focus !== 'him')) continue
-    const tone = to.mine ? HERS : THEIRS; ghost(to.kind, to.at, to.face, tone, 0.75); if (from) low.line(short(at(from), at(to.at), 14), 2.4, tone, 0.75, { dash: 7 })
+    const tone = to.mine ? HERS : THEIRS, sent = id === t.held || id === t.went /* its body, as large as it is */; ghost(to.kind, to.at, to.face, tone, sent ? 0.95 : 0.75, sent ? 1.5 : 1); if (from) low.line(short(at(from), at(to.at), 14), 2.4, tone, 0.75, { dash: 7 })
   }
   taken.clear()
 
