@@ -11,7 +11,7 @@ import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { RUN } from "../../../packages/shell/src/ui/plate/Fill.tsx";
-import { u, unitOf } from "./unit.ts";
+import { letters, u, unitOf } from "./unit.ts";
 import { SPECKS } from "./worn.ts";
 
 /** The kerb at a page's foot: its iron, and the stone under that; on a desk in px of the page as drawn (unit.ts), on a phone in the page's own. */
@@ -79,7 +79,7 @@ export function KerbSign(props: { readonly of: keyof typeof DRAWN; readonly w: n
 export function Coins(props: { readonly n: number; readonly full?: number | undefined; readonly f?: number; readonly paid?: boolean }) {
   const { n, full, f = 30 } = props, px = f * (22 / 30);
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: u(f * 0.2), fontFamily: "var(--font-display)", fontSize: u(f), lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-bone)" }}>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: u(f * 0.2), fontFamily: "var(--font-display)", fontSize: letters(f), lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-bone)" }}>
       <KerbSign of="coins" w={px} h={px} style={{ width: u(px), height: u(px) }} />
       {full !== undefined && <s data-price-was={full} style={{ opacity: 0.6 }}>{full}</s>}
       <span>{props.paid === true ? `+${n}` : n}</span>

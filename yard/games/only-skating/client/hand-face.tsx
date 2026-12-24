@@ -6,7 +6,8 @@ import type { CSSProperties } from "react";
 import { useLayoutEffect, useRef } from "react";
 import { useFontsIn } from "../../../packages/shell/src/ui/fonts.ts";
 import type { CardProps } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
+import { Card, roomier } from "./card.tsx";
 import { scuffed } from "./scuffed.tsx";
 import type { OneLine } from "./stickers.ts";
 import { placeSigns } from "./signs.tsx";
@@ -25,8 +26,8 @@ export const EDGES = 0.04;
 const LINE = 16 * GROWN * 1.22, ROUND = 6;
 /** The fewest lines a card that says anything has room for: one line and two are drawn with their names at one height (the owner's sheet, 2026-12-24). */
 const FEWEST = 2;
-/** The room words `tall` px high take of the `most` there is: so many whole lines of it. A line with a sign in it is a little higher than one without, and is one line. */
-export const wordsRoom = (tall: number, most: number): number => Math.min(most, Math.round(ROUND + LINE * Math.max(FEWEST, Math.ceil(tall / LINE - 0.15))));
+/** The room words `tall` px high take of the `most` there is: so many whole lines of it, `k` times as high as at the normal TEXT. A line with a sign in it is a little higher than one without, and is one line. */
+export const wordsRoom = (tall: number, most: number, k = 1): number => Math.min(most, Math.round(ROUND + LINE * k * Math.max(FEWEST, Math.ceil(tall / (LINE * k) - 0.15))));
 /** How high the picture of a card of that cost is over its name at the least, on one with the longest words there are. */
 export const pictureOf = (w: number, h: number, cost: CardProps["face"]["cost"]): number => standsAt(h, cost) - EDGES * w - handLine(w).strip - handLine(w).words;
 /** A card leans in the hand by this share of what a sticker leans elsewhere: its two ends stay within a pixel of the row's line. */
@@ -51,18 +52,18 @@ export function HandFace({ upright, counts, ...given }: CardProps & { readonly u
   // Its button lays it out in a column, which would make one taller than its place as low as that (2026-12-23: every card
   // of cost 2 or more hung a finger's width over the others' foot).
   const lies = { flex: "none", top: cardTop(given.h, given.face.cost, upright), "--askew": upright === true ? "0deg" : `${askew(given.face.uid) * LEANS}deg` } as CSSProperties;
-  const box = useRef<HTMLDivElement>(null), line = handLine(props.w);
+  const box = useRef<HTMLDivElement>(null), line = roomier(handLine(props.w), h, useTextFactor());
   useFontsIn();
   // The card fits its words as it is laid out, in all the room they may have; this comes after each of its steps.
   useLayoutEffect(() => {
     queueMicrotask(() => {
-      const el = box.current, words = el?.querySelector<HTMLElement>(".card-text");
-      if (el == null || words == null) return;
-      el.toggleAttribute("data-small-words", Number.parseFloat(words.style.fontSize) * GROWN < READ);
+      const el = box.current, card = el?.querySelector<HTMLElement>(".card"), words = card?.querySelector<HTMLElement>(".card-text");
+      if (el == null || card == null || words == null) return;
+      const grown = Number.parseFloat(card.style.getPropertyValue("--words-grow"));
+      el.toggleAttribute("data-small-words", Number.parseFloat(words.style.fontSize) * grown < READ);
       const tall = (words.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0;
-      if (tall > 0) el.style.setProperty("--own", `${wordsRoom(tall, line.words)}px`);
-      const card = words.closest<HTMLElement>(".card");
-      if (card !== null) placeSigns(card);
+      if (tall > 0) el.style.setProperty("--own", `${wordsRoom(tall, line.words, grown / GROWN)}px`);
+      placeSigns(card);
     });
   });
   // A title is set tight here, a long single word tighter: a word too wide for its line is broken at a syllable
@@ -70,8 +71,8 @@ export function HandFace({ upright, counts, ...given }: CardProps & { readonly u
   const scuffs = scuffed(counts, props.face.uid);
   const track = props.face.title.length >= 9 && !props.face.title.includes(" ") ? "-0.04em" : "0em";
   return (
-    <div ref={box} {...scuffs} {...ownWords(line, { display: "contents", ...scuffs.style, "--track-display": track, "--words-grow": GROWN } as CSSProperties)}>
-      <Card {...props} style={{ ...lies, ...props.style }} />
+    <div ref={box} {...scuffs} {...ownWords(line, { display: "contents", ...scuffs.style, "--track-display": track } as CSSProperties)}>
+      <Card {...props} grown={GROWN} style={{ ...lies, ...props.style }} />
     </div>
   );
 }

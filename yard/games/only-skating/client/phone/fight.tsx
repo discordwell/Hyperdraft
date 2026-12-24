@@ -25,14 +25,15 @@ import { useSnap, useStore } from "../../../../packages/shell/src/app/context.ts
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import type { ActionKey, DesignBox, FigureId, Intent, Point, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 import { asksToRead } from "../../../../packages/shell/src/lesson/lead.ts";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../../packages/shell/src/ui/DragLayer.tsx";
 import { drags, startDrag } from "../../../../packages/shell/src/ui/drag.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { InPlay } from "../../../../packages/shell/src/ui/InPlay.tsx";
 import { TIP_STANDS, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { Card } from "../card.tsx";
 import { game } from "../../content/index.ts";
 import { wayOf } from "../../content/keys.ts";
 import { Chipper, feedOf, mealOf } from "../chipper.tsx";
@@ -305,7 +306,7 @@ function SaidBeside(props: { readonly lines: ReturnType<typeof saidLines>; reado
       {says.map((s, i) => (
         <div key={i} data-region="captions" style={{ position: "absolute", ...place(i), boxSizing: "border-box", padding: "3px 8px 4px", borderRadius: "var(--radius)", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))", fontSize: "var(--fs-sm)", lineHeight: 1.2 }}>
           {s.by !== null && (
-            <span data-words="line" className="display" style={{ display: "block", fontSize: PHONE.rules, lineHeight: 1.2, opacity: 0.85 }}>
+            <span data-words="line" className="display" style={{ display: "block", fontSize: asText(PHONE.rules), lineHeight: 1.2, opacity: 0.85 }}>
               {s.by}
             </span>
           )}

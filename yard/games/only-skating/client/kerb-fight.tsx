@@ -12,6 +12,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { BLOCK_TIP, Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Blessings, DebtCount, blessingsByGod, useBarStands } from "./bar.tsx";
 import { Shield } from "./cost.tsx";
@@ -90,7 +91,7 @@ function Gods(props: { readonly gods: SkateObs["gods"]; readonly phone: boolean 
 /** The kerb of a fight: all that stands on it but her line and the foes. */
 export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; readonly l: FightLayout; readonly plate: PlateModel; /** With the card she looks at played. */ readonly then: Numbers | null; /** The cards of her hand. */ readonly hand: Parameters<typeof speaksOfGrip>[0]; readonly name: string; /** What the crowd and her board say (crowd.tsx, board-sign.tsx). */ readonly signs: ReactNode }) {
   useBarStands();
-  const { o, l, plate, then } = props, k = l.u, m = props.model, phone = useForm() === "phone", at = HERS[phone ? "phone" : "desk"], line = mechOf(o)?.line ?? null;
+  const as = useTextPx(), { o, l, plate, then } = props, k = l.u, m = props.model, phone = useForm() === "phone", at = HERS[phone ? "phone" : "desk"], line = mechOf(o)?.line ?? null;
   const marks: readonly MarkOn[] = [...plate.statuses, ...(line === null ? [] : lineMarks(line, then?.line ?? null, speaksOfGrip(props.hand)))];
   const says = blessingsByGod(o.gods).length * SAID_W.god + (o.gods.owed.length > 0 ? SAID_W.debt : 0) + (line?.crowd?.called == null ? 0 : SAID_W.crowd) + (line?.board == null ? 0 : SAID_W.board);
   return (
@@ -103,7 +104,7 @@ export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; read
         <PartsRow o={o} pops={m.pops ?? []} px={at.end.part * k} wide={Math.max(60, props.box.size.w - (at.taken + says) * k)} />
       </div>
       <KerbRow o={o} style={{ left: u(at.coins.x), top: u(at.coins.feet - at.coins.px), height: u(at.coins.px), alignItems: "flex-end" }}>
-        <Owns {...props} o={o} s={{ ...kerbSizes(Infinity, phone), gap: 0, sign: at.coins.px * k, n: at.coins.n * k }} gods={false} stands />
+        <Owns {...props} o={o} s={{ ...kerbSizes(Infinity, phone), gap: 0, sign: at.coins.px * k, n: as(at.coins.n) * k }} gods={false} stands />
         <BehindItem o={o} />
       </KerbRow>
       <HerPlate plate={plate} marks={marks} then={then?.hp} blockThen={then?.block} name={props.name} phone={phone} k={k} />
@@ -111,8 +112,8 @@ export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; read
   );
 }
 
-/** How large a foe's health is sprayed on the stone, in px: 46 on the page as drawn, and 36 where a crowd's columns are narrow. */
-export const foeFigures = (k: number, wide: number, phone: boolean): number => (phone ? (wide < 100 * k ? 22 : 25) : isTight(wide, k) ? 36 : 46) * k;
+/** How large a foe's health is sprayed on the stone, in px: 46 on the page as drawn, and 36 where a crowd's columns are narrow. `as`: a size as the player has it (TEXT in Settings). */
+export const foeFigures = (k: number, wide: number, phone: boolean, as = (px: number): number => px): number => as(phone ? (wide < 100 * k ? 22 : 25) : isTight(wide, k) ? 36 : 46) * k;
 /** Whether a foe's column is one of a crowd's (table.tsx `COLUMN`). */
 export const isTight = (wide: number, k: number): boolean => wide < ((COLUMN.w + COLUMN.tight) / 2) * k;
 
@@ -127,7 +128,7 @@ const BAR = { desk: { high: 30, most: 164, gap: 9, shield: 40, says: 23 }, phone
  */
 export function StonePlate(props: ComponentProps<typeof Plate> & { readonly k: number; /** How wide his part of the stone is and how high down to where it all has its foot, where `rect` does not say. */ readonly wide?: number; readonly high?: number; /** On a phone, where his body begins, from his part's left, and how much of the stage is free before it. */ readonly before?: { readonly to: number; readonly room: number }; readonly left?: Left | null | undefined; /** A card held can be played on him. */ readonly aimed?: boolean }) {
   const { k, wide: across, high: tallest, before, left, aimed, ...rest } = props, p = rest.plate, wide = rest.rect?.w ?? across ?? 200, high = rest.rect?.h ?? tallest ?? 0, phone = useForm() === "phone", b = BAR[phone ? "phone" : "desk"];
-  const px = foeFigures(k, wide, phone), figures = String(p.hp).length * FIGURE * px;
+  const as = useTextPx(), px = foeFigures(k, wide, phone, as), figures = String(p.hp).length * FIGURE * px;
   const bar = Math.floor(Math.max(0, Math.min(b.most * k, wide - figures - (b.gap + 6) * k))), tall = Math.round(b.high * k);
   const u = rest.u ?? (phone ? Math.min(PHONE.u, 1) : k);
   // A phone has them over the iron, where they would lie across his shins: they stand before his feet, where nobody else does.
@@ -137,7 +138,7 @@ export function StonePlate(props: ComponentProps<typeof Plate> & { readonly k: n
       <span data-hp="" style={{ ...STENCIL, fontSize: px, flex: "none" }}>
         <span data-value-of={valueField.hp(p.figure)}>{p.hp}</span>
       </span>
-      {left != null && p.hp > 0 && <Scrape of={left} wide={bar} high={tall} f={b.says * k} />}
+      {left != null && p.hp > 0 && <Scrape of={left} wide={bar} high={tall} f={Math.min(as(b.says), b.high * 0.95) * k} />}
       <BlockOn figure={p.figure} n={p.block} h={b.shield} style={{}} />
       <MarkRow figure={p.figure} marks={p.statuses} phone={phone} k={k} of={of} {...(aside ? { style: { left: "auto", right: `calc(50% + ${Math.round(wide / 2 - before.to)}px)`, translate: "none" } } : {})} />
     </>

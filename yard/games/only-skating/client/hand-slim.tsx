@@ -14,6 +14,7 @@ import { TitleWords, useFlying } from "../../../packages/shell/src/ui/card/Card.
 import { SOFT_HYPHEN, plusesOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { setCardFace } from "../../../packages/shell/src/ui/card/faces.ts";
 import { useFontsIn } from "../../../packages/shell/src/ui/fonts.ts";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { EDGES, cardTop, standsAt } from "./hand-face.tsx";
 import { cardMiddle } from "./middles.ts";
 import { Scuffed } from "./scuffed.tsx";
@@ -29,6 +30,11 @@ const FORM = {
   desk: { name: [18, 17, 16, 15, 14, 13, 12], signs: [22, 20, 18, 16, 14], disc: 28, takes: [18, 16, 14], strip: 46, gives: () => 62, air: { name: 8, signs: 12 } },
   phone: { name: [14, 13, 12, 11, 10], signs: [18, 16, 14, 13], disc: 22, takes: [15, 13, 11], strip: 34, gives: (h: number) => Math.round(h * 0.28), air: { name: 5, signs: 9 } },
 } as const;
+/** The same with TEXT at so many times the normal: larger ones are tried before those, in as much more room, which its picture gives. */
+function formAt(form: keyof typeof FORM, text: number) {
+  const at = FORM[form], up = (sizes: readonly number[]): readonly number[] => (text === 1 ? sizes : [...new Set([...sizes.map((n) => Math.round(n * text)), ...sizes])].sort((a, b) => b - a));
+  return { ...at, name: up(at.name), signs: up(at.signs), takes: up(at.takes), strip: Math.round(at.strip * text), gives: (h: number) => Math.round(at.gives(h) * text) };
+}
 /** Its name, what it takes and what it gives where not even the smallest of those fits, set close. */
 const CLOSE = { name: [9, 8], takes: [11, 10, 9], signs: [12, 11, 10] } as const;
 /** Between two of its signs, and between their rows; and how high one is, in shares of its size. */
@@ -62,13 +68,13 @@ export function HandSlim(props: Slim) {
 
 export function SlimFace(props: Slim) {
   const { face: f, w, h } = props;
-  const form = useForm() === "phone" ? "phone" : "desk", at = FORM[form];
+  const text = useTextFactor(), at = formAt(useForm(), text);
   const flying = useFlying(f.uid);
   const fonts = useFontsIn();
   const sight = Math.min(w, props.inSight), side = sight < NARROW.under ? NARROW.side : SIDE;
   // Its face begins inside its edge, further in on one that is fixed (stickers.ts `FACE`): what is to be seen of its name and its signs is that much less.
   const inset = w * (f.upgraded ? 0.044 : 0.02), seen = Math.min(sight - inset, w - 2 * inset), room = Math.max(0, seen - 2 * side);
-  const id = `${f.title}|${f.upgraded}|${sight}|${h}`;
+  const id = `${f.title}|${f.upgraded}|${sight}|${h}|${text}`;
   /** Whether a word of its name is wider than its line at every size, and is broken at a syllable. */
   const [breaks, setBreaks] = useState({ id, on: false });
   const broken = breaks.id === id && breaks.on;
@@ -93,7 +99,7 @@ export function SlimFace(props: Slim) {
       if (!broken) return setBreaks({ id, on: true });
       CLOSE.name.some(named);
     }
-    const strip = Math.min(line.strip, Math.round(Math.max(1, Math.round(n.offsetHeight / (px * LINE))) * at.name[0] * LINE + at.air.name));
+    const strip = Math.min(line.strip, Math.round(Math.max(1, Math.round(n.offsetHeight / (px * LINE))) * at.name[0]! * LINE + at.air.name));
     const signs = g.firstElementChild as HTMLElement | null;
     let lines = 1;
     if (signs !== null) {
@@ -110,7 +116,7 @@ export function SlimFace(props: Slim) {
       }
       lines = Math.max(1, Math.round(signs.offsetHeight / (px * SIGN + ROWS)));
     }
-    const least = Math.min(line.words, Math.round(lines * (at.signs[0] * SIGN + ROWS) + at.air.signs));
+    const least = Math.min(line.words, Math.round(lines * (at.signs[0]! * SIGN + ROWS) + at.air.signs));
     const words = Math.min(line.words, Math.max(least, Math.round(h - strip - EDGES * w - seen * STANDS)));
     card.style.setProperty("--own-strip", `${strip}px`);
     card.style.setProperty("--own", `${words}px`);

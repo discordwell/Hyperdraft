@@ -16,6 +16,7 @@ import { WIDE } from "../../../packages/shell/src/layout/screens.ts";
 import { DIFFICULTY_NAME } from "../../../packages/shell/src/session/past.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { ease } from "../../../packages/shell/src/stage/motion.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { AgainButton, OtherButton, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -144,7 +145,7 @@ function Words(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox
   const { w, h } = props.box.size, phone = props.box.form === "phone", { from, to } = WORDS[props.as], deals = props.as === "deals";
   const top = deals ? (phone ? 4 : 40) : underCorner(w, phone), foot = kerbH(props.box) + (phone ? 6 : 22);
   return (
-    <div className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: props.as === "beside" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? (deals ? 6 : 12) : deals ? 14 : 20, fontSize: phone ? 17 : 28, lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)" }}>
+    <div className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: props.as === "beside" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? (deals ? 6 : 12) : deals ? 14 : 20, fontSize: asText(phone ? 17 : 28), lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)" }}>
       {props.children}
     </div>
   );
@@ -271,7 +272,7 @@ function Offered(props: { readonly o: SkateObs; readonly best: Best | null; read
   return (
     <>
       {!store.clock.frozen() && levelOf(shell.settings.motion) !== "off" && <style>{COMES(board?.id ?? null)}</style>}
-      <div className="row" style={{ alignItems: "baseline", gap: phone ? "4px 14px" : "16px 34px", flexWrap: "wrap", fontSize: phone ? 14 : 24 }}>
+      <div className="row" style={{ alignItems: "baseline", gap: phone ? "4px 14px" : "16px 34px", flexWrap: "wrap", fontSize: asText(phone ? 14 : 24) }}>
         <Title as="deals" px={title}>{board === null ? "You won" : `You won on ${board.name}`}</Title>
         <Landing best={best} px={phone ? 24 : 60} />
       </div>
@@ -281,7 +282,7 @@ function Offered(props: { readonly o: SkateObs; readonly best: Best | null; read
         </div>
         {/* Where they don't both have room beside her cart, the wall of boards hangs under her words. */}
         <div style={{ flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: beside ? "row" : "column", alignItems: beside ? "center" : "flex-start", gap: phone ? 2 : beside ? gap : 8 }}>
-          <p data-region="wheels-says" style={{ ...P, flex: beside ? "1 1 0" : "none", minWidth: 0, fontSize: phone ? 16 : Math.round(30 * small), lineHeight: phone ? 1.05 : undefined }}>{says.line !== null && `\u201c${says.line}\u201d`}</p>
+          <p data-region="wheels-says" style={{ ...P, flex: beside ? "1 1 0" : "none", minWidth: 0, fontSize: asText(phone ? 16 : Math.round(30 * small)), lineHeight: phone ? 1.05 : undefined }}>{says.line !== null && `\u201c${says.line}\u201d`}</p>
           <span style={{ flex: "none", ...(small < 1 ? { width: "max-content", transform: `scale(${small})`, transformOrigin: "0 50%" } : {}) }}><DealWall met={says.meant} /></span>
         </div>
       </div>

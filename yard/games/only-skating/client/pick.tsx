@@ -4,7 +4,8 @@
 
 import type { CSSProperties } from "react";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
+import { Card, roomier } from "./card.tsx";
 import { CardBarred } from "./barred.tsx";
 import { PAGE_CARD } from "./page-card.ts";
 import type { Size } from "./shop.tsx";
@@ -23,7 +24,7 @@ export type Even = { readonly lean: number; readonly line?: OneLine; readonly le
 /** A card on a page, at its own size or grown. `words`: the least px its words are drawn at, for the sake of which its picture gives. */
 export function PageCard(props: { readonly face: CardFace; readonly size: Size; readonly zone: string; readonly words?: number; readonly even?: Even }) {
   const { face, size, zone } = props, k = Math.min(size.w / PAGE_CARD.w, (size.h / PAGE_CARD.h) * BROAD), w = size.w / k, high = size.h / k;
-  const line = props.even?.line ?? lineFor(w, Math.max(READS, Math.ceil((props.words ?? 0) / Math.max(1, k))), props.even?.letters);
+  const line = roomier(props.even?.line ?? lineFor(w, Math.max(READS, Math.ceil((props.words ?? 0) / Math.max(1, k))), props.even?.letters), tallIn(high, face.cost), useTextFactor());
   // The dearer the taller, all of a row on one line.
   const tall = (h: number): number => (props.even === undefined ? tallIn(h, face.cost) : h);
   const lies = (h: number) => ({ h: tall(h), style: { marginTop: h - tall(h), "--askew": `${props.even?.lean ?? askew(face.uid)}deg` } as CSSProperties });

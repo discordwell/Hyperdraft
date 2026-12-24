@@ -12,12 +12,13 @@ import { introLine } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { SCENE_IN_MS, ScenePictures } from "../../../packages/shell/src/ui/Frame.tsx";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { shade, useThing } from "./cost.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
 import { underCorner } from "./margins.ts";
 import { storyFrom } from "./newcomer.ts";
 import { COSTS } from "./skin/palette.ts";
-import { u, unit, unitOf } from "./unit.ts";
+import { letters, u, unit, unitOf } from "./unit.ts";
 import { OverTail, Tail, tailH, tailW, wideOf } from "./way-on.tsx";
 
 /** What is said, in px of the page as drawn (unit.ts): the page's edge, the room under the last and between two, who says it and the words; beside a picture the rest is `BESIDE`. */
@@ -46,13 +47,14 @@ const NAME = 1.12;
 
 /** Where a low window's page has a picture and what is said in it, in design px, and how large the words are: the picture whole, as large as the page over its kerb and the words beside it leave it; the words between the signs at the corner and the way on. */
 export type Beside = { readonly picture: Rect; readonly said: Rect; readonly px: number };
-/** `signs`: the corner's four stand on this page; `strips`: what leaves the story lies over its tail. */
-export function besideOf(box: Pick<DesignBox, "form" | "size">, lines: readonly Line[], over: { readonly signs: boolean; readonly strips: boolean }): Beside {
+/** `signs`: the corner's four stand on this page; `strips`: what leaves the story lies over its tail; `as`: a size of words as the player has it (TEXT in Settings). */
+export function besideOf(box: Pick<DesignBox, "form" | "size">, lines: readonly Line[], over: { readonly signs: boolean; readonly strips: boolean }, as: (px: number) => number = (px) => px): Beside {
   const k = unitOf(box), W = box.size.w, H = box.size.h - kerbH(box), edge = BESIDE.edge * k, most = Math.min(H * WIDE, W - BESIDE.least * k);
   const top = over.signs ? underCorner(W, true) + 2 : edge, foot = box.size.h - tailH(box) - (over.strips ? BESIDE.strip + 4 * k : 0) - 4 * k;
   const at = (w: number, px: number): Beside => ({ picture: { x: 0, y: Math.round((H - w / WIDE) / 2), w: Math.round(w), h: Math.round(w / WIDE) }, said: { x: Math.round(w + edge), y: top, w: Math.round(W - w - 2 * edge), h: Math.round(foot - top) }, px });
   const holds = (p: Beside): boolean => lines.reduce((h, l, i) => h + (i > 0 ? SAID.phone.apart * k : 0) + BESIDE.over * k + rowsIn(l, p.said.w - BESIDE.sides * k, p.px, k) * p.px * BESIDE.row, 0) <= p.said.h;
-  for (let w = most; w > W * 0.4; w -= 8 * k) for (const px of BESIDE.words) { const p = at(w, px * k); if (holds(p)) return p; }
+  // As large as the player has them, and as they were drawn only where a picture of two fifths leaves them no room.
+  for (const words of [BESIDE.words.map(as), BESIDE.words]) for (let w = most; w > W * 0.4; w -= 8 * k) for (const px of words) { const p = at(w, px * k); if (holds(p)) return p; }
   return at(W * 0.4, BESIDE.words[2] * k);
 }
 
@@ -64,7 +66,7 @@ export function StoryPage(props: StoryProps) {
 
 function StoryBeside(props: StoryProps) {
   const { box, picture } = props, k = unitOf(box), ms = SCENE_IN_MS[props.level], { iron, stone } = kerbOf(box), H = box.size.h - kerbH(box);
-  const at = besideOf(box, picture.lines, { signs: props.strips !== true, strips: props.strips === true }), rect = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h });
+  const at = besideOf(box, picture.lines, { signs: props.strips !== true, strips: props.strips === true }, useTextPx()), rect = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h });
   return (
     <div data-region="scene" style={{ position: "absolute", inset: 0, ...unit(k) }}>
       {/* The page round the picture is the same place, soft and dark. */}
@@ -113,8 +115,8 @@ function StoryOver(props: StoryProps) {
       <div key={props.n} data-scene-lines="" style={{ position: "absolute", left: z.edge * k, bottom: kerbH(box) + z.foot * k, maxWidth: size.w - tailW(box) - 2 * z.edge * k, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: u(z.apart), ...(ms > 0 ? { animation: `yard-comes ${ms}ms ease-out both` } : {}) }}>
         {picture.lines.map((l, i) => (
           <Paper key={i} n={i}>
-            {l.by !== null && <span className="display" data-words="screen" data-intro-by="" style={{ flex: "none", display: "flex", alignItems: "center", padding: `0 ${u(z.by * 0.46)}`, background: COSTS.ink, color: COSTS.bone, fontSize: u(z.by), lineHeight: 1, letterSpacing: "0.02em" }}>{l.by}</span>}
-            <span data-words="story" style={{ boxSizing: "border-box", minHeight: u(z.high), padding: `${u(z.words * 0.38)} ${u(z.words * 0.8)} ${u(z.words * 0.42)} ${u(z.words * 0.64)}`, fontSize: u(z.words), lineHeight: 1.25, fontWeight: 500, textWrap: "pretty" }}>{l.text}</span>
+            {l.by !== null && <span className="display" data-words="screen" data-intro-by="" style={{ flex: "none", display: "flex", alignItems: "center", padding: `0 ${u(z.by * 0.46)}`, background: COSTS.ink, color: COSTS.bone, fontSize: letters(z.by), lineHeight: 1, letterSpacing: "0.02em" }}>{l.by}</span>}
+            <span data-words="story" style={{ boxSizing: "border-box", minHeight: u(z.high), padding: `${u(z.words * 0.38)} ${u(z.words * 0.8)} ${u(z.words * 0.42)} ${u(z.words * 0.64)}`, fontSize: letters(z.words), lineHeight: 1.25, fontWeight: 500, textWrap: "pretty" }}>{l.text}</span>
           </Paper>
         ))}
       </div>

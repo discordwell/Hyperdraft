@@ -20,6 +20,7 @@ import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
@@ -40,7 +41,7 @@ import { LookAt } from "./closer.tsx";
 import { ROUND } from "./slip.tsx";
 import { COSTS } from "./skin/palette.ts";
 import { Splash, shade } from "./cost.tsx";
-import { u, unit } from "./unit.ts";
+import { letters, u, unit } from "./unit.ts";
 import { OnTail } from "./way-on.tsx";
 import { GODS_INK, GODS_SAY_INK, godName } from "./gods.ts";
 import type { Gods, Kind, OfferProps } from "./shape.tsx";
@@ -90,8 +91,9 @@ export const GODS_SLIP = {
   desk: { w: 860, h: 98, apart: 8, tab: 30, pic: 92, wants: 372, him: 122, tall: 146, name: 35, god: 20, says: 18, px: 27, land: 30, or: 20 },
   phone: { w: 322, h: 0, apart: 5, tab: 20, pic: 42, wants: 0, him: 46, tall: 52, name: 20, god: 13, says: 12.5, px: 17, land: 15, or: 13 },
 } as const;
-/** How high two of them stand with who offers them, in the same px of a desk's page: what a page keeps free for them. */
-export const OFFER_HIGH = GODS_SLIP.desk.tab + 2 * (GODS_SLIP.desk.h + GODS_SLIP.desk.apart);
+/** How high two of them stand on a desk with who offers them, in the same px, with TEXT at so many times the normal: what a page keeps free for them. */
+export const offerHigh = (text: number): number => GODS_SLIP.desk.tab + 2 * (slipHigh(text) + GODS_SLIP.desk.apart);
+const slipHigh = (text: number): number => Math.round(GODS_SLIP.desk.h * text);
 
 /** The gods' offer on its page, `k` design px to one of its own: who offers, and each blessing its own control under them, over one another. Nothing with none. */
 export function Offer(props: OfferProps & { readonly k: number; /** How wide a slip is, where that is not as drawn. */ readonly w?: number; readonly onLook: (key: string) => void; readonly style?: CSSProperties }) {
@@ -112,7 +114,7 @@ function GodsSay(props: { readonly gods: Gods; readonly act: number; readonly gi
   const z = GODS_SLIP[useForm()], oneOf = props.gifts > 1 && props.gods.places.filter((x) => x.act === props.act && x.blessing === null).length === 1;
   const tip = useTip({ title: GODS_NAME, line: [...dealLines(props.gods), ...(oneOf ? [ONE_OF_THEM] : [])].join(" ") });
   return (
-    <span className="display" style={{ display: "flex", alignItems: "center", gap: u(z.tab * 0.4), height: u(z.tab - z.apart), padding: `0 ${u(z.tab * 0.3)}`, marginBottom: u(-z.apart / 2), background: COSTS.ink, color: COSTS.gods, clipPath: "polygon(0 6%,98.6% 0,100% 94%,1% 100%)", fontSize: u(z.tab * 0.6), lineHeight: 1, letterSpacing: "0.03em", textTransform: "uppercase", whiteSpace: "nowrap" }}>
+    <span className="display" style={{ display: "flex", alignItems: "center", gap: u(z.tab * 0.4), height: u(z.tab - z.apart), padding: `0 ${u(z.tab * 0.3)}`, marginBottom: u(-z.apart / 2), background: COSTS.ink, color: COSTS.gods, clipPath: "polygon(0 6%,98.6% 0,100% 94%,1% 100%)", fontSize: letters(z.tab * 0.6), lineHeight: 1, letterSpacing: "0.03em", textTransform: "uppercase", whiteSpace: "nowrap" }}>
       <span {...tip} data-gods="">
         {GODS_NAME}
       </span>
@@ -227,7 +229,7 @@ const CUT = "polygon(0 3%,.7% 0,99.6% 1.5%,99.4% 27%,100% 58%,99.5% 82%,99.7% 98
  * desk; on a phone the second is the line under the first.
  */
 function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; readonly gods: Gods; readonly act: number; readonly w: number; readonly k: number; readonly onLook: (key: string) => void }) {
-  const h = props.view, form = useForm(), z = GODS_SLIP[form], phone = form === "phone";
+  const h = props.view, form = useForm(), text = useTextFactor(), z = GODS_SLIP[form], phone = form === "phone";
   const { def, gives, price, words, asWords } = readBlessing(h, props.id, props);
   const attrs = { "data-blessing": props.id, "data-god": def.god, "data-ink-slip": "" };
   const row: CSSProperties = { display: "flex", alignItems: "center", minWidth: 0 };
@@ -244,15 +246,15 @@ function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; 
     >
       <span aria-hidden="true" style={{ position: "absolute", inset: `${u(4)} 0 ${u(-1)}`, boxShadow: `0 ${u(5)} ${u(9)} ${shade(0.55)}` }} />
       <span style={{ position: "relative", display: "block", boxSizing: "border-box", padding: u(phone ? 1.5 : 2), background: COSTS.gods, clipPath: CUT }}>
-        <span data-ink="" style={{ ...row, alignItems: phone ? "stretch" : "center", ...(phone ? { flexDirection: "column", gap: u(2), padding: `${u(3)} ${u(6)} ${u(4)} ${u(4)}` } : { boxSizing: "border-box", height: u(z.h - 4), paddingLeft: u(6) }), background: COSTS.ink, clipPath: CUT }}>
+        <span data-ink="" style={{ ...row, alignItems: phone ? "stretch" : "center", ...(phone ? { flexDirection: "column", gap: u(2), padding: `${u(3)} ${u(6)} ${u(4)} ${u(4)}` } : { boxSizing: "border-box", height: u(slipHigh(text) - 4), paddingLeft: u(6) }), background: COSTS.ink, clipPath: CUT }}>
           <span style={{ ...row, flex: phone ? "none" : 1, gap: u(phone ? 5 : 10) }}>
             <Held id={props.id} px={z.pic * props.k} bare />
             <span style={{ display: "block", flex: 1, minWidth: 0 }}>
-              <span className="display" style={{ display: "flex", alignItems: "baseline", gap: "0.28em", fontSize: u(z.name), lineHeight: 1.05, whiteSpace: "nowrap" }}>
+              <span className="display" style={{ display: "flex", alignItems: "baseline", gap: "0.28em", fontSize: letters(z.name), lineHeight: 1.05, whiteSpace: "nowrap" }}>
                 {h.name}{" "}
                 <ByGod god={def.god} size={z.god} />
               </span>{" "}
-              <span data-words="rules" style={{ display: "block", fontSize: u(z.says), lineHeight: 1.2, textWrap: "pretty" }}>
+              <span data-words="rules" style={{ display: "block", fontSize: letters(z.says), lineHeight: 1.2, textWrap: "pretty" }}>
                 <RulesText text={gives} size={z.says * props.k} tips />
               </span>
             </span>
@@ -262,8 +264,8 @@ function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; 
             <span style={{ position: "relative", flex: "none", alignSelf: "stretch", width: u(z.him), overflow: "hidden", ...(phone ? { height: u(26) } : {}) }}>
               <span style={{ position: "absolute", left: 0, top: u(phone ? 0 : 2) }}><Him gone={false} h={z.tall * props.k} /></span>
             </span>
-            <span style={{ flex: "none", padding: `0 ${u(phone ? 7 : 14)}`, fontSize: u(z.land), textTransform: "uppercase" }}><LandLabel /></span>
-            <span style={{ ...row, alignSelf: "stretch", fontSize: u(z.or) }}>
+            <span style={{ flex: "none", padding: `0 ${u(phone ? 7 : 14)}`, fontSize: letters(z.land), textTransform: "uppercase" }}><LandLabel /></span>
+            <span style={{ ...row, alignSelf: "stretch", fontSize: letters(z.or) }}>
               <Ways ways={price.ways} god={price.god} px={z.px * props.k} slip />
             </span>
           </span>

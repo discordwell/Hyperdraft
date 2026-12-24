@@ -11,6 +11,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { depthAt } from "../mechanics/line/deep-pool.ts";
 import { payOf } from "../mechanics/line/spot-verbs.ts";
@@ -382,7 +383,7 @@ export function PaysHere(props: { readonly traits: readonly FoeTrait[] | undefin
   const tip = useTip({ title: pays?.name ?? "", line: pays?.says ?? "" });
   if (pays === undefined) return null;
   return (
-    <span {...tip} data-pays-here={pays.n} className="display" style={{ ...PAY_STAMP, position: "absolute", left: "50%", bottom: "calc(100% + 6px)", transform: "translateX(-50%)", whiteSpace: "nowrap", fontSize: props.phone === true ? 12 : 18 }}>
+    <span {...tip} data-pays-here={pays.n} className="display" style={{ ...PAY_STAMP, position: "absolute", left: "50%", bottom: "calc(100% + 6px)", transform: "translateX(-50%)", whiteSpace: "nowrap", fontSize: asText(props.phone === true ? 12 : 18) }}>
       {pays.name}
     </span>
   );

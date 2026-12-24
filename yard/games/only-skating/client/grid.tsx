@@ -31,6 +31,8 @@ import { reachedNow } from "../../../packages/shell/src/wiki/pages.ts";
 import type { TipExtra } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_SPARE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { parties } from "../bible/story.ts";
 import { UNDER_PAYS } from "../content/act1.ts";
 import { game } from "../content/index.ts";
@@ -661,7 +663,7 @@ function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; reado
       </svg>
       {props.across ? (
         <div className="col" style={{ position: "absolute", right: props.w - x + 14, top: y + h * 0.34, gap: 2, alignItems: "flex-end", whiteSpace: "nowrap", ...WRITTEN }}>
-          <span className="display" style={{ fontSize: phone ? "var(--fs-lg)" : 27, lineHeight: 1 }}>The Undercity</span>
+          <span className="display" style={{ fontSize: phone ? "var(--fs-lg)" : asText(27), lineHeight: 1 }}>The Undercity</span>
           {props.pays && (
             <span className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
               <Glyph name="gold" size={24} />
@@ -691,7 +693,7 @@ export function whoWaits(s: Pick<MapStopFacts, "name">, word: string, up: boolea
 
 /** Along the undercity's foot, under each of its stops, who waits there or what it is, so the whole road is read from the hole. A picture: each stop's own tooltip says it too. */
 function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }) {
-  const phone = useForm() === "phone";
+  const phone = useForm() === "phone", text = useTextFactor();
   const { map, geo } = props, box = geo.below, high = phone ? ON_PHONE.name : BELOW_NAME_H;
   if (box === null) return null;
   const under = new Set(map.stops.filter(isBelow).map((s) => s.id));
@@ -707,7 +709,7 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }
         const ends = phone && up ? p.x + 6 : null;
         return (
           <span key={s.id} aria-hidden="true" data-road-sign={s.id} style={{ position: "absolute", left: ends ?? p.x, top: box.y + box.h - high - 2, height: high, display: "flex", alignItems: "center", transform: `translateX(${ends === null ? "-50%" : "-100%"})`, whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1, pointerEvents: "none", textShadow: `0 1px 2px ${POCKET.shade}`, opacity: s.been === undefined ? 1 : 0.5 }}>
-            {phone && up ? "Ladder up" : whoWaits(s as Stop, map.kinds[s.kind] ?? s.kind, up, apart)}
+            {phone && up ? "Ladder up" : whoWaits(s as Stop, map.kinds[s.kind] ?? s.kind, up, apart / text)}
           </span>
         );
       })}

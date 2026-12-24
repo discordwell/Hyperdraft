@@ -20,6 +20,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { looksLike } from "../content/keys.ts";
@@ -38,7 +39,7 @@ import { DeckDrawer, DiscardDrawer, DrawDrawer } from "./card-drawers.tsx";
 import { CardList, LISTED, Large } from "./card-list.tsx";
 import { BARE, LookAt, WithCloser } from "./closer.tsx";
 import { ZineMap, lastDoor, layerOf, readsOf, stopsOpen } from "./grid.tsx";
-import { GODS_SLIP, OFFER_HIGH, Offer, blessingCloser, deckTricks, WalkOn, offerParts } from "./offer.tsx";
+import { GODS_SLIP, offerHigh, Offer, blessingCloser, deckTricks, WalkOn, offerParts } from "./offer.tsx";
 import type { Beaten, Kind, Model, PagesBetween, PlacePaid, Shape, SkateObs } from "./shape.tsx";
 import { DROP, ZONE, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
 import type { ShelfCard, ShopRead, Size } from "./shop.tsx";
@@ -88,7 +89,10 @@ function Body(props: { readonly region: string; readonly rect: Rect; readonly ch
 }
 
 /** What the gods' offer takes at a page's foot while it stands, in design px. */
-const bandOf = (o: SkateObs | null, box: Props["box"]): number | undefined => (offerOf(o).length > 0 ? OFFER_HIGH * unitOf(box) : undefined);
+function useBand(o: SkateObs | null, box: Props["box"]): number | undefined {
+  const text = useTextFactor();
+  return offerOf(o).length > 0 ? offerHigh(text) * unitOf(box) : undefined;
+}
 
 /** The gods' offer at the left end of the page's foot, over the kerb, with the way past it on the tail; nothing with none. */
 function OfferAtFoot(props: Props & { readonly o: SkateObs | null }) {
@@ -160,7 +164,7 @@ function Run(props: Props) {
   const m = props.model;
   const o = pageObs(m);
   const map = layerOf(m).map;
-  const band = bandOf(o, props.box);
+  const band = useBand(o, props.box);
   const whole = mapRoom(props.box), r = { w: whole.w, h: whole.h - (band === undefined ? 0 : band + PAD) };
   return (
     <>
@@ -189,7 +193,7 @@ function MapDrawer(props: Props) {
 function RestStop(props: Props) {
   const m = props.model;
   const o = pageObs(m);
-  const band = o === null ? undefined : bandOf(o, props.box), under = useKept(band === undefined ? 0 : band + PAD);
+  const band = useBand(o, props.box), under = useKept(band === undefined ? 0 : band + PAD);
   if (o === null) return null;
   const { w, h } = props.box.size;
   return (

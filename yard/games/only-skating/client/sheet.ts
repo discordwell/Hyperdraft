@@ -3,7 +3,7 @@
 // skin's stylesheet, so the title that stands before the script has it too. Colours are the skin's, by name.
 
 import { CORNER_KEY } from "../../../packages/shell/src/app/corner.ts";
-import { asText } from "../../../packages/shell/src/theme/text.ts";
+import { asText, sheetAsText } from "../../../packages/shell/src/theme/text.ts";
 import { CURVE } from "./pace.ts";
 import { DRAWER } from "./shape.tsx";
 import { KIND_WORD } from "../mechanics/line/say.ts";
@@ -15,6 +15,7 @@ import { PALETTE, STICKER } from "./skin/inks.ts";
 import { WEAR } from "./worn.ts";
 import { TURNS } from "./turns.ts";
 import { WENT_THERE } from "./pointed.ts";
+import { letters as read } from "./unit.ts";
 
 /** League Gothic is drawn a quarter larger than a size says (skin.tsx): the size that comes out `px` high. */
 const gothic = (px: number): string => `${px / 1.25}px`;
@@ -32,7 +33,7 @@ const OUTLINE = "border: none; border-radius: 6px; background: color-mix(in srgb
 /** A stroke of the can, pulled under a word and clear of its letters. */
 const STROKE = `content: ""; position: absolute; inset: auto var(--stroke-sides, 26px) var(--stroke, 3px); height: var(--stroke-high, 13px); background: var(--game-spray); mask: ${PULL} 0 0 / 100% 100%; animation: skate-pull var(--short) var(--ride-ease) both; pointer-events: none;`;
 /** The title's smallest lines: as large as the rest of it is drawn, but never under 13 px of the glass (`--k`, cover.tsx). */
-const LINE = "max(18px, calc(13px / var(--k, 1)))";
+const LINE = `max(${asText(18)}, calc(${asText(13)} / var(--k, 1)))`;
 const WAYS = `${TITLE} [data-row="ways"]`, QUIET = `${TITLE} [data-row="quiet"]`, SAID = `${TITLE} [data-row="said"]`;
 
 /**
@@ -45,7 +46,7 @@ const title = `
 ${TITLE} { position: absolute; inset: 548px 0 0 100px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
 ${TITLE} h1, ${NEW_RUN} h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 ${TITLE} p { margin: 0; max-width: 880px !important; text-align: left !important; font: 400 ${LINE}/1.33 var(--font-body) !important; }
-${TITLE} > p { max-width: none !important; font: 400 25px/34px var(--font-body) !important; white-space: nowrap; }
+${TITLE} > p { max-width: none !important; font: 400 25px/1.36 var(--font-body) !important; white-space: nowrap; }
 ${WAYS} { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; width: 636px; margin-top: 58px; }
 ${WAYS}:has([data-control="continue"]) { margin-top: 20px; }
 ${WAYS} button { position: relative; flex: none; width: 200px; height: 74px; margin: 0; padding: 0; ${OUTLINE}; font-size: ${gothic(50)}; line-height: 1; white-space: nowrap; }
@@ -68,16 +69,16 @@ ${TITLE} [data-region="past"] { display: flex; flex-direction: column; align-ite
 body:has(${TITLE}) [data-region="page-rules"] button { display: none; }
 body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline: 8px; font-size: ${gothic(26)}; }
 [data-form="phone"] ${TITLE} { inset: var(--under-name) 0 0 24px; --stroke: 1px; --stroke-sides: 12px; --stroke-high: 8px; }
-[data-form="phone"] ${TITLE} p { max-width: 500px !important; font: 400 13px/18px var(--font-body) !important; }
-[data-form="phone"] ${TITLE} > p { max-width: none !important; font: 400 15px/22px var(--font-body) !important; }
+[data-form="phone"] ${TITLE} p { max-width: 500px !important; font: 400 13px/1.385 var(--font-body) !important; }
+[data-form="phone"] ${TITLE} > p { max-width: none !important; font: 400 15px/1.467 var(--font-body) !important; }
 /* Side by side up to her on a phone, as wide as there is room, their letters with them. */
 [data-form="phone"] ${WAYS} { container-type: inline-size; flex-wrap: nowrap; gap: 10px; width: min(410px, 60%); margin-top: 6px; }
 [data-form="phone"] ${WAYS}:has([data-control="continue"]) { width: min(480px, 60%); }
 [data-form="phone"] ${WAYS} button { flex: 1 1 60px; width: auto; min-width: 0; height: 48px; font-size: calc(7.6cqi / 1.25); }
 [data-form="phone"] ${WAYS}:has([data-control="continue"]) button { font-size: calc(5.8cqi / 1.25); }
 [data-form="phone"] ${WAYS} [data-control="continue"] { flex: 0 0 31%; margin: 0; }
-[data-form="phone"] ${TITLE} [data-region="goes-on"] { font-size: 14px; line-height: 16px; }
-[data-form="phone"] ${WAYS} [data-start-line] { top: calc(100% + 3px); max-width: 330px; font: 400 14px/16px var(--font-body); }
+[data-form="phone"] ${TITLE} [data-region="goes-on"] { font-size: 14px; line-height: 1.143; }
+[data-form="phone"] ${WAYS} [data-start-line] { top: calc(100% + 3px); max-width: 330px; font: 400 14px/1.143 var(--font-body); }
 [data-form="phone"] ${SAID} { min-height: 18px; margin-top: 4px; }
 /* One line in any face: a second pushes the row under it onto the loading bar, and back as the game's own face comes. */
 [data-form="phone"] ${SAID} [data-region="record-notice"] { max-width: none !important; white-space: nowrap; }
@@ -94,7 +95,7 @@ body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline:
  */
 const newRun = `
 ${NEW_RUN} { position: absolute; inset: 330px auto 80px 100px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; width: 750px; }
-${NEW_RUN} :is(p, .small) { max-width: 560px !important; text-align: left !important; font: 400 18px/24px var(--font-body) !important; }
+${NEW_RUN} :is(p, .small) { max-width: 560px !important; text-align: left !important; font: 400 18px/1.333 var(--font-body) !important; }
 ${NEW_RUN} [data-region="deals"] { display: grid !important; grid-template-columns: 1fr 1fr; gap: 24px 30px !important; align-self: stretch; }
 ${NEW_RUN} .board .board-name { font-size: 28px; }
 ${NEW_RUN} .board .board-says { font-size: ${LINE}; line-height: 1.28; }
@@ -106,7 +107,7 @@ ${NEW_RUN} [data-control="back"] { ${BARE}; font-size: ${gothic(28)}; }
 [data-form="phone"] ${NEW_RUN} .board .board-name { font-size: 17px; }
 [data-form="phone"] ${NEW_RUN} .board .board-says { font-size: 14px; }
 [data-form="phone"] ${NEW_RUN} [data-row="foot"] { gap: 18px; }
-[data-form="phone"] ${NEW_RUN} :is(p, .small) { font: 400 15px/19px var(--font-body) !important; max-width: 460px !important; }
+[data-form="phone"] ${NEW_RUN} :is(p, .small) { font: 400 15px/1.267 var(--font-body) !important; max-width: 460px !important; }
 [data-form="phone"] ${NEW_RUN} [data-control="back"] { font-size: ${gothic(20)}; }
 `;
 
@@ -327,9 +328,9 @@ ${LIST} > p { margin: 2px 0 0 !important; padding: 7px 12px 8px !important; back
 const named = (k: Kind): string => KIND_WORD[k].one.charAt(0).toUpperCase() + KIND_WORD[k].one.slice(1);
 /** An explanation: a slip of paper, its name on a band of ink (the owner's sheet, 2026-12-24). Its size, `--u`, and its paper are skin.tsx's. */
 const SLIP = `
-.tip[data-slip] { --fs-sm: calc(var(--u) * 18); background: var(--paper-of), #e9dfc6; background-blend-mode: multiply; color: #171b25; clip-path: polygon(0 1%,.8% 0,99.4% .8%,100% 99%,98.8% 100%,.6% 99.3%); }
-[data-form="phone"] .tip[data-slip] { --fs-sm: calc(var(--u) * 15); }
-.tip[data-slip] [data-tip-band] { background: #171b25; color: #f1ebd8; font: 400 calc(var(--u) * 22)/1 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; padding: calc(var(--u) * 7) calc(var(--u) * 12) calc(var(--u) * 6); }
+.tip[data-slip] { --fs-sm: ${read(18)}; background: var(--paper-of), #e9dfc6; background-blend-mode: multiply; color: #171b25; clip-path: polygon(0 1%,.8% 0,99.4% .8%,100% 99%,98.8% 100%,.6% 99.3%); }
+[data-form="phone"] .tip[data-slip] { --fs-sm: ${read(15)}; }
+.tip[data-slip] [data-tip-band] { background: #171b25; color: #f1ebd8; font: 400 ${read(22)}/1 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; padding: calc(var(--u) * 7) calc(var(--u) * 12) calc(var(--u) * 6); }
 .tip[data-slip] [data-tip-band] .display { letter-spacing: inherit; }
 /* A kind of trick has its sign before its name (the owner's sheet, 2026-12-24). */
 ${KINDS.map((k) => `.tip[data-slip][data-tip-open="${named(k)}"] [data-tip-band] .display::before { content: ""; display: inline-block; vertical-align: -0.12em; width: 1em; height: 1em; margin-right: calc(var(--u) * 8); background: url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -15 30 30"><path fill-rule="evenodd" d="${icons[k]}" fill="${PALETTE[k]}"/></svg>`)}") 50% 50% / contain no-repeat; }`).join("\n")}
@@ -365,4 +366,5 @@ const refused = `
 [data-refused] { animation: yard-refused var(--roll, 380ms) linear; }
 `;
 
-export const SHEET = [letters, STICKERS, leaves, SLIP, refused, buttons, corner, kerb, drawers, title, newRun, ending, picture, story, TURNS].join("\n");
+/** Every size of it said in px is the player's (TEXT in Settings). */
+export const SHEET = sheetAsText([letters, STICKERS, leaves, SLIP, refused, buttons, corner, kerb, drawers, title, newRun, ending, picture, story, TURNS].join("\n"));
