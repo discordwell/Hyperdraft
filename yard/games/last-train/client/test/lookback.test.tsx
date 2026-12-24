@@ -10,7 +10,7 @@ import type { Rules, Turn } from "../../../../packages/lookback/src/fight.ts";
 import { keysOf, markOf, packOf, startOf, turnsOf } from "../../../../packages/lookback/src/fight.ts";
 import { answer, lookBack } from "../../../../packages/lookback/src/look.ts";
 import { ownTurn, playFrom } from "../../../../packages/lookback/src/play.ts";
-import { cardOf, everyChange, sizeOf } from "../../../../packages/lookback/src/changes.ts";
+import { cardOf, everyChange } from "../../../../packages/lookback/src/changes.ts";
 import type { ActionKey } from "../../../../packages/shell/src/engine.ts";
 import type { FightKept } from "../../../../packages/shell/src/lookback/kept.ts";
 import { statesOf } from "../../../../packages/shell/src/lookback/kept.ts";
@@ -65,8 +65,8 @@ const kept = (base: LtState, keys: readonly ActionKey[], before: FightKept<Shape
 type Planted = { readonly fight: FightKept<Shape>; readonly turn: Turn<Shape>; readonly card: string };
 
 /**
- * A lost fight with one card of one turn left in the hand, which lost it; not its last turn. Nothing else of that turn done
- * otherwise saves it: of two changes that win as much the smaller is told, and another aim is smaller than a card more.
+ * A lost fight with one card of one turn left in the hand, which lost it; not its last turn. No other aim or end of that
+ * turn saves it as well: of two changes that win as much the smaller is told, and those are smaller than a card more.
  */
 function planted(): Planted {
   for (const f of FIGHT_KEYS.filter((k) => k.startsWith("a1_")))
@@ -85,8 +85,8 @@ function planted(): Planted {
           if (!isLost(rest.end) || wins(on, without, 6) > 0 || wins(on, [], 4) < 4) continue;
           const name = cardLabel(observe(game, packOf(r, on)).run.deck.find((c) => (c.uid as number) === uid)!);
           const lost = kept(base, [...turns!.slice(0, i).flatMap(keysOf), ...without, ...rest.keys]);
-          const others = everyChange(r, turnsOf(r, lost)![i]!.parts[0]!, 0).filter((c) => sizeOf(c) <= 2 && !c.about.includes(uid!));
-          if (others.some((c) => wins(on, c.keys, 4) > 1)) continue;
+          const smaller = everyChange(r, turnsOf(r, lost)![i]!.parts[0]!, 0).filter((c) => c.kind === "other" || c.kind === "end");
+          if (smaller.some((c) => wins(on, c.keys, 4) > 2)) continue;
           return { fight: lost, turn, card: name };
         }
       }
