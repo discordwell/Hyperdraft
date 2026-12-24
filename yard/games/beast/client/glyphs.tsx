@@ -128,6 +128,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // An antimemetic field: the palm a card is wiped out in, with the next one's price in it, black, and only a card's empty place while there is none.
   takes: { svg: solid("M6 1.6h10.4v13.2H6Z") + PALM, title: "Antimemetic field" },
   takesNone: { svg: line("M7 5.4V2.6h2.4M13 2.6h2.4v2.8M15.4 11v2.8H13M9.4 13.8H7V11", 1.7) + PALM, title: "Antimemetic field, open" },
+  // The steps SCP-1471 still has to go: a card with a footprint on it, since each card he plays is one. As asked (2026-12-24): not the draw pile's sign.
+  steps: { svg: line("M4 2.2h16v19.6H4Z", 1.9) + solid("M9 7.6C9.6 3 16.6 3.4 15.9 9C15.5 12 14 12.8 13.4 15.2L9.4 14.6C9.7 12.2 8.6 10.6 9 7.6Z") + solid("M9.2 16.2L13.2 16.8C12.8 21 8.4 20.2 9.2 16.2Z"), title: "Steps to go" },
   // A Cell for Two: a heart for a thing in there with someone, and half of one for whoever is left over.
   paired: { svg: inked("M12 20.8C5.2 15.6 2.4 12.2 2.4 8.4a4.9 4.9 0 0 1 9.6-1.6 4.9 4.9 0 0 1 9.6 1.6c0 3.8-2.8 7.2-9.6 12.4Z", PALETTE.pink), title: "Paired" },
   leftOver: { svg: inked("M12 20.8C5.2 15.6 2.4 12.2 2.4 8.4a4.9 4.9 0 0 1 9.6-1.6l-2.6 4 3.4 2.6-3 3Z", PALETTE.pink) + line("M15.6 4.2a4.9 4.9 0 0 1 6 4.2c0 3-1.8 5.8-5.6 9", 1.6), title: "Left over" },

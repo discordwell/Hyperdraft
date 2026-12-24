@@ -261,6 +261,9 @@ export const STANCES = {
   rough: satDown,
   coarse: satDown,
 
+  // SCP-1471 right behind him: nothing of it moves but its two hands, onto his shoulders (scp_1471.ts's).
+  lays: (): FoePose => ({}),
+
   // ---- before a blow on him (`READY`, 2026-12-22): held, so what is not ready is what moves. Each is the first of the blow
   // that follows, its limbs drawn back from where that blow throws them (`attack` under 0), one for a kind of body.
   // What has wings hangs off the floor with them open and up (cast.ts, act3.ts).
@@ -406,6 +409,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   old_wing: "cocks",
   bear: "cocks",
   scp_939: "crouches",
+  scp_1471: "lays",
   masked: "cocks",
   head: "cocks",
   vents: "crouches",

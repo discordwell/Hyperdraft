@@ -35,6 +35,8 @@ import { LEARNS } from "../mechanics/cage/foes/copy.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
 import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { EACH_LOUD } from "../mechanics/cage/foes/scp_939.ts";
+import { BEHIND } from "../mechanics/cage/foes/scp_1471.ts";
+import { stepsOf, stoodAt } from "./from-far.ts";
 import { waitsBehind } from "../mechanics/cage/room-words.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { harder, loudSaid, nameList, numberWord } from "../mechanics/cage/words.ts";
@@ -973,13 +975,32 @@ export function platesRule(m: Pick<Model, "told">): string | null {
   return (m.told?.ran.length ?? 0) === 0 ? null : '[data-plate-owner="enemy"]{translate:none!important}';
 }
 
+/**
+ * The fight with whoever comes from the far end of the room as near as its steps have it (from-far.ts; 2026-12-24): its
+ * figure and the signs over its head. Its plate stays at its home, as every plate does.
+ */
+function comesNearer(m: Model, l: FightLayout): FightLayout {
+  const cage = turnShown(m)?.cage ?? cageOf(pageObs(m)), hero = l.stands.get(HERO)!, top = onPhone(l) ? l.counts.y + 28 : l.stage.y + HEAD + INTENT_H + 12;
+  let to = l;
+  for (const t of l.things) {
+    const steps = t.stand === "loose" ? stepsOf(lineOf(cage, t.uid)) : null;
+    if (steps === null) continue;
+    const home = to.stands.get(t.figure)!, s = stoodAt(steps, home, hero, top);
+    to = { ...to, stands: new Map(to.stands).set(t.figure, s), things: to.things.map((x) => (x === t ? { ...x, box: { ...x.box, x: Math.round(s.feet.x - s.height * BOX_HALF), y: Math.round(s.feet.y - s.height), w: Math.round(2 * s.height * BOX_HALF), h: Math.round(s.height) } } : x)) };
+    if (!onPhone(to)) continue;
+    const at = to.phone.intents.get(t.uid)!;
+    to = { ...to, phone: { ...to.phone, intents: new Map(to.phone.intents).set(t.uid, { ...at, x: Math.round(s.feet.x - at.w / 2), y: Math.round(s.intent.y - at.h) }) } } as FightLayout;
+  }
+  return to;
+}
+
 /** The layout of the model's fight in a dress (none: the whole page under a plain bar), or null off a fight. */
 export function layoutWith(dress: Dress | null): LayoutOf {
   const lay = laidIn(dress);
   return (m, box) => {
     const stand = lay(m, box) as FightLayout | null;
     const he = changing(m), ends = runsTo(m);
-    const l = stand === null || ends === null ? stand : inAtLast(stand, lay({ ...m, told: { ...m.told!, ran: ends } }, box) as FightLayout);
+    const l = stand === null || ends === null ? stand && comesNearer(m, stand) : inAtLast(stand, lay({ ...m, told: { ...m.told!, ran: ends } }, box) as FightLayout);
     // The cage is as tall as what is in it, and a boss's cell sets out as tall as it stood (`carriedOff`).
     if (l !== null && carriedOff(m)) return { ...l, stood: (lay({ ...m, told: { ...m.told!, won: undefined } }, box) as FightLayout).cage };
     const own = ownKey(m);
@@ -1193,6 +1214,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
         const feet = t.stand === "loose" ? onItsFeet(local(s.feet), enemy, s.height) : local(s.feet);
         // The room is set up round it in the light, so it does not walk in.
         if (unfolding(m)) figures.push({ id: t.figure, art, faces: "left", feet, height: s.height, weight: weightOf(enemy, g), kind: "bystander", dark: false });
+        // Whoever comes from the far end of the room stands behind him and behind the cage.
+        else if (t.stand === "loose" && stepsOf(now(t.uid)) !== null) figures.unshift({ id: t.figure, art, faces: "left", feet, height: s.height, weight: weightOf(enemy, g), kind: "fighter", dark: false });
         else figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: enemy === GREY_MAN && unlit(m), ...(was === undefined ? {} : { was: thingFigure(was) }) });
       }
     }
@@ -1868,6 +1891,9 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
       // One for each Loud card of the turn (SCP-939): what one costs stands there from none on, and the count goes up as he plays.
       if (p.flags?.includes(EACH_LOUD) === true)
         return [{ glyph: "hit", n: p.perHit, times: p.hits, per: "loud", tip: `${said(`it hits you for ${p.perHit} for each Loud card you play this turn, ${p.hits === 0 ? "and you've played none" : p.hits === 1 ? "and you've played one" : `${p.hits * p.perHit} for the ${numberWord(p.hits)} you've played`}`)}${why === "" ? "" : ` ${why}`}` }];
+      // SCP-1471's lands once it is right behind him: dashed till then, as a hit that is not this turn's is, and full on its last step, as asked (2026-12-24).
+      if (p.flags?.includes(BEHIND) === true)
+        return [{ glyph: "hit", n: p.perHit, times: 1, ...(p.hits === 0 ? { later: true } : {}), tip: `${said(p.hits === 0 ? `once it is right behind you, it hits you for ${p.perHit}` : `it is right behind you, and your next card or the end of your turn brings ${p.perHit}`)}${why === "" ? "" : ` ${why}`}` }];
       return [{ glyph: "hit", n: p.perHit, times: p.hits, tip: `${said(p.hits > 1 ? `it hits you ${p.hits} times, for ${p.perHit} each${all === "" ? "" : `: ${p.hits * p.perHit} in all`}` : `it hits you for ${p.perHit}${all}`)}${why === "" ? "" : ` ${why}`}` }];
     }
     case "status": {

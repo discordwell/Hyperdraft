@@ -20,7 +20,8 @@ export const scp1471: Foe = {
   says: () => "Each card you play brings it a step nearer. Right behind you, it strikes, and starts again far away.",
   more: [
     "Over its head stand what it hits for and the steps it still has to go. On the last one, the next card you play brings the blow.",
-    "It takes a step as each of your turns ends too, so it comes whether you play or not.",
+    // As asked (2026-12-24): the end of a turn is named in its explanation.
+    "The end of your turn is a step as well, so it comes whether you play or not.",
     "The card does all it does first, so Block from the last card stops the blow.",
     "In the cage it takes no step.",
     "Take its move with a prize, and it stands still for the rest of the turn.",

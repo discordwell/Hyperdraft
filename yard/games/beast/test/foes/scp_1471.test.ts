@@ -90,7 +90,7 @@ describe("SCP-1471", () => {
   // The coordinator's question, 2026-12-24: what somebody pays who plays two cards a turn for ever.
   it("makes two cards a turn for ever cost a blow every seven steps, and no cards at all one every seven turns", () => {
     const paid = (cards: number, turns: number): number => {
-      let f: FoeFight = foeFight(["scp_1471"], ["put_up_bars", "put_up_bars"], { hp: 200, pile: Array.from({ length: 30 }, (): Entry => "put_up_bars") });
+      let f: FoeFight = foeFight(["scp_1471"], Array.from({ length: 5 }, (): Entry => "put_up_bars"), { hp: 200, pile: Array.from({ length: 30 }, (): Entry => "put_up_bars") });
       const start = health(f);
       for (let t = 0; t < turns; t++) {
         for (let i = 0; i < cards; i++) f = playIn({ ...f, hand: [read(f.s, f.game).enc.piles.hand[0]!.uid] }, 0);
