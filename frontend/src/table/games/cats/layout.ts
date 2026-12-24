@@ -269,13 +269,13 @@ export function seats(at: HouseAt, place: PlaceName, ids: string[], keys: (id: s
     });
   }
   const { x, y, w } = at.bowl, u = at.u * (n <= 4 ? 0.86 : n <= 7 ? 0.74 : 0.6);
-  const ring: [number, number, PoseName, boolean][] = [
-    [-0.86, 0.12, 'eat', false], [0.86, 0.12, 'eat', true], [-0.42, -0.3, 'eatfront', false], [0.42, -0.3, 'eatfront', true],
-    [-0.36, 0.34, 'eat', false], [0.42, 0.36, 'eat', true], [-1.15, -0.22, 'eat', false], [1.15, -0.22, 'eat', true],
-    [0, -0.36, 'eatfront', false], [-1.08, 0.42, 'loaf', false], [1.08, 0.42, 'loaf', true],
+  const ring: [number, number, PoseName][] = [
+    [-0.86, 0.12, 'eat'], [0.86, 0.12, 'eat'], [-0.42, -0.3, 'eatfront'], [0.42, -0.3, 'eatfront'],
+    [-0.36, 0.34, 'eat'], [0.42, 0.36, 'eat'], [-1.15, -0.22, 'eat'], [1.15, -0.22, 'eat'],
+    [0, -0.36, 'eatfront'], [-1.08, 0.42, 'loaf'], [1.08, 0.42, 'loaf'],
   ];
   return ids.map((id, i) => {
-    const [dx, dy, p, flip] = ring[i % ring.length], out = 1 + Math.floor(i / ring.length) * 0.3;
+    const [dx, dy, p] = ring[i % ring.length], flip = dx < 0 /* its head is at the bowl: painted, it looks to the left */, out = 1 + Math.floor(i / ring.length) * 0.3;
     return { x: x + dx * w * out, y: y + dy * w * 0.62, u, flip, pose: sick ? (['belly', 'sprawl', 'curl'] as const)[(sum(keys(id)) + i) % 3] : p };
   });
 }

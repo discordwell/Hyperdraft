@@ -90,8 +90,9 @@ class Cats(TableGame):
         (``sent_by``), and what it does (``does``: "drives"). ``set`` holds what each changed on the board.
         ``gains`` are the points of a house that rose by ``COUNTED`` or more, by the cats they come from; from several cats
         they are a beat of their own, ``counts``, which follows the one that brought them and has the numbers in its ``set``.
-        A bowl that gets too full: its cats are not sick before ``sick`` (``by`` whom), and what it was worth falls only in the
-        ``falls`` after that, cat by cat. ``works``: the cats whose doing in the other house has just begun, or grown."""
+        A bowl that gets too full is told in three: ``fills``, the cat that did it, wherever it lies; ``sick``; and ``falls``,
+        what each cat there costs the house now. Until then nobody at it is sick, and it is worth what it was.
+        ``works``: the cats whose doing in the other house has just begun, or grown."""
         me, out, was, stood = SEATS.index(seat), [], self._drawn(before, seat), before
         events = after.events or ()
         full: dict[int, tuple[E.House, int]] = {}  # by the side whose bowl is too full, which is not told yet: how all stood before, and who made it so
@@ -100,7 +101,7 @@ class Cats(TableGame):
             for told in events[i:]:
                 if told["kind"] == "sick" and told["side"] not in full and E.sick(event["then"], told["side"]):
                     full[told["side"]] = stood, event["cat"]
-            works = _works(stood, event["then"])
+            works = [w for w in _works(stood, event["then"]) if full.get(w[1], (None, None))[1] != w[0]]
             stood = event["then"]
             beat = {k: v for k, v in event.items() if k not in ("then", "among")}
             hidden = beat["kind"] == "leads" and beat["unseen"] and beat["side"] != me and not after.seen[me] >> beat["cat"] & 1
@@ -116,7 +117,8 @@ class Cats(TableGame):
             now, falls = self._drawn(event["then"], seat), None
             if beat["kind"] == "sick":
                 well, cat = full.pop(event["side"])
-                beat["by"], falls = cat_id(cat), _falls(well, stood, event["side"])
+                falls = _falls(well, stood, event["side"])
+                out.append({"kind": "fills", "cat": cat_id(cat), "side": beat["side"], "place": E.PLACES[E.BOWL], "set": {}})
                 _as_worth(now, was, beat["side"])
             for side in full:
                 _as_worth(now, was, WHO[side != me])
@@ -179,7 +181,6 @@ class Cats(TableGame):
                     "hand": [show(c, side) for c in hand], "hand_size": len(h.hand[side]), "library": len(h.library[side]),
                     "comes": _comes(h, side), **{E.PLACES[p]: [show(c, side) for c in h.lie[side][p]] for p in range(3)},
                     "counts": {E.PLACES[p]: t[p] for p in range(3)},
-                    "guests": {E.PLACES[p]: [show(c, 1 - side) for c in h.lie[1 - side][p] if h.cats[c].power.adds.both] for p in range(3)},
                     "better": E.better(h, side), "couch_better": E.couch(h, side), "sun_each": E.sun_each(h, side),
                     "bowl_each": E.SICK_POINTS if E.sick(h, side) else E.BOWL_POINTS, "holds": E.holds(h, side),
                     "sick": E.sick(h, side), "next": h.next[side], "points": E.points(h, side), "score": E.score(h, side)}
