@@ -7,13 +7,13 @@ export const ACT1_EVENTS = {
     act: 1,
     choices: [
       { key: "ask", name: "Ask at the counter", steps: [{ do: "ahead", who: "right_of_whey" }] },
-      { key: "claim", name: "File a claim", steps: [{ do: "pay", n: 30 }, { do: "cards", of: "common", n: 3, upgraded: true }] },
+      { key: "claim", name: "File a claim", steps: [{ do: "pay", n: 6 }, { do: "cards", of: "common", n: 3, upgraded: true }] },
     ],
   },
   "a1-form": {
     act: 1,
     choices: [
-      { key: "sign", name: "Sign it \"Daisy\"", steps: [{ do: "money", n: 60 }, { do: "owe", what: "signed_daisy", for: "hard fights of the act" }] },
+      { key: "sign", name: "Sign it \"Daisy\"", steps: [{ do: "money", n: 12 }, { do: "owe", what: "signed_daisy", for: "hard fights of the act" }] },
       { key: "strike", name: "Strike a line out", steps: [{ do: "lose", n: 5 }, { do: "work", work: "remove", n: 1 }] },
     ],
   },
@@ -21,7 +21,7 @@ export const ACT1_EVENTS = {
     act: 1,
     choices: [
       { key: "trust", name: "Trust him", steps: [{ do: "owe", what: "bum_steer", for: { left: 1 } }] },
-      { key: "rob", name: "Take the money he was paid", steps: [{ do: "money", n: 35 }] },
+      { key: "rob", name: "Take the money he was paid", steps: [{ do: "money", n: 7 }] },
     ],
   },
   "a1-sorry": {
@@ -30,7 +30,7 @@ export const ACT1_EVENTS = {
     choices: [
       { key: "right", name: "Let him make it right", not: "a1-points/rob", steps: [{ do: "fitting", of: ["uncommon"], n: 2 }] },
       // Robbed, he wants what was his back first.
-      { key: "right", name: "Pay him back, and let him make it right", was: "a1-points/rob", steps: [{ do: "pay", n: 35 }, { do: "fitting", of: ["uncommon"], n: 2 }] },
+      { key: "right", name: "Pay him back, and let him make it right", was: "a1-points/rob", steps: [{ do: "pay", n: 7 }, { do: "fitting", of: ["uncommon"], n: 2 }] },
       { key: "hat", name: "Take his hat", steps: [{ do: "owe", what: "hat", for: { left: 1, hard: true } }, { do: "work", work: "upgrade", n: 1 }] },
     ],
   },

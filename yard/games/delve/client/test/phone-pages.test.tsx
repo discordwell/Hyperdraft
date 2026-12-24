@@ -677,7 +677,7 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
       const tags = tagsWith(markup, { "data-kit-taken": KIT.dew });
       expect(tags.length, at(size)).toBe(1);
       expect(tags[0]).toContain(html("You took the menders' bucket."));
-      expect(tags[0]).toContain(html(KIT_DOES.dew[client.engine.observe(won).king!.way]));
+      expect(tags[0]).toContain(html(KIT_DOES.dew));
       expect(markup).toContain(`data-art="relic/${KIT.dew}"`);
     }
     expect(PHONE_CSS).toMatch(/\[data-kit-taken\][^{]*\{ min-height: 44px; min-width: 44px;/);
@@ -877,13 +877,14 @@ describe("what the second touch player left open (delve-merge)", () => {
             expect(chips.length === 1 || chips.every((g) => ["hit", "reach", "behind", "unread"].includes(g)), `${what}: ${chips.join(" ")}`).toBe(true);
             expect(headFoot(markup, f.id).foot, what).toBeLessThanOrEqual(top);
           }
-          // It says nothing of what it leaves out (2026-12-24, as asked: "4 more" was read as four more foes), and its column lists that.
-          const under = innerDiv(markup, markup.indexOf(line));
-          expect(under.replace(/<[^>]*>/g, " "), what).not.toMatch(/more|\+\d/);
-          expect(under, what).not.toMatch(/data-mark="(front|lit|dark|night)"/);
-          const lists = listsOf(tagsWith(markup, { "data-column-of": f.id })[0]!);
-          expect(lists.some((x) => x === "Lit" || x.startsWith("In the d")), `${what}: ${lists.join(" | ")}`).toBe(true);
+          // Every sign it counts is in its column.
+          const folded = /data-lists="([^"]*)"[^>]*data-folded[^>]*>\+?(\d+)<span/.exec(innerDiv(markup, markup.indexOf(line)));
+          if (folded === null) continue;
           more++;
+          const lists = listsOf(tagsWith(markup, { "data-column-of": f.id })[0]!);
+          const counted = folded[1]!.split(" | ");
+          expect(counted.length, what).toBe(Number(folded[2]));
+          for (const title of counted) expect(lists, what).toContain(title);
         }
         expect(markup, name).not.toContain("…");
       }
@@ -1012,7 +1013,7 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
         const { markup } = onPhone(st, s, "touch");
         const tile = tagsWith(markup, { "data-removal": stock });
         expect(tile.length, at(s)).toBe(1);
-        const pack = tagsWith(markup, { "data-list": "pack" })[0]!;
+        const pack = tagsWith(markup, { "data-zone": ZONE.hand })[0]!;
         expect(boxOf(tile[0]!).x + boxOf(tile[0]!).w, at(s)).toBeLessThan(boxOf(pack).x);
         expect(Math.min(boxOf(tile[0]!).w, boxOf(tile[0]!).h), at(s)).toBeGreaterThanOrEqual(TAP);
         expect(markup).toContain(html(removalLine(stock, fenceOf(st).removalPrice, gold)));

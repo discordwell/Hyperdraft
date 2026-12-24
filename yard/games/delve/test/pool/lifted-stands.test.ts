@@ -58,8 +58,8 @@ describe("a card that stands, lifted a tier: its face says what it does", () => 
     // A card of two blocks moves what lies to its right one along.
     for (const row of [`0@0 2@1 1@2 3@${2 + wide} 5@${3 + wide} 4@${6 + wide}`, `5@${3 + wide} 4@${6 + wide}`, `6@${4 + wide} 4@${6 + wide}`, `4@${6 + wide}`]) {
       f.work(row);
-      // Less the narration of each fire, which says that the row lifted it, and less the + of a forged card's name: a lifted one keeps its own.
-      told.push(f.told.map((e) => (e.e !== "mech" ? e : { ...e, told: e.ev === "fired" ? "" : (e.told ?? "").replace(/(?<=\w)\++/g, "") })));
+      // Less the narration of each fire, which says that the row lifted it.
+      told.push(f.told.map((e) => (e.e === "mech" && e.ev === "fired" ? { ...e, told: "" } : e)));
     }
     return { told, at: f.fired(1) };
   };

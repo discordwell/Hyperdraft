@@ -237,7 +237,7 @@ describe("the rules, one an entry (LN286's three among them)", () => {
 
   it("the rules say the tuning's numbers and arms: carriages, the lay floor, the highball, the carriage hit, the chain, the cap's fare", () => {
     const text = (rs: ReturnType<typeof rulesAt>): string => rs.map((r) => r.text).join(" ");
-    expect(text(rulesAt())).toMatch(/starts with three empty carriages.*up to eight.*never costs less than 1.*pay 1 energy.*takes up to 10 of it and is destroyed, and you take the rest.*a rider brings 15 money instead/);
+    expect(text(rulesAt())).toMatch(/starts with three empty carriages.*up to eight.*never costs less than 1.*pay 1 energy.*takes up to 10 of it and is destroyed, and you take the rest.*a rider brings 3 money instead/);
     expect(text(rulesAt())).toMatch(/one Cinder into your ash pan for every carriage that activated in it\..*It costs 3 energy\..*deals 3 damage to every foe/);
     const other = text(rulesAt({ ...TRAIN_TUNING, startFlatcars: 4, layFloor: 2, highball: 2, carHit: "hold", hold: 10, chain: "loop", pickUpAtCap: 20, firesAtCoupling: false, backCar: "none" }));
     expect(other).toMatch(/starts with four empty carriages.*never costs less than 2.*first activate on the next pass.*pay 2 energy.*10 Hold.*a rider brings 20 money instead/);

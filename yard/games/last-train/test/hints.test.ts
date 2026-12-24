@@ -17,10 +17,11 @@ import { flatActs } from "../mechanics/types.ts";
 import { hints } from "../wiki/hints.ts";
 import { numberOn } from "../wiki/reads.ts";
 import { playsAsSaid } from "./helpers/ahead.ts";
+import { braces, does, same } from "./helpers/foe-work.ts";
 import { at as playAt, foe as foeOn, lay, stand, still } from "./helpers/plus.ts";
 import type { Held, Scene } from "./helpers/scene.ts";
 import { bites, foe, hits, idle, scene } from "./helpers/scene.ts";
-import { trainIn } from "./helpers/train-fixture.ts";
+import { edit, trainIn } from "./helpers/train-fixture.ts";
 
 const helps: Readonly<Partial<Record<FoeKey, string>>> = hints.helps;
 const line = (k: FoeKey): string => helps[k] ?? "";
@@ -138,17 +139,15 @@ describe("the wiki's hints", () => {
     expect(hintFaults(hints, { cards: ids(game.content.cards), relics: ids(game.content.relics), foes: ids(game.content.enemies) })).toEqual([]);
   });
 
-  it("name nobody a run meets only in Act 3 where everybody reads", () => {
-    const names = FOE_KEYS.filter((k) => FOES[k].act === 3).map((k) => FOES[k].name.replace(/^The /, "").replace(/, Aboard$| Himself$/, ""));
-    expect(names).toContain("Devil");
+  it("name nobody a run meets only after Act 1 where everybody reads", () => {
+    const names = FOE_KEYS.filter((k) => FOES[k].act > 1).map((k) => FOES[k].name.replace(/^The /, "").replace(/, Aboard$| Himself$/, ""));
+    expect(names).toEqual(expect.arrayContaining(["Devil", "Company Town"]));
     expect(names.flatMap((name) => early.filter((says) => says.includes(name)))).toEqual([]);
   });
 
   it("are few enough to read, and each mistake says what one does and what to do instead", () => {
-    expect([hints.play.length, hints.ways.length, hints.mistakes.length]).toEqual([8, 7, 10]);
+    expect([hints.ways.length, hints.mistakes.length]).toEqual([7, 10]);
     for (const says of hints.mistakes) expect(mistakeOf(says), says).toMatchObject({ wrong: expect.stringMatching(/^You /), instead: expect.stringMatching(/./) });
-    // The first sentence of a line of `play` is its head.
-    for (const says of hints.play) expect(mistakeOf(says).wrong.length, says).toBeLessThan(100);
     for (const says of [...early, ...Object.values(helps), ...Object.values(hints.pairs).map((p) => p.line)]) expect(says.length, says).toBeLessThan(330);
   });
 
@@ -189,11 +188,18 @@ const gone = (a: Scene, b: Scene): number => a.train.filter((x) => x !== null).l
 const HEADS = (n: number): readonly CardKey[] => Array.from({ length: n }, () => "headbutt");
 
 describe("what helps against a foe", () => {
+  // Regression: the line said that each bites once for every hound still standing, as if three small bites came for one.
+  it("each Hound makes one bite, harder for every hound still standing", () => {
+    const three = braces("a3_hounds", "hard");
+    const two = edit(three, (es) => void es.enc.enemies.pop(), game);
+    expect([does(three, 0, 1), does(two, 0, 1)]).toEqual([same("6"), same("4")]);
+  });
+
   it("Model Two rolls three carriages deep or more, and a Straw Cow in front stops the whole hit", () => {
     for (const row of [FOES.model_two, HARD.model_two]) {
-      const bare = safe(scene({ cars: HEADS(7), foes: [row] }));
+      const bare = safe(safe(scene({ cars: HEADS(7), foes: [row] })));
       expect(gone(bare, bare.end())).toBeGreaterThanOrEqual(3);
-      const straw = safe(scene({ cars: ["straw_cow", ...HEADS(6)], foes: [row] }));
+      const straw = safe(safe(scene({ cars: ["straw_cow", ...HEADS(6)], foes: [row] })));
       expect([gone(straw, straw.end()), straw.health - straw.end().health]).toEqual([1, 0]);
     }
   });
@@ -227,8 +233,8 @@ describe("what helps against a foe", () => {
 // ---- what beginners get wrong -------------------------------------------------------------------------------------------
 
 describe("what beginners get wrong", () => {
-  it("a Headbutt coupled has done by its second pass what it does played", () => {
-    expect(3 * numberOn("headbutt", "coupled", "hit")).toBeGreaterThanOrEqual(numberOn("headbutt", "played", "hit"));
+  it("a Headbutt coupled has done after three times what it does played", () => {
+    expect(3 * numberOn("headbutt", "coupled", "hit")).toBe(numberOn("headbutt", "played", "hit"));
   });
 
   it("a Steam Hammer ahead of the Coal Shovel has nothing to spend the first time", () => {

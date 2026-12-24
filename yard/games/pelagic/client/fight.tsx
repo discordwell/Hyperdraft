@@ -55,7 +55,7 @@ import { Backs, Names, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, laye
 import { Ink, InkBeads, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { Loot, TakesIt, lootNow, thiefOf } from "./loot.tsx";
-import { LessonLook, useFirst } from "./lesson/look.tsx";
+import { LessonLook } from "./lesson/look.tsx";
 import { hadItsTurn } from "./lesson/waters.ts";
 import { Inked } from "./inked.tsx";
 import { Looking } from "./looking.tsx";
@@ -328,7 +328,6 @@ ${written('[data-swims="up"]')} { animation: pg-comes-up .3s ease-out backwards;
 
 /** In the lesson, a water that has had its turn lies as that turn left it, until the next one is there. */
 export function Fight(props: Props) {
-  useFirst(props.model);
   const said = useStore().lesson();
   useLayoutEffect(() => void (lesson.on = said !== null), [said]);
   const page = <Hunt {...props} />;

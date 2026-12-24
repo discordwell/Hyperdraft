@@ -34,10 +34,10 @@ type Picture = string | null;
 const OFFERED = ["common", "uncommon", "rare"] as const;
 
 const poses = (key: string): readonly Picture[] => stage.poses(key).map((pose) => figureUrl(key, pose));
-/** A foe's poses, and the drawings it runs in; with the Company Town the house it throws, and what is left of it then. */
+/** A foe's poses, and the drawings it runs in; with the Company Town the house it throws, and what is left of it then; with a furnace the pot it has once it has burst. */
 const foePoses = (kind: string): readonly Picture[] => {
-  const throws = foeDataOf(game, kind as EnemyId)?.throws;
-  return [...poses(ART.foe(kind)), ...ridesIn(ART.foe(kind)), ...(throws === undefined ? [] : [...poses(ART.foe(throws.foe)), ...poses(ART.townLeft)])];
+  const own = foeDataOf(game, kind as EnemyId);
+  return [...poses(ART.foe(kind)), ...ridesIn(ART.foe(kind)), ...(own?.throws === undefined ? [] : [...poses(ART.foe(own.throws.foe)), ...poses(ART.townLeft)]), ...(own?.bursts === undefined ? [] : poses(ART.cracked))];
 };
 /** A foe, and who it becomes as it falls: what that one wears hangs on a carriage before it comes (claimed.tsx). */
 const andNext = (kind: string): readonly string[] => [kind, foeDataOf(game, kind as never)?.then?.foe as string | undefined].filter((k) => k !== undefined);

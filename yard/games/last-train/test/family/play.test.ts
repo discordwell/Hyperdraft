@@ -229,7 +229,7 @@ describe("a card in the hand says what laying it costs now, where playing it cos
   const prices = (s: GameState) =>
     handOf(game, s).map((uid) => {
       const { cost, text } = inHand(game, s, uid);
-      const says = /\b(?:couple|lay it) for (\d+)\b/i.exec(text)?.[1];
+      const says = /\b(?:coupled?|lay it) for (\d+)\b/i.exec(text)?.[1];
       return [cost, says === undefined ? null : Number(says), energy(game, s) - energy(game, lay(game, s, uid, trainIn(s, game).flatcars))];
     });
 

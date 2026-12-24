@@ -2,7 +2,6 @@
 // (low-security.tsx, machine.tsx) are made of, and the places' inks. Plain 2D canvas, no three.
 
 import type { CSSProperties } from "react";
-import { LOUD } from "../letters.ts";
 import { CONTAINMENT, LAMPS, shades } from "./drawn-room.ts";
 
 export type Pen = CanvasRenderingContext2D;
@@ -151,12 +150,11 @@ export function brush(paint: Pen, inks: Inks) {
     rect(-1, -1, 2, 2, gradient);
     paint.restore();
   }
-  /** A painted sign's words, in the game's loud face: `size` is what they took in the broader one before it, about whose middle they stand larger. */
   function text(value: string, left: number, top: number, size: number, color: string): void {
     paint.fillStyle = color;
-    paint.font = `400 ${1.2 * size}px ${LOUD}`;
+    paint.font = `900 ${size}px Arial, sans-serif`;
     paint.textAlign = "center";
-    paint.fillText(value, left, top + 0.11 * size);
+    paint.fillText(value, left, top);
   }
   function caution(left: number, top: number, width: number, height: number): void {
     paint.save();

@@ -219,7 +219,8 @@ function readOf(r: Ran, commit: string, also: string): Got {
     return { why: `the reader ended with no answer (${r.code === null ? "stopped after 15 minutes" : `code ${r.code}`}): ${r.err.trim().split("\n").slice(-3).join(" ")}` };
   }
   if (!facts.ok) return { why: `${facts.why.split("\n")[0]}${also}` };
-  return "own" in facts ? { own: facts.own, commit } : { facts: facts.facts, commit };
+  // A log that names no commit was read on the build found for it (`servedAs`), and its page says which.
+  return "own" in facts ? { own: { ...facts.own, commit: facts.own.commit ?? commit }, commit } : { facts: { ...facts.facts, commit: facts.facts.commit ?? commit }, commit };
 }
 
 // ---- the test players --------------------------------------------------------------------------------------------------

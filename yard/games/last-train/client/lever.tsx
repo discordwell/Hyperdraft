@@ -24,10 +24,11 @@
 // - A card of the hand pointed at or held that would leave too little energy for a notch dims it as if it were played
 //   already, its price with it, and no strap comes (ahead.tsx `shutBy`). It asks nothing, and nothing waits for it.
 //
-// What a notch says without being pointed at: what its pull adds to the turn only ended, in the signs a card in the hand has
-// for the same (ahead.tsx `givesOver`); what it costs; on its rim, who falls by it, in the mark that stands on the foe
-// himself; and in Wide open's fire, how many carriages it lights. One that can't be paid says it too, dim. While the turn
-// plays none of it stands there: it was said of a turn that is over.
+// What a notch says without being pointed at: what its pull gives in all, never less than nothing, in the signs a card in the
+// hand has for the same (ahead.tsx `givesInAll`); what it costs; on its rim, who falls by it, in the mark that stands on the foe
+// himself; and in Wide open's fire, how many carriages it lights. One that can't be paid says it too, dim. With a card held
+// over a place it is said of the turn with the card let go there (ahead.tsx `leverWith`). While the turn plays none of it
+// stands there: it was said of a turn that is over.
 //
 // It is drawn in units round its hub, the arm lying to the left at 0 degrees and lifting as they grow; layout.tsx
 // `leverPlace` says where the hub stands and the px a unit takes.
@@ -73,7 +74,7 @@ export type NotchFace = {
   readonly shuts: boolean;
   /** What Runaway Boiler burns Daisy for at the end this notch makes. */
   readonly burns: number;
-  /** What the pull adds to the turn only ended (ahead.tsx `givesOver`): none on End turn, and while nothing is forecast. */
+  /** What the pull gives in all (ahead.tsx `givesInAll`): none on End turn, and while nothing is forecast. */
   readonly gives: readonly Given[];
   /** Who falls by it, a sign for each (table.tsx `fellsOf`). */
   readonly fells: readonly string[];
@@ -386,31 +387,44 @@ const Name = (props: { readonly x: number; readonly y: number; readonly size: nu
   </text>
 );
 
-/** What a pull adds, about `x` with its digits' foot at `y`: a sign and its number, or two, squeezed into `room` where they are long. One alone stands larger. */
+/** How wide a digit stands, for each unit of its height. */
+const DIGIT = 0.53;
+/**
+ * What a pull gives, about `x` with its digits' foot at `y`: a sign and its number, or two. One alone stands larger. Where
+ * two are too long for `room` the signs give way first, then the digits. Regression (a player's look, 2026-12-24): signs
+ * and digits shrank alike, and two numbers of two digits on Wide open stood 13.6 px wide of type on a desk, 9 on a phone.
+ */
 function Gives(props: { readonly gives: readonly Given[]; readonly x: number; readonly y: number; readonly room: number }) {
-  const size = props.gives.length === 1 ? 26 : 21;
-  const [sign, digit, apart] = [size * 0.92, size * 0.53, size * 0.34];
-  const all = props.gives.map((g) => {
-    const says = countWords(g.n, g.sure);
-    return { ...g, says, long: says.length * digit, w: sign + 1.5 + says.length * digit };
+  const { gives, room } = props;
+  const size = gives.length === 1 ? 26 : 21;
+  const says = gives.map((g) => countWords(g.n, g.sure));
+  const digits = says.join("").length;
+  const wide = (sign: number, digit: number, off: number, apart: number): number => gives.length * (sign + off) + digits * digit + apart * (gives.length - 1);
+  let [sign, digit, off, apart] = [size * 0.92, size * DIGIT, 1.5, size * 0.34];
+  if (wide(sign, digit, off, apart) > room) {
+    [off, apart] = [1, 4];
+    sign = Math.max(size * 0.5, Math.min(sign, (room - wide(0, digit, off, apart)) / gives.length));
+    digit = Math.min(digit, (room - wide(sign, 0, off, apart)) / digits);
+  }
+  const tall = digit < size * DIGIT ? size * 0.9 : size;
+  // A sign squeezed is as tall as its number still.
+  const high = Math.min(size * 0.92, sign * 1.5);
+  let at = props.x - wide(sign, digit, off, apart) / 2;
+  return gives.map((g, i) => {
+    const from = at;
+    const long = says[i]!.length * digit;
+    at += sign + off + long + apart;
+    return (
+      <g key={g.glyph} className="gives" data-gives={g.glyph} data-n={g.sure ? g.n : says[i]}>
+        <g transform={`translate(${num(from)} ${num(props.y - tall * 0.36 - high / 2)}) scale(1 ${(high / sign).toFixed(3)})`}>
+          <Mark name={g.glyph} x={0} y={0} size={sign} />
+        </g>
+        <text x={num(from + sign + off)} y={props.y} fontSize={num(tall)} textLength={num(long)} lengthAdjust="spacingAndGlyphs" style={{ textAnchor: "start" }}>
+          {says[i]}
+        </text>
+      </g>
+    );
   });
-  const w = all.reduce((sum, g) => sum + g.w, apart * (all.length - 1));
-  const squeezed = Math.min(1, props.room / w);
-  return (
-    <g transform={`translate(${props.x} ${props.y}) scale(${squeezed.toFixed(3)} ${Math.max(0.86, squeezed).toFixed(3)})`}>
-      {all.map((g, i) => {
-        const at = all.slice(0, i).reduce((sum, b) => sum + b.w + apart, -w / 2);
-        return (
-          <g key={g.glyph} className="gives" data-gives={g.glyph} data-n={g.sure ? g.n : g.says}>
-            <Mark name={g.glyph} x={at} y={-size * 0.8} size={sign} />
-            <text x={num(at + sign + 1.5)} y={0} fontSize={size} textLength={num(g.long)} lengthAdjust="spacingAndGlyphs" style={{ textAnchor: "start" }}>
-              {g.says}
-            </text>
-          </g>
-        );
-      })}
-    </g>
-  );
 }
 
 /** What a pull costs: its energy from `x` on, and the Cinders it drops as the lumps themselves (coal.tsx), in a heap of its own. */
@@ -514,15 +528,15 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
         <>
           <Name x={-104} y={-129} size={phone ? 15 : 14} w={52}>HIGHBALL</Name>
           <Gives gives={f.gives} x={-106.5} y={-105.5} room={74} />
-          <Price x={phone ? -110 : -108} y={-82} size={price} energy={energy} cinders={cinders} heap={{ x: -66.5, foot: -80, size: 10.5 }} />
+          <Price x={phone ? -110 : -108} y={-82} size={price} energy={energy} cinders={cinders} heap={{ x: -64, foot: -80, size: 9.8 }} />
         </>
       );
     case "wide":
       return (
         <>
           <Name x={-43} y={-169} size={phone ? 16 : 15} w={62}>WIDE OPEN</Name>
-          <Gives gives={f.gives} x={-41} y={-146} room={58} />
-          <Price x={-62} y={-124} size={price} energy={energy} cinders={cinders} heap={{ x: -21.5, foot: -122, size: 8.2 }} />
+          <Gives gives={f.gives} x={-42.5} y={-148} room={63} />
+          <Price x={-63.5} y={-124} size={price} energy={energy} cinders={cinders} heap={{ x: -21, foot: -122, size: 7.9 }} />
         </>
       );
   }
@@ -634,7 +648,7 @@ export function Lever(props: LeverProps) {
   const one = way !== null;
   const notches = (way === null ? props.notches : { on: { ...FREE, key: way.key, title: way.title, line: way.line, hotkey: "Enter" } }) as Readonly<Record<Stop, NotchFace>>;
   const stops: readonly Stop[] = one ? ["on"] : NOTCHES;
-  const shut = useLingers(stops.filter((n) => notches[n].shuts).join(" ")).split(" ");
+  const dims = useLingers(stops.filter((n) => notches[n].shuts).join(" ")).split(" ");
   const { k, hub } = place;
   const store = useStore();
   const snap = useSnap();
@@ -683,6 +697,8 @@ export function Lever(props: LeverProps) {
   const strapped = one ? null : (NOTCHES.find((n): n is Exclude<Notch, "end"> => n !== "end" && notches[n].why !== null) ?? null);
   const live = pulled === null;
   const lit = live && props.lit !== null && notches[props.lit].key !== null ? props.lit : null;
+  // The notch rested on is the one weighed now, whatever card is up. Regression (a player's look, 2026-12-24): it lit lemon with the pale ink of a dim one.
+  const shut = dims.filter((n) => n !== lit);
 
   /** The arm stands at `a`; what it has passed on the way of a pull lies lemon behind it. */
   const stand = (a: number, to: Stop | null, t: number): void => {

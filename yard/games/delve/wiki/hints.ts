@@ -31,7 +31,7 @@ export const hints: Hints = {
     // course.face, course.forge, noise.heard, noise.bill
     "Lay a card that digs on the last block, and it digs ore there instead of hitting. After the fight the ore raises your cards at the forge. But each ore makes a noise, and enough noise wakes one more foe.",
     // light.fell, light.salt, light.hall
-    "In the dark a foe hides its next move, or hits you harder. One light is enough for all of them.",
+    "In the dark a foe hides its next move, or hits you harder, or hits past your Guard. One light is enough for all of them.",
     // run.healing
     `What you lose in a fight you carry on with: a fight won gives back only ${ECO.healAfterCase.regular} health, and ${ECO.healAfterCase.hard} on Hard. Before you press Work the page shows what it will leave of you and of each foe.`,
     // run.map, run.boss
@@ -85,7 +85,7 @@ export const hints: Hints = {
     // 85 of 100 health lost was lost in a turn without any Guard, by both players: 3670 of 4325 and 3330 of 3927.
     "You lay no Guard at all. Most of the health a run loses goes in turns without any. When the page says you will lose more than you can spare, give a block to Guard.",
     // light.fell. A stranger's worst blow of the run came from there.
-    "You forget the foes behind the first one. In Act 1 they stand in the dark and hide what they will do, but they hit you all the same. Once a light is set you see it.",
+    "You forget the foes behind the first one. In Act 1 they stand in the dark, and their hits go past your Guard. A wall stops them, and once a light is set your Guard does too.",
     // course.snaps. The Great Tor's snap got through 18 times of 20.
     "You hit a foe that snaps back while no wall stands. Lay a wall left of your hits and it won't snap. Only the Den Mother snaps past walls.",
     // foes/stone.ts. A stranger: "my best card was gone".
@@ -114,9 +114,6 @@ export const hints: Hints = {
     delve_thaw: "Every block that hits it is frozen next turn, so hit it from few blocks. Walls, Guard and Cracks freeze nothing.",
     delve_ringstone: "The stone you hit goes to the back. Use hits on every foe, which move none, or cards that hit the last foe: that one stays where it is.",
     delve_tor: "Set a wall before your first hit, or it snaps back at each one. When it is about to Batter, lay Guard: that blow breaks walls twice as fast.",
-    delve_adder: "Lay a weak card under the tail and your hardest under the neck, and leave no block empty: each piece that falls is one bite less.",
-    // foes/badger.ts: a hit or any noise wakes him, and he strikes that same turn.
-    delve_badger: "Once he digs in, lay a wall and your heaviest hits in one turn: the first hit or noise wakes him, and he strikes back that same turn. Don't wait long for them, because he heals each turn he sleeps.",
     // ---- Act 2
     delve_eel: "On the turn it will Shock, leave a block empty in the middle. The Shock hits you for each block in your longest unbroken stretch.",
     delve_shell: "Lay your strongest hit first, as only that one gets in. Each other card that hits it makes its next blow weaker.",
@@ -127,7 +124,6 @@ export const hints: Hints = {
     delve_climber: "Hit it at least once in every Work, or it grabs you past your walls. Cracks don't count as a hit.",
     delve_foreman: "Lay exactly as many cards as he calls. A card that digs can make up his number and never takes you over it.",
     delve_maren: "Set walls on the left, because everything moves one block right each turn and falls off the end. Lay a card on a step to break it. Dig, and his Break gets weaker.",
-    delve_toad: "Lay Guard and walls first, then the card that sets off the gas. Walls and Cairns are safe in the gas, so build there while it grows. Once its breath costs you more than the blast would, set the gas off.",
     // ---- Acts 2 and 3
     delve_household: "Lay Guard left of his pick. What raises your cards raises the pick too, so lay that right of it.",
     delve_hornblower: "Make a noise in every Work. One ore is enough, and he calls nobody.",
@@ -142,8 +138,6 @@ export const hints: Hints = {
     delve_delver2: "It comes up under your biggest wall. Lay Guard left of that wall, and your hits right of it: they reach it in the same Work.",
     delve_hallminer: "Fell the one who carries something. Your card and your block come back, and he falls onto the King and hurts him.",
     delve_stowe: "Keep your tallest wall on the block he has broken: his next blow comes up there, and your Guard doesn't meet it. Be quick, as that blow grows. Lay what must land on the left, because his men step onto the right.",
-    delve_kinghouse: "Keep a wall with more health than its step on one of the two blocks in its shadow. It falls over and loses its next turn.",
-    delve_kinggold: "Hit him with small cards first. Each takes its hit off his number, so he strikes softer and the next hit gets in whole.",
   },
 
   // The first morning's own, each with what it may come with.

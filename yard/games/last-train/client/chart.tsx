@@ -57,7 +57,8 @@ import { HAND_LAY, SLOT, UNDO } from "./layout.tsx";
 import { BILL, trainNow } from "./road.tsx";
 import { Standing, TrainAlone } from "./staged.tsx";
 import { startPage } from "./start.tsx";
-import { StopPage } from "./stop.tsx";
+import type { Mark } from "./stop.tsx";
+import { MarkSaid, StopPage, givenMarks } from "./stop.tsx";
 import { toldExtra, waysInWords } from "./told.tsx";
 import { stopOf } from "./stopnow.ts";
 import { giftOver } from "./gift.tsx";
@@ -159,7 +160,7 @@ export function mapGlyphs(): Readonly<Record<string, GlyphName>> {
 }
 
 /**
- * What a fight pays, as its stop's tooltip says it: the money as the reward page says it was paid ("Paid 15"), then the
+ * What a fight pays, as its stop's tooltip says it: the money as the reward page says it was paid ("Paid 3"), then the
  * fitting and the card. Regression (T7 r1 p1, looker-screen 12, first-timer 6): the board's own words said "30 scrip, a
  * fitting and a card", where the bar and the reward say money.
  */
@@ -545,7 +546,7 @@ export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolea
   if (drink !== null) rows.push({ h: phone ? TAP : 48, node: <HealedNote key="drink" healed={drink} glyph="water" page="t:water" line="Daisy's health, back from the water tower." phone={phone} /> });
   if (healed !== null) rows.push({ h: phone ? TAP : 48, node: <HealedNote key="healed" healed={healed} glyph="health" line="Daisy heals between two acts." phone={phone} /> });
   if (lost && count !== undefined) rows.push({ h: phone ? TAP : 48, node: <CarriageNote key="lost" region="lost" says={lostWords(count)} phone={phone} /> });
-  if (m.picked !== undefined && count !== undefined) rows.push({ h: phone ? TAP : 48, node: <CarriageNote key="picked" region="picked" says={pickedWords(m.picked, count)} phone={phone} /> });
+  if (m.picked !== undefined && count !== undefined) rows.push({ h: phone ? TAP : 48, node: <CarriageNote key="picked" region="picked" says={pickedWords(m.picked, count)} {...(m.picked > 0 ? {} : { marks: givenMarks(fullWords(game, count, "you get")).marks })} phone={phone} /> });
   if (m.berthed !== undefined && parts.berth.length === 0) rows.push({ h: phone ? TAP : 48, node: <BerthNote key="berth-set" set={m.berthed} o={o} phone={phone} /> });
   if (parts.plain.length > 0) rows.push({ h: parts.plain.length * (phone ? TAP + 6 : 58) - 6, node: <PlainActs key="plain" keys={parts.plain} style={button} /> });
   if (rows.length === 0) return null;
@@ -590,15 +591,23 @@ export function pickedWords(flatcars: number, count: TrainCount): TipWords {
 /** The back carriage the last step lost her to the Hangman, said there too. */
 export const lostWords = (count: TrainCount): TipWords => withCount({ title: `A carriage taken: ${count.has} now`, line: "" }, count);
 
-function CarriageNote(props: { readonly region: "picked" | "lost"; readonly says: TipWords; readonly phone: boolean }) {
+/**
+ * `marks`: the signs it is said in, as the rider's ticket had them. Regression (a player's look, 2026-12-24): after a Pick-up
+ * with a full train it read "No room for a carriage" and nothing of the money she got for it.
+ */
+function CarriageNote(props: { readonly region: "picked" | "lost"; readonly says: TipWords; readonly marks?: readonly Mark[]; readonly phone: boolean }) {
   const w = props.says;
   const tip = useTip(w);
   return (
-    <span {...tip} data-region={props.region} role="img" aria-label={w.title} style={BOARD_NOTE}>
-      <Glyph name="flatcar" size={props.phone ? 26 : 34} />
-      <span style={{ fontSize: props.phone ? 13 : 16 }}>
-        <Words text={w.title} />
-      </span>
+    <span {...tip} data-region={props.region} role="img" aria-label={w.title} style={props.marks === undefined ? BOARD_NOTE : { ...BOARD_NOTE, gap: 14, color: INKS.plum }}>
+      {props.marks?.map((k) => <MarkSaid key={k.glyph} mark={k} px={props.phone ? 18 : 26} />) ?? (
+        <>
+          <Glyph name="flatcar" size={props.phone ? 26 : 34} />
+          <span style={{ fontSize: props.phone ? 13 : 16 }}>
+            <Words text={w.title} />
+          </span>
+        </>
+      )}
     </span>
   );
 }

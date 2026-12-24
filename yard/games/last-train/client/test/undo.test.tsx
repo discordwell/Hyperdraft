@@ -53,7 +53,7 @@ function keyOf(store: Store<Shape>, t: string, payload = ""): string {
   return l.key as string;
 }
 
-const shop = (difficulty: Difficulty): GameState => standing("shop", { difficulty, money: 900 });
+const shop = (difficulty: Difficulty): GameState => standing("shop", { difficulty, money: 180 });
 /** A fight just won, by a run kept from play, and what it offers. */
 const reward = (difficulty: Difficulty, queue: readonly unknown[]): GameState => {
   const s = cloneState(cards.state.inner as unknown as GameState);
