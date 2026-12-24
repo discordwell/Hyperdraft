@@ -67,9 +67,10 @@ const isMap = (store: Store<Shape>): boolean => { const { model: m } = store.get
 const DESK = boxAt(SIZES[0]);
 /** One key as the page hears it: D and M press the sign that stands live there (the shell's app/corner.ts). */
 function hit(store: Store<Shape>, key: string, more: Partial<KeyPress> = {}): void {
+  const { corner } = drawn(store, DESK);
   vi.stubGlobal("document", {
     querySelector: (what: string) => {
-      const name = /data-control="(\w+)"/.exec(what)![1]!, { corner } = drawn(store, DESK), sign = new RegExp(`<button[^>]*data-control="${name}"[^>]*>`).exec(corner)?.[0];
+      const name = /data-control="(\w+)"/.exec(what)![1]!, sign = new RegExp(`<button[^>]*data-control="${name}"[^>]*>`).exec(corner)?.[0];
       if (sign === undefined || /<div data-region="corner"[^>]*\binert/.test(corner)) return null;
       return { closest: () => null, click: () => void (sign.includes("aria-pressed") || store.send({ kind: "drawer", open: name })) };
     },
