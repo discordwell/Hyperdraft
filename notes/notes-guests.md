@@ -53,7 +53,7 @@ smallest | Carmine | eats nobody; 45 a turn and the turn he rises in stay | kril
 whale | Carmine | eats nothing of the whale | 4 -> 12 food left
 inks | Carmine | covers nothing | 4 -> 2 cards gone
 steals | Sea Lion | takes nothing; what he dropped comes back | 1 -> 0
-parts | Man o' War | no strike harder for the fallen; a fallen body stays down | 9,7 -> 7,5
+parts | Man o' War | no strike harder for the fallen; a fallen body stays down; the brood goes on by itself, and no more for the fallen | 9,7 -> 7,5
 blinds | The Flasher | blinds to nothing next turn; this turn's stays | blind -> not
 splits | The Fire Body | does not break this round; broken: nothing to cross out, a fallen half stays down | breaks -> does not
 A mark on health passed in a hushed round is passed as the next round without a hush starts (own test).

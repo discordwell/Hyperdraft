@@ -21,3 +21,4 @@ Plan (10:06):
 A tap in the slow browser lasts 330 ms: more than 400 is a hold and opens a tip. No `wait` between tdown and tup, and always tup before the next load.
 Left: see the bubbles by finger on the build of f5a4411f47, client tests (/tmp/places/client-tests.txt, on w1), rules tests, land, board line.
 11:33 landed 8083cdaf8a on pelagic/screen (origin, read back). Merged tree: rules 16 files 1433 of 1434 (plan.test is the lead's dcad2e05b4), client aim cards hand water works saved 226 of 226, 40 public saves 0 errors, 16 random runs won. Last: look at the landed build, close browser and server.
+11:36 done. Browser and server closed. Open: No Vacancy is free on the winning turn of the very last fight; middling.ts heldOf counts two food a turn as mana, a guess.

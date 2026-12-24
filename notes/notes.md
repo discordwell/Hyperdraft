@@ -439,3 +439,11 @@
 - 11:01 Chum practised with the Kettle, by hand against the Phantom Jelly (116): one unguarded round cost 33 of 80 and dropped 66 food, the Kettle burned it for 198 and the fight was over on turn 3. It stays: two pieces, one of them practised, and the price is 33 health a fight, which nobody can pay five times an Act (addendum 121: a pair that breaks the game stays as strong). The count after says whether it does this often.
 - 11:01 YOU WIN looks like a key and I pressed it twice myself: from link 79 it presses END TURN.
 - 11:01 ADDENDUM-272: lane `answers` (a5531b76920b2cb6b), ~/wt/answers, ports 5461-5463. `dress` is finished (409c1f4fc9).
+- 11:53 Played by hand, all as the preview said: No Vacancy (two places, two cards), then Same Again and No Vacancy+ (four backs shown, four drawn: doubled it pays once, the order wants that), Homesick Eel (fetched the Sperm Whale from home), Paid in Fish (the whale for 2 mana and 5 food), Manta with Pilotfish and Cloak Anemone against Carmine (everybody strikes and guards; the Anemone went to the first that would sink, the Moray).
+- 11:53 NO VACANCY'S PRICE: a closed place stays closed in the next fight too, so on the turn she wins it still costs. Free only in the very last fight.
+- 11:53 IT GROWS BACK, practised: the lane had made it plainer; back to the order's idea (2 bigger for each 10 health Maren lacks).
+- 11:53 STARGAZER, practised: she grows hers once a turn, the plain one counts every strike. With every strike 9 of 11 hunts of Act 3 were over in two turns.
+- 11:53 The first press of a card was swallowed whenever "Drag Moray down into your hand" stood there. Found by hand, mended, tried by mouse.
+- 11:53 ADDENDUM-272 done (lane answers). 273 and 274: nothing to do, both hunts stay. 275: trunk with the reload mend is merged; the next build is tried with a reload in Chrome before it is named.
+- 11:53 COUNT after the twelve: cards differ by about 15 where it was 7; parted another way both say 10. The Whale is not above her neighbours in the bots' hands, which never keep the floor empty. A person plays her before anything is changed.
+- 11:57 link 79 named: aa7fa108f7 (eight of the twelve new cards, hints, WIKI button, cover, YOU WIN pressable).
