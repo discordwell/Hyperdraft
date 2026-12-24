@@ -31,10 +31,11 @@ export type Item =
    * null while where it lands is not drawn yet (`wait`: a card drawn from a pile lands in a hand drawn after its cue).
    * `goes`: when it sets out; till then it stands. `lands`: the card's own place it flies to, which moves as the page lays
    * out more beside it. `played`: it is flown for its play, with no beat of its own. `fades`: it goes out from then on, where
-   * no pile takes it. `turns`: it sets out face down and is turned up on its way. `free`: no replay's, or its replay was cut
+   * no pile takes it. `turns`: it sets out face down and is turned up over so long from `goes`, once, however often its place
+   * moves on the way. `free`: no replay's, or its replay was cut
    * short by the next one: its times are the page's clock's.
    */
-  | { readonly kind: "card"; readonly id: string; readonly uid: number; readonly keys: readonly Key[] | null; readonly clone: Element | null; readonly size: Size; readonly goes: number; readonly lands: string | null; readonly wait: { readonly at: string; readonly from: Rect; readonly t0: number; readonly dur: number } | null; readonly until: number; readonly played?: true; readonly fades?: number; readonly turns?: true; readonly free?: true }
+  | { readonly kind: "card"; readonly id: string; readonly uid: number; readonly keys: readonly Key[] | null; readonly clone: Element | null; readonly size: Size; readonly goes: number; readonly lands: string | null; readonly wait: { readonly at: string; readonly from: Rect; readonly t0: number; readonly dur: number } | null; readonly until: number; readonly played?: true; readonly fades?: number; readonly turns?: number; readonly free?: true }
   /**
    * A number over a plate: it rises and fades, or at motion off (`still`) stands where it is until it goes.
    * `blocked`: what Block took of a blow it stopped, n spent. `force` (a hit's, 0 to 1, less over a phone's small
@@ -585,7 +586,7 @@ export class Effects {
         // Drawn nowhere where it starts (a card drawn from a pile): from the pile's zone to its place, once that is drawn.
         const pile = this.locate(zoneOf(b.from));
         if (pile === null) return;
-        this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: null, clone: null, size: pile, goes: t0, lands: null, wait: { at: cardIn(b.uid, b.to), from: pile, t0, dur }, until: t0 + dur, ...(b.turns === true ? { turns: true } : {}) });
+        this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: null, clone: null, size: pile, goes: t0, lands: null, wait: { at: cardIn(b.uid, b.to), from: pile, t0, dur }, until: t0 + dur, ...(b.turns === true ? { turns: dur } : {}) });
         return;
       }
       case "hit":

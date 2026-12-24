@@ -249,6 +249,30 @@ describe("the effects layer", () => {
     expect(poseAt(card().keys!, card().until)).toEqual(moved);
   });
 
+  // Filmed 2026-12-24: every card drawn made the row close up, and each card on its way began its turn anew for it, so its
+  // face went up and down four times over.
+  it("turns each card of a hand up once, half way, however often the row closes up under it", () => {
+    const { clock, fx, play, page } = make();
+    const uids = [21, 22, 23, 24, 25], faces = new Map<number, string[]>(uids.map((uid) => [uid, []])), up = new Map<number, number>();
+    play([...uids.map((uid) => ({ e: "move", uid, from: "draw", to: "hand", gap: 70, turns: true }) as const), { e: "hurt", who: "e1", amount: 1 }, { e: "hurt", who: "e1", amount: 1 }]);
+    const come: number[] = [];
+    for (let ms = 0; ms <= 600; ms += 10) {
+      // The hand draws the cards that have come, in the middle of the page.
+      for (const it of fx.active()) if (it.kind === "card" && !come.includes(it.uid)) come.push(it.uid);
+      come.forEach((uid, i) => page.set(`[data-card-uid="${uid}"][data-card-zone="hand"]`, { x: 800 - 65 * come.length + 130 * i, y: 700, w: 120, h: 180 }));
+      const markup = renderToStaticMarkup(createElement(FxLayer, { fx, glyphs: {} }));
+      for (const [, uid, face] of markup.matchAll(/data-fx-uid="(\d+)".*?data-fx-face="(\w+)"/g)) {
+        const seen = faces.get(Number(uid))!;
+        if (seen.at(-1) !== face) seen.push(face!);
+        if (face === "up" && !up.has(Number(uid))) up.set(Number(uid), ms);
+      }
+      clock.advance(10);
+    }
+    expect([...faces.values()]).toEqual(uids.map(() => ["down", "up"]));
+    const times = uids.map((uid) => up.get(uid)!);
+    times.slice(1).forEach((t, i) => expect(Math.abs(t - times[i]! - 70)).toBeLessThanOrEqual(10));
+  });
+
   it("at motion off flies nothing, and a blow's number is a mark that does not move while it stands", () => {
     const at = (level: MotionLevel) => {
       const m = make("normal", level);

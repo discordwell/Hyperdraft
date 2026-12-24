@@ -478,14 +478,17 @@ function rowAt(cue: Cue<GameEvent>, way: "from" | "to"): number {
   return Math.min(7, Math.max(0, row.indexOf(cue.event)));
 }
 
-/** A card's flight: drawn, each of a hand a little higher than the one before; played; or put away, each a little lower. */
-function cardAsk(b: BeatOf<"card">, cue: Cue<GameEvent>): Ask {
-  if (b.to === ZONE.hand) return { sound: "card.draw", rate: 1 + 0.035 * rowAt(cue, "to") };
-  if (b.to === ZONE.line) return { sound: "card.play" };
-  return b.to === ZONE.exhausted ? { sound: "card.gone" } : { sound: "card.slide", rate: 1 - 0.03 * rowAt(cue, "from") };
+/** A card's flight: drawn, each of a hand a little higher than the one before, and heard again as it is turned up half way; played; or put away, each a little lower. */
+function cardAsks(b: BeatOf<"card">, cue: Cue<GameEvent>): readonly Ask[] {
+  if (b.to === ZONE.hand) {
+    const rate = 1 + 0.035 * rowAt(cue, "to");
+    return [{ sound: "card.draw", rate }, ...(b.turns === true ? [{ sound: "card.flip" as const, after: FLIGHT / 2, rate, gain: -5 }] : [])];
+  }
+  if (b.to === ZONE.line) return [{ sound: "card.play" }];
+  return [b.to === ZONE.exhausted ? { sound: "card.gone" } : { sound: "card.slide", rate: 1 - 0.03 * rowAt(cue, "from") }];
 }
 
-/** How long a card is on its way to the line. */
+/** How long a card is on its way: to the line, or out of the pile. */
 const FLIGHT = 200;
 
 /** Whether she rides on here: the turn is over and nothing is landed. She is off as it is pressed, whatever her ride sets going first. */
@@ -543,7 +546,7 @@ export function asksOf(base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats
         if (b.from !== "floor" && !(at.before?.screen.view !== "encounter" && at.obs?.screen.view === "encounter" && isBoss(at.obs.screen.case.id))) out.push({ sound: "foe.comes.2", gain: -2 });
         break;
       case "card":
-        out.push(cardAsk(b, cue));
+        out.push(...cardAsks(b, cue));
         if (b.to === ZONE.line) {
           const line = lineAt(at.obs), had = lineAt(at.before);
           const now = line !== null && line.tricks > 0 ? line : { tricks: (had?.tricks ?? 0) + 1, times: had?.times ?? 1 };
