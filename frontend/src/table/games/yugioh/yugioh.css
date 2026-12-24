@@ -75,6 +75,9 @@
 .yg-block[data-can=use]:hover .yg-body:not([data-held], [data-goes]) { transform: translateY(calc(-7 * var(--s))); }
 .yg-white { position: absolute; inset: 0; background: #fffdf2; opacity: 0; pointer-events: none; }
 .yg-night { background: #0a0618; }
+.yg-sheen { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 14%, rgb(255 190 48 / .92) 38%, #fffbe0 47% 55%, rgb(255 190 48 / .92) 64%, transparent 88%); pointer-events: none; } /* a row is lifted (Rises.tsx) */
+.yg-halo { position: absolute; inset: 0; opacity: 0; box-shadow: 0 0 calc(44 * var(--s)) calc(20 * var(--s)) rgb(255 196 54 / .95); pointer-events: none; }
+.yg-dims { background: linear-gradient(100deg, transparent 4%, rgb(24 20 58 / .78) 40% 60%, transparent 96%); }
 .yg-rift { position: absolute; left: 50%; top: 50%; width: calc(150 * var(--s)); height: calc(330 * var(--s)); margin: calc(-165 * var(--s)) calc(-75 * var(--s)); background: radial-gradient(closest-side, #fbf6ff 12%, #b48cff 34%, rgb(104 58 208 / .55) 62%, transparent); pointer-events: none; }
 .yg-light { background: radial-gradient(closest-side, #fffef4 45%, #ffe7a0); box-shadow: 0 0 calc(40 * var(--s)) calc(10 * var(--s)) rgb(255 224 130 / .9); }
 .yg-over { position: absolute; inset: 0; background: linear-gradient(135deg, var(--edge), var(--top) 30%, var(--front)); }
