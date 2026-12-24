@@ -3,7 +3,7 @@
 // the books on the table, and those pay as the case closes. With all of them down it is out.
 
 import type { CardUid, EncSim, EnemyId, EnemyState, Json } from "@yard/core";
-import { defOf, emitMech, faceOf, loseForRun } from "@yard/core";
+import { cardSaid, defOf, emitMech, faceOf, loseForRun } from "@yard/core";
 import { keep, roomOf } from "../rule.ts";
 import type { Left, RoomRule } from "../rule.ts";
 
@@ -38,7 +38,7 @@ export const fireRule: RoomRule = {
       if (feeder(es) === undefined) return;
       const card = kindling(es)[0];
       if (card !== undefined) {
-        emitMech(es, "case", "burns", 1, () => `${defOf(es.game, es.run, card).name} goes on the fire.`);
+        emitMech(es, "case", "burns", 1, () => `${cardSaid(es.game, es.run, card)} goes on the fire.`);
         loseForRun(es, card);
       } else if (booksOf(es, s) > 0) {
         keep(es, { books: booksOf(es, s) - 1 });

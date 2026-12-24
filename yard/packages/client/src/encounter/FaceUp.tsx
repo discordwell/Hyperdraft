@@ -10,7 +10,7 @@ import { PHONE } from "../shared/layout/phone.ts";
 import { BAR, Card, wordsRead } from "../shared/ui/card/Card.tsx";
 import { Symbols } from "../shared/ui/Glyph.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { cardWords } from "../shared/ui/card/words.ts";
+import { cardName, cardWords } from "../shared/ui/card/words.ts";
 import { HandTagMark } from "./Holds.tsx";
 import type { EncounterModel } from "./model.ts";
 import { tabLines } from "./PhoneHand.tsx";
@@ -88,16 +88,15 @@ export function FaceUp(props: { readonly m: EncounterModel }) {
 function Tab(props: { readonly face: CardFaceView; readonly index: number; readonly rect: Rect }) {
   const { face, rect } = props;
   const tip = useTip(cardWords(face));
-  const name = `${face.name}${face.upgraded ? "+" : ""}`;
   return (
-    <div {...tip} data-face-up={props.index} aria-label={`${name}, cost ${face.cost ?? "none"}. ${face.text}`} style={at(rect, { zIndex: 1, display: "flex", flexDirection: "column", gap: 1, padding: "2px 4px", borderRadius: 6, borderTop: `5px solid ${BAR[face.type].background}`, background: "var(--paper)", color: "var(--ink)", boxShadow: "var(--shadow-hard)", overflow: "hidden" })}>
+    <div {...tip} data-face-up={props.index} aria-label={`${cardName(face)}, cost ${face.cost ?? "none"}. ${face.text}`} style={at(rect, { zIndex: 1, display: "flex", flexDirection: "column", gap: 1, padding: "2px 4px", borderRadius: 6, borderTop: `5px solid ${BAR[face.type].background}`, background: "var(--paper)", color: "var(--ink)", boxShadow: "var(--shadow-hard)", overflow: "hidden" })}>
       <span aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: 4 }}>
         <span className="display" style={{ width: 15, height: 15, borderRadius: "50%", background: "var(--cost)", color: "var(--on-cost)", border: "1.5px solid var(--cost-ring)", display: "grid", placeItems: "center", fontSize: 11, lineHeight: 1 }}>
           {face.cost ?? "\u2013"}
         </span>
         <Symbols symbols={face.symbols} size={tabLines(rect.w, face.symbols.length).size} gap={1} />
       </span>
-      <TabName name={name} size={PHONE.text} room={`${rect.w}|${rect.h}`} style={{ flex: 1 }} />
+      <TabName face={face} size={PHONE.text} room={`${rect.w}|${rect.h}`} style={{ flex: 1 }} />
     </div>
   );
 }

@@ -22,6 +22,8 @@ import type { CardDef, CaseDef, DoorDef, LeadDef, PatternDef, StepDef } from "./
 import { dealRule } from "./content.ts";
 import { handAtEndOfTurn } from "./engine/zones.ts";
 import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
+import type { TierMark } from "./engine/label.ts";
+import { cardLabel, tierMark } from "./engine/label.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, leadDef, relicDef, touchable } from "./engine/lookup.ts";
 import { inFrontOf } from "./engine/damage.ts";
 import { cannotPlay, defeatEnemies, faceNow, landsTwice } from "./engine/encounter.ts";
@@ -37,7 +39,7 @@ import { hasFlag } from "./run/flags.ts";
 import { enemyMaxHp } from "./run/difficulty.ts";
 import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { HandChoiceWords, HubHeal, Json } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechFoeTraitsOver, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechFoeTraitsOver, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -72,7 +74,7 @@ import type { MapView } from "./run/map.ts";
 import { KIND_SYMBOL, REFUSED_FIND_GOLD, actKeepsKit, dealFind, pieceUse, piecesToLeave } from "./run/kit.ts";
 import { mapView, onMap } from "./run/map.ts";
 import type { EndingPanel } from "./events.ts";
-import { restHealOf, starterTier, topTier } from "./run/off-duty.ts";
+import { restHealOf, topTier } from "./run/off-duty.ts";
 import type { ChassisPart } from "./chassis.ts";
 import { hasEnergyPool, unusedParts } from "./chassis.ts";
 import { economyValue } from "./run/economy.ts";
@@ -124,13 +126,6 @@ export type CardFaceView = {
  * line on the two together where the content gives it (`FirstPartner.says`).
  */
 export type OfferedFaceView = CardFaceView & { readonly partner?: CardFaceView; readonly says?: string };
-
-/**
- * How a card's tier reads (X4c; ask T4-tier-word): the game's word for it (a module's `tierWord`: "bluesilver"), or,
- * with none, `plus` "+" marks, one for each tier above the game's starting tier (Tuning.starterTier). `cardLabel` says
- * it: "Pick (bluesilver)", "Jab+".
- */
-export type TierMark = { readonly word: string | null; readonly plus: number };
 
 /** A card's cost and text as printed, with no case's numbers. */
 /** `symbols`: what the face shows at its foot, where an upgrade changes it. */
@@ -2044,21 +2039,6 @@ function giverView(game: Game, run: RunState, screen: Extract<Screen, { screen: 
 function unusedView(game: Game): { readonly unused?: readonly ChassisPart[] } {
   const unused = unusedParts(game);
   return unused.length === 0 ? {} : { unused };
-}
-
-/**
- * How a card's tier reads, the one place every reader takes it from (X4c): the game's word for the tier where a module
- * words tiers, else a "+" for each tier above the starting tier. Junk has no upgrade and reads by its name alone.
- */
-export function tierMark(game: Game, def: CardDef, tier: number): TierMark {
-  if (def.type === "junk") return { word: null, plus: 0 };
-  const word = mechTierWord(game, tier);
-  return word !== null ? { word, plus: 0 } : { word: null, plus: Math.max(0, tier - starterTier(game)) };
-}
-
-/** A card's name with its tier as every screen says it: "Pick (bluesilver)", "Jab+", "Jab". */
-export function cardLabel(c: { readonly name: string; readonly tierMark: TierMark }): string {
-  return c.tierMark.word !== null ? `${c.name} (${c.tierMark.word})` : `${c.name}${"+".repeat(c.tierMark.plus)}`;
 }
 
 /** A card as the screen names it, with its uid: "Jab+ #3", "Pick (bluesilver) #3". */

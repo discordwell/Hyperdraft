@@ -3,7 +3,7 @@
 // the box gives the card back.
 
 import type { CardUid, EncSim, EnemyState } from "@yard/core";
-import { actionDef, dearestFirst, defOf, enemyDef, isFavor, opsIn, takeCard, zoneOf } from "@yard/core";
+import { actionDef, cardSaid, dearestFirst, enemyDef, isFavor, opsIn, takeCard, zoneOf } from "@yard/core";
 import { keep } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 import { worth } from "./wake.ts";
@@ -36,7 +36,7 @@ export const boxedRule: RoomRule<CardUid | null> = {
   },
   observe: (es, s) => {
     const goes = there(es, s) && es.enc.enemies.some((e) => boxes(es, e));
-    return { marked: goes ? { cards: [s], says: "He takes this as you play it, or as the turn ends" } : null, name: goes ? `${defOf(es.game, es.run, s).name}${(es.run.deck[s]?.tier ?? 0) > 0 ? "+" : ""}` : null };
+    return { marked: goes ? { cards: [s], says: "He takes this as you play it, or as the turn ends" } : null, name: goes ? cardSaid(es.game, es.run, s) : null };
   },
   narrate: (now) => { const { name } = now as { readonly name: string | null }; return name === null ? [] : [`In his box as you play it, or as the turn ends: ${name}.`]; },
   hears: {

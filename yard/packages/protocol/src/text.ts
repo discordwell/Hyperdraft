@@ -372,7 +372,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     const body = e.body ?? `${healthWord(w)} ${e.hp}/${e.maxHp}`;
     const life = e.untouchable === true ? "" : uses("block") && (e.body === undefined || e.block > 0) ? `${body}, ${blockWord(w)} ${e.block}` : body;
     lines.push(`  ${who}: ${[life, st].filter((x) => x !== "").join(", ")}; ${move}`);
-    if (e.holds !== undefined) lines.push(`    Holds of yours: ${e.holds.map((c) => c.name).join(", ")}`);
+    if (e.holds !== undefined) lines.push(`    Holds of yours: ${e.holds.map(cardLabel).join(", ")}`);
     if (e.moves !== undefined) lines.push(`    ${movesLine(e.moves)}`);
   }
   // Ask T3-caged: who a module caged this fight, in the game's word ("Scaffold Dummy is roped in.").

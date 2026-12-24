@@ -31,7 +31,8 @@ import { wordDiff } from "./diff.ts";
 import { installCardCss } from "./style.ts";
 import type { TermWay } from "../Words.tsx";
 import { Words } from "../Words.tsx";
-import { cardWords } from "./words.ts";
+import { NameLines, Plus, bareName } from "./Name.tsx";
+import { cardName, cardWords } from "./words.ts";
 import { RarityCorner, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
 
 installCardCss();
@@ -325,7 +326,7 @@ export function Card(props: CardProps) {
   // name stands outside the part that can shrink, so an upgraded card never reads as plain.
   // Regression (2026-12-03, VERIFY-client defect 3): at 120 by 180 nine texts were cut mid-sentence and about 70
   // names were cut with no ellipsis; at 152 by 212 seventeen upgraded names lost their "+".
-  const nameWords = f.name.trim().split(" ");
+  const nameWords = bareName(f).trim().split(" ");
   const tall = wordsRead(h) && props.textFloor === undefined;
   const scale = props.scale ?? 1;
   const wordless = props.wordless === true;
@@ -342,7 +343,7 @@ export function Card(props: CardProps) {
   /** The steps before the strip's own height: a picture grown into spare room, the first thing a text takes back. */
   const grown = arts.length - ART_STEPS.length;
   const texts = textSteps(narrow, tall, scale, props.textFloor ?? 0, grown);
-  const fitKey = `${f.name}|${f.upgraded}|${f.cost}|${f.rarity}|${f.text}|${props.was?.text ?? ""}|${props.was?.cost ?? ""}|${w}|${h}|${paired}|${fonts}|${scale}|${props.textFloor ?? 0}|${wordless}`;
+  const fitKey = `${cardName(f)}|${f.cost}|${f.rarity}|${f.text}|${props.was?.text ?? ""}|${props.was?.cost ?? ""}|${w}|${h}|${paired}|${fonts}|${scale}|${props.textFloor ?? 0}|${wordless}`;
   const now = fit.key === fitKey ? fit.fit : (FITTED.get(fitKey) ?? { name: 0, text: 0 });
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -368,6 +369,8 @@ export function Card(props: CardProps) {
   const disc = slim ? 20 : narrow ? 22 : 26;
   const nameStep = names[now.name]!;
   const nameSize = nameStep.px;
+  // On two lines the "+" goes with the last word, so the first has the bar's whole width; at the last size, where a word may be cut, it stands outside.
+  const inside = nameStep.wrap && now.name < names.length - 1;
   const { px: textSize, art } = texts[now.text]!;
   const artH = Math.round(strip * arts[art]!);
   const knocked = props.playable === false;
@@ -436,27 +439,9 @@ export function Card(props: CardProps) {
           )}
           <span className="display" style={{ flex: wordless ? "1 0 100%" : 1, minWidth: 0, display: "flex", alignItems: "center", fontSize: nameSize, lineHeight: 1 }}>
             <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={{ minWidth: 0, whiteSpace: nameStep.wrap ? "normal" : "nowrap", overflow: "hidden", maxHeight: nameLines(wordless) * nameSize, overflowWrap: nameStep.wrap && now.name < names.length - 1 ? "normal" : "anywhere" }}>
-              {nameStep.wrap && f.upgraded && nameWords.length > 1 ? (
-                // On two lines the "+" stands at its last word's end, so the first line has the bar's whole width.
-                <>
-                  {nameWords.slice(0, -1).join(" ")}{" "}
-                  <span style={{ whiteSpace: "nowrap" }}>
-                    {nameWords[nameWords.length - 1]}
-                    <span data-plus="true">+</span>
-                  </span>
-                </>
-              ) : (
-                <>
-                  {f.name}
-                  {nameStep.wrap && f.upgraded && <span data-plus="true">+</span>}
-                </>
-              )}
+              {inside ? <NameLines face={f} /> : bareName(f)}
             </span>
-            {f.upgraded && !nameStep.wrap && (
-              <span data-plus="true" style={{ flex: "none" }}>
-                +
-              </span>
-            )}
+            {!inside && <Plus face={f} />}
           </span>
         </div>
         {!bar && (
@@ -516,7 +501,7 @@ export function Card(props: CardProps) {
             type="button"
             className="enc-band"
             data-spend={props.uid}
-            aria-label={`Spend ${f.name}: ${f.symbols.join(" ") || "1 wild"}`}
+            aria-label={`Spend ${cardName(f)}: ${f.symbols.join(" ") || "1 wild"}`}
             onClick={(e) => {
               e.stopPropagation();
               props.onSpend?.();

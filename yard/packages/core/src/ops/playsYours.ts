@@ -9,6 +9,7 @@ import type { EncSim, OpModule } from "../rules.ts";
 import type { EffectCtx } from "../state.ts";
 import { addBlock, dealHit } from "../engine/damage.ts";
 import { evalAmount, evalCondition } from "../engine/interpreter.ts";
+import { cardSaid } from "../engine/label.ts";
 import { enemyByUid, defOf, faceOf } from "../engine/lookup.ts";
 import { toDiscard } from "../engine/zones.ts";
 import { shownAttack } from "./attack.ts";
@@ -55,7 +56,7 @@ export const playsYours: OpModule<"playsYours"> = {
     if (c === null) return plays;
     const each = hisCards(c.es, op.n).map((uid) => {
       const says = turned(c.es, uid, op.throws).map((t) => (t.does === "block" ? `${t.amount} Block` : `${shownAttack(tc, t.amount)} damage${t.times > 1 ? ` ${t.times} times` : ""}`));
-      return `${defOf(c.es.game, c.es.run, uid).name} (${says.length === 0 ? "nothing" : says.join(", ")})`;
+      return `${cardSaid(c.es.game, c.es.run, uid)} (${says.length === 0 ? "nothing" : says.join(", ")})`;
     });
     return each.length === 0 ? plays : `${plays}: ${each.join(", ")}`;
   },

@@ -39,6 +39,7 @@ import { firstDeal } from "./opening.ts";
 import { paced } from "./pace.ts";
 import type { Cutscene, CutsceneId, Seam, SeamPhase } from "./seam.ts";
 import { endingScene, firstPhase, nextPhase, scenePictures, seamPlanOf, withoutSeen } from "./seam.ts";
+import { cardName } from "../ui/card/words.ts";
 
 export type ScreenKind = "title" | "newRun" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
@@ -235,7 +236,7 @@ const PILES: ReadonlySet<DrawerKind> = new Set(["draw", "discard", "exhausted", 
 
 /** A card's name wherever the encounter shows it now. */
 function nameIn(enc: EncounterView, uid: number): string {
-  return [...enc.hand, ...enc.window, ...enc.discard, ...enc.exhausted].find((c) => c.uid === uid)?.name ?? "A card";
+  return [...enc.hand, ...enc.window, ...enc.discard, ...enc.exhausted].filter((c) => c.uid === uid).map(cardName)[0] ?? "A card";
 }
 
 /** Why a staged card cannot stay staged because the step took it from the hand (and the window), or null. */

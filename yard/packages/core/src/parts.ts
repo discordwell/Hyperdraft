@@ -30,6 +30,7 @@ import { calledWaves, onInAt, waveSlots } from "./engine/waves.ts";
 import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
 import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
 import { beatenHere } from "./engine/down.ts";
+import { kindSaid } from "./engine/label.ts";
 import { cardDef, enemyByUid, enemyDef, relicDef } from "./engine/lookup.ts";
 import { caseSlots, progressSteps, slotComes, stepAt } from "./query.ts";
 import { TIP_GOLD, tipPays } from "./run/leads.ts";
@@ -294,7 +295,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     case "addJunk":
       return { part: "junk", card: op.card, name: cardDef(es.game.content, op.card).name, to: op.to };
     case "addCard":
-      return { part: "card", card: op.card, name: `${cardDef(es.game.content, op.card).name}${op.upgraded ? "+" : ""}` };
+      return { part: "card", card: op.card, name: kindSaid(es.game, op.card, op.tier ?? (op.upgraded ? 1 : 0)) };
     case "addDrunk": {
       const cap = es.game.content.tuning.drunkCap;
       const drunk = es.enc.player.drunk;
