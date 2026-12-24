@@ -251,13 +251,13 @@ describe("the run page's view of the act ahead", () => {
     const stop = { id: "x", kind: "fight", x: 0, y: 0, name: "The Flyover" } as unknown as Parameters<typeof stopWords>[0];
     expect(rowOf(trickOf(stop) ?? "")).not.toBeNull();
     const reads = { hard: true, kinds: false }, hard = stopWords(stop, "Fight", reads).line;
-    expect(hard).toContain("Land for 90 to 120");
+    expect(hard).toContain("land 90 to 120");
     // What it pays is on its sign, the one the fight will have, and in the words of that sign's picture.
     const coin = spotSign(trickOf(stop)!, true)!.pays.map((p) => ("n" in p ? p.n : null));
     expect(coin).toEqual([30]);
     expect(signRows(spotSign(trickOf(stop)!, true)!.figure, spotSign(trickOf(stop)!, true)!.pays).at(-1)!.says).toMatch(/coin/i);
     expect(hard).not.toContain("The spot helps");
-    expect(stopWords(stop, "Fight").line).toContain("Land for 60 to 80");
+    expect(stopWords(stop, "Fight").line).toContain("land 60 to 80");
     expect(spotKindsOf(stop)).toEqual([]);
     expect(spotKindsOf(stop, game, { hard: true, kinds: true }).length).toBeGreaterThan(0);
   });
@@ -298,8 +298,8 @@ describe("the run page's view of the act ahead", () => {
     for (const id of ["a1_marble", "a1_statue"]) {
       const c = game.content.cases[id as keyof typeof game.content.cases]!, line = stopWords({ id: "x", kind: "fight", x: 0, y: 0, name: c.name, case: id, marks: c.marks } as unknown as Parameters<typeof stopWords>[0], "Fight").line;
       expect(line.split("Lord Alabaster's"), line).toHaveLength(2);
-      expect(spotSays(trickOf({ name: c.name, case: id } as never)!, false)!.says).toContain("Lord Alabaster's m");
     }
+    expect(spotSays(trickOf({ name: game.content.cases.a1_statue.name, case: "a1_statue" } as never)!, false)!.says).toContain("Lord Alabaster's man");
   });
 
   // Regression (2026-12-24, walked at both sizes): a dark figure said only what its fight pays, and nothing of who that is.

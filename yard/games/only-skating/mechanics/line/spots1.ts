@@ -381,7 +381,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     note: (at) => (second(at) ? "this turn" : "next turn"),
   },
   "a1-marble": {
-    says: "While both of Lord Alabaster's men stand, ride on: if they leave your first trick, you Double it.",
+    says: "While both stand, ride on: if they leave your first trick, you Double it.",
     rule: "Once, while both of them stand: ride on with more tricks up than they polish off the end of the line, so that your first is still there when they've finished. You can Double that card after the fight.",
     more: "They polish tricks off the end of your line, so have more up than they take. After the fight you can Double that card.",
     name: "Keep its reflection",
@@ -423,7 +423,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     },
   },
   "a1-statue": {
-    says: `Land on the knight for ${TAP} or less: a falling statue takes Lord Alabaster's man out.`,
+    says: `Land ${TAP} or less on the knight: a statue falls on Lord Alabaster's man.`,
     rule: `Once, while both of them stand: land on the knight for ${TAP} or less, before his Block. He trips backwards into the statue and loses the move he shows, and it falls on the Attendant, who is out of the fight.`,
     more: "Do it while both of them stand. The knight loses the move he shows, and the other one is out of the fight.",
     name: "Just a tap",
