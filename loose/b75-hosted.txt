@@ -1,0 +1,61 @@
+on machine 4
+far: three heavy things run on machine 4, yours waits for a place
+clankers compiled
+depths compiled
+draft compiled
+finance compiled
+hearthstone compiled
+kindling compiled
+minecraft compiled
+mtg compiled
+pokemon compiled
+scp compiled
+yugioh compiled
+64 modules compiled
+Cloudgoat Ranger broke on turn 13 (its effect):
+Traceback (most recent call last):
+  File "/tmp/hosted-3j8E/src/engine/faults.py", line 170, in run
+    return fn(*args, **facts)
+           ^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-3j8E/src/cards/cube/white.py", line 87, in _tap_kithkin
+    for one in c.picks([o.id for o in mine(c.g, c.ctl) if named(o, "Kithkin") and not o.tapped], "Tap three Kithkin", 3):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/engine/draft_core.py", line 1147, in picks
+    got += (self.choose([i for i in options if i not in got], prompt, seat=seat, of=n, got=got),)
+TypeError: tuple[] object expected; got tuple[str]
+
+yugioh plays: 0, on Hard 0
+Whirler Rogue broke on turn 36 (its effect):
+Traceback (most recent call last):
+  File "/tmp/hosted-3j8E/src/engine/faults.py", line 170, in run
+    return fn(*args, **facts)
+           ^^^^^^^^^^^^^^^^^^
+  File "/tmp/hosted-3j8E/src/cards/cube/blue.py", line 164, in _tap_two
+    for one in c.picks(_artifacts(c.g, c.ctl), "Tap two artifacts", 2):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "src/engine/draft_core.py", line 1147, in picks
+    got += (self.choose([i for i in options if i not in got], prompt, seat=seat, of=n, got=got),)
+TypeError: tuple[] object expected; got tuple[str]
+
+finance plays: 0, on Hard for a while
+hearthstone plays: 1, on Hard for a while
+kindling plays: 1, on Hard 1
+clankers plays: 0, on Hard 0
+depths plays: 1, on Hard 1
+minecraft plays: 1, on Hard for a while
+draft plays: 0, on Hard for a while
+pokemon plays: 0, on Hard 0
+scp plays: 0, on Hard for a while
+mtg plays: 1, on Hard for a while
+12 of 12 games written
+12 of 12 games are the same match in both forms
+E       AssertionError: assert not ['the wiki']
+E   TypeError: tuple[] object expected; got tuple[str]
+E   TypeError: tuple[] object expected; got tuple[str]
+ERROR    mcp.server.mcpserver.server:server.py:503 Tool 'wait' raised an unexpected exception
+E   TypeError: tuple[] object expected; got tuple[str]
+FAILED tests/table/test_minecraft_rules.py::test_what_hangs_on_a_turn_is_told_without_a_word_of_the_day
+FAILED tests/draft/test_run.py::test_a_run_goes_on_after_a_restart_and_ends_with_a_record
+FAILED tests/draft/test_run.py::test_an_ai_drafts_with_one_code_from_the_packs_through_its_matches
+FAILED tests/table/test_why_not.py::test_every_card_that_is_no_move_says_why_and_that_is_the_reason[Drafted]
+4 failed, 1294 passed, 67 skipped in 294.84s (0:04:54)

@@ -1,0 +1,119 @@
+== clankers null null
+== depths you main
+   rise Flagship Fenris : ok
+   fire Wolf Cub : ok | You cannot fire at what you do not see. Looking costs 3 Sonar
+   rise Wolf Cub : ok
+   end - : ok
+   play Wolfpack Doctrine : Costs 3 Torpedoes. You have 2 Torpedoes and 0 Sonar
+   launch Long Hunter : Costs 5 Torpedoes. You have 2 Torpedoes and 0 Sonar
+   launch Pack Leader : Costs 3 Torpedoes. You have 2 Torpedoes and 0 Sonar
+   look - : Looking costs 3 Sonar. You have 0
+   dive Flagship Fenris : Diving costs 1 Sonar. You have 0
+   dive Wolf Cub : Diving costs 1 Sonar. You have 0
+   fire Pack Runner : Launched this turn. It fires and moves from your next turn on, and can guard before that
+== draft null null
+== finance you main
+   play Bailout : 1 Cash short
+   play Bull Calf : 1 Cash short
+   play Dove : 1 Cash short
+   play Stag : 2 Cash short
+   borrow Day Trader : ok
+   repay Day Trader : ok
+   borrow Groundhog : ok
+   send Day Trader : ok
+   send Groundhog : ok | It came this turn: it can attack from the next
+   repay Groundhog : It has no Debt
+   end - : ok
+== kindling you main
+   play Mending : ok
+   feed Mending : ok
+   lay Emberchick : ok
+   feed Emberchick : ok
+   feed Dawn Glass : ok
+   lay Gryphon Rider : ok
+   feed Gryphon Rider : ok
+   play Firecracker : ok
+   feed Firecracker : ok
+   lay Musketeer : ok
+   feed Musketeer : ok
+   play Hold Fast : ok
+   feed Hold Fast : ok
+   feed Ghost of Lamplighter : ok
+   end_turn - : ok
+   play Dawn Glass : Only to be fed
+   attack Gryphon Rider : Gryphon Rider is asleep
+   step Gryphon Rider : Gryphon Rider is asleep
+== mtg you main
+   land Mountain : ok
+   land Soulstone Sanctuary : ok
+   end - : ok
+   cast Sunspine Lynx : Needs 4 more lands
+   cast Burst Lightning : Needs 1 more red
+   cast Hexing Squelcher : Needs 2 more lands
+   hold - : ok
+   stop - : ok
+== pokemon you main
+   bench Miraidon ex : ok
+   ability b46:ability : ok
+   attack Fezandipiti ex : ok
+   end - : ok
+   play Electric Generator : Needs a Lightning Pokémon on your Bench
+   play Arven : One Supporter a turn
+   energy Lightning Energy : You attached Energy this turn
+   play Iono : One Supporter a turn
+   play Boss's Orders : One Supporter a turn
+   retreat Fezandipiti ex : Your Bench is empty
+== scp you main
+   end_turn - : ok
+   gain - : ok
+   draw - : ok
+   run - : ok | There is nothing in this cell
+   play Archive Sprint : ok
+   play The Volunteer Bell : ok
+   play The Red-String Office : ok
+   play The Getaway Tunnel : This costs 2, and you have 1
+   play The Broken Curfew : This costs 2, and you have 1
+== yugioh you main
+   play The A. Forces : ok
+   set The A. Forces : ok
+   attack Don Zaloog : ok
+   end - : ok
+   no Command Knight : It is worn out until your next turn
+== cats you main
+   lead Empress Pomf : ok
+   lead Madam Inkblot : ok
+   lead The Penumbra Twin : ok
+== hearthstone you main
+   end - : ok
+   play The Old River : Costs 10, you have 0
+   play Smelt : Costs 1, you have 0
+   play The Wounded General : Costs 8, you have 0
+   play Hearth Keeper : Costs 4, you have 0
+   play Stone Breaker : Costs 4, you have 0
+   play Iron Wall : Costs 2, you have 0
+   play Master of the Forge : Costs 5, you have 0
+   burn The Old River : One card a turn, in or out: you burned one
+   burn Smelt : One card a turn, in or out: you burned one
+   burn The Wounded General : One card a turn, in or out: you burned one
+   burn Hearth Keeper : One card a turn, in or out: you burned one
+   burn Stone Breaker : One card a turn, in or out: you burned one
+   burn Iron Wall : One card a turn, in or out: you burned one
+   burn Master of the Forge : One card a turn, in or out: you burned one
+   take Red Sky Dragon : One card a turn, in or out: you burned one
+   take The Wounded General : One card a turn, in or out: you burned one
+   attack Tetsu the Smith : Your hero has no Attack
+   power Plate Up : Once a turn
+== minecraft you main
+   mine p2 : ok
+   hit p2 : ok | Phyrexian Crusader guards the cave. Strike it first.
+   end_turn - : ok
+   play Wither : You need 2 iron, 2 redstone more
+   play Ravager : You need 2 iron, 1 redstone more
+   play Pillager Patrol : You need 1 wood, 1 stone more
+   play Phantom : You need 1 wood, 1 redstone more
+   play Creeper : You need 2 stone more
+   play Blaze : You need 1 iron, 2 redstone more
+   play Creeper Ambush : You need 1 stone, 1 redstone more
+   craft Torch : It costs 1 wood
+   craft Wall : It costs 2 stone
+   craft Iron Sword : It costs 1 wood, 2 iron

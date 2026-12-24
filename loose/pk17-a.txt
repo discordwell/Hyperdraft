@@ -1,1 +1,40 @@
 far: three heavy things run on machine 1, yours waits for a place
+== several.mjs desk 0 .pk-front[data-who=you]_.pk-strike .pk-front[data-who=you]_.pk-bead-thing;.pk-bench[data-who=you]_.pk-bead-thing;.pk-bench[data-who=you]_.pk-bead-thing@1 .t-end
+open | btn Strike for 0 / Hail Blade: 60 for each Energy | marks 0 | hp 220 of 220 HP ; 220 of 220 HP | wide 1728
+after .pk-front[data-who=you]_.pk-bead-thing | btn Strike for 60 / Hail Blade: 60 for each Energy | marks 1 | hp 220 of 220 HP, would be 160 ; 220 of 220 HP | wide 1728
+after .pk-bench[data-who=you]_.pk-bead-thing | btn Strike for 120 / Hail Blade: 60 for each Energy | marks 2 | hp 220 of 220 HP, would be 100 ; 220 of 220 HP | wide 1728
+after .pk-bench[data-who=you]_.pk-bead-thing@1 | btn Strike for 180 / Hail Blade: 60 for each Energy | marks 3 | hp 220 of 220 HP, would be 40 ; 220 of 220 HP | wide 1728
+made | btn End turn | marks 0 | hp 120 of 120 HP ; 220 of 220 HP | wide 1728
+attack Hail Blade: up to 360 damage to Miraidon ex ; pick Discard Water Energy from Chien-Pao ex (Active): 60 more ; pick Discard Water Energy from Baxcalibur (Bench 1): 60 more ; pick Discard Water Energy from Baxcalibur (Bench 1): 60 more ; stop Strike for 180 ; ability Use Tandem Unit, Miraidon ex (Active) ; play Play Iono ; retreat Retreat Miraidon ex (Active), send in Raikou (Bench 1) for Lightning Energy ; end End your turn
+log Pokémon
+Turn 4
+Your turn
+Miraidon v Dragapult, Regular
+no undo
+[]
+== several.mjs phone 0 .pk-front[data-who=you]_.pk-strike .pk-front[data-who=you]_.pk-bead-thing;.pk-bench[data-who=you]_.pk-bead-thing;.pk-bench[data-who=you]_.pk-bead-thing@1;.pk-bench[data-who=you]_.pk-bead-thing@1 .t-end
+open | btn Strike for 0 / Hail Blade: 60 for each Energy | marks 0 | hp 220 of 220 HP ; 220 of 220 HP | wide 390
+after .pk-front[data-who=you]_.pk-bead-thing | btn Strike for 60 / Hail Blade: 60 for each Energy | marks 1 | hp 220 of 220 HP, would be 160 ; 220 of 220 HP | wide 390
+after .pk-bench[data-who=you]_.pk-bead-thing | btn Strike for 120 / Hail Blade: 60 for each Energy | marks 2 | hp 220 of 220 HP, would be 100 ; 220 of 220 HP | wide 390
+after .pk-bench[data-who=you]_.pk-bead-thing@1 | btn Strike for 180 / Hail Blade: 60 for each Energy | marks 3 | hp 220 of 220 HP, would be 40 ; 220 of 220 HP | wide 390
+after .pk-bench[data-who=you]_.pk-bead-thing@1 | btn Strike for 120 / Hail Blade: 60 for each Energy | marks 2 | hp 220 of 220 HP, would be 100 ; 220 of 220 HP | wide 390
+made | btn End turn | marks 0 | hp 120 of 120 HP ; 220 of 220 HP | wide 390
+attack Hail Blade: up to 360 damage to Miraidon ex ; pick Discard Water Energy from Chien-Pao ex (Active): 60 more ; pick Discard Water Energy from Baxcalibur (Bench 1): 60 more ; stop Strike for 120 ; ability Use Tandem Unit, Miraidon ex (Active) ; play Play Iono ; retreat Retreat Miraidon ex (Active), send in Raikou (Bench 1) for Lightning Energy ; end End your turn
+log Pokémon
+Turn 4
+Your turn
+no undo
+[]
+== several.mjs phone 1 .pk-hand_[aria-label^=Ultra];.t-end .pk-hand_[aria-label^=Counter];.pk-hand_[aria-label^=Water];.pk-hand_[aria-label^=Rare] .t-end
+open | btn End turn | marks 0 | hp 220 of 220 HP ; 70 of 70 HP | wide 390
+after .pk-hand_[aria-label^=Counter] | btn Put back | marks 0 | hp 220 of 220 HP ; 70 of 70 HP | wide 390
+after .pk-hand_[aria-label^=Water] | btn Put back | marks 0 | hp 220 of 220 HP ; 70 of 70 HP | wide 390
+after .pk-hand_[aria-label^=Rare] | btn End turn | marks 0 | hp 220 of 220 HP ; 70 of 70 HP | wide 390
+made | btn End turn | marks 0 | hp 220 of 220 HP ; 70 of 70 HP | wide 390
+end End your turn ; ability Use Tandem Unit, Miraidon ex (Active) ; play Play Iono ; energy Attach Fire Energy to Miraidon ex (Active) ; attack Photon Blaster: 0 damage to Mimikyu (70 → 70)
+log Pokémon
+Turn 4
+Your turn
+no undo
+[]
+done

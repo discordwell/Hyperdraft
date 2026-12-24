@@ -1,0 +1,7 @@
+on machine 0 (0 is this one), where the line is shortest
+type check: exit 0
+ Test Files  137 passed (137)
+      Tests  1415 passed (1415)
+   Duration  215.72s (transform 30.24s, setup 19.69s, collect 61.31s, tests 623.68s, environment 46.43s, prepare 14.70s)
+tests: exit 0
+whole output: /tmp/client-tests-FtbeAr

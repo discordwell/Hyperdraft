@@ -1,0 +1,233 @@
+== mtg desk
+On the page
+
+Turn 1
+## Your hand 6
+   Mountain Basic Land — Mountain (↷: Add .) ×2
+   Sunspine Lynx 2 Creature — Cat Elemental Players can't gain life. Damage can't be prevented. When this creature enters, it deals d
+   Burst Lightning Instant Kicker 4 (You may pay an additional 4 as you cast this spell.) Burst Lightning deals 2 damage to any targe
+   Soulstone Sanctuary Land ↷: Add . 4: This land becomes a 3/3 creature with vigilance and all creature types. It's still a land.
+   Hexing Squelcher 1 Creature — Goblin Sorcerer This spell can't be countered. Ward—Pay 2 life. Spells you control can't be countere
+## Theirs 1
+   Riverpyre Verge ↷: Add . / ↷: Add . Activate only if you control an Island or a Mountain.
+== draft desk
+On the page
+
+Turn 6
+## Your hand 3
+   Abzan Falconer 2 Creature — Human Soldier Outlast ( , ↷: Put a +1/+1 counter on this creature. Outlast only as a sorcery.) Each cr
+   Llanowar Elves Creature — Elf Druid ↷: Add . Power 1 Toughness 1
+   Luminarch Aspirant 1 Creature — Human Cleric At the beginning of combat on your turn, put a +1/+1 counter on target creature you c
+## Theirs 6
+   Armadillo Cloak Enchant creature / Enchanted creature gets +2/+2 and has trample. / Whenever enchanted creature deals damage, you 
+   Attended Knight2 / 2 First strike / When this creature enters, create a 1/1 white Soldier creature token.
+   Soldier
+   Blade Splicer1 / 1 When this creature enters, create a 3/3 colorless Phyrexian Golem artifact creature token. / Golems you control
+   Phyrexian Golem3 / 3
+   Reflector Mage4 / 5 When this creature enters, return target creature an opponent controls to its owner's hand. That creature's ow
+## Your graveyard 1
+   Briarhorn Flash / When this creature enters, target creature gets +3/+3 until end of turn. / Evoke 1 (You may cast this spell for 
+## Your exiled cards 1
+   Travel Preparations Put a +1/+1 counter on each of up to two target creatures. / Flashback 1 (You may cast this card from your gra
+why can't I attack => Why can’t my creature attack? It came this turn: it can attack in your next one, or at once if it has haste. Or it is tapped, or its card says that it cannot. See it
+== hearthstone desk
+On the page
+
+Turn 4
+## Your hand 7
+   The Old River 10 Minion Taunt. Gets 2 cheaper with each turn in your hearth, not 1. Attack 9 Health 9
+   Smelt 1 Spell Melt one of your stones. Gain Armor equal to its printed cost and draw a card.
+   The Wounded General 8 Minion Charge. Has +6 Attack while hurt. Attack 4 Health 9
+   Hearth Keeper 4 Minion You may burn a second card each turn. Attack 3 Health 5
+   Stone Breaker 4 Minion When played: Melt a stone in the enemy's hearth. Attack 4 Health 3
+   Iron Wall 2 Spell Gain 3 Armor for each enemy minion. Draw a card.
+   Master of the Forge 5 Minion Cards you melt go to your hand. Attack 4 Health 5
+## Theirs 12
+   Silent Visitor When played: If you played another card this turn, destroy an enemy minion.
+   The Lone Shadow When played: +2/+2 for each other card you played this turn.
+   Lantern Goblin Ember: Draw a card.
+   Red Sky Dragon When played: Deal 3 damage to all other minions. / Ember: Deal 2 damage to any target.
+   The Grandmaster When played: Take up to two cards back from your hearth. They cost 3 less.
+   Shade×2 Charge.
+   Hearth Keeper You may burn a second card each turn.
+   Ashborn Falconer When this dies, it becomes a stone in your hearth.
+   Twin Knives When played: If you played another card this turn, deal 2 damage to any target.
+   Kuro Nightblade Kuro Nightblade. Take burned cards back into your hand. Play several cards in one turn: the later ones are stronge
+   Out of the Fire Take a card back from your hearth. You may burn one more card this turn.
+## Yours 4
+   Tetsu the Smith Tetsu the Smith. Melt cards you have burned to gain Armor and deal damage: as much as the card costs.
+   Plate Up Gain 3 Armor. If you melted a stone this turn, burn the top card of your deck.
+   Red Sky Dragon When played: Deal 3 damage to all other minions. / Ember: Deal 2 damage to any target.
+   The Wounded General Charge. Has +6 Attack while hurt.
+## Their hand 1
+   Out of the Dark Summon a 1/1 Shade with Charge for each card you have taken back from your hearth this match. / Ember: Summon one.
+## Their graveyard 4
+   Roof Runner Stealth. After this attacks, draw a card.
+   Quick Hands×2 Take two cards back from your hearth, then burn a card.
+   Night Smuggler Cards you take back cost 2 less.
+## Your graveyard 5
+   Shield Rush Lose all your Armor. Deal as much damage to any target. / Ember: Gain 3 Armor.
+   Ashborn Falconer When this dies, it becomes a stone in your hearth.
+   Molten Steel×2 Melt one of your stones. Deal damage equal to its printed cost to any target.
+   Forge Maiden Whenever you melt a stone, you may burn one more card this turn.
+why can't I play this card => Why can’t I play this card? You have too few lands that are not used yet, or none of the right colour. Or it is not your turn: then only instants and cards with flash can be cast. The cards you can play now have a bright edge. See it
+why can't I attack => Why can’t my creature attack? Now The match is over. It came this turn: it can attack in your next one, or at once if it has haste. Or it is tapped, or its card says that it cannot. See it
+CON Failed to load resource: net::ERR_CONNECTION_REFUSED
+CON Failed to load resource: net::ERR_CONNECTION_REFUSED
+the snail => What does the snail mean? It came this turn and cannot attack yet. It can in your next turn. See it
+CON Failed to load resource: net::ERR_CONNECTION_REFUSED
+CON Failed to load resource: net::ERR_CONNECTION_REFUSED
+why can't I play this card => Why can’t I play this card? Now The match is over. You have too few lands that are not used yet, or none of the right colour. Or it is not your turn: then only instants and cards with flash can be cast. The cards you can play now have a bright edge. See it
+why can't my minion attack => Why can't my minion attack? Now Tetsu the Smith: Your hero has no Attack. It came this turn, it has attacked already, it is frozen, or it has no Attack. One with Rush or Charge can attack in the turn it comes. See it
+CON Failed to load resource: net::ERR_CONNECTION_REFUSED
+what does the sun mean => What does the white circle with a sun mean? White mana. A Plains gives it. See it
+the feather => Flying Only creatures with flying or reach can block it. ⁠ See it
+why can't I play this card => Why can't I play this card? It costs more mana than you have left, your side is full, or a spell has nothing to aim at. A Trap is never played: burn it. The cards you can play now are bright, the others dull. See it
+what does the drop mean => What does the blue circle with a drop mean? Blue mana. An Island gives it. See it
+the snowflake => Freeze It misses its next attack. See it
+CON Failed to load resource: net::ERR_CONNECTION_REFUSED
+what does the bell mean => What does the bell on a minion mean? This minion does something for as long as it stands there. Point at it to read what. See it
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:8717/draft/scp
+Call log:
+  - navigating to "http://127.0.0.1:8717/draft/scp", waiting until "load"
+
+    at ~/lab/under16/mid.mjs:29:11 {
+  log: [
+    '  - navigating to "http://127.0.0.1:8717/draft/scp", waiting until "load"'
+  ],
+  name: 'Error'
+}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:8717/draft/finance
+Call log:
+  - navigating to "http://127.0.0.1:8717/draft/finance", waiting until "load"
+
+    at ~/lab/under16/mid.mjs:29:11 {
+  log: [
+    '  - navigating to "http://127.0.0.1:8717/draft/finance", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.22.1
+
+Node.js v24.22.1
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:8717/draft/clankers
+Call log:
+  - navigating to "http://127.0.0.1:8717/draft/clankers", waiting until "load"
+
+    at ~/lab/under16/mid.mjs:29:11 {
+  log: [
+    '  - navigating to "http://127.0.0.1:8717/draft/clankers", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.22.1
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:8717/draft/depths
+Call log:
+  - navigating to "http://127.0.0.1:8717/draft/depths", waiting until "load"
+
+    at ~/lab/under16/mid.mjs:29:11 {
+  log: [
+    '  - navigating to "http://127.0.0.1:8717/draft/depths", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.22.1
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:8717/draft/yugioh
+Call log:
+  - navigating to "http://127.0.0.1:8717/draft/yugioh", waiting until "load"
+
+    at ~/lab/under16/mid.mjs:29:11 {
+  log: [
+    '  - navigating to "http://127.0.0.1:8717/draft/yugioh", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.22.1
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:8717/draft/pokemon
+Call log:
+  - navigating to "http://127.0.0.1:8717/draft/pokemon", waiting until "load"
+
+    at ~/lab/under16/mid.mjs:29:11 {
+  log: [
+    '  - navigating to "http://127.0.0.1:8717/draft/pokemon", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.22.1
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:8717/draft/kindling
+Call log:
+  - navigating to "http://127.0.0.1:8717/draft/kindling", waiting until "load"
+
+    at ~/lab/under16/mid.mjs:29:11 {
+  log: [
+    '  - navigating to "http://127.0.0.1:8717/draft/kindling", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.22.1
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:8717/draft/cats
+Call log:
+  - navigating to "http://127.0.0.1:8717/draft/cats", waiting until "load"
+
+    at ~/lab/under16/mid.mjs:29:11 {
+  log: [
+    '  - navigating to "http://127.0.0.1:8717/draft/cats", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.22.1
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:8717/draft/minecraft
+Call log:
+  - navigating to "http://127.0.0.1:8717/draft/minecraft", waiting until "load"
+
+    at ~/lab/under16/mid.mjs:29:11 {
+  log: [
+    '  - navigating to "http://127.0.0.1:8717/draft/minecraft", waiting until "load"'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.22.1

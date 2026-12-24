@@ -1,0 +1,2 @@
+kindling desk: "moves": 18, "over": { "won": false, "cause": "The last candle went out: Gryphon Rider fell", "turns": 15, "broke": false }, "pressed": 73, "previews": 52, "preview_ms": { "median": 64, "worst": 73 }, "wrong": {}}
+kindling phone: "moves": 18, "over": { "won": false, "cause": "The last candle went out: Gryphon Rider fell", "turns": 15, "broke": false }, "pressed": 73, "previews": 54, "preview_ms": { "median": 64, "worst": 164 }, "wrong": {}}

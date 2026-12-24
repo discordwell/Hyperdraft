@@ -1,0 +1,7 @@
+far: three heavy things run on machine 1, yours waits for a place
+   × burns as the small one 3275ms
+ FAIL  src/table/games/kindling/Shrink.test.tsx > burns as the small one
+ Test Files  1 failed | 36 passed (37)
+      Tests  1 failed | 221 passed (222)
+   Duration  117.01s (transform 13.11s, setup 18.33s, collect 26.44s, tests 174.37s, environment 32.83s, prepare 12.17s)
+done

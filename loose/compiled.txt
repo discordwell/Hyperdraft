@@ -1,11 +1,53 @@
-copying build/lib.linux-x86_64-cpython-312/3e0e49801b1180d1ac48__mypyc.cpython-312-x86_64-linux-gnu.so -> 
-copying build/lib.linux-x86_64-cpython-312/src/ai/hearthstone/bot.cpython-312-x86_64-linux-gnu.so -> src/ai/hearthstone
-copying build/lib.linux-x86_64-cpython-312/src/ai/hearthstone/judge.cpython-312-x86_64-linux-gnu.so -> src/ai/hearthstone
-copying build/lib.linux-x86_64-cpython-312/src/engine/hearthstone_core.cpython-312-x86_64-linux-gnu.so -> src/engine
-hearthstone compiled
-/tmp/hs-tree/src/engine/hearthstone_core.cpython-312-x86_64-linux-gnu.so
-bringing up nodes...
-bringing up nodes...
-
-.............................................                            [100%]
-45 passed in 7.55s
+src/ai/clankers/bot.py
+src/ai/clankers/judge.py
+src/ai/clankers/win.py
+src/ai/depths/judge.py
+src/ai/depths/think.py
+src/ai/depths/win.py
+src/ai/draft/bot.py
+src/ai/draft/combat.py
+src/ai/draft/drafter.py
+src/ai/draft/judge.py
+src/ai/draft/quick.py
+src/ai/draft/sure.py
+src/ai/draft/value.py
+src/ai/finance/judge.py
+src/ai/finance/mind.py
+src/ai/finance/search.py
+src/ai/finance/win.py
+src/ai/finance/worth.py
+src/ai/hearthstone/bot.py
+src/ai/hearthstone/judge.py
+src/ai/hearthstone/win.py
+src/ai/kindling/bot.py
+src/ai/kindling/judge.py
+src/ai/kindling/quick.py
+src/ai/kindling/win.py
+src/ai/minecraft/bot.py
+src/ai/minecraft/win.py
+src/ai/mtg/combat.py
+src/ai/pokemon/facts.py
+src/ai/pokemon/policy.py
+src/ai/pokemon/think.py
+src/ai/pokemon/value.py
+src/ai/pokemon/win.py
+src/ai/scp/bot.py
+src/ai/scp/quick.py
+src/ai/scp/read.py
+src/ai/scp/value.py
+src/ai/scp/win.py
+src/ai/yugioh/bot.py
+src/ai/yugioh/guide.py
+src/ai/yugioh/judge.py
+src/ai/yugioh/sense.py
+src/ai/yugioh/win.py
+src/engine/clankers_core.py
+src/engine/depths_core.py
+src/engine/draft_core.py
+src/engine/finance_core.py
+src/engine/hearthstone_core.py
+src/engine/kindling_core.py
+src/engine/minecraft_core.py
+src/engine/pokemon_core.py
+src/engine/scp_core.py
+src/engine/yugioh_core.py
