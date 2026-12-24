@@ -143,12 +143,12 @@ test("Sentence is heard once a turn as it comes nearer, and in the turn it falls
   expect(say({ t: "act", by: "f1", act: "rises" })).toEqual([["lifts"]]);
   expect(say({ t: "gone", id: "c2" }).map(([name]) => name)).toEqual(["burst"]);
   v.knows(wall(8, 0)); heardOf(() => v.knows({ ...wall(8, 0), foes: [], over: "won" }));
-  expect(say(...blow, { t: "act", by: "f1", act: "ends" }, { t: "break", id: "f1", by: "f1", why: "boss" }).filter(([name]) => name !== "chord")).toEqual([["waits", false], ["downs", 112], ["great", "sentence.slides"]]);
+  expect(say(...blow, { t: "act", by: "f1", act: "ends" }, { t: "break", id: "f1", why: "boss" }).filter(([name]) => name !== "chord")).toEqual([["waits", false], ["downs", 112], ["great", "sentence.slides"]]);
   vi.useRealTimers();
 });
 test("Sentence that is broken by her hands before it falls has an end of its own, and nothing waits for it any more", () => {
   const v = voice(), f = fight([foe("f1", "sentence", [{ t: "shot", rib: 1, n: 4 }])]); v.knows(f); v.knows({ ...f, foes: [], over: "won" }); heard.length = 0;
-  v.say({ t: "break", id: "f1", by: "hands", why: "boss" });
+  v.say({ t: "break", id: "f1", why: "boss" });
   expect(heard.filter(([name]) => name !== "chord")).toEqual([["waits", false], ["great", "sentence.breaks"]]);
 });
 test("on her way each light is heard as it goes, and she lets go of her breath only once the last of them is dark; to a boss she goes in silence, and with no light left she breathes as she sets out", async () => {
