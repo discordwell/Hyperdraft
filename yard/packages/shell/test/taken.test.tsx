@@ -62,6 +62,34 @@ it("takes a card of a list up by the first press, does it by the next or by its 
   expect(did).toHaveLength(2);
 });
 
+// Regression (2026-12-24): "sometimes when you're taking a card, you have to decide on the map", and the map opened to
+// decide by put the card back.
+it("keeps what is taken up while the player opens something to look at, and puts it away again", async () => {
+  const { store } = testStore();
+  store.newRun("regular", { seed: 1, mode: "fixture" });
+  let taken!: ReturnType<typeof useTaken>;
+  function Page() {
+    taken = useTaken(0);
+    return createElement("span", taken.on("a"), createElement("button", { "data-is": "a" }));
+  }
+  const page = await mounted(createElement(StoreContext.Provider, { value: store as never }, createElement(Page)));
+  /** A press somewhere: `on` is the attribute its place carries. */
+  const press = (on: string | null) => page.tells("click", { type: "click", target: { closest: (what: string) => (on !== null && what.includes(`[${on}]`) ? {} : null) } });
+  const escape = { type: "keydown", key: "Escape", preventDefault: vi.fn(), stopImmediatePropagation: vi.fn() };
+  await page.point("data-is", "a");
+  await page.click();
+  expect(taken.up).toBe("a");
+  await press("data-tip-through");
+  store.openDrawer("deck");
+  await press(null);
+  await page.tells("keydown", escape);
+  expect([taken.up, escape.stopImmediatePropagation.mock.calls.length], "the drawer hears Escape").toEqual(["a", 0]);
+  store.openDrawer(null);
+  expect(taken.up).toBe("a");
+  await press(null);
+  expect(taken.up).toBeNull();
+});
+
 it("takes a card out of the deck by a second press on the one picked, where the game asks for it", async () => {
   const r = boxOf({ w: 1440, h: 900 }, ["desk"]);
   if (!r.ok) throw new Error("no box");
