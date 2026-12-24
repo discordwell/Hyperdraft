@@ -11,10 +11,12 @@ import type { GameShape, Size, StageProps } from "../../../../packages/shell/src
 import { App, ASK_WORDS, Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { PartsContext, StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { cornerKey } from "../../../../packages/shell/src/app/corner.ts";
 import type { InputKind } from "../../../../packages/shell/src/app/input.ts";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ASKS } from "../../../../packages/shell/src/lookback/WhyLost.tsx";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ExplainContext } from "../../../../packages/shell/src/ui/explain.ts";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
@@ -31,6 +33,7 @@ import MANIFEST from "../../game.json" with { type: "json" };
 import { cardText } from "../../mechanics/course/words.ts";
 import { entries } from "../../wiki/entries.ts";
 import { wikiData } from "../../wiki/index.ts";
+import { QUESTIONS } from "../../wiki/questions.ts";
 import { terms } from "../../wiki/terms.ts";
 import client from "../index.tsx";
 import { ListedRows } from "../phone/hand.tsx";
@@ -142,6 +145,13 @@ describe("the wiki's pages of delve's things", () => {
     const compiled = compileTerms(terms, MANIFEST.title);
     for (const pages of [file!.pages, termPages(terms)])
       for (const x of pages.flatMap((p) => p.questions ?? [])) for (const q of [x.q, ...(x.also ?? [])]) expect([q, questionAsked(q, pages, compiled)?.question.id]).toEqual([q, x.id]);
+  });
+
+  it("calls a control of the page what the page calls it, where an answer sends a player to one", () => {
+    const answer = (id: string): string => Object.values(QUESTIONS).flat().find((q) => q.id === id)!.a;
+    expect(answer("why-lost")).toContain(`Press ${ASKS} `);
+    expect(cornerKey(/or (\w),/.exec(answer("see-deck"))![1]!)).toBe("deck");
+    for (const id of ["try-again", "leave-a-fight", "on-hard"]) expect(answer(id)).toContain("UNDO");
   });
 
   it("names, on every thing it draws, a page wiki/ask.json holds", () => {

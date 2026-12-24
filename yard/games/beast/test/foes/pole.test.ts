@@ -1,4 +1,4 @@
-// The Thing up the Flagpole (mechanics/cage/foes/pole.ts): one card gives it 6 Fright at most, 5 on Hard.
+// SCP-076-2 (mechanics/cage/foes/pole.ts): one card gives it 6 Fright at most, 5 on Hard.
 
 import { describe, expect, it } from "vitest";
 import { legalActions } from "../../../../packages/core/src/index.ts";
@@ -11,14 +11,14 @@ import { asShown, foeFight, lineOf, playIn, viewOf } from "../helpers/foe-fight.
 
 const fright = (f: FoeFight, i: number): number => frightOf(f.s, thingAt(f.s, i, f.game), f.game);
 
-describe("the Thing up the Flagpole", () => {
+describe("SCP-076-2", () => {
   it.each([[false, 6], [true, 5]] as const)("takes 6 Fright from one card at most, 5 on Hard, its act and its noise together (hard %s)", (hard, most) => {
     const f = foeFight(["pole", "monitor"], ["jump_scare", "over_shoulder", "surprise", "encore"], { hard });
     // 10, 2 more on every loose thing, and Loud 3.
     const big = playIn(f, 0, 0);
     expect([fright(big, 0), fright(big, 1)]).toEqual([most, 5]);
     expect(big.signs).toEqual([{ foe: f.things[0], kind: "caps", on: { thing: f.things[0] }, n: most }]);
-    expect(big.said).toEqual([`The Thing up the Flagpole takes ${most} Fright, the most one card gives it.`]);
+    expect(big.said).toEqual([`SCP-076-2 takes ${most} Fright, the most one card gives it.`]);
     // Two hits of 4, and Loud 1.
     expect(fright(playIn(f, 1, 0), 0)).toBe(most);
     // Encore's 3 is all its own, and the next card has its own share.
@@ -84,7 +84,7 @@ describe("the Thing up the Flagpole", () => {
   it("asks that and no more: its hover says so, four full cards run it in, five on Hard, and his draws cost nothing (2026-12-22)", () => {
     for (const [hard, cards] of [[false, 4], [true, 5]] as const) {
       let f: FoeFight = foeFight(["pole", "monitor"], [...Array.from({ length: 5 }, () => "jump_scare" as const), "head_count", "head_count"], { hard });
-      expect(lineOf(f, 0).foe?.says).toBe(`One card frightens it by ${hard ? 5 : 6} at most, however hard it hits.`);
+      expect(lineOf(f, 0).foe?.says).toBe(`One card frightens him by ${hard ? 5 : 6} at most, however hard it hits.`);
       f = playIn(playIn(f, 5), 6);
       expect([lineOf(f, 0).marks, viewOf(f).push]).toEqual([[], 0]);
       for (let i = 0; i < cards - 1; i++) f = playIn(f, i, 0);

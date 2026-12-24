@@ -9,7 +9,7 @@ import { whistle } from './props.ts';
 // A wheel lock with a heavy jacket, an exposed hammer and a short, bored muzzle.
 // The grip, not the barrel, runs up the hand's local y axis.
 export function officer(coat: T.Group, head: T.Group, pistol: T.Group, marshal: boolean, fit: number) {
-  dress(coat, 'provost', P.velvet, 'provost');
+  dress(coat, 'provost', P.velvet);
   loft(coat, P.silk, [[-1,11,10],[4,10,9]], .69);
   box(coat,P.bronze,0,1.5,10,6,4,.9,.38);
   box(coat,P.tyre,0,1.5,10.6,4,2,.5);

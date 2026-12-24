@@ -212,7 +212,8 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   5. Close: a click or tap outside closes the whole chain and does nothing else. Escape too.
   6. Outside a held explanation a click does what the thing does (a hand card is picked up, an offer taken, a
      target chosen), and a word inside such a thing does not take the click. A click on a word or thing that
-     does nothing else opens its wiki page.
+     does nothing else opens its wiki page. In Harrow since 2026-12-24 that click holds its explanation where it
+     stands, and the page is a second press, on the explanation: nobody leaves a page by one press on a sign.
   7. A card's held explanation shows its upgrades, each as the card it becomes: so a right click on an offered
      card shows them (LN528), and a hold does on a phone.
   A game's client gives three things and no popout of its own: its terms (`yard/games/<id>/wiki/terms.ts`),

@@ -122,14 +122,14 @@ const goes = ({ card, key, goes }: Going, large: boolean) => (key === null ? {} 
 
 /** A card of the opened deck on a desk, in the list or large beside it. */
 function OutCard(props: { readonly going: Going; readonly at: TakeOutAt; readonly o: DelveObs }) {
-  const { at, going } = props, { card, alike = 1 } = going, phone = useForm() === "phone";
+  const { at, going } = props, { card, key, alike = 1 } = going, phone = useForm() === "phone";
   const f = faceOf(card, uidOf(card), props.o.inner), layout = at.w < LISTED.w ? at : LISTED;
   const tip = useListed(f.said, cardPage(f.face));
   return (
     // A button's letters stand wider than a card's, and its rules would take a line more from the picture.
     <span {...tip} {...goes(going, at.large)} style={{ position: "relative", display: "block", letterSpacing: "normal", ...cardFrame(card.tier) }}>
       <SmallCard layout={layout} size={at}>
-        <Card face={f.face} w={layout.w} h={layout.h} zone={at.zone} selected={at.selected} pick tips kindWord={false} />
+        <Card face={f.face} w={layout.w} h={layout.h} zone={at.zone} selected={at.selected} pick={key !== null} tips kindWord={false} />
       </SmallCard>
       {/* On a phone the large card's column has no room over it for the tag: it was cut by the page's top. */}
       <Alike n={alike} {...(phone ? {} : { hangs: "over" })} />

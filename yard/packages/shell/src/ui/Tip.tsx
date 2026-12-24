@@ -29,7 +29,7 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExtern
 import { PopoutTerms, Words } from "./Words.tsx";
 import { looked, tipLook } from "../app/looks.ts";
 import { isGuarded, pressAtLift, swallowReleaseClick } from "./click.ts";
-import { eventNow, whenHeld } from "./hold.ts";
+import { TIP_PRESS_MS, TIP_SLOP, eventNow, whenHeld } from "./hold.ts";
 import { ATTR } from "../page.ts";
 import { BoxContext } from "../app/box.ts";
 import { StoreContext } from "../app/context.tsx";
@@ -115,14 +115,11 @@ type PointerAt = { readonly pointerType: string; readonly clientX: number; reado
  */
 export type TouchAt = { readonly pointerId: number; readonly clientX: number; readonly clientY: number; readonly timeStamp?: number };
 
-/** Hover opens after this, long-press after that (ui-v2 section 9). */
+/** Hover opens after this, a long press after `TIP_PRESS_MS` (ui-v2 section 9). */
 export const TIP_HOVER_MS = 250;
-export const TIP_PRESS_MS = 400;
+export { TIP_PRESS_MS, TIP_SLOP };
 /** From here a phone takes a touch for a long one: on a control with no words of its own its lift presses nothing, whatever the browser sends (`released`). */
 export const LONG_TOUCH_MS = 500;
-
-/** How far a finger may move, in the window's px, and still be a tap or a hold (touch rule 2: a moved press is no hold). */
-export const TIP_SLOP = 10;
 
 /**
  * A finger's (or a pen's) press on an anchor: what opens, beside what, and how. `acts`: the anchor acts when tapped (a
@@ -532,11 +529,12 @@ export class Tips {
    * 2026-12-23, as asked. Regression (a run played by finger, 2026-12-23): a card picked up and put down on a place with a
    * slow press was not put down. The place's name opened instead, and the next tap only closed that. Regression (another
    * game by finger, 2026-12-24): since UNDO goes back over a stop's choices too, a finger held on one to ask took it, and its coin
-   * was spent.
+   * was spent. Regression (2026-12-24): a control round a card says what the card says too, and a card laid in a slot, held to
+   * read it, was taken back unread.
    */
   private slowPress(p: Press): boolean {
     const key = p.acts ? (p.from.getAttribute?.("data-action-key") ?? null) : null;
-    return key !== null && isNameOnly(p.words()) && this.putsDown(key);
+    return key !== null && isNameOnly(p.words()) && cardFaceOf(p.from) === null && this.putsDown(key);
   }
   /**
    * A finger came down on an anchor (`ev`, the press's event). The press bubbles from the innermost anchor out, so the

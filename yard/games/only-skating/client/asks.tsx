@@ -15,9 +15,13 @@ import type { Numbers } from "./would.ts";
 /** The most tricks drawn one by one; a longer feat is each kind's sign over as many pips as it asks of it. */
 export const DRAWN_MOST = 8;
 
-/** What the card looked at would make of one debt's feats. */
-export type AsksThen = Numbers["debts"][string] | null;
+/** The card looked at lands the line by itself, and that pays this debt: it is owed no more then. */
+const PAID = "paid";
+/** What the card looked at would make of one debt's feats, or that it pays it; null with none looked at. */
+export type AsksThen = Numbers["debts"][string] | typeof PAID | null;
 type WayThen = Extract<AsksThen, readonly unknown[]>[number];
+/** The same out of a fight's numbers with that card played. */
+export const asksThen = (then: Numbers["debts"] | undefined, debt: number): AsksThen => (then === undefined ? null : (then[String(debt)] ?? PAID));
 
 /** A trick she has for him is marked under its sign, since every kind's sign keeps its own colour; in a feat that pays, the signs are dark on the stamp. */
 const LIT: CSSProperties = { boxShadow: "0 2px 0 var(--hot)" };
@@ -72,15 +76,17 @@ function Way(props: { readonly way: AskWay; readonly then: WayThen | undefined; 
 export const Or = (props: { readonly h: number }) => <span aria-hidden="true" data-or="" style={{ width: 0, height: props.h, borderLeft: "2px solid currentColor", opacity: 0.35, transform: "rotate(16deg)", flex: "none" }} />;
 
 /** The feats that pay a debt, over the line as it lies: the one this landing pays him with alone, once it does. In words under the pointer, and why a way that is struck, or gone, pays nothing. */
-export function Asks(props: { readonly debt: Pick<FightMech["debt"]["owed"][number], "ways" | "asks" | "shut">; readonly then: AsksThen; readonly px: number; readonly style?: CSSProperties }) {
-  const { asks, shut } = props.debt;
+export function Asks(props: { readonly debt: Pick<FightMech["debt"]["owed"][number], "ways" | "asks" | "shut">; /** She owes others too. */ readonly others: boolean; readonly then: AsksThen; readonly px: number; readonly style?: CSSProperties }) {
+  const { asks, shut } = props.debt, paid = props.then === PAID;
   const paying = props.debt.ways.filter((w) => w.pays);
   const ways = paying.length > 0 ? paying : props.debt.ways;
   // Regression (2026-12-23, a stranger's first runs): the short way was struck, and gone in the next fight, and nothing said why.
-  const tip = useTip({ title: "What pays this debt", line: `${asks} ${shut ?? "Then the debt is gone, and its Bailiff with it."}` }, { focusable: false });
-  const then: readonly WayThen[] = props.then === null || props.then === UNSURE ? [] : props.then;
+  // Regression (2026-12-24, somebody's whole evening): with two owed, a line of four of every kind had the price of both and paid
+  // one, and nothing said that it would.
+  const tip = useTip({ title: "What pays this debt", line: `${asks} ${shut ?? (props.others ? "Each trick in your line counts for one debt." : "Then the debt is gone, and its Bailiff with it.")}` }, { focusable: false });
+  const then: readonly WayThen[] = props.then === null || props.then === UNSURE || props.then === PAID ? [] : props.then;
   return (
-    <span {...tip} data-asks="" role="img" aria-label={asks} style={{ pointerEvents: "auto", display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap", lineHeight: 1, color: "var(--paper)", filter: "drop-shadow(0 1px 1px var(--ink))", ...props.style }}>
+    <span {...tip} data-asks="" {...(paid ? { "data-would-pay": "" } : {})} role="img" aria-label={asks} style={{ pointerEvents: "auto", display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap", lineHeight: 1, color: "var(--paper)", filter: "drop-shadow(0 1px 1px var(--ink))", ...(paid ? { borderRadius: 4, boxShadow: "0 0 0 2px var(--hot)" } : {}), ...props.style }}>
       {ways.map((w, i) => (
         <span key={w.feat} style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
           {i > 0 && <Or h={props.px} />}
@@ -103,7 +109,7 @@ export function Owes(props: { readonly debt: FightMech["debt"]; readonly then: N
       {owed.map((d) => (
         <span key={d.id} data-debt-asks={d.id} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
           <GodOf god={d.god} px={props.px} />
-          <Asks debt={d} then={props.then?.[String(d.id)] ?? null} px={props.px} />
+          <Asks debt={d} others={props.debt.owed.length > 1} then={asksThen(props.then ?? undefined, d.id)} px={props.px} />
         </span>
       ))}
     </span>

@@ -105,7 +105,7 @@ The Fourth Precinct, two in the morning · a room of its own, `case/captain_royc
 
 Royce is the captain Augie testified against three years ago, and he walked, out of this same room. Tonight he has shot Fenn, put the Ragman's book in his own drawer, and he has Dot at the rail until the Hill sends a car.
 
-- **Says:** "Every other turn he hands you a paper. Sign It, and he holds back one blow. What you sign stays in your deck, and it's read out at the end."
+- **Says:** "Every other turn he hands you Sign It. Play it and he holds back one blow, but the paper stays in your deck."
 - **Who:** Captain Royce, 187. T1 "Sit down, Augie. You signed for me every Friday." T2 the blackjack, 8. T3 *Sign or Bleed*, 20. Then the two in turn, and 2 Grit a turn from T6. On the turns he shows *Sign or Bleed* you hold **Sign It** (0: he holds back one blow this turn, and a Signed Statement goes into your deck; or pitch it unsigned, a book). A Patrolman, 24, stands by from the start: 8 a turn.
 - **Signed Statement:** Junk. It stays until the run ends or the shop takes it out. Each one still in your deck at the last boss makes his biggest step ask 1 more.
 - **Asks:** together *The captain's drawer*, lens or book 3: the Patrolman sees the Ragman's book, and goes home; and *The keys to the cells*, key or boot 3. Then *Read him his testimony*, book or lips 3 (he has 3 Exposed, and from his next move on he shows *Sign or Bleed* every turn, 14 twice, with a paper each time), and beat Royce: once the testimony is read any symbol goes on him too (rule 4), and he is a race. Signed, 14 lands once.
@@ -164,7 +164,7 @@ The carnival's winter quarters · a room of its own, `case/three_minutes_with_vi
 
 *He is a bear, and he squeezes whatever pushes back.*
 
-- **Says:** "The hug: 6, and twice your Block."
+- **Says:** "Block his paw, not his hug: the hug hits 2 harder for each Block."
 - **Who:** Victor, 127. T1 he stands up, and you both think it over. Then in turn: a paw, 14; a hug, 6 and twice your Block, after which he has 2 Exposed. From T6 the paw lands twice, 9 each. Colonel Bixby, his trainer, is asleep on a bale.
 - **Asks:** beat Victor (he sits down; nobody hurts the bear, and while his straw is unread he gets up again in two turns with half his health), and *What's under his straw*, lens or key 4: with that done any symbol goes on him too (rule 4). Optional *The honey cake*, lips or key 3: he stops what he was about to do this turn, paw or hug, and there is a third relic to choose from. He was sleeping on it.
 - **Pays:** an elite's prize.
@@ -1557,7 +1557,7 @@ What you did for people, what you can prove, and what you let him have. All thre
 | Captain Toomey | Too Heavy | Gets you out. The fight ends and pays nothing. Not at a boss | key |
 | Local 12 | Bread over the Wall | 20 Block, and 20 more at the start of your next turn | boot |
 | Emil Ostrow | Glass Plates | Flash powder: nobody acts this turn | lens |
-| Judge Birdsall | The Judge's Private Bottle | The step that asks the most takes any symbol for the rest of the fight | book |
+| Judge Birdsall | The Judge's Private Bottle | A step takes any symbol for the rest of the fight: the one you put first, else the one that asks the most | book |
 | Mrs. Sabo | The Wrong Husband | Heals 20 | lips |
 | Madame Zofia | Five at Table | Any card from your discard pile, or an Exhausted one, to your hand, free | lips |
 | Caspar Lund | The Client Wants to Go | Pays for one thing at the Fence, any price | book |

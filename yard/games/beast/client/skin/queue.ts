@@ -28,8 +28,11 @@ export const idleMoment: Moment = (within) =>
     else setTimeout(() => then(0), 40);
   });
 
-/** Draws pictures with `draw`, which waits on `pause` before each piece of its work: one piece at a time, whichever picture it is of. */
-export function pictureQueue(draw: (card: string, pause: () => Promise<void>) => Promise<Still>, moment: Moment = idleMoment): Pictures {
+/**
+ * Draws pictures with `draw`, which waits on `pause` before each piece of its work: one piece at a time, whichever picture it
+ * is of. `done`: none is in hand and all that `soon` names are drawn; told again after any that is asked for later.
+ */
+export function pictureQueue(draw: (card: string, pause: () => Promise<void>) => Promise<Still>, moment: Moment = idleMoment, done: () => void = () => {}): Pictures {
   const drawn = new Map<string, Still>();
   const waiting = new Map<string, { readonly tells: Set<() => void>; readonly over: () => void }>();
   const inHand = new Set<string>();
@@ -61,8 +64,10 @@ export function pictureQueue(draw: (card: string, pause: () => Promise<void>) =>
     row?.over();
     for (const tell of row?.tells ?? []) tell();
     start();
+    rested();
   }
   const undrawn = (from: Iterable<string>): string | undefined => { for (const card of from) if (!drawn.has(card) && !inHand.has(card)) return card; return undefined; };
+  const rested = (): void => { if (inHand.size === 0 && rest.length > 0 && undrawn(rest) === undefined) done(); };
   function start(): void {
     while (inHand.size < LANES) {
       const card = undrawn(waiting.keys()) ?? undrawn(next) ?? (inHand.size < IDLE_LANES ? undrawn(rest) : undefined);
@@ -86,6 +91,7 @@ export function pictureQueue(draw: (card: string, pause: () => Promise<void>) =>
       next = soonest;
       rest = after;
       start();
+      rested();
     },
   };
 }

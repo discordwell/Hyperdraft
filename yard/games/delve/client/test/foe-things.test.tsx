@@ -161,6 +161,9 @@ describe("what the foes have on the course", () => {
     expect(goesBy(done, 4, 60)?.zIndex).toBeGreaterThan(0);
     expect([5, 3].map((uid) => goesBy(done, uid, 60)?.opacity)).toEqual([0, 0]);
     expect(goesBy(done, 6, 60)).toBeNull();
+    // Regression (2026-12-24): a wall whose light a foe took went with it, and was back, dark, with her next turn.
+    const lit = doneTo([{ foe: 7, kind: "takes", on: { light: 5 } }]);
+    expect([goesBy(lit, 5, 60), lit.lights.get(5)]).toEqual([null, 7]);
     // What a rock rolls into jolts, and goes where the rock throws it down.
     const rolled = doneTo([{ foe: 7, kind: "rolls", on: { card: 5 }, n: 9 }]);
     expect(goesBy(rolled, 5, 60)?.animation).toContain("delve-jolts");
@@ -173,7 +176,7 @@ describe("what the foes have on the course", () => {
 });
 
 describe("what a foe holds or does on the stage", () => {
-  const told = { will: [], done: [], reaches: false, blows: 0, ore: { left: 0, goes: 0, open: false } } as const;
+  const told = { will: [], done: [], reaches: false, blows: 0, ore: { left: 0, goes: 0, open: false }, stones: 0 } as const;
   const sign = (kind: FoeSign["kind"], foe = 7): FoeSign => ({ foe, kind, on: { block: 0 } });
   const does = (f: object, t: object = {}): string | null => doingOf({ uid: 7, ...f } as never, { ...told, ...t });
 
@@ -189,7 +192,20 @@ describe("what a foe holds or does on the stage", () => {
     expect(does({ ask: "shell" }, { done: [sign("stops")] })).toBe("shut");
   });
 
-  it("puts the horn to his lips only while the row as laid lets him call", () => {
+  // 2026-12-24, as asked: "takes the stone off his own tower and the tower gets lower".
+  it("takes a stone off the Hod-carrier's tower for each that lies on the course, and for each as he drops it", () => {
+    expect([does({ ask: "hod" }), does({ ask: "hod" }, { stones: 3 }), does({ ask: "hod" }, { stones: 3, done: [sign("stone"), sign("stone", 8), sign("stone")] }), does({ ask: "hod" }, { stones: 12 })]).toEqual([null, "tower-7", "tower-5", "tower-0"]);
+    const high = [0, 1, 5, 9].map((left) => modelOf(`enemy/delve_hod+tower-${left}`, "idle").project().h);
+    expect(high.every((h, i) => i === 0 || h >= high[i - 1]!)).toBe(true);
+    expect(high[3]!).toBeGreaterThan(high[1]! + 10);
+    expect(modelOf("enemy/delve_hod", "idle").project().h).toBeGreaterThanOrEqual(high[3]!);
+  });
+
+  it("has the King's Miner's hand empty while his pick lies on her block, and the next one in it as that strikes", () => {
+    expect([does({ ask: "household" }), does({ ask: "household", at: 3 }), does({ ask: "household" }, { done: [sign("pick")] })]).toEqual([null, "laid", "drew"]);
+  });
+
+  it("has the Horn-blower at his horn only while the row as laid lets him call", () => {
     expect(does({ ask: "hornblower" }, { will: [sign("calls")] })).toBe("horn");
     expect(does({ ask: "hornblower" }, { will: [sign("calls", 8)] })).toBeNull();
   });
@@ -197,9 +213,14 @@ describe("what a foe holds or does on the stage", () => {
   it("reaches over her walls while its move passes them, and shows the number called and the lights in the sack", () => {
     expect(does({ ask: "climber" }, { reaches: true })).toBe("grab");
     expect(does({ ask: "climber" })).toBeNull();
+    // On the Shell-Beast's back it holds on, whatever its move, and reaches while the row brings it down on her.
+    expect([does({ ask: "climber" }, { rides: true, reaches: true }), does({ ask: "climber" }, { rides: true, will: [sign("jumps")] }), does({ ask: "climber" }, { will: [sign("jumps")], done: [sign("jumps")] })]).toEqual(["rides", "rides-grab", null]);
     expect(does({ ask: "foreman", n: 3 })).toBe("calls-3");
     expect(does({ ask: "thief", n: 3 }, { done: [sign("shakes")] })).toBe("sack-2");
     expect(does({ ask: "thief", n: 3 }, { done: [sign("takes")] })).toBe("sack-4");
+    expect(does({ uid: 7, ask: "thief", n: 3 }, { done: [{ ...sign("takes"), foe: 7 }], carries: 7 }), "fuller once the light is in it").toBe("sack-3");
+    // The Shield-bearer has it on his arm or behind her blocks, never both.
+    expect([does({ ask: "bearer" }), does({ ask: "bearer", from: 3, to: 5 }), does({ ask: "bearer" }, { done: [{ ...sign("turns"), on: { block: 3, to: 5 } }] }), does({ ask: "bearer", from: 3, to: 5 }, { done: [sign("lowers")] }), does({ uid: 7, ask: "bearer", from: 3, to: 5 }, { done: [{ ...sign("lowers"), foe: 7 }], carries: 7 })]).toEqual([null, "set", "set", null, "set"]);
     expect(does({ ask: "crawler", at: 3 })).toBe("hangs");
     expect(does({ ask: undefined })).toBeNull();
   });
@@ -484,7 +505,7 @@ describe("what a foe holds or does on the stage", () => {
   });
 
   it("changes a figure's picture and neither its size nor its poses", () => {
-    for (const key of ["bear+hears-1", "bear+hears-3", "dam+bristles", "stone+stuck-2", "stone+split", "shell+shut", "hornblower+horn", "climber+grab", "crawler+hangs", "foreman+calls-4", "thief+sack-3", "hallminer+laden", "hallminer+laden-card", "hallminer+laden-block", "stowe+laden", "stowe+laden-card", "stowe+laden-block", "hungry+reach"]) {
+    for (const key of ["bear+hears-1", "bear+hears-3", "dam+bristles", "stone+stuck-2", "stone+split", "shell+shut", "hornblower+horn", "climber+grab", "climber+rides", "climber+rides-grab", "crawler+hangs", "foreman+calls-4", "thief+sack-3", "hallminer+laden", "hallminer+laden-card", "hallminer+laden-block", "stowe+laden", "stowe+laden-card", "stowe+laden-block", "hungry+reach"]) {
       const art = `enemy/delve_${key}`;
       expect(figureAspect(art), key).toBe(figureAspect(plain(art)));
       expect(tallOf(art), key).toBe(tallOf(plain(art)));

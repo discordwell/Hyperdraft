@@ -11,7 +11,7 @@ import { cancelDrags, drags } from "../src/ui/drag.ts";
 import type { HandProps } from "../src/ui/hand/Hand.tsx";
 import { Hand } from "../src/ui/hand/Hand.tsx";
 import { layHand } from "../src/ui/hand/lay.ts";
-import { handKey, handNow } from "../src/ui/hand/now.ts";
+import { handKey, handNow, layBack } from "../src/ui/hand/now.ts";
 import { holesIn } from "../src/ui/hand/page-controls.ts";
 import type { HandCard, Place } from "../src/ui/hand/plays.ts";
 import { TABLE } from "../src/ui/hand/plays.ts";
@@ -183,6 +183,19 @@ describe("a card a click of the mouse takes up", () => {
       await h.page.tells(kind, e);
       expect([kind, h.ups(), drags.get(), drags.getBack()?.uid, sent()]).toEqual([kind, [2, null], null, 2, []]);
     }
+  });
+
+  it("goes home by Escape as a dragged one does: the keys, which had no hold on it, get none, and it does not stand up in the row", async () => {
+    const h = await hand("attack");
+    await h.takes();
+    await h.moves(OPEN);
+    await h.page.after(() => (setInputKind("keys"), layBack()));
+    expect([h.ups(), drags.get(), h.page.focused("data-hand-card"), h.page.styles("data-raised"), handNow.get()]).toEqual([[2, null], null, [], [], null]);
+    // One the keys took up is theirs again.
+    await h.page.after(() => handKey({ key: "2", target: null }));
+    await h.page.after(() => layBack());
+    expect([h.page.focused("data-hand-card"), handNow.get()]).toMatchObject([["2"], { uid: 2, by: "read" }]);
+    await h.page.after(() => setInputKind("mouse"));
   });
 
   it("is left raised in its place by a finger's tap", async () => {

@@ -66,6 +66,9 @@ ${WORDS_CSS}
 /* A fact of the rules as a symbol and its number (screen R4): its words are its tooltip. */
 .fact { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-display); line-height: 1; color: var(--on-paper); --cut: var(--paper); border-radius: 4px; flex: none; }
 .fact-n { font-variant-numeric: tabular-nums; }
+/* A rare is among the cards to pick from: the one taken up is in a rare's gold. A corner laid on so small a sign hid it. */
+.fact[data-pay-rare] svg > g:last-child > rect:nth-of-type(3) { fill: var(--rarity-rare); stroke: currentColor; stroke-width: 1.6; }
+.fact[data-pay-rare] { --cut: var(--ink); }
 .fact[data-tone="hot"] { color: var(--mark); }
 .fact[data-tone="spot"] { color: var(--spot-on-ink); --cut: var(--ink); }
 /* On paper (a lead card, a phone card's foot, a map pin's tag, a station's tag) and at a pin's corner, over the painted
@@ -458,7 +461,10 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
   .reward-grid .receipt .relic { max-width: 360px; }
   .reward-grid .receipt-head { width: 64px; height: 64px; }
   .fence-grid { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; padding: 10px 12px; }
-  .fence-rosa { order: 2; display: grid !important; grid-template-columns: 64px 1fr auto 200px; align-items: center; column-gap: 14px; }
+  .fence-rosa { order: 2; display: grid !important; grid-template-columns: 64px minmax(0, 1fr) auto auto; align-items: center; column-gap: 14px; }
+  /* LEAVE stands at the right of UNDO, where END TURN does. */
+  [data-form="desk"] .fence-rosa > .btn-big { width: calc(var(--way-on) - 12px); min-width: 0; margin-left: calc(var(--undo) - 14px); grid-area: 1 / 4; }
+  [data-form="desk"] .fence-rosa > span:empty { display: none; }
   .fence-rosa .rosa-bust { width: 64px !important; }
   .fence-rosa .rosa-gold { margin-top: 0 !important; }
   .fence-cards { grid-template-columns: repeat(6, var(--card-w)); gap: 8px; }

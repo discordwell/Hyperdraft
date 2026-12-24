@@ -64,7 +64,7 @@ export function CaseBand(props: { readonly m: EncounterModel; readonly preview: 
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const { enc, pv, layout, obs } = props.m;
   const laid = useLaid(props.m, props.laidThen ?? null);
-  const band = bandOf(enc, { laid, shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview?.landing ?? null, ...(props.laidThen == null ? {} : { put: props.laidThen.put }), meterNext: props.preview?.meter ?? null, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
+  const band = bandOf(enc, { laid, shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview?.landing ?? null, ...(enc.given === undefined ? {} : { given: new Set(store.currentSession()?.plan([], false, {})?.landing.steps.map((x) => x.step)) }), ...(props.laidThen == null ? {} : { put: props.laidThen.put }), meterNext: props.preview?.meter ?? null, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
   return (
     <>
       {/* The strip the panel and its tabs stand in: no drawing of its own (the band stands on the picture). */}
@@ -375,7 +375,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
           <Art assetKey={t.piece.picture} act={m.act} fit="contain" />
         </span>
       )}
-      {/* The relic of yours whose symbols stand on it as the case opens, while it is news. */}
+      {/* The relic of yours whose symbols stand on it as the case opens, or are penciled in there, while it is news. */}
       {t.piece === null && t.startRelic !== null && m.enc.turn <= 1 && t.state !== "done" && (
         <span className="enc-tile-piece" data-tile-relic={t.startRelic} aria-hidden="true" style={{ width: 24 * u, height: 24 * u }}>
           <Art assetKey={`relic/${t.startRelic}`} act={m.act} fit="contain" />

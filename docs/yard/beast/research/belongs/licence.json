@@ -29,11 +29,9 @@
    "name": "SCP-3008, the endless shop named for a real retailer",
    "kind": "place",
    "owner": "a furniture retailer (its trade mark), named in the entry's title",
-   "match": [
-    "scp 3008"
-   ],
-   "instead": "an endless shop the game invents, with no brand",
-   "why": "[read: licence R8] the entry's title names the retailer; LN12 (1) bars real company names. The retailer's own name is genre's row genre-30"
+   "match": [],
+   "instead": "the entry's number and its staff's rule from its text, credited; the endless shop with no brand, in no word and no drawing",
+   "why": "[read: licence R8] the entry's title names the retailer; LN12 (1) bars real company names. The retailer's own name is genre's row genre-30. [amended: 2026-12-24, as licence-1 was for SCP-173] SCP-3008-2 is a thing of Act 3: its text is the wiki's under CC BY-SA 3.0, so its number stands with its credit, and the retailer's name stays out of everything but the title in that credit, which the licence asks for"
   },
   {
    "id": "licence-4",
@@ -142,11 +140,9 @@
    "name": "●●|●●●●●|●●|●",
    "kind": "name",
    "owner": "the SCP Wiki (CC BY-SA 3.0); a picture on its page is not under the licence",
-   "match": [
-    "scp 2521"
-   ],
-   "instead": "",
-   "why": "[read: licence R21] entries.json marks it not used: scp_number.jpg, Copyrighted (Used with permission)"
+   "match": [],
+   "instead": "the entry's signs and rule from its text, credited, and a figure of the game's own; nothing of the picture (licence-23)",
+   "why": "[read: licence R21] entries.json marks it not used: scp_number.jpg, Copyrighted (Used with permission). [amended: 2026-12-24, as licence-1 was for SCP-173] a thing of Act 2: its text is the wiki's under CC BY-SA 3.0, so its signs stand with its credit, and the picture stays out"
   },
   {
    "id": "licence-14",

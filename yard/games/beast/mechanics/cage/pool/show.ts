@@ -60,8 +60,8 @@ export const SHOW_KINDS = {
   go_viral: { name: "Go Viral", group: "show", route: "show", role: "multiplier", aimed: false, rarity: "rare", base: face(4, c("doubleHype")), upgraded: face(4, c("hype", 2), c("doubleHype")) },
   // A3 r1 (synthesis 5.4, d2 200): Hype now, and 2 Hype for each thing a door shuts on.
   crowd_wild: { name: "The Crowd Goes Wild", group: "show", route: "show", role: "maker", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(1, c("wild", 2), c("hype", 2)), upgraded: face(1, c("wild", 3), c("hype", 2)) },
-  // A3 r1 (synthesis 5.4, d2 201; the fixer's F2): a floor of Fright on every loose thing before the spend.
-  big_reveal: { name: "The Big Reveal", group: "show", route: "show", role: "converter", aimed: false, rarity: "rare", base: face(0, c("scareLoose", 4), c("reveal", 3)), upgraded: face(0, c("scareLoose", 4), c("reveal", 4)) },
+  // As asked, 2026-12-24: he looks through his draw pile and pays Hype for each card he takes.
+  big_reveal: { name: "The Big Reveal", group: "show", route: "show", role: "converter", aimed: false, rarity: "rare", base: face(0, c("pickDraw", 3)), upgraded: face(0, c("pickDraw", 2)) },
   // A3 r1 (synthesis 3, B4; d2 202): copies stack (P-rules' rule), and it draws a card.
   megaphone: { name: "Star Power", group: "show", route: "show", role: "multiplier", aimed: false, rarity: "rare", base: face(1, c("megaphone"), c("draw", 1)), upgraded: face(1, c("megaphone"), c("draw", 2)) },
   // 2026-12-22 (the cards round; B10 before it): the Show that guards itself without spending its count, as much Block as
