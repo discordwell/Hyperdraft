@@ -1,5 +1,5 @@
-// The run that waits in the slot, for the title: what stands under Continue, and the ship that lies there. The shell tells a title
-// that there is a save and whether it is won (ShellState.save) and no more, so it is read here with the shell's own reader.
+// The run that waits in the slot, for the title: the ship that lies there, and where a run that is won stood. The shell says where one
+// stands only for a run to go on with, so the slot is read here with the shell's own reader.
 
 import type { Store } from "../../../packages/shell/src/app/store.ts";
 import { readSlot } from "../../../packages/shell/src/session/save.ts";

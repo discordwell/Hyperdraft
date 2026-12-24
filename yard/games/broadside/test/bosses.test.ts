@@ -1,5 +1,5 @@
 // Whoever ends an act can be opened by himself, on the hosted page with `?trial&start=carrier`: the owner and the test players see a boss
-// without sailing to him, and the run that lies saved stays as it is. The tutorial is opened from the title in the same way.
+// without sailing to him, and the run that lies saved stays as it is.
 
 import { describe, expect, it } from "vitest";
 import { memoryStore, readSlot } from "../../../packages/shell/src/session/save.ts";
@@ -7,14 +7,14 @@ import { Session, expectOf } from "../../../packages/shell/src/session/session.t
 import { fight, run } from "../content/run.ts";
 import { DOORS } from "../play/run/doors.mjs";
 import type { Shape } from "../client/engine.ts";
-import { engine, TUTORIAL } from "../client/engine.ts";
+import { engine } from "../client/engine.ts";
 
 const game = { id: "broadside", ns: "broadside" as never, engine };
 const ends = [0, 1, 2].flatMap((act) => run.act(act).end.map((id) => ({ act, id, name: id.replace("match.", "") })));
 
 describe("a boss opened by himself", () => {
   it("is there for everyone who ends an act", () => {
-    expect(Object.keys(engine.starts!).sort()).toEqual([...ends.map((e) => e.name), TUTORIAL].sort());
+    expect(Object.keys(engine.starts!).sort()).toEqual(ends.map((e) => e.name).sort());
   });
   it.each(ends)("$name stands before a ship of a real run, and his match can be played", ({ act, id, name }) => {
     for (const [seed, door] of DOORS[act]!.entries()) {
