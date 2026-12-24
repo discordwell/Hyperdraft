@@ -25,8 +25,8 @@ function rolled({ game, before, action }: Went): boolean {
   }
 }
 
-/** How many other runs are looked at: a thing that comes out one way five times in six comes out so in all of them once in six thousand steps. */
-const RUNS = 48;
+/** How many other runs are looked at: a thing that comes out one way five times in six comes out so in all of them once in three hundred steps. */
+const RUNS = 32;
 
 /** Whether he could not know what came: some run that looked the same to him before the step looks another way after it. */
 export function showsNew(went: Went): boolean {
