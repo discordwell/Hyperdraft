@@ -22,7 +22,7 @@ import { outlineOf } from "../stage/made.ts";
 import { WonOnHard } from "./Bench.tsx";
 import { Room9 } from "./Room9.tsx";
 import { said, strandLine } from "./again.ts";
-import { CardRow } from "./end/CardRow.tsx";
+import { CardRow, deckOver } from "./end/CardRow.tsx";
 import type { EndSize, OnPage } from "./end/EndPage.tsx";
 import { EndPage, EndPeople, useEndSize } from "./end/EndPage.tsx";
 import { Again, Begins, ToTitle } from "./end/WayOn.tsx";
@@ -31,12 +31,17 @@ import { shade } from "./front.ts";
 import { caseOfDay, lastCase } from "./last-case.ts";
 import { EndCount } from "./Streak.tsx";
 
+/** How much of the page the result and the way on have at its left, clear of his cards. */
+const LEFT = 600;
+
 /** Those who came out of it with him, furthest from him first: Dot always, and whoever walked down the hill. */
 function useHome(run: RunView, size: EndSize): readonly OnPage[] {
   const { content } = useStore().game;
   return useMemo(() => {
-    const his = 700;
-    const floor = size.h - 124;
+    // Over the pictures of his cards, however many rows they take.
+    const over = size.phone ? deckOver(run.deck, size.w - LEFT) : 0;
+    const his = 700 - over / 2;
+    const floor = size.h - 124 - over;
     const x = size.w - 760;
     const dot = { who: "dot", name: "Dot Pruitt", line: undefined };
     const down = WALKED_DOWN.filter((w) => run.flags.includes(w.flag) && w.who !== "dot").map((w) => ({ who: w.who as string, name: w.name, line: run.flagMeanings[w.flag] }));
@@ -47,7 +52,7 @@ function useHome(run: RunView, size: EndSize): readonly OnPage[] {
     const apart = Math.min(240, 600 / beside.length);
     const people = beside.map(({ s, name, line }, i): OnPage => ({ file: s.file, faces: s.faces, mirrored: s.faces === 1, x: x + 250 + apart * i, y: floor - 12 * (i + 1), tall: his * s.share, name, ...(line === undefined ? {} : { line }) }));
     return [...people.reverse(), glad(x, floor, his, run.act)];
-  }, [content, run, size.w, size.h]);
+  }, [content, run, size.w, size.h, size.phone]);
 }
 
 /** A painting's outline alone. */
@@ -157,7 +162,7 @@ function Won(props: { readonly run: RunView }) {
           <ToTitle />
         </div>
       </nav>
-      <div className="end-had" data-region="account" style={{ width: size.w - 600 }}>
+      <div className="end-had" data-region="account" style={{ width: size.w - LEFT }}>
         <CardRow deck={run.deck} act={run.act} />
       </div>
     </EndPage>

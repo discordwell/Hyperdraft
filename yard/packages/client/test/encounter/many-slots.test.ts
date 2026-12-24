@@ -4,7 +4,7 @@
 
 import { beforeAll, describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "@yard/core";
-import { dealTable, newRun, seed, step } from "@yard/core";
+import { dealTable, gameForRun, newRun, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { hitTest } from "../../src/encounter/drag.ts";
 import type { EncounterModel } from "../../src/encounter/model.ts";
@@ -24,10 +24,10 @@ const HAND = 10;
 /** The first fight of a run told this way, with these relics and ten cards in his hand. */
 function told(tuning: string | null, relics: readonly string[] = []): { readonly store: Store; readonly m: () => EncounterModel } | null {
   let s = newRun(noir, { seed: seed(43), difficulty: "hard", profile: NEW_CLIENT_PROFILE, ...(tuning === null ? {} : { tuning: tuning as never }) });
-  // June's begins with a draft, whose first cards do as well as any.
+  // One that begins with a draft takes the first of everything.
   for (let i = 0; i < 40 && s.screen.screen !== "encounter"; i++) {
     const { legal } = new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }).obs();
-    const next = legal[0] === undefined ? null : step(noir, s, legal[0].action);
+    const next = legal[0] === undefined ? null : step(gameForRun(noir, s.run), s, legal[0].action);
     if (next === null || !next.ok) return null;
     s = next.state;
   }

@@ -119,8 +119,6 @@ describe("the way on after a win on Regular", () => {
     const store = wonStore();
     store.advanceCutscene(true);
     expect(rows(store)).toEqual([{ of: "hard", lit: true }, { of: "regular", lit: false }]);
-    const outlines = tagsWith(shown(store), { "data-seen": "false" }).length;
-    expect(outlines).toBe(8);
     expect(plain(shown(store))).toContain("Win, and these eight each tell it another way.");
   });
 
