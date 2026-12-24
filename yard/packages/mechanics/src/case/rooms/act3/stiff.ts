@@ -22,7 +22,7 @@ const isDummy = (es: EncSim, foe: EnemyUid): boolean => dummies(es).some((e) => 
 /** One who can stand stiff and does not walk: he stands where he is (the one in the door). */
 const standing = (es: EncSim) => es.enc.enemies.filter((e) => { const p = enemyDef(es.game.content, e.enemy).pattern; return p !== null && p.ruled !== true && p.actions.some((a) => a.id === numbers(es).stiff); });
 
-const OFF = ["At arm's length", "One step off", "Two steps off", "Three steps off"] as const;
+const OFF = ["Close enough to hit you", "One step off", "Two steps off", "Three steps off"] as const;
 
 export const stiffRule: RoomRule = {
   id: "stiff",

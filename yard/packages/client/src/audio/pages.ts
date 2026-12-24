@@ -27,6 +27,8 @@ export type Page = {
   /** How many of the office's passages he has read today. */
   readonly read: number;
   readonly session: number;
+  /** How often he has gone back a step (store `undo`). */
+  readonly back: number;
 };
 
 export function pageOf(s: Snapshot): Page {
@@ -46,6 +48,7 @@ export function pageOf(s: Snapshot): Page {
     noes: s.noes,
     read: s.page,
     session: s.session,
+    back: s.wentBack,
   };
 }
 
@@ -77,13 +80,14 @@ function walks(was: Page, now: Page): SoundId | null {
   }
 }
 
-/** What is heard between two pages. A page that is there as the game opens is heard as nothing. */
+/** What is heard between two pages. A page that is there as the game opens is heard as nothing, and so is one he goes back to. */
 export function pageSounds(was: Page, now: Page): readonly Heard[] {
   const out: Heard[] = [], say = (sound: SoundId | null, more: Omit<Heard, "sound"> = {}) => {
     if (sound !== null) out.push({ sound, ...more });
   };
   // A run taken up from the title: its first page is turned to, whatever it is.
   if (was.session !== now.session) return [{ sound: "page.turn" }];
+  if (was.back !== now.back) return [];
   if (now.act !== null && now.act !== was.act) say("act.card", { note: 0 });
   else if (now.picture !== null && now.picture !== was.picture) say("paint.lay");
   else if (now.phase === "heal" && was.phase !== "heal") say("heal", { note: 0 });

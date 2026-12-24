@@ -31,6 +31,7 @@ import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { No } from "../ui/No.tsx";
 import { LampUp } from "../ui/LampUp.tsx";
 import { Corner, signOf, signsOf } from "../ui/Corner.tsx";
+import { Undo, undoThere } from "../ui/Undo.tsx";
 import { TipLayer } from "../ui/TipLayer.tsx";
 import { ComingFight } from "../../stage/SoftPlace.tsx";
 import { Front } from "../../run/Title.tsx";
@@ -258,6 +259,12 @@ export function App() {
         e.preventDefault();
         return;
       }
+      // Z on every page between two cases, while a page is still telling what he takes back too; a fight has its own (encounter/keys.ts).
+      if (e.key.toLowerCase() === "z" && s.drawer === null && undoThere(s)) {
+        store.undo();
+        e.preventDefault();
+        return;
+      }
       if (s.screen === "board" && s.drawer === null && !s.busy && BETWEEN.got()?.hubKey(e, store, s) === true) {
         e.preventDefault();
         return;
@@ -346,8 +353,8 @@ export function App() {
       // A right click reads what is under it (Tip.tsx) and skips nothing.
       if (e.pointerType === "mouse" && e.button === 2) return;
       // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
-      // Nor are the game's wiki, the corner's signs, and what they open over the page.
-      if (e.target instanceof Element && e.target.closest("[data-tip-open], [data-region=wiki], [data-region=corner], [data-drawer], [data-drawer-outside]") !== null) return;
+      // Nor are the game's wiki, the corner's signs, what they open over the page, and UNDO, which takes back what is being told.
+      if (e.target instanceof Element && e.target.closest("[data-tip-open], [data-region=wiki], [data-region=corner], [data-drawer], [data-drawer-outside], .undo-press") !== null) return;
       e.preventDefault();
       // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
       if (kindOfPointer(e.pointerType) !== "touch") {
@@ -403,6 +410,7 @@ export function App() {
       {/* Rule 186 between two acts: the heal, the act's card, then the opening; any cutscene over all. */}
       {run !== null && <run.Beats beat={beatOf(snap.seam, snap.cutscene)} next={() => (snap.cutscene !== null ? store.advanceCutscene() : store.advanceSeam())} />}
       <Corner />
+      {snap.screen !== "encounter" && <Undo frame={f} />}
       {run !== null && <run.Drawers kind={snap.drawer} />}
       {run !== null && <run.Margin />}
       {run !== null && snap.screen !== "encounter" && <run.Flights />}

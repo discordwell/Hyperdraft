@@ -36,7 +36,7 @@ import { weightOf } from "../theme/weight.ts";
 import { motionLevel, systemReduced } from "../../stage/level.ts";
 import { stageReach } from "../../stage/reach.ts";
 import { firstDeal } from "./opening.ts";
-import { paced } from "./pace.ts";
+import { goesBack, paced } from "./pace.ts";
 import type { Cutscene, CutsceneId, Seam, SeamPhase } from "./seam.ts";
 import { endingScene, firstPhase, nextPhase, scenePictures, seamPlanOf, withoutSeen } from "./seam.ts";
 import { cardName } from "../ui/card/words.ts";
@@ -171,6 +171,10 @@ export type Snapshot = {
   /** The key a lesson marks as the next to press (session.ts `Guide`), or null. */
   readonly suggested: string | null;
   readonly undoDepth: number;
+  /** What the next UNDO takes back, by name ("Kickflip bought"), or null. */
+  readonly undoTakes: string | null;
+  /** How often he has gone back a step: a page he comes to by that is heard as nothing (audio/pages.ts). */
+  readonly wentBack: number;
   readonly settings: Settings;
   readonly save: SaveLoad;
   readonly saveError: string | null;
@@ -258,6 +262,9 @@ function unstagedWhy(enc: EncounterView, uid: number, spendable: ReadonlySet<num
   }
   return leftHandWhy(enc, uid) ?? `${nameIn(enc, uid)} came out of its spend slot: it can't be spent now.`;
 }
+
+/** Where on the page he stands between cases: what the rules see nothing of, and what UNDO brings back with the step he took there. */
+export type Place = { readonly hub: Hub; readonly page: number; readonly ask: DayOffAsk | null; readonly mapFrom: Hub | null };
 
 /** The run's opening panels (office-and-city.md §12.2). */
 export const PROLOGUE_PANELS = 4;
@@ -370,6 +377,9 @@ export class Store {
   private inspectTarget: InspectTarget | null = null;
   private status: string | null = null;
   private noes = 0;
+  private wentBack = 0;
+  /** His presses, counted: all that one of them did goes back by one UNDO. */
+  private presses = 0;
   private announce: readonly string[] = [];
   private lastEvents: readonly EventBlock[] = [];
   private inertUntil = 0;
@@ -492,6 +502,8 @@ export class Store {
       mode: this.session?.mode ?? null,
       suggested: this.session?.suggested() ?? null,
       undoDepth: this.session?.undoDepth() ?? 0,
+      undoTakes: this.session?.undoTakes() ?? null,
+      wentBack: this.wentBack,
       settings: this.settings,
       save: this.saveLoad,
       saveError: this.session?.saveError ?? null,
@@ -924,7 +936,7 @@ export class Store {
     // One press does both: the day off's own replay ends at once, and its settle leaves the second press live.
     if (this.timeline.busy()) this.timeline.finish();
     this.inertUntil = 0;
-    return this.press(then);
+    return this.send(then);
   }
 
   /** The office's next passage (§2): a click or Space folds the page back into the notebook; `all` folds every one. */
@@ -1135,10 +1147,11 @@ export class Store {
 
   /** Several choices settled by one press: each is sent once what the one before it did has landed. The first refusal stops them. */
   pressAll(keys: readonly string[]): string | null {
+    this.presses++;
     for (const key of keys) {
       this.timeline.finish();
       this.inertUntil = 0;
-      const refused = this.press(key);
+      const refused = this.send(key);
       if (refused !== null) return refused;
     }
     return null;
@@ -1146,6 +1159,12 @@ export class Store {
 
   /** Sends one action. Returns the refusal reason, or null when it was accepted. */
   press(key: string): string | null {
+    this.presses++;
+    return this.send(key);
+  }
+
+  /** `press`, as a part of the press that is being answered. */
+  private send(key: string): string | null {
     const s = this.session;
     if (s === null) return NO_LONGER_POSSIBLE;
     if (this.interceptsInput()) {
@@ -1153,10 +1172,12 @@ export class Store {
       return "skipped";
     }
     if (this.isInert()) return "inert";
+    const place: Place = { hub: this.hub, page: this.page, ask: this.ask, mapFrom: this.mapFrom };
     // An action sent while the seam stands (the page's hooks; no control on its screens sends one) follows its pin.
     if (this.seam !== null || this.cutscene !== null) this.leaveSeam();
     // One sent on the morning of a day with a case of its own is that case's.
     if (this.morning !== null) {
+      s.setOut();
       this.morning = null;
       this.timeline.end();
     }
@@ -1164,7 +1185,7 @@ export class Store {
     if (this.timeline.busy()) this.timeline.finish();
     const rest = this.restBeat(key);
     const act = s.obs().run.act;
-    const acted = s.act(key, rest);
+    const acted = s.act(key, rest, { press: this.presses, place });
     const r = acted.ok && rest.length > 0 ? { ...acted, replay: { ...acted.replay, holds: { ...acted.replay.holds, rest: restHold(act) } } } : acted;
     if (!r.ok) {
       this.refuse(r.reason);
@@ -1322,6 +1343,7 @@ export class Store {
   /** From the office's door to the case today has of its own (`Snapshot.dayCase`). */
   toDayCase(): void {
     if (this.morning === null) return;
+    this.session?.setOut();
     this.morning = null;
     this.drawer = null;
     this.timeline.goOn();
@@ -1593,14 +1615,44 @@ export class Store {
     return put;
   }
 
+  /** Takes back what his last press did. A page between cases stands as it stood when he pressed: nothing on it is told, paid or played again. */
   undo(): boolean {
     const s = this.session;
-    if (s === null || !s.undo()) return false;
-    this.shownObs = s.obs();
-    this.timeline.reset(s.view());
-    this.intents = intentsOf(s.obs());
-    this.scenery = stageOf(s.obs());
-    this.presentedScreen = screenOf(s.obs().screen);
+    const back = s === null ? false : s.undo();
+    if (s === null || back === false) return false;
+    const obs = s.obs();
+    if (obs.screen.view === "encounter") this.timeline.reset(s.view());
+    else {
+      goesBack();
+      this.timeline.drop(s.view());
+      this.wentBack++;
+      const { hub, page, ask, mapFrom } = back.place ?? { hub: { at: "office" }, page: 0, ask: null, mapFrom: null };
+      this.hub = hub;
+      this.page = page;
+      this.mapFrom = mapFrom;
+      this.seam = null;
+      this.cutscene = null;
+      this.actCard = null;
+      this.ask = ask;
+      this.morning = null;
+      this.ownCase = false;
+      this.resting = false;
+      this.slept = false;
+      this.removal = null;
+      this.pickedUp = null;
+      this.drawer = null;
+      this.status = null;
+      this.announce = [];
+      this.lastEvents = [];
+      this.replayAction = null;
+      this.caseName = null;
+      this.inertUntil = 0;
+    }
+    this.before = obs;
+    this.shownObs = obs;
+    this.intents = intentsOf(obs);
+    this.scenery = stageOf(obs);
+    this.presentedScreen = screenOf(obs.screen);
     this.selected = null;
     this.aiming = null;
     this.reconcileStaging();
