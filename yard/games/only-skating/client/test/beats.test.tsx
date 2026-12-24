@@ -489,6 +489,15 @@ describe("a ride and their turn", () => {
     }
   });
 
+  // Regression (seen on film, 2026-12-24): on The Rubble a step was gone for each of them, and not one of them had moved.
+  it("has the Crawlers she left up eat of the steps, each with a move of its own, and waits until they have", () => {
+    const { laid } = take(edit(game, fightOf(game, fight("a2-rubble"), STARTER, { seed: SEED }), () => {}), "endTurn:ride");
+    const eats = only(laid.filter((c) => isMech(c, LINE, LINE_EV.spotMoved)), "steps eaten"), meals = eats.beats.flatMap((b) => (b.beat === "pose" ? [b] : []));
+    expect(meals.map((b) => b.pose)).toEqual(["eats", "eats"]);
+    expect(new Set(meals.map((b) => b.who)).size).toBe(2);
+    expect(eats.dur).toBeGreaterThanOrEqual(meals[0]!.ms!);
+  });
+
   // Regression (seen on film, 2026-12-23): First Night's Critic stood still as he cut three cards of her next hand, and all three left as one.
   it("has one who steps in to take cards of her next hand do it with a move of his own, and waits until each of them has got to him", () => {
     const s = lineFor(unhurt(spotFight("a3-review")), 1000);
@@ -534,8 +543,11 @@ describe("a ride and their turn", () => {
     ]);
     expect(lineIn(game, ride.state).cards.length).toBe(lineIn(game, one).cards.length);
     // The coin a trooper's hit loots rides that blow, stamped on him (logged before the hit; nothing between his wind-up
-    // and his blow), and its own cue holds nothing.
-    for (const c of ride.laid.filter((x) => eventOf(x)?.e === "gold")) expect(c.beats).toEqual([]);
+    // and his blow), and its own cue holds nothing. Regression (a watcher's film, 2026-12-24): her purse went down as he drew back.
+    for (const c of ride.laid.filter((x) => eventOf(x)?.e === "gold")) {
+      expect(c).toMatchObject({ beats: [{ beat: "hold", ms: 0 }], dur: 0 });
+      expect(ride.laid.slice(ride.laid.indexOf(c)).find((x) => x.beats.some((b) => b.beat === "hit"))!.at).toBe(c.at);
+    }
     // The first trooper's blow (the closing-in hit before it is the line's own, in her turn's end).
     const inAct = (c: Laid<Shape>): boolean => c.cue.t === "event" && c.cue.within.some((b) => b.block === "enemyAct");
     const blow = ride.laid.find((c) => inAct(c) && c.beats.some((b) => b.beat === "hit" && b.who === FIG.hero))!;

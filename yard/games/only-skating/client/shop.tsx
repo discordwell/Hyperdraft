@@ -4,7 +4,7 @@
 // page (`TakeOutDeck`), where one is looked at and only then paid for, with a way back that costs nothing.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import type { CardFaceView, CardView, FenceView } from "../../../packages/core/src/index.ts";
 import { shelfParts } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
@@ -20,6 +20,7 @@ import { useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import type { CloseUp } from "./closer.tsx";
+import { useEscape } from "./escape.ts";
 import { LETTER, LookAt, PartPicture, WithCloser } from "./closer.tsx";
 import { CardList } from "./card-list.tsx";
 import { Tail } from "./kerb.tsx";
@@ -249,7 +250,7 @@ function TakeOutDeck(props: { readonly takeOut: NonNullable<ShopRead["takeOut"]>
         find={find}
         page={(look, up) => (
           <>
-            <Shuts on={up === null} shut={onBack} />
+            <Escapes on={up === null} shut={onBack} />
             <div onClick={(e) => e.target instanceof Element && e.target.closest("button, [data-pile]") === null && onBack()} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: foot, boxSizing: "border-box", padding: `${pad}px ${phone ? 12 : 32}px`, display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 6 : 16, overflowY: phone ? "auto" : "hidden", background: "color-mix(in srgb, var(--back) 84%, transparent)", backdropFilter: "blur(16px)" }}>
               <h2 className="display" style={{ margin: 0, flex: "none", fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", lineHeight: 1.1 }}>
                 {OUT.ask}
@@ -264,19 +265,9 @@ function TakeOutDeck(props: { readonly takeOut: NonNullable<ShopRead["takeOut"]>
   );
 }
 
-/** Escape shuts what lies over a page while nothing is brought up over that. */
-function Shuts(props: { readonly on: boolean; readonly shut: () => void }): null {
-  const { on, shut } = props;
-  useEffect(() => {
-    if (!on) return;
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      e.preventDefault();
-      shut();
-    };
-    addEventListener("keydown", key);
-    return () => removeEventListener("keydown", key);
-  }, [on, shut]);
+/** Escape shuts the deck while none of its cards is looked at closer. */
+function Escapes(props: { readonly on: boolean; readonly shut: () => void }): null {
+  useEscape(props.on, props.shut);
   return null;
 }
 
