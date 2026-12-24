@@ -143,8 +143,10 @@ export function FxLayer(props: FxLayerProps) {
         }
         if (it.kind === "piece") {
           const w = Math.min(1, (t - it.from) / Math.max(1, it.until - it.from)), size = 24;
+          // To him where he stands now. Regression (filmed, 2026-12-24): the coins he had shaken out of her flew past him to his empty place.
+          const to = it.to.x + (props.drawnAt?.(it.who)?.strays ?? 0);
           return (
-            <div key={it.id} data-fx="piece" data-fx-glyph={it.glyph} style={{ position: "absolute", left: it.at.x + (it.to.x - it.at.x) * ease(w) - size / 2, top: it.at.y + (it.to.y - it.at.y) * ease(w) - ARC * Math.sin(Math.PI * w) - size / 2, width: size, height: size, transform: `scale(${1 - 0.3 * w * w})` }}>
+            <div key={it.id} data-fx="piece" data-fx-glyph={it.glyph} style={{ position: "absolute", left: it.at.x + (to - it.at.x) * ease(w) - size / 2, top: it.at.y + (it.to.y - it.at.y) * ease(w) - ARC * Math.sin(Math.PI * w) - size / 2, width: size, height: size, transform: `scale(${1 - 0.3 * w * w})` }}>
               <Glyph glyphs={props.glyphs} name={it.glyph} size={size} />
             </div>
           );

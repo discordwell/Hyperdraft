@@ -153,7 +153,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     at: ({ s }) => (s.rode && s.cards.length > 0 ? 1 : 0),
   },
   "a3-first-play": {
-    says: "Land exactly three tricks of three kinds: the one you don't hit leaves.",
+    says: "Land exactly three tricks of three kinds: the one you don't land on leaves.",
     rule: `Once, while both of them stand: land a line of three tricks, each of another kind, and no other trick with them. Plain cards don't count. The one you didn't land on goes. If both of them fall to it, nobody else comes. Else whoever steps in does your landing over again: you lose 1 health for every ${numberWord(AGAIN)} tricks on it.`,
     more: `Do it once, while both of them stand; plain cards don't count. The next one in does your landing over again: 1 health for every ${numberWord(AGAIN)} tricks on it.`,
     passes: "He isn't in the play: your three tricks don't send him away.",
@@ -238,6 +238,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     pays: [],
     place: true,
     counts: ({ s }, _, card) => (card.nth !== THIRD ? 1 : tricksOf(s)[tricksOf(s).indexOf(card) + 1]?.nth === THIRD + 1 ? 2 : 0),
+    countsSays: () => "A turn's third trick scores nothing until you play a fourth.",
     joined: ({ es, s, now }) => {
       now.n = s.tricksThisTurn;
       if (now.n === THIRD) placeCostsHer({ es, s }, third(isHard(es)));
@@ -250,7 +251,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     note: ({ es, now }) => (now.n === THIRD - 1 ? bad(`next one costs you ${third(isHard(es))} health`) : now.n === THIRD ? "one more doubles it" : null),
   },
   "a3-ditch": {
-    says: (h) => `Your damage fills the ditch. At ${ditch(h)} it floods: they're gone, you take ${flood(h)}.`,
+    says: (h) => `Your damage fills the ditch. At ${ditch(h)} a flood takes them and hits you for ${flood(h)}.`,
     rule: (h) => `The place does this by itself, all fight. With the ditch between them a landing goes no further than the one you land on, and all of it runs into the ditch, whatever he had left. Once ${ditch(h)} is in it, it floods as that landing ends, before they act. The water hits you for ${flood(h)}, which Block stops, and everyone who stood there as you landed and still stands is out of the fight. Then the ditch is empty again. Whoever steps in on that landing stays dry. A landing or a flood that wins the fight costs nothing.`,
     more: "A landing hits only the one you land on, and all of its damage goes in. Block stops the flood's hit, and whoever steps in on that landing stays dry.",
     passes: "The flood doesn't take him.",
@@ -288,7 +289,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   },
   "a3-review": {
     says: (h) => `Your first landing pays ${STAR.coin} coin at ${star(h)}, ${STAR.coin * 2} at ${star(h) * 2}, ${STAR.coin * 3} at ${number(star(h) * 4)}, and so on.`,
-    rule: (h) => `Your first landing of the fight and no other: a star if it is for ${star(h)} or more, two for ${star(h) * 2}, three for ${number(star(h) * 4)}, and so on, with no last one. Each is ${STAR.coin} coin, and the next Critic to step in has read of it: he cuts a card out of your next hand for each star, and leaves you one.`,
+    rule: (h) => `Your first landing of the fight and no other: a star if it is for ${star(h)} or more, two for ${star(h) * 2}, three for ${number(star(h) * 4)}, and so on, with no last one. Each pays you ${STAR.coin} coin, and the next Critic to step in has read of it: he cuts a card out of your next hand for each star, and leaves you one.`,
     more: `Each ${STAR.coin} coin is a star. The next Critic to step in cuts a card out of your next hand for each star, and leaves you one card.`,
     name: "A good review",
     thing: "stars",
@@ -394,8 +395,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   },
   "a3-bids": {
     says: "Your first landing: the one you don't land on pays his bid and leaves.",
-    rule: "Your first landing of the fight. If the one you didn't land on still stands after it, he pays what he is holding up, and goes: one of them 35 coin, the other a second card after the fight. Whoever steps in after them takes the Block you have left, and wears it.",
-    more: "One pays 35 coin, the other a second card after the fight. Whoever steps in after them takes the Block you have left.",
+    rule: "Your first landing of the fight. If the one you didn't land on still stands after it, he pays you what he is holding up, and goes: one of them 35 coin, the other a second card after the fight. Whoever steps in after them takes the Block you have left, and wears it.",
+    more: "One pays you 35 coin, the other a second card after the fight. Whoever steps in after them takes the Block you have left.",
     passes: "He bids nothing, and if you land on him first nobody pays.",
     name: "Sold",
     thing: "paddle",
@@ -418,7 +419,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     stands: ({ now }, uid) => {
       const pay = BIDS[now.on.indexOf(uid)];
       if (pay === undefined) return [];
-      return pay.pays === "coin" ? [{ id: "bids_coin", name: `Bids ${pay.n} coin`, says: "Land on the other one first and leave this one up: he pays it, and goes.", n: pay.n }] : [{ id: "bids_card", name: "Bids a second card", says: "Land on the other one first and leave this one up: you choose a second card after the fight, and he goes." }];
+      return pay.pays === "coin" ? [{ id: "bids_coin", name: `Bids ${pay.n} coin`, says: "Land on the other one first and leave this one up: he pays you that, and goes.", n: pay.n }] : [{ id: "bids_card", name: "Bids a second card", says: "Land on the other one first and leave this one up: you choose a second card after the fight, and he goes." }];
     },
   },
   "a3-early": {
@@ -443,6 +444,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       const n = tricksOf(s).filter((c) => c.put.spin > 0).length * dues(isHard(es));
       return { n, noHit: true, says: n === 0 ? "" : `Who steps in has come about the spins you land: you lose ${n} health.` };
     },
+    stills: ["bailiff_grind", "bailiff_hands", "bailiff_flip", "bailiff_spin"],
     turnStarts: (at) => {
       // Who has had his due this turn.
       at.now.on = [];

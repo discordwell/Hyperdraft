@@ -46,8 +46,8 @@ export type Item =
   | { readonly kind: "pop"; readonly id: string; readonly of: NumberOf; readonly who: FigureId; readonly n: number; readonly at: Point; readonly room: number | null; readonly over?: true; readonly from: number; readonly until: number; readonly still: boolean; readonly force: number; readonly own?: { readonly r: Rect; readonly pace: number; readonly page: string | null }; readonly free?: true }
   /** A status's mark. `comes`: where it crosses over from, there `lands` after `from`. `own`: a game draws it (numbers.ts `StampLook`), `pace` ms of the clock to one at Normal. */
   | { readonly kind: "stamp"; readonly id: string; readonly glyph: string; readonly at: Rect; readonly comes: Point | null; readonly lands: number; readonly from: number; readonly until: number; readonly own?: { readonly who: FigureId; readonly delta: number; readonly pace: number } }
-  /** One piece of what crosses over from one figure to another, and is gone there. */
-  | { readonly kind: "piece"; readonly id: string; readonly glyph: string; readonly at: Point; readonly to: Point; readonly from: number; readonly until: number };
+  /** One piece of what crosses over from one figure to `who`, and is gone there: `to` is on that one in its place, and it goes to where it is drawn (stage/director.ts `strays`). */
+  | { readonly kind: "piece"; readonly id: string; readonly who: FigureId; readonly glyph: string; readonly at: Point; readonly to: Point; readonly from: number; readonly until: number };
 
 type CardBeat = Extract<Beat, { readonly beat: "card" }>;
 
@@ -650,8 +650,8 @@ export class Effects {
           const to = this.bodyOf(b.who);
           if (by === null || to === null) return;
           for (let i = 0; i < b.pieces; i++) {
-            const from = t0 + ((b.after ?? 0) + CROSSES.apart * i) * factor;
-            this.items.push({ kind: "piece", id: this.id("piece"), glyph: b.glyph, at: by, to, from, until: from + CROSSES.piece * factor });
+            const from = t0 + CROSSES.apart * i * factor;
+            this.items.push({ kind: "piece", id: this.id("piece"), who: b.who, glyph: b.glyph, at: by, to, from, until: from + CROSSES.piece * factor });
           }
           return;
         }

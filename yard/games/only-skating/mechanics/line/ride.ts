@@ -22,6 +22,7 @@ import type { Decayed, LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, barCounted, blessingSize, cameOff, decayOf, mostOn, rideTrickOf } from "./bar.ts";
 import { rideGrows } from "./boards.ts";
+import { setLinePoints } from "./counts.ts";
 import { addPoints, fire, fireLine, hurtable, loseHealth, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
 import { companyOpens, waitsNow } from "./company.ts";
 import { FOE_EV, FOE_STATUS, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
@@ -48,6 +49,8 @@ const ownHit = (hit: IncomingHit): boolean => hit.source.src === "module" && hit
  * first), so it holds nothing between steps.
  */
 const hpBefore = new WeakMap<object, number>();
+/** What the same hit took off her line, and how much of it that kept off her (`crumple`), kept as long. */
+const crumpled = new WeakMap<object, { readonly off: number; readonly spared: number }>();
 
 /** The health a copy of the fight has over hers, so that no hit ends it (`observe.ts` `rideCopy`), by fight. */
 const lent = new WeakMap<object, number>();
@@ -68,11 +71,11 @@ export const allJustIn = (es: EncSim): boolean => es.enc.enemies.length > 0 && e
 /** Whether the fight has gone on so long that they have had enough: from here they close in every turn, landed or not, and no Block stops it. Every standoff ends by it, whatever the foe mends, calls or blocks. */
 export const hadEnough = (es: EncSim): boolean => es.enc.turn >= lineTuning(es.game).closing.enough;
 
-/** The next closing-in hit (promise 7; none while `allJustIn`, nor on a turn she has landed in until they have had enough): first times growth to the count of turns since her last landing, or since they had enough, less a Grip a point at a Hands spot, later under Loophole. */
+/** The next closing-in hit a ride now would meet (promise 7; none while `allJustIn`, nor on a turn she has landed in until they have had enough): first times growth to the count of turns since her last landing, or since they had enough, less a Grip a point at a Hands spot, later under Loophole. */
 export const closingHit = (es: EncSim, s: LineState): number => (ropeUp(es, s) || whistles(es, s, 1) ? 0 : closesFor(es, s));
 
-/** The same with no part of hers in the way. */
-function closesFor(es: EncSim, s: LineState): number {
+/** The same with no part of hers in the way: what they close in for on a lap, and what Any Second Now counts. */
+export function closesFor(es: EncSim, s: LineState): number {
   const enough = hadEnough(es);
   if (spotQuiet(es, s) && !enough) return 0;
   // They close in on a turn that ends without a landing: one she landed in, and went on with, is none.
@@ -383,6 +386,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
     if (es.enc.outcome !== null) return;
   }
   s.bailed = false;
+  delete s.crumples;
   if (es.enc.turn === t.closing.enough) emitMech(es, LINE, LINE_EV.enough, t.closing.enough, () => ENOUGH_SAYS.join(" "));
   habitsAtTurnStart(es, s);
   interestAtTurnStart(es, s);
@@ -424,10 +428,27 @@ export function lineBlockComing(es: EncSim, s: LineState, n: number): number {
   return 0;
 }
 
+/**
+ * Crumple Zone: what of a hit goes past her Block comes off the points of her line first, halved before it where the card is
+ * fixed, and what the line has no points for goes on to her. The part of the hit that is not hers to take. The symbols
+ * stay. On the copy that asks what is coming at her (Duck!) it is all coming: what this takes is not yet known there.
+ */
+function crumple(es: EncSim, s: LineState, hit: IncomingHit, amount: number): number {
+  if (s.crumples === undefined || onlyAsked()) return 0;
+  // The Scab's Bailiff's hit rots her Block before it meets it (debt `debtBeforeBlock`).
+  const { block } = es.enc.player, holds = block - (hit.flags.includes(dueFlag("grind")) ? Math.round(block * debtTuning(es.game).manners.rot) : 0);
+  const past = Math.max(0, amount - holds), comes = Math.ceil(past / s.crumples);
+  const points = s.trickPoints + s.plainPoints, takes = Math.min(points, comes);
+  const spared = past - (comes - takes);
+  if (takes > 0) setLinePoints(s, points - takes);
+  if (spared > 0) crumpled.set(es.enc, { off: takes, spared });
+  return spared;
+}
+
 /** Before Block: a foe's `loot` hit takes coin (`foes.ts` `foesBeforeBlock`). Notes her health, so `afterHit` knows whether the hit got through. */
 export function lineBeforeBlock(es: EncSim, s: LineState, hit: IncomingHit): HitAnswer {
   hpBefore.set(es.enc, es.run.hp);
-  const answer: HitAnswer = { pass: s.bailed ? 0 : hit.amount, block: true };
+  const amount = s.bailed ? 0 : hit.amount, answer: HitAnswer = { pass: amount - crumple(es, s, hit, amount), block: true };
   // The foes' hit words the line meets here (a `loot` hit's coin).
   foesBeforeBlock(es, s, hit, answer);
   return answer;
@@ -443,6 +464,9 @@ function owes(s: LineState, foe: EnemyUid, n: number): void {
 export function lineAfterHit(es: EncSim, s: LineState, hit: IncomingHit): void {
   const before = hpBefore.get(es.enc);
   hpBefore.delete(es.enc);
+  const line = crumpled.get(es.enc);
+  crumpled.delete(es.enc);
+  if (line !== undefined) emitMech(es, LINE, LINE_EV.crumpled, line.off, undefined, { own: { spared: line.spared } });
   const lost = before === undefined ? 0 : Math.max(0, before - es.run.hp);
   // A foe's hit is heard whether her Block stopped it or not; the health it took, by what rides with her.
   if (hit.source.src === "enemy") {

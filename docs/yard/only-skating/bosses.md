@@ -9,7 +9,7 @@ Three bosses and two hard fights got a new idea: the Pay Wagon, Suet the Cook, L
 Velvet and the Receiver keep theirs, because it is right. Numbers are for Hard as the page shows them, with the act's level
 already in; Regular's stand beside them.
 
-**In the game:** the Pay Wagon, the Town Clock, Suet, the Prizefighter, the Two Brothers, Lord Alabaster and a second way he fights, the Last Park and Old No. Their sections say what stands.
+**In the game:** the Pay Wagon, the Town Clock, the Giant at the Gate, Suet, the Prizefighter, the Two Brothers, Lord Alabaster and a second way he fights, the Last Park and Old No. Their sections say what stands.
 **Not yet:** the Huntsman, whose section is still a plan.
 
 Beside a number stands where it comes from. **Counted:** 28 whole runs of the careful player on Hard. **Tried:** the
@@ -72,9 +72,10 @@ No boss has changed since these were fought, but the gods' Bailiffs have: lighte
 ## Who waits, on the map
 
 Whoever this run was dealt stands at the end of the act's road with the sign of what he does, and Lord Alabaster stands before
-his dome with the sign of the way he fights this time: from the first step, on the maps of Acts 1 and 2, until he is the last stop
-himself. Pointed at or tapped, each says his name and his place's sentence. A player's second run and every later one opens on
-this page, with her before the first stop; the very first opens in its fight.
+his dome from the first step, on the maps of Acts 1 and 2, until he is the last stop himself. Pointed at or tapped, each says his
+name and his place's sentence, so the way he fights this time is told from the first step; its sign is on his own stop, in Act 3,
+since before that it is a sign nobody can read yet. A player's second run and every later one opens on this page, with her before
+the first stop; the very first opens in its fight.
 
 ![A second run's first page](signs/map-first.jpg)
 ![Act 2, before the camp](signs/map-act2.jpg)
@@ -140,19 +141,23 @@ of three decks. **To check him:** `test/{bosses,map,story,place-sign,spots1,pack
 `client/test/{doors,ahead,place-sign,facts}.test.tsx`, and `players/proof.ts --fights a1-clock` against decks that break the game.
 
 ## 1. The Pay Wagon (`a1-boss`): built
-> **Block a man and he tears 40 off the Wagon, and its guns hit 4 harder.**
+> **Block a man's whole hit: the Wagon loses 40 health but hits 4 harder.**
 - **On the stage, before a card:** the strongbox stands in the arch of the only gate with its doors open. Two Troopers
   stand in the row before it, hands out, a 2 over each. The rest of the Levy queue behind them to the booth with the
   lamp in it, where it says NEXT.
 - **The rule:** each man hits once, and then he goes home, whatever came of it. If he got through her Block he has his
-  pay: 2 health, and as much coin, as a looting hit takes today. If she stopped him he puts his crowbar under a plate of
-  the Wagon, and it loses 40. She can't name the Wagon while a man stands before it, but a landing on the men goes on
-  through them and into it, as every landing does.
-- **What she sees as she plays:** the men take her Block from left to right, and each one's sign turns from the 2 to a
-  crowbar and a 40 as soon as her Block covers him. The Wagon's bar shows what they are about to take off it.
+  pay: 2 health, and as much coin, as a looting hit takes today. If her Block stopped all of his hit he puts his
+  crowbar under a plate of the Wagon, and it loses 40 health, whatever Block it has. She can't name the Wagon while a man
+  stands before it, but a landing on the men goes on through them and into it, as every landing does.
+- **What she sees as she plays:** the men take her Block from left to right, and beside each one's hit the coin he would take
+  turns into the Wagon's sign, lit, as soon as her Block is enough for him; by a landing that lets one of them through to it,
+  as soon as she points at that. The Wagon's bar has what it would be left with by the end she points at. The 40 is in the
+  place's own sign, once, and on none of the men.
 - **It grows:** as turn 1 ends the doors slam and plates come down over them: 270 Block, which stays. With each of its
   moves it calls the next men up, and one more than last time: 3, 4, 5, and then 5. The next men come up in front of it,
-  never behind.
+  never behind. The Block is there for her landings alone: what the men tear off is health.
+  Until 2026-12-24 a plate came off its Block first. Over 24 fights of the careful player (12 decks, two shuffles each, on
+  Hard) that was 13.1 health in 3.0 turns, and past its Block it is 15.4 in 3.1, no run ended in either: the 40 stays.
 - **Its guns:** there is one behind each plate. From turn 2 the Wagon fires every turn, for 10 with all its plates on, and
   each plate that is off makes it 4 more: as her next turn begins a barrel runs out of its side, and the number over it goes
   up. So the men she stops are what takes it apart and what makes it dangerous, and nobody can stand behind Block for long.
@@ -216,24 +221,49 @@ Counted before the guns, the same doors: careful on Hard 3, 20, 60 in 2.9 turns 
 57, 3.0 turns, 4.0; careful on Regular 8, 67, 25, 2.2 turns, 0.8; a newcomer 4.2 turns, 10.2, and it ended 6 of 60 where the
 old one ended 46 of 220. It is the shortest of the bosses, and three turns is what a first act's last fight has here.
 
-Where the page led away from the plan: what a man will do is on him as a sign (a crowbar and the 40), and Ride On says how many
-plates that makes before she takes it, so the Wagon's own bar doesn't show it as well. One number, in one place, is enough.
-Every LAND says the same of the men it leaves standing, because that is the choice each turn: three felled, or three plates.
-When the plates are what brings it down, both say **Down it goes**.
+Ride On says how many plates come off before she takes it, and every LAND says the same of the men it leaves standing, because
+that is the choice each turn: three felled, or three plates. When the plates are what brings it down, both say **Down it goes**.
+
+**Its sentence and its 40 changed on 24 December.** "Block a man" can be read as standing in his way, and nothing said what the
+40 came off: it was the Wagon's Block first, so the same man was worth 40 health on turn 1 and none on turn 2. Now the
+sentence says both, a man tears off health and nothing else, his sign lights by itself, and the Wagon's bar has what is left.
+For one great landing it is the same sum as before; what is new is that the men can end it with its Block still up.
 
 ## The Town Clock (`a1-clock`, the other boss of Act 1): built
-> **Every trick of hers moves its hand an hour. When her turn ends it strikes, and takes the hour out of her.**
+> **Every trick of hers moves its hand an hour. The hour is in her multiplier, and as her turn ends it strikes: she loses as
+> much health. A landing uses the hour up, and the hand drops back to one.**
 - **On the stage, before a card:** a black tower before the only gate, its lit face as wide as the tower, one thick hand at
   one, and the hour written in the middle of it. Under the face an iron man with a hammer stands beside a bell. It is the
   painted tower, cut into the pieces that move (`final/vigil/pieces/town_clock.webp`, `skin/clock.ts`), its shaft shorter than
   it was painted so that the face is the largest thing there, on a phone too. The square round it is painted whole
   (`bg.square.webp`, `skin/spots/gate-clock.ts`): she rides the beam that barred the gate.
-- **The rule:** each trick moves the hand one hour, and after twelve comes one. It is never set back: where a turn leaves it,
-  the next one begins. From turn 2 it strikes as her turn ends, whether she lands or rides: she loses the hour in health, on
-  Regular half of it, and Block doesn't stop it. A card that is no trick moves nothing. A landing that fells it comes first.
-- **It asks, each turn, for a number.** Everything else in the game says one more trick is better. Here the next trick costs
-  one more until twelve, and the one after that makes it one. So a small hand stops early or saves its Block, a big one goes
-  round, and both have to look at the clock before the first card.
+- **The rule:** each trick moves the hand one hour, and after twelve comes one. A card that is no trick moves nothing. The hour
+  is added to her multiplier, a part of the sum like any other. From turn 2 it strikes as her turn ends, whether she lands or
+  rides: she loses the hour in health, on Regular half of it, and Block doesn't stop it. Then, if she landed, the hand drops
+  back to one; if she rode, the next turn goes on from where it stands. A landing that fells it comes first.
+- **It asks, each turn, for LAND or RIDE ON.** Land the eight now, for eight health, and begin again at the bottom, cheap and
+  small. Or ride: pay the eight, keep them, and land them next turn with whatever they have grown to, if the hand has not gone
+  past twelve by then. And a number still: the trick that makes it one o'clock takes eleven off the multiplier, and eleven off
+  what the turn costs.
+- **Why both halves** (24 December, by hand on three decks, then by count on 18 of Hard). As it was built, the hour cost the
+  same on both ends and said nothing about which. Five ways were counted, each at two to four healths; these are the ones nearest
+  to each other in cost. *Everything* plays every trick and takes the quickest end; *the end* chooses LAND or RIDE ON
+  by what they cost, looking ahead; *both* chooses the number of tricks too.
+
+  | Rule | Health | Everything | The end | Both | Turn 2, of 18: LAND, RIDE ON, felled |
+  |---|---|---|---|---|---|
+  | as it was | 600 | 17.7 | 17.7 | 11.4 | 4, 13, 1 |
+  | (a) a landing drops the hand to one, then it strikes | 960 | 15.4 | 12.2 | 12.2 | **16**, 2, 0 |
+  | the same, but it strikes first | 780 | 17.1 | 17.2 | 16.3 | 4, 14, 0 |
+  | (b) the hour is in her multiplier, the hand stays | 1,200 | 17.9 | 17.9 | 13.8 | 5, 12, 1 |
+  | **kept: (b), and it strikes, then a landing drops the hand** | 1,080 | 13.9 | 13.4 | 11.6 | 5, 12, 1 |
+  | (a) and (b) | 1,200 | 11.3 | 8.6 | 6.9 | **16**, 1, 1 |
+
+  **By what choosing gains, the kept one isn't first:** 2.3 health, where (a) gains 3.2, (b) 4.1 and the old rule 6.2. It was
+  kept for the rest. With (a) turn 2 is LAND for nearly every deck, and the fight is 6 turns long. With (b), as before, the
+  end costs the same either way, so all of the gain is in playing fewer tricks. In the kept one the two ends differ, though in health
+  only by about a half: what they differ in is how big the landing is and where the next turn begins. One end all fight long (each
+  turn, each second, only to fell it) loses 25, 17 and 23 there, and choosing 11.6.
 - **Turn 1 costs nothing.** Tried both ways by hand with three decks of Act 1's end: struck from turn 1 it took 3 to 5
   health for an ordinary first hand, and nothing to do about it but play fewer tricks. That is a fee. Left alone, turn 1 is
   where the hand is set: it stands at 3 to 5 as turn 2 begins, and that is already the question.
@@ -241,28 +271,73 @@ When the plates are what brings it down, both say **Down it goes**.
   her turn: the clock in Slay the Spire that does is what this is not.
 - **What she sees as she plays:** the hand goes on and past a little, as a big hand does, the hour changes in its middle, and
   the iron man's hammer goes up. What the hour costs stands in three places: over the clock, in LAND and on RIDE ON,
-  because it comes with both.
+  because it comes with both; LAND has the hour after it beside that, the dial's sign with a 1. RIDE ON has the
+  hour that stays by its dial, where that is another number than the cost: on Regular. With two Bailiffs beside the clock
+  LAND has no room for the 1, and the pointer says it. In the sum by the line the
+  hour is the dial's sign and what it adds.
+- **As she lands:** the tricks are counted up as ever, then the hour comes off the dial over the square into the sum, with
+  the bell. After the strike the hand lets go, runs back over its teeth and drops on one, the tower shakes, and the hammer
+  sinks with it.
 - **The strike:** the iron man comes out of his niche, the hammer falls, the bell rings, and the number comes off the dial
   over the square in a ring. Her health
   goes, with a blow's number and its sound, as it reaches her.
 - **Its end:** it goes over like a tree, its hand running, and lies there with its face dark. On the page after, a print of
   her riding over it out through the gate hangs beside its name.
-- **There:** 600 health on Hard, the hour through Block. On Regular 281 and half the hour, rounded up.
-- **To make it harder or easier:** its health, which is how many strikes there are; on Hard only up to 600, since the landing
-  that fells it is as a rule far bigger than what it has left.
+- **There:** 1,149 health on Hard, 747 on Regular; the hour through Block, on Regular half of it, rounded up. It had 600 and
+  281 while the hour did nothing for her: with the hour in her multiplier the same 600 cost a good deck 3.
+- **To make it harder or easier:** its health, which is how many strikes there are.
 
-Counted as built, by the careful player, each deck against the Pay Wagon as well (health it cost; none of these runs ended):
+Counted by the careful player from the same doors as before (health it cost; none of these runs ended). What it has now lies
+between the two on Hard, and a little over the second on Regular; it was not counted again:
 
-| Decks at the door | Town Clock | Turns | Pay Wagon | Turns |
-|---|---|---|---|---|
-| Hard, 12 of the careful player's own | 11.4 (4 to 25, half of them 8 or less) | 3.3 | 3.9 | 2.8 |
-| Hard, 6 of cards taken at random | 9 | 3.3 | 0 | 2.8 |
-| Regular, 12 of a newcomer's | 10 (0 to 29) | 4.5 | 0.6 | 2.4 |
+| Decks at the door | As it was | Turns | Now, with | Cost | Turns |
+|---|---|---|---|---|---|
+| Hard, 12 of the careful player's own | 11.4 (4 to 25) | 3.3 | 1,080 health | 10.1 (0 to 22, the middle 8) | 3.5 |
+| | | | 1,260 | 13.7 (4 to 29, the middle 10) | 3.8 |
+| Hard, 6 of cards taken at random | 9 | 3.3 | 1,080 | 7.5 (6 gained to 17 lost) | 3.7 |
+| | | | 1,260 | 8.7 (6 gained to 21 lost) | 4.2 |
+| Regular, 12 of a newcomer's | 10 (0 to 29) | 4.5 | 506 | 5.8 (0 to 13, the middle 5) | 3.9 |
+| | | | 703 | 8.8 (0 to 20, the middle 6) | 5 |
 
-- With 520 health it cost the first twelve 9.9, with 680 no more than with 600. On Regular 390 was too much: three of the
-  twelve ended there, one of them after ten turns. A small deck is hurt by the turns, not by the hour, so its share on Regular
-  is less than the other bosses' (`GENTLER`, `content/level.ts`).
+- She lands twice on Hard in a fight of four turns, and four times on Regular in one of five.
 - Block is worth nothing here but for riding on: the decks that pay the Wagon least pay the Clock most.
+
+## The Giant at the Gate (`a1-giant`, the third boss of Act 1): built
+> **One hammer if you land, one if you ride on. The one that hits gets heavier.**
+- **On the stage, before a card:** the only way out of the city, and a man of the gate's own stones sat in it, the
+  portcullis on his back and battlements on his shoulders. He holds a hammer up on either side with a number on each: the
+  left one on the side of LAND, the right one on the side of RIDE ON. Between his feet is the light at the far end of the way
+  out (`skin/giant.ts`; the square is the Town Clock's own, `skin/spots/gate-clock.ts`, with the gate nearer to her).
+- **The rule** (`HAMMERS`): both hammers begin at 8 (4 on Regular), and that is the least either ever is. As her turn ends he
+  hits her once: with the left one if it ended on a landing, with the right one if she rode on, with an empty line too. The
+  one that hit is 8 heavier from then on and the other 8 lighter (4 and 4 on Regular). Block stops it. He doesn't close in: what
+  riding costs here is the hammer. A landing her turn goes on after is no end of it. A turn he loses changes neither.
+- **It asks, each turn, for a price:** the ride she wants for a longer line is 8, 16, 24, 32, and while she takes it the other
+  hammer waits at 8 for the landing. Landing every turn is as dear. So one end or the other is cheap now, and what she
+  takes now is dear the next time; whoever takes them in turn is never hit for more than 16.
+- **What she sees as she plays:** the hammer of the end she points at goes up over him and its number lights, and the other
+  sinks. What each takes stands on it, with whatever halves his blow; LAND and RIDE ON each say their own. The heavier it
+  is, the larger is its head.
+- **His end:** he comes apart into the stones he was built of, to the left and to the right, and the way between is open.
+  On the page after a picture of that hangs beside his name (`felled.giant.webp`: his two heaps before the gate as it is painted).
+- **There:** 850 health on Hard, 343 on Regular.
+- **To make it harder or easier:** his health, and then `HAMMERS.by`. If the hammers only grew a small deck would always be
+  dead: it can't outlast them.
+
+Counted as built, 24 December, by the careful player, each deck against the Pay Wagon as well (health it cost; none of these runs ended):
+
+| Decks at the door | The Giant | Turns | Pay Wagon | Turns |
+|---|---|---|---|---|
+| Hard, 12 | 14.6 (0 to 51, half of them 8 or less) | 4.4 | 13.2 (0 to 43) | 3.1 |
+| Regular, 12 | 5.2 (0 to 13) | 5.2 | 0.6 | 2.4 |
+
+- With 800 health and the other hammer only 4 lighter it was 13.2 in 4.1 turns. With 8 down as well as 8 up there is one
+  number to say, and a landing in the middle of the fight is worth more: it takes the ride's hammer down as far as the ride had
+  taken it up.
+- On Regular the whole share of his health (553) was too much: two of the twelve ended there, one of them on turn 14, so he has
+  less of it than the other bosses (`GENTLER`).
+- Most decks ride two or three times and then land all of it, for the hammer that is still at 8. The decks that can't do that
+  land twice or three times, and those are the ones he was made for: what they pay goes by when.
 
 ## 2. Suet the Cook (`a2-boss`): built
 > **He's behind four pots. Land a pot's heat to tip it on them all. A bigger landing tips the next one too.**
@@ -400,18 +475,20 @@ where the blow's numbers are (`PLANK`); their health is in `content/act2.ts`.
 - **They are over when both are down.** Nobody has to go first.
 - **To make them harder or easier:** `PLANK.each` first, then their health, then `PLANK.level`.
 - **On Hard:** 1,200 health each. **On Regular:** 780 each, 6 and 1 more for each 50.
-- **Counted** (2026-12-24, the careful test player, twelve decks as they came to an Act 2 boss's door on Hard): 29.7 health
-  in 4.5 turns, 2 of 12 lost, and both of those had Bailiffs beside the two. On Regular 16.1 in 3.9, none lost. Suet took
-  3.6 from the same twelve in 4.2 turns and beat none. Three of them paid nothing to the brothers, since they had 45 Block and more in
-  the turn their great landing came. In two forms before it: 1,800 each and one landing through both cost 11.2, but seven
-  of twelve rode on until one landing felled the two; 1 more for each 30 cost 35.2 and lost 3 of 12.
+- **Counted** (2026-12-24, the careful test player, twelve decks as they came to an Act 2 boss's door on Hard): 20.2 health
+  in 4.6 turns, none lost. Suet (`a2-boss`) took 14.2 from the same twelve in 4.4 turns and beat none. The six decks that
+  bring a Bailiff paid 27.5 (at Suet 13.7), the six without 12.8 (at Suet 14.7). Before what is left of a landing went on
+  into a Bailiff it was 29.7, and both decks that fell had one. On Regular, before that too, 16.1 in 3.9, none lost.
+- **Harder forms, counted on the same decks and not taken:** 1 more for each 30 cost 28.0; 1,500 health each 27.9; both
+  at once 28.9, with two decks lost. The three decks with much Block paid next to nothing in all of them. In the first
+  form of all, 1,800 each and one landing through both, seven of twelve rode on until one landing felled the two.
 
 What it needed of the engine, for the next boss to use: `boss` in a place's row may stand there more than once
 (`bossesHere`, `mechanics/line/spots.ts`: the fight is won when all of them are down), one kind may have a name for each who
 stands there (`NAMES2`, `content/act2.ts`), and a blow a row sizes at none reads "doesn't hit you this turn" (`NO_HIT`).
 
 ## 3. Lord Alabaster (`a3-boss`): built
-> **Each trick marks his floor. Each turn a mark costs him 80 and you 1 health.**
+> **Each trick marks his floor. Each turn a mark costs him 80 health and you 1.**
 
 Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers are (`LORD`).
 - **On the stage, before a card:** the Deep End, white from the coping to the drain without a line on it, two Attendants
@@ -478,9 +555,9 @@ first step and what of it gets past Block, the step from which he stays down, an
 - **Some of the sand gets past her Block:** 4 health a step. Nobody goes down there for nothing.
 - **On turn 1 he tips it only if she rides on.** Nothing falls on her there that she didn't choose, and riding at once is
   still worth something: it is one of the two steps.
-- **What she sees as she plays:** ×2 on the sign and on the wall, his blow as it stands over him, already with the step it
-  will come from, on his plate what he gets back up with, LAND with the landing multiplied, whether he stays down and one
-  step's blow, RIDE ON with ×3 and the blow of that step.
+- **What she sees as she plays:** ×2 on the sign and on the wall, which turn together, over him what he hits for if she
+  rides, on every turn, on his plate what he gets back up with, LAND with the landing multiplied, whether he stays down and
+  its price with the hit and the sand it is made of, RIDE ON with ×3 and the price of that step.
 - **Why he does it:** he owns the pool. Whoever wants to go deeper in it does so under his sand.
 - **It asks a small deck** to put two or three small lines together before it lands them once.
 - **It asks a big deck** when to go down: two turns for its Block, its Grip and a move that costs him his turn. No landing
@@ -503,7 +580,7 @@ first step and what of it gets past Block, the step from which he stays down, an
     and nobody else, and so would more health.
 
 ## 3c. The Collection (`a3-collection`), a way he fights: built
-> **The first trick of a kind drops 25 on you. Then that kind counts double.**
+> **The first trick of a kind hits you for 25. Then that kind's points double.**
 
 Another way he fights, built on 2026-12-24 in `mechanics/line/spots-bosses.ts`, where its numbers are (`COLLECTION`). The
 scene before it, the reward and the story are the ones of every way; his first line there is "Now you're standing under it."
@@ -512,8 +589,8 @@ scene before it, the reward and the story are the ones of every way; his first l
   for flips. Each wears its kind's sign and what it hits for (`client/skin/spots/hung.ts`, `client/hung.tsx`).
 - **The rule:** the first trick of a kind brings its piece loose, and it swings in over her. As her turn ends, landed or
   ridden, it falls on her for 25, less her Block, and goes on over the edge into the pool. From her next turn it stands
-  there with a ×2 on it, and every trick of that kind counts double. A card of two kinds brings two pieces down; one with no
-  symbol, none.
+  there with a ×2 on it, and the points of every trick of that kind count double, of those already in the line as well: the card
+  says the doubled number in her hand. A card of two kinds brings two pieces down; one with no symbol, none.
 - **He gets up once.** When he falls, chains come down for the pieces that stand in the pool and haul them up again, and he
   is there with 4,200 health where he had 3,000. What she had brought loose by then still comes down on her as that turn ends,
   with his own blow, and it is hers from then on. It says so on him, under the pointer, from the first turn, and LAND says it
@@ -528,7 +605,7 @@ scene before it, the reward and the story are the ones of every way; his first l
 - **It asks a small deck** to bring them down one a turn, behind Block for one piece and for him, and to use each before
   the next.
 - **It asks a big deck** whether to take 50 or 75 at once on the first turn, when he does nothing himself, for a second turn
-  that counts double throughout.
+  whose points all count double.
 - **No landing ends it,** however large: what it had to spare is lost, and the next line starts from nothing, with only those
   kinds doubled whose pieces fell in that turn. A deck whose turn goes on after it lands can do both in one.
 - **On Regular:** 65 in 100 of his health, 10 a piece, 8 for his own blow. That is still more health than the Receiver's there, the
@@ -691,6 +768,7 @@ every sign that stood and into him, and he never got up: 8 health.
 | | What grows | His great blow, and since when she reads it | It asks a small deck | It asks a big deck | Moves he gets to make, today and with this |
 |---|---|---|---|---|---|
 | The Pay Wagon | the queue, and the gun | its guns, every turn, 10 and 4 for each plate off: over its head | stand there behind Block | through them, or wait? | 1, then 2 |
+| The Giant at the Gate | the hammer that hit her last | that hammer: both stand on the stage with their numbers from turn 1 | land now for the light one, or ride once more? | how often can it ride? | built new: one a turn |
 | Suet the Cook | each next pot | the dip, 3 for each 100 of heat: the heat from turn 1, his hand on her a turn before | now, or hotter? | how many at once: the last one brings his cleaver, twice every turn | 0 or 1, then 5 |
 | The Prizefighter | his one blow, with what she has taken off him and what waits in her line | that blow, over his head, live with every card | Block or points, this turn? | is it enough to fell him? | built new: one a turn |
 | The Two Brothers | what one of them has more than the other | that blow, over his head, and on LAND before she lands | which of the two? | Block for the turn after? | built new: one a turn, never both |
@@ -782,7 +860,7 @@ the map and the wiki say the same numbers from the same row.
 
 ## What I am least sure of
 
-- **Whether the two men are read at a glance.** The sign over a man turns from his 2 into a crowbar and a 40 as her Block
+- **Whether the two men are read at a glance.** The sign over a man turns from his 2 into the Wagon and −40 as her Block
   covers him. On the page it reads; somebody who hasn't read the board has not been asked.
 - **A deck that can't tip a pot in a turn.** The first is tipped on turn 1 or 2 in 18 fights of 30, but in six not before the
   fourth, and in two never. It gets 25 hotter meanwhile. A line that grows from turn to turn gets there; whoever has neither is stuck behind it.

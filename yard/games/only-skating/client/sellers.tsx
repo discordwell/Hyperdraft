@@ -10,7 +10,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import type { Part } from "./bolted.tsx";
-import { Bolted } from "./bolted.tsx";
+import { BOLTED, Bolted } from "./bolted.tsx";
 import { fitsOf } from "./fit.tsx";
 import { TakeIt, useRaised } from "./raise.tsx";
 import type { Shape, SkateObs } from "./shape.tsx";
@@ -22,7 +22,7 @@ import { WHEELS_BROAD, WheelsStands } from "./wheels-stands.tsx";
 /**
  * A figure final's canvas, width for height (the look stands each figure at the foot of a canvas a little narrower than
  * tall, the room over its head left empty); each person's `shows` is the share of its canvas's height, from the foot,
- * that holds the figure, read off the look's finals (char.villain.sit; 2026-12-20).
+ * that holds the figure, read off the look's finals (char.villain.sit; 2026-12-24).
  */
 export const PERSON_CANVAS = { aspect: 0.85 } as const;
 
@@ -33,7 +33,7 @@ export const PERSON_CANVAS = { aspect: 0.85 } as const;
  * how far across her canvas she herself is.
  */
 export const HOME_PEOPLE = {
-  velvet: { id: "villain", pose: "sit", who: "She sells the dark gods' blessings, to anybody.", shadow: true, shows: 0.73, body: 0.5 },
+  velvet: { id: "villain", pose: "sit", who: "She sells the dark gods' blessings, to anybody.", shadow: true, shows: 0.76, body: 0.5 },
 } as const;
 
 /** A person of the stash, standing on its ground: named when pointed at, never a control. */
@@ -71,12 +71,14 @@ export function Person(props: { readonly who: Omit<(typeof HOME_PEOPLE)[keyof ty
 
 /**
  * The first parts, in px of the page as drawn (unit.ts): the page's own size, Wheels's height, how far across she stands
- * and how far her hand reaches, the middle of the first part, from one to the next, where their bolts begin, how wide a
- * slip is, and what stays bare at the page's right end.
+ * and how far her hand reaches, the middle of the first part, from one to the next, how wide a slip is, and what stays bare
+ * at the page's right end. On a desk they are up to `most` times as large as on any other page, less where the page is so narrow that she
+ * would stand further left than `her`, and hang in the middle of the wall's height, `top` null: this is the first page of a
+ * run, and what it asks is seen before a word of it is read (the lead, 2026-12-24).
  */
 const HOME = {
-  desk: { w: 1728, wheels: 540, x: 330, reach: 156, first: 790, step: 300, least: 280, top: 113, slip: 268, edge: 28 },
-  phone: { w: 844, wheels: 232, x: 96, reach: 60, first: 290, step: 174, least: 168, top: 44, slip: 166, edge: 8 },
+  desk: { w: 1728, wheels: 540, x: 318, her: 250, reach: 156, first: 722, step: 292, least: 280, top: null, slip: 268, edge: 28, most: 1.34 },
+  phone: { w: 844, wheels: 232, x: 96, her: 96, reach: 60, first: 290, step: 174, least: 168, top: 44, slip: 166, edge: 8, most: 1 },
 } as const;
 
 /** The first parts, given by Wheels out of her cart: each on its bolt on the wall, one of them hers, and the way past them. */
@@ -84,15 +86,17 @@ export function FirstParts(props: { readonly o: SkateObs; readonly parts: readon
   const { o, parts, legal, room } = props, form = useForm(), z = HOME[form], page = useDesignBox(), raised = useRaised();
   const k = page === null ? 1 : unitOf(page), w = room.w / k, h = room.h - props.foot, n = parts.length;
   const keep = (relic: string): ActionKey | null => legal.find((l) => l.action.t === "takeRelic" && l.action.relic === relic)?.key ?? null;
-  // On a wider page all of it stands in the middle; on a narrower one it moves together and she steps back.
-  const off = Math.max(0, (w - z.w) / 2), step = Math.max(z.least, Math.min(z.step, (w - z.first - z.slip / 2 - z.edge) / Math.max(1, n - 1)));
-  const first = Math.min(z.first + off, w - z.edge - z.slip / 2 - (n - 1) * step), x = Math.min(z.x + off, first - z.slip / 2 - z.reach);
+  // On a wider page all of it stands in the middle; on a narrower one the parts are smaller and move together, and she steps back.
+  const off = Math.max(0, (w - z.w) / 2), by = Math.max(1, Math.min(z.most, (w - 2 * off - z.edge - z.reach - z.her) / (z.slip + (n - 1) * z.step))), slip = z.slip * by;
+  const step = Math.max(z.least * by, Math.min(z.step * by, (w - z.first - slip / 2 - z.edge) / Math.max(1, n - 1)));
+  const first = Math.min(z.first + off, w - z.edge - slip / 2 - (n - 1) * step), x = Math.min(z.x + off, first - slip / 2 - z.reach);
+  const top = z.top ?? (h / k - BOLTED[form].high * by) / 2;
   return (
     <>
       <Wall w={room.w} h={h} />
       <div data-region="reward" style={{ position: "absolute", left: 0, top: 0, width: room.w, height: h, overflow: "clip", ...unit(k) }}>
         <WheelsStands page="home" tall={z.wheels * k} turned style={{ position: "absolute", top: h - (z.wheels - 4) * k, left: (x - z.wheels * (WHEELS_BROAD.all - WHEELS_BROAD.left)) * k }} />
-        <Bolted parts={parts} keep={keep} fit={fitsOf(o)} raised={raised} at={(i) => (first + i * step) * k} top={z.top * k} slip={z.slip} />
+        <Bolted parts={parts} keep={keep} fit={fitsOf(o)} raised={raised} at={(i) => (first + i * step) * k} top={top * k} slip={z.slip} by={by} />
       </div>
       <TakeIt raised={raised}>
         <WayOut leave={legal.find((l) => l.action.t === "leaveRelic")?.key ?? null} />

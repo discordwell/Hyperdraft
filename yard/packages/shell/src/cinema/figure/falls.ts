@@ -41,6 +41,8 @@ export type Fallen = {
 export type Fall = {
   /** When it knocks on the ground, ms from the end of the blow's stop, and how hard, 1 for a man's whole weight. */
   readonly knocks: readonly { readonly at: number; readonly hard: number }[];
+  /** When he lies himself, where something of his comes down after him. Absent: at the last of those. */
+  readonly lies?: number;
   /** How much of what he rests on as he lies is his feet, 0 to 1: all but nothing where they give. */
   readonly feet?: number;
   /** He lies on the doors he wears as well: iron does not give. */
@@ -51,6 +53,8 @@ export type Fall = {
   readonly apart?: number;
   /** He goes over from where his feet are: no blow throws him up or back as he falls, however heavy (stage/director.ts `DirectorEnv.stays`). */
   readonly stays?: true;
+  /** He is as deep as he is broad: he takes all of the ground from its front edge back, and lies no further up it (cinema/stage.tsx `LIES`). */
+  readonly deep?: true;
   /** It is his heels he goes over from, however far behind him they are: the feet of one who is as broad as a door would slide out from under him else. */
   readonly heels?: true;
   /** What of that stays his all the same, by its joint's name: what he strikes with, in the hand that has it. */
@@ -58,7 +62,7 @@ export type Fall = {
   /** He looks after what he lets go of as he falls, as his file has it (joints.ts `Glance`). */
   readonly minds?: true;
   /** How he goes down where he will be up again from it by himself. Absent: as he does for good. */
-  readonly back?: "hands";
+  readonly back?: "hands" | "tips";
   /** How he gets up again from it, one with knees (rises.ts). */
   readonly rises?: Rise;
   /** For one with knees: how he sits as he lies, in the words of a blow's pose. */
@@ -113,6 +117,12 @@ function onKnees(ms: number, own: number): Fallen {
   };
 }
 
+/** Over from his heels in one piece. */
+function overAsADoor(ms: number): Fallen {
+  const down = part(ms, 0, SLAMS), jars = jar(ms, SLAMS, 200);
+  return { ...UP, over: 0.06 * soft(part(down, 0, 0.26)) + 1.5 * down ** 2.8 - 0.06 * jars };
+}
+
 export const FALLS = {
   /** He sways forward off the blow, comes back over his heels, and goes over from those in one piece, slowly and then fast, and the ground knows it. */
   tree: {
@@ -134,11 +144,14 @@ export const FALLS = {
   /** Stiff as the door he is made of: he hangs over his heels, goes over backwards from those in one piece with what he holds still in his fist, and gives once as he lands. Then his hand opens, what was in it drops beside him, last of all, and the hand sinks on to him. */
   slams: {
     knocks: [{ at: SLAMS, hard: 1.9 }, { at: CLANGS, hard: 0.4 }],
-    apart: CLANGS, feet: 1, stays: true, heels: true,
-    at(ms) {
-      const down = part(ms, 0, SLAMS), jars = jar(ms, SLAMS, 200);
-      return { ...UP, over: 0.06 * soft(part(down, 0, 0.26)) + 1.5 * down ** 2.8 - 0.06 * jars };
-    },
+    lies: SLAMS, apart: CLANGS, feet: 1, stays: true, deep: true, heels: true, back: "tips",
+    at: overAsADoor,
+  },
+  /** The same one, who will be up again: he has not let go of what he holds, and comes up from his heels as stiff as he went. */
+  tips: {
+    knocks: [{ at: SLAMS, hard: 1.9 }],
+    feet: 1, stays: true, deep: true, heels: true, keeps: /./,
+    at: overAsADoor,
   },
   /** Thin, leaning back already, and too proud to put a foot behind him: he lets go of what he holds, leans further back than anybody can, hangs there, and goes over in one piece. */
   topples: {
@@ -265,6 +278,9 @@ export function fallBack(falls: Falls): Falls {
   return back ?? falls;
 }
 /** From when one goes over so until he lies, ms. */
-export const liesAfter = (falls: Falls): number => FALLS[falls].knocks.at(-1)!.at;
+export function liesAfter(falls: Falls): number {
+  const { lies, knocks }: Fall = FALLS[falls];
+  return lies ?? knocks.at(-1)!.at;
+}
 /** How one gets up again from it, if he does by himself. */
 export const riseFrom = (falls: Falls): Rise | undefined => (FALLS[fallBack(falls)] as Fall).rises;

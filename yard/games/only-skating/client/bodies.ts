@@ -26,7 +26,7 @@ type ByItself = {
   readonly foot: "foe.step.man" | "foe.step.heavy" | "foe.step.felt" | "foe.step.iron" | "foe.step.many" | null;
   /** What he wears, as it is heard with a blow that strikes him; and what of it is heard last of all as he lies. */
   readonly plate?: "foe.plate" | "foe.frame";
-  readonly lies?: "foe.door" | "foe.wreck" | "foe.lid" | "foe.quill" | "foe.rod";
+  readonly lies?: "foe.door" | "foe.wreck" | "foe.lid" | "foe.quill" | "foe.rod" | "foe.hammer";
   /** What he does otherwise than `STRIKES` has it, and how far his face is turned to her as he stands, degrees. */
   readonly strikes?: Partial<Strikes>;
   readonly looks?: number;
@@ -73,6 +73,9 @@ export const STRIKES = {
 /** The bib of a Greedygut, from the strap over his chest to its torn end at his knees. */
 const BIB: Outline = [[0.11, 1.46], [0.19, 1.5], [0.274, 1.42], [0.333, 1.33], [0.352, 1.12], [0.385, 0.83], [0.345, 0.62], [0.305, 0.52], [0.18, 0.45], [0.083, 0.38], [-0.045, 0.39], [-0.16, 0.6], [-0.182, 0.8], [-0.216, 0.874], [-0.21, 1.028], [-0.043, 1.01], [-0.066, 1.152], [0.046, 1.231], [0.096, 1.331]];
 
+/** Each of his three moves is told by how he stands: the hammer is up off the floor and leans over to her; he draws himself together; or he has his side to her, for he is slow to come round, and his free arm hangs back to be swung with him. */
+const DOOR = { falls: "slams", goes: "stamps", foot: "foe.step.iron", plate: "foe.plate", lies: "foe.hammer", away: 20, rim: 0.12, hurt: "rocks", top: 1.03, strikes: { blow: "fells", club: "fells", wall: "walls", turn: "gates", guard: "walls", [BOOT]: "tramps" } } as const satisfies Body;
+
 export const BODIES = {
   // All he has in his hands is the crate, and he takes hold of her with it.
   brute: { cloth: { mesh: "body", outline: BIB }, falls: "tree", goes: "stamps", foot: "foe.step.heavy", breaks: "weapon-crate", looks: 25, top: 1.02, strikes: { blow: "heave", fist: "heave", grab: "heave", [BOOT]: "stomp", guard: "hunch" } },
@@ -87,17 +90,22 @@ export const BODIES = {
   // In iron made of torn doors: one sword, and in the bare hand the paper he holds out all the time.
   oathless: { falls: "cupboard", goes: "stamps", foot: "foe.step.iron", plate: "foe.plate", lies: "foe.door", idles: "glances", away: 20, rim: 0.12, top: 1.05, strikes: { blow: "chop", club: "chop", great: "great", back: "back", offer: "offer", [BOOT]: "tread" } },
   // He stands in a frame as high as he is, a mallet in his other hand. Each of his three moves is told by how he has them: it hangs crooked, the mallet stands up, or it is held out at her (the shell's cinema/figure/blows.ts `waits`).
-  framer: { falls: "wreck", goes: "stamps", foot: "foe.step.heavy", plate: "foe.frame", lies: "foe.wreck", idles: "frames", away: 20, top: 1.14, strikes: { blow: "nail", club: "nail", reach: "frames", straighten: "straighten", nail: "nail", frames: "frames", guard: "straighten", [BOOT]: "shove" } },
+  framer: { falls: "wreck", goes: "stamps", foot: "foe.step.heavy", plate: "foe.frame", lies: "foe.wreck", idles: "frames", away: 20, top: 1.26, strikes: { blow: "nail", club: "nail", reach: "frames", straighten: "straighten", nail: "nail", frames: "frames", guard: "straighten", [BOOT]: "shove" } },
   // A cleaver in one hand and the lid of his pot in the other: the one stands up beside his head as he stands and comes down on her; the other claps down over her, or comes off the pot.
   cook: { falls: "sits", goes: "stamps", foot: "foe.step.heavy", lies: "foe.lid", idles: "minds", away: 20, top: 1.17, raises: true, strikes: { blow: "cleave", knife: "cleave", grab: "clap", flame: "dips", shot: "dips", gong: "gongs", [BOOT]: "stomp", guard: "hunch" } },
   // A quill as large as he is, its nib on the boards before him. He stabs with it, strikes something out with it from where he stands, or is at the point of it with his thumb.
   critic: { falls: "topples", goes: "runs", foot: "foe.step.man", lies: "foe.quill", away: 20, top: 1.07, strikes: { blow: "stars", knife: "stars", reach: "cut", guard: "sharpen", [BOOT]: "shoos" } },
+  // A door on two legs with a bell for a head, and a hammer made of two more as high as he is; and his captain, who has a second bell set down over the first and a larger hammer.
+  knight: DOOR,
+  captain: DOOR,
   // Rings on ten feet, and all it has is its teeth (the shell's cinema/figure/crawl.ts). Under the lamp its hide is redder and its plates lighter than they were painted.
   crawler: { tint: 0xdfeae6, falls: "rolls", goes: "scuttles", foot: "foe.step.many", comes: { pose: "surfaces", ms: 780 }, flees: { pose: "sinks", ms: 350 }, top: 1.02 },
   // The one villain: white, stooped, a ruff round his neck and a train over one arm, and in his other hand a rod with a little carved hand to it, which he pushes people off his floor with. He keeps to where he stands, or as good as: the rod is as long as he is. Each of his moves is told by how he has it.
   lord: { falls: "lets", goes: "shuffles", foot: "foe.step.man", lies: "foe.rod", idles: "sees", looks: 18, away: 20, top: 1.09, strikes: { blow: "prods", reach: "prods", order: "snaps", carts: "tips", pieces: "drops", [BOOT]: "prods" } },
   // She hangs in the air on her board, one hand in her pocket: it is out of there only where she no longer holds herself up (`hauled`: at 1, what has hold of her has her by the collar). She goes over the floor without a step.
   velvet: { falls: "dropped", goes: "glides", foot: null, top: 1.09, raises: true, strikes: { blow: "pushes", fist: "pushes", reach: "proffers", offer: "proffers", held: "hauled", sit: "seated", [BOOT]: "pushes" } },
+  // He stands on his wagon (`ABOARD`) and points: at her, at the men behind him, and everybody goes. His trumpet up at his mouth, and they come; his arm up, and the gun is laid; and for whoever rides by too close the back of his hand, with the iron on his back turned to them.
+  grimshaw: { falls: "perches", goes: "stamps", foot: "foe.step.man", idles: "wipes", away: 20, top: 1.06, raises: true, strikes: { blow: "swats", order: "sends", fires: "fires", [BOOT]: "swats" } },
   // Scuff, on a board of her own file's.
   scuff: { posed: true },
 } as const satisfies Readonly<Record<string, Body>>;
@@ -162,22 +170,40 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   lord_collection: { body: "lord", tall: 0.98 },
   lord_deep: { body: "lord", tall: 0.98 },
   critic: { body: "critic", tall: 1 },
+  knight: { body: "knight", tall: 1 },
+  // A head taller, and wider under the second bell.
+  knight_captain: { body: "captain", tall: 1.14 },
   crawler: { body: "crawler", tall: 1.06 },
   // The same creature that has eaten: more than twice as big, the rings behind its neck pushed apart, pale as what is stretched, and slow.
   swarm_mother: { body: "crawler", tall: 1, swells: 1.6, goes: "hauls", foot: "foe.step.heavy", dust: { color: 0xd9cbbd, much: 0.15 }, top: 1.07 },
 };
 
-/** The row of whoever is drawn under a key (`enemy/brute`, `player~spin`), or null. */
-export const whoseBody = (key: string): Wears | null => WHOSE[key.slice(key.lastIndexOf("/") + 1).split("~")[0]!] ?? null;
+/**
+ * Who stands on a foe that is no body itself: whose blows he gives the order for, and who goes down with it. That one goes,
+ * is heard and falls as it always did. `tall`: how high he is and `stands` how high his feet are, as shares of the height
+ * the foe is drawn at.
+ */
+export type Rider = Pick<Wears, "body" | "tall"> & { readonly stands: number };
+export const ABOARD: Readonly<Partial<Record<string, Rider>>> = {
+  pay_wagon: { body: "grimshaw", tall: 0.87, stands: 0.715 },
+};
+const nameOf = (key: string): string => key.slice(key.lastIndexOf("/") + 1).split("~")[0]!;
+/** Who stands on whoever is drawn under a key, or null. */
+export const aboardOf = (key: string): Rider | null => ABOARD[nameOf(key)] ?? null;
 
-/** How high whoever is drawn under a key stands under what hangs over his head, in heights of his from sole to crown, or null for one drawn in code. */
+/** The row of whoever is drawn under a key (`enemy/brute`, `player~spin`), or null. */
+export const whoseBody = (key: string): Wears | null => WHOSE[nameOf(key)] ?? null;
+
+/** How high whoever is drawn under a key stands under what hangs over his head, with who stands on him, in heights of his from sole to crown, or null for one drawn in code. */
 export function topOf(key: string): number | null {
+  const rider = aboardOf(key);
+  if (rider !== null) return rider.stands + rider.tall * (BODIES[rider.body] as ByItself).top;
   const row = whoseBody(key), body: Body | null = row && BODIES[row.body];
   return row === null || body === null || body.posed ? null : row.tall * (row.top ?? body.top);
 }
 
-/** The bodies of all these, by their keys, each once. */
-export const bodiesOf = (keys: Iterable<string>): readonly BodyId[] => [...new Set([...keys].flatMap((key) => whoseBody(key)?.body ?? []))];
+/** The bodies of all these and of who stands on them, by their keys, each once. */
+export const bodiesOf = (keys: Iterable<string>): readonly BodyId[] => [...new Set([...keys].flatMap((key) => (whoseBody(key) ?? aboardOf(key))?.body ?? []))];
 
 /** The bodies the fight on the stage stands its foes in: those that are here. */
 let standing: ReadonlySet<BodyId> = new Set();
@@ -206,9 +232,9 @@ export const fallsFor = (foe: string, back = false): number => {
   return row === null || row.posed ? GOES_DOWN.fall : liesAfter(back ? fallBack(row.falls) : row.falls);
 };
 
-/** Whether a foe holds something up before his head as he stands (`ByItself`). */
+/** Whether a foe, or who stands on it, holds something up before his head as he stands (`ByItself`). */
 export const raisesOf = (foe: string): boolean => {
-  const row = whoseBody(foe), body: Body | null = row && BODIES[row.body];
+  const row = whoseBody(foe) ?? aboardOf(foe), body: Body | null = row && BODIES[row.body];
   return body !== null && !body.posed && body.raises === true;
 };
 

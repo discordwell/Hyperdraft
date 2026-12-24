@@ -45,9 +45,9 @@ export const COSTS = {
   bone: "#f1ebd8", ink: "#171b25", sheet: "#e9dfc6", steel: "#8797a6", grey: "#a9b8c8", slate: "#33465a",
   times: "#f2da85", gods: "#ceacff", shade: "9,11,16",
 } as const;
-/** The inks of the act's map (the owner's sheet, 2026-12-24, section 11): roads, the ways open now, the way down, a base and its edge, what stands behind her. The act's paper: at its light, over most of it, at its corners, and along a fold. */
+/** The inks of the act's map (the owner's sheet, 2026-12-24, section 11): the marker she plans her way with, which is none of the colours a base wears, so that a mark is never read as where she stands; roads, the ways open now, the way down, a base and its edge, what stands behind her. The act's paper: at its light, over most of it, at its corners, and along a fold. */
 export const MAP = {
-  road: "#1c160d", open: "#14110c", down: "#8d1322", under: "#cdbf9c", name: "#17120b",
+  road: "#1c160d", open: "#14110c", down: "#8d1322", under: "#cdbf9c", name: "#17120b", mark: "#ffe03a",
   top: "#3b414b", side: "#1c2027", edge: "#0c0e12", shade: "20,14,4", dent: "30,22,10",
   sheet: {
     1: ["#efe5c8", "#dccfab", "#a99a75", "255,246,214"],

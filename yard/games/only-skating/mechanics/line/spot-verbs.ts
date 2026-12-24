@@ -49,8 +49,10 @@ export type Rises = { readonly yet: readonly number[]; readonly whole: number; r
 export type BadNews = { readonly bad: string };
 export const bad = (says: string): BadNews => ({ bad: says });
 
-/** Two marks many rows have: he does not hit her, and the fight is over. */
-export const SPARES: SpotMark = { does: "spares" };
+/** The same said under the pointer alone (`SpotMark.wordsOnly`). */
+export const wordsOnly = (m: SpotMark): SpotMark => ({ ...m, wordsOnly: true });
+/** Two marks many rows have: he does not hit her, which his own splash says, struck out; and the fight is over. */
+export const SPARES: SpotMark = wordsOnly({ does: "spares" });
 export const OVER: SpotMark = { does: "over" };
 /** What it costs her, with its minus where that is anything; and what it hits them for. */
 export const costs = (n: number): SpotMark => ({ does: "costs", n: n === 0 ? "0" : `\u2212${n}` });
@@ -86,6 +88,8 @@ export type SpotRow = {
    * opens with.
    */
   readonly sign: (hard: boolean, at: SpotAt | null) => SpotFigure;
+  /** The number on it while a turn plays, by how far along its thing is then (`at`), where that is the thing's own: it turns as the thing does. */
+  readonly signAt?: (far: number) => string;
   readonly pays: readonly SpotPay[];
   /** What it would pay her as the fight stands, where that hangs on what she owes: the board's; `pays` is the map's, where nobody knows yet. */
   readonly paysNow?: (at: SpotAt) => readonly SpotPay[];
@@ -99,6 +103,8 @@ export type SpotRow = {
   /** Everything it says is what those who stand here do, and each of them says it of himself: no sign hangs over them. */
   readonly foes?: true;
   readonly boss?: FoeKey;
+  /** Every ride makes its boss's blow another than a landing's is: the one over him is what he hits for if she rides, on every turn, and all that a landing costs her stands on LAND, his blow and the place's price. */
+  readonly wholeOnLand?: true;
   /** A hard fight's: the spot keeps its bonus by kind beside it. */
   readonly hard?: true;
   /** The last fight's: the same, and its boss is on nobody's board yet as it begins, so no row's `boss` can name it. */
@@ -124,6 +130,8 @@ export type SpotRow = {
   readonly opens?: (at: SpotAt) => void;
   /** What it gives is a trick their turn has just done for her. */
   readonly turnStarts?: (at: SpotAt) => SpotDid | null | void;
+  /** Who does nothing on a turn that the place's own sentence says he does nothing on: his sign says that sentence, for he has lost no turn. */
+  readonly stills?: readonly FoeKey[];
   readonly ended?: (at: SpotAt, end: SpotEnd) => void;
   /** What it answers is done then: `does` said it on the button, as `later`. */
   readonly turnEnds?: (at: SpotAt) => SpotDid | null | void;
@@ -133,8 +141,12 @@ export type SpotRow = {
   readonly joined?: (at: SpotAt) => void;
   /** How many times over a trick's points count in a landing here, on this foe or on nobody yet: 0 for not at all. */
   readonly counts?: (at: SpotAt, foe: number | null, card: LineCard) => number;
+  /** Why a trick counts so here, in a sentence, for a card in her hand. */
+  readonly countsSays?: (at: SpotAt, card: LineCard) => string;
   /** How many times over a whole landing counts here as the fight stands, and what for ("on step 3"): 1 for as it is. */
   readonly multiplies?: (at: SpotAt) => { readonly n: number; readonly words: string };
+  /** What the place adds to the line's multiplier as the fight stands: a part of the sum like any other, in its own sign. */
+  readonly adds?: (at: SpotAt) => number;
   /** Nobody closes in on a ride from the line as it stands. */
   readonly quiet?: (at: SpotAt) => boolean;
   /** No landing can be named on him, nor run on to him. */
@@ -292,6 +304,15 @@ export const PLACE: EffectSource = { src: "module", id: LINE };
 export const placeHits = (es: EncSim, uid: number, n: number): void => {
   if (enemyByUid(es, uid as EnemyUid) !== null && es.enc.outcome === null) dealHit(es, PLACE, null, { unit: "enemy", uid: uid as EnemyUid }, n, false);
 };
+/** The same past his Block, which stays as it is. */
+export const placeHitsPastBlock = (es: EncSim, uid: number, n: number): void => {
+  const e = enemyByUid(es, uid as EnemyUid);
+  if (e === null) return;
+  const { block } = e;
+  e.block = 0;
+  placeHits(es, uid, n);
+  e.block = block;
+};
 export const placeHitsHer = (es: EncSim, n: number): void => {
   if (es.enc.outcome === null) dealHit(es, PLACE, null, { unit: "player" }, n, false);
 };
@@ -379,9 +400,18 @@ export function stepsIn(es: EncSim, k: FoeKey, at?: number): number {
 /** One of them walks off. */
 export const goes = (es: EncSim, uid: number): void => void defeatEnemies(es, [uid as EnemyUid], "fled");
 
-/** Nobody else comes: each wave still to come counts as one that has. */
-export function callOff(es: EncSim): void {
-  for (const w of es.enc.waves) if (w.came === 0) w.came = 1;
+/** The next `n` lots don't come, all of them unless told: each counts as one that has. */
+export function callOff(es: EncSim, n = Infinity): void {
+  for (const w of es.enc.waves.filter((x) => x.came === 0).slice(0, n)) w.came = 1;
+}
+
+/** The fight as it is for whoever steps in after a landing that keeps the first of them out (`Landing.door`): to be read and not changed. */
+export function pastShut(es: EncSim, landing: Landing | null): EncSim {
+  const shuts = landing?.door?.shuts ?? 0;
+  if (shuts === 0) return es;
+  const past = { ...es, enc: { ...es.enc, waves: es.enc.waves.map((w) => ({ ...w })) } };
+  callOff(past, shuts);
+  return past;
 }
 
 /** The fight is over there and then: whoever was coming doesn't, and everybody left walks off. */

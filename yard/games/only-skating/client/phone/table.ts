@@ -15,7 +15,7 @@
 //
 // Pure: the same box, foes and place give the same layout.
 
-import { raisesOf } from "../bodies.ts";
+import { raisesOf, topOf } from "../bodies.ts";
 import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import type { HandRules } from "../hand-row.ts";
@@ -26,6 +26,7 @@ import type { FightLayout, FightPlace, LaidFoe, LayoutOf, Share } from "../shape
 import { DRAWN_SHARE, FEET_DROP, SET } from "../shape.tsx";
 import { unitOf } from "../unit.ts";
 import { SLOT, apart as spread, clearOfSigns, crestOf, roomOf, scaleOf } from "../table.tsx";
+import { bareHead } from "../hammers.ts";
 
 // ---- sizes, in design px (a CSS px on a phone) ----------------------------------------------------------------------------
 
@@ -44,7 +45,7 @@ const LINES = { floor: 264, stone: 58, stands: 34, hers: 19, land: 28, hand: 2, 
 /** Her line on that stone: from here on, so high, and to so far before the joint, which is where a foe's stones begin (the owner's sheet, section 12). */
 const LINE = { from: 166, high: 38, before: 12 } as const, JOINT = 416 / 844;
 /** Along the grip: her cards from here on, past Energy, the draw pile and UNDO, and to here off the page's right edge, before the played ones and the tail. */
-const HAND = { from: 150, off: 180 } as const;
+const HAND = { from: 158, off: 180 } as const;
 /** The middles of the two piles there, the played one's off the page's right edge, and where UNDO ends. */
 export const PILES = { draw: 108, played: 152, undo: 148 } as const;
 /** The kerb over it: its iron, which the line runs on. */
@@ -58,9 +59,9 @@ const HER_TALLEST = 1.12;
 /** A foe's part of the stone, PLATE_W wide or as wide as its chips ask, inside its own part of the width. */
 const PLATE_W = 170;
 /**
- * The least of it each has where all of them have the room: LAND in letters with a price of three figures (land.tsx
- * `landWide`). Regression (2026-12-24, the first lesson by thumb): of two who stood near each other the strips had LAND's
- * sign alone, which she had not been told yet.
+ * The least of it each has where all of them have the room, in drawn px: LAND in letters with a price of three figures
+ * (land.tsx `landWide`). Regression (2026-12-24, the first lesson by thumb): of two who stood near each other the strips
+ * had LAND's sign alone, which she had not been told yet; and of four on a page wider than the drawn one, too.
  */
 const PLATE_HOLDS = 102;
 /** What a foe will do, over his head (../does.tsx), in px of the page as drawn: his splash's height and a deed's, the same where a crowd stands, and how far they reach to a side. */
@@ -112,9 +113,10 @@ function phoneLine(box: DesignBox): FightLayout["line"] {
 
 /**
  * How a phone's hand lies (../hand-row.ts): a card is too small for its words there, so each is told by its cost, its
- * picture, its name and its signs (../hand-slim.tsx), and one pressed or picked up is `large`, whole, over the row's foot.
+ * picture, its name and its signs (../hand-slim.tsx), and one pressed or picked up is `large`, whole, over the row's foot. The others may then show a
+ * fifth less than at rest, so that at rest five of them stand as wide as drawn (the owner's sheet, 2026-12-24: step 93).
  */
-export const phoneRow = (card: { readonly w: number }, large: number): HandRules => ({ most: card.w, whole: Number.POSITIVE_INFINITY, sight: PHONE.tap, gap: PHONE.gap, lap: 8, grows: 1, large });
+export const phoneRow = (card: { readonly w: number }, large: number): HandRules => ({ most: card.w, whole: Number.POSITIVE_INFINITY, sight: PHONE.tap, gap: PHONE.gap, lap: 8, grows: 1, large, gives: 0.8 });
 
 // ---- the foes on the set ----------------------------------------------------------------------------------------------------
 
@@ -160,7 +162,8 @@ type Placed = { readonly uid: number; readonly x: number; readonly contact: numb
 function standAt(
   u: number,
   floor: readonly { readonly uid: number }[],
-  perched: { readonly uid: number; readonly x: number; readonly y: number } | null,
+  /** `after`: how many of the floor's are before the perched one in the row; null for Velvet at the Last Park, who stands last wherever she is in it. */
+  perched: { readonly uid: number; readonly x: number; readonly y: number; readonly after: number | null } | null,
   /** The two at the two ends of what they stand on, and where the second one's is: the first is at the part's start, and everyone else past them. */
   ends: { readonly uids: readonly [number, number]; readonly x: number } | null,
   part: { readonly from: number; readonly to: number },
@@ -197,7 +200,11 @@ function standAt(
   let g = 0;
   let used = 0;
   let fits = segments.length > 0 || floor.length === 0;
-  for (let i = 0; i < floor.length && fits; i++) {
+  // Whoever is after the perched one in the row stands past him where there is room for them: what is left of a landing runs on along the row.
+  const need = (from: number, to: number): number => widths.slice(from, to).reduce((a, w) => a + w + PHONE.gap, 0);
+  const lead = perched?.after ?? null, inRow = lead !== null && segments.length === 2 && need(0, lead) <= room(segments[0]!) && need(lead, floor.length) <= room(segments[1]!);
+  if (inRow) floor.forEach((_, i) => groups[i < lead ? 0 : 1]!.push(i));
+  for (let i = 0; i < floor.length && fits && !inRow; i++) {
     const need = widths[i]! + PHONE.gap;
     while (g < segments.length && used + need > room(segments[g]!)) {
       g++;
@@ -284,10 +291,10 @@ const hasEnds = (place: FightPlace): boolean => SET[place].perches.length === 2 
 
 /** The least Scuff is drawn on a phone, as a share of the box's height: a fourteenth, beside a boss twice her height. */
 export const LEAST_HERO = 1 / 14;
-/** The least the tallest of a fight's foes is, up to three of them. */
+/** The least the tallest of a fight's foes is, up to three of them, with who stands on him. */
 const LEAST_FOE = 1 / 7;
 /** Whose face is the fight: as large as the page has room for up to so much of its height, and what he does beside him, so far from his middle in shares of his height. Velvet stands last, on her perch: what she does is on the side nobody stands on. */
-const FACES: Readonly<Record<string, { readonly high: number; readonly side: number }>> = { town_clock: { high: 0.32, side: 0.3 }, prizefighter: { high: 0.32, side: 0.3 } };
+const FACES: Readonly<Record<string, { readonly high: number; readonly side: number }>> = { town_clock: { high: 0.32, side: 0.3 }, giant: { high: 0.27, side: 0.3 }, prizefighter: { high: 0.32, side: 0.3 } };
 
 function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, perch: Perched, /** Whoever stands under the signs at the page's corner: his intent is under them. */ low: ReadonlySet<number>): FightLayout {
   const { w: W, h: H } = box.size;
@@ -301,7 +308,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const hero = at(set.hero);
   const floorY = stage.y + set.floor * stage.h;
   const perchedUid = perch?.uid ?? null;
-  const perched = perch === null ? null : { uid: perch.uid, ...at(perch.perch) };
+  const perched = perch === null ? null : { uid: perch.uid, ...at(perch.perch), after: place === "last-park" ? null : foes.findIndex((f) => f.uid === perch.uid) };
   // The second end is as far on as keeps what stands over his head clear of the signs at the page's corner: under them everyone is drawn at half the size.
   const ends = hasEnds(place) && foes.length >= 2 && foes.length < CROWDED ? { uids: [foes[0]!.uid, foes[1]!.uid] as const, x: cornerSizes(W, true).x - OVER_HEAD.half } : null;
   const floor = foes.filter((f) => f.uid !== perchedUid && ends?.uids.includes(f.uid) !== true);
@@ -320,7 +327,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const under = (top: (uid: number) => number): number => foes.reduce((a, f) => Math.min(a, (contactOf(f.uid) - top(f.uid) - stage.y) / (scale.get(f.uid)! * crest.get(f.uid)!)), Math.max(1, hero.y - TOP.foot));
   let u = Math.max(
     under((uid) => over(uid) + (asking.has(uid) ? OVER_HORNS : 0)),
-    Math.min(Math.max(LEAST_HERO, LEAST_FOE / Math.max(...foes.map((f) => scale.get(f.uid)!)), ...foes.map((f) => (FACES[f.enemy]?.high ?? 0) / scale.get(f.uid)!)) * H + 1, under((uid) => (low.has(uid) ? underCorner(W, true) : 0))),
+    Math.min(Math.max(LEAST_HERO, LEAST_FOE / Math.max(...foes.map((f) => scale.get(f.uid)! * Math.max(1, topOf(f.enemy) ?? 1))), ...foes.map((f) => (FACES[f.enemy]?.high ?? 0) / scale.get(f.uid)!)) * H + 1, under((uid) => (low.has(uid) ? underCorner(W, true) : 0))),
   );
   const rooms = foes.reduce((a, f) => a + scale.get(f.uid)! * wide(f.uid), 0);
   if (rooms > 0) {
@@ -351,13 +358,15 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const intentAt = (p: (typeof placed)[number]): FightLayout["foes"][number]["intent"] => {
     const y = intentY.get(p.uid)!, face = FACES[foes.find((f) => f.uid === p.uid)!.enemy], off = (face?.side ?? HEAD_SIDE) * p.drawn + OVER_HEAD.half;
     const free = (x: number): boolean => x >= part.from && x + OVER_HEAD.half <= W && order.every((o) => (o.x - p.x) * (x - p.x) <= 0 || Math.abs(o.x - x) >= 2 * OVER_HEAD.half);
-    if (y <= p.contact - p.drawn * crest.get(p.uid)! + 2) return { x: Math.round(p.x), y };
+    // By where it would be with his head all the way up: one of the Two Brothers has it over his head on either end of his way.
+    const up = p.contact - p.drawn * crest.get(p.uid)!;
+    if (Math.max(y - (headOf(p) - up), stage.y + over(p.uid)) <= up + 2) return { x: Math.round(p.x), y };
     if (raises.has(p.uid) && free(p.x + off)) return { x: Math.round(p.x + off), y, starts: true };
     if (free(p.x - off)) return { x: Math.round(p.x - off), y, ends: true };
     return { x: Math.round(face !== undefined && free(p.x + off) ? p.x + off : p.x), y };
   };
   // Where a crowd's feet stand closer than their health's figures need, the plates stand apart as little as holds them.
-  const joint = Math.round(W * JOINT), each = Math.min(PLATE_HOLDS + apart, (part.to - joint) / Math.max(1, order.length));
+  const joint = Math.round(W * JOINT), each = Math.min(PLATE_HOLDS * k + apart, (part.to - joint) / Math.max(1, order.length));
   const mids = spread(order.map((p) => p.x), each, part.to - each / 2, joint + each / 2);
   const bounds = new Map(order.map((p, i) => [p.uid, { lo: i === 0 ? joint : (mids[i - 1]! + mids[i]!) / 2, hi: i === order.length - 1 ? part.to : (mids[i]! + mids[i + 1]!) / 2 }]));
   // Of a crowd all are as narrow as the narrowest.
@@ -385,6 +394,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
         plate,
         intent: intentAt(p),
         land: { x: Math.round(landX), y: Math.round(Math.min(p.contact, kerb.y) - LAND_HALF) },
+        ...(bareHead(f.enemy) ? { holds: true as const } : {}),
       };
     }),
     line,

@@ -30,11 +30,10 @@
 // are composed screens (`COMPOSED`).
 
 import type { Action, CardFaceView, EndTurnPlan, GameEvent, GameState, HubView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Form, Legal, Point, Rect, Send, ShellState, StageScene, View as PageView } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import type { PartPop } from "./pops.tsx";
-import type { BarRead, BlessingId, Blow, Debt, DebtView, EndPrice, HitCards, Kind, LandPrice, Landing, LineView, RunTally, SpotMark, SpotPay, SpotShape } from "../mechanics/types.ts";
+import type { BarRead, BlessingId, Blow, Debt, DebtView, EndPrice, HitCards, Kind, LandPrice, Landing, LineView, RunTally, SpotMark, SpotPay, SpotShape, SpotSign } from "../mechanics/types.ts";
 import type { Held } from "../mechanics/line/parts.ts";
 import { BLESSINGS, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { Bill } from "./bill.ts";
@@ -146,6 +145,8 @@ export type End = {
   readonly over?: readonly { readonly uid: number; readonly n: number }[];
   /** Those who lose their turn by it, by uid; absent where nobody does. */
   readonly stops?: readonly number[];
+  /** What some of them do in their turn after it that her Block has them do (`EndPrice.signs`, `LandPrice.signs`). */
+  readonly signs?: readonly SpotSign[];
   /**
    * Their turn after this end, as the step went: the health she is down (their hits, the closing-in hit, a wipe-out), what
    * her Block took (`blocked`), the
@@ -164,6 +165,12 @@ export type End = {
     readonly price?: number;
     readonly bail?: number;
   } | null;
+  /** The cards it puts on top of her draw pile (From the Top), by uid; absent, none. */
+  readonly back?: readonly number[];
+  /** A landing that the golden hand comes for: the tricks it makes better for good (High Five), by uid, and what it says of them; absent, none. */
+  readonly fixes?: { readonly of: readonly number[]; readonly says: string };
+  /** A landing that clears the room with a card in it that may keep out who is next in (On the Nose): `Landing.door`. */
+  readonly door?: { readonly spare: number; readonly most: number; readonly shuts: number };
   /** What a ride does besides what it takes off her (the line's words), a sentence for each thing. */
   readonly rides?: { readonly more: readonly string[] };
   /** Where `after` is hidden, the health the end itself takes off her before any of them moves; absent where it takes none. */
@@ -182,6 +189,8 @@ export type LineTurn = {
   readonly sticker: ActionKey | null;
   /** Why she cannot ride now, in a person's words ("The Greedygut has you: land on him."), or null. */
   readonly noRide: string | null;
+  /** Whose blow is another with every ride (mechanics/line/spot-verbs.ts `wholeOnLand`): over him stands the ride's, and a landing's is on LAND, with the place's price. */
+  readonly wholeOnLand?: readonly { readonly uid: number; readonly name: string }[];
 };
 
 /**
@@ -237,6 +246,9 @@ export type Draws = { readonly foe: number; readonly replay: number; readonly at
 /** A foe taking a card of her next hand, as it happens (slice.tsx `onCue`; lifted.tsx): who, and when, on which replay's clock. */
 export type Lifted = { readonly foe: number; /** How many go at once. */ readonly n: number; readonly replay: number; readonly at: number };
 
+/** A foe with a trick of hers in what he struck her with, on his way home with it (slice.tsx `onCue`; carried.tsx): who, and when he took it, on which replay's clock. */
+export type Taken = Pick<Lifted, "foe" | "replay" | "at">;
+
 /** The tricks foes have taken off her line in the step replayed, by their cards (slice.tsx `onCue`): each goes as he takes it, and not when the turn is over. */
 export type Wiped = readonly number[];
 /** Which trick of hers stands in whose frame since the step replayed began, by the foe's uid: the card's uid, or null once she has it back. A foe who is not here has what the observation says. */
@@ -271,7 +283,7 @@ export type Ends = { readonly how: "won"; readonly after: number } | { readonly 
  * hand is on the stage (line/hand.ts), and nothing is said over it. `best`: the run's biggest landing; `left`: the boss
  * who stood as the run was lost (end.tsx).
  */
-export type Local = { readonly aim: number | null; /** The card played in the last step, by its action's key; none for any other step. */ readonly play?: string | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; /** A boss comes in, in the step replayed: when that began. */ readonly comes?: Pick<Landed, "replay" | "at"> | null; /** The fight ends in the step replayed, as his last blow or hers lands: what she plays with leaves the page. */ readonly ends?: Ends | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; /** A card taken off her next hand, in the step replayed. */ readonly draws?: Draws | null; readonly lifted?: Lifted | null; readonly wiped?: Wiped; readonly framed?: Framed; /** Her own cards thrown at her, in the step replayed. */ readonly flung?: Flung | null; readonly seam?: readonly SeamPicture[] | null; /** The ending a frame asks for (`Msg`); a run's own is written down (diary.ts). */ readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; };
+export type Local = { readonly aim: number | null; /** The card played in the last step, by its action's key; none for any other step. */ readonly play?: string | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; /** A boss comes in, in the step replayed: when that began. */ readonly comes?: Pick<Landed, "replay" | "at"> | null; /** The fight ends in the step replayed, as his last blow or hers lands: what she plays with leaves the page. */ readonly ends?: Ends | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; /** A card taken off her next hand, in the step replayed. */ readonly draws?: Draws | null; readonly lifted?: Lifted | null; readonly taken?: Taken | null; readonly wiped?: Wiped; /** The points of her line their hits have taken so far (Crumple Zone), in the step replayed. */ readonly crumpled?: readonly number[]; readonly framed?: Framed; /** Her own cards thrown at her, in the step replayed. */ readonly flung?: Flung | null; readonly seam?: readonly SeamPicture[] | null; /** The ending a frame asks for (`Msg`); a run's own is written down (diary.ts). */ readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -300,8 +312,10 @@ export type Model = {
   readonly fallen?: Fallen | null;
   readonly paid?: Paid | null;
   readonly lifted?: Lifted | null;
+  readonly taken?: Taken | null;
   readonly draws?: Draws | null;
   readonly wiped?: Wiped;
+  readonly crumpled?: readonly number[];
   readonly framed?: Framed;
   readonly flung?: Flung | null;
   readonly seam?: readonly SeamPicture[] | null;
@@ -360,9 +374,6 @@ export function offerOf(o: Observation | null): readonly HubView[] {
   const s = o?.screen as { readonly hub?: readonly HubView[] } | undefined;
   return (s?.hub ?? []).filter((h) => readHub(h.key as string) !== null);
 }
-
-/** The kinds a bar holds four or more of: each an Ultimate as it lands (LN509), in `KINDS` order. */
-export const ultimatesOn = (bar: BarRead, at = 4): Kind[] => KINDS.filter((k) => bar[k] >= at);
 
 // ---- the stage's figures, the page's zones, drops, controls and numbers -----------------------------------------------
 
@@ -529,11 +540,12 @@ export const ZONE = {
 /** The place before a foe where he holds what he gives her: a card he hands her flies from there. */
 export const handsOf = (uid: number): string => `hands-${uid}`;
 
-/** Drop targets (`data-drop`): a play with no foe, a foe (an aimed card, and the line to land), the Wood Chipper (a card to feed it), the spot's thing (the line to land). */
+/** Drop targets (`data-drop`): a play with no foe, a foe (an aimed card, and the line to land), the Wood Chipper (a card to feed it), the spot's thing (the line to land), and the free place on her board (a card a fight pays). */
 export const DROP = {
   stage: "stage",
   chipper: "chipper",
   thing: "thing",
+  board: "board",
   foe: (uid: number): string => `e${uid}`,
 } as const;
 
@@ -613,6 +625,9 @@ export const GLYPHS = [
   "dues", "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "shorthanded", "framed",
   // whom no landing reaches as he stands, and a card of hers that somebody has until he falls
   "unreached", "kept",
+  // who is held to his weakest hit (You're Doing Great)
+  "praised",
+  "shut",
   // the same trick again in one line
   "stale",
   // the undercity's: how late she has kept one up, the hush, a sign against each kind, and what is eaten
@@ -630,7 +645,7 @@ export const GLYPHS = [
   // a hit that takes coin too, and one for every trick she played
   "hit_coin", "penance",
   // what a place's rule does, on its sign (spot-sign.tsx): he doesn't hit her, it hits them, the fight is over, nobody else comes, no trick goes here
-  "spares", "strikes", "over", "nobody", "no-trick",
+  "spares", "strikes", "over", "nobody", "no-trick", "heavier",
   // the line that cannot land yet
   "no-land", "no-ride",
   // the map: each kind of stop, and each spot's shape
@@ -728,14 +743,7 @@ export const TERM = {
   drawPile: "draw-pile",
   discardPile: "discard-pile",
   dues: "dues",
-  stop: { fight: "fight", hard: "hard-fight", stash: "stash", rest: "rest", shop: "shop", boss: "boss" },
 } as const;
-
-/**
- * A map stop's kind as its term (`TERM.stop`): the act's first fight and a follow-up are fights, core's last stop the
- * boss; the undercity's fights are fights; a kind with no term, null.
- */
-export const stopTerm = (kind: string): string | null => (kind === "first" || kind === "again" || kind === "door" || kind === "under" ? TERM.stop.fight : kind === "under_hard" ? TERM.stop.hard : kind === LAST_STOP ? TERM.stop.boss : ((TERM.stop as Readonly<Record<string, string>>)[kind] ?? null));
 
 /**
  * What a card becomes at each upgrade a run can give it, as the faces it becomes, read from the pack's tiers (turn.tsx
@@ -803,7 +811,7 @@ export type FightLayout = {
   /** Scuff: her feet, idle height, and her half of the kerb's stone. */
   readonly hero: { readonly feet: Point; readonly height: number; readonly plate: Rect };
   /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's; `ends`: his intent ends at its room's right, before his head; `starts`: it starts at its room's left, behind his head; `asks`: what his debt asks stands over his intent (a Bailiff). */
-  readonly foes: readonly { readonly uid: number; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point & { readonly ends?: true; readonly starts?: true }; readonly land: Point; readonly asks?: true }[];
+  readonly foes: readonly { readonly uid: number; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point & { readonly ends?: true; readonly starts?: true }; readonly land: Point; readonly asks?: true; /** He has a number of his own at either side of his head (hammers.ts): a blow's stands under them. */ readonly holds?: true }[];
   /** Her line, its foot where all that stands on the stone has it: on her stone, or on the iron's free end over her health where theirs begins too near to her (kerb-line.tsx). */
   readonly line: Rect & { readonly on: "stone" | "lip" };
   /** The hand's band, the piles and Energy at its left, UNDO and the sticker at its right. */

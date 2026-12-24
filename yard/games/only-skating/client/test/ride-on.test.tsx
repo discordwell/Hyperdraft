@@ -17,33 +17,40 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import type { CardKey } from "../../content/keys.ts";
 import { STARTER, fight } from "../../content/keys.ts";
 import { blessingDef } from "../../mechanics/debt/blessings.ts";
 import type { DebtRun, LineState } from "../../mechanics/types.ts";
-import { LINE } from "../../mechanics/types.ts";
+import { LINE, LINE_EV } from "../../mechanics/types.ts";
 import { plantHand } from "../../test/helpers/fixture.ts";
-import { debtIn, edit, endTurn as endTurnIn, fightOf, inHand, play, read } from "../../test/helpers/fight.ts";
+import type { FightOpts } from "../../test/helpers/fight.ts";
+import { debtIn, edit, endTurn as endTurnIn, fightOf, inHand, mechEvents, play, read } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight, tricksFor, unhurt, viewOf as turnView } from "../../test/helpers/spots.ts";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import { comesTo } from "../bill.ts";
-import type { SeenPart } from "../costs.ts";
+import type { Left, SeenPart } from "../costs.ts";
 import { costsOf, isAll, leftsOf } from "../costs.ts";
 import { PartSign } from "../cost.tsx";
 import { COSTS } from "../skin/palette.ts";
-import { intentOf } from "../table.tsx";
+import { endsOn } from "../fight.tsx";
+import { encounterOf, foePlate, intentOf } from "../table.tsx";
 import { LandMark } from "../land.tsx";
 import { afterLine, landLine, partLine, rideLine, sumLine } from "../bill-words.ts";
-import type { End, Shape } from "../shape.tsx";
+import { engine } from "../engine.tsx";
+import { laidChips, lessOff } from "../fight.tsx";
+import type { End, Shape, SkateObs } from "../shape.tsx";
+import { mechOf } from "../shape.tsx";
+import { litTricks, numbersOf, playLooked, played, ridden } from "../would.ts";
 import { RideOn } from "../tail.tsx";
 import { turnOf } from "../turn.tsx";
 
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
 const inPage = (what: ReactNode): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, what));
 /** The tail on the page for a state. */
-function page(s: GameState): string {
+function page(s: GameState, parts?: readonly SeenPart[]): string {
   const turn = turnOf(s), block = read(gameOf(s), s).enc.player.block, c = costsOf(turn, null, null, { hp: s.run.hp, block }, null);
-  return inPage(createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get(turn!.sticker!), parts: c.tail, thing: null, block, open: true, lead: null, offSign: null, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp }));
+  return inPage(createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get(turn!.sticker!), parts: parts ?? c.tail, thing: null, block, open: true, lead: null, offSign: null, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp }));
 }
 /** What is written on it. */
 function face(s: GameState): { readonly price: string; readonly parts: readonly string[]; /** Written under the price. */ readonly numbers: readonly string[] } {
@@ -89,6 +96,10 @@ describe("what RIDE ON does to them", () => {
       expect(after).toBeLessThan(hp);
       expect(lefts.get(him.uid as number)).toMatchObject({ leaves: after, falls: after === 0 });
       expect([...lefts.keys()]).toEqual([him.uid]);
+      // A bar has no sign of whose doing it is: his own words say that it is hers who rides on, and nothing of LAND's, which stands under it.
+      const o = observe(game, s) as SkateObs, enc = encounterOf(o)!, words = (left: Left | null): string => foePlate(enc.enemies.find((e) => e.uid === him.uid)!, enc, null, null, o.gods, [], false, undefined, left).tip!;
+      expect(words(lefts.get(him.uid as number)!)).toContain(after === 0 ? "Riding on puts this one out of the fight." : `Health ${hp} of ${him.maxHp}. Riding on leaves ${after} of it.`);
+      expect(words(leftsOf(turn, null, null, foes).get(him.uid as number)!)).not.toContain("Riding on");
     }
   });
 });
@@ -140,6 +151,15 @@ it("says which debt goes where Kick Out lands the line as they hit, as LAND does
   for (const line of says(pays)) expect(line).toMatch(/^[^.]*, and the Catch lets one go\. You /);
   expect(owed(endTurn(short))).toBe(1);
   for (const line of says(short)) expect(line).not.toContain("lets one go");
+});
+
+// Regression (2026-12-24, the same answers): the words said the debt goes, LAND's bar had him gone, and with RIDE ON pointed at he kept a full one.
+it("has a Bailiff who goes with his debt gone on his bar, by RIDE ON with Kick Out as by LAND", () => {
+  const owes = (r: DebtRun): DebtRun => ({ ...r, blessings: [{ id: "regrowth", god: "hands", act: 1, debt: 1 }], owed: [{ id: 1, god: "hands", blessing: "regrowth", act: 1, from: "stash" }], nextId: 2 });
+  const s = ["kick_out", "hang_on"].reduce((s, k) => play(game, s, inHand(game, s, k)[0]!).state, plantHand(game, unhurt(fightOf(game, fight("a1-first-boots"), [...STARTER, "kick_out", "hang_on"], { debt: owes })), ["kick_out", "hang_on"], 9));
+  const his = debtIn(game, s).standing[0]!.uid, foes = read(game, s).enc.enemies.map((e) => ({ uid: e.uid as number, hp: e.hp, max: e.maxHp }));
+  expect(read(game, endTurn(s)).enc.enemies.some((e) => e.uid === his)).toBe(false);
+  for (const e of turnOf(s)!.ends) expect(leftsOf(turnOf(s), null, e.key, foes).get(his as number), e.key).toMatchObject({ falls: true, signs: ["debt"] });
 });
 
 /** A trick in the line. */
@@ -230,21 +250,35 @@ describe("RIDE ON's number", () => {
     expect(rideLine(rideOf(at(1, true))!, String, 60)).toContain("Tearing loose takes 2 Grip and you have 1, so you wipe out.");
   });
 
+  // Regression (2026-12-24, three readers new to the page): the bolt and its number were read as a price of energy, and the 1 of
+  // her Grip as the number of the man who closes in beside it.
+  it("wears the clock before the energy her next turn begins with, and a minus on the Grip that keeps her on", () => {
+    const at = (grip: number): GameState => edit(game, fightOf(game, fight("a1-example"), STARTER), (es) => {
+      es.enc.player.block = 0;
+      Object.assign(es.enc.mech![LINE] as unknown as LineState, { ...TRICKED, closing: 2, grip });
+    });
+    const signs = (s: GameState, why: string): readonly string[] => [...(new RegExp(`data-part="${why}".*?(?=data-part=|$)`, "s").exec(page(s))?.[0] ?? "").matchAll(/data-glyph="(\w+)"/g)].map((m) => m[1]!);
+    expect(signs(at(0), "energy")).toEqual(["turns", "energy"]);
+    expect(face(at(2)).numbers).toContain("−1");
+  });
+
   // Regression (2026-12-24, somebody new at the Prizefighter): four falls in one turn took four energy of the next, and nothing on RIDE ON or on LAND showed it.
   it("shows by every end what falls off a card leave of the next turn's energy, and nothing where it is what every turn has", () => {
     const falls = "hospital_flip";
-    for (const [n, relics] of [[0, []], [1, []], [4, []], [0, ["loose_trucks"]], [1, ["loose_trucks"]]] as const) {
-      let s = edit(game, plantHand(game, fightOf(game, fight("a1-example"), Array.from({ length: 12 }, () => falls), { hp: 90, parts: relics }), Array.from({ length: Math.max(1, n) }, () => falls)), (es) => {
+    // Whatever gives energy every turn: Loose Trucks, Frenzy, and Pay to Play in the fight it is paid for.
+    const frenzy = (r: DebtRun): DebtRun => ({ ...r, blessings: [{ id: "frenzy", god: "spin", act: 1, debt: 1 }], letGo: [1], nextId: 2 });
+    for (const [n, more, has] of [[0, 0, {}], [1, 0, {}], [4, 0, {}], ...[0, 1, 2].flatMap((n) => [[n, 1, { parts: ["loose_trucks"] }], [n, 1, { debt: frenzy }], [n, 2, { parts: ["loose_trucks"], debt: frenzy }], [n, 2, { parts: ["sponsors_sticker"], gold: 90 }]] as const)] as readonly (readonly [number, number, FightOpts])[]) {
+      let s = edit(game, plantHand(game, fightOf(game, fight("a1-example"), Array.from({ length: 12 }, () => falls), { hp: 90, ...has }), Array.from({ length: Math.max(1, n) }, () => falls)), (es) => {
         es.enc.player.energy = 9;
         for (const f of es.enc.enemies) f.hp = f.maxHp = 900;
       });
       for (let i = 0; i < n; i++) s = unhurt(play(game, s, inHand(game, s, falls)[0]!).state);
       if (n === 0) s = lineFor(s, 12);
       s = edit(game, s, (es) => void ((es.enc.mech![LINE] as unknown as LineState).grip = 9));
-      const usual = 3 + relics.length;
+      const usual = 3 + more;
       for (const e of turnOf(s)!.ends) {
         const begins = read(game, endTurnIn(game, s, e.key.replace("endTurn:", "")).state).enc.player.energy;
-        expect([begins, e.bill.parts.filter((p) => p.why === "energy").map((p) => [p.n, p.usual])], `${e.key} after ${n} falls, ${relics.join()}`).toEqual([Math.max(0, usual - n), n === 0 ? [] : [[begins, usual]]]);
+        expect([begins, e.bill.parts.filter((p) => p.why === "energy").map((p) => [p.n, p.usual])], `${e.key} after ${n} falls, ${JSON.stringify(has)}`).toEqual([Math.max(0, usual - n), n === 0 ? [] : [[begins, usual]]]);
         const strip = costsOf(turnOf(s), null, null, { hp: s.run.hp, block: 0 }, null).strips.get(e.key);
         if (e.kind === "land") expect(strip!.some((p) => p.part.why === "energy")).toBe(n > 0);
       }
@@ -261,9 +295,10 @@ describe("RIDE ON's number", () => {
 
   // One number stands on the button once: a sign alone beside the price has none (`isAll`). Beside one that has its number it has its own.
   it("says by the place's sign what the place takes, wherever another sign stands beside it", () => {
-    const clock = (block: number): GameState => edit(game, lineFor(fightOf(game, fight("a1-clock"), STARTER, { difficulty: "hard", hp: 60 }), 60), (es) => {
+    const clock = (block: number, difficulty: "hard" | "regular" = "hard"): GameState => edit(game, lineFor(fightOf(game, fight("a1-clock"), STARTER, { difficulty, hp: 60 }), 60), (es) => {
       es.enc.turn = 2;
       es.enc.player.block = block;
+      (es.enc.mech![LINE] as unknown as LineState).spot.trick!.n = 8;
     });
     const [held, open] = [clock(50), clock(0)], n = rideOf(held)!.after!.takes;
     expect(n).toBeGreaterThan(0);
@@ -272,6 +307,15 @@ describe("RIDE ON's number", () => {
     expect([face(held).parts, face(held).numbers]).toEqual([expect.arrayContaining([`place ${n}`]), expect.arrayContaining([String(n)])]);
     expect(rideOf(open)!.after!.takes).toBeGreaterThan(n);
     expect(face(open).numbers).toContain(String(n));
+    // The hour the hand stays at is by the dial where it is another number than what it costs: half of it, on Regular.
+    const half = clock(50, "regular"), by = (s: GameState) => costsOf(turnOf(s)!, null, null, { hp: 60, block: 50 }, null).tail.find((p) => p.part.why === "place");
+    expect([by(held), by(half)]).toMatchObject([{ n: 8 }, { n: 4, stays: "8" }]);
+    expect(by(held)!.stays).toBeUndefined();
+    expect(face(half).numbers).toContain("8");
+    expect(rideOf(half)!.words).toContain("the hand stays at eight.");
+    // Nor a fourth time at the top left (somebody new, 2026-12-24): it stands over the clock and on both ends.
+    const o = client.engine.observe(held), at = { theirs: false, line: null, ride: false, thing: false, foe: null } as const;
+    expect(endsOn(o, encounterOf(o)!, null, at).costs.place).toBeNull();
   });
 });
 
@@ -297,6 +341,12 @@ describe("what stands beside a price", () => {
     expect(drawn).toContain("\u22121");
     expect(drawn).not.toContain(COSTS.hers);
     expect([isAll(burn, { n: 4, fatal: false }, [burn]), isAll(burn, { n: 4, fatal: false }, [burn, grip])]).toEqual([true, false]);
+  });
+
+  // Regression (2026-12-24, seen on the page): a number in no splash stood last on RIDE ON, and the tail's rim went through it.
+  it("ends in a splash on RIDE ON, where the tail is round", () => {
+    const m = page(fightOf(game, fight("a1-example"), STARTER), [part("asks", 4), part("grip", 1)]);
+    expect([...m.matchAll(/data-part="(\w+)"/g)].map((x) => x[1])).toEqual(["grip", "asks"]);
   });
 });
 
@@ -331,4 +381,53 @@ describe("a gift of the gods that a landing pays for", () => {
     expect(sumLine(landing, read(game, s).enc.player.block)).toContain(`1 to ${blessingDef(id).name}`);
     expect(partLine(landing.bill.parts.find((p) => p.why === "asks")!)).toBe("It takes 1 health.");
   });
+});
+
+describe("a ride past Crumple Zone and One of These Days", () => {
+  const up = (keys: readonly CardKey[], o: { readonly block?: number; readonly fixed?: readonly CardKey[] } = {}): GameState => {
+    const dealt = edit(game, unhurt(fightOf(game, fight("a1-first-boots"), [...STARTER, ...keys])), (es) => { for (const c of Object.values(es.run.deck)) if (o.fixed?.includes(c.card as string as CardKey) === true) Object.assign(c, { tier: 1 }); });
+    return edit(game, keys.reduce((s, k) => play(game, s, inHand(game, s, k)[0]!).state, plantHand(game, dealt, keys, 9)), (es) => void (es.enc.player.block = o.block ?? 0));
+  };
+  const line = (s: GameState): LineState => read(game, s).enc.mech![LINE] as unknown as LineState;
+  const points = (s: GameState): number => line(s).trickPoints + line(s).plainPoints;
+
+  it("says how many points go off the line in her place, and its parts and the blows come to what she takes", () => {
+    for (const [keys, o] of [[["nine_hundred", "crumple_zone"], {}], [["crumple_zone"], {}], [["crumple_zone"], { fixed: ["crumple_zone"] }], [["nine_hundred", "crumple_zone"], { block: 3, fixed: ["crumple_zone"] }]] as const) {
+      const s = up(keys, o), ride = rideOf(s)!, after = endTurn(s), block = read(game, s).enc.player.block, off = ride.bill.parts.find((p) => p.why === "line")!;
+      expect(off.n, keys.join()).toBe(points(s) - points(after));
+      expect(comesTo(ride.bill, block), keys.join()).toBe(s.run.hp - after.run.hp);
+      expect(ride.after!.takes).toBe(s.run.hp - after.run.hp);
+      expect(face(s).parts).toContain(`line ${off.n}`);
+    }
+    const s = up(["nine_hundred", "crumple_zone"]);
+    expect(rideOf(s)!.after!.takes).toBe(0);
+    expect(rideLine(rideOf(s)!, () => "him", s.run.hp)).toMatch(/(^| )Their hits take \d+ points off your line\. You take nothing\.$/);
+  });
+
+  it("strikes the points that would go off each trick of the line, down to what the ride leaves it", () => {
+    const s = up(["nine_hundred", "crumple_zone"]), o = engine.observe(s), left = ridden(o)!, chips = laidChips(mechOf(o)!.line, o, [], left, true);
+    expect(chips.map((c) => [c.had, c.points])).toEqual(line(s).cards.map((c, i) => [c.points, line(endTurn(s)).cards[i]!.points]));
+    const hits = mechEvents(endTurnIn(gameOf(s), s).events).flatMap((e) => (e.ev === LINE_EV.crumpled ? [e.n] : []));
+    expect(hits.length).toBeGreaterThan(1);
+    expect(lessOff(mechOf(o), hits)!.line.cards.map((c) => c.points)).toEqual(line(endTurn(s)).cards.map((c) => c.points));
+  });
+
+  it("says beside the fall what it makes One of These Days, the once", () => {
+    const s = up(["one_of_these_days"]), after = endTurn(s);
+    expect(face(s).parts).toContain("learns 5");
+    expect(rideOf(s)!.bill.parts.find((p) => p.why === "learns")).toMatchObject({ name: "One of These Days", n: points(after) - points(s) });
+    expect(face(edit(game, after, (es) => void (es.enc.player.block = 0))).parts.some((p) => p.startsWith("learns"))).toBe(false);
+  });
+});
+
+it("lights the tricks that From the Top would bring back while it is held, and those of the landing she points at once it lies there", () => {
+  const s = plantHand(game, unhurt(fightOf(game, fight("a1-first-boots"), [...STARTER, "kickflip", "salad_grind", "from_the_top"])), ["kickflip", "salad_grind", "from_the_top"], 9);
+  const put = (x: GameState, k: CardKey): GameState => play(game, x, inHand(game, x, k)[0]!).state;
+  const two = put(put(s, "kickflip"), "salad_grind"), o = engine.observe(two), uid = inHand(game, two, "from_the_top")[0]!;
+  const then = played(two, playLooked(o, uid, null)!)!, uids = (x: GameState): number[] => (read(game, x).enc.mech![LINE] as unknown as LineState).cards.map((c) => c.uid as number);
+  expect([...litTricks(o, { now: numbersOf(o)!, then }, null)].filter((x) => uids(two).includes(x))).toEqual([uids(two)[0]]);
+  expect(litTricks(o, null, null).size).toBe(0);
+  const three = put(two, "from_the_top"), on = engine.observe(three), land = on.turn!.ends.find((e) => e.kind === "land")!.key;
+  expect([...litTricks(on, null, land)].sort()).toEqual([uids(three)[0], uids(three)[2]].sort());
+  expect(laidChips(mechOf(on)!.line, on, [], null, false, litTricks(on, null, land)).map((c) => c.lit === true)).toEqual([true, false, true]);
 });

@@ -28,7 +28,7 @@ export const SPOTS4: Readonly<Record<string, SpotRow>> = {
     out: ({ es, s }, uid) => isRising(es, s, uid),
     stands: ({ es, s }, uid) => [
       ...(isRising(es, s, uid) ? [{ id: "standing_up", name: "Standing Up", says: "No landing reaches it before your next turn." }] : []),
-      ...(s.reached > 0 && atHer(es)?.uid === uid ? [{ id: "turns_top", name: "At Most", says: `It takes no more than ${turnsTop(es, s)} health this turn.` }] : []),
+      ...(s.reached > 0 && atHer(es)?.uid === uid ? [{ id: "turns_top", name: "At Most", says: `You lose no more than ${turnsTop(es, s)} health to it this turn.` }] : []),
     ],
     landCosts: ({ es, s }, { keeps }) => {
       if (keeps === undefined) return null;

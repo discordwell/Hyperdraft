@@ -43,10 +43,12 @@ const FRAMES = `@keyframes skate-pop { 0% { opacity: 0; transform: translateX(-1
 
 /**
  * Where the lowest of them stands, the others over it: on a desk clear of her face, over her head; on a phone, whose stage
- * has no room there, beside her, where a landing's count has just been.
+ * has no room there, and where something hangs over her, beside her, where a landing's count has just been. `past`: how far
+ * across the page reaches what hangs over her, or 0 (hung.tsx `looseEnd`); on a phone they stand right of all that.
+ * Regression (2026-12-24): her parts' names came up over the red 25 of a piece by the very card that brought it loose.
  */
-export function popsAt(hero: { readonly feet: { readonly x: number; readonly y: number }; readonly height: number }, phone = false): { readonly x: number; readonly y: number } {
-  if (phone) return { x: hero.feet.x + hero.height * 0.56, y: hero.feet.y - POP.phone.h + 4 };
+export function popsAt(hero: { readonly feet: { readonly x: number; readonly y: number }; readonly height: number }, phone = false, past = 0): { readonly x: number; readonly y: number } {
+  if (phone || past > 0) return { x: Math.max(phone ? past : 0, hero.feet.x + hero.height * 0.56), y: hero.feet.y - POP[phone ? "phone" : "desk"].h + 4 };
   return { x: Math.max(8, hero.feet.x - hero.height * 0.42), y: hero.feet.y - hero.height * 1.02 - POP.desk.h };
 }
 
@@ -137,13 +139,16 @@ export function OwesMark(props: { readonly line: LineView; readonly foe: number;
 }
 
 /** A choice of cards as the rules offer it. */
-type CardChoice = Extract<Extract<Observation["screen"], { view: "reward" }>["choice"], { choice: "card" }>;
+export type CardChoice = Extract<Extract<Observation["screen"], { view: "reward" }>["choice"], { choice: "card" }>;
+
+/** That the cards she is offered are her own, and what comes of it (deals/everything-must-go.ts); null where they are not. */
+export const ownSays = ({ own, options }: Pick<CardChoice, "own" | "options">): string | null => (own !== true ? null : options.length === 2 ? "Keep one. The other goes." : `Keep one. The other ${numberWord(options.length - 1)} go.`);
 
 /** How many words stand over the cards she is offered (`OfferNotes`): her parts', and that the cards are her own. */
 export const offerNotes = (run: Observation["run"], { all, own }: Pick<CardChoice, "all" | "own">): number =>
   Number(own === true) + run.relics.filter((r) => (all === true && r.relic === ("shopping_cart" satisfies PartKey as string)) || r.relic === ("dumpster_key" satisfies PartKey as string) || r.relic === ("no_skating_sign" satisfies PartKey as string)).length;
 
-/** What her parts change about the cards she is offered: all or none of them, one thrown away for a skip, one kind and no other; and, of cards of her own (deals/everything-must-go.ts), that one stays. */
+/** On a phone, what her parts change about the cards she is offered: all or none of them, one thrown away for a skip, one kind and no other; and, of cards of her own (deals/everything-must-go.ts), that one stays. */
 export function OfferNotes(props: { readonly run: Observation["run"]; readonly choice: CardChoice; readonly phone?: boolean }) {
   const { run, choice } = props;
   const all = choice.all === true;
@@ -153,8 +158,8 @@ export function OfferNotes(props: { readonly run: Observation["run"]; readonly c
   return (
     <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px 24px" }}>
       {choice.own === true && (
-        <span data-own-cards="" className="display" style={{ fontSize: props.phone === true ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1.2, color: "var(--game-brass, var(--hot))" }}>
-          {choice.options.length === 2 ? "Keep one. The other goes." : `Keep one. The other ${numberWord(choice.options.length - 1)} go.`}
+        <span data-own-cards="" className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.2, color: "var(--game-brass, var(--hot))" }}>
+          {ownSays(choice)}
         </span>
       )}
       {all && <PartNote part="shopping_cart" {...note} />}

@@ -14,8 +14,8 @@ const BLOWN = 0.12, SWUNG = 0.7, LAIN = 0.3;
 /** And a hat on his head only nods: it sits there, whatever a blow does to him. */
 const HAT = /^hang-hat/, NODS = 0.1;
 const TRUNK = /^(body|chest)$/;
-/** And one that goes with his thighs, out before him: going home backwards he would show nothing but the dark inside of it. Behind him it flies as it will. */
-const FLARES = 0.12;
+/** And one that goes with his thighs, out before him: going home backwards he would show nothing but the dark inside of it. Behind him it flies as it will. So with the back of a coat, which would come out through his own legs. */
+const FLARES = 0.12, BACK = /^skirtb/;
 /** How much a long coat over a bent knee goes by that and not by his foot, where its file does not say (joints.ts `Hangs.knee`). */
 const KNEE = 0.75;
 /** Reckoned in steps of so many seconds; and after a gap longer than this it is found hanging still. */
@@ -171,7 +171,8 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
           const far = out.length() || 1;
           out.multiplyScalar(long / far);
           goes.addScaledVector(out, -goes.dot(out) / (long * long));
-          const most = it.leg !== null ? BLOWN : it.thigh === null ? (it.lain ? LAIN : HAT.test(bone.name) ? NODS : SWUNG) : from.subVectors(out, to).dot(front.set(0, 0, 1).applyQuaternion(model.getWorldQuaternion(turn))) > 0 ? FLARES : Number.POSITIVE_INFINITY, off = out.angleTo(to);
+          const before = (it.thigh !== null || BACK.test(bone.name)) && from.subVectors(out, to).dot(front.set(0, 0, 1).applyQuaternion(model.getWorldQuaternion(turn))) > 0;
+          const most = it.leg !== null ? BLOWN : before ? FLARES : it.thigh !== null ? Number.POSITIVE_INFINITY : it.lain ? LAIN : HAT.test(bone.name) ? NODS : SWUNG, off = out.angleTo(to);
           if (off > most) {
             out.lerpVectors(to, out, most / off).setLength(long);
             goes.set(0, 0, 0);
@@ -204,7 +205,7 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
       };
       goesAs();
       if (it.corners.length === 0 || (it.lap !== null && (spreads === 0 || it.lap.down > 0))) continue;
-      if (by.plumb === undefined && it.lap === null) flat(bone, it.corners, at, way, floor);
+      if (it.lap === null) flat(bone, it.corners, at, way, floor);
       // A wide cloth lies on its lowest corner, which hangs under its end: its end is up by as much as that would be under the floor.
       else for (let k = 0; k < CORNERS; k++) {
         const low = Math.min(...it.corners.map((c) => bone.localToWorld(rest.copy(c)).y)), up = Math.min(long, out.y + floor - low), wide = Math.hypot(out.x, out.z);

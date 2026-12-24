@@ -102,6 +102,8 @@ export const SPOTS = {
   gate: { in: "holy-ground", fights: ["a1-boss"], rides: "the gate's old oak bar", hour: "torches", ...LEVELS["holy-ground"], sign: null, moves: [] },
   // The square before the same gate, with a clock tower standing in the way out.
   "gate-clock": { in: "holy-ground", fights: ["a1-clock"], rides: "the beam that barred the gate", hour: "clock-dusk", ...LEVELS["holy-ground"], perches: [{ x: 0.7, y: 0.69 }], sign: null, moves: [] },
+  // The same gate, and whoever sits in it: the way out leads between his feet.
+  "gate-giant": { in: "holy-ground", set: "gate-clock", fights: ["a1-giant"], rides: "the beam that barred the gate", hour: "gate-dusk", ...LEVELS["holy-ground"], perches: [{ x: 0.765, y: 0.733 }], sign: null, moves: [] },
 
   // ---- The undercity.
 
@@ -154,7 +156,7 @@ export const SPOTS = {
   camp: { in: "no-mans-land", fights: ["a2-boss"], rides: "the old highway's middle rail", hour: "cook-fires", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .412, y: .56, size: .9 }, near: { x: .386, y: .555, size: .55 }, moves: [...Object.keys(TIPPED), "heat"] },
 
   // The same highway on another day, and nothing across it but a plank over an oil drum.
-  "camp-plank": { in: "no-mans-land", set: "camp", fights: ["a2-plank"], rides: "the old highway's middle rail", hour: "cook-fires", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.6, y: 0.736 }, { x: 0.87, y: 0.736 }], keeps: true, lit: [0.6, 0.87], sign: null, moves: ["plank", "plank2"] },
+  "camp-plank": { in: "no-mans-land", set: "camp", fights: ["a2-plank"], rides: "the old highway's middle rail", hour: "cook-fires", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.54, y: 0.736 }, { x: 0.712, y: 0.736 }], keeps: true, lit: [0.54, 0.712], sign: null, moves: ["plank", "plank2"] },
 
   // ---- Act 3, the Deep End.
 

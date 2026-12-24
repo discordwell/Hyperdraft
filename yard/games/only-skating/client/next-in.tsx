@@ -1,7 +1,8 @@
 // Who steps in once the room is cleared, at a fight's top right: NEXT on ink and their heads on paper (docs/yard/only-skating/frame.md;
 // the owner's sheet, 2026-12-24). A landing carries nothing on to them, so she knows of them before she spends a huge one
 // on what stands now. One head for each of them; beside them what they do as they step in, a splash for what they take
-// from her and ink for the rest; then, smaller and behind a line, who comes after those: how long the road is. Their names and
+// from her and ink for the rest; then, behind a line, who comes after those: how long the road is. Every head is of one size,
+// and the splash is as large as a price's in the place's sign, which hangs in the same row (spot-sign.tsx). Their names and
 // what they hit for afterwards are under the pointer.
 
 import type { CSSProperties, ReactNode } from "react";
@@ -9,8 +10,9 @@ import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { Lot, SpotArrival } from "../mechanics/types.ts";
+import { numberWord } from "../mechanics/line/say.ts";
 import { cutOut, headOf } from "./art.tsx";
-import { Deed, Splash, Strip, u, unitOf } from "./cost.tsx";
+import { Deed, Splash, Strip, splashIn, u, unitOf } from "./cost.tsx";
 import { useTermTip } from "./line.tsx";
 import { cornerSizes, marginOf } from "./margins.ts";
 import { markGlyph } from "./place-marks.ts";
@@ -36,10 +38,10 @@ function doesMuch({ next, nextDoes: d }: NextLine): string | null {
 
 // ---- how large it is ----------------------------------------------------------------------------------------------------------
 
-/** The strip as it was drawn, in px of the page it was drawn on: how far down it hangs and how high it is; the word's size, its air and how wide the ink under it is; a head, one who comes later, and what is between two; its sides. The rest is what stands beside them. */
+/** The strip as it was drawn, in px of the page it was drawn on: how far down it hangs and how high it is; the word's size, its air and how wide the ink under it is; a head, and what is between two; its sides; and how high the line before who comes later. The rest is what stands beside them. */
 const NEXT = {
-  desk: { y: 22, h: 58, word: 28, wordPad: 13, end: 78, head: 46, then: 34, gap: 6, pad: 8, hit: 40, deed: 32, digit: 12 },
-  phone: { y: 7, h: 36, word: 19, wordPad: 8, end: 51, head: 29, then: 21, gap: 3, pad: 4, hit: 26, deed: 21, digit: 8 },
+  desk: { y: 22, h: 58, word: 28, wordPad: 13, end: 78, head: 46, stroke: 32, gap: 6, pad: 8, hit: 40, deed: 32, digit: 12 },
+  phone: { y: 7, h: 36, word: 19, wordPad: 8, end: 51, head: 29, stroke: 20, gap: 3, pad: 4, hit: 28, deed: 21, digit: 8 },
 } as const;
 type Look = (typeof NEXT)[keyof typeof NEXT];
 
@@ -52,9 +54,9 @@ export function nextWide(l: NextLine, shown: NextShown, phone: boolean): number 
   const lot = (x: Lot, size: number, each: boolean): number => x.reduce((w, k) => w + (each ? k.n * (size + n.gap) : size + n.gap + (k.n === 1 ? 0 : digits(k.n) + n.gap)), -n.gap);
   const much = doesMuch(l), rest = heads(l.nextThen.slice(shown.lots));
   return n.end + 2 * n.pad + lot(l.next, n.head, shown.each)
-    + (l.nextSwing > 0 ? n.gap + splashOf(n.hit, l).w : 0)
+    + (l.nextSwing > 0 ? n.gap + splashOf(n.hit, l).w + 2 * splashOf(n.hit, l).air : 0)
     + (l.nextDoes === null ? 0 : n.gap + n.deed * 1.2 + (much === null ? 0 : 5 + digits(much)))
-    + l.nextThen.slice(0, shown.lots).reduce((w, x) => w + 2 * n.gap + 1.5 + lot(x, n.then, true), 0)
+    + l.nextThen.slice(0, shown.lots).reduce((w, x) => w + 2 * n.gap + 1.5 + lot(x, n.head, true), 0)
     + (rest === 0 ? 0 : n.gap + digits(`+${rest}`));
 }
 /** What of them is drawn in `room` px of the page as drawn: each of them, and as many of the lots after them as there is room for. */
@@ -62,16 +64,16 @@ export function nextShown(l: NextLine, room: number, phone: boolean): NextShown 
   for (const each of [true, false]) for (let lots = l.nextThen.length; lots >= 0; lots--) if (nextWide(l, { each, lots }, phone) <= room) return { each, lots };
   return { each: false, lots: 0 };
 }
-/** The splash of what they hit for as they come, `h` high. */
-const splashOf = (h: number, { nextSwing, nextNoHit }: NextLine): { readonly w: number; readonly h: number; readonly f: number; readonly says: string } => {
+/** The splash of what they hit for as they come, `h` high, and what is kept free at each side of it for its points. */
+const splashOf = (h: number, { nextSwing, nextNoHit }: NextLine) => {
   const says = `${nextNoHit ? "−" : ""}${nextSwing}`;
-  return { says, h, w: h * (says.length > 2 ? 1.47 : says.length > 1 ? 1.27 : 1.15), f: h * (says.length > 2 ? 0.65 : 0.7) };
+  return { ...splashIn(h, says), says, air: h * 0.1 };
 };
 
 // ---- where it stands on a desk ------------------------------------------------------------------------------------------------
 
 /** The air at its ends; the most it takes, and what it has at least of the place's sentence's row; where the place's sign ends beside it. How high a foe's signs stand over their foot, what his debt asks over those, and how far they reach to a side where they are four. */
-const STANDS = { off: 14, most: 448, least: 284, sign: 431, row: 72, asks: 24, half: 104 } as const;
+const STANDS = { off: 14, most: 476, least: 284, sign: 431, row: 72, asks: 24, half: 104 } as const;
 /** How far down it reaches there, in px of the page as drawn. */
 export const NEXT_FOOT = NEXT.desk.y + NEXT.desk.h;
 /** How much lower a foe's row of signs may stand than 6 over his crown to clear who is next in (4 of it are his crown's), and the air it leaves under them where that is enough. */
@@ -119,14 +121,29 @@ function Mug(props: { readonly foe: string; readonly size: number }) {
   return <span data-mug={foe} style={{ boxSizing: "border-box", flex: "none", width: u(size), height: u(size), background: `${url === null ? "" : `url("${url}") 50% 0/cover no-repeat, `}${COSTS.slate}`, outline: `${u(1.5)} solid ${COSTS.ink}` }} />;
 }
 
-/** Who steps in next. `room`: what it may take, in px of the page as drawn. `at`: where it hangs. */
-export function NextIn(props: { readonly line: NextLine; readonly at: CSSProperties; readonly room: number; readonly phone?: boolean }) {
+/** A lot of them; `out`: her landing keeps them out, and they are struck through. */
+function Kept(props: { readonly out: boolean; readonly style: CSSProperties; readonly children: ReactNode }) {
+  return (
+    <span {...(props.out ? { "data-stays-out": "" } : {})} style={{ ...props.style, position: "relative" }}>
+      <span style={{ display: "contents" }}>{props.children}</span>
+      {props.out && (
+        <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: "absolute", inset: `${u(-1)} ${u(-3)}`, width: `calc(100% + ${u(6)})`, height: `calc(100% + ${u(2)})`, background: `color-mix(in srgb, ${COSTS.sheet} 55%, transparent)` }}>
+          <path d="M3 10L97 90M3 90L97 10" stroke={COSTS.theirs} strokeWidth={6} vectorEffect="non-scaling-stroke" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
+/** Who steps in next. `room`: what it may take, in px of the page as drawn. `at`: where it hangs. `out`: so many of the lots stay out (would.ts `staysOut`): they are crossed out. */
+export function NextIn(props: { readonly line: NextLine; readonly at: CSSProperties; readonly room: number; readonly phone?: boolean; readonly out?: number }) {
   const { next, nextThen, nextHits, nextSwing, nextSays, nextDoes, nextComes } = props.line;
-  const phone = props.phone === true, z = NEXT[phone ? "phone" : "desk"];
+  const phone = props.phone === true, z = NEXT[phone ? "phone" : "desk"], out = props.out ?? 0;
   const all = next.length > 1 || (next[0]?.n ?? 0) > 1 ? " between them" : "";
   const comes = nextSays !== null ? `. ${nextSays}` : nextSwing > 0 ? `. They hit you for ${nextSwing}${all} as they come.` : nextDoes !== null || nextComes !== null ? "." : ", and they do nothing the turn they come.";
+  const stays = out === 0 ? "" : out === 1 ? "Land now and they stay out. " : `Land now and the next ${numberWord(out)} lots stay out. `;
   const now = nextDoes === null ? comes : `${comes} ${nextDoes.asks}`;
-  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${lotNames(next)}`, line: `${nextComes ?? "Clear the room and they step in."} Nothing of a landing carries on to them${now}${nextHits === null || nextHits === 0 ? "" : ` ${nextSwing > 0 ? "The turn after" : "Then"} they hit for ${nextHits}${all}.`}${nextThen.length === 0 ? "" : ` After them: ${nextThen.map(lotNames).join("; then ")}.`}` }));
+  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${lotNames(next)}`, line: `${stays}${nextComes ?? "Clear the room and they step in."} Nothing of a landing carries on to them${now}${nextHits === null || nextHits === 0 ? "" : ` ${nextSwing > 0 ? "The turn after" : "Then"} they hit for ${nextHits}${all}.`}${nextThen.length === 0 ? "" : ` After them: ${nextThen.map(lotNames).join("; then ")}.`}` }));
   if (next.length === 0) return null;
   const shown = nextShown(props.line, props.room, phone), rest = heads(nextThen.slice(shown.lots)), much = doesMuch(props.line);
   const row: CSSProperties = { display: "inline-flex", alignItems: "center", gap: u(z.gap) };
@@ -142,19 +159,21 @@ export function NextIn(props: { readonly line: NextLine; readonly at: CSSPropert
     <span {...tip} {...attrs} data-next-in="" style={{ position: "absolute", top: u(z.y), zIndex: "var(--z-live)", ...props.at }}>
       <Strip h={z.h} f={z.word} end="Next" endPad={`0 ${u(z.wordPad)}`} pad={`0 ${u(z.pad)}`}>
         <span style={row}>
-          {lot(next, z.head, shown.each)}
-          {nextSwing > 0 && <Splash w={hit.w} h={hit.h} f={hit.f} attrs={{ "data-next-hits": hit.says }}>{hit.says}</Splash>}
-          {nextDoes !== null && (
-            // Pale while the line as it stands gives him nothing to do.
-            <Deed h={z.deed} attrs={{ "data-next-does": nextDoes.does, "data-n": much ?? "" }} style={{ opacity: nextDoes.n === 0 ? 0.45 : 1 }}>
-              <Glyph name={nextDoes.mark !== undefined ? markGlyph(nextDoes.mark) : nextDoes.kind === undefined ? DEED_GLYPH[nextDoes.does] : `no-${nextDoes.kind}`} style={{ width: "1em", height: "1em" }} />
-              {much}
-            </Deed>
-          )}
+          <Kept out={out > 0} style={row}>
+            {lot(next, z.head, shown.each)}
+            {nextSwing > 0 && <span style={{ display: "inline-flex", padding: `0 ${u(hit.air)}` }}><Splash w={hit.w} h={hit.h} f={hit.f} attrs={{ "data-next-hits": hit.says }}>{hit.says}</Splash></span>}
+            {nextDoes !== null && (
+              // Pale while the line as it stands gives him nothing to do.
+              <Deed h={z.deed} attrs={{ "data-next-does": nextDoes.does, "data-n": much ?? "" }} style={{ opacity: nextDoes.n === 0 ? 0.45 : 1 }}>
+                <Glyph name={nextDoes.mark !== undefined ? markGlyph(nextDoes.mark) : nextDoes.kind === undefined ? DEED_GLYPH[nextDoes.does] : `no-${nextDoes.kind}`} style={{ width: "1em", height: "1em" }} />
+                {much}
+              </Deed>
+            )}
+          </Kept>
           {nextThen.slice(0, shown.lots).map((l, i) => (
             <span key={i} data-next-then="" style={row}>
-              <span aria-hidden="true" style={{ flex: "none", width: u(1.5), height: u(z.then), background: COSTS.ink, opacity: 0.45 }} />
-              {lot(l, z.then, true)}
+              <span aria-hidden="true" style={{ flex: "none", width: u(1.5), height: u(z.stroke), background: COSTS.ink, opacity: 0.45 }} />
+              <Kept out={out > i + 1} style={row}>{lot(l, z.head, true)}</Kept>
             </span>
           ))}
           {rest > 0 && <span data-next-rest={rest}>+{rest}</span>}

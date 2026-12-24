@@ -35,9 +35,9 @@ const nearer = ({x,y,w,h}:Rect, k:number): Rect => { const off = NEARS.by*k; ret
 const BEHIND = {far:1.6, dark:.46, small:.09, up:.36, over:150};
 /** One on its way past others to whom it strikes comes nearer than the row: as far down the ground, and as much larger. */
 const NEARER = {down:.2, large:.05};
-/** How far before the row one that strikes goes. */
+/** How far before the row one that strikes goes, and who stands over one he has struck down: what he holds over them is before them, not behind their knees. */
 const BEFORE = 1.6;
-/** Whoever goes down where he stood comes to lie further up the ground, behind whoever stands or steps in there: so far up the floor, so far on a thing raised on it or on the floor before one (`narrow`; both in fifths of the picture's height), and so far behind. All of him is on the ground after this share of his fall. */
+/** Whoever goes down where he stood comes to lie further up the ground, behind whoever stands or steps in there: so far up the floor, so far on a thing raised on it or on the floor before one (`narrow`), and one who takes all of the ground himself (`Fall.deep`; both in fifths of the picture's height), and so far behind. All of him is on the ground after this share of his fall. */
 const LIES = {up:.22, narrow:.05, far:1.2, lands:.3};
 /** Whoever has ended the fight and rolls on is out of the blow in so long, ms, and what lit it with him. */
 const ROLLS = 260;
@@ -148,6 +148,8 @@ export function makeStage(style:Cinema) {
       const ms = stamp-t0, over = still ? 0 : shot.over ?? 0;
       return {on:over === 0 ? 1 : ease.inOut(Math.min(1,ms/over)),near:still || shot.over !== undefined ? 0 : Math.min(1,ms/NEARS.over)};
     };
+    /** What goes along with a picture as it is drawn (game.ts `StageApi.drawn`). */
+    const after = new Set<() => void>();
     function draw() {
       end.drew();
       const current = latest.current;
@@ -211,11 +213,12 @@ export function makeStage(style:Cinema) {
         const up = (height/2-pose.y+rig.height*MIDDLE*pose.whole+rise-director.punchDownAt(stamp))*unit;
         scene.lens(rig.who,rig.who === pointed && act === null,passed);
         // One who goes down lies further up the ground he stood on, all of him over it.
-        const lies = director.liesOn(rig,stamp), further = lies === null ? 0 : (lies.narrow ? LIES.narrow : LIES.up)*lies.down;
+        const lies = director.liesOn(rig,stamp), further = lies === null ? 0 : (lies.narrow || scene.deep(rig.who) ? LIES.narrow : LIES.up)*lies.down;
         const lane = style.clears ? laneOf(rig,stamp) : 0, past = ease.inOut(Math.max(0,-lane)), before = ease.inOut(Math.max(0,lane));
-        const group = scene.place(rig.who,rig.art,left,up,size*unit,idle ? (now+rig.seed.phase*OWN_TIME)/1000 : 0,attack,hit,guard,shot === null || shot.who.includes(rig.who) ? pose.alpha : 0,(rig.dark ? .18 : pose.value)*(1-BEHIND.dark*past),act,director.awayAt(rig,stamp),force,director.toldOf(rig,stamp),blow.bend);
+        const does = director.toldOf(rig,stamp);
+        const group = scene.place(rig.who,rig.art,left,up,size*unit,idle ? (now+rig.seed.phase*OWN_TIME)/1000 : 0,attack,hit,guard,shot === null || shot.who.includes(rig.who) ? pose.alpha : 0,(rig.dark ? .18 : pose.value)*(1-BEHIND.dark*past),act,director.awayAt(rig,stamp),force,does,blow.bend);
         if (style.clears) {
-          group.position.z = past > 0 ? -BEHIND.far : BEFORE*(rig.rolls === null ? Math.min(1,group.position.z*4) : 1) + ROW*Math.max(0,rig.slot.final()-width/2)*unit - LIES.far*(lies?.down ?? 0);
+          group.position.z = past > 0 ? -BEHIND.far : BEFORE*Math.max(does?.over ?? 0,rig.rolls === null ? Math.min(1,group.position.z*4) : 1) + ROW*Math.max(0,rig.slot.final()-width/2)*unit - LIES.far*(lies?.down ?? 0);
           group.position.y += BEHIND.up*past-NEARER.down*before;
           group.scale.multiplyScalar(1-BEHIND.small*past+NEARER.large*before);
         }
@@ -250,6 +253,7 @@ export function makeStage(style:Cinema) {
       facts = {t:stamp,acting:director.lit(),figures,moving:director.moving(stamp),renders:++renders};
       told.carry(director.away(stamp,who => { const f = figures.find(x => x.id === who); return f === undefined ? 0 : f.x-f.place; }),latest.current.onAway);
       told.tell(director.present(stamp));
+      for (const does of after) does();
     }
     update.current = () => {
       const current = latest.current;
@@ -284,7 +288,7 @@ export function makeStage(style:Cinema) {
       end.ask();
     });
     update.current();
-    latest.current.onApi({ready:async () => { await Promise.all(scene.coming()); draw(); },probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled,drawnAt:(who)=>{ const f = facts.figures.find((x)=>x.id===who); return f?.box ? {x:f.x,y:f.y,w:f.box.w,strays:director.strays(who,driver.time.now()),thrown:director.thrown(who)} : null; }});
+    latest.current.onApi({ready:async () => { await Promise.all(scene.coming()); draw(); },probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled,drawn:(does)=>{ after.add(does); return () => { after.delete(does); }; },endOf:(who)=>{ const at = scene.endOf(who), {w,h} = latest.current.scene.rect; return at && {x:w/2+at[0]*h/5,y:h/2-at[1]*h/5}; },drawnAt:(who)=>{ const f = facts.figures.find((x)=>x.id===who); const comes = director.comes(who); return f?.box ? {x:f.x,y:f.y,w:f.box.w,strays:director.strays(who,driver.time.now()),thrown:director.thrown(who),...(comes === null ? {} : {comes})} : null; }});
     clock.loop(() => {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }

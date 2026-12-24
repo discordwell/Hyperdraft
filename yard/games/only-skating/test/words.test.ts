@@ -68,7 +68,7 @@ function seen(g: Game, tier: number): WordsSeen[] {
 }
 
 /** Whether a card says itself where a landing sends it ("Land: put this on top of your draw pile", "This stays in the line when you land"): the look-alike reading plays each card alone and lands it, so it finds that card elsewhere than another flip. */
-const saysWhere = (c: CardDef): boolean => (cardFxOf(c)?.fx ?? []).flat().some((x) => x.do.some((d) => d.act === "top" || d.act === "hand" || d.act === "redeal" || d.act === "stays"));
+const saysWhere = (c: CardDef): boolean => (cardFxOf(c)?.fx ?? []).flat().some((x) => x.do.some((d) => d.act === "top" || d.act === "topAll" || d.act === "hand" || d.act === "redeal" || d.act === "stays"));
 
 /**
  * Whether the pack is not asked about a pair: it names such a card, or it is found by a word alone ("for each foe
@@ -455,5 +455,30 @@ describe("LN637: the blessings' names and words", () => {
       expect([b.id, /\bHold\b/.test(b.says)]).toEqual([b.id, false]);
       expect([b.id, stacked(b.says)]).toEqual([b.id, []]);
     }
+  });
+});
+
+// ---- a sum of coin says who pays it ---------------------------------------------------------------------------------------
+
+/**
+ * Regression (2026-12-24): the Dumpster Key said "you can throw one of yours away for 30 coin", and two people who had never
+ * seen it each believed that they would be paid 30.
+ */
+describe("a sum of coin in the game's words", () => {
+  const ways = /\b(?:pay|pays|paying|costs?|takes?|lose|get|gain|leaves|you have|you hold|for you|there are|comes down with)\b/i;
+  const sums = (text: string): string[] => sentences(`${text.replace(/\.$/, "")}.`).filter((x) => /\d+ (?:more )?coin/.test(x));
+  it("says whether she pays it or gets it, on every part, every card and in every place's rule", async () => {
+    const g = await pack(), { spotKeys, spotSays } = await import("../mechanics/line/spots.ts");
+    const said = [
+      ...PART_KEYS.map((k) => [k, partWords(k, lineTuning(g))] as const),
+      ...allWords(g).map((c) => [c.name, c.text] as const),
+      ...spotKeys().flatMap((k) => [false, true].flatMap((hard) => { const x = spotSays(k, hard); return x === null ? [] : [[k, x.says] as const, [k, x.rule] as const]; })),
+    ].flatMap(([who, text]) => sums(text).map((x) => [who, x] as const));
+    expect(said.length).toBeGreaterThan(20);
+    expect(said.filter(([, x]) => !ways.test(x))).toEqual([]);
+    expect(ways.test("When you skip a card, you can throw one of yours away for 30 coin.")).toBe(false);
+  });
+  it("the Dumpster Key says that she pays", async () => {
+    expect(partWords("dumpster_key", lineTuning(await pack()))).toBe("When you skip a card, you can pay 30 coin to throw one of yours away.");
   });
 });

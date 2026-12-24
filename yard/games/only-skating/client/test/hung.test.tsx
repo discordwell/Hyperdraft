@@ -1,6 +1,6 @@
 // Lord Alabaster's collection on the page (hung.tsx), at the desk and on a phone: each piece says what it will add to his
 // hit before anything is played, the cards that would bring one down say so, what a card picked up says of him is what he
-// does once it is played, and a piece that is down says that its kind counts double. Run from yard/:
+// does once it is played, and a piece that is down says that its kind's points count double. Run from yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/hung.test.tsx
 
 import { createElement } from "react";
@@ -16,14 +16,18 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { CARD_KEYS, fight } from "../../content/keys.ts";
-import { COLLECTION, pieceHits } from "../../mechanics/line/spots-bosses.ts";
-import { fightOf } from "../../test/helpers/fight.ts";
+import { COLLECTION, DOWN, LOOSE, pieceHits } from "../../mechanics/line/spots-bosses.ts";
+import { KINDS } from "../../mechanics/types.ts";
+import { edit, fightOf, lineIn } from "../../test/helpers/fight.ts";
 import { plantHand } from "../../test/helpers/fixture.ts";
 import { stampOf } from "../fight.tsx";
+import { looseEnd } from "../hung.tsx";
 import client from "../index.tsx";
+import { popTop, popsAt } from "../pops.tsx";
 import type { Shape } from "../shape.tsx";
+import { signFoot } from "../spot-sign.tsx";
 import { mechOf } from "../shape.tsx";
-import { encounterOf } from "../table.tsx";
+import { encounterOf, layoutFor } from "../table.tsx";
 import { ahead, playLooked } from "../would.ts";
 
 /** A trick of each kind. */
@@ -32,7 +36,8 @@ const HAND = ["kickflip", "smith", "five_o", "ollie", "brace"] as const;
 const dealt = (difficulty: Difficulty): GameState => plantHand(game, fightOf(game, fight("a3-collection"), [...HAND, ...Array.from({ length: 10 }, () => "brace")], { hp: 200, difficulty }), [...HAND]);
 
 /** The fight's page at rest; with a card of the hand picked up, once what it would do has been worked out. */
-async function page(state: GameState, [w, h]: readonly [number, number], card: string | null = null): Promise<string> {
+async function page(state: GameState, size: readonly [number, number], card: string | null = null): Promise<string> { return (await opened(state, size, card)).html; }
+async function opened(state: GameState, [w, h]: readonly [number, number], card: string | null = null) {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state as Shape["state"]);
@@ -45,9 +50,9 @@ async function page(state: GameState, [w, h]: readonly [number, number], card: s
     ahead.first(key);
     while (ahead.read(o, key) === undefined) await new Promise((r) => setTimeout(r, 1));
   }
-  const b = boxFor({ w, h }, w < 1000 ? "phone" : "desk");
+  const b = boxFor({ w, h }, w < 1000 ? "phone" : "desk", w >= 1000);
   if (!b.ok) throw new Error("no box");
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+  return { html: renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box }))), model: store.getSnapshot().model, box: b.box };
 }
 const uidOf = (s: GameState, card: string): number => Object.values(s.run.deck as unknown as Record<string, { uid: number; card: string }>).find((c) => c.card === card)!.uid;
 const does = (s: GameState, key: string): GameState => {
@@ -80,6 +85,43 @@ describe.each([[[1728, 934]], [[844, 390]]] as const)("Lord Alabaster's collecti
     const all = [...FOUR], s = plantHand(game, fightOf(game, fight("a3-collection"), [...all, ...Array.from({ length: 10 }, () => "brace")], { hp: 200, difficulty: "hard" }), all);
     const loose = all.reduce((at, card) => does(at, `play:${uidOf(at, card)}`), s), n = pieceHits(true);
     expect(pieces(await page(loose, size))).toEqual({ spin: `loose ${n}`, grind: `loose ${n}`, hands: `loose ${n}`, flip: `loose ${n}` });
+  });
+});
+
+// Regression (played and looked at, 2026-12-24): on a phone two Styles in play stood on the ×2 of the bowl in the pool; on a desk what her
+// parts did came up over the red 25 over her head; and what hung over her was one heap from the third piece on.
+describe.each([[1728, 934], [1440, 900], [1024, 768], [844, 390], [932, 430]] as const)("each has a place of its own at %sx%s", (w, h) => {
+  type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+  const phone = w < 1000, apart = (a: Box, b: Box): boolean => a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+  const px = (style: string, of: string): number => Number(new RegExp(`(?:^|;)${of}:(-?[\\d.]+)px`).exec(style)?.[1]);
+  /** The labels on the pieces, as wide as the widest of them comes out. */
+  const labels = (html: string): readonly Box[] => [...html.matchAll(/data-hung-is="(\w+)" style="([^"]*)"/g)].map(([, is, style]) => {
+    const [wide, high] = phone ? [44, 18] : [68, 36];
+    return { x: px(style!, "left") - wide / 2, y: px(style!, "top") - (is === "down" ? high : 0), w: wide, h: high };
+  });
+  const at = (now: number): GameState => edit(game, dealt("hard"), (es) => {
+    lineIn(game, es.state).spot.trick!.on = KINDS.map(() => now);
+    const p = es.enc.piles;
+    p.habits.push(...p.unseen.splice(0, 5));
+    for (const [i, uid] of p.habits.entries()) es.run.deck[uid]!.card = (["muscle_memory", "ambidextrous", "deja_vu", "no_pads", "hangtime"] as const)[i]! as never;
+  });
+  it("the four that hang over her, side by side under the sign", async () => {
+    const { html, model, box } = await opened(at(LOOSE), [w, h]), all = labels(html);
+    expect(all).toHaveLength(4);
+    all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(apart(a, b), JSON.stringify([a, b])).toBe(true)));
+    // Between the sign and her head.
+    const { hero } = layoutFor(box, encounterOf(model.obs)!), head = hero.feet.y - hero.height * 1.05;
+    for (const a of all) { expect(a.y + a.h).toBeLessThanOrEqual(head + 1); expect(a.y).toBeGreaterThan(signFoot(box)); }
+    // What her parts did, three at once, the widest of them.
+    const low = popsAt(hero, phone, looseEnd(mechOf(model.obs)!.line.spot.trick, layoutFor(box, encounterOf(model.obs)!).stage)), top = popTop(low.y, 2, phone);
+    for (const a of all) expect(apart(a, { x: low.x, y: top, w: 170, h: low.y - top + 44 }), JSON.stringify([a, low, top])).toBe(true);
+  });
+  it("the Styles in play and what stands in the pool", async () => {
+    const html = await page(at(DOWN), [w, h]), style = /data-region="in-play"[^>]*? style="([^"]*)"/.exec(html)?.[1] ?? "";
+    const styles = { x: px(style, "left"), y: px(style, "top"), w: px(style, "width"), h: px(style, "height") }, all = labels(html);
+    expect(styles.w, style).toBeGreaterThan(0);
+    expect(all).toHaveLength(4);
+    for (const a of all) expect(apart(a, styles), JSON.stringify([a, styles])).toBe(true);
   });
 });
 
