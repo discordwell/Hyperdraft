@@ -15,8 +15,8 @@ import { BODIES, FLINCH, GIVES, NEXT_DOWN, SETTLES, bodyKind, flinchOf, slamOf }
 import { engine } from "../engine.tsx";
 import type { BeastState, Model } from "../shape.tsx";
 
-/** Every kind but stone, which takes no notice of anything, a person, who does all but one thing as what stands does, and the men, whose own bones do it (drill.ts; held below). */
-const KINDS = (Object.keys(BODIES) as BodyKind[]).filter((k) => k !== "stone" && k !== "person" && k !== "trained");
+/** Every kind but stone, which takes no notice of anything, a person, who does all but one thing as what stands does, and the men and the small fry, whose own parts do it (drill.ts, held below; fodder/). */
+const KINDS = (Object.keys(BODIES) as BodyKind[]).filter((k) => k !== "stone" && k !== "person" && k !== "trained" && k !== "small");
 const kindOf = (key: string): BodyKind => bodyKind(castKind(look.figureArt(thingId(key)))!);
 
 describe("the kinds of body", () => {

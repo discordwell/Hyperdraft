@@ -57,6 +57,7 @@ import { SIDE_DOOR_HALF, atSideDoor, doorNeeds, sideDoor } from "./side-door.ts"
 import { BURNING, ROOM_DOOR_ART, SIDE_DOOR } from "./skin/names.ts";
 import { type Fire457, eaten } from "./skin/fire-now.ts";
 import { IN_THE_DOOR, ROOM_DOOR } from "./room-door.ts";
+import { bodyKind } from "./skin/foe-bodies.ts";
 import { DOORMAN_READY, eyesShut, halvedWeight, inLine, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
 import { CAST_LIES } from "./skin/reach.ts";
 import type { Stance } from "./skin/foe-acts.ts";
@@ -1254,7 +1255,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return x.inCage || next == null || next.hesitate ? null : (DOORMAN_READY[next.name] ?? null);
         }
         default:
-          return bursting && x.inCage ? "shoves" : null;
+          return !x.inCage ? null : bursting ? "shoves" : bodyKind(keyOf(enemy)) === "small" ? "penned" : null;
       }
     };
     // What it wears of its rule beside how it stands, as a number or a thing on it (2026-12-24): your cards in the net, how loud

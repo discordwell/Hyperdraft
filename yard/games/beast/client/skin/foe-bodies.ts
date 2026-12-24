@@ -154,8 +154,18 @@ const trained: Body = {
   flinch: (t, far) => ({ ...stung(t), across: 0.1 * far * trip(t, 0, 70, 150, FLINCH), tip: -0.09 * far * trip(t, 0, 60, 110, 260) }),
   shut: (t, late) => ({ up: leap(t, 0, 210, 0.05), spin: 1.35 * trip(t, 20, 100, GOES_DOWN + late, GOES_DOWN + FALLS + late + 60), eyes: 1 + 0.45 * trip(t, 0, 50, GOES_DOWN + late, GOES_DOWN + FALLS + late), down: down(t, late) }),
 };
+/**
+ * One of the small fry (2026-12-24; fodder/): a ball, a flock, a toy or a bird answers with parts of its own, so nothing of it is
+ * squashed, tipped or turned to the door here. How far it is into a blow, a run and a door it reads in its mood (kit.ts `Mood`).
+ */
+const small: Body = {
+  runs: (t, of) => scared(t, of),
+  bursts: (t, of) => { const o = outOf(t, of, 0.12), go = loose(t, of); return { ...o, tall: 1, wide: 1, attack: 0.3 * packed(t), flees: -go }; },
+  flinch: (t, far) => ({ ...stung(t), across: 0.1 * far * trip(t, 0, 70, 150, FLINCH) }),
+  shut: (t, late) => ({ up: leap(t, 0, 210, 0.05), eyes: 1 + 0.45 * trip(t, 0, 50, GOES_DOWN + late, GOES_DOWN + FALLS + late), down: down(t, late) }),
+};
 /** And the staff's: a person runs, is struck and is let out as whatever stands on two feet, and sulks behind a door. */
-export const BODIES = { ...THINGS, trained, person: { ...THINGS.stands, shut: sits(0.14, 0.8, 1.07, 0.09) } } as const satisfies Readonly<Record<string, Body>>;
+export const BODIES = { ...THINGS, trained, small, person: { ...THINGS.stands, shut: sits(0.14, 0.8, 1.07, 0.09) } } as const satisfies Readonly<Record<string, Body>>;
 export type BodyKind = keyof typeof BODIES;
 
 /** The kind of body each thing has, by its figure (cast.ts `castKind`), with no act before it; the rest stand on two feet. */
@@ -170,7 +180,7 @@ const HAS: Readonly<Record<string, BodyKind>> = {
   rat_swarm: "heap",
   scp_173: "stone", scp_1471: "stone", tapper: "stone",
   // The small fry (2026-12-24; fodder/).
-  balloons: "heap", gorilla: "paws", lizard: "paws", scout: "trained", suit: "trained",
+  balloons: "small", king: "small", pin: "small", scout: "small", scrap: "small", gorilla: "small", penguin: "small", suit: "small", lizard: "paws",
   director: "person",
 };
 /** How a body stands `ms` after a blow landed on it, or null once it has it out of its body. */

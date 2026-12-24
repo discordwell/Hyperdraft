@@ -287,6 +287,10 @@ export const STANCES = {
   apes: (t: number): FoePose => ({ attack: (0.34 + 0.12 * sin(t / 340)) * ease(t, 0, 320), tall: 1 + (0.07 + 0.03 * sin(t / 340)) * ease(t, 0, 320), tip: 0.1 * sin(t / 680) * ease(t, 0, 320), across: -0.14 * ease(t, 0, 320) }),
   // SCP-610 climbs up the bars, all of it shaking, once one more card of his is more than they hold.
   strains: (t: number): FoePose => ({ attack: 0.5 * ease(t, 0, 260) + 0.2 * sin(t / 70) * ease(t, 160, 320), tall: 1 + 0.2 * ease(t, 0, 260) + 0.03 * sin(t / 55), wide: 1 - 0.06 * ease(t, 0, 260), tip: 0.2 * ease(t, 0, 260) + 0.03 * sin(t / 45), across: -0.12 * ease(t, 0, 260) }),
+  // One of the small fry in the cage while it holds (2026-12-24): each does there what is its own to do (fodder/).
+  penned: ofItsBody,
+  // And before its second blow, and before the one it has wound up for: `braced` is its first.
+  braced_2: ofItsBody, braced_3: ofItsBody,
   // Everything in a cage that will burst as he ends the turn shoves at its bars, all together (2026-12-22).
   shoves: (t: number): FoePose => ({ attack: (0.2 + 0.35 * heave(t)) * ease(t, 0, 260), across: 0.09 * heave(t), up: 0.03 * heave(t), tall: 1 + (0.03 + 0.08 * heave(t)) * ease(t, 0, 260), tip: -0.1 * heave(t) }),
   // SCP-058 is up off the floor and squeezed small, its head no higher than it was, once his cards miss it.
@@ -533,6 +537,12 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   quiet: "looms",
   copy: "cocks",
   patient: "braced",
+  // The small fry, by the blow where they have more than one (2026-12-24; fodder/).
+  balloons: { "Static Shock": "braced", "Rub Your Hair": "braced_2", "Big Static Shock": "braced_3" },
+  king: { "Roll at You": "braced", "Come Round Again": "braced_2", Strike: "braced_3" },
+  pin: { "Hop on Your Foot": "braced", Clatter: "braced_3" },
+  scout: { "Open Fire": "braced", "Everything They've Got": "braced_2", "Fire at Will": "braced_3" },
+  scrap: { "Laser Cutter": "braced", Pliers: "braced_2" },
   director: { "Hold Him": "orders", "Stand Aside": "orders", "Shutters Down": "switches" },
 };
 /** The posture a thing has before a move of its own that will hit him; null for one that has none: the Hard rooms' and the bosses', but O-5's (the Doorman has `DOORMAN_READY`). */
@@ -553,7 +563,7 @@ export function standing(ways: readonly Way[], blow: number, body: BodyKind = "s
   const out = { attack: 0, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1, eyes: 1, down: 0 };
   for (const { so, on, into, ms } of ways) {
     const t = on ? ms : 1000, nth = (SHUT as readonly Stance[]).indexOf(so);
-    const pose: FoePose = nth < 0 ? (body === "trained" ? HIS_OWN[so] ?? STANCES[so] : STANCES[so])(t) : BODIES[body].shut(t, nth * NEXT_DOWN), part = (on ? 1 : into) * (1 - blow);
+    const pose: FoePose = nth < 0 ? (body === "trained" || body === "small" ? HIS_OWN[so] ?? STANCES[so] : STANCES[so])(t) : BODIES[body].shut(t, nth * NEXT_DOWN), part = (on ? 1 : into) * (1 - blow);
     for (const k of ["attack", "across", "up", "spin", "tip", "down"] as const) out[k] += (pose[k] ?? 0) * part;
     for (const k of ["tall", "wide", "eyes"] as const) out[k] *= 1 + ((pose[k] ?? 1) - 1) * part;
   }
