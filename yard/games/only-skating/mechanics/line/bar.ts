@@ -35,6 +35,9 @@ export function blessingSize(es: EncSim, id: BlessingId, key: string, or: number
 /** Whether the fight's spot pays this kind's bonus now: it wears the kind and the Teeming have not eaten its bonus. */
 export const spotPays = (s: LineState, k: Kind): boolean => s.spot.bonus && s.spot.kinds.includes(k);
 
+/** The rides of this line as whatever says "for each ride on this line" counts them: those she took, and its laps. */
+export const ridesOf = (s: Pick<LineState, "ridden" | "laps">): number => (s.ridden ?? 0) + (s.laps ?? 0);
+
 /** The kinds of a print that are the turn's second trick of their kind: what Bell-Metal Bearings adds to. */
 export const seconds = (s: LineState, print: BarRead): readonly Kind[] => KINDS.filter((k) => print[k] > 0 && s.printed[k] === 1);
 

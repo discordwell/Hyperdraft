@@ -351,7 +351,7 @@ const THING = { desk: { w: 204, h: 170 }, phone: { w: 152, h: 138 } } as const;
 /** On a phone the place's rule is said over the top of the stage: the button and the name of what it does stay under it. */
 const UNDER_THE_RULE = 88;
 /** And under who is next in, who stands there under the rule: that sign lay over LAND on the pots (2026-12-23). */
-const NEXT_IN = 27;
+const NEXT_IN = 38;
 /** And the button's middle stands this far over the kerb, which covers the foot of the stage. */
 const OVER_KERB = 24;
 
