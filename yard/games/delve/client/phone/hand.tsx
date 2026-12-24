@@ -1,8 +1,7 @@
-// The fight's hand, piles and figures on a phone (the YARD kit, delve stage 2, 2026-12-19). A card in the hand is a
+// The fight's hand and figures on a phone (the YARD kit, delve stage 2, 2026-12-19). A card in the hand is a
 // tab as wide as the blocks it takes, with its name, its main sign and number, and its tier as its frame's ink: a tap picks it up and its words stand
 // over Wren (phone/small.tsx), the stage in sight, and a tap on a block then lays it; a drag from the tab lays it too; a
-// hold opens its sheet (its face, its words and the card a level higher, phone/sheet.tsx). The
-// three piles are one control whose tap lists them, the draw and discard piles each a way into its drawer. A tap on a
+// hold opens its sheet (its face, its words and the card a level higher, phone/sheet.tsx). A tap on a
 // figure's column (its move, its figure, its plate) lists who it is and every chip on it, by name, with its words.
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
@@ -10,7 +9,6 @@ import { useEffect, useRef, useState } from "react";
 import type { FigureId, Rect } from "../../../../packages/shell/src/game.ts";
 import type { Says } from "../../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../../packages/shell/src/page.ts";
-import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipExtra, TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_PRESS_MS, TIP_SLOP, tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -23,7 +21,7 @@ import { swallowReleaseClick } from "../../../../packages/shell/src/ui/click.ts"
 import { cancelDrags, designRect, drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { holdPress } from "../../../../packages/shell/src/ui/hold.ts";
 import { glyphs as glyphTable } from "../glyphs.tsx";
-import { CONTROL, VALUE, ZONE } from "../shape.tsx";
+import { ZONE } from "../shape.tsx";
 import { MORE_COMES } from "../found.tsx";
 import { Pluses, useStillsAhead } from "../card.tsx";
 import { useDragged } from "../course.tsx";
@@ -33,7 +31,6 @@ import { firstEms } from "../type.ts";
 import type { LeftChip } from "../left.tsx";
 import { LeftChips, LitRing, litDelay } from "../left.tsx";
 import type { Faced } from "../table.tsx";
-import { LIP } from "../frame/room.ts";
 import type { PhoneFightLayout } from "./fight.tsx";
 import { TAB_PAD_Y, phoneHandSlots, readFace } from "./fight.tsx";
 import { TAP, lineH } from "./rect.tsx";
@@ -262,43 +259,6 @@ export function ListedRows(props: { readonly rows: readonly Listed[] }): ReactNo
         </li>
       ))}
     </ul>
-  );
-}
-
-/** The three piles' one control: the draw pile's count and the discard pile's on it; a tap lists all three. */
-export function PhonePiles(props: { readonly r: Rect; readonly draw: number | null; readonly discard: number | null; readonly exhausted: number | null; readonly openDraw: () => void; readonly openDiscard: () => void }) {
-  const kind = useInputKind();
-  const rows: Listed[] = [
-    { glyph: "draw", title: "Draw pile", n: props.draw, line: "Cards still to draw. When it runs out, the discard pile is shuffled in.", ...(props.draw !== null && props.draw > 0 ? { go: { control: CONTROL.draw, label: "See them", run: props.openDraw } } : {}) },
-    { glyph: "discard", title: "Discard pile", n: props.discard, line: "Cards the Work activated, and the rest of the hand at the end of the turn.", ...(props.discard !== null && props.discard > 0 ? { go: { control: CONTROL.discard, label: "See them", run: props.openDiscard } } : {}) },
-    { glyph: "exhausted", title: "Out of the fight", n: props.exhausted, line: "Cards that stand on the blocks, and cards used up, until the fight ends." },
-  ];
-  const words: TipWords = { title: "Your piles", line: "", extra: { key: `piles-${props.draw}-${props.discard}-${props.exhausted}`, node: <ListedRows rows={rows} /> } };
-  const tip = useTip(words, { acts: false });
-  const n = (v: number | null) => (v === null ? "" : String(v));
-  return (
-    <div
-      {...tip}
-      data-piles=""
-      role="img"
-      aria-label={`Draw pile ${n(props.draw)}, discard pile ${n(props.discard)}, out of the fight ${n(props.exhausted)}`}
-      // A mouse on a phone's box opens the draw pile, as the desk's pile does; a finger's tap lists the three.
-      onClick={() => {
-        if (kind !== "touch" && props.draw !== null && props.draw > 0) props.openDraw();
-      }}
-      className="display"
-      style={{ ...at(props.r), display: "grid", gridTemplateRows: "1fr 1fr", alignItems: "center", justifyItems: "start", fontSize: 13, lineHeight: 1, borderRadius: 6, background: "color-mix(in srgb, var(--plate) 70%, transparent)", color: "var(--on-plate)", padding: `${LIP.phone}px 4px 2px`, boxSizing: "border-box", zIndex: "var(--z-live)" }}
-    >
-      {/* They lie on her belt: the stone the cards stand in is over the first of what is pressed. */}
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-        <Glyph name="draw" size={16} />
-        <span data-value-of={VALUE.draw}>{n(props.draw)}</span>
-      </span>
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-        <Glyph name="discard" size={16} />
-        <span data-value-of={VALUE.discard}>{n(props.discard)}</span>
-      </span>
-    </div>
   );
 }
 

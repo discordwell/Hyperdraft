@@ -30,7 +30,7 @@ import { edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stay, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
-import { FOE_RULES, askOf, briefOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, moveIdOf, movesNow, putsOf, questionOf, saysOf, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
+import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, moveIdOf, movesNow, putsOf, questionOf, saysNow, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
 import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
 import { trodden } from "./foes/steps.ts";
 import { passesOn, takesAdrift } from "./passon.ts";
@@ -185,9 +185,10 @@ function hitWords(game: Game, flag: string, at?: { readonly es: EncSim; readonly
 }
 
 /**
- * Ask 1 (2.11): Guard takes the hit before the walls, unless `wallsFirst` is on; out of the meadow's dark
- * it passes Guard. A snap meets Guard wherever its foe stands, and passes every wall (rule course.snaps). Of a blow with
- * the word `behind` a part comes from behind her (behind.ts): Guard meets that part first, since no wall does.
+ * Ask 1 (2.11): Guard takes the hit before the walls, unless `wallsFirst` is on, whoever strikes and wherever he stands
+ * (2026-12-24, as asked: until then a hit out of the meadow's dark passed it, against what
+ * the word Guard is explained with). A snap passes every wall (rule course.snaps). Of a blow with the word `behind` a part comes from
+ * behind her (behind.ts): Guard meets that part first, since no wall does.
  */
 function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
   const c = st(s);
@@ -205,19 +206,17 @@ function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
     owe([strikeWall(es, c, onto, hit.amount, 1, by)]);
     return { pass: 0, block: false };
   }
-  // Keepsake point `foeHit` (Hard Hat): 1 while an unlit foe's hit on the meadow passes Guard, 0 once it meets it.
-  const unseen = by !== null && c.place === "fell" && t.fellDark === "strike" && !foeLit(es, c, by) && atPoint("foeHit", { es, c, n: 1 }) > 0;
-  if (by === null) return { pass: hit.amount, block: !unseen };
+  if (by === null) return { pass: hit.amount, block: true };
   // Get Behind the Wall holds this turn (ops/row.ts `behindWalls`): walls before Guard, for a hit that reaches past them too.
   const behind = behindWalls(c);
   const rear = behind || !hit.flags.includes(BEHIND) ? 0 : fromBehind(hit.amount, partBehind(es)), front = hit.amount - rear;
   // Said before the hit, which is one: the page plays the part from the front on this line, and the part from behind on the hit.
   if (rear > 0) emitAbout(es, "behind", rear, { foe: by });
   // Guard first (F2's other way): it takes its share before the walls see the rest.
-  const guarded = t.wallsFirst || behind || unseen ? 0 : Math.min(Math.max(0, es.enc.player.block - rear), front);
+  const guarded = t.wallsFirst || behind ? 0 : Math.min(Math.max(0, es.enc.player.block - rear), front);
   const { pass, struck } = strikeWalls(es, c, front - guarded, hit.flags.includes("batter") ? t.batter : 1, hit.flags.includes("reach") && !behind, by);
   owe(struck);
-  return { pass: rear + guarded + pass, block: !unseen };
+  return { pass: rear + guarded + pass, block: true };
 }
 
 /**
@@ -395,9 +394,11 @@ function observe(es: EncSim, s: Json): Json {
     const by = shutBy(c, i);
     return by === null ? null : foeNow(es, by);
   };
+  /** A wall that fell off the King's house (course/foes/kinghouse.ts). */
+  const PIECE = "Piece of the House";
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,
-    stands: b === null ? null : { uid: b.uid, name: cardName(es, b.uid), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(b.under === true ? { under: trodden(c, b.at, b.width) ? "man" as const : "shield" as const } : {}), ...edgesUpBy(r.data(b.card), b), ...countsTo(r.data(b.card)), ...standsAt(r.data(b.card), b) },
+    stands: b === null ? null : { uid: b.uid, name: c.pieces?.[b.uid] === undefined ? cardName(es, b.uid) : PIECE, tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(c.pieces?.[b.uid] === undefined ? {} : { piece: c.pieces[b.uid]! }), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(b.under === true ? { under: trodden(c, b.at, b.width) ? "man" as const : "shield" as const } : {}), ...edgesUpBy(r.data(b.card), b), ...countsTo(r.data(b.card)), ...standsAt(r.data(b.card), b) },
     free: free[i] ?? false,
     ...(b !== null || free[i] === true ? { rime: false } : holder(i) === null ? { rime: true } : { rime: false, shut: holder(i)! }),
     face: face === i,
@@ -465,8 +466,7 @@ function observe(es: EncSim, s: Json): Json {
       ...(snapsPast(questionOf(c, e)) ? { snapsPast: true } : {}),
       // 2026-12-22: what a foe that asks a question of its own holds and marks (course/foes).
       ...askOf(c, e.uid),
-      ...((says) => (says === null ? {} : { says }))(saysOf(questionOf(c, e), es.run.difficulty === "hard", c.foes?.[e.uid]?.n, c.foes?.[e.uid]?.at)),
-      ...((brief) => (brief === null ? {} : { brief }))(briefOf(questionOf(c, e), es.run.difficulty === "hard", c.foes?.[e.uid]?.n, c.foes?.[e.uid]?.at)),
+      ...saysNow(es, c, e),
       ...((has) => (has === null ? {} : { has }))(hasOf(es, c, e.uid)),
       // How hard it hits is what the dark hides (rule light.order), so an unlit foe's are left out.
       ...(es.game.content.movesShown !== true || darkHides(es, c, e.uid) ? {} : { moves: movesNow(es, e) }),
@@ -634,10 +634,10 @@ const RULES: readonly MechRule[] = [
   { id: "course.stone", text: "A stone a foe leaves lies on its block until a card is laid there, or the Mason who left it treads it. A card that digs breaks it and activates. Any other card breaks it and does not activate. A wide card breaks every stone under it, and nothing that stands can be under one." },
   { id: "course.frozen", text: "A block a foe freezes takes no card in Wren's next turn, and thaws as that Work ends. A block where something stands does not freeze, and the last free block never does." },
   // The rules' ids keep the old places' words (6.1); their text takes this world's (T3 round 3).
-  { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp, and stays in it for that turn if another steps in front of it. Every unlit foe behind it hides its intent, and its hits pass Guard, not walls. A light lights every foe." },
+  { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp, and stays in it for that turn if another steps in front of it. Every unlit foe behind it hides its intent. A light lights every foe." },
   // T5 r2 (LN27): the meadow's first foes ask for an order.
   // A1 (text.rule-sentence): its first sentence split in two.
-  { id: "course.snaps", text: "A foe that snaps, struck by a card laid this Work while no wall stands on the blocks, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard even from the dark, and Rise adds nothing to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, nor does one struck by what stood before this Work. The Den Mother snaps past any wall, and only Guard meets it." },
+  { id: "course.snaps", text: "A foe that snaps, struck by a card laid this Work while no wall stands on the blocks, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard, and Rise adds nothing to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, nor does one struck by what stood before this Work. The Den Mother snaps past any wall, and only Guard meets it." },
   { id: "light.fell-shy", text: "On the meadow a night thing in the dark shies once, when a light Wren set first falls on it or as it comes in while one stands: it loses its next move." },
   // A light settles a thing: it is not Ravenous, and nothing more (2.11; the text half of ask T7-sleep-words).
   { id: "light.salt", text: `In the caves every unlit night thing is Ravenous: each of its hits deals ${COURSE_TUNING.ravenous} more. A light settles it, and it is no longer Ravenous.` },

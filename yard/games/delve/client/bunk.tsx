@@ -20,13 +20,14 @@ import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { WAY_BACK, saysAttrs } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { Nugget, seamMetal } from "./bar.tsx";
 import { Card } from "./card.tsx";
 import { swallowAgain, useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
-import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { NIGHT_ACT, burnsWith } from "../mechanics/course/bunk.ts";
 import { besideHer, hersIn } from "./frame/herself.tsx";
 import { OverPage } from "./frame/over.tsx";
@@ -41,6 +42,8 @@ import type { NightRooms } from "./phone/pages.tsx";
 import { cardFrame } from "./skin.tsx";
 import { EAVES, roofsAt } from "./skin/bunkhouse.ts";
 import type { Rooms } from "./skin/bunkhouse.ts";
+import { NO_SLAB } from "./shelves.ts";
+import { PlankSign } from "./plank.tsx";
 import { hammer } from "./skin/cards.ts";
 import { Bunkhouse, useNightAhead } from "./skin/theatre.tsx";
 import { GOES, Morning, NightPasses, mended, raisedIn, rises } from "./nightfall.tsx";
@@ -48,7 +51,7 @@ import { useReplayed } from "./replayed.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { NEVER_RAISED, neverRaised, numberWord, raiseName } from "../mechanics/course/words.ts";
 import { faceOf, playedGame, raisedTier } from "./table.tsx";
-import { Alike, DeckOut, TAKE_OUT_WORDS, eachForFire } from "./takeout.tsx";
+import { Alike, DeckOut, eachForFire } from "./takeout.tsx";
 import type { Faced } from "./table.tsx";
 import { Forge } from "./forge.tsx";
 import { CARD, CARD_BUTTON, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SmallCard, forgeTop, pageObs, runForge, runParts } from "./views.tsx";
@@ -118,18 +121,14 @@ export const nightKeys = (n: Nights | null): readonly ActionKey[] => (n === null
 
 // ---- its words ------------------------------------------------------------------------------------------------------
 
-/** The page's line over the choices: one night, so one of them. */
-export const NIGHT_LINE = "One night. Pick one.";
+/** The three choices, as they are read out. */
+const NIGHT_LINE = "One night. Pick one.";
 
-/** Each choice by its name, and what it gives in a line under it. */
-export const NIGHT_WORDS = {
-  sleep: { title: "Sleep", line: null },
-  sit: { title: "Raise a card", line: "For no ore." },
-  burn: { title: "Burn a card", line: "Every copy of it leaves your deck for good." },
-} as const satisfies Readonly<Record<"sleep" | NightWork, { readonly title: string; readonly line: string | null }>>;
+/** Each choice by its name; what it gives stands under it in signs (`Gives`), and in words under the pointer. */
+export const NIGHT_TITLES = { sleep: "Sleep", sit: "Raise a card", burn: "Burn a card" } as const satisfies Readonly<Record<"sleep" | NightWork, string>>;
 
 /** What a night asleep gives back, as its choice's tooltip says it. */
-export const sleepLine = (heals: number): string => (heals > 0 ? `You get back ${heals} health.` : "You're at full health, so sleep gives nothing back.");
+export const sleepLine = (heals: number): string => (heals > 0 ? `You get back ${heals} health. The night is over then, with no card raised or burned.` : "You're at full health, so sleep gives nothing back.");
 
 /** What a night on a card does and costs, as its choice's tooltip says it; why it cannot be spent so, where no card can take it. */
 export function workLine(work: NightWork, o: DelveObs, cards: number): string {
@@ -141,8 +140,8 @@ export function workLine(work: NightWork, o: DelveObs, cards: number): string {
   return cards > 0 ? `Pick a card below level ${top}. It goes up a level, for no ore. You get no sleep.${not}` : `No card in your deck can go higher here.${not}`;
 }
 
-/** The heading over the list of cards to raise. */
-export const LIST_LINE = "Pick the card you raise.";
+/** What the sign over the list of cards to raise says. */
+export const LIST_SAYS = { title: "The forge", line: "Pick the card you raise. It goes up a level, for no ore." } as const;
 
 /** A listed card's tooltip: what a press does to it. */
 export const pickWords = ({ card: c, to }: RaisedCard): { readonly title: string; readonly line: string } => ({ title: raiseName(c.name, to.tier), line: "It costs no ore. You get no sleep." });
@@ -202,25 +201,33 @@ export function HealthAfter(props: { readonly hp: number; readonly max: number; 
   );
 }
 
-/** One of the night's choices: its room in the bunk behind the page, and what it is and gives on a slab under it, the whole of it the button. Dark, its name dim and the reason in place of what it gives, where no card can take it. */
-function NightChoice(props: { readonly on: "sleep" | NightWork; readonly nights: Nights; readonly o: DelveObs; readonly rooms: NightRooms; readonly px: { readonly title: string; readonly line: string }; readonly runs: boolean; readonly send: Props["send"] }) {
+/** What a night on a card gives: a level for no ore, or a card and its copies out of the deck. */
+function Gives(props: { readonly on: NightWork; readonly metal: number; readonly px: string }) {
+  const { on, metal, px } = props, size = 22;
+  return (
+    <span className="display" data-night-gives={on} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: px, lineHeight: 1.1, whiteSpace: "nowrap" }}>
+      {on === "burn" ? <Glyph name="out" size={size} /> : <><Glyph name="tier" size={size} /><span>+1</span><Nugget metal={metal} size={size} style={{ marginLeft: 6 }} /><span>0</span></>}
+    </span>
+  );
+}
+
+/** One of the night's choices: its room in the bunk behind the page, and what it is and gives on a slab under it, the whole of it the button. Dark, its words dim, where no card can take it: why is under the pointer. */
+function NightChoice(props: { readonly on: "sleep" | NightWork; readonly nights: Nights; readonly o: DelveObs; readonly rooms: NightRooms; readonly px: string; readonly runs: boolean; readonly send: Props["send"] }) {
   const { on, nights, o, rooms } = props;
   const run = o.inner.run;
   const cards = on === "sleep" ? 1 : nights.cards[on].length;
-  const words = NIGHT_WORDS[on];
-  const tip = useTip({ title: words.title, line: on === "sleep" ? sleepLine(nights.heals) : workLine(on, o, cards) });
+  const title = NIGHT_TITLES[on];
+  const tip = useTip({ title, line: on === "sleep" ? sleepLine(nights.heals) : workLine(on, o, cards) });
   const look: CSSProperties = { ...CARD_BUTTON, width: rooms.w, height: rooms.h, display: "flex", flexDirection: "column", justifyContent: "flex-end", opacity: 1 };
   const inside: ReactNode = (
     <span className="col" style={{ ...ON_SLAB, height: rooms.words, flex: "none", alignItems: "center", justifyContent: "center", gap: rooms.w < NIGHT_CHOICE.narrow ? 4 : 6, padding: rooms.w < NIGHT_CHOICE.narrow ? 4 : "4px 10px", textAlign: "center", boxSizing: "border-box", width: "100%" }}>
-      <span className="display" style={{ fontSize: props.px.title, lineHeight: 1.1, ...(cards === 0 ? { opacity: 0.55 } : {}) }}>
-        {words.title}
+      <span className="display" style={{ fontSize: props.px, lineHeight: 1.1, ...(cards === 0 ? { opacity: 0.55 } : {}) }}>
+        {title}
       </span>
-      {on === "sleep" || words.line === null ? (
-        <HealthAfter hp={run.hp} max={run.maxHp} heals={nights.heals} height={rooms.words > 100 ? 14 : 10} font={props.px.title} runs={props.runs} />
+      {on === "sleep" ? (
+        <HealthAfter hp={run.hp} max={run.maxHp} heals={nights.heals} height={rooms.words > 100 ? 14 : 10} font={props.px} runs={props.runs} />
       ) : (
-        <span data-words="rules" style={{ fontSize: props.px.line, lineHeight: 1.32, letterSpacing: "normal", textWrap: "balance" }}>
-          <Words text={cards === 0 ? workLine(on, o, 0) : words.line} />
-        </span>
+        <span style={cards === 0 ? { opacity: 0.55 } : {}}><Gives on={on} metal={seamMetal(o)!} px={props.px} /></span>
       )}
     </span>
   );
@@ -234,7 +241,7 @@ function NightChoice(props: { readonly on: "sleep" | NightWork; readonly nights:
     );
   return (
     <span data-night={on}>
-      <UiButton control={CONTROL[on]} tip={tip} label={words.title} disabled={cards === 0} onClick={() => props.send({ kind: "local", msg: openNight(on) })} style={look}>
+      <UiButton control={CONTROL[on]} tip={tip} label={title} disabled={cards === 0} onClick={() => props.send({ kind: "local", msg: openNight(on) })} style={look}>
         {inside}
       </UiButton>
     </span>
@@ -248,7 +255,7 @@ const NIGHTS = ["sleep", "sit", "burn"] as const;
 export const roomsOn = (page: Size, r: NightRooms): Rooms => ({ left: r.x / page.w, pitch: (r.w + r.gap) / page.w, foot: (page.h - r.y - r.h + r.words + 4) / page.h });
 
 /** The bunk with its night still to spend, on the desk and on a phone: its three rooms, each its choice's button. One under the pointer or the keys burns up; one no card can use is dark. Once the night is spent it passes here (`passes`), and `lands` is where the page after has the card it raised. */
-export function NightsOpen(props: { readonly nights: Nights; readonly model: Model; readonly o: DelveObs; readonly page: Size; readonly rooms: NightRooms; readonly lands: { readonly x: number; readonly y: number; readonly w: number }; readonly px: { readonly title: string; readonly line: string }; readonly send: Props["send"] }) {
+export function NightsOpen(props: { readonly nights: Nights; readonly model: Model; readonly o: DelveObs; readonly page: Size; readonly rooms: NightRooms; readonly lands: { readonly x: number; readonly y: number; readonly w: number }; readonly px: string; readonly send: Props["send"] }) {
   const { nights, model: m, o, page, rooms } = props;
   const passes = m.passes ?? null;
   const place = placeOfAct(o.inner.run.act);
@@ -263,7 +270,7 @@ export function NightsOpen(props: { readonly nights: Nights; readonly model: Mod
     <>
       <Bunkhouse place={place} rooms={shares} out={out} up={burning} />
       {passes !== null && <NightPasses on={passes} place={place} page={page} rooms={shares} lands={props.lands} o={o} raises={raisedIn(nights.cards.sit, passes, spent?.on === "sit" ? spent.uid : null)} burns={spent?.on === "burn" ? spent : null} />}
-      <div data-region="nights">
+      <div data-region="nights" role="group" aria-label={NIGHT_LINE}>
         {NIGHTS.map((on, i) => (
           // Only what rests on a room lights it, a mouse or the keys: a finger's press is over before the room is painted.
           <div key={on} onPointerEnter={(e) => e.pointerType === "mouse" && setUp(i)} onPointerLeave={() => setUp(null)} onFocus={(e) => e.target.matches(":focus-visible") && setUp(i)} onBlur={() => setUp(null)} style={{ position: "absolute", left: rooms.x + i * (rooms.w + rooms.gap), top: rooms.y, width: rooms.w, height: rooms.h, ...(passes === null ? {} : on === passes && on === "sleep" ? { pointerEvents: "none" } : GOES) }}>
@@ -368,7 +375,7 @@ export function RaiseIt(props: { readonly pick: RaisedCard; readonly live: boole
 // ---- the desk's page --------------------------------------------------------------------------------------------------
 
 /** The choices on the desk: the gap between two, the most each is wide, the height of its words, and the room over the first and under all, in px. */
-const CHOICE = { gap: 20, w: 290, words: 132, over: 72, under: 28 } as const;
+const CHOICE = { gap: 20, w: 290, words: 104, over: 28, under: 28 } as const;
 
 /** Where the three choices stand on a page `room` large, `from` her to what is `clear` for the forge at its right: each its room of the bunk, from its roof down, and its words under it. */
 export function choicesAt(room: Size, from: number, clear: number): NightRooms {
@@ -402,10 +409,7 @@ export function Rest(props: Props) {
       <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
         {nights !== null ? (
           <>
-            <h2 className="display" style={{ ...ON_SLAB, position: "absolute", left: mid, top: PAD, transform: "translateX(-50%)", margin: 0, padding: `4px ${RUN_SLAB * 1.5}px`, fontSize: "var(--fs-xl)", lineHeight: 1.2, whiteSpace: "nowrap", ...comes(0) }}>
-              {NIGHT_LINE}
-            </h2>
-            <NightsOpen nights={nights} model={m} o={o} page={room} rooms={at} lands={{ x: mid - CARD.w / 2, y: PAD + DONE.pad, w: CARD.w }} px={{ title: at.w < 240 ? "var(--fs-lg)" : "var(--fs-xl)", line: "var(--fs-md)" }} send={props.send} />
+            <NightsOpen nights={nights} model={m} o={o} page={room} rooms={at} lands={{ x: mid - CARD.w / 2, y: PAD + DONE.pad, w: CARD.w }} px={at.w < 240 ? "var(--fs-lg)" : "var(--fs-xl)"} send={props.send} />
           </>
         ) : (
           <div className="col" style={{ position: "absolute", left: mid, top: PAD, bottom: CHOICE.under, transform: "translateX(-50%)", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
@@ -419,7 +423,7 @@ export function Rest(props: Props) {
             )}
           </div>
         )}
-        <div style={{ position: "absolute", right: room.w - to, top: PAD, ...ON_SLAB, ...comes(1) }}>
+        <div style={{ position: "absolute", right: room.w - to, top: PAD, padding: RUN_SLAB, ...NO_SLAB, ...comes(1) }}>
           <Forge tiles={tiles} raised={m.raised} o={o} lay={f.lay} pane="left" />
         </div>
         {rest.length > 0 && (
@@ -537,7 +541,7 @@ export function Forged(props: { readonly style: CSSProperties }) {
 
 /** The deck opened for a card to burn, the desk's and the phone's (takeout.tsx). */
 export function FireOut(props: { readonly picks: readonly NightCard[]; readonly o: DelveObs; readonly send: Props["send"] }) {
-  return <DeckOut o={props.o} cards={eachForFire(props.o, props.picks)} words={TAKE_OUT_WORDS.burn} price={null} zone="burn" onBack={() => props.send({ kind: "local", msg: SHUT_NIGHT })} />;
+  return <DeckOut o={props.o} cards={eachForFire(props.o, props.picks)} by="burn" price={null} zone="burn" onBack={() => props.send({ kind: "local", msg: SHUT_NIGHT })} />;
 }
 
 /**
@@ -573,9 +577,7 @@ function NightList(props: { readonly picks: readonly RaisedCard[]; readonly kept
           <ScrollMore list={list} name="night-list" bare />
         </div>
         <div data-night-pane={String(at.card.uid)} className="col" style={{ width: pane, flex: "none", alignItems: "center", gap: 14, paddingTop: 6 }}>
-          <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2, textAlign: "center" }}>
-            {LIST_LINE}
-          </h2>
+          <PlankSign name="forge" says={LIST_SAYS} />
           <div className="row" style={{ flexWrap: "nowrap", alignItems: "flex-start" }}>
             <span style={{ display: "block", paddingTop: RAISE.pad }}>
               <PaneFace faced={faceOf(at.card, at.card.uid as unknown as number, o.inner)} tier={at.card.tier} size={face} />

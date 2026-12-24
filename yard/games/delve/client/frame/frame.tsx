@@ -13,11 +13,12 @@ import { DealInBar } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { OPENS_ONLY } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { type TipWords, tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { GOLD_LINE, ORE_LINE, UNKEPT, dugWords, kitDoes, metalHex, oreInks, oreItems, oreWords } from "../bar.tsx";
+import { GOLD_LINE, Nugget, ORE_LINE, UNKEPT, dugWords, kitDoes, metalHex, oreItems, oreWords } from "../bar.tsx";
 import { STILL_CSS, frameCell as cellAt, usePixels } from "../card.tsx";
 import { FoundSign, dealsInCards } from "../found.tsx";
 import { Flights } from "../gave.tsx";
 import { hurried } from "../hurry.ts";
+import { kingAt } from "../king-sign.tsx";
 import { usePace } from "../lively.ts";
 import { namedIn } from "../named.tsx";
 import { Cells } from "../painted.tsx";
@@ -31,13 +32,11 @@ import { PLACE } from "../skin/cut.ts";
 import { keepsake } from "../skin/keepsakes.ts";
 import { coinsIn } from "../stall-times.ts";
 import { depthWords, keepersHeld, runCounts } from "../stats.tsx";
-import { handTop } from "../table.tsx";
 import { TAKE } from "../taken.tsx";
 import { keepsakePage } from "../things.tsx";
 import { useWon } from "../won.tsx";
-import { Stones } from "./corner.tsx";
 import { LAYERS, belt, lip, pack, purse, tin, under, wall, type Rock } from "./draw.ts";
-import { BELT, LIP, PILES_ON_BELT, STONE, WALL, cornerFoot } from "./room.ts";
+import { BELT, LIP, STONE, WALL, cornerFoot, pilesEnd } from "./room.ts";
 
 /** A number on her belt. */
 const NUMBER: CSSProperties = { display: "inline-block", fontSize: 20, lineHeight: 1, color: "var(--paper)", textShadow: "0 1px 0 #13293B, 0 0 3px #13293B" };
@@ -47,7 +46,7 @@ const COUNT = { desk: 25, phone: 20 } as const;
 const BACK: CSSProperties = { filter: "brightness(.62) saturate(.8)" }, BACK_INK = "#C4D0D0";
 
 /** A number that changes is seen to change where it stands (as asked, 2026-12-23). `runs`: it is being counted, and every step of that is no change of its own. */
-function Num(props: { readonly n: number; readonly field?: string | undefined; readonly runs?: boolean; readonly style?: CSSProperties }) {
+export function Num(props: { readonly n: number; readonly field?: string | undefined; readonly runs?: boolean; readonly style?: CSSProperties }) {
   const { n, runs = false } = props, at = useRef<HTMLSpanElement>(null), was = useRef(n), pace = usePace();
   useLayoutEffect(() => {
     const changed = was.current !== n;
@@ -105,11 +104,6 @@ function Gold(props: { readonly n: number; readonly short: number; readonly paid
   );
 }
 
-const Nugget = (props: { readonly metal: number; readonly size: number; readonly style?: CSSProperties }) => (
-  <span style={{ display: "inline-flex", ...oreInks(props.metal), ...props.style }}>
-    <Glyph name="ore" size={props.size} />
-  </span>
-);
 type OreHeld = { readonly metal: number; readonly n: number; readonly dug: number };
 /** One metal of her ore by its nugget, and the ore of it won in this fight, dashed until the fight is won. */
 function Metal(props: { readonly x: OreHeld; readonly phone: boolean; readonly back: boolean; readonly tip?: ReturnType<typeof useTip> }) {
@@ -237,11 +231,11 @@ export function Lip(props: { readonly w: number; readonly rock: Rock; readonly p
   );
 }
 
-/** The rock at the right edge, open as deep as she has come: pressed, it says how far this run is. On a desk its layers end over where a fight's hand begins, which lies over the rock under them. What a finger presses of it is as wide as the stones, down to `to`. */
+/** The rock at the right edge, open as deep as she has come: pressed, it says how far this run is. Its layers end over the King's place (../king-sign.tsx); on a desk a fight's hand lies over the rock under them. What a finger presses of it is as wide as the stones, down to `to`. */
 export function Depth(props: { readonly o: DelveObs; readonly size: Size; readonly phone: boolean; readonly cell: number; readonly to: number; readonly fight: boolean; readonly open: () => void }) {
   const { o, phone, cell } = props, { w: W, h: H } = props.size, form = phone ? "phone" : "desk", tip = useTip(depthWords(o)), { act, row } = runCounts(o);
   const deep = Math.min(LAYERS.all, (act - 1) * LAYERS.act + Math.max(1, row)), cells = (d: number) => Math.round(d / cell);
-  const w = WALL[form], top = cornerFoot(form) - (phone ? 6 : 3), h = H - BELT[form] - top, turf = 5 * cell, bed = phone ? 0 : H - BELT.desk - handTop(props.size) + 6, lampAt = turf + ((deep - 0.5) * (h - bed - turf)) / LAYERS.all, pressed = Math.max(w, phone ? STONE.phone.w : 0), under = phone ? 6 : 0;
+  const w = WALL[form], top = cornerFoot(form) - (phone ? 6 : 3), h = H - BELT[form] - top, turf = 5 * cell, bed = H - BELT[form] - kingAt(props.size, phone).y + (phone ? 2 : 10), lampAt = turf + ((deep - 0.5) * (h - bed - turf)) / LAYERS.all, pressed = Math.max(w, phone ? STONE.phone.w : 0), under = phone ? 6 : 0;
   const free = Math.min(H - BELT[form], props.to) - top - under, at = { "data-region": "depth", "data-depth": `${act}.${row}` };
   const style: CSSProperties = { all: "unset", position: "absolute", left: W - pressed, top: top + under, width: pressed, height: Math.max(0, free), zIndex: props.fight && !phone ? 1 : "var(--z-live)" };
   const drawn = (
@@ -267,7 +261,7 @@ export function Depth(props: { readonly o: DelveObs; readonly size: Size; readon
 function Pack(props: { readonly n: number; readonly w: number; readonly h: number; readonly phone: boolean; readonly cell: number; readonly open: () => void }) {
   const { n, w, h, phone, cell } = props, tip = useTip({ title: `Your deck, ${n} cards`, line: "Every card you own." }), cells = (d: number) => Math.round(d / cell);
   return (
-    <button type="button" {...tip} {...OPENS_ONLY} data-control={CONTROL.deck} aria-label={`Deck, ${n} cards`} onClick={props.open} style={{ all: "unset", position: "absolute", right: phone ? 2 : 6, bottom: 0, width: w, height: h, cursor: "pointer", transformOrigin: "50% 100%" }}>
+    <button type="button" {...tip} {...OPENS_ONLY} data-control={CONTROL.pack} aria-label={`Deck, ${n} cards`} onClick={props.open} style={{ all: "unset", position: "absolute", right: phone ? 2 : 6, bottom: 0, width: w, height: h, cursor: "pointer", transformOrigin: "50% 100%" }}>
       <span aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0 }}>
         <Cells of={pack(`${cells(w)}:${cells(h)}:${n}`)} cell={cell} />
       </span>
@@ -293,7 +287,7 @@ function useHung(model: Model, o: DelveObs | null) {
 }
 
 /** The belt, the rock at the right edge and the stones on it, over any page of a run. */
-export function Frame({ model, send, size, here = false, depthTo = size.h }: FrameProps): ReactNode {
+export function Frame({ model, send, size, depthTo = size.h }: FrameProps): ReactNode {
   const phone = useForm() === "phone", won = useWon(model), spent = useSpent(model), unsaved = useSnap().shell.saveError !== null, px = usePixels(), o = model.shown ?? model.obs, relics = useHung(model, o);
   if (o === null) return null;
   const form = phone ? "phone" : "desk", { w, h } = size, cell = cellAt(px, phone), cells = (d: number) => Math.round(d / cell);
@@ -307,7 +301,6 @@ export function Frame({ model, send, size, here = false, depthTo = size.h }: Fra
       <Flights model={model} />
       {won.air}
       <Depth o={o} size={size} phone={phone} cell={cell} to={depthTo} fight={fight} open={() => send({ kind: "drawer", open: DRAWER.stats })} />
-      <Stones w={w} phone={phone} here={here} />
       {!fight && (
         <span aria-hidden="true" data-region="lip" style={{ position: "absolute", left: 0, top: h - tall - LIP[form] + 1, width: w, height: LIP[form], pointerEvents: "none", zIndex: "var(--z-live)" }}>
           <Lip w={w} rock={PLACE[run.act - 1]!} phone={phone} feet={[]} />
@@ -317,7 +310,7 @@ export function Frame({ model, send, size, here = false, depthTo = size.h }: Fra
         <span aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0 }}>
           <Cells of={belt(`${cells(w) + 1}:${cells(tall)}:${phone ? 0 : cells(10)}`)} cell={cell} />
         </span>
-        <div style={{ position: "absolute", left: phone ? 6 : 62, bottom: 0, height: stands, right: phone ? (fight ? PILES_ON_BELT.right + PILES_ON_BELT.w : packW) + 6 : packW + 16, display: "flex", alignItems: "flex-end", gap: phone ? 8 : 22 }}>
+        <div style={{ position: "absolute", left: phone ? 6 : 62, bottom: 0, height: stands, right: (fight ? pilesEnd(form) : packW) + (phone ? 6 : 16), display: "flex", alignItems: "flex-end", gap: phone ? 8 : 22 }}>
           <Gold n={run.gold} short={won.short("gold")} paid={model.paid ?? null} phone={phone} h={stands} back={fight} />
           <Ores all={ore} phone={phone} h={stands} back={fight} />
           <Hanging all={hangs} phone={phone} h={stands} />

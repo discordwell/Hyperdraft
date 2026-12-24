@@ -321,7 +321,7 @@ function runParts(): OwnPart[] {
 
 /** What each place's dark does, as its rule says it (light.fell, light.salt, light.hall). */
 export const DARK: Readonly<Record<Place, string>> = {
-  fell: "Foes behind the front foe hide their intents while unlit, and their hits pass Guard.",
+  fell: "Foes behind the front foe hide their intents while unlit.",
   // W1 r1 p1 (looker-rules F6): the caves' Ravenous, as the tuning sets it.
   salt: `Every unlit night thing is Ravenous ${COURSE.ravenous}: each of its hits deals ${COURSE.ravenous} more.`,
   hall: "No foe's intent shows until a light stands.",
@@ -395,7 +395,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "The dark",
-        text: "Each place's dark does one thing. On the meadow, the foes behind the front foe hide their intents while unlit, and their hits pass Guard. In the caves, every unlit night thing is Ravenous. In the Old Country, no intent shows until a light stands. A light lights every foe.",
+        text: "Each place's dark does one thing. On the meadow, the foes behind the front foe hide their intents while unlit. In the caves, every unlit night thing is Ravenous. In the Old Country, no intent shows until a light stands. A light lights every foe.",
         rules: rules("light.fell", "light.salt", "light.hall"),
       },
       {

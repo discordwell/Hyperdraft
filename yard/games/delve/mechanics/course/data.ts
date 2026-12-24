@@ -459,7 +459,7 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   if (!["over", "fixed"].includes(t.draw)) at("draw", `draw is "over" or "fixed"`);
   if (!["keeps", "leaves", "open"].includes(t.wallFlat)) at("wallFlat", `wallFlat is "keeps", "leaves" or "open"`);
   if (!["by-ore", "whole"].includes(t.seamPays)) at("seamPays", `seamPays is "by-ore" or "whole"`);
-  if (!["strike", "unread", "none"].includes(t.fellDark)) at("fellDark", `fellDark is "strike", "unread" or "none"`);
+  if (!["unread", "none"].includes(t.fellDark)) at("fellDark", `fellDark is "unread" or "none"`);
   if (!(t.firstHand >= 0)) at("firstHand", "firstHand is 0 or more");
   if (!(t.spikeWidth >= 1)) at("spikeWidth", "a spike keeps a block or more");
   if (!(t.batter >= 1)) at("batter", "batter is 1 or more");

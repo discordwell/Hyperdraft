@@ -8,12 +8,13 @@ import { COMES, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, 
 import type { BossSeen } from "../plan.ts";
 import { DARKER, GROUND, INK as I } from "../skin.tsx";
 import { Boss, at, both, burst, clamp, fall, flights, goes, onWay, out, part, put, sprite, still, turned, type Body, type Coming, type Doing, type Hall, type Stands, type Thrown } from "./boss.ts";
-import { crown, plain } from "./cast.ts";
+import { plain } from "./cast.ts";
 import { STAFF, STILL, type Blow } from "./foes.ts";
 import { BAY, hallWall, posts as onlyPosts, type Lamps } from "./land.ts";
 import { poseAt, type Motion } from "./motions.ts";
 import { buried, drawFigure, solid, surface } from "./paint.ts";
 import { chance, chip, type View } from "./pieces.ts";
+import { crown } from "./kings-head.ts";
 import { FREE, HIS_HALL } from "./places/hall.ts";
 import { room } from "./rooms.ts";
 import { tool } from "./tools.ts";
@@ -180,7 +181,7 @@ export class King extends Boss {
   }
 
   /** How tall he is, and how far under the place the page has for his feet: over it, on so many slabs, which he steps down from on his way to her (`gone`, px from his place). */
-  override stands(height: number, gone: number, unit: number, now: number): { readonly height: number; readonly down: number } {
+  override stands(height: number, gone: number, unit: number, now: number): { readonly height: number; readonly down: number; readonly shade?: number } {
     return { height: height*this.body, down: -at(this.rose, now)*this.slab(height, unit)*unit*(1-clamp(Math.abs(gone)/(height*.3))) };
   }
   /** How high a slab is, in the stage's cells. */

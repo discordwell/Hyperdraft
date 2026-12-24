@@ -27,6 +27,7 @@ import { WonRoom, type Strikes } from "./skin/theatre.tsx";
 import { fightLayout, heroSaid, hourAt, tallOf, weightOf } from "./table.tsx";
 import { OUT } from "./taken.tsx";
 import { BREAKS, WON, atParting } from "./won.tsx";
+import { PRESS, enamel } from "./enamel.ts";
 
 /** So many cells under a room's foot its ground is paving, its edge and the beds under that (skin/rooms.ts `brink`); from there down it is rock. */
 const BRINK = 70;
@@ -149,7 +150,7 @@ export const Slab = (props: { readonly r: Rect; readonly children: ReactNode }) 
 );
 
 /** The plate the room's small marks stand on, as a foe's health does in a fight. */
-export const ON_PLATE: CSSProperties = { background: "var(--plate)", color: "var(--paper)", borderRadius: 6, padding: "4px 10px" };
+export const ON_PLATE: CSSProperties = { ...enamel("iron"), padding: "4px 10px" };
 
 /** What an act's end has given her so far, heart by heart as each lands: she leaves with the last, so none is left to count. */
 function useGiven(n: number): number {
@@ -185,7 +186,7 @@ export function HerPlate(props: { readonly r: Rect; readonly hp: number; readonl
 export function WayOn(props: { readonly r: Rect; readonly k: ActionKey; readonly tip: TipProps; readonly px?: number }) {
   return (
     <ActionButton actionKey={props.k} moveOn="skip" tip={props.tip} attrs={{ "data-tip-clear": "others", "data-way-on": "" }} style={{ ...at(props.r), minHeight: 0, minWidth: 0, padding: 0, border: "none", boxShadow: "none", background: "transparent", display: "flex", alignItems: "flex-end", justifyContent: "center", borderRadius: `${props.r.w / 2}px ${props.r.w / 2}px 0 0` }}>
-      <span className="display" style={{ marginBottom: "18%", padding: "5px 10px", borderRadius: "var(--radius)", background: "var(--btn)", color: "var(--on-btn)", fontSize: props.px ?? 20, lineHeight: 1.1 }}>
+      <span {...PRESS} className="display" style={{ marginBottom: "18%", paddingInline: 10, paddingTop: 5, fontSize: props.px ?? 20, lineHeight: 1.1 }}>
         Skip
       </span>
     </ActionButton>

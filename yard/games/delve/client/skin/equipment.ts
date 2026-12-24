@@ -1,13 +1,15 @@
 import type { BuiltLook, Place } from "../shape.tsx";
-import { GROUND, INK as I } from "../skin.tsx";
-import { Model, cached } from "./voxels.ts";
+import { GROUND, INK as I, tone } from "../skin.tsx";
+import { Model, Raster, cached } from "./voxels.ts";
 import { tool, type Tool } from "./tools.ts";
+import { housePiece, type HousePiece } from "./walker.ts";
 
 // Each of these sits on a course block or on the ground beside it. Keep
 // recognisable profiles above the foot where the shell prints a count.
 export function build(m: Model, kind: BuiltLook, place: Place) {
   const b = m.add.bind(m);
   const local = GROUND[place].course;
+  if (kind.startsWith("house:")) return housePiece(m, kind.slice("house:".length) as HousePiece);
   switch (kind) {
     case "wall":
     case "wall-flat": {
@@ -104,9 +106,8 @@ export function build(m: Model, kind: BuiltLook, place: Place) {
 }
 
 const built = cached(24, key => {
-  const [kind, place] = key.split(":");
-  const m = new Model();
-  build(m, kind as BuiltLook, place as Place);
+  const cut = key.lastIndexOf(":"), m = new Model();
+  build(m, key.slice(0, cut) as BuiltLook, key.slice(cut+1) as Place);
   return m.project();
 });
 
@@ -187,4 +188,30 @@ export function tiers() {
   for (const [i,ink] of [I.wood,I.bluesilver,I.rootsMetal].entries())
     m.add(ink,7*i,2*i,0,6,6+6*i,5,i ? "steel" : "grain");
   return m.project();
+}
+
+// A keepsake's one sign (as chosen, 2026-12-24): a spotted bundle in the red of her scarf, tied at the neck. Nothing else on the map is red.
+const BUNDLE = [
+  "..kk......kk..",
+  ".kRRk....kRRk.",
+  ".kRrRkkkkRrRk.",
+  "..kRrRRRRrrk..",
+  "...kkrDDrkk...",
+  "...kkttttkk...",
+  "..kRRrrrrrrk..",
+  ".kRRrrrrrrrDk.",
+  ".kRrrwrrwrrDk.",
+  "kRRrrrrrrrrDDk",
+  "kRrrwrrwrrwDDk",
+  "kRrrrrrrrrrDDk",
+  "kRrrrwrrwrrDDk",
+  ".krrrrrrrrDDk.",
+  "..kDDDDDDDDk..",
+  "...kkkkkkkk...",
+];
+export function bundle(): Raster {
+  const inks: Readonly<Record<string, string>> = { k: I.coal, R: tone(I.scarf, 3), r: I.scarf, D: I.dress, t: I.ash, w: I.paper };
+  const r = new Raster(BUNDLE[0]!.length, BUNDLE.length);
+  BUNDLE.forEach((row, y) => [...row].forEach((c, x) => (r.pixels[y * r.w + x] = inks[c] ?? "")));
+  return r;
 }

@@ -7,8 +7,8 @@
 //   its plate under its feet (health, Guard and its bar on one row; under it what changes something this turn, an "N more" for
 //   its other signs, which its column lists, and what the Work as laid leaves of it). Nothing stands over a body;
 //   the course along the floor: UNDO at the left edge, the things beside the course, the blocks, WORK at the far end;
-//   the hand under it, a row of tabs, each as wide as the blocks its card takes, its name whole on it, right of the
-//   piles' one control in the left corner.
+//   the hand under it, a row of tabs, each as wide as the blocks its card takes, its name whole on it;
+//   the piles' one control on the belt under it, beside the pack.
 // A tap on a hand card picks it up: its name and all its words stand over Wren (small.tsx), the stage in sight, and the next
 // tap lays it on a block. A finger held on it opens its sheet (`phoneCardSheet`): its whole face, its words and the card a
 // level higher (the peek), over the stage.
@@ -21,14 +21,14 @@ import type { CourseBox, FightLayout, FigureShapes, Placed } from "../table.tsx"
 import { HERO, foeFigure, toldFigure } from "../shape.tsx";
 import { nameEms } from "../type.ts";
 import { DEN, denW } from "../skin/den.ts";
-import { BELT, LIP, PILES_ON_BELT, STONE, WALL, cornerFoot } from "../frame/room.ts";
+import { BELT, LIP, PILES, STONE, WALL, cornerFoot, pilesEnd } from "../frame/room.ts";
 import { FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
 
 /** The gap between the page's parts. */
 export const GAP = 6;
-/** The column at the page's left edge: UNDO on the course's row, the piles' control on the hand's. */
+/** The column at the page's left edge: UNDO on the course's row. */
 export const LEFT_W = 48;
 /** The column of things beside the course, left of its first block: one tap shows what stands there. */
 export const BESIDE_W = 44;
@@ -210,7 +210,7 @@ export type Column = { readonly id: FigureId; readonly r: Rect };
 
 /** The phone's own parts of the fight, beside the desk's shape. */
 export type PhoneFightParts = {
-  /** The piles' one control at the hand's left: the draw pile's, the discard pile's and the used-up count on it. */
+  /** The three piles' one control on the belt. */
   readonly piles: Rect;
   /** Each figure's column, Wren first: one tap opens its words (rule 1). The rim is the told arrivals' one column. */
   readonly columns: readonly Column[];
@@ -272,7 +272,7 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const work: Rect = { x: workX, y: course.y, w: workW, h: MARKS_H + block };
   const beside: Rect = { x: besideX, y: course.y, w: BESIDE_W, h: MARKS_H + block };
   const undo: Rect = { x: SIDE, y: course.y, w: LEFT_W, h: MARKS_H + block };
-  const piles: Rect = { x: W - PILES_ON_BELT.right - PILES_ON_BELT.w, y: H - TAP, w: PILES_ON_BELT.w, h: TAP };
+  const piles: Rect = { x: W - pilesEnd("phone"), y: H - TAP, w: 3 * PILES.phone.w, h: TAP };
   const hand: Rect = { x: 6, y: handTop, w: W - WALL.phone - 12, h: tabH };
 
   // The plates under the feet, and the stage over them.
@@ -329,9 +329,10 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
     return p;
   });
   // With a line over them they stand as much further apart, as far as the page leaves room (2026-12-23: two who join a
-  // fight on turn two lay one over the other, name and turn).
-  const heads = waiting.map((p) => p.intent.y), high = TOLD_CHIP_H + (shapes.lined === true ? TOLD_LINE_H : 0);
-  const chipsY = chipsApart(heads, Math.max(TOLD_CHIP_H + 4, Math.min(high + 4, (Math.min(...heads) - high) / Math.max(1, told - 1))));
+  // fight on turn two lay one over the other, name and turn). The one on top needs room for a line only where he has one.
+  const heads = waiting.map((p) => p.intent.y), over = (lined: boolean | undefined): number => TOLD_CHIP_H + (lined === true ? TOLD_LINE_H : 0);
+  const onTop = heads.reduce((at, y, i) => (y >= heads[at]! ? i : at), 0);
+  const chipsY = chipsApart(heads, Math.max(TOLD_CHIP_H + 4, Math.min(over(shapes.lined?.includes(true)) + 4, (Math.min(...heads) - over(shapes.lined?.[onTop])) / Math.max(1, told - 1))));
 
   const rimLeft = Math.min(rim.x, rim.x + inner - apart.w - (told - 1) * apart.step);
   // What a tap on a figure opens: from its intent's chips to its plate's foot, a finger wide at least, and never past the

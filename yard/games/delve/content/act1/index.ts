@@ -36,6 +36,7 @@ import type { Scene } from "../../../../packages/lint/src/story/types.ts";
 import { story } from "../../bible/story.ts";
 import type { CourseCaseData, NoiseCaseData, Tier } from "../../mechanics/types.ts";
 import type { FoeKey } from "../foes.ts";
+import { endsOn } from "../bosses.ts";
 import { ENEMIES, foeId } from "../foes.ts";
 import type { ActOneFoeKey } from "./foes.ts";
 import { ACT_ONE_ENEMIES, actOneFoeId } from "./foes.ts";
@@ -70,7 +71,7 @@ const waits = (k: ActOneFoeKey): Foe => ({ own: k, late: true });
 const opensOn = (k: ActOneFoeKey, move: string): Foe => ({ own: k, opensOn: ACT_ONE_ENEMIES.find((e) => e.id === actOneFoeId(k))!.pattern.actions.find((a) => a.name === move)!.id });
 const enemyOf = (f: Foe): EnemyId => ("kept" in f ? foeId(f.kept) : actOneFoeId(f.own));
 
-/** Where a fight stands in the act: one of its cold opens, one of its middles, its boss, a harder fight, or a plain one. */
+/** Where a fight stands in the act: one of its cold opens, one of its middles, one of its bosses, a harder fight, or a plain one. */
 type Role = "open" | "middle" | "boss" | "elite" | "pool";
 
 type Fight = {
@@ -78,6 +79,8 @@ type Fight = {
   /** The story's scene it is (bible/story.ts): its name. */
   readonly scene: string;
   readonly role: Role;
+  /** A boss no run is dealt yet (content/bosses.ts). */
+  readonly undrawn?: true;
   /** Front first. */
   readonly foes: readonly [Foe, ...Foe[]];
   /** A written wave (rule 180): the foes the cleared room brings in, by `via`; `turn` brings it sooner, and with `after` they stand up once the Work is done, so the rest of the row strikes none of them (core `WaveDef.afterTurnEnd`). */
@@ -142,9 +145,10 @@ const FIGHTS: readonly Fight[] = [
   // The middles, one a run (2026-12-23, as asked: the same fight stood there on day 4 of every run). Each asks another
   // thing of the row she lays.
   //
-  // Which cards she lays first: the rock keeps the first to strike it each Work, and the third splits it. Then what chewed
-  // the props comes up the tunnel at what she built against the rock (2026-12-22).
-  { id: IDS.tunnel, scene: "a1.mid", role: "middle", foes: [own("stone")], wave: { foes: [own("gnawer")], after: true } },
+  // Which cards she lays first: the rock keeps the first to strike it each Work, and the third splits it. What chewed the
+  // props comes up the tunnel on turn three, behind the rock, and pulls down what she built against it (2026-12-23, as
+  // asked: "the Root Gnawer comes on turn 3 and stands beside the stone". Alone after the rock it cost nobody health).
+  { id: IDS.tunnel, scene: "a1.mid", role: "middle", foes: [own("stone")], wave: { foes: [own("gnawer")], turn: 3, after: true } },
   // How loud the row is: the Digger carries off her ore, a turn at a time, and every ore she digs to be first gives the bear
   // behind him one more blow. Both sit turn one out, so she has one Work to be loud in.
   { id: IDS.bearDigger, scene: "a1.mid.bear", role: "middle", foes: [waits("noonman"), waits("bear")] },
@@ -183,7 +187,7 @@ const FIGHTS: readonly Fight[] = [
   { id: IDS.ice, scene: "a1.ice", role: "elite", foes: [own("thaw")], row: ROW.third },
   { id: IDS.ring, scene: "a1.ring", role: "elite", foes: [own("ringstone"), own("ringstone"), own("ringstone")], row: ROW.third },
 
-  // The boss.
+  // The bosses, one a run (content/bosses.ts).
   { id: IDS.tor, scene: "a1.boss", role: "boss", foes: [kept("tor")] },
 ];
 
@@ -260,7 +264,6 @@ const byRole = (role: Role): readonly CaseDef[] => FIGHTS.flatMap((f, i) => (f.r
 
 const opens = byRole("open");
 const middles = byRole("middle");
-const boss = byRole("boss")[0]!;
 const elites = byRole("elite");
 const pool = byRole("pool");
 
@@ -278,7 +281,7 @@ const ACT: ActDef = {
   // fight, before anything was chosen, and 8 and 10 to the two others. A run on Hard meets wolves from the second row on
   // (Three Wolves).
   coldOpensHard: opens.flatMap((c) => (c.id === IDS.wolves ? [] : [c.id])) as [CaseId, ...CaseId[]],
-  boss: { variants: [], fallback: boss.id },
+  ...endsOn(FIGHTS.filter((f) => f.role === "boss")),
   midpoint: midLead.id,
   elites: eliteLeads.map((l) => l.id) as [LeadId, ...LeadId[]],
   pool: poolLeads.map((l) => l.id),
@@ -304,7 +307,7 @@ export const ACT_ONE = {
   leads: [street, midLead, ...eliteLeads, ...poolLeads] as readonly LeadDef[],
   coldOpens: ACT.coldOpens,
   middles: middles.map((c) => c.id),
-  boss: boss.id,
+  boss: ACT.boss.fallback,
   elites: elites.map((c) => c.id),
   pool: pool.map((c) => c.id),
   caseRows: CASE_ROWS,

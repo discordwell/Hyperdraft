@@ -7,7 +7,7 @@ import type { About, CourseEvent, CourseState, Dealt, FoeHit, WorkPort } from ".
 import { COURSE } from "../types.ts";
 import { SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
 import { cameLate } from "./foes/arrive.ts";
-import { foesInWork, getsIn, saysSnap } from "./foes/index.ts";
+import { foesInWork, getsIn, meets, saysSnap } from "./foes/index.ts";
 import { atPoint } from "./keepsakes.ts";
 import { namesIn, namesNow } from "./names.ts";
 import { poolPort } from "./ops/index.ts";
@@ -169,12 +169,13 @@ export function coursePort(es: EncSim): WorkPort {
     ...(watch === null ? {} : { lifts: watch.lifts }),
     stopped: (card, foe, n) => {
       const e = watch === null ? null : enemyByUid(es, foe as EnemyUid);
-      if (e !== null) watch!.stopped(card, foe, onFoe(atPoint("hit", { es, c: courseState(es), n }), e));
+      if (e !== null) watch!.stopped(card, foe, meets(es, courseState(es), e, n));
     },
     stone: (foe) => hesitate(es, foe as EnemyUid),
     built: (card) => leaveHand(es, card),
     usedUp: (card) => leaveHand(es, card),
-    toppled: (card) => toDiscard(es, card as CardUid),
+    // A piece of the King's house was no card of hers: it is gone.
+    toppled: (card) => void (courseState(es)?.pieces?.[card] === undefined && toDiscard(es, card as CardUid)),
     // ADDENDUM-16 item 1 (2026-12-20): a line comes after its cause. The cards a Work did not fire because Wren went down
     // in it are told as the fight closes (index.ts `run.close`), since core tells "You go down" then; a won fight's last
     // foe's fall is told as it falls, so the Work says its unfired cards at once.

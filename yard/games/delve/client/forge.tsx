@@ -5,7 +5,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useRef, useState } from "react";
 import type { CardView, Observation } from "../../../packages/core/src/index.ts";
-import { useDesignBox } from "../../../packages/shell/src/app/box.ts";
+import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Size } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -14,6 +14,7 @@ import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { OreCount, metalName } from "./bar.tsx";
 import { BOARD, BOARD_ROUND } from "./blocks.ts";
+import { frameCell, usePixels } from "./card.tsx";
 import { overBelt } from "./frame/room.ts";
 import { FORGED_W, Forged, PaneFace, paneFace } from "./bunk.tsx";
 import { LISTED, STRIP, Strip, changed, markedNew, useListed } from "./listed.tsx";
@@ -24,6 +25,7 @@ import { lineW, wrap } from "./phone/rect.tsx";
 import { Raising, StruckSheet, struck } from "./raise.tsx";
 import type { Stone } from "./raise.tsx";
 import type { DelveObs, Raised } from "./shape.tsx";
+import { SHELF, onPlank, shelved } from "./shelves.ts";
 import { cardFrame } from "./skin.tsx";
 import { faceOf, firesAtMetal } from "./table.tsx";
 import { CARD, CARD_BUTTON, FREE, OTHERS_CLEAR, TOP_TIER, forgeLists, forgePrices, forgeStands, forgeWords, offerWords } from "./views.tsx";
@@ -31,7 +33,7 @@ import type { ForgeOffer, ForgeRaise, ForgeStand, ForgeTile, OrePrice } from "./
 
 /** How wide a card of the forge is on a desk, beside the act's map and on a won fight's ledge, and the gap between two, in px. */
 export const FORGE_W = 310;
-const GAP = 8;
+const GAP = SHELF;
 /** The room between the page's edge and a pane that stands at it. */
 const EDGE = 4;
 /** What a pane takes across beside its two faces and the hammer between them. */
@@ -228,9 +230,9 @@ function Raises(props: { readonly offer: Offered; readonly o: Observation; reado
 
 /** The forge's mark, and while the ore pays for no raise what one takes; the rest is said where it is pointed at (2026-12-23, as asked: on the page a sign and its number, no sentence beside it). */
 function ForgeHead({ o, tiles, lists }: { readonly o: DelveObs; readonly tiles: readonly ForgeTile[]; readonly lists: boolean }) {
-  const line = forgeWords(o, tiles), tip = useTip({ title: "The forge", line }), labels = useSnap().shell.settings.labels;
+  const line = forgeWords(o, tiles), tip = useTip({ title: "The forge", line }), labels = useSnap().shell.settings.labels, px = usePixels(), phone = useForm() === "phone";
   return (
-    <span {...tip} role="img" aria-label={`The forge. ${line}`} data-forge-head="" className="row" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+    <span {...tip} role="img" aria-label={`The forge. ${line}`} data-forge-head="" className="row" style={{ display: "inline-flex", alignItems: "center", gap: 8, ...onPlank(frameCell(px, phone)) }}>
       <Glyph name="forge" size={30} />
       {!lists && forgePrices(o).map((p, i) => (
         <TileGlyph key={p.metal} name="ore" size={20} labels={labels && i === 0}>
@@ -266,6 +268,8 @@ export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly ra
     const w = row ? STRIP.pic + STRIP.round + Math.ceil(Math.max(lineW(textOf(says), STRIP.words) / 2 + 4 * STRIP.words, lineW(nameOf(t), STRIP.name, "display") + TAKES_W)) : lay.w;
     return { o: o.inner, says, named: i === 0, w, narrow };
   };
+  // A phone's one row stands on its ledge and has no room under it for a shelf.
+  const shelves = row ? null : shelved(lay.cols, narrow);
   const grid: CSSProperties = row
     ? { gridAutoFlow: "column", gridAutoColumns: "max-content", gridTemplateRows: `${lay.row}px` }
     : { gridTemplateColumns: `repeat(${lay.cols}, ${lay.w}px)`, gridAutoRows: "max-content", ...(lay.maxH === undefined ? {} : { overflowY: "auto", overflowX: "hidden" }) };
@@ -276,8 +280,8 @@ export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly ra
       {raised !== null && raising?.card != null && pace > 0 && (
         <Raising raised={raised} card={raising.card} to={{ tier: raising.to, text: raising.hub.gives ?? "" }} o={o} stone={props.stone ?? null} tile={() => list.current?.children[stands.findIndex((s) => "open" in s && s.open === raising)]} />
       )}
-      {lists && <div data-forge-tiles={stands.length} className="col" style={{ gap: 0, ...(row || lay.maxH === undefined ? {} : { maxHeight: lay.maxH }) }}>
-        <div ref={list} onPointerLeave={() => setOver(null)} onBlur={() => setOver(null)} style={{ display: "grid", gap: GAP, flex: "0 1 auto", minHeight: 0, alignContent: "start", padding: 2, ...grid }}>
+      {lists && <div data-forge-tiles={stands.length} className="col" style={{ gap: 0, ...(row || lay.maxH === undefined ? {} : { maxHeight: lay.maxH + SHELF }) }}>
+        <div ref={list} {...shelves?.attrs} onPointerLeave={() => setOver(null)} onBlur={() => setOver(null)} style={{ display: "grid", gap: GAP, flex: "0 1 auto", minHeight: 0, alignContent: "start", padding: 2, ...shelves?.style, ...grid }}>
           {stands.map((t, i) => {
             const key = "made" in t ? `raised:${t.made.uid}:${t.from}` : "open" in t ? t.open.key : `short:${t.short.card.uid}`, at = placed(t, i);
             return (
