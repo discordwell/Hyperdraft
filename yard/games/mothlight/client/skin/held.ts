@@ -3,7 +3,8 @@
 
 import type * as THREE from "three";
 import { release } from "../../../../packages/shell/src/cinema/scene.tsx";
-import { lanternOf, makeLantern } from "./lanterns.ts";
+import { makeBody } from "./finds/all.ts";
+import { lanternOf } from "./lanterns.ts";
 import type { Pip } from "./pip.ts";
 
 let said: string | null = null;
@@ -21,7 +22,7 @@ export function takesUp(pip: Pip, paint: (lantern: THREE.Object3D) => void): () 
     root = null;
     if (has === null) pip.hold(null);
     else {
-      const made = makeLantern(has), { at, aside = 0 } = lanternOf(has)!;
+      const made = makeBody(has), { at, aside = 0 } = lanternOf(has)!;
       paint((root = made.root));
       pip.hold({ root, fire: [aside, at], burns: (time, light) => made.animate(time, 0, 0, null, { health: 1, light }) });
     }

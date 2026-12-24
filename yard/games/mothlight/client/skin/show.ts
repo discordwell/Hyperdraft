@@ -22,7 +22,8 @@ import { DOING } from "./places.ts";
 import type { Silk } from "./silk.ts";
 import { makeShell } from "./silk.ts";
 import { makeFoe, placeOf } from "./foes.ts";
-import { lanternOf, makeLantern, turnsAt } from "./lanterns.ts";
+import { bodyOf, makeBody, shineOf } from "./finds/all.ts";
+import { lanternOf, turnsAt } from "./lanterns.ts";
 import type { Ware } from "./wares.ts";
 import type { Tells } from "./foes/kit.ts";
 import { join } from "./foes/kit.ts";
@@ -131,7 +132,7 @@ function eyesOf(root: THREE.Object3D, most: number): readonly { readonly part: T
 function actor(art: string, edge: THREE.IUniform<number>) {
   const group = new THREE.Group();
   const pip = art === "hero" ? makePip() : null;
-  const foe = pip !== null ? null : lanternOf(art) !== null ? makeLantern(art) : makeFoe(art.replace(/^enemy\//, "")), told: { now: Tells } = { now: {} };
+  const foe = pip !== null ? null : bodyOf(art) !== null ? makeBody(art) : makeFoe(art.replace(/^enemy\//, "")), told: { now: Tells } = { now: {} };
   const model: Cast = foe === null ? pip! : { root: foe.root, plays: foe.plays, animate: (time, attack, hit, act) => foe.animate(time, attack, hit, act, told.now) };
   const moves = mover(model);
   group.add(moves.bob);
@@ -383,7 +384,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     return it;
   }
 
-  /** Puts the offered lanterns on the sea, and says what each throws on it. `line`: where the water lies on the glass under Pip. */
+  /** Puts the lanterns and the finds offered on the sea, and says what each throws on it. `line`: where the water lies on the glass under Pip. */
   function sets(wares: readonly Ware[], time: number, line: number, eye: number): Glow[] {
     for (const [art, { a }] of shelf) if (!wares.some((w) => w.art === art)) { release(a.group); shelf.delete(art); }
     return wares.map((w) => {
@@ -394,7 +395,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
         a.group.visible = true;
         quay.add(a.group);
       }
-      const { a } = on, { light, at: fire, aside = 0, beams, through } = lanternOf(w.art)!, bob = 0.012 * Math.sin(time * 1.7 + w.x * 2) * w.size;
+      const { a } = on, { light, at: fire, aside = 0, beams, through } = bodyOf(w.art)!, bob = 0.012 * Math.sin(time * 1.7 + w.x * 2) * w.size;
       on.foot = w.foot;
       on.y = w.foot + (0.5 - 1.08 * w.under) * w.size + bob;
       a.group.position.set(w.x, on.y, 0.2);
@@ -402,7 +403,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       a.told.now = { health: 1, light: w.lit };
       a.moves.animate(time, 0, 0, null, 0);
       a.line?.set(1, -w.foot);
-      const x = w.x + aside * w.size, y = on.y + fire * w.size, color = new THREE.Color(light), c = tint(light), power = w.lit * (1 - w.under), k = Math.max(0.2, (w.foot - eye) / (line - eye)), wide = 1 + 0.03 * Math.sin(time * 9.7 + w.x);
+      const x = w.x + aside * w.size, y = on.y + fire * w.size, color = new THREE.Color(light), c = tint(light), power = w.lit * (1 - w.under) * shineOf(w.art), k = Math.max(0.2, (w.foot - eye) / (line - eye)), wide = 1 + 0.03 * Math.sin(time * 9.7 + w.x);
       float.put("dot", w.x, w.foot + 0.02, w.size * 0.95, w.size * 0.16, 0, INK, 0.55 * (1 - w.under), 0);
       float.put("dot", x, y, w.size * 2.3 * wide, w.size * 2.3 * wide, 0, c, 0.34 * power, 1);
       float.put("dot", x, y, w.size * 1.15, w.size * 1.15, 0, c, 0.4 * power, 1);
