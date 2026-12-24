@@ -131,7 +131,7 @@ function signsOf({ own, wiki }: EntriesFrom, e: Pick<Entries, "fights" | "foes" 
     const line = [said?.line, w?.plain, all.size === 1 ? [...all][0] : undefined].find((x) => x !== undefined && x !== "");
     const name = said?.name ?? w?.name;
     return name === undefined || line === undefined ? [] : [{ sign, name, line, ...to(sign) }];
-  })];
+  })].map((s) => ((looks) => (looks === undefined ? s : { ...s, looks }))(own.signLooks?.[s.sign] ?? s.looks));
 }
 
 const stepsBy = (m: Marker, xs: readonly Step[]): Step[] => xs.map((s) => ({ ...s, text: m.mark(s.text, undefined, 1) }));
@@ -196,10 +196,10 @@ export function buildEntries(from: EntriesFrom): Entries {
   };
   const once = onceIn(from);
   /** What every entry may have beside its own: the words a player types for it, what it looks like, what tells it from its namesake. */
-  const known = <T extends { readonly id: string; readonly asks?: readonly string[]; readonly looks?: string }>(kind: AnyEntry["kind"], x: T): T => {
+  const known = <T extends { readonly id: string; readonly asks?: readonly string[]; readonly looks?: string; readonly sign?: string }>(kind: AnyEntry["kind"], x: T): T => {
     const to = `${kind}:${x.id}` as Address;
     const typed = [...new Set([...(x.asks ?? []), ...(terms.asks?.[to] ?? []), ...(told.asks[to] ?? []), ...(own.asks?.[to] ?? []), ...typedFor(to)])];
-    const [looks, beside] = [[own.looks?.[to] ?? x.looks, once[to]].filter((s) => s !== undefined).join(", "), own.beside?.[to]];
+    const [looks, beside] = [[own.looks?.[to] ?? x.looks, own.signLooks?.[x.sign ?? ""], once[to]].filter((s) => s !== undefined).join(", "), own.beside?.[to]];
     return { ...x, ...(beside === undefined ? {} : { beside }), ...(typed.length === 0 ? {} : { asks: typed }), ...(looks === "" ? {} : { looks }) };
   };
 

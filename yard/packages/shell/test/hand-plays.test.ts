@@ -157,6 +157,23 @@ describe("a card of the hand", () => {
     expect(over([{ ...own[1]!, rect: { x: 0, y: HAND.y - 40, w: 1000, h: 30 } }], 300, HAND.y + 5)).toBeNull();
   });
 
+  // Regression (Last Train, 602 of 2026-12-24): gripped off its middle, a card let go with the mouse on a lit carriage hung with
+  // its middle over the ground, and was played on the ground.
+  it("is over the place that takes it under the pointer where its middle is on none, and on the open ground only where neither is", () => {
+    const both = card([["ground", TABLE], ["lay", "source1"], ["hit", "e1"]]);
+    const over = (mid: readonly [number, number], pointer: readonly [number, number], c = both) => spotUnder(spots(c), HAND, GROUND, ...mid, null, 60, { x: pointer[0], y: pointer[1] });
+    const [ground, car, foe, hero] = [[500, 200], [500, 350], [650, 350], [150, 350]] as const;
+    const at = (name: string) => spots(both).find((s) => s.name === name)!.id;
+    expect([over(ground, car), over(ground, foe), over(ground, ground)]).toEqual([at("source1"), at("e1"), TABLE]);
+    expect(over(foe, car), "between two places its own middle").toBe(at("e1"));
+    expect(over(ground, hero), "no place of this card's").toBe(TABLE);
+    expect(over([500, 700], car), "its middle still in the hand").toBeNull();
+    // One that is full never wins by the pointer; its own middle on it still says why.
+    const full = spotsOf(card([["ground", TABLE], ["hit", "e1"]]), PLACES.map((p) => (p.name === "source1" ? { ...p, shut: "FULL" } : p)));
+    expect(spotUnder(full, HAND, GROUND, ...ground, null, 60, { x: car[0], y: car[1] })).toBe(TABLE);
+    expect(spotUnder(full, HAND, GROUND, ...car, null, 60, { x: car[0], y: car[1] })).toBe("source1");
+  });
+
   it("is over what the finger under it is over, where its own middle is over none", () => {
     const low = [{ ...place("car", 300), rect: { x: 300, y: 400, w: 100, h: 60 } }].map((p): Spot => ({ ...p, id: p.name, exact: true, does: { t: "play", key: key("car") } }) as Spot);
     expect(spotUnder(low, HAND, GROUND, 350, 330, 430)).toBe("car");

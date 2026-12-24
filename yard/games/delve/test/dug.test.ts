@@ -124,6 +124,20 @@ describe("the way through the run", () => {
     expect(nights).toBeGreaterThan(0);
   });
 
+  it("knows in a fight who stands and whom she has felled, and has them all felled once it is won", () => {
+    let mid = 0;
+    for (const [i, s] of run.entries()) {
+      if (s.screen.screen !== "encounter") continue;
+      const { enc } = s.screen, here = dugHere(quick, s.run, enc).at(-1)!, up = enc.enemies.map((e) => e.enemy);
+      expect(here.stood).toEqual(up);
+      if (here.felled !== undefined) mid++;
+      const then = run[i + 1]!;
+      if (then.screen.screen === "reward") expect(dugHere(quick, then.run).at(-1)).toMatchObject({ row: here.row, felled: expect.arrayContaining([...up]) });
+      expect(dugHere(quick, older(s).run, enc).at(-1)).toMatchObject({ row: here.row, case: enc.caseId, stood: up });
+    }
+    expect(mid).toBeGreaterThan(0);
+  });
+
   it("ends a lost run in the fight she fell in, with who stood over her, and knows what waited below", () => {
     const lost = digOf(quick, lostIn(1).run), last = lost.stops.at(-1)!;
     expect([last.act, last.row, last.left]).toEqual([1, 0, 0]);

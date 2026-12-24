@@ -25,13 +25,12 @@ export type Bench = {
   readonly sound: Cells;
   readonly speed: Cells;
   readonly motion: Cells;
-  /** The rows it knows by no name, each where there was room for it (`benchOf`), with as many holes as it has choices; a lever has none. */
-  readonly more: readonly (Cells & { readonly holes: number })[];
+  /** Where the browser gives a page the whole screen (packages/shell/src/app/screen.ts), its lever; else null. */
+  readonly screen: Cells | null;
   readonly labels: Cells;
   readonly record: Cells;
   readonly note: Cells;
-  /** Null where a row has taken its place. */
-  readonly vice: { readonly x: number; readonly foot: number } | null;
+  readonly text: Cells;
   readonly lamp: { readonly x: number; readonly foot: number };
 };
 
@@ -40,54 +39,31 @@ export const BLOCKS = 10;
 const tallOf = (i: number) => 4+Math.round(i*.8);
 const TALLEST = tallOf(BLOCKS-1);
 
-/** A row of the shell's this bench knows by no name: how wide its words stand, in texels, and how many holes it has (0: a lever). */
-export type More = { readonly w: number; readonly holes: number };
-/** What the vice and the lamp take of its foot. */
-const VICE = 40, LAMP = 14;
-/** A row of holes lies so much lower than a lever in the same place, and its title stays: the words of both stand in one line. */
-export const SINK = 2;
-
-/**
- * Where all of it stands on a page. `more`: the rows it knows by no name, FULL SCREEN the first of them. Each lies in the
- * next free place at its foot, from the levers to the left; the pick makes room for them, then the lamp, then the vice. What
- * finds none there lies on planks of its own under the others, and the bench is then higher than the page (../bench.tsx scrolls it).
- */
-export function benchOf({ w: wide, h: high }: DesignBox["size"], phone: boolean, more: readonly More[] = []): Bench {
+/** Where all of it stands on a page. `screen`: with the lever of the whole screen, for which the lamp makes room. */
+export function benchOf({ w: wide, h: high }: DesignBox["size"], phone: boolean, screen: boolean): Bench {
   const unit = high/ROWS, w = Math.round(wide/unit), m = phone ? 5 : Math.round(w*.032), pad = phone ? 5 : Math.round(w*.022);
-  const page: Cells = phone ? { x: m, y: 21, w: w-2*m, h: 120 } : { x: m, y: 19, w: w-2*m, h: 113 };
+  const top: Cells = phone ? { x: m, y: 21, w: w-2*m, h: 120 } : { x: m, y: 19, w: w-2*m, h: 113 };
+  const front: Cells = { x: m, y: top.y+top.h, w: top.w, h: phone ? ROWS-top.y-top.h : 27 };
   const left = m+pad, span = w-2*left, lever = phone ? 46 : Math.round(span*.115), right = Math.round(span*(phone ? .45 : .385)), gap = phone ? 9 : Math.round(span*.026);
   const pitch = Math.floor((span-lever-right-3*gap)/BLOCKS), x = left+lever+gap+Math.floor((span-lever-right-3*gap-pitch*BLOCKS)/2), over = w-left-right;
-  // The foot of its right side: two levers, each as wide as its title, and the scrap of paper, which may reach further left than what is over them.
-  const half = phone ? Math.ceil(101/unit) : 31, scrap = Math.max(phone ? Math.ceil(172/unit) : 34, right-2*half-8), low = phone ? 100 : 102, from = w-left-scrap-2*half-8;
-  const tall = phone ? 34 : 29, line = phone ? 40 : 34, under = page.y+page.h, below = phone ? 0 : 3, lies: Bench["more"][number][] = [];
-  const lay = (x: number, y: number, w: number, holes: number) => void lies.push({ x, y: y+(holes > 0 ? SINK : 0), w, h: tall-(holes > 0 ? SINK : 0), holes });
-  let first = from, x0 = left, lines = 0;
-  for (const { w: words, holes } of more) {
-    const w = Math.min(span, Math.max(half, words));
-    if (lines === 0 && first-4-w >= left+LAMP) lay(first -= 4+w, low, w, holes);
-    else {
-      if (lines === 0 || x0+w > left+span) [x0, lines] = [left, lines+1];
-      lay(x0, under+below+(lines-1)*line, w, holes);
-      x0 += w+6;
-    }
-  }
-  const top: Cells = { ...page, h: page.h+lines*line }, front: Cells = { x: m, y: top.y+top.h, w: top.w, h: phone ? ROWS-page.y-page.h : 27 };
-  const stands = phone ? left+88 : left+Math.round(span*.3), vice = first >= left+VICE+LAMP;
+  // The foot of its right side: two levers and the screen's before them, each as wide as its title, and the scrap of paper, which may reach further left than what is over them.
+  const half = phone ? Math.ceil(101/unit) : 31, scrap = Math.max(phone ? Math.ceil(172/unit) : 34, right-2*half-8), low = phone ? 100 : 102, from = w-left-scrap-2*half-8, first = screen ? from-half-4 : from;
+  const stands = phone ? left+88 : left+Math.round(span*.3), lampX = screen ? Math.min(stands, first-20) : stands;
   return {
-    unit, w, h: ROWS+lines*line, top, front,
-    joints: [...(phone ? [21, 42, 73, 98, 119] : [19, 42, 68, 91, 111]), ...Array.from({ length: lines }, (_, i) => under-(phone ? 2 : 0)+i*line)],
+    unit, w, h: ROWS, top, front,
+    joints: phone ? [21, 42, 73, 98, 119] : [19, 42, 68, 91, 111],
     drawers: { x: m+3, y: front.y+(phone ? 3 : 5), w: top.w-6, h: phone ? front.h-4 : 18 },
     music: { x, pitch, foot: phone ? 42 : 45, out: phone ? 57 : 61 },
     effects: { x, pitch, foot: phone ? 81 : 84, out: phone ? 96 : 100 },
     sound: { x: left, y: phone ? 26 : 27, w: lever, h: 42 },
     speed: { x: over, y: phone ? 22 : 24, w: right, h: phone ? 31 : 30 },
     motion: { x: over, y: phone ? 55 : 58, w: right, h: phone ? 43 : 33 },
-    more: lies,
-    labels: { x: from, y: low, w: half, h: tall },
-    record: { x: from+half+4, y: low, w: half, h: tall },
+    screen: screen ? { x: first, y: low, w: half, h: phone ? 34 : 29 } : null,
+    labels: { x: from, y: low, w: half, h: phone ? 34 : 29 },
+    record: { x: from+half+4, y: low, w: half, h: phone ? 34 : 29 },
     note: { x: w-left-scrap, y: low, w: scrap, h: phone ? 37 : 28 },
-    vice: vice ? { x: left, foot: phone ? 136 : 128 } : null,
-    lamp: { x: first === from ? stands : Math.max(vice ? left+VICE : left, Math.min(stands, first-76)), foot: phone ? 137 : 129 },
+    text: { x: left, y: low, w: lampX-left-5, h: phone ? 34 : 29 },
+    lamp: { x: lampX, foot: phone ? 137 : 129 },
   };
 }
 
@@ -103,8 +79,8 @@ function hand(r: Raster) {
 const LEAST = -1;
 export const WORD = I.soot;
 
-/** Where the first of the rows at its foot begins. */
-const levers = (b: Bench): number => Math.min(b.labels.x,...b.more.flatMap(s => s.y <= b.labels.y+SINK ? [s.x] : []));
+/** Where the first of the levers at its foot begins. */
+const levers = (b: Bench): number => (b.screen ?? b.labels).x;
 
 /** The bench with nothing on it that moves: its planks lit by her lamp, the grooves and the holes empty. */
 export const benchTop = cached(3, key => {
@@ -113,20 +89,20 @@ export const benchTop = cached(3, key => {
   for (let y=0;y<b.h;y+=2) for (let x=0;x<b.w;x+=3) put(x,y,3,2,tone(I.peat,-5-(noise(x,y,3)%5 === 0 ? 1 : 0)+(noise(x,y,4)%9 === 0 ? 1 : 0)));
   for (let y=10;y<b.h;y+=17) for (let x=(y%2)*11;x<b.w;x+=29) { put(x,y,29,1,tone(I.peat,-8)); put(x,y,1,17,tone(I.peat,-8)); }
   // Its planks: by how far the lamp reaches, in steps.
-  const butts = [b.music.x+9*b.music.pitch,b.music.x-6,b.speed.x-8,b.sound.x+7,levers(b)-7];
+  const butts = [b.music.x+9*b.music.pitch,b.music.x-6,b.speed.x-8,b.text.x+7,levers(b)-7];
   for (let y=top.y;y<foot;y++) {
-    const p = b.joints.findLastIndex(j => j <= y), into = y-b.joints[p]!, butt = butts[p%5]!;
+    const p = b.joints.findLastIndex(j => j <= y), into = y-b.joints[p]!, butt = butts[p]!;
     for (let x=top.x;x<top.x+top.w;x++) {
       const far = Math.hypot(x-lamp.x-5,(y-lamp.foot+9)*1.5)+noise(x>>1,y>>1,9)%9, end = x === butt;
       const grain = noise((x+p*31)>>3,y,20+p)%6 === 0 ? -1 : noise((x+p*17)>>4,y,30)%9 === 0 ? 1 : 0;
       const lit = far < 26 ? 3 : far < 58 ? 2 : far < 110 ? 1 : 0;
-      put(x,y,1,1,into === 0 || end ? tone(I.oak,-4) : tone(I.wood,Math.max(LEAST,lit+grain+[0,-1,0,1,-1][p%5]!+(into === 1 ? 1 : 0))));
+      put(x,y,1,1,into === 0 || end ? tone(I.oak,-4) : tone(I.wood,Math.max(LEAST,lit+grain+[0,-1,0,1,-1][p]!+(into === 1 ? 1 : 0))));
     }
     if (into === 4 || y === (b.joints[p+1] ?? foot)-5) for (const x of [butt-3,butt+3]) put(x,y,1,1,tone(I.oak,-5));
   }
   put(top.x,top.y,top.w,1,tone(I.wood,3));
   for (const g of [b.music,b.effects]) groove(put, g);
-  for (const [s, n] of [[b.speed,3],[b.motion,4],...b.more.map(s => [s,s.holes] as const)] as const) if (n > 0) holes(put, s, n);
+  for (const [s, n] of [[b.speed,3],[b.motion,4],[b.text,3]] as const) holes(put, s, n);
   // Its front edge, and what holds its drawers.
   put(front.x,front.y,front.w,1,tone(I.wood,4));
   put(front.x,front.y+1,front.w,2,tone(I.wood,-2));
@@ -136,10 +112,7 @@ export const benchTop = cached(3, key => {
     put(front.x-2,front.y+front.h,front.w+4,2,tone(I.peat,-9));
     for (const x of [front.x+2,front.x+front.w-10]) { put(x,front.y+front.h,8,b.h,tone(I.oak,-5)); put(x,front.y+front.h,1,b.h,tone(I.oak,-2)); }
   }
-  if (b.vice !== null) {
-    vice(put, (...[a,c,z,w,h,d,ink,grain,light = 0]) => box(a,c,z,w,h,d,ink,grain,light-2), b.vice.x, b.vice.foot);
-    shavings(put, b.vice, b);
-  }
+  shavings(put, b);
   const room = levers(b)-lamp.x-32;
   if (room > 30) pick(put, lamp.x+22, lamp.foot-12, Math.min(58,room));
   lampOn(r, box, lamp.x, lamp.foot);
@@ -184,36 +157,22 @@ export const pegAt = (s: Cells, n: number, i: number): number => Math.round(s.x+
 export const pegFoot = (s: Cells): number => s.y+STRIP.down+6;
 export const underHoles = STRIP.down+STRIP.h+1;
 
-/** The vice, from its side: a plank's end between its jaws, and its screw's handle. */
-function vice(put: Put, box: Box, x: number, foot: number) {
-  put(x-1,foot-1,34,2,tone(I.oak,-3));
-  box(x+2,foot,0,16,3,8,I.basalt,"steel",-1);
-  box(x+5,foot-3,1,9,4,6,I.iron,"steel",-3);
-  box(x,foot-6,1,21,4,6,I.iron,"steel",-2);
-  box(x,foot-10,1,6,6,6,I.iron,"steel",-1);
-  box(x+7,foot-9,2,4,14,4,I.wood,"grain",3);
-  box(x+12,foot-10,1,5,6,6,I.iron,"steel",-1);
-  box(x+21,foot-7,3,6,2,2,I.iron,"steel",1);
-  box(x+27,foot-2,3,2,12,2,I.iron,"steel");
-  box(x+26,foot-1,2.5,4,2,3,I.brass,"steel",1);
-  box(x+26,foot-13,2.5,4,2,3,I.brass,"steel",1);
-}
-
-/** Shavings: curls off the plank's end, and chips. */
-function shavings(put: Put, vice: NonNullable<Bench["vice"]>, b: Bench) {
-  const { lamp, top } = b;
+/** Shavings round her lamp: a curl, and chips. */
+function shavings(put: Put, b: Bench) {
+  const { lamp, top } = b, first = levers(b);
   const curl = (x: number, y: number, up: number) => {
     const a = tone(I.ash,up), b = tone(I.wood,-1);
     put(x+1,y,4,1,a); put(x,y+1,1,2,a); put(x+5,y+1,1,2,b); put(x+1,y+3,3,1,a); put(x+3,y+2,1,1,b); put(x+6,y+3,2,1,a);
   };
-  for (const [a, b, up] of [[34,-3,3],[40,-9,1],[44,-2,2],[36,-13,2],[50,-6,3]] as const) if (vice.x+a+8 < lamp.x) curl(vice.x+a,vice.foot+b-2,up);
-  for (let i=0;i<26;i++) {
-    const x = vice.x+20+noise(i,1,2)%50, y = Math.min(top.y+top.h-2,vice.foot-14+noise(i,2,3)%18);
-    if (x < lamp.x-3 || (x > lamp.x+16 && x < levers(b)-4)) put(x,y,1+noise(i,3,4)%3,1,tone(I.ash,noise(i,4,5)%4));
+  const foot = top.y+top.h;
+  if (lamp.x+24 < first) curl(lamp.x+15,foot-7,3);
+  for (let i=0;i<14;i++) {
+    const x = lamp.x+13+noise(i,1,2)%Math.max(1,Math.min(40,first-lamp.x-18));
+    put(x,foot-9+noise(i,2,3)%7,1+noise(i,3,4)%3,1,tone(I.ash,noise(i,4,5)%4));
   }
 }
 
-/** Her pick, laid down: its handle along the planks, its head across. Duller than what can be pressed, as the vice is. */
+/** Her pick, laid down: its handle along the planks, its head across. Duller than what can be pressed. */
 function pick(put: Put, x: number, y: number, long: number) {
   put(x+2,y+3,long-6,1,tone(I.oak,-4));
   for (let a=0;a<long-4;a++) { put(x+a,y,1,1,tone(I.oak,1)); put(x+a,y+1,1,2,tone(I.oak,(a>>2)%5 === 0 ? -1 : 0)); }
