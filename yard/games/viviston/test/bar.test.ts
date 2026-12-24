@@ -1,7 +1,7 @@
 // The frame round every page: the bar over it, and the chart's own words.
 
 import { expect, test } from "vitest";
-import { crewRow, fighting, harderCard, lightsCard } from "../client/bar.ts";
+import { crewRow, cubicleWide, fighting, harderCard, lightsCard } from "../client/bar.ts";
 import { moved } from "../client/mouse.ts";
 import { stopName, whoOf } from "../client/stop.ts";
 import { GROUPS } from "../content/groups.ts";
@@ -53,4 +53,12 @@ test("what makes their blows larger is said where the number stands, with the ne
   expect(harderCard(30)).toEqual({ title: "Their blows", line: "The darker the city, the harder they strike: every blow is 1 larger now. With 20 lights left it is 2." });
   expect(harderCard(4).line).toBe("The darker the city, the harder they strike: every blow is 3 larger now. With no light left it is 4.");
   expect(harderCard(0).line).toBe("The darker the city, the harder they strike: every blow is 4 larger now.");
+});
+
+test("in a phone's page as narrow as an iPhone's browser leaves it, the cubicles give the settings and the people their room", () => {
+  const row = (all: number, w: number): number => all * ((cubicleWide(all, true, w) ?? 15.5) + 1);
+  // At 740 the settings were 17 px outside, and of the people there was no room for one face of 26.
+  for (const all of [12, 16, 20]) { expect(row(all, 844) - row(all, 740)).toBeGreaterThan(all < 16 ? 0 : 60); expect(row(all, 844) - row(all, 712)).toBeGreaterThan(all < 16 ? 0 : 88); }
+  expect(cubicleWide(16, true, 844)).toBeUndefined(); expect(cubicleWide(16, false, 1280)).toBeUndefined(); expect(cubicleWide(20, false, 1728)).toBeCloseTo(19.2);
+  expect(cubicleWide(20, true, 712)).toBeGreaterThan(7);
 });
