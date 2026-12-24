@@ -264,7 +264,7 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
       case "seize":
         return n === 1 ? "keeps the top trick of your discard pile until this foe falls" : `keeps the top ${n} tricks of your discard pile until this foe falls`;
       case "penance":
-        return `hits you ${n} for each trick you played this turn`;
+        return `hits you ${n} for each trick this turn`;
       case "mark":
         return "makes your next landing a fifth smaller";
       case "heckle":

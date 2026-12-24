@@ -64,7 +64,7 @@ export const hints: Hints = {
     trooper: "Every Trooper standing makes the others hit harder. Land where one of them falls now, not where it only hurts somebody.",
     sergeant: "At Pressed Men land on him first: when he falls, his Troopers go home. At Pressed Men Again ride on turn 2 if you can't clear the room: the tram hits all of them, and it hits you too if you land.",
     provost: "After his Whistle you can't ride on, and that is the turn he fires his Pistol. Fell him with that landing, or play Block before you land.",
-    sister: "Penance hits harder for each trick you played that turn. Play few tricks when she shows it. Cards with no symbol don't count.",
+    sister: "Penance hits harder for each trick that turn, repeats too. Play few tricks when she shows it. Cards with no symbol don't count.",
     wright: "Each Wright takes a trick from your discard pile on his first move, and you get it back when he falls. Keep landing on the same one until he falls, because their blessing mends every Wright who still stands.",
     attendant: "If you ride while he shows Polish, he takes the last trick you played. Land that turn, or play your poorest trick last.",
     knight: "At The Closed Bridge ride on turn 2, when he shows his Hammer: it misses, once. At The Statue land on him for 12 or less while the Attendant is still up: the statue takes the Attendant out, and the Sentry loses his turn.",
