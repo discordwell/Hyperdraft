@@ -640,7 +640,7 @@ export const terms: GameTerms = {
       name: "hits hardest",
       kind: "term",
       forms: ["(?<=carriage that )hits hardest", "(?<=one that )hits hardest"],
-      short: "The carriage that deals the most damage the next time it activates.",
+      short: "The carriage that would deal the most damage if it activated now.",
       page: [
         "It has the largest damage number over it. Point at a carriage to see its number, or press DETAILS to see them all.",
         "All its hits together count, and its cows, but not what a foe's Block takes. A hit on every foe counts once. A card you couple this turn counts too.",
