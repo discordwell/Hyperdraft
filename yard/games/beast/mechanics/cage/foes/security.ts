@@ -22,7 +22,7 @@ function net(x: FoeCtx, first = false): void {
 }
 
 export const security: Foe = {
-  says: () => "While he is loose you hold four cards, and up to four more wait in his net until he runs in.",
+  says: () => "While he's loose you hold four cards, and up to four more wait in his net until he runs in.",
   more: [
     "Cards you kept from last turn count among the four. A card that draws fills an empty place in your hand, and one drawn past four goes in the net.",
     "Each of them has his own net. The front one takes the cards, and only his run into the cage opens his net.",

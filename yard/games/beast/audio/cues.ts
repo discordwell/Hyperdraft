@@ -278,28 +278,28 @@ export const SCRIPT_SOUND: Readonly<Record<ScriptHeard, BeastSound>> = { opens: 
  */
 export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   // On its feet: out of the cage, into it, or in front of another.
-  slips: "thing.runs", letOut: "thing.runs", stepsOver: "thing.runs", pulled: "thing.runs", stepsOut: "thing.runs", walksOut: "thing.runs", wearsDoor: "door.held",
+  slips: "thing.runs", letOut: "thing.runs", stepsOver: "thing.runs", pulled: "scps.claw", stepsOut: "thing.runs", walksOut: "thing.runs", wearsDoor: "scps.hinges",
   follows: "thing.runs", walksIn: "thing.runs", stepsIn: "thing.runs", shutsDoor: "thing.runs",
   // It gathers itself: for a blow to come, or for good.
   winds: "thing.winds", windsLong: "thing.winds", swells: "thing.winds", harder: "thing.winds", copies: "thing.winds",
   // It goes for him.
-  rams: "thing.lunge", strikes: "follows.strikes", cuts: "thing.lunge", barks: "thing.lunge",
+  rams: "thing.lunge", strikes: "follows.strikes", cuts: "scps.fine", barks: "thing.lunge",
   // More Fright than it can hold, or gone from it.
-  overflows: "fright.panic", caught: "fright.panic", forgets: "thing.calms",
+  overflows: "fright.panic", caught: "fright.panic", forgets: "scps.bows",
   // The cards it takes, hands back and changes.
   takes: "card.discard", drops: "card.discard", leaves: "card.discard", handsBack: "card.draw", givesBack: "card.draw", misses: "card.back",
   doubles: "card.shuffle", refines: "status.star", wrecks: "card.spent", feeds: "thing.lunge", halves: "bars.cut",
   // The bars and the cells.
-  noBars: "bars.down", burns: "bars.broken", leans: "bars.broken",
+  noBars: "scps.smash", burns: "scps.lock", leans: "bars.broken",
   // SCP-2317: a chain off it, and what the bars could not hold (2026-12-24).
   chainOff: "chain.falls", breaksIn: "thing.lunge",
   // The noise, eaten.
   eatsInside: "show.hush", eatsOutside: "show.hush",
   // SCP-106: behind another card of the hand, and down into the wall with one.
   comesUp: "rot.comes", sinks: "rot.takes",
-  tomorrow: "status.counted",
+  tomorrow: "scps.puddle",
   // A small mark, made.
-  sits: "status.other", types: "status.other", rolls: "status.other", caps: "status.other",
+  sits: "status.other", types: "scps.thunder", rolls: "status.other", caps: "status.other",
   // SCP-3199's egg, set down and opened: `EGG` below has the whole of each.
   lays: "lens.lands", hatches: "dare.snaps",
   learns: "status.other", ticks: "status.other", blots: "status.other", fills: "status.other",
@@ -307,9 +307,9 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   pops: "fry.scream", eatsBar: "fry.shutters", sorry: "fry.plush", topples: "fry.pins", eatsMoney: "fry.jar", coughsUp: "coins.in",
   politely: "fry.coo", explodes: "fry.whoomp", shoots: "fry.wasps", brings: "fry.gulls", overIt: "fry.cat", strips: "fry.driver",
   // Blank paper held up to SCP-2303 (scps.ts).
-  blanks: "scps.ink",
+  blanks: "scps.paper",
   // SCP-3097 is off after what he threw, and back (2026-12-24).
-  fetches: "thing.runs",
+  fetches: "scps.fetches",
 };
 
 /**
