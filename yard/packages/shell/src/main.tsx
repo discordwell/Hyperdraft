@@ -14,7 +14,7 @@ import { PartsContext, StoreContext } from "./app/context.tsx";
 import { beginsRun, doLeft, giveOver, leftBuild, leftPictures, leftStills, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
-import { fetchBehind } from "./app/later.ts";
+import { fetchBehind, holdUntil } from "./app/later.ts";
 import { ahead } from "./art/ahead.ts";
 import { awaited, drawnEarly, hasLanded, keepStills, quiet } from "./art/coming.ts";
 import { keepSmall } from "./art/small.ts";
@@ -324,17 +324,18 @@ const takeOver = (page: HTMLElement): void => {
   );
   // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
   if (!inRun) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
-  if (store.passing && !store.atWork()) store.stay();
+  store.stay((then) => void requestAnimationFrame(then));
 };
 const taken = Promise.all([ready, next() === null ? null : named]).then(() => giveOver(root, atOnce.first, () => next() !== null || back, takeOver));
+// While the title is only gone through the run it begins has yet to ask for its own, and so has a page that is yet to be drawn.
+const still = () => quiet(() => (store.passing || store.waits || store.turning === "goes" ? ["the page he asked for"] : awaited()));
+// Before the stage the pictures of the story he is about to see: he comes to them first. Regression (the owner's line,
+// 2026-12-24): 250 KB of stage were asked for as the script stood, beside the story's first picture, and it came three
+// seconds later than it could.
+const clear = taken.then(() => Promise.race([still().then(() => ahead.first(() => storyAhead(store))), goneOn]));
+holdUntil(clear);
 void taken.then(() => {
   if (game.wiki?.frame !== undefined) followAddress((place) => wiki.open(place));
-  // While the title is only gone through the run it begins has yet to ask for its own, and so has a page that is yet to be drawn.
-  const still = () => quiet(() => (store.passing || store.waits || store.turning === "goes" ? ["the page he asked for"] : awaited()));
-  // Before the stage the pictures of the story he is about to see: he comes to them first. Regression (the owner's line,
-  // 2026-12-24): 250 KB of stage were asked for as the script stood, beside the story's first picture, and it came three
-  // seconds later than it could.
-  const clear = Promise.race([still().then(() => ahead.first(() => storyAhead(store))), goneOn]);
   // Before the pictures of the pages after it their small copies, which stand in for each until it is here.
   void clear.then(() => keepSmall(game.art.small));
   const pages = (soon: boolean): void => {

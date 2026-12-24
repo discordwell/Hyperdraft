@@ -79,7 +79,7 @@ describe("the generator, on any game", () => {
       name: "Blow",
       effect: [{ op: "if", cond: { cond: "flag", flag, set: true }, then: [], else: [{ op: "damage", amount: 19, times: 2, target: { sel: "player" } }] }],
     };
-    expect(actionChips(noir.content, blow).map((c) => [c.part.part, c.n])).toEqual([["hit", "19×2"]]);
+    expect(actionChips(noir.content, blow).map((c) => [c.part.part, c.n])).toEqual([["hit", "2×19"]]);
   });
 
   // looker-rules F8: the glossary said Den Mother gains Rise by her own moves; she gives it to the wolves.

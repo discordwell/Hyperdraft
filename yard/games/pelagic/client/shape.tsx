@@ -400,6 +400,8 @@ export type Local = {
   readonly arms: readonly InkCard[];
   /** How many of the cards in her arms were given since the last step: each is one press of UNDO, before any step is. */
   readonly laid: number;
+  /** What END TURN was pressed on once while it had still to happen (unmade.tsx `Unmade.id`): the next press ends the turn. */
+  readonly sure?: string | null;
   readonly act: number | null;
   /** The follower picked up by a tap or a key, waiting for its place (the owner, 2026-12-21: a fish is put where it is to act), or null. */
   readonly pick: number | null;
@@ -431,10 +433,11 @@ export type Local = {
 export type Took = { readonly piece: string; readonly way: number; readonly lost: number; readonly left?: string };
 
 /**
- * The cards a step brought back into the deck, and those with a bigger body in the fights to come, by uid. `act` and
+ * The cards a step brought back into the deck, and those with a bigger body in the fights to come, by uid; and who came along
+ * for the last fight as a hunt was won, by name (an Unknown says so itself, on its own page). `act` and
  * `least`: the act that asked them back and its least, for the page may still show the act before it.
  */
-export type Went = { readonly back: readonly number[]; readonly grew: readonly number[]; readonly act: number; readonly least: number };
+export type Went = { readonly back: readonly number[]; readonly grew: readonly number[]; readonly come?: readonly string[]; readonly act: number; readonly least: number };
 
 /**
  * What a step showed that keeps it from undo: a card drawn, cards seen (a look at the pile), the pile shuffled, a move
@@ -449,6 +452,8 @@ export type Msg =
   | { readonly t: "act"; readonly follower: number | null }
   /** The cards in Maren's arms from now on; what was picked up is let go. */
   | { readonly t: "arms"; readonly arms: readonly InkCard[] }
+  /** END TURN was pressed, and this has still to happen. */
+  | { readonly t: "sure"; readonly of: string }
   /** The picture of the act that begins, put over the page, or gone on from. */
   | { readonly t: "scene"; readonly act: ActBegun | null }
   | { readonly t: "removal"; readonly open: boolean }

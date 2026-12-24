@@ -8,6 +8,7 @@ import { flagId } from "@yard/core";
 export const LEAGUE_KNOWS = flagId("league_knows");
 export const TENANTS_OUT = flagId("tenants_out");
 export const JOE_PUT_DOWN = flagId("joe_put_down");
+export const JOE_WALKED = flagId("joe_walked");
 /** The drowned of 1889, name by name, with what each was owed: an exhibit. */
 export const PAY_BOOK = flagId("pay_book_1889");
 export const STRAND_DOWN = flagId("strand_down");
@@ -23,6 +24,7 @@ export const act3Flags: readonly FlagDef[] = [
   // Story v3 BUILD 5, C11: the flag's meaning is the cobbler's lamp on Augie's landing.
   { id: TENANTS_OUT, meaning: "A League lamp was lit on your landing. A Faceless Guest joins every case." },
   { id: JOE_PUT_DOWN, meaning: "You put down the man in the rain without saying his name." },
+  { id: JOE_WALKED, meaning: "You said the man in the rain's name, and he walked." },
   { id: PAY_BOOK, name: "The pay book of 1889", meaning: "You paid the drowned of 1889, and kept the book they signed." },
   { id: STRAND_DOWN, meaning: "You put Lieutenant Strand down on your own stairs. A Flatfoot joins every ordinary case." },
   { id: SAL_TAKEN, meaning: "You told the lamp where Big Sal was. He stands beside Ashworth at the last case." },

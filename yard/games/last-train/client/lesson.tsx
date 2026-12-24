@@ -9,8 +9,10 @@ import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Point, Rect, Size } from "../../../packages/shell/src/game.ts";
 import type { InputKind } from "../../../packages/shell/src/app/input.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { FACES, notchRect } from "./lever.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { meets } from "./layout.tsx";
@@ -19,13 +21,15 @@ import { STEPS } from "./lesson.ts";
 import { wrap } from "./phone/rect.tsx";
 import type { Lever as Notch } from "../mechanics/types.ts";
 import { COMES, FIG } from "./shape.tsx";
+import type { TextPx } from "./text.ts";
+import { DRAWN_PX } from "./text.ts";
 import { MISSED, SKIP_LESSON, TURN_AGAIN, lessonLine } from "./words.tsx";
 
 // ---- the ticket's shapes and where it stands -----------------------------------------------------------------------
 
 type Side = "left" | "right" | "up" | "down";
-/** A ticket's size for its words in so many lines. */
-export type TicketShape = Size & { readonly words: number; readonly lines: number };
+/** A ticket's size for its words in so many lines, set at `px`. */
+export type TicketShape = Size & { readonly words: number; readonly lines: number; readonly px: number };
 /** Where a ticket stands, and where along which of its sides its corner points at the thing. */
 export type TicketAt = { readonly rect: Rect; readonly shape: TicketShape; readonly side: Side; readonly along: number };
 
@@ -34,6 +38,11 @@ type Dress = { readonly px: number; readonly line: number; readonly pad: number;
 const DRESS: { readonly desk: Dress; readonly phone: Dress } = {
   desk: { px: 17, line: 23, pad: 11, side: 15, stub: 64, least: 58, spot: 4.4, again: { w: 82, h: 38, gap: 14, px: 17 } },
   phone: { px: 13, line: 17, pad: 6, side: 10, stub: 46, least: 46, spot: 3.2, again: { w: 62, h: 46, gap: 8, px: 14 } },
+};
+/** The same with its type as the player has it (Settings, TEXT). */
+const dressed = (phone: boolean, tx: TextPx): Dress => {
+  const d = phone ? DRESS.phone : DRESS.desk;
+  return { ...d, px: tx(d.px), line: (d.line * tx(d.px)) / d.px, again: { ...d.again, px: tx(d.again.px) } };
 };
 /** How far its corner stands out, and the least it keeps from the thing it points at. */
 const NIB = 9;
@@ -51,7 +60,7 @@ export function shapesOf(line: string, dress: Dress, again = false): readonly Ti
   return [2, 3, 1, 4].flatMap((lines) => {
     for (let words = 60; words <= 520; words += 4) {
       const { lines: takes, fits } = wrap(line, dress.px, words);
-      if (fits && takes <= lines) return takes < lines ? [] : [{ words, lines, w: words + beside + 2 * dress.side + dress.stub, h: Math.max(dress.least, 2 * dress.pad + lines * dress.line) }];
+      if (fits && takes <= lines) return takes < lines ? [] : [{ words, lines, px: dress.px, w: words + beside + 2 * dress.side + dress.stub, h: Math.max(dress.least, 2 * dress.pad + lines * dress.line) }];
     }
     return [];
   });
@@ -171,11 +180,13 @@ const worded = (line: string): ReactNode[] => line.split(/(END TURN|HIGHBALL|WID
 const JOG_MS = 200;
 
 /** `missed`: it says what the last turn was ended without, and has AGAIN. */
-type TicketNow = { readonly step: Step; readonly missed: boolean; readonly line: string; readonly done: readonly Step[]; readonly place: TicketAt; readonly phone: boolean };
+type TicketNow = { readonly step: Step; readonly missed: boolean; readonly line: string; readonly done: readonly Step[]; readonly place: TicketAt; readonly phone: boolean; /** How large the player has a px of its words. */ readonly text: number };
 
 function LessonTicket(props: TicketNow & { readonly leaves: "punched" | "goes" | null; readonly knocks?: number; readonly still?: boolean; readonly held: boolean; readonly givesWay: boolean; readonly onSkip: () => void; readonly onAgain: () => void; readonly onGone: () => void }) {
   const { place, phone, leaves } = props;
-  const d = phone ? DRESS.phone : DRESS.desk;
+  const tx = useTextPx();
+  // Its words are as large as they were laid out: where the page had no room for larger ones, as they are drawn.
+  const d = dressed(phone, place.shape.px === (phone ? DRESS.phone : DRESS.desk).px ? DRAWN_PX : tx);
   const { w, h } = place.rect;
   // The words stand by the thing: the stub on the other side of them.
   const left = place.side === "right";
@@ -217,7 +228,7 @@ function LessonTicket(props: TicketNow & { readonly leaves: "punched" | "goes" |
           <span>{TURN_AGAIN.word}</span>
         </TipButton>
       )}
-      <TipButton className="lesson-skip" data-control="skip-lesson" words={SKIP_LESSON.tip} focusOpens={false} onClick={props.onSkip} style={{ left: left ? 0 : stub, top: 0, width: d.stub, height: h, paddingTop: h / 2 + (phone ? 6 : 8), fontSize: phone ? 12 : 14, lineHeight: 1 }}>
+      <TipButton className="lesson-skip" data-control="skip-lesson" words={SKIP_LESSON.tip} focusOpens={false} onClick={props.onSkip} style={{ left: left ? 0 : stub, top: 0, width: d.stub, height: h, paddingTop: h / 2 + (phone ? 6 : 8), fontSize: asText(phone ? 12 : 14), lineHeight: 1 }}>
         {SKIP_LESSON.word}
       </TipButton>
     </div>
@@ -287,11 +298,13 @@ export function thingsOf(step: Step, see: LessonSees, phone: boolean): readonly 
 }
 
 /** Where the step's ticket stands on a page of this size: by the first of the empty carriages, by the foe nearest the middle of them all. */
-export function placeOf(step: Step, missed: boolean, line: string, see: LessonSees, taken: Taken, size: Size, phone: boolean): TicketAt | null {
+export function placeOf(step: Step, missed: boolean, line: string, see: LessonSees, taken: Taken, size: Size, phone: boolean, tx: TextPx = DRAWN_PX): TicketAt | null {
   const things = thingsOf(step, see, phone);
   const by = step === "lay" ? things.slice(0, 1) : things;
   const middle = by.reduce((sum, t) => sum + t.x + t.w / 2, 0) / Math.max(1, by.length);
-  return ticketAt(shapesOf(line, phone ? DRESS.phone : DRESS.desk, missed), things, middle, taken, size, phone ? 6 : 14);
+  const at = (t: TextPx): TicketAt | null => ticketAt(shapesOf(line, dressed(phone, t), missed), things, middle, taken, size, phone ? 6 : 14);
+  // Where larger words have no clear place it says it as drawn: a lesson is never left unsaid.
+  return at(tx) ?? at(DRAWN_PX);
 }
 
 type LessonProps = {
@@ -322,17 +335,19 @@ const ticketOf = (t: TicketNow | null): string | null => (t === null ? null : t.
 
 export function LessonOn(props: LessonProps) {
   const { step, missed, see, phone, held } = props;
+  const tx = useTextPx();
   const line = step === null ? "" : missed ? MISSED[step as Miss] : lessonLine(step, props.kind, props.rides);
+  const text = tx(1);
   const last = useRef<TicketNow | null>(null);
   const stood = last.current;
   const place = useMemo(() => {
     if (step === null) return null;
     // It stands where it stood while that is still clear: a ticket that moved with every card would be read twice.
-    const kept = stood !== null && stood.step === step && stood.missed === missed && stood.line === line && stood.phone === phone ? stood.place : null;
+    const kept = stood !== null && stood.step === step && stood.missed === missed && stood.line === line && stood.phone === phone && stood.text === text ? stood.place : null;
     const stays = kept !== null && kept.rect.x + kept.rect.w <= props.size.w && kept.rect.y + kept.rect.h <= props.size.h && ![...props.taken.never, ...thingsOf(step, see, phone)].some((r) => meets(r, kept.rect));
-    return stays ? kept : placeOf(step, missed, line, see, props.taken, props.size, phone);
-  }, [step, missed, line, phone, JSON.stringify([props.size, props.taken, step === null ? null : thingsOf(step, see, phone)])]);
-  const now: TicketNow | null = step === null || place === null ? null : { step, missed, line, done: props.done, place, phone };
+    return stays ? kept : placeOf(step, missed, line, see, props.taken, props.size, phone, tx);
+  }, [step, missed, line, phone, text, JSON.stringify([props.size, props.taken, step === null ? null : thingsOf(step, see, phone)])]);
+  const now: TicketNow | null = step === null || place === null ? null : { step, missed, line, done: props.done, place, phone, text };
   // The one that stood goes as the next comes: kept while it is taken away.
   const [seen, setSeen] = useState<{ readonly ticket: string | null; readonly going: (TicketNow & { readonly how: "punched" | "goes" }) | null }>({ ticket: ticketOf(now), going: null });
   if (seen.ticket !== ticketOf(now)) setSeen({ ticket: ticketOf(now), going: stood === null || ticketOf(stood) === ticketOf(now) ? null : stood.missed || !props.done.includes(stood.step) ? { ...stood, how: "goes" } : { ...stood, done: props.done, how: "punched" } });

@@ -4,7 +4,9 @@
 import type { CardId, Content, DealBook, DealId, DealOffer, Game, RunView } from "@yard/core";
 import { dealTable, winsWith } from "@yard/core";
 import type { JournalEntry } from "../shared/session/journal.ts";
-import type { ClientProfile, Lately } from "../shared/session/profile.ts";
+import type { Lately } from "../shared/session/called.ts";
+import { benchOf, freshFirst } from "../shared/session/called.ts";
+import type { ClientProfile } from "../shared/session/profile.ts";
 import { runAccount } from "./account.ts";
 
 /** What a witness can call a lie: the run in the numbers his lines ask for. */
@@ -79,18 +81,6 @@ export function calledFirst(deals: readonly { readonly id: DealId }[], book: Dea
   const spent = (id: DealId): boolean => winsWith(book, id) > 0 || lately?.before === id || lately?.tellers.includes(id) === true;
   const call = CALLS.find((c) => deals.some((d) => d.id === c.calls) && !spent(c.calls) && c.when(told));
   return call === undefined ? null : { id: call.calls, says: call.says(told) };
-}
-
-/** Whoever told one of the last two runs stands behind those who did not: the next telling offered is a new one. */
-export function freshFirst<D extends { readonly id: DealId }>(offered: readonly D[], lately: Lately | undefined): readonly D[] {
-  const told = (d: D): boolean => lately?.tellers.includes(d.id) === true;
-  return [...offered.filter((d) => !told(d)), ...offered.filter(told)];
-}
-
-/** The bench: who is called first, then whoever's turn it is, three in all. */
-export function benchOf<D extends { readonly id: DealId }>(deals: readonly D[], offered: readonly D[], called: DealId | null): readonly D[] {
-  const one = deals.find((d) => d.id === called);
-  return (one === undefined ? offered : [one, ...offered.filter((d) => d.id !== one.id)]).slice(0, 3);
 }
 
 /** Who stands on the bench after this run, won on Hard, and whom Strand calls first and why. */

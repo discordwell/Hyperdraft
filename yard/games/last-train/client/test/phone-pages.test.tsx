@@ -17,7 +17,7 @@ import { intentPress, isPhoneLayout } from "../phone/fight.tsx";
 import { FREE_FLATCAR_LINE } from "../phone/words.tsx";
 import { KINDS } from "../words.tsx";
 import { TAP, meets } from "../phone/rect.tsx";
-import { FITTINGS, PHONES, attr, boxAt, boxOf, drawnAt, esc, frameOf, onPhone, overOnPhone, redraw, scripted, tagValue, tagsWith, workshopWord } from "./page-at.tsx";
+import { FITTINGS, PHONES, atNormal, attr, boxAt, boxOf, drawnAt, esc, frameOf, onPhone, overOnPhone, redraw, scripted, tagValue, tagsWith, workshopWord } from "./page-at.tsx";
 import { states } from "./signs.tsx";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { nightLine } from "../skin.tsx";
@@ -129,7 +129,7 @@ describe("the fight on a phone", () => {
       const broke = { ...model, obs: null, shown: { ...pageObs(model)!, fight: { ...pageObs(model)!.fight!, energy: 0 } } } as typeof model;
       for (const card of presentedHand(model)!.hand) {
         const sheet = (why: string | null): string => {
-          const drawn = createElement(PhoneSheet, { room: l.phone.sheet, card, held: false, idle: false, why, close: () => {} });
+          const drawn = createElement(PhoneSheet, { room: l.phone.sheet, card, held: false, idle: null, why, close: () => {} });
           return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, drawn))).replace(/<[^>]*>/g, "");
         };
         const why = refusal(broke, card);
@@ -147,7 +147,7 @@ describe("the fight on a phone", () => {
     const { store, model, box } = onPhone("fight", PHONES[0]!, "touch");
     const l = layoutOfModel(model, box, aspectOf);
     if (l === null || !isPhoneLayout(l)) throw new Error("not a phone layout");
-    const drawn = createElement(PhoneSheet, { room: l.phone.sheet, card: presentedHand(model)!.hand[0]!, held: true, idle: false, why: null, close: () => {} });
+    const drawn = createElement(PhoneSheet, { room: l.phone.sheet, card: presentedHand(model)!.hand[0]!, held: true, idle: null, why: null, close: () => {} });
     expect(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, drawn)))).toContain('data-control="undo"');
   });
 
@@ -201,7 +201,7 @@ describe("the fight on a phone", () => {
 const readable = (html: string): string => [html.replace(/<[^>]*>/g, " "), ...[...html.matchAll(/(?:data-tip|data-tip-line|aria-label)="([^"]*)"/g)].map((m) => m[1]!)].join(" \n ");
 
 /** Each px font size a page's markup sets, under `least`: none may be. */
-const smallText = (html: string, least: number): string[] => [...html.matchAll(/font-size:(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1])).filter((n) => n < least).map((n) => `${n}px`);
+const smallText = (html: string, least: number): string[] => [...atNormal(html).matchAll(/font-size:(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1])).filter((n) => n < least).map((n) => `${n}px`);
 
 /** The pages between fights as the game's facts make them, each with the page it is. */
 const PAGES: readonly (readonly [string, string])[] = [
@@ -363,7 +363,7 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
     for (const f of scripted.filter((x) => x.save !== null))
       for (const size of PHONES) {
         const { markup } = onPhone(f.id, size, "touch");
-        for (const m of markup.matchAll(/--fs-(sm|lg):(\d+(?:\.\d+)?)px/g)) {
+        for (const m of atNormal(markup).matchAll(/--fs-(sm|lg):(\d+(?:\.\d+)?)px/g)) {
           seen++;
           expect(Number(m[2]), `${f.id} ${size.w}x${size.h} --fs-${m[1]}`).toBeGreaterThanOrEqual(TEXT_LEAST);
         }
@@ -412,7 +412,7 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
     expect(seams.length).toBeGreaterThan(0);
     for (const id of seams)
       for (const size of PHONES) {
-        const markup = overOnPhone(id, size);
+        const markup = atNormal(overOnPhone(id, size));
         const where = `${id} ${size.w}x${size.h}`;
         const drawn = [...markup.matchAll(/<div [^>]*data-say="[^"]*"[^>]*>/g)].map((m) => m[0]);
         expect(drawn.length, where).toBeGreaterThan(0);
@@ -524,7 +524,7 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
         st.settleNow();
       });
       const { markup } = redraw(store, size, "phone");
-      const second = /(<div style="[^"]*">)<span [^>]*data-then-act=""/.exec(markup);
+      const second = /(<div style="[^"]*">)(?:<span style="[^"]*">)?<span [^>]*data-then-act="\d+"/.exec(markup);
       if (second === null) continue;
       const words = { ...boxOf(second[1]!), h: 20 };
       for (const s of tagsWith(markup, { "data-struck": null })) {

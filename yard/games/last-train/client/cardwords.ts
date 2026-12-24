@@ -1,6 +1,7 @@
 // How a ticket looks (ticket.tsx draws it), in the skin's stylesheet, so that it stands so wherever the shell draws a card:
 // the grounds of its two parts, its name on the painting, its words, what an upgrade changes, and one she can't pay for.
 
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { CUT_WIDE, FAMILY, WORDS_HEAVY, WORDS_WIDE } from "./letters.ts";
 
 const DEEP = "var(--game-ink-plum-deep)";
@@ -83,9 +84,9 @@ export const CARD_CSS = `
 [data-wiki-question]::placeholder { color: color-mix(in srgb, ${DEEP} 72%, var(--game-ink-bone)); opacity: 1; }
 /* PLAN A RUN, wide enough for it: its small print and its tables at the size of its sentences. */
 @media (min-width: 1400px) {
-  :root .pl :is(.pl-gh, .pl-n, .pl-bar-head, .pl-ends small, .pl-step, .pl-chance p, .pl-figs, .pl-only, .pl-crowd b, .pl-met thead th, .pl-src thead th, .pl-gr[data-of] .pl-rh) { font-size: 15.5px; }
-  :root .pl :is(.pl-grid, .pl-rh, .pl-crew, .pl-sum, .pl-paid, .pl-name small, .pl-met th, .pl-tip, .pl-how) { font-size: 16px; }
-  :root .pl :is(.pl-press, .pl-type) { font-size: 16px !important; }
+  :root .pl :is(.pl-gh, .pl-n, .pl-bar-head, .pl-ends small, .pl-step, .pl-chance p, .pl-figs, .pl-only, .pl-crowd b, .pl-met thead th, .pl-src thead th, .pl-gr[data-of] .pl-rh) { font-size: ${asText(15.5)}; }
+  :root .pl :is(.pl-grid, .pl-rh, .pl-crew, .pl-sum, .pl-paid, .pl-name small, .pl-met th, .pl-tip, .pl-how) { font-size: ${asText(16)}; }
+  :root .pl :is(.pl-press, .pl-type) { font-size: ${asText(16)} !important; }
 }
 /* No word of a note stands alone on its last line. */
 .small { text-wrap: pretty; }
