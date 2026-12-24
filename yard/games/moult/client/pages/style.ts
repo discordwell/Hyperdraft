@@ -226,6 +226,7 @@ const OFFERS = `
 button.m-card.m-card:disabled { opacity: 1; cursor: default; border: none; background: none; box-shadow: none; }
 /* A copy of what is on its way over the page (goes.tsx). */
 .m-lifted { position: absolute; z-index: 3; pointer-events: none; transform-origin: 50% 50%; will-change: transform; }
+.m-jar-name { position: absolute; z-index: 3; translate: 0 -50%; pointer-events: none; display: grid; padding: 4px 12px 5px; background: var(--chip); color: var(--on-chip); border: 1.5px solid var(--chip-frame); font-size: max(17px, calc(22 * var(--u))); line-height: 1.2; white-space: nowrap; }
 .m-lifted > * { display: block; width: 100% !important; height: 100% !important; margin: 0 !important; }
 
 .m-offer { display: flex; flex-direction: column; padding: calc(44 * var(--u)) calc(64 * var(--u)) calc(26 * var(--u)); gap: calc(16 * var(--u)); }

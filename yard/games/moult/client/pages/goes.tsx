@@ -159,13 +159,30 @@ export function usePays(to: RefObject<HTMLElement | null>, paid: number, falls: 
   }, [paid]);
 }
 
+/** What a jar is called, beside the place it has gone to, for as long as one reads it: twice one lay in there that nobody had seen come (player 10, 2026-12-24). */
+function nameJars(on: HTMLElement, jars: readonly HTMLElement[], place: HTMLElement): HTMLElement {
+  const p = on.getBoundingClientRect(), k = p.width / on.offsetWidth || 1, r = place.getBoundingClientRect(), says = document.createElement("span");
+  says.className = "m-jar-name";
+  says.setAttribute("aria-hidden", "true");
+  says.append(...jars.map((jar) => Object.assign(document.createElement("span"), { textContent: jar.dataset["name"] ?? "" })));
+  says.style.cssText = `left:${(r.right - p.left) / k + 8}px;top:${((r.top + r.bottom) / 2 - p.top) / k}px`;
+  on.append(says);
+  says.animate([{ opacity: 0 }, { opacity: 1, offset: 0.04 }, { opacity: 1, offset: 0.93 }, { opacity: 0 }], 6000).onfinish = () => says.remove();
+  return says;
+}
+
 /** The jars a won fight left go from where the page names them to their places on the bar, which stand empty until then. */
 export function useJars(page: RefObject<HTMLElement | null>, n: number): void {
   const pace = usePace();
   useLayoutEffect(() => {
     const on = page.current;
-    if (on === null || n === 0 || pace === 0) return;
-    const named = [...on.querySelectorAll<HTMLElement>('[data-region="paid"] .m-jar')], places = [...on.querySelectorAll<HTMLElement>('[data-region="jars"] > .m-thing:not([data-empty])')].slice(-n);
+    if (on === null || n === 0) return;
+    const named = [...on.querySelectorAll<HTMLElement>('[data-region="paid"] .m-jar')], places = [...on.querySelectorAll<HTMLElement>('[data-region="jars"] > .m-thing:not([data-empty])')].slice(-n), last = places.at(-1);
+    let says: HTMLElement | undefined;
+    if (pace === 0) {
+      if (last !== undefined) says = nameJars(on, named, last);
+      return () => says?.remove();
+    }
     const ends = places.flatMap((place, i) => {
       const jar = named[i];
       if (jar === undefined) return [];
@@ -183,11 +200,12 @@ export function useJars(page: RefObject<HTMLElement | null>, n: number): void {
         flight.onfinish = () => {
           end();
           lands(place, JAR.lands * pace, 1.5);
+          if (place === last) says = nameJars(on, named, last);
           sayTouch("back", { kind: "control", id: "jar-lands" });
         };
       }, (JAR.after + JAR.apart * i) * pace);
       return [() => { clearTimeout(rises); end(); }];
     });
-    return () => ends.forEach((end) => end());
+    return () => { ends.forEach((end) => end()); says?.remove(); };
   }, []);
 }

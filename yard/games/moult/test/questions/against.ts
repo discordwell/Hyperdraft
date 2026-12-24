@@ -268,11 +268,12 @@ export const PROOFS: Proofs = {
     },
   },
   "kill-before-the-door": {
-    says: "no", shows: "A Crusher for hundreds stops at half the Wallfish's health and shuts the door on its Shell; the same Crusher again kills it.",
+    says: "no", shows: "A Crusher for hundreds stops at half the Wallfish's health and shuts the door on its Shell; the same Crusher again takes the lid off and no health, and a third kills it.",
     run: () => {
-      const s = fight("a1_wallfish", "crusher crusher", { might: 200 }), at = "wallfish", shut = play(s, "crusher");
+      const s = fight("a1_wallfish", "crusher crusher crusher", { might: 200 }), at = "wallfish", shut = play(s, "crusher"), open = play(shut, "crusher");
       expect(foe(shut, at)).toMatchObject({ hp: Math.floor(foe(s, at).maxHp / 2), block: rule(at, "lid").shell });
-      expect([shows(shut, at), inFight(play(shut, "crusher"))]).toEqual(["shut", false]);
+      expect(foe(open, at)).toMatchObject({ hp: foe(shut, at).hp, block: 0 });
+      expect([shows(shut, at), shows(open, at), inFight(play(open, "crusher"))]).toEqual(["shut", "rolls", false]);
     },
   },
   "vinegar-and-lid": {

@@ -75,7 +75,7 @@ export const hints: Hints = {
     },
     {
       name: "Several moults a turn",
-      lines: [`You can moult once a turn by yourself. ${card("split")} and ${relic("key")} give you more, and ${card("paper")} as many as you like. You need Shell on again before each one, and ${card("eyes")} puts some on straight after a moult. ${card("first")} comes back to your hand with every moult, and ${card("spall")} and ${card("skinoff")} do something to every foe each time. ${card("windback")} makes one of them pay in energy and cards, and ${card("attention")} pays when a foe comes for you because of one. Some of the extra moults cost health.`],
+      lines: [`You can moult once a turn by yourself. ${card("split")} and ${relic("key")} give you more, and ${card("paper")} and ${relic("shoehorn")} as many as you like, for some health each. You need Shell on again before each one, and ${card("eyes")} puts some on straight after a moult. ${card("first")} comes back to your hand with every moult, and ${card("spall")} and ${card("skinoff")} do something to every foe each time. ${card("windback")} makes one of them pay in energy and cards, and ${card("attention")} pays when a foe comes for you because of one. Some of the extra moults cost health.`],
       cards: ["split", "attention", "paper", "cant", "eyes", "first", "spall", "skinoff", "windback"],
       relics: ["key", "shoehorn", "stone", "jack", "aniseed"],
     },
@@ -129,7 +129,7 @@ export const hints: Hints = {
     slater: "Break its Shell before each turn in which it sheds a half, because only what is left of it turns into Might, and what it kept on from its last turn counts double. Leave no old shell lying when it sheds the front half, or it eats that and heals.",
     annis: "She shows two blows each turn, one for if you end in Shell and one for if you end Soft. Read both and end the turn in the way that costs you less.",
     stag: "Moult on the turn it Throws you and the fall takes nothing, but then it throws your old shell at you, and that hits for the Shell left in it. Stop it with new Shell, a little less than the old shell holds, or it throws you after all. Then put on all you can for the next turn, when it comes down on you.",
-    wallfish: "Do not bring it to half its health before you can break the lid soon after, because each turn it stays in there it shoots one dart more. Moult while it is in there, since it cannot smell you, but have some Shell on again before you end the turn.",
+    wallfish: "Do not bring it to half its health before you can break the lid soon after, because each turn it stays in there it shoots one dart more. The hit that breaks the lid is spent on it, so break it with a small card and keep the large one. Moult while it is in there, since it cannot smell you, but have some Shell on again before you end the turn.",
     hornet: `Have ${rule("hornet", "limbs").left} Shell more on than it hits you for, and you keep your limbs. A moult gives back every limb it has taken, so moult while you still have one to spare.`,
     dor: "Hit it every turn, even if only a little, because what you do not roll away comes back heavier. On a turn when the ball will reach you, have Shell on for its whole weight.",
     forty_legs: "Hit it as often as you can, because a small hit takes off a pair of legs just as a big one does. Moult when most of them are off: when it smells you it also attacks once for each pair.",

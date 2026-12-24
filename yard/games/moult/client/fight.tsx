@@ -39,6 +39,7 @@ import { PLUS_CSS, nameOf } from "./pages/entry.tsx";
 import { usePace } from "./pages/goes.tsx";
 import { rulesOf, useMeanings } from "./pages/meaning.tsx";
 import { Lacks } from "./pages/said.tsx";
+import { useCame } from "./stage/came.ts";
 import type { Deed } from "./stage/castnow.ts";
 import { ALL, aimed as aimedAt, alone, did, dry, fell, laid, meant, named, spoken, usePasses, wakes as wakesNow, would } from "./stage/castnow.ts";
 import { wouldWear } from "./stage/worth.ts";
@@ -130,9 +131,9 @@ function Counter(props: { /** What it would be after a moult, while the moult is
 
 /** A foe, or she, where the figure stands: pointing at it says what its plate says. */
 function FigureTip(props: { readonly foe: boolean; /** Its page in the wiki. */ readonly page?: string; readonly name: string; readonly line: string; /** All that is on it, its own rules among that. */ readonly own: Parameters<typeof rulesOf>[0]; readonly rect: Rect }) {
-  const tip = useTip({ title: props.name, line: props.line, extra: rulesOf(props.own) }, props.page === undefined ? {} : { page: props.page });
-  // A tip opens over no other foe, if there is room: his figure went under the words of the one beside him (a player, 2026-12-23).
-  return <span {...tip} data-tip-spare={props.foe ? "foe" : undefined} aria-hidden="true" style={at(props.rect)} />;
+  const tip = useCame(useTip({ title: props.name, line: props.line, extra: rulesOf(props.own) }, props.page === undefined ? {} : { page: props.page }));
+  // Its words lie on whoever they are about, and leave her, the others and the hand in sight (three players, 2026-12-23 and 24).
+  return <span {...tip} data-tip-on="" data-tip-spare={props.foe ? "foe" : undefined} aria-hidden="true" style={at(props.rect)} />;
 }
 
 /** Where what stays in play begins, in the corner of the leaf: clear of its painted border (book/Border.tsx) and of the leaf in the corner. On the desk it goes down from there, behind her; a row would cross her head. */
@@ -474,6 +475,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const less = said(now.text, face.text).some((x) => x.is === "less") || (now.cost !== null && c.cost !== null && c.cost > now.cost);
     return [[c.uid as number, { face, is: less ? "less" : "more" }] as const];
   }));
+  // Held over one of several, it says what lands on that one: Cut said 14 and did 21 to a foe that was Cracked (player 10, 2026-12-24).
+  const onto = then !== null || o !== m.obs || heldUid === null ? undefined : enemies.find((e) => enemyId(e.uid) === over), aimedCard = onto === undefined ? undefined : held.hand.find((h) => h.uid === heldUid);
+  if (onto !== undefined && aimedCard !== undefined) {
+    const now = faceOf(aimedCard), text = faceOf({ ...aimedCard, text: (o as Tried).over?.(aimedCard.uid, onto.uid) ?? aimedCard.text }).text;
+    if (text !== now.text) grown.set(aimedCard.uid, { face: { ...now, text, was: { text: now.text, cost: now.cost } }, is: said(now.text, text).some((x) => x.is === "less") ? "less" : "more" });
+  }
   const cards = held.hand.map((h): HandCard => {
     const ways = choice === null ? waysOf(m.legal, h.uid) : [];
     if (choice === null) return { uid: h.uid, face: grown.get(h.uid)?.face ?? faceOf(h), ways, why: ways.length > 0 || enc.unused?.includes("energy") === true ? undefined : (tooDear(h.cost, v?.energy ?? enc.energy) ?? (h as { readonly why?: string | null }).why ?? undefined), says: costSays(h.cost, ways, enc) };
