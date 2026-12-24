@@ -83,7 +83,8 @@
     "which card should i burn",
     "what should i feed",
     "which card do i give up",
-    "what do i burn"
+    "what do i burn",
+    "what do i do with extra creatures"
    ]
   },
   {
@@ -96,7 +97,8 @@
     "their creature is too strong",
     "it is too big to kill",
     "how do i win against the wyrm",
-    "against a big creature"
+    "against a big creature",
+    "what do i do when he has a vast one"
    ]
   },
   {
@@ -105,7 +107,9 @@
    "also": [
     "feed one creature or all of them",
     "spread the lights",
-    "who should i feed"
+    "who should i feed",
+    "give all the lights to one or share them",
+    "share the light among my creatures"
    ]
   },
   {
@@ -115,7 +119,8 @@
     "who should go in front first",
     "which creature do i put in front",
     "who do i start with in front",
-    "who do i put in front at the start"
+    "who do i put in front at the start",
+    "best first creature"
    ]
   },
   {
@@ -123,7 +128,8 @@
    "answer": "Grow first. The attack ends your turn, and the larger form can attack at once if it holds the lights for it.",
    "also": [
     "attack before growing",
-    "should i grow or attack"
+    "should i grow or attack",
+    "should i attack with a small one"
    ]
   },
   {
@@ -154,6 +160,27 @@
     "do more damage",
     "stronger attack",
     "my attack is too weak"
+   ]
+  },
+  {
+   "ask": "Grow in front or on the bench?",
+   "answer": "On the bench when you can wait, because an attack hits only the one in front. In front when it can then attack at once and fell theirs, or when the larger form saves it.",
+   "also": [
+    "better to grow in the back or in front",
+    "where should i grow my creature",
+    "grow on the bench or in front",
+    "feed the one in front or on the bench"
+   ]
+  },
+  {
+   "ask": "Pull a hurt creature back, or attack with it?",
+   "answer": "Attack if that fells theirs, or wins. Otherwise step it back when their next attack would fell it: a small one in front costs you only one candle, a grown one two, a vast one three. Damage stays, so it needs healing before it comes again.",
+   "also": [
+    "he has 2 health left pull him back or keep hitting",
+    "my creature is nearly dead what now",
+    "should i step back or attack",
+    "save a hurt creature",
+    "when should i step back"
    ]
   }
  ]

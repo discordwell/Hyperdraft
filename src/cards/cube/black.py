@@ -93,7 +93,14 @@ def _toll(c):
             sacrifice(c.g, one)
 
 
-rule("Gatekeeper of Malakir", Trigger("enters", lambda g, me, e: e["id"] == me.id and me.kicked, _toll, (PLAYER,)))
+def _could_be_me(g, seat):
+    """Whether a death on one's own side is something to want: somebody gains by it, comes back, or was only borrowed."""
+    return any(o.ctl == seat and ("dies" in o.card.on or o.owner != seat or is_creature(o) and "undying" in seen(g, o.id).kw)
+               for o in (g.obj[i] for i in g.bf))
+
+
+rule("Gatekeeper of Malakir", Trigger("enters", lambda g, me, e: e["id"] == me.id and me.kicked, _toll,
+                                      (Spec(players=_could_be_me, label="Target player"),)))
 
 
 def _gary(c):

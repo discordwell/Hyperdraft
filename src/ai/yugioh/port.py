@@ -203,7 +203,10 @@ def why_not(d: Duel, seat: int, cid: str) -> str:
         if m.pos == SET:
             if d.flag("no_summon", seat):
                 return SHEEP_ONLY
-            return "It cannot be flipped on the turn it was set"
+            if m.hits:
+                return "It has attacked"
+            if m.born == d.turn:  # one that a card has turned down is known to both sides: it may have come face-up
+                return f"It cannot be flipped on the turn it {'came' if cid in d.known else 'was set'}"
         no = Y.why_no_attack(d, m)
         if no is not None and m.pos == ATK:
             return no

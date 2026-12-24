@@ -399,7 +399,7 @@ def test_a_strike_asks_which_attack_only_where_both_do_something(guard):
 def test_a_paw_tells_everything_its_number_is_made_of():
     """What a creature's paw says of itself adds up, on both sides, in front and on the bench."""
     added = set()
-    for game, _ in some_matches(16):
+    for game, _ in some_matches(20):
         cards = board(game, "p1")["cards"]
         for c in cards.values():
             for a in [*c.get("attacks", ()), *(f["attack"] for f in c.get("can_become", ()) if "attack" in f)]:

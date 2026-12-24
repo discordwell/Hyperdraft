@@ -440,10 +440,11 @@ class Match:
     def _drawn(self, who: str) -> dict[str, Any]:
         """The board as ``who`` sees it. One that cannot be drawn once the match is over stays as it last stood: a drawing that breaks must
         not take back the blow that won (it did in Nine Fires, 2026-12-23)."""
+        over = self._ended is not None or self.rules.port.outcome(self._game) is not None
         try:
-            return self.rules.board(self._game, who)
+            return (self.rules.at_end if over else self.rules.board)(self._game, who)
         except Exception:
-            if self.rules.port.outcome(self._game) is None:
+            if not over:
                 raise
             self._fault("", "the board at the end")
             return self._seen[who][-1].board
@@ -502,7 +503,7 @@ class Match:
             source, targets = self._pointed(who, seat, move, before, board)
             steps.append(Step(
                 len(steps), by, "alone" if alone else move.kind, label, source=source, targets=targets, placement=move.placement, board=board,
-                beats=self.rules.beats(before, self._game, move, who)))
+                beats=[*(own.beats if own else ()), *self.rules.beats(before, self._game, move, who)]))
         for h in told:
             steps.append(Step(len(steps), h.by, h.kind, h.label, source=h.source, targets=h.targets, board=h.board, beats=list(h.beats)))
         if not spoken and not told and (now := self._drawn(who)) != steps[-1].board:
@@ -675,7 +676,8 @@ class Match:
             raise keep.Unfit("it is somebody else's move")
         boards = {who: self.rules.board(game, who) for who in self.seats}  # also of a side nobody looks from: all has to be there
         for who in seen:
-            if _lying(boards[who]) != _lying(seen[who][-1].board):
+            left = _lying(seen[who][-1].board)
+            if _lying(boards[who]) != left and all(_lying(drawn[who]) != left for drawn in self._opened()):
                 raise keep.Unfit("the cards do not lie where they lay")
         if self._ended is None:
             self._settle([])
@@ -686,6 +688,17 @@ class Match:
             elif kept["ended"] is None:  # a match that is over stays as it was seen
                 steps.append(Step(len(steps), None, "still", UPDATED, board=now))
         self._publish()
+
+    def _opened(self) -> list[dict[str, dict[str, Any]]]:
+        """The boards of a match that is over once more, with what ``at_end`` turns over. Both ways are the same match: it may have been
+        kept before its game turned anything over. Regression (2026-12-24): a trap that lay open at the end of Nine Fires was taken for a
+        card that lies elsewhere, and the match was refused after the next update."""
+        return [{who: self.rules.at_end(self._game, who) for who in self._seen}] if self._ended else []
+
+    def lies(self) -> set[str]:
+        """What ``lies`` can have said of this match when it was written down."""
+        drawn = [{who: self.rules.board(self._game, who) for who in self._seen}, *self._opened()] if self._ended else []
+        return {lies(self.now), *(_lies(self.now, boards) for boards in drawn)}
 
     def replayed_unseen(self) -> None:
         """Its moves were made again and nobody wrote down what they led to then: it says that the cards may be others now."""
@@ -719,8 +732,11 @@ def mark(written: dict[str, Any]) -> str:
 def lies(now: Standing) -> str:
     """Which cards lie where on the boards that were seen last, whose move it is and whether it is over, in a few letters. It
     outlives most changes to the rules, which ``mark`` does not: a number on a card, a field a class has gained."""
-    boards = {who: _lying(steps[-1].board) for who, steps in now.seen.items() if steps}
-    return hashlib.sha256(json.dumps([now.mover, now.ended is not None, boards], sort_keys=True).encode()).hexdigest()
+    return _lies(now, {who: steps[-1].board for who, steps in now.seen.items() if steps})
+
+
+def _lies(now: Standing, boards: dict[str, dict[str, Any]]) -> str:
+    return hashlib.sha256(json.dumps([now.mover, now.ended is not None, {who: _lying(b) for who, b in boards.items()}], sort_keys=True).encode()).hexdigest()
 
 
 def _lying(board: dict[str, Any]) -> dict[str, list[str]]:

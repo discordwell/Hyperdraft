@@ -1,4 +1,4 @@
-"""What people ask about the cards of Nine Fires while they play. `tests/wiki/about/test_hearthstone.py` plays it.
+"""What people ask about the cards of Nine Fires while they play. `tests/wiki/about/test_about_hearthstone.py` plays it.
 
 The first half is made for every card of the decks out of its data and what the core does with it; `RULES` and `ADVICE` are written."""
 from __future__ import annotations
@@ -61,12 +61,12 @@ def killers(d: Def) -> list[str]:
 def _use(d: Def) -> Row:
     """What it does and when: its words, and the rule of its kind that they do not say."""
     name, text = d.name, words(d)
-    also = [f"what does {name} do", f"how do i use {name}", f"how does {name} work", f"why cant i play {name}", f"what is {name} for", f"is {name} good", f"when is {name} good"]
+    also = [f"what does {name} do", f"how do i use {name}", f"how does {name} work", f"why cant i play {name}", f"what is {name} for"]
     if d.is_trap:
         return (name, f"How do I use {name}, and when does it go off?", f"{text} You do not play it, you burn it: it lies face down in your hearth, gives 1 mana like any stone, and springs by itself in their turn, once.", *also,
                 f"when does {name} go off", f"why did my {name} not go off", f"how do i set {name}", f"how do i play {name}", f"can i use {name} again")
-    advised = any(where == name and re.search("[Ww]hen should|before or after", " ".join(row)) for where, *row in (*RULES, *ADVICE))
-    also += [] if advised else [f"when can i play {name}", f"when should i play {name}"]
+    advised = name in BURN or any(where == name and re.search("[Ww]hen should|before or after", " ".join(row)) for where, *row in (*RULES, *ADVICE))
+    also += [] if advised else [f"when can i play {name}", f"when should i play {name}", f"is {name} good", f"when is {name} good"]
     if d.kind == MINION:
         now = "It can attack in the turn it comes." if d.kw & KEYWORDS["Charge"] else "In the turn it comes it can attack minions, not the hero." if d.kw & KEYWORDS["Rush"] else "It can attack from your next turn on."
         if d.key in ("anvil_brute", "shape_walker"):
@@ -88,7 +88,7 @@ def _burn(d: Def) -> Row:
     turns = 3
     later = max(0, d.cost - turns * d.mellow)
     price = f"It gives 1 mana now and in every turn. Taken back after three turns it costs {later}, not {d.cost}." if later else "It gives 1 mana now and in every turn. Taken back after three turns it costs nothing."
-    advised = any(where == name and re.search("[Ss]hould I burn|on the table or in|[Bb]urn .* or keep", " ".join(row)) for where, *row in (*RULES, *ADVICE))
+    advised = name in BURN or any(where == name and re.search("[Ss]hould I burn|on the table or in|[Bb]urn .* or keep", " ".join(row)) for where, *row in (*RULES, *ADVICE))
     also = [f"burn {name}", f"{name} in the fire", f"{name} in the hearth", f"what does {name} do in the fire"]
     also += [] if advised else [f"should i burn {name}", f"burn {name} or keep it", f"burn {name} or play it", f"{name} in the fire or on the table"]
     return (name, f"What happens when I burn {name}?", " ".join(filter(None, (first, rest, price))), *also)
@@ -237,7 +237,7 @@ RULES: tuple[Row, ...] = (
     ("#words", "Do two of the same Glow count twice?", "[Banner Bearer], [Drill Captain], [Cloud Reader], [Forest Kirin] and [Eye of the Storm] add up. The others do no more the second time, but every Glow makes the Paladin's hero power 1 cheaper.", "do glows stack", "two glows of the same card",
      "two banner bearers in the fire", "does it add up"),
     ("#words", "When do my Traps go off?", "Only in their turn, by themselves, the first time what they wait for happens. You cannot hold one back or choose the moment. A Trap that finds nothing to do waits on.", "can i choose when my trap goes off", "does my trap go off in my turn", "why did my trap not go off",
-     "why did my trap go off so early"),
+     "why did my trap go off so early", "is it good to keep a trap for later", "how long does a trap wait", "does my trap stay if nothing sets it off", "should i keep a trap in my hand"),
     ("#words", "What is the safest way to attack into Traps?", "Attack with your smallest minion first, and play your cheapest minion before the dear one. Each Trap goes off only once, so the small one is what [Snare] or [Jaws] takes. [Stone Breaker] melts a Trap before it springs.", "safest way to attack into hunter traps",
      "how do i attack into traps", "how do i deal with traps", "how do i get rid of a trap", "they have a question mark in the fire what do i do"),
     ("#turn", "When does my deck run out?", "After your thirteenth turn if you began, after your twelfth if you did not, and sooner when cards draw or burn more. Then every draw takes back the stone you burned first, and with no stone left it costs you 1 life, then 2, then 3.", "how long until my deck is empty",
@@ -246,13 +246,13 @@ RULES: tuple[Row, ...] = (
      "why cant i use my hero power", "hero power does not work", "how do i make my hero power cheaper", "how often can i use my hero power"),
     # ---- fights
     ("#fighting", "Why can't the minion I just played attack?", "A minion waits until your next turn. Only one with Charge can attack at once, and one with Rush can attack minions at once, but not the hero.", "why cant i attack with the guy i just played", "attack with a new minion", "can i attack in the turn i play it",
-     "just played cannot attack", "how long until it can attack"),
+     "just played cannot attack", "how long until it can attack", "can i attack with it right away", "i just played it can it attack", "why cant my new minion attack", "does a fresh minion have to wait", "when can my new minion attack", "can it attack the turn i play it", "minion played this turn cannot attack"),
     ("#fighting", "Why was their hero healed when I attacked?", "The minion you attacked has Lifesteal, and that counts when it hits back too: its hero gets as much life as it hurts your minion. Attack it with a minion that has a Shield, and it heals nothing.", "why did morning star heal him when i attacked it",
      "why did he heal when i attacked", "lifesteal when i attack it", "they got life from my attack"),
     ("#fighting", "How do I get past a large minion with Taunt?", f"Spells, hero powers and Embers hit whatever you like, Taunt or not. To be rid of it, destroy it, send it back with [Smoke Bomb], or make it 1/1 with [Lay Down Arms]. It cannot stop you after [The Whisper]. A Frog from [Frog Song] has Taunt too, but 1 Health.",
      "best thing to do against a 7/9 taunt", "big taunt in the way", "how do i get past taunt", "how do i beat a big taunt", "their taunt is too big", "7/9 taunt"),
     ("#fighting", "How do I get rid of their Armor?", "Hit them: every damage takes Armor off first and life only after it. Nothing else takes it away. It stays from turn to turn, and there is no limit to it.", "how do i get rid of armor", "why does he have so much armor", "why does he have ten armor", "how did they get so much armor",
-     "my attack did not take any life", "what does armor do", "does armor go away"),
+     "my attack did not take any life", "what does armor do", "does armor go away", "their hero has 12 armor how do i win", "how do i win against armor", "they have so much armor"),
     ("#fighting", "Does Lifesteal count for my spells?", "No, only for what the minion with that sign deals itself, when it attacks and when it is attacked. [Drink the Heart] heals because it says so.", "lifesteal and spells", "whom does lifesteal heal", "does lifesteal heal the minion"),
     # ---- the hunter's
     ("Jaws", "Does Jaws hit a minion that another card brings?", "No, only one that is played from the hand. Retainers, Spirits, copies and minions that step out of the hearth are safe. The minion does first what it does when played, and then takes the 4 damage.", "jaws and summoned minions", "does jaws work on tokens",
@@ -278,9 +278,9 @@ RULES: tuple[Row, ...] = (
     ("Echo", "What can I use Echo on?", "On any stone of yours that has an Ember. It happens again and you choose anew where it goes. The stone stays where it is.", "echo what does it repeat", "echo which cards", "echo moon spark", "echo on falling star", "does echo use up the stone", *on("echo", EMBERS)),
     ("Sky Dancer", "Does Sky Dancer count each card I burn?", "Yes, 3 damage for each: your own burn of the turn, [Star Charts], and a second one with [Hearth Keeper]. Play her before you burn. In the hearth she does nothing but give mana.", "sky dancer before or after burning", "sky dancer and star charts",
      "when should i play sky dancer", "sky dancer how much damage"),
-    ("Scroll Keeper", "What does Scroll Keeper copy?", "A spell that lies in your hearth. The stone stays. The copy costs 3 less than is printed on it, however long the stone has lain there.", "scroll keeper and falling star", "scroll keeper no spell", "scroll keeper cost of the copy", "does scroll keeper take the stone", *on("scroll keeper", of_deck("Mage", lambda d: d.kind == SPELL))),
+    ("Scroll Keeper", "What does Scroll Keeper copy?", "A spell that lies in your hearth. The stone stays. The copy costs 3 less than is printed on it, however long the stone has lain there.", "scroll keeper and falling star", "scroll keeper no spell", "scroll keeper cost of the copy", "does scroll keeper take the stone", *on("scroll keeper", of_deck("Mage", lambda d: d.kind == SPELL)), "does the copy of scroll keeper stay cheaper", "scroll keeper 3 less forever"),
     ("The Moon Queen", "What does The Moon Queen repeat?", "Every Ember that lies in your hearth, each at an enemy by chance, and with [Mirror Twin] each twice. She costs 1 less for each of them. When she dies she is a stone of yours, and you can take her back and play her again.", "moon queen embers", "moon queen and mirror twin",
-     "why does moon queen cost less", "what happens when moon queen dies", *on("the moon queen", EMBERS)),
+     "why does moon queen cost less", "what happens when moon queen dies", *on("the moon queen", EMBERS), "when is moon queen cheap enough", "how many embers for the moon queen"),
     ("Moonlit Warden", "What does Moonlit Warden freeze?", "Whatever he hurts, a hero too, whether he attacks or is attacked. A frozen minion misses its next turn. In the hearth he makes your Embers freeze the minions they hurt, but not the hero.", "moonlit warden when he is attacked", "moonlit warden and embers",
      "does moonlit warden freeze the hero", "moonlit warden rising tide"),
     ("Star Charts", "Does Star Charts use up my burn of the turn?", "No. You can burn another card besides. If the card you choose has no Ember, it is only a stone. It cannot be played without another card in the hand.", "star charts and burning", "star charts burn count", "star charts which card", *on("star charts", EMBERS)),
@@ -308,7 +308,7 @@ RULES: tuple[Row, ...] = (
     ("The Whisper", "Do I get my minion back that The Whisper took?", "No, it is theirs for good. It can't attack in the turn it is taken, so you have one turn to kill it or to make it small. Only one with Charge or Rush attacks at once.", "priest took my lord do i get him back", "they took my minion", "they stole my minion",
      "how long does the whisper last", "when can i attack with a minion i took", "whisper attack the same turn", "priest took my minion"),
     ("Speaker for the Ashes", "What does Speaker for the Ashes copy?", "Any minion that lies open in their hearth, whatever it costs. The stone stays with them. The copy does not do what it does when played, and it can attack from your next turn on.", "speaker for the ashes when played", "speaker for the ashes what can i choose",
-     "how do i stop speaker for the ashes", "why did they get my minion out of my fire", "they copied my minion"),
+     "how do i stop speaker for the ashes", "why did they get my minion out of my fire", "they copied my minion", "the priest copied my river", "the priest copied my minion"),
     ("Ash Reader", "What does the copy from Ash Reader cost?", "What is printed on it, even if the stone has become cheaper. The stone stays with them. A Trap that lies face down cannot be copied.", "ash reader price", "ash reader trap", "does ash reader take the stone"),
     ("Steal the Fire", "What do I get with Steal the Fire?", "The stone, its 1 mana at once and every turn, and the lower price it has reached. They have 1 mana less from then on. A Trap you take lies open with you and does not spring.", "steal the fire mana", "steal the fire trap", "steal the fire price",
      "they stole my stone", "why have i one stone less"),
@@ -322,7 +322,7 @@ RULES: tuple[Row, ...] = (
      "does destroy work through a shield"),
     # ---- the rogue's
     ("Red Cut", "What counts as another card played this turn?", "Any card played from the hand before it, [Throwing Stars] for no mana too. Burning a card, the hero power and attacks do not count.", "does burning count as a card played", "red cut hero power", "how do i get 4 damage with red cut", "does the hero power count as a card",
-     "why did red cut deal only 2", "twin knives did nothing", "silent visitor did nothing"),
+     "why did red cut deal only 2", "twin knives did nothing", "silent visitor did nothing", "silent visitor didnt destroy", "twin knives did no damage", "why did my combo not work", "does the order of my cards matter"),
     ("The Lone Shadow", "How large can The Lone Shadow become?", "+2/+2 for each card you played before it this turn, for good. After two cards it is 6/6. Cards you play after it do not count.", "lone shadow how big", "lone shadow later cards", "when should i play the lone shadow"),
     ("Out of the Fire", "What is the Rogue's hero power good for?", "For 1 mana you take a stone back and may burn one more card, which gives the mana back at once. So each turn you can change a card for another and have its Ember again. Your own burn of the turn is still free.", "how do i use the rogue hero power",
      "out of the fire what for", "does out of the fire use up my burn", "rogue hero power"),
@@ -335,7 +335,7 @@ RULES: tuple[Row, ...] = (
      "when should i play clear sky"),
     ("Five Stars", "What does Five Stars do with Eye of the Storm?", "You get the mana a second time, and nothing is dimmed as long as she stands there. If she only lies in the hearth, one stone fewer is dimmed.", "five stars and eye of the storm", "eye of the storm and five stars together"),
     ("Tide Dragon", "Why was Tide Dragon so cheap?", "It costs 1 less for each stone dimmed for the next turn. So after [Five Stars], [Black Storm] or [Four Winds] it can come in the same turn, and it hits twice at once: 8 damage.", "how was that dragon so cheap shaman", "tide dragon cost", "how do i make tide dragon cheaper",
-     "tide dragon and five stars", "when should i play tide dragon", "when does tide dragon come", "tide dragon and black storm"),
+     "tide dragon and five stars", "when should i play tide dragon", "when does tide dragon come", "tide dragon and black storm", "tide dragon killed me from nowhere"),
     ("Tide Walker", "Does Tide Walker grow with Eye of the Storm?", "No: with her on the table nothing is dimmed, so he gains nothing. Without her he gains +1/+1 for each stone, also for more than you have. After [Five Stars] he gains as many as your stones.", "tide walker and eye of the storm", "tide walker and five stars",
      "tide walker does not grow", "tide walker and stone elder"),
     ("Eye of the Storm", "Eye of the Storm: on the table or in the hearth?", "On the table nothing of yours is dimmed, and what was dimmed shines again when you play her. In the hearth each card dims one stone fewer, so [Thunderbolt] and the hero power cost you nothing there.", "eye of the storm burn or play",
@@ -360,22 +360,22 @@ RULES: tuple[Row, ...] = (
     # ---- the warrior's
     ("Shield Rush", "How can the Warrior deal so much damage at once?", "[Iron Wall] gives 3 Armor for each minion you have, and [Shield Rush] turns all Armor into damage, for 3 mana together. With much Armor over there, keep fewer minions out and your life above it.", "warrior did 21 damage out of nowhere", "iron wall and shield rush",
      "shield rush how much damage", "where did all that damage come from", "how do i stop shield rush", "how do i see shield rush coming"),
-    ("Molten Steel", "Which cost counts when I melt a stone?", "The printed one, for [Smelt], [Molten Steel] and [Anvil Brute]. An old cheap stone counts as much as a new one, so melt the dearest you will not need.", "molten steel cost", "smelt cheap stone", "how much damage does molten steel do", "which stone should i melt",
-     *on("smelt", DEAR_STEEL), *on("molten steel", DEAR_STEEL), *on("anvil brute", DEAR_STEEL)),
+    ("Molten Steel", "Which cost counts when I melt a stone?", "The printed one, for [Smelt], [Molten Steel] and [Anvil Brute]. An old cheap stone counts as much as a new one, so melt the dearest you will not need: [The Old River] counts 10.", "molten steel cost", "smelt cheap stone", "how much damage does molten steel do", "which stone should i melt",
+     *on("smelt", DEAR_STEEL), *on("molten steel", DEAR_STEEL), *on("anvil brute", DEAR_STEEL), "molten steel on the old river", "melt an old cheap stone"),
     ("Master of the Forge", "What does Master of the Forge do with a melted stone?", "Its card goes to your hand, as cheap as it had become, instead of the graveyard. So [Smelt] on [The Old River] gives you 10 Armor and the card. Stones that the enemy melts come to you too.", "master of the forge and smelt", "master of the forge and molten steel",
      "master of the forge and stone breaker", "does the melted card come back"),
     ("Forge Maiden", "How many cards can I burn with Forge Maiden?", "One more for each stone you melt while she stands there, in that turn. So the stone is replaced at once.", "forge maiden and smelt", "forge maiden second burn", "when should i play forge maiden", "two forge maidens"),
     ("Finishing Cut", "How do I get a minion hurt for Finishing Cut?", "Any damage will do: attack it, or play [Ring of the Hammer], or burn it for 1. A Shield takes that first hit, and then the minion is not hurt yet.", "finishing cut cannot be played", "finishing cut not hurt", "finishing cut and ring of the hammer", "why cant i use finishing cut"),
-    ("The Wounded General", "How do I make The Wounded General strong?", "Hurt him by 1, for example with [Ring of the Hammer]: he has 10 Attack at once and can attack in the turn he comes. Healed fully he has 4 again.", "wounded general and ring of the hammer", "wounded general 10 attack", "how do i stop the wounded general", "wounded general healed"),
+    ("The Wounded General", "How do I make The Wounded General strong?", "Hurt him by 1, for example with [Ring of the Hammer]: he has 10 Attack at once and can attack in the turn he comes. Healed fully he has 4 again.", "wounded general and ring of the hammer", "wounded general 10 attack", "how do i stop the wounded general", "wounded general healed", "wounded general wont attack hard", "wounded general has only 4 attack", "general is weak"),
     ("Red Mask", "Whom does Red Mask count?", "Every minion that is hurt, yours and theirs and itself. [Ring of the Hammer] with four minions about gives it +4. It keeps the Attack. A hit on a Shield does not count.", "red mask and ring of the hammer", "red mask own minions", "red mask does it keep it"),
-    ("Last One Standing", "Whom should I choose with Last One Standing?", "Your own best minion: all others die, yours too, whatever Health or Shield they have. You may also choose one of theirs. What they do when they die happens.", "last one standing own minion", "last one standing shield", "last one standing which one", "when should i play last one standing"),
-    ("Ember Blade", "Which stones does Ember Blade count?", "All that you have melted in this match before you play it, by any card. Stones you melt later don't make it stronger.", "ember blade melted stones", "ember blade how much attack", "when should i play ember blade"),
+    ("Last One Standing", "Whom should I choose with Last One Standing?", "Your own best minion: all others die, yours too, whatever Health or Shield they have. You may also choose one of theirs. What they do when they die happens.", "last one standing own minion", "last one standing shield", "last one standing which one", "when should i play last one standing", "last one standing on my own minion", "can i pick my own minion with last one standing", "who survives last one standing"),
+    ("Ember Blade", "Which stones does Ember Blade count?", "All that you have melted in this match before you play it, by any card. Stones you melt later don't make it stronger.", "ember blade melted stones", "ember blade how much attack", "when should i play ember blade", "ember blade already equipped does it still grow", "ember blade grows later", "melting after ember blade"),
     # ---- the druid's
     ("Forest Kirin", "Which cards does Forest Kirin make cheaper?", f"Those with a printed cost of 7 or more: {of(DEAR, most=6, last='and')}. On the table 4 less, in the hearth 2 less, and both add up. It is not off for good: when he goes, the price rises again.", "forest kirin and the old river", "forest kirin ember mountain",
      "two forest kirins", "forest kirin does it stay cheap", *on("forest kirin", DEAR)),
     ("Forest Kirin", "Forest Kirin: on the table or in the hearth?", "In the hearth it is 2 less every turn, and nothing can kill him. On the table it is 4 less, for as long as he lives, so play him in the turn before a very large minion or in the same one.", "should i burn forest kirin", "forest kirin burn or play", "forest kirin in the fire"),
     ("Awaken", "What does Awaken not do?", "The minion does not do what it does when played, and one that asks you to choose, such as [Shape Walker], comes plain. It can attack minions at once. Its stone is gone.", "awaken and the green star", "awaken shape walker", "awaken when played", "whom should i awaken", *on("awaken", of_deck("Druid", lambda d: d.kind == MINION))),
-    ("Petal Beast", "Does Petal Beast shrink when I take a stone back?", "No. It is counted once, when it comes. Later stones make it neither larger nor smaller.", "petal beast grows", "petal beast stones later", "how big is petal beast"),
+    ("Petal Beast", "Does Petal Beast shrink when I take a stone back?", "No. It is counted once, when it comes. Later stones make it neither larger nor smaller.", "petal beast grows", "petal beast stones later", "how big is petal beast", "petal beast gets smaller", "petal beast lost attack"),
     ("Spring Rain", "Do the cards stay 2 cheaper after Spring Rain?", "Yes, for good: every card that lies in your hearth when you play it, also when you take it back or burn it again. So the more stones, the better.", "spring rain how long", "spring rain does it last", "when should i play spring rain"),
     # ---- everybody's
     ("Ashborn Falconer", "What happens when Ashborn Falconer dies?", "It lies in its owner's hearth as a stone and gives 1 mana every turn. Taken back it costs its 3 again. With nine stones there, it goes to the graveyard.", "ashborn falconer dies", "falcon guy", "why did my minion go into the fire", "ashborn falconer price"),
@@ -391,18 +391,47 @@ RULES: tuple[Row, ...] = (
     ("Spirit Steed", "When should I burn Spirit Steed?", "In the turn in which you attack with several minions, before you attack: each of them has +1 Attack until the turn ends. Minions that come later get nothing.", "spirit steed now or later", "spirit steed ember", "spirit steed before or after attacking", "should i burn spirit steed", "spirit steed burn or play"),
     ("Ember Mountain", "Why does Ember Mountain cost 1 more when I take it back?", "It costs 1 less for each stone you have, and it was one of them itself. The number on its stone already counts that.", "ember mountain price", "ember mountain got dearer", "ember mountain cost", "how do i make ember mountain cheaper"),
     ("Ash Gleaner", "Do I have to burn a card with Ash Gleaner?", "Only if you take one back. You may burn the same card again for its Ember. Neither counts as your burn of the turn.", "ash gleaner must i burn", "ash gleaner same card", "ash gleaner and my burn", "how do i use ash gleaner"),
+    # ---- what a first evening asks of the rules
+    ("#turn", "Can I do something in their turn?", "No. A Trap that lies in your hearth springs by itself when what it waits for happens. All else belongs to your own turn.", "can i play something in their turn", "react to their card", "answer their move", "play a card when they attack", "can i react to what they do", "can i do anything while they play", "respond to their card", "can i interrupt them", "what can i do when its not my turn", "do i just watch during their turn", "is there anything to do on the opponents turn"),
+    ("#fighting", "Do I have to attack?", "No. But a minion that stays back does not protect your hero: only one with Taunt stands in the way.", "do my minions have to attack", "must i attack every turn", "keep a minion back", "do my minions block if they stay", "must i attack", "can i skip attacking", "is it ok not to attack", "can i just stay back and not attack", "what if i dont attack", "forced to attack"),
+    ("#fighting", "Does the minion I attack hit back?", "Yes, at the same moment, with its whole Attack, so both can die. A hero you attack does not hit back.", "does the defender hit back", "do both minions get hurt", "what if both die", "does their hero hurt my minion", "why did my minion get damage when it attacked", "does it hurt me when i attack", "do i take damage when i attack a minion", "does the one i attack fight back", "why did my minion get hurt when it attacked", "do both minions take damage", "who takes damage in a fight", "can two minions kill each other", "both minions died", "do they both die", "is it a trade when both die", "they killed each other"),
+    ("#fighting", "Does what is left of a hit go on to the hero?", "No. A minion with 8 Attack that hits one with 2 Health does no more than kill it.", "is the rest of the damage lost", "does damage go through a minion", "big minion against a small one", "damage left over"),
+    ("#hearth", "Can I see what they burned?", "Yes. Their stones lie before them, and each one tells which card it is. Only a Trap lies there face down.", "see what they burned", "what lies in their hearth", "can they see what i burned", "which cards are in their hearth", "look at their stones"),
+    ("#hearth", "Can I burn my last card?", "Yes. You draw two new ones as your next turn begins.", "burn the only card in my hand", "what if my hand is empty", "no cards left in my hand"),
+    ("#hearth", "Can I take a Trap back?", "Yes, like any other stone, in place of your burn. In your hand it is a card again, and you may burn it once more later.", "take back a trap", "get my trap back", "trap back in my hand", "wrong trap burned"),
+    ("#playing", "Where do used cards go?", "Played spells, dead minions and stones that melted go to the graveyard. A card you burned lies in your hearth instead, and from there you can have it back.", "where do my used cards go", "what is the graveyard", "can i look at the discard pile", "where is my dead minion", "get a card back from the graveyard", "where did my card go after i played it", "what happens to a card i played", "where are my dead minions", "card went away after i used it", "what is in the graveyard", "can i see which cards were played", "where is the discard pile", "show me the graveyard", "see what was played already", "look at used cards", "what cards did they use", "can i see their graveyard", "open the discard pile"),
+    ("#start", "Is it bad to go second?", "No. Whoever goes second is dealt six cards instead of four, and has 1 more mana in the first turn.", "is it better to go first", "is it better to go first or second", "what does the second player get", "why did they get more cards than me", "is it bad to go second", "do i want to start", "advantage of going first", "does the second player get something extra", "is starting good", "should i go first or second"),
+    ("#turn", "Can I end my turn without doing anything?", "Yes, at any time. But mana you do not spend is lost, and a turn without a burn costs you a mana in every later turn.", "do i have to play all my cards", "end my turn without doing anything", "can i skip my turn", "can i pass", "do i have to use everything", "skip my turn", "can i do nothing", "end turn early", "nothing to do this turn", "pass the turn", "can i keep cards for later", "should i empty my hand", "must i play everything", "is it ok to hold cards back", "do unplayed cards go away"),
+    ("#fighting", "Can I play cards after I attack?", "Yes. Burning, playing and attacking come in any order, until you end the turn. So attack first where it shows you which card you need.", "play a card after attacking", "is my turn over after an attack", "attack first or play cards first", "play more cards after the attack", "can i still do something after attacking", "after the attack can i go on", "does attacking end my turn", "is my turn over when i attack"),
+    # ---- what a second evening asks
+    ("Star Charts", "How much does an Ember do with Star Charts?", "Twice what it does alone: [Falling Star] then takes 4 from their hero, [Lantern Goblin] draws 2 cards and [Temple Guardian] gives 6 Armor. Use it on a strong Ember, and burn a card without one by hand.", "star charts on falling star how much", "which card for star charts", "star charts best card", "star charts with lantern goblin", "what should i burn with star charts"),
+    ("Anvil Brute", "What if Anvil Brute melts no stone?", "Then he comes as he is printed, a 2/6, and attacks from your next turn on. You may always leave your stones alone, and with an empty hearth there is nothing to melt.", "anvil brute without melting", "do i have to melt with anvil brute", "anvil brute has only 2 attack", "anvil brute no rush"),
+    ("Tide Walker", "What makes Tide Walker grow?", "Each stone you Dim while he stands there gives him +1/+1: [Thunderbolt], [Fox Spirits] and [Four Winds] give 1, [Black Storm] and [Stone Elder] 2, and [Five Stars] as many as you have stones. Your hero power Dims 1 too, and so does burning [Thunderbolt].", "tide walker with thunderbolt", "tide walker grows", "how do i make tide walker bigger", "which cards dim", "tide walker five stars", "tide walker hero power"),
+    ("Pyre Tender", "Does Pyre Tender empty my deck too fast?", "Seldom. You then lose 3 cards a turn and not 2, so a deck that lasts about thirteen turns lasts about ten, and most matches are over by then. What he burns are stones, and you can take those cards back.", "pyre tender killing my deck", "pyre tender burns my deck", "is pyre tender bad", "pyre tender deck empty", "pyre tender good cards burned"),
+    ("Lord Under the Fire", "Which minions step out with Lord Under the Fire?", "You choose, up to three of the minions that lie in your hearth, and fewer if your side is full. Take the largest ones. The stones they were are gone.", "lord under the fire which minions come", "can i choose who comes out", "who steps out of the fire", "lord under the fire less than three"),
+    ("Bell Ringer", "How many cards does Bell Ringer draw with Candle Priestess?", "One for each hurt minion of yours, at the end of every turn. A minion with full Health is not healed and draws nothing.", "bell ringer with candle priestess", "bell ringer and candle priestess together", "bell ringer combo", "how do i draw a lot as priest"),
+    ("Call Them Back", "Can Call Them Back bring one of their minions?", "Yes. You choose among the minions that died on both sides, and the copy is yours. Take the best one, whoever it belonged to.", "call them back their minion or mine", "call them back enemy minion", "whose graveyard", "can i bring back their dead minion"),
+    ("Awaken", "Is Awaken good on The Horned King?", "Yes: he costs you 5 mana and not 8, and he has Charge of his own, so he can attack their hero at once. Any other minion gets Rush by [Awaken] and attacks only minions in the turn it comes.", "awaken on the horned king", "awaken best minion", "which minion for awaken", "awaken then attack the hero", "awaken with charge"),
+    ("#hearth", "Can a minion attack in the turn it comes out of the hearth?", "Only with Charge or Rush, just as if you had held it in your hand: [The Horned King] can attack their hero at once. The turns in the hearth make it cheaper, not ready. The others attack from your next turn on.", "horned king from the hearth can he attack at once", "attack with a minion i took back", "minion from the hearth is sleeping", "does it have to wait after the hearth", "take back and attack the same turn", "why cant my minion from the hearth attack"),
+    ("#hearth", "What if I have no stone left in the hearth?", "You still have 1 mana each turn, and each card you burn gives 1 more at once. Your next turns are weak, so empty the hearth only when it wins the match, as with [The Last Fire].", "whole hearth melted what now", "what happens when the hearth is empty", "my hearth is empty", "no stones left", "i melted everything", "zero stones", "do i have mana without stones"),
+    ("#hearth", "Can I burn a minion that is on the table?", "No, only cards from your hand. A minion on the table stays until it dies, and then it goes to the graveyard. Two become stones when they die: [Ashborn Falconer] and [The Moon Queen].", "burn a minion on the board", "put a minion back into the hearth", "can i burn a played card", "burn my own minion", "move a minion from the table to the hearth"),
+    ("#hearth", "Does a burned card come back by itself?", "No, you must take it back: that is your burn of the turn, unless a card does it for you. Only when your deck is empty does each draw bring you your oldest stone.", "do burned cards return", "will i get the burned card again", "when do i get my burned card back", "is the burned card drawn again", "do stones come back to my hand"),
+    ("#hearth", "Can I use my hero power twice in a turn?", "No, once a turn. It is ready again in your next one. Mana you have left over is lost, so use the power whenever 2 mana remain.", "hero power twice", "can i use my hero power again", "how often can i use the hero power", "power is used up", "hero power every turn"),
+    ("#abilities", "How do I get rid of a Shield?", "Hit it with anything small first: a hero power, a Retainer or an Ember of 1 damage. The Shield takes that one hit, however large, and then it is gone. [Smoke Bomb], [Last Rites], [The Whisper] and [Lay Down Arms] deal no damage and work through it.", "how do i kill something with a shield", "break a shield", "get through the shield", "shield blocks everything", "how do i remove the divine shield", "jaws and shield", "how much does a shield stop", "minion with a shield does not die", "the shield ate my big spell"),
+    ("#abilities", "Can a hero be frozen?", "Yes, when [Moonlit Warden] hurts it, or an Ember of yours does while he lies in your hearth. A frozen hero misses its next attack with a weapon. It can still play cards and use its power.", "does freeze work on heroes", "freeze the hero", "my hero is frozen", "frozen hero", "can i freeze their face", "hero with ice on it"),
+    ("#fighting", "Why did my minion go back to my hand?", "[Snare] or [Smoke Bomb] sent it there. Everything it had gained is gone, and you pay for it again: its full price, and 2 more after [Snare].", "my minion went back to my hand", "minion returned to hand", "why is my minion in my hand again", "they sent my guy back", "my minion disappeared from the table and is in my hand", "why does my minion cost 2 more"),
 )
 
 ADVICE: tuple[Row, ...] = (
     ("#fighting", "Does the computer attack my hero or my minions?", "Both. Where it may choose, more than half of its attacks go at your hero, and nearly all of them once you have 12 life or less. So have a minion with Taunt by then.", "does the computer go for my face or my minions", "does the computer attack my hero", "how does the computer play",
      "will the computer attack me or my minions", "what does the computer attack first"),
     ("#start", "Which cards do I keep at the start, and which do I put back?", "Keep what costs 3 or less and one very expensive card to burn first. Put back cards that wait for something: a minion of yours, a card played before them, or many stones.", "which cards do i throw back",
-     "what do i keep at the start", "mulligan", "which cards should i keep", "should i put it back at the start"),
+     "what do i keep at the start", "mulligan", "which cards should i keep", "should i put it back at the start", "good starting hand", "what to keep in the opening hand", "what do i mulligan", "which cards do i want first", "what is a good first hand", "which cards to throw back"),
     ("#hearth", "Should I take a card back now, or wait until it is cheaper?", "Take it back in the turn in which you can also play it. Waiting makes it 1 cheaper a turn. In your hand it gives no mana and gets no cheaper.", "take it back now or wait", "wait till its cheaper", "when is a card cheap enough", "take back now or later"),
     ("#fighting", "They have more minions than I can fight. What now?", f"Hit them all at once: {of(HIT_ALL, most=6)} is best when three or more stand there. Keep a minion with Taunt before your hero until you have it. If your life is low, kill what hits hardest first.", "they have too many minions", "i am losing the table",
      "how do i come back", "i am behind what do i do", "too many small minions"),
     ("Retainer", "How do I beat many little Retainers?", f"Kill [Banner Bearer] and [Loyal Hound] first. When four or more stand there, hit all at once: {of(HIT_ALL, most=6)}. If [Candle Priestess] lies in their hearth, leave one weak one alive, or two new ones come.", "how to beat paladin with all those little guys",
-     "how do i beat paladin", "too many little soldiers", "all those retainers", "how do i stop retainers", "what beats many small minions"),
+     "how do i beat paladin", "too many little soldiers", "all those retainers", "how do i stop retainers", "what beats many small minions", "they have so many minions", "swarmed", "too many small minions", "their board is full of little guys", "how to clear the board", "kill all their minions at once", "retainers and break of day", "kill all the retainers at once"),
     ("Red Sky Dragon", "Should I burn Red Sky Dragon or keep it?", "Early, burn it: 2 damage now, and it gets cheaper there until you can pay for it. Take it back and play it when their side is full of minions with 3 Health or less and yours is not.", "burn red dragon for 2 damage or keep him", "red dragon burn or keep", "red sky dragon burn or play",
      "when should i play red sky dragon"),
     ("Falling Star", "When should I play Falling Star?", "On their hero for the last 6 life, or on a minion you can kill in no other way. Early, burn something else first: its 2 damage and its 6 count for more at the end.", "should i burn falling star", "falling star on a minion or the hero"),
@@ -413,7 +442,7 @@ ADVICE: tuple[Row, ...] = (
     ("Lay Down Arms", "When should I play Lay Down Arms?", "On their largest minion, before you attack: then any [Retainer] kills it. Do not spend it on a small one.", "lay down arms before or after the attack", "keep lay down arms", "lay down arms now or later"),
     ("Frog Song", "When should I play Frog Song?", "On what you cannot kill, before you attack, for the Frog has Taunt and something small must kill it first. Keep it for a very large minion or for one that does something when it dies.", "keep frog song", "frog song now or later", "frog song before or after the attack"),
     ("The Whisper", "When should I play The Whisper?", "On the largest minion they have, and with room on your side. Burn it early: at 8 mana it is too dear for a long time, and it gets cheaper there.", "whisper now or later", "should i burn the whisper", "whisper which minion"),
-    ("Snare", "When should I burn Snare?", "When they have one large minion that will attack: it costs them a whole turn to play it again. Against many small ones [Powder Keg] is better.", "should i burn snare", "which trap should i burn", "which trap first", "snare or powder keg"),
+    ("Snare", "When should I burn Snare?", "When they have one large minion that will attack: it costs them a whole turn to play it again. Against many small ones [Powder Keg] is better.", "should i burn snare", "which trap should i burn", "which trap first", "snare or powder keg", "snare or jaws first", "snare or powder keg first"),
     ("Powder Keg", "When should I burn Powder Keg?", "When several small minions of theirs are about to attack your hero. It deals 2 to each of them and to their hero.", "should i burn powder keg", "powder keg now or later"),
     ("Jaws", "When should I burn Jaws?", "When their side is empty or weak and they must play a minion. It is lost on a cheap one, and you cannot choose which.", "should i burn jaws", "jaws now or later"),
     ("Ambush", "When should I burn Ambush?", "When you have a minion on the table that they want to attack, and room for two more.", "should i burn ambush", "ambush now or later"),
@@ -436,17 +465,155 @@ ADVICE: tuple[Row, ...] = (
     ("Iron Wall", "When should I play Iron Wall?", "When they have three minions or more. With [Shield Rush] in your hand it is as much damage as Armor.", "iron wall now or later", "keep iron wall"),
     ("Golden Oath", "When should I play Golden Oath?", "On a minion that can attack this turn, best on one with a Shield. Not on one that they can easily send back or destroy.", "golden oath now or later", "golden oath on which minion", "should i burn golden oath"),
     ("Mirror Maiden", "When should I play Mirror Maiden?", "When a minion larger than 3/3 stands there, on either side. Early she is a good first card to burn.", "mirror maiden now or later", "should i burn mirror maiden"),
+    ("#turn", "How many cards are left in my deck?", "The number on the deck at your side says it. Theirs has one too.", "cards left in my deck", "how big is my deck still", "how many cards do they have left", "where do i see how many cards i have left", "count cards in deck", "how many cards remain", "what is still in my deck", "which cards are left in my deck"),
+    ("#winning", "I am ahead. How do I finish it?", "Go for the hero with everything as soon as your minions, your weapon and the spells in your hand are enough for two turns. Until then kill only what is dangerous to you. Do not wait long: their hearth grows each turn, and big cards come back out of it.", "how do i finish when i am ahead", "how do i end the match", "their hero is almost dead", "how do i get the last damage in", "i am winning how do i close it out", "how do i end the game", "finish them off", "they are almost dead", "how to win from here", "i have more than them what now"),
+    ("#winning", "I am behind. How do I come back?", "Clear the table first, one spell for many minions where you can, and put a Taunt before your hero. Take back an old stone: a big card that has lain long is cheap now. Hit the hero again when the table is even.", "i am losing what do i do", "how do i come back", "they are stronger than me", "my hero is low", "what do i do when i am behind", "i am losing", "they have much more than me", "how do i turn this around", "is it lost already", "help i am losing", "they are winning what can i do", "how to survive", "can i still win this"),
+    ("#winning", "How long does a match take?", "Most end between the seventh and the eleventh turn of each side.", "how many turns does a match take", "how long is a game", "when is it over", "short or long match", "how many turns does a match last", "is it a long game", "when is the game usually over", "how many minutes is a match", "how many rounds until somebody wins"),
+    ("#winning", "What is the strongest card?", "None wins alone, and in 950 matches of the computer against itself no card made a win much more likely. Best is the card that fits what lies there: ask here about one, and it says when to play it and when to burn it.", "what is the best card", "which card is the best", "most powerful card", "which cards are good", "which card wins", "best card", "best card in the game", "which card is op", "which card wins games", "what card should i look for", "top cards"),
+    ("#winning", "Which hero is the strongest?", "The Paladin. In 950 matches of the computer against itself he won 63 of 100, the Rogue and the Druid 43, and all the others about half.", "what is the best deck", "which deck wins most", "strongest deck", "are the decks even", "which class is the best", "which hero wins most"),
+    ("#turn", "In which order do I do things in my turn?", "Burn first, for the stone gives its mana at once. Then play what makes the others stronger, attack, and play last what comes to stay behind. A spell that clears the table comes before your own new minions.", "what should i do first in my turn", "what do i do first", "order of a turn", "burn first or play first", "order of things in a turn", "what do i do now", "whats the best order", "play first or attack first", "should i attack before i play cards", "what comes first in my turn"),
+    ("#turn", "I have much mana and no good cards. What do I do?", "Take a large card back from your hearth and play it in the same turn: it got 1 cheaper with every turn it lay there. Then use your hero power, 2 mana each turn. A hand of small cards is best played two or three a turn.", "what do i do with ten mana and no good cards", "too much mana", "mana left over", "what do i spend my mana on", "nothing to play late in the match", "my hand is empty and i have mana"),
+    ("#abilities", "How do I stop them from healing?", "You cannot forbid it. Kill the minions that do it first, [Candle Priestess] and [Morning Star], and hit their hero hard in a single turn at the end, so that there is no turn left to heal. Nobody gets above 30 life, so healing early is worth little.", "stop them from healing", "they keep healing", "their hero always heals", "how do i beat healing", "enemy gains life back every turn", "against the healer"),
+    ("#fighting", "How do I protect my hero?", "Kill their minions while they are small: each one hits you every turn from then on. Put a minion with Taunt before you, such as [Temple Guardian] or [The Old River], for they must attack it first. Armor and healing buy a turn or two.", "protect my hero", "my hero takes too much damage", "they always hit my face", "how do i stay alive", "defend my hero", "how do i stop them from attacking me", "losing life too fast"),
+    ("Grandfather Tree", "Grandfather Tree: draw or heal?", "Draw, as long as they cannot finish you in the next two turns: 3 cards are more than the 8 life. Heal when the minions they have could take you within two turns.", "grandfather tree draw or heal", "grandfather tree which choice", "three cards or eight health"),
 )
+
+
+BURN = {
+    "Moon Spark": "Play it: 3 damage to a minion against the 1 of its Ember. Burn it when no minion is worth it and you have nothing dearer to burn.",
+    "Echo": "Burn it early for 1 damage. Later play it, when a strong Ember lies in your hearth to repeat, such as [Rising Tide] or [Red Sky Dragon].",
+    "Star Charts": "Play it, with a good Ember in your hand: the card it burns does its Ember twice. In the hearth it only gives mana.",
+    "Cold Moon": "Burn it when one strong minion is about to attack: its Ember freezes that one. Play it when there are several.",
+    "Sky Dancer": "Play her, and burn a card after that: each burn is 3 damage. In the hearth she only gives mana.",
+    "Moonlit Warden": "Burn it, and early: from then on every Ember of yours freezes what it damages. Take it back late, when you need a 3/5 on the table more.",
+    "Mirror Twin": "Play him before you burn: on the table he lets every Ember happen twice. In the hearth he only gives mana.",
+    "Scroll Keeper": "Play it once a good spell lies in your hearth: it copies that spell into your hand, 3 cheaper. In the hearth it only gives mana.",
+    "The Moon Queen": "Burn her when she comes early, she gets cheaper there. Play her when four Embers or more lie in your hearth, for all of them happen again.",
+    "Lantern Goblin": "Burn it: its Ember draws a card, so you have a stone and lose nothing. On the table it is only a 2/2.",
+    "Coal Thrower": "In the first turns play it if you have nothing else for the mana. Later burn it for 1 damage.",
+    "Silver Lancer": "Play it: it can attack a minion at once, and its Shield takes what hits back. In the hearth it only gives mana.",
+    "Temple Guardian": "Play it when you need something to hide behind: 7 Health with Taunt. Burn it for 3 Armor when you have better things to play.",
+    "Stone Breaker": "Play it, and wait for a stone that is worth melting: a Glow, a Trap or a large card that has become cheap. In the hearth it only gives mana.",
+    "Mirror Maiden": "Burn her early. Take her back when a large minion stands on either side: she becomes a copy of it, for 5 mana or less.",
+    "Ember Mountain": "Keep it in the hand if you can: every stone in your hearth makes it 1 cheaper, so with seven stones the 8/8 costs 4. Burn it early only when you have nothing else to burn.",
+    "Smoke Drinker": "Play it, and early: every card that either of you burns makes it 1 stronger. In the hearth it only gives mana.",
+    "Hearth Keeper": "Play it: with it you may burn a second card every turn. In the hearth it only gives mana.",
+    "Smelt": "Play it, with a dear card in your hearth: [The Old River] is 10 Armor and a card for 1 mana. Do not burn it, for it is worth only 1 there.",
+    "Finishing Cut": "Play it, and keep it for a large one: it destroys any minion of theirs that has been hurt, even by 1. In the hearth it only gives mana.",
+    "Ring of the Hammer": "Burn it when 1 damage finishes a minion or hurts one for [Finishing Cut]. Play it when it kills several at once, or together with [Red Mask] or [The Wounded General].",
+    "Shield Rush": "Burn it early for 3 Armor. Take it back when you have much Armor: all of it becomes damage, best at the hero to end the match.",
+    "Forge Maiden": "Play her, in the first turns or in the turn in which you melt stones: each one you melt lets you burn one more card.",
+    "Molten Steel": "Play it: it deals as much damage as the stone you melt had printed on it, 10 with [The Old River]. Early on a strong minion, late on the hero.",
+    "Red Mask": "Play it, before the damage comes: every minion that is hurt, yours or theirs, makes it 1 stronger. In the hearth it only gives mana.",
+    "Ember Blade": "Burn it early. Take it back when you have melted three stones or more: it has 1 more Attack for each.",
+    "Iron Wall": "Play it when they have three minions or more: 3 Armor for each, and a card. In the hearth it only gives mana.",
+    "Anvil Brute": "Burn it early. Play it when a dear card lies in your hearth to melt: with [The Old River] it has 12 Attack and can attack a minion at once.",
+    "Last One Standing": "Play it when their side is full, and choose who lives: one of your own if you have one. In the hearth it only gives mana.",
+    "Master of the Forge": "Play him, before you melt: then the cards you melt go to your hand and are not lost. In the hearth he only gives mana.",
+    "The Wounded General": "Burn him first, 8 mana is far away. Take him back when [Ring of the Hammer] can hurt him in the same turn: then he attacks at once with 10.",
+    "Ashborn Falconer": "Play it. When it dies it is a stone in your hearth all the same, so you get both.",
+    "Old Fox": "Play it when another Beast stands there or comes next, for each has 1 more Attack. In the hearth it only gives mana.",
+    "Beetle Keeper": "Play it in your second turn and let it die: that lays a Trap out of your deck, besides the card you burn.",
+    "Patient Trapper": "Play it once a Trap of yours has sprung: it sets that one again. In the hearth it only gives mana.",
+    "Blade Rat": "Play it: 4 damage at once, at a minion or at the hero. In the hearth it only gives mana.",
+    "Aimed Shot": "Play it with a Beast on your side: then it is 5 damage and not 3. When their hero is low, keep it for the end.",
+    "Open the Pit": "Burn it, unless they have three minions or more: one Hound comes for each of them.",
+    "Beast Friend": "Play it when one of your Beasts stands there, best one that can attack now: it gets +2/+2 and Taunt. In the hearth it only gives mana.",
+    "Chain Fang": "Play it when they have several small minions: it attacks at once, and again after each one it kills. If it comes in the first turns, burn it and take it back.",
+    "Mother of the Pack": "Burn her early: a Hound comes at once and can attack. Take her back three turns later for 3 mana.",
+    "The Old Tracker": "Play it once two Traps of yours or more have sprung: it sets them all again. In the hearth it only gives mana.",
+    "The Horned King": "Burn him if he comes in the first turns. Take him back when you can pay for him in the same turn: 7 damage at once.",
+    "Ash Gleaner": "Play it when a stone of yours has become cheap enough to play: it takes that one back and burns another card, so you lose no stone. In the hearth it only gives mana.",
+    "Loyal Hound": "Play it, before you call Retainers: each one makes it +1/+1. In the hearth it only gives mana.",
+    "Fox Guard": "Play it beside a strong minion, which gets a Shield. Burn it when you call Retainers every turn, for then each comes with Taunt.",
+    "Lay Down Arms": "Play it, and keep it for their largest minion: it becomes a 1/1. In the hearth it only gives mana.",
+    "Golden Oath": "Burn it when +1/+1 wins a fight now. Play it on a minion that can attack in this turn, or on one with Taunt.",
+    "Break of Day": "Play it when three or more of theirs have 2 Health or less. It leaves yours alone. In the hearth it only gives mana.",
+    "Drill Captain": "Burn him early, for every Retainer after that has 1 more Health. Play him when three Retainers or more stand there already.",
+    "Sworn Brothers": "Play it: two 3/3 with a Shield each for 5 mana. In the hearth it only gives mana.",
+    "Wandering Healer": "Burn it when your hero has lost 3 life or more and you have better things to play. Play it when 4 Health save a good minion.",
+    "Bell Ringer": "Play it, before you heal minions: each one healed draws you a card. In the hearth it only gives mana.",
+    "Paper Ward": "Play it on a minion that will fight: 2 more Health, and you draw a card. Burn it when your hero needs the 3 life more.",
+    "Ash Reader": "Play it once something good lies in their hearth: you get a copy of it. In the first turn there is hardly anything to copy.",
+    "Burning Prayer": "Play it on a minion with 3 Health or less, when your hero has lost some life. In the hearth it only gives mana.",
+    "Steal the Fire": "Play it when they have more stones than you, for it costs 1 less for each. Take a Glow, or a large card that has become cheap.",
+    "Mercy Turned": "Burn it early. Play it when you have healing in the hand for the same turn, for every point you heal hurts their hero.",
+    "Call Them Back": "Burn it early, for nobody has died yet. Play it when a large minion lies in either graveyard: you get a copy of it for 5 mana.",
+    "Speaker for the Ashes": "Burn it early. Play it once a large minion lies in their hearth: you get that one and a 5/5.",
+    "The Whisper": "Burn it early, 8 mana is far away. Take it back when they have put down the minion you cannot beat: it is yours for good.",
+    "Morning Star": "Burn it first: each turn it costs 1 less. Take it back when you are under attack and can pay for it in the same turn.",
+    "Cellar Scorpion": "Keep it for a large minion: it can attack at once and kills whatever it hits. In the hearth it only gives mana.",
+    "Throwing Stars": "Play it: it costs nothing, and it counts as the other card for [Red Cut], [Twin Knives] and [Silent Visitor].",
+    "Quick Hands": "Play it when two of your stones are cheap enough to play in the same turn. In the hearth it only gives mana.",
+    "Red Cut": "Play it as the second card of a turn: then it is 4 damage and not 2. Burn it only when you have nothing better to burn.",
+    "Ring of Blades": "Play it when two or more of theirs have 1 Health left: it draws a card as well. In the hearth it only gives mana.",
+    "Night Smuggler": "Play it early: every card you take back while it stands there costs 2 less. In the hearth it only gives mana.",
+    "Roof Runner": "Play it early: nobody can attack or choose it until it has attacked, and it draws a card each time it does. In the hearth it only gives mana.",
+    "Twin Knives": "Play it as the second card of a turn, for only then does it deal its 2 damage. In the hearth it only gives mana.",
+    "The Lone Shadow": "Burn it early. Play it in a turn after two other cards or more: each makes it 2/2 larger.",
+    "Out of the Dark": "Burn it early: one Shade comes at once. Take it back late, when you have taken many cards back in the match: one Shade comes for each.",
+    "Silent Visitor": "Burn it early. Later play it as the second card of a turn: it destroys any minion of theirs.",
+    "The Grandmaster": "Burn it early. Play it when two good cards lie in your hearth: both come back 3 cheaper still.",
+    "Thunderbolt": "Burn it: its Ember does just the same, and you pay no mana for it. Play it when you have burned a card already in this turn.",
+    "Clear Sky": "Play it in a turn in which you have dimmed stones: they shine again, and you draw a card. Burn it early if you have nothing else to burn.",
+    "Wind Singer": "Play it beside other minions, for each of them has 1 more Attack. In the hearth it only gives mana.",
+    "Tide Walker": "Play it, before the cards that dim your stones: each dimmed stone makes it +1/+1. In the hearth it only gives mana.",
+    "Fox Spirits": "Play it: two 2/3 with Taunt for 3 mana. In the hearth it only gives mana.",
+    "Frog Song": "Play it, and keep it for their largest minion or one that does something when it dies. In the hearth it only gives mana.",
+    "Black Storm": "Play it when two or more of theirs have 3 Health or less. It leaves yours alone. In the hearth it only gives mana.",
+    "Four Winds": "Burn it early: a Stone Spirit with Taunt comes at once. Take it back later and all four spirits come.",
+    "Stone Elder": "Play it: a 6/6 with Taunt for 4 mana, and two stones less in your next turn. With [Eye of the Storm] on the table you lose none.",
+    "Tide Dragon": "Burn it early. Take it back for the turn in which you dim many stones, with [Five Stars] or [Black Storm]: it costs 1 less for each, and hits twice at once.",
+    "Grinning Goblin": "Burn it: an Imp comes at once, and you take no damage. Played, the 3/2 costs you 2 life.",
+    "Feed the Fire": "Play it on a strong minion, with a dear card in your hand to burn. Your hero takes the same damage, so not when you are low.",
+    "Midnight Rite": "Play it: you draw two cards and have one more stone. Burn the cheaper of the two when your life is low.",
+    "Ash Fiend": "Play it early, before you burn: every card you burn after that makes it +1/+1. In the hearth it only gives mana.",
+    "Pyre Tender": "Play it early: at the end of each turn of yours it burns one more card, for 1 life. In the hearth it only gives mana.",
+    "Drink the Heart": "Play it on a minion with 3 Health, or on the hero when that ends the match, and best when you have lost 3 life yourself. In the hearth it only gives mana.",
+    "Everything Burns": "Play it when more of theirs than of yours have 3 Health or less. When your side is the stronger one, burn it.",
+    "Burning Mare": "Play it: 5 damage at once, and after each attack it burns one more card. In the hearth it only gives mana.",
+    "The Last Fire": "Burn it if it comes early, it gets cheaper there. Take it back when twice your stones are enough to end the match, for your hearth is empty after it.",
+    "Lord Under the Fire": "Play it when three large minions lie in your hearth: all three step out at once. If he comes early, burn him and take him back.",
+    "Spring Rain": "Play it: it draws a card, and every card in your hearth is 2 cheaper for good. So the more lie there, the better, but it is never lost.",
+    "Sapling Rite": "Play it in the first turn you can: it is one more stone, 3 cheaper besides. In the hearth it only gives mana.",
+    "Thorn or Seed": "Play it on a minion with 3 Health, or on one with 1 and draw a card. Burn it early if nobody is there to hit.",
+    "Wild Swing": "Play it when one of theirs has 4 Health or less and small ones stand beside it. In the hearth it only gives mana.",
+    "Petal Beast": "Burn it early. Take it back when you have seven stones or more, for it is as large as their number.",
+    "Shape Walker": "Play it: with Charge when 4 damage at once are worth it, with Taunt as a 4/7 when you are under attack. In the hearth it only gives mana.",
+    "The Woods Walk": "Burn it early: one Treant comes at once and can attack a minion. Take it back later for three of them.",
+    "Awaken": "Burn it early. Play it when a very large minion lies in your hearth: it steps out for 5 mana and can attack a minion at once.",
+    "Grandfather Tree": "Play it: three cards when your hand is empty, 8 life when you are under attack. In the hearth it only gives mana.",
+    "The Green Star": "Burn it first, 10 mana is far away. Take it back when you can pay for it in the same turn: with eight stones it deals 8 damage as it comes.",
+}
+"""Whether to burn a card or play it: its words, the guides, and what the computer does with it in 1,200 matches on Regular."""
+
+
+def _either(name: str) -> Row:
+    """Burn it or play it."""
+    return (name, f"Should I burn {name} or play it?", BURN[name], f"should i burn {name}", f"burn {name} or keep it", f"{name} in the fire or on the table", f"when should i play {name}", f"is {name} good", f"should i keep {name}", f"burn {name} or cast it", f"what do i do with {name}")
+
+
+def _size(d: Def) -> Row:
+    """Its numbers, for whoever asks how strong it is without having it before them."""
+    name = d.name
+    costs = f"{d.cost} mana" + (f", and {d.mellow} less for each turn it has lain in the hearth" if d.cost and d.mellow else "")
+    if d.kind != MINION:
+        return (name, f"What does {name} cost?", costs[0].upper() + costs[1:] + ".", f"how much does {name} cost", f"{name} cost", f"how much mana do i need for {name}")
+    return (name, f"How strong is {name}?", f"It has {d.atk} Attack and {d.hp} Health. It costs {costs}.", f"how much damage does {name} do", f"{name} how much damage", f"how much health does {name} have", f"{name} attack and health", f"how big is {name}", f"what does {name} cost", f"how much does {name} cost", f"{name} cost")
 
 
 def about() -> Iterator[Row]:
     for d in SERVED:
         yield _use(d)
+        if not d.is_trap:
+            yield _size(d)
         if d.is_trap:
             yield _past(d)
         else:
             yield _burn(d)
             yield from _hold(d)
+        if d.name in BURN:
+            yield _either(d.name)
         if d.kind == MINION:
             yield _beats(d)
     for cls in LISTS:

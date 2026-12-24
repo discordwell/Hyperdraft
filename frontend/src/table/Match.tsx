@@ -12,7 +12,7 @@ import { LessonSlip, Taught } from './Lesson';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
 import { PACES, codeOf, endLesson, forget, isLeft, keepPicked, leftMatches, lessonAt, markIntro, readPace, remember, writePace, type Pace } from './memory';
-import { endsIn, type GameModule } from './module';
+import { endsIn, turnOf, type GameModule } from './module';
 import type { Board, Step } from './types';
 import { NOT_OPENED, useOpening } from './opening';
 import { countMatch } from './record';
@@ -216,7 +216,8 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
 }) {
   const { page, step, steps, coming, board } = table, wiki = useWikiHere();
   const lines = useMemo(() => standing(steps), [steps]);
-  const say = coming ?? (table.lookingBack || (table.watching && (page!.watch || step?.by === 'foe')) ? step : null); // one's own last move is no news
+  const next = steps[(step?.n ?? -1) + 1], own = !table.lookingBack && !page!.watch && next?.by === 'you', mine = own && next.kind === 'part'; // a spell of one's own is still doing what it does
+  const say = mine ? null : coming ?? (table.lookingBack || (table.watching && (page!.watch || step?.by === 'foe')) ? step : null); // one's own last move is no news
   const said = say && say.by !== null ? tell(begunBy(steps, say), steps[begunBy(steps, say).n - 1]?.board ?? say.board, STRIP) : null;
   const news = step?.kind === 'still' && step.label ? `${step.label}. ` : ''; // the match goes on under cards that have changed
   const at = lines.findIndex((s) => s.n === step?.n);
@@ -261,7 +262,8 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   const mover = nameOf(page!, page!.watch ? page!.moving ?? 'you' : 'foe');
   const quiet = !!guest?.name && !guest.here && page!.moving === guest.side && table.thinking;
   const calls = quiet && callOf(page!) !== null;
-  const whose = table.over || guest?.name === null ? null : table.yours || table.busy ? game.yourMove?.(board!) ?? (table.yours && ASKED.has(page!.ask!) ? 'Your choice' : 'Your turn')
+  const goesOn = own && turnOf(board!, game) === 'you'; // an answer that the table gives by itself comes: their name stood there meanwhile
+  const whose = table.over || guest?.name === null ? null : table.yours || table.busy || table.answers || mine || goesOn ? game.yourMove?.(board!) ?? (table.yours && ASKED.has(page!.ask!) ? 'Your choice' : 'Your turn')
     : quiet ? quietWords(guest!.name!, calls) : table.thinking ? `${mover} is thinking` : mover;
   const turn = turnIn(game, board!);
   return (

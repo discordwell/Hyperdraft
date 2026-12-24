@@ -1,8 +1,8 @@
 // A game's wiki file made ready to be drawn (packages/wiki/src/entries.ts): each entry by its address and by its path, and
 // what of it goes together. Made once a file.
 
-import type { Address, AnyEntry, Ask, CardEntry, Course, Entries, FightEntry, FightRow, FoeEntry, Group, HintAt, Kind, Pic, Reached, RelicEntry, SectionId, StopEntry, WordEntry } from "../../../../wiki/src/entries.ts";
-import { SECTIONS, allEntries, bare, hintsOf, isOpen, linksOf, pathOf, placeOf } from "../../../../wiki/src/entries.ts";
+import type { Address, AnyEntry, Ask, CardEntry, Course, Entries, FightEntry, FightRow, FoeEntry, Group, HintAt, Kind, Pic, Reached, RelicEntry, SectionId, SignEntry, StopEntry, WordEntry } from "../../../../wiki/src/entries.ts";
+import { SECTIONS, allEntries, bare, hintsOf, isOpen, linksOf, pathOf, placeOf, signsOf } from "../../../../wiki/src/entries.ts";
 import type { Index } from "../../../../wiki/src/find.ts";
 import { indexOf } from "../../../../wiki/src/find.ts";
 import { PLAN_PAGE, WHY_PAGE, questionOf } from "../places.ts";
@@ -22,6 +22,8 @@ export type Wiki = {
   readonly asks: ReadonlyMap<string, Ask>;
   /** The hints, each by its place on their page. */
   readonly hints: ReadonlyMap<string, HintAt>;
+  /** The signs that have no word, each by its place among them. */
+  readonly signs: ReadonlyMap<string, SignEntry>;
   /** The sections this game has something in, in the order of the shelf. */
   readonly sections: readonly SectionId[];
   /** Made as the first letter is typed. */
@@ -59,6 +61,7 @@ export function madeOf(e: Entries): Wiki {
     asksOn,
     asks: new Map(e.asks.map((a) => [a.id, a])),
     hints: new Map(hintsOf(e).map((h) => [h.to, h])),
+    signs: new Map(signsOf(e).map((s) => [s.to, s.of])),
     sections: SECTIONS.filter((s) => has[s]),
     index: () => (index ??= indexOf(e)),
     speaking: (word) => speaks.get(word) ?? { cards: [], relics: [] },
@@ -66,6 +69,9 @@ export function madeOf(e: Entries): Wiki {
   files.set(e, made);
   return made;
 }
+
+/** Its name with what tells it from another of the same name (entries.ts `beside`): "Lord Alabaster, The Collection". */
+export const nameOf = (x: { readonly name: string; readonly beside?: string }): string => (x.beside === undefined ? x.name : `${x.name}, ${x.beside}`);
 
 /** The entry of one kind with this id. */
 export const entry = <K extends Kind>(w: Wiki, kind: K, id: string): OfKind<K> | null => (w.at.get(`${kind}:${id}`)?.it as OfKind<K> | undefined) ?? null;
@@ -161,7 +167,7 @@ export function picOf(w: Wiki, to: string): Pic | null {
       const kind = w.e.eventKinds.find((k) => k.id === x.it.kind);
       return x.it.pic ?? kind?.pic ?? (kind?.stop === undefined ? null : (entry(w, "s", kind.stop)?.pic ?? null));
     }
-    case "u": return null;
+    case "u": return x.it.pic ?? null;
   }
 }
 
@@ -181,7 +187,8 @@ const ORDER = { first: 0, plain: 1, hard: 2, boss: 3 } as const;
  */
 export function gangsOf(w: Wiki, act: number): readonly { readonly fight: FightEntry | null; readonly foes: readonly { readonly id: string; readonly n: number }[] }[] {
   const met = new Set<string>();
-  const name = (id: string): string => entry(w, "e", id)?.name ?? id;
+  // Two that share a name and are told apart are two: a boss who fights in three ways stands in the list three times.
+  const name = (id: string): string => ((f) => (f === null ? id : f.role === "boss" ? nameOf(f) : f.name))(entry(w, "e", id));
   const out: { fight: FightEntry | null; foes: { id: string; n: number }[] }[] = [];
   for (const f of [...w.e.fights].filter((x) => x.act === act).sort((a, b) => ORDER[a.kind] - ORDER[b.kind])) {
     const rows = openings(f).flat();
@@ -195,7 +202,7 @@ export function gangsOf(w: Wiki, act: number): readonly { readonly fight: FightE
     for (const r of rows) met.add(name(r.foe));
     if (fresh) out.push({ fight: f, foes: [...foes.values()].filter((x) => w.at.has(`e:${x.id}`)) });
   }
-  const alone = w.e.foes.filter((f) => f.act === act && !met.has(f.name));
+  const alone = w.e.foes.filter((f) => f.act === act && !met.has(name(f.id)));
   for (const f of alone) if (!out.some((g) => g.fight === null && g.foes.some((x) => x.id === f.id))) out.push({ fight: null, foes: [{ id: f.id, n: 1 }] });
   return out.filter((g) => g.foes.length > 0);
 }
@@ -203,6 +210,8 @@ export function gangsOf(w: Wiki, act: number): readonly { readonly fight: FightE
 /** The acts that have a foe or an event in them. */
 export const actsOf = (w: Wiki): readonly number[] => [...new Set([...w.e.fights.map((f) => f.act), ...w.e.foes.map((f) => f.act)])].sort((a, b) => a - b);
 export const actName = (w: Wiki, act: number): string => w.e.say.acts?.[act - 1]?.name ?? `Act ${act}`;
+/** What wears off a foe as it is beaten, by the game's word. */
+export const healthWord = (w: Wiki): string => w.e.say.health ?? "health";
 export const groundOf = (w: Wiki, act: number): Pic | null => w.e.say.acts?.[act - 1]?.ground ?? null;
 
 /** The foes of a foe's act in the order its section shows them, for the way to its neighbours. */
@@ -227,10 +236,10 @@ export const untold = (x: AnyEntry | undefined, at: Reached): boolean => x?.it.w
 
 // ---- two of one name --------------------------------------------------------------------------------------------------
 
-/** What one line says of an entry. */
-export function lineOf(x: AnyEntry): string {
+/** What one line says of an entry; of a card, on the level it has. */
+export function lineOf(x: AnyEntry, tier = 0): string {
   switch (x.kind) {
-    case "c": return x.it.tiers[0].text.map((s) => bare(s.text)).join(" / ");
+    case "c": return (x.it.tiers[tier] ?? x.it.tiers[0]).text.map((s) => bare(s.text)).join(" / ");
     case "e": return x.it.rule;
     case "r": return bare(x.it.text);
     case "t": return x.it.plain ?? bare(x.it.short);
@@ -258,7 +267,7 @@ export function apartIn(w: Wiki, tos: readonly string[], hard: boolean): Readonl
   const WAYS: readonly ((xs: readonly AnyEntry[]) => readonly (string | null)[])[] = [
     (xs) => xs.map((x) => (x.kind === "e" || x.kind === "v") && x.it.act !== undefined ? `Act ${x.it.act}` : null),
     (xs) => xs.map((x) => x.it.beside ?? null),
-    (xs) => xs.map((x) => foe(x)).map((f) => (f === null ? null : `${(hard ? f.health.hard : undefined) ?? f.health.regular} health`)),
+    (xs) => xs.map((x) => foe(x)).map((f) => (f === null ? null : `${(hard ? f.health.hard : undefined) ?? f.health.regular} ${healthWord(w)}`)),
     (xs) => firstWordOf(xs.map(lineOf)),
   ];
   const tell = (xs: readonly AnyEntry[], way: number): void => {

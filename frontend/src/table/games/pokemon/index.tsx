@@ -13,6 +13,7 @@ import { BEAD_MS, COMMON_MS, DOWN_MS, ENDS_MS, energyCame, growsFor } from './ar
 import { Ending } from './Ending';
 import { HeldUp } from './Evolve';
 import { Cheer, Fx } from './Fx';
+import { between, brings } from './gives';
 import { PokemonHand } from './Hand';
 import { Lands } from './Lands';
 import { fallen, lays, worth } from './lay';
@@ -391,9 +392,12 @@ export default defineGame<PokemonBoard>({
   modeName: (move, board) => modeName(move, board),
   // What a Benched Pokémon or the Stadium does stands on it, and is read under the pointer.
   again: (id, board) => board.you.bench.includes(id) || id === board.stadium,
-  // Where Undo takes it back a click is the whole answer. A finger has not seen yet what lies under it.
-  atOnce: (move, { ask }, touch) => !touch && ask?.final?.includes(move.id.split('|')[1]) === false,
+  // Where Undo takes it back a click is the whole answer. A finger has not seen yet what lies under it. And who is laid down as the match
+  // begins comes out of the hand: a click lifts it and does not play it (the owner's rule for every card in a hand; critic-12, 2026-12-24).
+  atOnce: (move, { ask, phase }, touch) => !touch && phase !== 'setup' && ask?.final?.includes(move.id.split('|')[1]) === false,
   lays,
+  brings,
+  between,
   pickWord,
   // Cards that are spread out have their own buttons (Asked.tsx). Who is benched as the match begins is no question.
   yesWord: (move, board) => (board.phase === 'setup' || ['deck', 'discard'].includes(board.ask?.where ?? '') ? undefined : pickWord(move, board)),

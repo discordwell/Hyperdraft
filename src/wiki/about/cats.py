@@ -1,14 +1,47 @@
-"""What people ask about the cats and the heads of the house while they play. `tests/wiki/about/test_cats.py` plays it."""
+"""What people ask about the cats and the heads of the house while they play. `tests/wiki/about/test_about_cats.py` plays it."""
 from __future__ import annotations
 
 from src.cards.cats.house import CATS
-from src.wiki.about import Row
+from src.wiki.about import Row, in_general
 
 _N = {c.name: c.number for c in CATS.values()}
 
 
+#: Their own power changes who wins, and a row of theirs says how.
+_OWN_WAY = ("The Shadow Loaf", "One-Tooth Eduardo", "Whispertoes")
+#: What beating them brings besides.
+_MIND = {
+    "The Brigadier": "The power of your own cat does nothing against him.", "Knives": "The cat that beats her runs off for good, so beat her with one you can spare.",
+    "The Yowling Stranger": "You then have him in your house, where he makes your hand worse, so better let them win him.", "Lord Tufts": "They get 4 points when he loses, so do not beat him for little.",
+}
+
+
+def beaten() -> list[str]:
+    return [c.name for c in CATS.values() if c.name not in _OWN_WAY]
+
+
+def _a(n: int) -> str:
+    return f"{'an' if n in (8, 11) else 'a'} {n}"
+
+
+def _beat(name: str) -> Row:
+    c = next(c for c in CATS.values() if c.name == name)
+    n = c.number
+    lead = f"When you lead, {_a(n)} is enough, or a Scrappy cat with {_a(n)} or less."
+    if c.breed == "scrappy":
+        says = f"When it leads, the smaller number wins: answer with {_a(n - 1)} or less. When it answers you, it is {_a(n)}: lead {_a(n)} or more, or another Scrappy cat with {_a(n)} or less."
+    elif c.breed == "sleek":
+        says = f"It counts two more when it leads, so you need {_a(n + 3)} or more. " + ("No cat is that good alone, so answer with your worst one. " if n + 3 > 10 else "") + lead
+    elif c.breed == "fluffy":
+        says = f"When it leads you need {_a(n + 1)} or more. {lead} It goes home even when it loses, so let it win rounds that are worth little."
+    else:
+        says = f"When it leads you see only a blanket, and {_a(n + 1)} or more beats what is under it. {lead}"
+    return (name, f"How do I beat {name}?", f"{says} {_MIND.get(name, 'Each cat on a couch makes its side one better.')}", f"what beats {name}", f"how do i kill {name}", f"what do i do against {name}", f"what do i answer {name} with", f"how strong is {name}")
+
+
 def about() -> list[Row]:
-    return [
+    return in_general([
+        *(_beat(n) for n in beaten()),
         # ------------------------------------------------ Sleek
         ("The Magnificent Bartholomew", "Which cat does Bartholomew bring?", "The next one of your deck; nobody knows which. It lies down where he does, does what it does when it lies down, and your hand gets no smaller by it. "
          "Three cats come home at once then, so look whether your bowl has room for three.",
@@ -72,7 +105,7 @@ def about() -> list[Row]:
         ("The Bedraggled Earl", "When should The Bedraggled Earl send the cats over?", "When their bowl becomes sick by it: three eat there already, and two more are one too many. With an emptier bowl you only give them points. A Fluffy cat that he beat is home already, so then only he goes.",
          "bedraggled earl send both cats", "earl their bowl or home", "should i send the cats to their bowl", "earl only sent one cat"),
         ("One-Tooth Eduardo", "Which cats does Eduardo beat?", "All that are 3 or less away from him, bigger or smaller, with the couch and all else counted. When he leads he beats the bigger ones too, because the smaller number wins then. So only a cat 4 or more below him beats him then.",
-         "eduardo close enough", "how do i beat eduardo", "why did eduardo win", "eduardo beat my 8", "what does 3 apart mean", "lead eduardo or answer with him"),
+         "eduardo close enough", "how do i beat eduardo", "why did eduardo win", "what beats eduardo", "eduardo beat my 8", "what does 3 apart mean", "lead eduardo or answer with him"),
         ("Princess Mayhem the Fourth", "When is the swap of Princess Mayhem good for me?", "When more cats of theirs than of yours lie at that place, or yours are at a sick bowl. First all cats there change houses, and then both cats of the round lie down in yours. If you have more there, play her for another place.",
          "princess mayhem swap good or bad for me", "mayhem traded my cats", "where to play princess mayhem", "do i have to swap with princess mayhem", "how do i get their cats back after the swap"),
         ("Hairball", "How do I make their bowl sick with Hairball?", "Lead him for the bowl. The smaller number wins, so they mostly get him, and their bowl holds 2 fewer. One cat that eats there already is enough: with him and the cat that beat him all are sick. At the bowl of Princess Mayhem the Third it takes four.",
@@ -99,9 +132,9 @@ def about() -> list[Row]:
         ("The Cat Burglar", "Which cat should I steal?", "The one that gives them most: Tabitha, or one that their couch or a full sunbeam hangs on. It lies down at the same place in your house, so see that your bowl has room. You may also take the Fluffy cat she has just beaten.",
          "which cat should i steal", "cat burglar take which", "what is the best cat to take", "steal a fluffy cat", "does a stolen cat use its power", "do i have to steal"),
         ("Whispertoes", "When is Whispertoes 11?", "Only when she leads. As the answer she is a 3. She is Sneaky, so they do not see who comes. Keep her for a round you lead and want to win. Against The Brigadier she is a 3 either way.",
-         "whispertoes was 11 now shes 3", "whispertoes only 3", "whispertoes as answer", "how do i beat whispertoes"),
+         "whispertoes was 11 now shes 3", "whispertoes only 3", "whispertoes as answer", "how do i beat whispertoes", "what beats whispertoes"),
         ("The Shadow Loaf", "Why did The Shadow Loaf beat my cat?", "Your cat was 8 or better in this round, with the couch and all else counted: a 6 with 2 from the couch is an 8. Then she wins, whether she leads or answers. A cat of 2 to 7 beats her, and The Brigadier. When a Scrappy cat leads, her 1 wins too.",
-         "shadow loaf beat my 6 why", "how do i beat the shadow loaf", "a 1 beat my big cat", "shadow loaf against 7", "what is the shadow loaf good for", "lost to a cat with 1"),
+         "shadow loaf beat my 6 why", "how do i beat the shadow loaf", "what beats the shadow loaf", "a 1 beat my big cat", "shadow loaf against 7", "what is the shadow loaf good for", "lost to a cat with 1"),
         # ------------------------------------------------ the heads
         ("Karen the Dignified Calico", "How much does Karen’s couch give?", "2 for each cat on it, 4 for Ottoman. It helps when she leads and when she answers. Win the couch rounds early, or lead small Scrappy cats against her: there the smaller number wins, and her couch is in her way.",
          "karen couch 2", "how do i beat karen", "their cats are all so strong", "all their cats are 6 better", "couch too strong"),
@@ -115,4 +148,4 @@ def about() -> list[Row]:
          "greg +2 does it add up if they keep losing", "greg keeps losing", "why does greg lead again", "how long is greg 2 better", "is it bad to win against greg"),
         ("The 3 a.m. Zoomies", "Why does my sunbeam give nothing?", "The 3 a.m. Zoomies make your sunbeam give 1 a cat, and Eclipse lying in it takes 1 more. It never costs you points. Play for the couch and the bowl, or get her out: move her with Duchess Velvet, or wake her with Midnight Pancake.",
          "zoomies and eclipse my sunbeam gives 0", "sun gives 0 points", "my sunbeam is worth 0", "zoomies sunbeam", "sunbeam gives only 1 each"),
-    ]
+    ])
