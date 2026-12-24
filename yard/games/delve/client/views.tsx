@@ -67,7 +67,7 @@ import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { FORGE_W, Forge, onLedge } from "./forge.tsx";
 import type { ForgeLay } from "./forge.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { RunCorner } from "./frame/corner.tsx";
+import { LastCorner, RunCorner } from "./frame/corner.tsx";
 import { ActMap, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
 import { MapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
@@ -582,6 +582,7 @@ export function Page(props: Props & { readonly region: string; readonly body?: C
         {her !== null && <Herself model={props.model} hers={phone ? narrowIn(box) : hersIn(box)} phone={phone} {...her} />}
       </div>
       <Frame model={props.model} send={props.send} size={box.size} />
+      {props.region === "ending" && <LastCorner />}
     </>
   );
 }
