@@ -1,7 +1,8 @@
 // The picture of her that stands in the page before she is drawn (asked for so, 2026-12-24: she is the first thing anybody sees of this game): whether it still stands, and what has to be there before she
 // takes its place. She does so in one frame, and moves from then on; until then she is drawn out of sight.
 
-const root = (): HTMLElement | null => (typeof document === "undefined" ? null : (document.querySelector("#hf-under[data-first]")));
+// The page before the script has a body of its own, and stands there as it is for as long as it does (the shell's `app/early.ts`).
+const root = (): HTMLElement | null => (typeof document === "undefined" ? null : (document.body.querySelector("#hf-under[data-first]")));
 /** Her picture stands, and nothing of her own is seen. */
 export const pictured = (): boolean => root() !== null;
 let went = 0;
@@ -16,8 +17,8 @@ export function belongs(what: string): () => void {
 }
 /** Her hands and what they do belong to the title: on the page after it her containers stand in their own places in her picture. */
 export function workEnds(): void {
-  document.querySelector('.hf-first[data-of="work"]')?.remove();
-  document.querySelector('.hf-first[data-of="load"]')?.removeAttribute("hidden");
+  document.body.querySelector('.hf-first[data-of="work"]')?.remove();
+  document.body.querySelector('.hf-first[data-of="load"]')?.removeAttribute("hidden");
 }
 /** She takes its place. */
 export function pictureGoes(): void {

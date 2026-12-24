@@ -17,7 +17,9 @@ import type { Thing } from "../client/fight/seam.ts";
 import * as WORDS from "../client/words.ts";
 import { NAMES, SIGNAL_NAMES } from "../content/names.ts";
 import { PEOPLE } from "../story/people.ts";
+import { LOOKS } from "../story/people-looks.ts";
 import { BOSSES, HARD, SHIPS } from "../story/ships.ts";
+import { BOSSES_TOLD, HARD_TOLD, SHIPS_TOLD } from "../story/ships-told.ts";
 import { SIGNALS } from "../story/signals.ts";
 
 /** Words no card may use, with what to say in their place. */
@@ -79,7 +81,7 @@ test("a part that is about some hands only says at an offer which of hers they a
 const sentences = (x: unknown): string[] => (typeof x === "string" ? [x] : typeof x === "object" && x !== null ? Object.values(x).flatMap(sentences) : []);
 /** All of it that a player reads: ids are left out, and so is `pic`, which is for whoever paints. */
 const said = [
-  WORDS, NAMES, SIGNAL_NAMES, Object.values(PEOPLE).map(({ pic, ...p }) => p), SHIPS, HARD, BOSSES, SIGNALS,
+  WORDS, NAMES, SIGNAL_NAMES, PEOPLE, Object.values(LOOKS).map(({ look }) => look), SHIPS, HARD, BOSSES, SHIPS_TOLD, HARD_TOLD, BOSSES_TOLD, SIGNALS,
   Object.values(PARTS).map((p) => [p.name, "own" in p ? [p.own?.name, p.metal?.name] : [], ([null, "own", "metal"] as const).filter((way) => way === null || "own" in p).map((way) => textOf(p, way))]),
   entries().map((e) => [e.title, shown(e.text)]),
 ].flatMap(sentences).filter((x) => /^[^a-z]| /.test(x));

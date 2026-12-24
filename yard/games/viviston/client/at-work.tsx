@@ -1,6 +1,6 @@
 // The title: she lies there whole, and her cranes are at work. One of them at a time swings a container over and sets it down, her eye goes to it before it moves, the line of fire at her flukes breathes and the stars drift (asked for so, 2026-12-23).
 // What is where is said by `look/work.ts`, the cranes are drawn by `look/cranes.ts`, and the containers that stand are her own. With less motion asked for nothing moves, and all is there.
-import type { Painting } from "../look/softly.ts";
+import { type Painting, whenSharp } from "../look/softly.ts";
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -48,7 +48,7 @@ export function AtWork({ body, leaves }: { readonly body: Body; readonly leaves:
     const works = new Works(HERS, own, free, dealt(`work ${racks} ${parts} ${containers}`), Array.from({ length: many }, (_, i) => Math.floor(((i + 0.5) * 5) / many)));
     const back = new Path2D(); back.moveTo(-400, -400); back.lineTo(-400, BACK[0]!.y + BEHIND); for (const p of BACK) back.lineTo(p.x, p.y + BEHIND); back.lineTo(2400, BACK.at(-1)!.y + BEHIND); back.lineTo(2400, -400); back.closePath();
     let frame = 0, last = 0, t = 0, gone = false, told: unknown = null, sees = "", laid = "", shown = "", left: number | null = null, falls: ReturnType<Works["drops"]> = new Map(), had: readonly Crane[] = [], boxes: readonly Painting[] = [], flame: HTMLCanvasElement | null = null, make: Awaited<ReturnType<typeof cranes>> | null = null, size = "", k = 0, ox = 0, oy = 0, d = 1;
-    void Promise.all([cranes(), Promise.all([0, 1, 2, 3, 4, 5].map((n) => picture(`box-${n}`)))]).then(([it, those]) => { make = it; boxes = those; }, (e: unknown) => { console.warn("her cranes did not come", e); stand(); });
+    void Promise.all([cranes(), Promise.all([0, 1, 2, 3, 4, 5].map((n) => picture(`box-${n}`)))]).then(([it, those]) => { make = it; boxes = those; for (const im of those) whenSharp(im, () => { shown = ""; }); }, (e: unknown) => { console.warn("her cranes did not come", e); stand(); });
     if (!stops) void fire().then((it) => { if (gone) return; flame = it; it.className = "hf-fire"; host.append(it); laid = ""; }, () => undefined);
     /** Where she lies when nothing moves her, and how far she is from there now. */
     const lies = (): boolean => {
@@ -110,8 +110,8 @@ export type Leaves = {
   readonly pressed: string | null;
   /** Its button, once she puts all of it away. */
   readonly leaves: HTMLElement | null;
-  /** `comes`: what the next page still needs; null, nothing. `early`: she is not there yet. */
-  go(control: string, by: HTMLElement, comes: (early: boolean) => Promise<unknown> | null, what: () => void): void;
+  /** `comes`: what the next page still needs; null, nothing. While her picture still stands for her nothing here moves, and the shell waits for that page, also for its script, with this button lit (asked for so, 2026-12-24). */
+  go(control: string, by: HTMLElement, comes: () => Promise<unknown> | null, what: () => void): void;
 };
 export function useLeaves(there: boolean): Leaves {
   const [leaves, leave] = useState<HTMLElement | null>(null), waits = useRef<(() => void) | null>(null), [pressed, press] = useState<string | null>(null);
@@ -123,6 +123,6 @@ export function useLeaves(there: boolean): Leaves {
   const goes = (by: HTMLElement, what: () => void): void => { if (!there || still() || pictured()) return what(); waits.current = what; leave(by); };
   return { pressed, leaves, go: (control, by, comes, what) => {
     if (pressed !== null) return; press(control);
-    const its = comes(pictured()); if (its === null) goes(by, what); else void its.then(() => goes(by, what));
+    const its = pictured() ? null : comes(); if (its === null) goes(by, what); else void its.then(() => goes(by, what));
   } };
 }

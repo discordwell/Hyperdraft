@@ -68,14 +68,18 @@ export const PAINTS = ["#a5503f", "#3d6c80", "#c0a24e", "#5b7a5c", "#8d9296", "#
 
 /** Each is cut to the signs the game writes (`fonts/cut.py`). The title is written in the first three, and they alone are waited for before it: a visitor on a slow line had 211 KB of letters before anything else (asked for so, 2026-12-24). */
 const TITLE = [["Averia Serif", "400", "normal", serif400], ["Averia Serif", "700", "normal", serif700], ["Averia Sans", "400", "normal", sans400]] as const;
-const LATER = [["Averia Serif", "400", "italic", serif400i], ["Averia Sans", "700", "normal", sans700], ["Bodoni", "600", "normal", order600]] as const;
-type Face = (typeof TITLE | typeof LATER)[number];
+const LATER = [["Averia Serif", "400", "italic", serif400i], ["Averia Sans", "700", "normal", sans700]] as const;
+/** Only the wiki writes in it, the names of their ships: no page waits for it (seen 2026-12-24: the first chart did). */
+const BOOK = [["Bodoni", "600", "normal", order600]] as const;
+type Face = (typeof TITLE | typeof LATER | typeof BOOK)[number];
 const comes = (fonts: FontFaceSet, faces: readonly Face[]): Promise<void> => loadFaces(fonts, faces.map(([family, weight, style]) => `${style} ${weight} 16px "${family}"`));
 /** Settles when all are here that a page after the title is written in; such a page waits for them (`needs.ts`), for a line that is measured in another letter lies wrong. */
 let later: Promise<void> | null = null, here = typeof document === "undefined" || document.fonts === undefined;
 export const lettersCome = (): Promise<void> => (later ??= here ? Promise.resolve() : comes(document.fonts, LATER).finally(() => { here = true; }));
 /** The same, while they are not here. */
 export const lettersWanted = (): readonly Promise<void>[] => (here ? [] : [lettersCome()]);
+/** Those and the wiki's own. */
+export const bookLetters = (): Promise<unknown> => Promise.all([lettersCome(), typeof document === "undefined" || document.fonts === undefined ? null : comes(document.fonts, BOOK)]);
 
 const FIRST = [["First Serif", "700", bold], ["First Serif", "400", plain], ["First Sans", "400", small]] as const;
 /** For the title that the build writes into the page (the shell's `node/early.ts`): its words are never seen in another letter first (asked for so, 2026-12-23). */
@@ -96,12 +100,12 @@ const skin: Skin = {
   },
   fonts: {
     // Averia is the average of several hundred typefaces laid over one another, so its edges have gone soft: it is hers.
-    // The Orders are set in Bodoni, which has the hardest edges there are.
+    // The names of their ships are set in Bodoni in the wiki, which has the hardest edges there are.
     faces: { display: '"Averia Serif", Georgia, serif', body: '"Averia Sans", "Trebuchet MS", sans-serif', mono: "Menlo, Consolas, monospace" },
     load(fonts) {
       // What the build writes into the page (the shell's `node/early.ts`, first/first.tsx): the title's own few letters, there at once.
       if (import.meta.env.SSR) for (const [family, weight, url] of FIRST) fonts.add(new FontFace(family, `url("${url}")`, { weight, ...ITS_OWN }));
-      for (const [family, weight, style, url] of import.meta.env.SSR ? TITLE : [...TITLE, ...LATER]) fonts.add(new FontFace(family, `url("${url}")`, { weight, style, ...ITS_OWN }));
+      for (const [family, weight, style, url] of import.meta.env.SSR ? TITLE : [...TITLE, ...LATER, ...BOOK]) fonts.add(new FontFace(family, `url("${url}")`, { weight, style, ...ITS_OWN }));
       const faces = comes(fonts, TITLE);
       // The shell draws nothing before its faces are here; nor is anything to be drawn before the page's own first picture has been seen.
       return import.meta.env.SSR ? faces : Promise.all([faces, firstSeen()]).then(([all]) => all);

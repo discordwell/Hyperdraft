@@ -13,6 +13,7 @@ import type { EnemyDef, Game, GameEvent, LogEntry } from "../../../packages/core
 import { contentAt } from "../../../packages/core/src/index.ts";
 import { parseSpec } from "../../../packages/sim/src/forks-file.ts";
 import { forksJob } from "../../../packages/sim/src/forks-file.ts";
+import type { Bot } from "../../../packages/sim/src/index.ts";
 import { makeBot } from "../../../packages/sim/src/task.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { FIGHTS, STARTER, fight } from "../content/keys.ts";
@@ -378,12 +379,16 @@ describe("on the pack", () => {
   });
 
   it("drafts a strict plan's run by its kind alone", () => {
-    const r = playUnit(seats, { kind: "run", tag: "plan:strict-grind", seed, player: "reference", plan: "strict-grind" }) as RunRecord;
-    for (const id of r.deck) {
-      const read = cardRead(pack, id);
-      // The starter's one trick of each kind (LN661) is dealt, not drafted.
-      if (read !== null && read.kinds.length > 0 && !(STARTER as readonly string[]).includes(id)) expect(read.kinds, id).toEqual(["grind"]);
-    }
+    // What she takes, of all she is offered: a place may put a card of another kind in her deck unasked.
+    const seat = seats.seat("reference", null, "plain", "drafter", "strict-grind"), took: string[] = [];
+    const bot: Bot = { name: seat.bot.name, reset: () => seat.bot.reset(), decide: (obs, model) => {
+      const d = seat.bot.decide(obs, model), a = obs.legal.find((l) => l.key === d.key)?.action;
+      if (a?.t === "takeCard" || a?.t === "buyCard") took.push(a.card as string);
+      return d;
+    } };
+    playRun({ ...seat, bot }, { ...PLAIN_PLAN, plan: "strict-grind" }, seed, { tag: "plan:strict-grind", player: "reference" });
+    expect(took.length).toBeGreaterThan(0);
+    for (const id of took) expect(cardRead(pack, id)?.kinds, id).toEqual(["grind"]);
   });
 
   it("reads a fight's start: the debts owed and her line empty; and a neutral read clears her marks and the foes' Block", () => {

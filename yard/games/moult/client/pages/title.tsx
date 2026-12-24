@@ -35,9 +35,9 @@ export function frontAt(box: Props["box"]): Rect {
   return { x, y: edge, w: box.size.w - x - edge, h: box.size.h - 2 * edge };
 }
 
-/** What this page and the first ones after it bring in small: she and the wood here, the story's first picture, whoever stands in the first fight, and the bosses one of whom the first map has in its crown. The order she is painted in is in the script. */
+/** What this page and the first ones after it bring in small: she and the wood here, the story's first picture, whoever stands in the first fight, and the bosses one of whom the first map has in its crown. The order she is painted in is in the script. These two stand there large for as long as the script takes, eight seconds on a slow line: at a third of this she was 67 dots wide and in squares (2026-12-24). */
 const FIRST: readonly (readonly [url: string, px: number])[] = [
-  [GROUNDS["ground/hanger-wood"]!, 300], ...painted("her", "hero/idle").map((f) => [f.url, 200] as const), [PLATES["scene/open-1"]!, 340],
+  [GROUNDS["ground/hanger-wood"]!, 900], ...painted("her", "hero/idle").map((f) => [f.url, 560] as const), [PLATES["scene/open-1"]!, 340],
   ...OPENS.flatMap((name) => urlsOf(name).filter((url) => url !== PICTURES[name]!.order).map((url) => [url, 120] as const)),
   ...bossesOf(1).map((f) => [f.url, 72] as const),
 ];
