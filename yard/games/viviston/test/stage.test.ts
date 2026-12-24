@@ -702,9 +702,13 @@ test("whatever a ship will do when the turn ends is on the board: a number, a ri
       const f = s as unknown as Fight, end = rules.ends(f);
       for (const foe of f.foes) for (const act of foe.acts) {
         if (["none", "load"].includes(act.t) || (act.in ?? 0) > 0 || !does(foe, act, end, caughtIn(rules, f))) continue;
+        // One without a text only marks that the blows beside it begin or are over: those are seen.
+        if (KINDS[foe.kind]?.does?.[act.t]?.text === "" && foe.acts.some((a) => a.t === "shot")) continue;
         const number = act.t === "graze" || (act.rib !== undefined && act.n !== undefined), ring = act.id !== undefined || end.events.some((e) => e.t === "seize" && e.by === foe.id);
+        // What a chain hauls in is seen by its own number: how many lengths will be out stands beside how many are.
+        const own = act.t === "haul" && end.state.foes.find((q) => q.id === foe.id)?.hull !== foe.hull;
         seen.add(act.t);
-        expect(number || ring || rules.notice(f, { ...foe, acts: [act] }, end) !== null, `${kind}, turn ${turn}: ${JSON.stringify(act)}`).toBe(true);
+        expect(number || ring || own || rules.notice(f, { ...foe, acts: [act] }, end) !== null, `${kind}, turn ${turn}: ${JSON.stringify(act)}`).toBe(true);
       }
       s = step(K, s, "end").state;
     }
@@ -1994,6 +1998,18 @@ test("the picture of the city says what its light waits for, and only while it i
     // It is what the rules do.
     const it = step(K, s, "end").state;
     expect(it.lights, `turn ${turn}`).toBe(turn >= 9 ? 12 : 13);
+    stage.dispose();
+  }
+});
+
+// On a phone it lay on "Bet lost" and on the count of the hands once a third ship had come (2026-12-24).
+test("with three ships there the picture of the city and what is said under it lie on nothing else that is read", async () => {
+  for (const [w, h, phone] of [[1728, 934, false], [1440, 800, false], [844, 390, true]] as const) {
+    const s = board({ hand: ["palm", "palm", "palm"], foes: ["picket", "picket", "cutter"], lights: 13, turn: 9, people: ["sunny"] }), stage = up(w, h, phone);
+    await lies(stage, s);
+    const { window: at } = stage, { z } = stage as unknown as { z: number }, on = written.filter((q) => q.x < at.x + 88 * z && at.x - 88 * z < q.x + q.w && q.y < at.y + 48 * z && at.y - 48 * z < q.y + q.h).map((q) => q.s);
+    expect(on, `${w} wide`).toEqual([]);
+    expect(written.map((q) => q.s), `${w} wide`).toContain("A light of the city"); expect(clashes(), `${w} wide`).toEqual([]);
     stage.dispose();
   }
 });

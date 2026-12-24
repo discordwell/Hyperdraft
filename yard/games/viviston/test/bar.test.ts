@@ -2,6 +2,7 @@
 
 import { expect, test } from "vitest";
 import { crewRow, cubicleWide, fighting, harderCard, lightsCard } from "../client/bar.ts";
+import { apart } from "../client/fight/chains.ts";
 import { moved } from "../client/mouse.ts";
 import { stopName, whoOf } from "../client/stop.ts";
 import { GROUPS } from "../content/groups.ts";
@@ -36,6 +37,15 @@ test("an act ends at the way out, the last at the berth, and of four of a kind t
   expect([1, 2, 3].map((act) => stopName("boss", act))).toEqual(["The way out", "The way out", "The berth"]);
   const last = whoOf((GROUPS["everythingInItsPlace"]?.foes ?? []).map((id) => ({ id, parts: [] })));
   expect(last).toEqual([{ id: "everythingInItsPlace", n: 1 }, { id: "station", n: 4 }]);
+});
+
+test("what makes a boss fast to her is not listed at its stop as a ship of its own", () => {
+  for (const boss of ["capstan", "properDistance"] as const) expect(whoOf(GROUPS[boss]!.foes.map((id) => ({ id, parts: [] })))).toEqual([{ id: boss, n: 1 }]);
+});
+
+test("each hand on the chain of the Capstan has a part of its own, from her up to the press", () => {
+  const hook = { x: 0, y: 0 }, middle = { x: 250, y: -100 }, xs = [0, 1, 2, 3].map((i) => apart(i, 4, hook, middle, 30)!.x + middle.x);
+  expect(xs.map(Math.round)).toEqual([100, 200, 300, 400]); expect(apart(0, 1, hook, middle, 30)).toBeNull(); expect(apart(1, 4, hook, { x: 60, y: 0 }, 30)).toBeNull();
 });
 
 // A player took the city's lights for the enemy's: the card said only what fewer of them cost (2026-12-22).

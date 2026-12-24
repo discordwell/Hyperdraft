@@ -389,9 +389,10 @@ export const PEOPLE = {
     tier: "signal", looks: "bell", great: true,
     fight: rule({
       // Nothing is asked for it: a hand that comes back in the place of a new one is no gift, so it comes beside them (asked for so, 2026-12-23).
-      n: {}, text: "The first hand to let go, throw or slip each turn is back next turn beside the new ones, with its full grip, a Hauling Hook a turn later.",
+      // Only one that slips: for any that let go it saved 4.8 blood a fight (asked for so, 2026-12-24).
+      n: {}, text: "The first hand to slip each turn is back next turn beside the new ones, with its full grip, a Hauling Hook a turn later.",
       on: {
-        letGo: (c, a) => void isFirst(c, "usher", c.s.turn, a.id),
+        letGo: (c, a, _n, l) => { if (l.why === "slip") isFirst(c, "usher", c.s.turn, a.id); },
         stays: (c, a) => served(c, "usher", c.s.turn).includes(a.id),
         night: (c) => {
           const mine = served(c, "usher", c.s.turn).flatMap((id) => { const a = c.hand(id); return a?.on === null ? [a] : []; });
