@@ -51,7 +51,7 @@ function turnOf(o: Observation, played: readonly number[]): CageTurn | null {
   if (o.screen.view !== "encounter" || cage === undefined) return null;
   return { cage, dare: (o.screen.mech?.["dare"] ?? { open: [], due: [] }) as unknown as DareView, ends: [], previews: {}, signs: [], typed: {}, kept: [], doors: null, field: null, played, chalk: 0 };
 }
-const beastObs = (o: Observation, played: readonly number[] = []): BeastObs => ({ ...o, turn: turnOf(o, played), block: [], inCells: 0, wonLast: null, owed: [], fallen: [] });
+const beastObs = (o: Observation, played: readonly number[] = []): BeastObs => ({ ...o, turn: turnOf(o, played), block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] });
 
 /** Lays a step's shown log out as the replay does, at Normal speed, with figures that reach each other where they stand. */
 function layOut(from: View, shown: Log<BeastEvent>, after: BeastObs, before: BeastObs, level: MotionLevel = "light"): readonly Laid<Shape>[] {

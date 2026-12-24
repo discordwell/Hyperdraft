@@ -1286,6 +1286,8 @@ export type IntentChip = {
   readonly later?: true;
   /** Its number is what it adds to the others, and is drawn so ("+2"). */
   readonly adds?: true;
+  /** The glyph of what its `times` count up (a boss that hits once for each loud card): both are drawn from none on, "7 ×(glyph)0", and it is faint while there are none. */
+  readonly per?: string;
   /** The wiki page of what it shows where its glyph's name says none (a move that is one foe's own: the foe's `e:<id>`). */
   readonly page?: string;
 };

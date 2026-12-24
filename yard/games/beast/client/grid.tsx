@@ -35,7 +35,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
-import type { CaseId, EnemyDef, Game, LeadPay, Observation, StopKindDef } from "../../../packages/core/src/index.ts";
+import type { CaseDef, CaseId, EnemyDef, Game, LeadPay, Observation, StopKindDef } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, caseSlots, goldText, mulBps } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, RunLayer } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts, Point } from "../../../packages/shell/src/page.ts";
@@ -47,7 +47,7 @@ import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { art, look } from "./art.tsx";
-import { WALK_PAST, behindCount, behindHisDoors, behindTip, leavingKinds, mapWithBehind, moreAhead, walksPast, walksPastLine } from "./behind.ts";
+import { WALK_PAST, behindCount, behindHisDoors, behindTip, lastCaseOf, leavingKinds, mapWithBehind, moreAhead, walksPast, walksPastLine } from "./behind.ts";
 import { gameAt, studyCount } from "./acts.ts";
 import type { BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
@@ -55,6 +55,8 @@ import type { Lit } from "./lights-up.tsx";
 import { LAMP, LAMPS_CSS, chalked, darkOver, lightIn } from "./lights-up.tsx";
 import { Walked, useWalks, type Way } from "./plan-walk.tsx";
 import { PALETTE, READ, useRead } from "./skin.tsx";
+import { caseDataOf } from "../mechanics/cage/data.ts";
+import { saysOf } from "../mechanics/cage/foes/index.ts";
 import { isHardRoom, whoWaits } from "../mechanics/cage/hard-rooms.ts";
 import { stills } from "./skin/site.tsx";
 import { firstSentence } from "./plate-signs.ts";
@@ -223,12 +225,16 @@ export function eitherSays(o: Observation, of: readonly ("rest" | "study" | "fen
 
 /**
  * The game each plan was read against (`planOf`), so the sheet a page draws from the plan (`SitePlan`) names the acts,
- * and pins the boss's page, from the same game as its stops (acts.ts `gameAt`). A plan made otherwise reads the pack.
+ * and pins the boss's page, from the same game as its stops (acts.ts `gameAt`), and the act's last fight as its run was
+ * dealt it. A plan made otherwise reads the pack, and ends on its act's first boss.
  */
-const PLAN_GAME = new WeakMap<MapFacts, Game>();
+const PLAN_READ = new WeakMap<MapFacts, { readonly g: Game; readonly last: CaseDef | undefined }>();
 
 /** The game a plan was read against: the one `planOf` read it with, else the pack. */
-export const planGame = (map: MapFacts): Game => PLAN_GAME.get(map) ?? game;
+export const planGame = (map: MapFacts): Game => PLAN_READ.get(map)?.g ?? game;
+
+/** The fight a plan of `act` ends on. */
+export const planLast = (map: MapFacts, g: Game, act: number): CaseDef | undefined => PLAN_READ.get(map)?.last ?? lastCaseOf(g, { run: { act, flags: [] } });
 
 /** The run's map as the plan draws it: every stop's words in the game's own, and what the route left behind marked (behind.ts). */
 export function planOf(o: Observation, g: Game = gameAt(o)): MapFacts | null {
@@ -236,7 +242,7 @@ export function planOf(o: Observation, g: Game = gameAt(o)): MapFacts | null {
   if (map === undefined) return null;
   const said: MapFacts = { ...map, stops: map.stops.map((s) => ({ ...s, says: stopSays(o, s, g) })) };
   const plan = mapWithBehind(g, said, o);
-  PLAN_GAME.set(plan, g);
+  PLAN_READ.set(plan, { g, last: lastCaseOf(g, o) });
   return plan;
 }
 
@@ -357,13 +363,11 @@ export function titleBlockOf(sheet: Sheet): Rect {
 export type BossPage = { readonly room: Room; readonly title: string | null; readonly figure: string | null; readonly still?: Still };
 
 /**
- * The act's boss as its page names it: the thing of the act's last fight that comes by no flag (a thing let out of a
- * hard room comes by its flag) and is a boss, else the first such thing, by its fixed cast name or its enemy's, and its
- * figure's art key. Null where the act has no last fight.
+ * The boss of an act's last fight, `kase` (`planLast`), as his page names him: the thing of it that comes by no flag (a
+ * thing let out of a hard room comes by its flag) and is a boss, else the first such thing, by its fixed cast name or its
+ * enemy's, and its figure's art key. Null where the act has no last fight.
  */
-export function bossOf(g: Game, act: number): { readonly name: string; readonly figure: string } | null {
-  const boss = g.content.acts.find((a) => a.act === act)?.boss;
-  const kase = boss === undefined ? undefined : g.content.cases[boss.fallback];
+export function bossOf(g: Game, kase: CaseDef | undefined): { readonly name: string; readonly figure: string } | null {
   if (kase === undefined) return null;
   const slots = caseSlots(kase).filter((slot) => slot.ifFlag === undefined);
   const slot = slots.find((x) => g.content.enemies[x.enemy]?.role === "boss") ?? slots[0];
@@ -371,27 +375,27 @@ export function bossOf(g: Game, act: number): { readonly name: string; readonly 
   return { name: slot.cast?.cast === "fixed" ? slot.cast.name : (g.content.enemies[slot.enemy]?.name ?? ""), figure: `enemy/${slot.enemy}` };
 }
 
-/** The act's boss's wiki page (`e:<id>`, wiki.tsx `foePage`), or null where the wiki holds none. */
-export function bossThing(g: Game, act: number): string | null {
-  const figure = bossOf(g, act)?.figure;
+/** That boss's wiki page (`e:<id>`, wiki.tsx `foePage`), or null where the wiki holds none. */
+export function bossThing(g: Game, kase: CaseDef | undefined): string | null {
+  const figure = bossOf(g, kase)?.figure;
   return figure === undefined ? null : foePage(figure.replace(/^enemy\//, ""));
 }
 
 /**
- * The boss's page of an act, pinned beside `room`: its title and its drawing. A4 r3 (2026-12-21, LN696, LN697): the
+ * The boss's page of an act that ends on `kase`, pinned beside `room`: its title and its drawing. A4 r3 (2026-12-21, LN696, LN697): the
  * gate's page named SCP-3125 by its number; the Doorman is Act 3's boss now, in the Porter's place, and SCP-3125 is
  * behind the door of its room after him, so the gate's page names him as every act's names its boss.
  */
-export function bossPage(g: Game, act: number, room: Room): BossPage {
-  const boss = bossOf(g, act);
+export function bossPage(g: Game, kase: CaseDef | undefined, room: Room): BossPage {
+  const boss = bossOf(g, kase);
   return { room, title: boss?.name ?? null, figure: boss?.figure ?? null };
 }
 
 /** The boss's page with the figure its fight draws on it, drawn again when its picture comes; null with no `room` to pin it by. */
-export function useBossPage(g: Game, act: number, room: Room | undefined): BossPage | null {
-  const boss = bossOf(g, act);
+export function useBossPage(g: Game, kase: CaseDef | undefined, room: Room | undefined): BossPage | null {
+  const boss = bossOf(g, kase);
   const still = useStill(stills, boss === null ? null : look.figureArt(boss.figure.replace(/^enemy\//, "")));
-  return room === undefined ? null : { ...bossPage(g, act, room), still };
+  return room === undefined ? null : { ...bossPage(g, kase, room), still };
 }
 
 /**
@@ -417,14 +421,15 @@ export function titleLines(title: string): readonly string[] {
 /**
  * The boss's page in the sheet's box: a page of the Site's file pinned to the sheet beside the last stop's room, on the
  * side away from what waits there (`RoomMark`, toward the sheet's middle), as tall as its title and its picture are, and
- * wide enough for its title's longest line.
+ * wide enough for its title's longest line. The last two rooms are alone in their rows, so it hangs down beside both: each
+ * run's act ends on one of several bosses, and who it is is seen from the first map on (2026-12-24).
  */
 export function bossPageOf(sheet: Sheet, page: Pick<BossPage, "room" | "title">): Rect {
   const { size, lines, longest } = pageTitleOf(sheet, page);
-  const h = Math.round(Math.max(24, Math.min(sheet.rowH * 0.92, 64), Math.min(sheet.rowH * 1.2, PAGE_TITLE_TOP + size * lines + PAGE_PICTURE)));
-  const w = Math.round(Math.max(h * 0.78, longest * size * PAGE_TITLE.width + 8));
+  const h = Math.round(Math.max(24, Math.min(sheet.rowH * 1.75, PAGE_TITLE_TOP + size * lines + 6 + Math.min(sheet.rowH, PAGE_PICTURE))));
+  const w = Math.round(Math.min(page.room.box.x - BOSS_PAGE_GAP - sheet.grid.x - 2, Math.max(h * 1.15, longest * size * PAGE_TITLE.width + 8)));
   const x = Math.max(sheet.grid.x + 2, page.room.box.x - BOSS_PAGE_GAP - w);
-  return { x, y: Math.round(page.room.cy - h / 2), w, h };
+  return { x, y: Math.round(Math.max(sheet.grid.y + 3, page.room.cy - h / 2)), w, h };
 }
 
 /** Its title's size, as large as it is read at where that stands between the sheet's frame and the stair; its lines, and the longest's letters. */
@@ -435,9 +440,9 @@ function pageTitleOf(sheet: Sheet, page: Pick<BossPage, "room" | "title">): { re
   return { size: Math.max(PAGE_TITLE.least, Math.min(PAGE_TITLE.read, Math.floor((room * 2) / (PAGE_TITLE.width * longest)) / 2)), lines: said.length, longest };
 }
 
-/** Over the title on the boss's page, its pin; and under it, the picture's least. */
+/** Over the title on the boss's page, its pin; and under it, how tall the picture is where the rows have room for it. */
 const PAGE_TITLE_TOP = 8;
-const PAGE_PICTURE = 26;
+const PAGE_PICTURE = 64;
 
 /** The room kept between the last stop's room and its page, in design px. */
 const BOSS_PAGE_GAP = 10;
@@ -1302,7 +1307,8 @@ export function SitePlan(props: { readonly over?: ReactNode; readonly map: MapFa
   // The boss's page, pinned beside the act's last stop: the stair, and in the gate's act the gate (story 6.1).
   const lastStop = map.stops.find((s) => s.kind === LAST_STOP);
   const lastRoom = lastStop === undefined ? undefined : sheet.rooms.get(lastStop.id);
-  const page = useBossPage(g, props.act, lastRoom);
+  const last = planLast(map, g, props.act);
+  const page = useBossPage(g, last, lastRoom);
   const middle = sheet.grid.x + sheet.grid.w / 2;
   const edge = { lo: sheet.grid.x, hi: sheet.grid.x + sheet.grid.w };
   return (
@@ -1350,8 +1356,8 @@ export function SitePlan(props: { readonly over?: ReactNode; readonly map: MapFa
           const room = sheet.rooms.get(s.id);
           if (room === undefined) return null;
           const past = props.open[s.id] === undefined ? 0 : walksPast(g, map, s.id).length;
-          const boss = s.kind === LAST_STOP ? (bossOf(g, props.act)?.name ?? null) : null;
-          return <RoomOf key={s.id} stop={s} map={map} room={room} boss={boss} who={whoIn(s, g, props.act)} page={s.kind === LAST_STOP ? bossThing(g, props.act) : null} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past} pastWord={map.kinds[[...leavingKinds(g)][0] ?? ""] ?? "Hard fight"} leaves={props.open[s.id] !== undefined && leavingKinds(g).has(s.kind)} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
+          const boss = s.kind === LAST_STOP ? (bossOf(g, last)?.name ?? null) : null;
+          return <RoomOf key={s.id} stop={s} map={map} room={room} boss={boss} who={whoIn(s, g, props.act)} page={s.kind === LAST_STOP ? bossThing(g, last) : null} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past} pastWord={map.kinds[[...leavingKinds(g)][0] ?? ""] ?? "Hard fight"} leaves={props.open[s.id] !== undefined && leavingKinds(g).has(s.kind)} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
         })}
         {/* What the route left behind, beside the rooms, never washed with a room walked past (BRIEF 5.27). */}
         {map.stops.flatMap((s) => {
@@ -1367,7 +1373,7 @@ export function SitePlan(props: { readonly over?: ReactNode; readonly map: MapFa
           return room !== undefined && toldRoom(s, g) && <ToldName key={`${s.id}:told`} name={s.name!} room={room} rooms={[...sheet.rooms.values()]} sheet={sheet.grid} shut={state(s.id) === "shut"} />;
         })}
         {keep !== null && <div data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: keep.x, top: keep.y, width: keep.r - keep.x, height: keep.b - keep.y, pointerEvents: "none" }} />}
-        {page !== null && <BossSpot page={page} box={bossPageOf(sheet, page)} thing={bossThing(g, props.act)} g={g} act={props.act} />}
+        {page !== null && <BossSpot page={page} box={bossPageOf(sheet, page)} thing={bossThing(g, last)} g={g} />}
         {props.over != null && <OverPlan paper={p} low={map.at === null || (byId.get(map.at)?.row ?? 0) < 2}>{props.over}</OverPlan>}
         {/* His face, pinned on the room he stands in. */}
         {here !== null && (
@@ -1397,13 +1403,21 @@ function OverPlan(props: { readonly paper: Rect; readonly low: boolean; readonly
   );
 }
 
-/** The boss's page's own words: who it is, and the first of what his kind does. The rest is on his wiki page, a press away. */
-function BossSpot(props: { readonly page: BossPage; readonly box: Rect; readonly thing: string | null; readonly g: Game; readonly act: number }) {
-  const enemy = bossOf(props.g, props.act)?.figure.replace(/^enemy\//, "");
+/** The boss's page's own words: who it is, and how it fights in a sentence. The rest is on its wiki page, a press away. */
+function BossSpot(props: { readonly page: BossPage; readonly box: Rect; readonly thing: string | null; readonly g: Game; readonly children?: ReactNode }) {
+  const enemy = props.page.figure?.replace(/^enemy\//, "");
   const trait = enemy === undefined ? undefined : (props.g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy]?.traits?.[0];
-  const tip = useTip({ title: `Boss: ${props.page.title ?? ""}`, line: `The act's last fight.${trait === undefined ? "" : ` ${trait.name}: ${firstSentence(trait.says)}`}` }, { focusable: false });
+  const fights = trait === undefined ? enemy === undefined ? null : saysOf(enemy, false) : `${trait.name}: ${firstSentence(trait.says)}`;
+  const tip = useTip({ title: `Boss: ${props.page.title ?? ""}`, line: `The act's last fight.${fights === null ? "" : ` ${fights}`}` }, { focusable: false });
   const b = props.box;
-  return <div {...tip} {...(props.thing === null ? {} : { "data-thing": props.thing })} data-boss-spot="" role="img" aria-label={`Boss: ${props.page.title ?? ""}`} style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h }} />;
+  return <div {...tip} {...(props.thing === null ? {} : { "data-thing": props.thing })} data-boss-spot="" role="img" aria-label={`Boss: ${props.page.title ?? ""}`} style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h }}>{props.children}</div>;
+}
+
+/** Over an act's last two rooms, each alone in the middle of a phone's plan: where its boss stands, on the last of them (2026-12-24). */
+export function overLastRooms(w: number, rooms: readonly Rect[]): Rect {
+  const air = 4, x = Math.min(...rooms.map((r) => r.x)), foot = Math.min(...rooms.map((r) => r.y)) - air;
+  const h = Math.min(foot - air, 96);
+  return { x, y: foot - h, w: w - air - x, h };
 }
 
 /** Where a room of the plan across stands (phone/pages.tsx `PlanGeometry`): what a finger takes and the room drawn in it, by row and column. */
@@ -1422,7 +1436,7 @@ export const WIDE_ACROSS = 3.4;
  */
 export function PlanAcross(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly box: Rect; readonly geometry: AcrossGeometry; readonly act: number; readonly fighting?: boolean; readonly choosing?: boolean; /** As the desk's (`SitePlan`). */ readonly walks?: string | null; readonly game?: Game }) {
   const { map, box, geometry: geo } = props;
-  const g = props.game ?? planGame(map);
+  const g = props.game ?? planGame(map), last = planLast(map, g, props.act);
   const glyphs = mapGlyphs(g, props.act);
   const [course, toggle] = useCourse(map);
   // The room he is on his way to is lit until he is in it.
@@ -1466,6 +1480,9 @@ export function PlanAcross(props: { readonly map: MapFacts; readonly open: Reado
   const plan = useRef<HTMLDivElement>(null);
   useWalks(plan, way);
   const past = (id: string): number => (props.open[id] === undefined ? 0 : walksPast(g, map, id).length);
+  // A phone has no room for the boss's page of a desk's plan: he stands there himself. The Doorman does already, on every act's (how-he-comes.tsx).
+  const lastRow = Math.max(...rows.keys()), lastRooms = [lastRow - 1, lastRow].flatMap((row) => (rows.get(row) ?? []).map((s) => rooms.get(s.id)!.room));
+  const page = useBossPage(g, last, last === undefined || caseDataOf(g, last.id).gate !== undefined ? undefined : lastRooms.at(-1));
   return (
     <div ref={plan} data-region="map" data-plan-across="" style={{ position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, background: INK.sheet, borderRadius: 4, boxShadow: `2px 3px 0 ${INK.faded}` }}>
       <svg width={box.w} height={box.h} viewBox={`0 0 ${box.w} ${box.h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
@@ -1494,13 +1511,18 @@ export function PlanAcross(props: { readonly map: MapFacts; readonly open: Reado
       {map.stops.map((s) => {
         const r = rooms.get(s.id);
         if (r === undefined) return null;
-        const boss = s.kind === LAST_STOP ? (bossOf(g, props.act)?.name ?? null) : null;
-        return <RoomOf key={s.id} stop={s} map={map} room={r.room} hit={r.hit} boss={boss} who={whoIn(s, g, props.act)} page={s.kind === LAST_STOP ? bossThing(g, props.act) : null} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past(s.id)} pastWord={map.kinds[[...leavingKinds(g)][0] ?? ""] ?? "Hard fight"} leaves={props.open[s.id] !== undefined && leavingKinds(g).has(s.kind)} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
+        const boss = s.kind === LAST_STOP ? (bossOf(g, last)?.name ?? null) : null;
+        return <RoomOf key={s.id} stop={s} map={map} room={r.room} hit={r.hit} boss={boss} who={whoIn(s, g, props.act)} page={s.kind === LAST_STOP ? bossThing(g, last) : null} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past(s.id)} pastWord={map.kinds[[...leavingKinds(g)][0] ?? ""] ?? "Hard fight"} leaves={props.open[s.id] !== undefined && leavingKinds(g).has(s.kind)} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
       })}
       {map.stops.map((s) => {
         const r = rooms.get(s.id);
         return r !== undefined && toldRoom(s, g) && <ToldName key={`${s.id}:told`} name={s.name!} room={r.room} rooms={[...rooms.values()].map((x) => x.room)} sheet={{ ...box, x: 0, y: 0 }} shut={state(s.id) === "shut"} />;
       })}
+      {page !== null && (
+        <BossSpot page={page} box={overLastRooms(box.w, lastRooms.map((r) => r.box))} thing={bossThing(g, last)} g={g}>
+          {typeof page.still === "object" && <img alt="" draggable={false} src={page.still.url} style={{ width: "100%", height: "100%", objectFit: "contain", objectPosition: "100% 100%" }} />}
+        </BossSpot>
+      )}
       {here !== null && (
         <span aria-hidden="true" data-here-face="" style={{ position: "absolute", left: here.box.x - face / 3, top: here.box.y - face / 3, width: face, height: face, borderRadius: "50%", overflow: "hidden", boxShadow: `0 0 0 2px ${INK.chalk}`, pointerEvents: "none", zIndex: 1 }}>
           <Art artKey={ART.face} w={face} h={face} fit="cover" />

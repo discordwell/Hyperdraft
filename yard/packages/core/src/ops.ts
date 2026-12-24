@@ -329,6 +329,8 @@ export type AttackOp = {
   readonly flags?: readonly string[];
   /** The engine's own, never in content: a module has said what this attack is now (mechanic.ts `FoeRules.attack`), so its hits do not ask again. */
   readonly sized?: true;
+  /** The engine's own too (`SizedAttack.counting`): with no hits yet, it still says what each would be. */
+  readonly counting?: true;
 };
 /**
  * An enemy gains Block: itself, everybody on its side, the enemy on its left, or every enemy of a type (`named`; Her Mark's Divers keep it on
