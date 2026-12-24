@@ -52,7 +52,7 @@ number to watch: those four stand together at the top right (The corner, below).
 - Grip, y 694 to 914: Energy as a wheel, the cards to draw, UNDO, the hand, the cards played. The tail stands at its right end.
 
 **Her line** (`client/kerb-line.tsx`) sticks on a waxed stretch of the stone, small cards from the left, its total always at the same place at the right end, the
-sum it comes from over it. Without a line only the wax is seen. Tricks lie over each other when they are many, each with sign and number in sight; a line too long
+sum it comes from over it. Without a line only the wax is seen. Each shows its picture above a dark band with its number, never under it. Tricks lie over each other when they are many, each with sign and number in sight; a line too long
 to read so lies as one pile that adds up. Dragged, the tricks and the total themselves go along under the pointer, on the iron under whoever would take
 them. Where her part is too narrow for it (the Last Park) it stands on the iron's free left end.
 
@@ -134,6 +134,8 @@ side, the switches in one row, the keys along its foot.
 
 - **The cut says the kind**: a dome is a spin, a slanted rail a grind, a round bite out of a corner a flip, knuckles a hand trick, a plain
   square has no kind. Mixing kinds is what a line lives from; now one sees it without reading.
+  No cut comes down in the middle of the upper edge, for her head is there (`client/stickers.ts`, `HEAD`): every one takes what
+  it takes from the corners, and a card of two kinds has the first at its left and the second at its right.
 - **The dearer the trick, the taller its sticker**: 193, 204, 221, 238 px for a cost of 0, 1, 2, 3. So it is no row of equal boxes, and a 900
   stands out.
 - **Order**: picture, then cost and name, then the rule. The cost is a wheel at the left edge, where a fanned hand shows it,
