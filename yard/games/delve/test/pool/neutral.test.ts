@@ -278,16 +278,6 @@ describe("P-neutral: the neutral cards", () => {
     expect(cardText(game, game.content.cards[kindId("luckyfind" as KindKey)]!, 1)).toBe(`Hit ${M()}. If the foe falls, gain 1 ore.`);
   });
 
-  // The regression for Bit of Everything carrying the starter (2026-12-12): counted from the first kind, the starter's own edge,
-  // Drystone Wall and Lampstone lifted every card to its right three tiers with nothing arranged, and the searching
-  // player won 22 of 24 fights with it where Staircase won 14 (content/pool/neutral.ts).
-  it("Bit of Everything with only the starter's kinds (an edge laid, a wall and a light standing) lifts the cards to its right one tier", () => {
-    const wall = { uid: 3, card: kindId("wall"), tier: STONE, at: 2, width: 1, health: 10, flat: false, n: 0 };
-    const lamp = { uid: 4, card: kindId("lamp"), tier: STONE, at: -1, width: 0, health: 0, flat: false, n: 0 };
-    const { f } = workOnce([lay(1, "kit" as KindKey, 0), lay(2, "pick", 1)], { place: "salt", foes: [{ hp: 999 }], course: { built: [wall, lamp] } });
-    expect(callsOf(f.calls, "fired").filter((c) => c.card === 2).map((c) => c.tier)).toEqual([STONE + 1]);
-  });
-
   // The regression for Double Shift as a card no player lays (2026-12-12): at three rings the searching player laid it in
   // 7% and 2% of the turns it held it, and won no more fights than a Brace in its place (content/pool/neutral.ts).
   it("Double Shift's bill is one ring", () => {

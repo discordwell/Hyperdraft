@@ -239,12 +239,6 @@ const standsAt = (d: CourseCardData, b: Built): { readonly lift?: number } => (b
 /** The tiers a Keld's Mark has given the edges, for the view: on its stone, and beside the course (2026-12-23). */
 const edgesUpBy = (d: CourseCardData, b: Built): { readonly edgesUp?: number } => (d.ops.some((o) => o.op === "edgesKeep") ? { edgesUp: b.n } : {});
 
-/** The cards a Counting Stones counts to before one fires more, for the view: its number is how many it has counted. */
-function countsTo(d: CourseCardData): { readonly of?: number } {
-  const op = d.ops.find((o) => o.op === "countLaid");
-  return op === undefined ? {} : { of: op.every };
-}
-
 /** The course as a fight opens (6.1's `init`, after the first shuffle). */
 function init(es: EncSim): Json {
   const t = courseTuning(es.game);
@@ -398,7 +392,7 @@ function observe(es: EncSim, s: Json): Json {
   const PIECE = "Piece of the House";
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,
-    stands: b === null ? null : { uid: b.uid, name: c.pieces?.[b.uid] === undefined ? cardName(es, b.uid) : PIECE, tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(c.pieces?.[b.uid] === undefined ? {} : { piece: c.pieces[b.uid]! }), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(b.under === true ? { under: trodden(c, b.at, b.width) ? "man" as const : "shield" as const } : {}), ...edgesUpBy(r.data(b.card), b), ...countsTo(r.data(b.card)), ...standsAt(r.data(b.card), b) },
+    stands: b === null ? null : { uid: b.uid, name: c.pieces?.[b.uid] === undefined ? cardName(es, b.uid) : PIECE, tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(c.pieces?.[b.uid] === undefined ? {} : { piece: c.pieces[b.uid]! }), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(b.under === true ? { under: trodden(c, b.at, b.width) ? "man" as const : "shield" as const } : {}), ...edgesUpBy(r.data(b.card), b), ...standsAt(r.data(b.card), b) },
     free: free[i] ?? false,
     ...(b !== null || free[i] === true ? { rime: false } : holder(i) === null ? { rime: true } : { rime: false, shut: holder(i)! }),
     face: face === i,
@@ -565,7 +559,7 @@ const seamsRule = (t: CourseTuning): string => `Most seams hold ${t.seamOre[0]} 
 // A3 r2 (the true-text W6): written for six roads, where it was three; each scaler's card says its own numbers, and the
 // lights count beside the course too.
 const countRule = (): string =>
-  `A card that counts things says what it counts and by how much. Drive Home counts the Cairns standing, Ring Wall your other walls, and Temper ${COURSE_TUNING.temperShape === "same" ? "the Works it has stood" : `the tools ${TEMPER_BESIDE ? "laid in the Work" : "to its right"}`}. A tool counts as one, or as many as its card says; the card after Sharpen is one for that Work alone, from its start. A card that counts what stands reads the blocks as it activates: a thing built to its left this Work counts, one laid to its right does not yet, and a wall that is down or gone counts for nothing. Lights count beside the blocks too; Cairns and walls count only on a block. Drive Home's hits are separate: a hit that fells the front foe passes the next one on.`;
+  `A card that counts things says what it counts and by how much. Drive Home counts the Cairns standing, Ring Wall your other walls, and Temper ${COURSE_TUNING.temperShape === "same" ? "the Works it has stood" : `the tools ${TEMPER_BESIDE ? "laid in the Work" : "to its right"}`}. A tool counts as one, or as many as its card says. A card that counts what stands reads the blocks as it activates: a thing built to its left this Work counts, one laid to its right does not yet, and a wall that is down or gone counts for nothing. Lights count beside the blocks too; Cairns and walls count only on a block. Drive Home's hits are separate: a hit that fells the front foe passes the next one on.`;
 
 /**
  * Rule course.found-draw (B12): the found cards' draw, read off the pack's `DRAW_PER_FOUND` (the content sets the

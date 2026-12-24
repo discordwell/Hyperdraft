@@ -40,7 +40,7 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   // 2026-12-22: with Heaped Cairn or Lamp Cairn, which kept a block of four and hit nothing, 4 of 14 runs held to the Cairns got past
   // the first act, where 15 of 21 did that took nothing here. Over the same 16 starts these three got 15, 12 and 13 past it.
   drive: [
-    { card: "foot", says: "It hits at every Work, and Drive Home hits twice with it." },
+    { card: "foot", says: "A Cairn that brings its own block: Drive Home hits twice with it." },
     { card: "wedgecairn", says: "It cracks the foe, and Drive Home hits twice with it." },
     { card: "cairn", says: "One Cairn standing makes it two blows, and two make it four." },
   ],
@@ -53,7 +53,7 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   // it ended 6 of the runs' first fights in one Work, and each other pair none; with the Drill as many runs get past the act.
   temper: [
     { card: "drill", says: "Lay it right of Temper: it hits or digs for more each turn." },
-    { card: "drawedge", says: "Temper lifts tools. Lay your best after Sharpen." },
+    { card: "drawedge", says: "Lay Sharpen after a tool: the next card gets the tool's level." },
     { card: "adze", says: "A tool more for Temper, and the foe it hits is Undermined." },
   ],
   // 2026-12-23: with Lamp in the Eyes or Dazzle, 10 of 16 of the quick player's runs on Hard ended in Act 1 (9 of 16 where a won fight gave

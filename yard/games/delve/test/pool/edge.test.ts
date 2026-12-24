@@ -135,19 +135,6 @@ describe("A4 r2: the smith's cards act on what the row shows (LN456)", () => {
     expect(c.kept?.["1"]).toBe(3);
   });
 
-  it("Draw the Edge: the next card is an edge this Work alone, whatever it is, and counts as one more", () => {
-    // Temper fires first and counts it as drawn: a Brace is two edges, a Pick two, beside the plain Pick's one.
-    const brace = works([[lay(1, "temper", 0), lay(2, "drawedge", 1), lay(3, "brace", 2)], [lay(3, "brace", 1)]], every);
-    expect(tiersOf(brace.f, 3)).toEqual([STONE + 1 + lift(2), STONE]);
-    const picks = works([[lay(1, "temper", 0), lay(2, "drawedge", 1), lay(3, "pick", 2), lay(4, "pick", 3)]], every);
-    expect([tiersOf(picks.f, 3), tiersOf(picks.f, 4)]).toEqual([[STONE + 1 + lift(3)], [STONE + lift(3)]]);
-  });
-
-  it("Draw the Edge that fires twice gives its tiers twice and counts once", () => {
-    const { f } = works([[lay(1, "temper", 0), lay(2, "swing", 1), lay(3, "drawedge", 2), lay(4, "pick", 3)]], every);
-    expect(tiersOf(f, 4)).toEqual([STONE + 2 + lift(2)]);
-  });
-
   it("Hone: the next card gains a tier each time it fires, for the rest of the fight; promise 4", () => {
     const { f, c } = works([[lay(1, "hone", 0), lay(2, "pick", 1)], [lay(2, "pick", 1)], [lay(2, "pick", 1)]]);
     expect([tiersOf(f, 2), c.kept?.["2"], eventsOf(f.calls, "honed"), eventsOf(f.calls, "kept")]).toEqual([[STONE, STONE + 1, STONE + 2], 3, [1], [1, 1, 1]]);
@@ -180,7 +167,7 @@ describe("P-edge: the smith's cards", () => {
 
   it("Edge on Edge grows with the edges laid, in the measure's own word (scales.ts SCALES.edges); the rest grow with none", () => {
     expect(EDGE_OPS.edgesFromHand.scales({ op: "edgesFromHand" })).toEqual([SCALES.edges]);
-    for (const op of ["liftEdges", "tierKeep", "edgesKeep", "asEdge"] as const) expect([op, EDGE_OPS[op].scales(undefined as never)]).toEqual([op, []]);
+    for (const op of ["liftEdges", "tierKeep", "edgesKeep", "asHigh"] as const) expect([op, EDGE_OPS[op].scales(undefined as never)]).toEqual([op, []]);
   });
 
   it("an inline smith op on a fake row: the Anvil's lift reaches only edges", () => {
@@ -197,7 +184,6 @@ describe("A4 r2: the smith's words (LN445, LN449, LN450, LN451)", () => {
     expect(say(KINDS.hone.course)).toBe("The next card gains a level each time it activates, all fight.");
     expect(say(KINDS.anvil.course)).toBe("Tools to its right gain 2 levels.");
     expect(say(KINDS.mark.course)).toBe("Each turn you lay a tool to its right, all tools gain a level. Noise 2.");
-    expect(say(KINDS.drawedge.course)).toBe("The next card gains a level and counts as one more tool.");
     expect(say(KINDS.edgeonedge.course)).toBe("Tools left in hand activate too: one for each tool laid right after it.");
     expect(say(KINDS.heirloom.course)).toMatch(/^Hit \d+ or dig \d+\. Returns next turn, a level higher\.$/);
   });

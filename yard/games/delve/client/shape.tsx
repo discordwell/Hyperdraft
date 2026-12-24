@@ -264,6 +264,8 @@ export type Outcome = {
    * Rebuild standing is here with no health and its `back`. `robbed`: what a Rob the Walls takes from it in the Work.
    */
   readonly walls: readonly { readonly at: number; readonly health: number; readonly left: number; readonly back: number; readonly robbed?: number }[];
+  /** Each foe that goes to the end of the line in the foes' turn after it, by the wall it hits (2026-12-24, Swinging Gate; course/forecast.ts `foesTurn`). */
+  readonly sent: readonly { readonly by: number; readonly foe: number }[];
   /** 2026-12-22: the tiers this Work gives every edge for the fight, by the card that gives them (Keld's Mark); a card that gives none is absent. */
   readonly edgesUp?: Readonly<Record<number, number>>;
   /** 2026-12-22: the tiers each card gains at each fire once the Work is done, by uid (the course view's `honed`). */
@@ -325,17 +327,16 @@ export type Beside = {
  * - `foldMend` (Ring Wall): `count` other walls standing (standing.ts `foldCounted`); a card laid just left of a wall mends it `gives` times the Fold's own size, and just right has it hit for as much.
  * - `edgeTier` (Temper): `count` edges it counts laid this Work, with none it lifts nothing; every edge to its right fires `tiers` higher, and `more` higher
  *   still in each later Work; `next`: the next card alone (Pass It Down).
- * - `countLaid` (Counting Stones): `count` cards counted once the Work is done, since the last that fired more; every
- *   `of`th fires `times` times.
+ * - `balance` (Rocking Stone): the cards on the blocks `left` and `right` of it as it goes; `counts`: as many on each side, so it hits.
  */
 export type Scale =
   | { readonly op: "hitStanding"; readonly count: number; readonly times: number }
   | { readonly op: "foldMend"; readonly count: number; readonly gives: number; readonly counts: boolean; /** The other Folds standing, which it never counts; left out with none. */ readonly folds?: number; /** Under a deal the walls gain and hit nobody. */ readonly hitsNone?: true }
   | { readonly op: "edgeTier"; readonly count: number; readonly tiers: number; readonly more: number; readonly counts: boolean; readonly next?: true }
-  | { readonly op: "countLaid"; readonly count: number; readonly of: number; readonly times: number };
+  | { readonly op: "balance"; readonly left: number; readonly right: number; readonly counts: boolean };
 
 /** The number a road's chip shows: what it counts, or the tiers Temper gives, which climb by the Works it has stood and not by the edges there (2026-12-23). */
-export const scaleNumber = (s: Scale): number => (s.op === "edgeTier" ? s.tiers : s.count);
+export const scaleNumber = (s: Scale): number => (s.op === "edgeTier" ? s.tiers : s.op === "balance" ? s.right : s.count);
 
 /**
  * What a Work does with the cards left in the hand (2026-12-22: the hand shows it), read off the forecast's own Work: the
@@ -416,11 +417,8 @@ export type CourseTurn = {
    * as the Work as laid reads it. A card in the hand is absent: its face says what it counts, not a number.
    */
   readonly scales: Readonly<Record<number, Scale>>;
-  /**
-   * 2026-12-22 (LN450, LN456: what counts as an edge is on the screen): how many edges a card counts as in the Work as laid,
-   * by uid, for each card a Draw the Edge before it makes one or more of.
-   */
-  readonly drawn?: Readonly<Record<number, number>>;
+  /** Each empty block whose card would go more often this Work (2026-12-24, Counting Stones): how many times, and the stones that give it, by uid. */
+  readonly named: Readonly<Record<number, { readonly times: number; readonly by: readonly number[] }>>;
   /** What the Work as laid does with the cards left in the hand. */
   readonly left: LeftInHand;
   /** The same with one more card laid on the first block that takes it, for each hand card that acts on the hand, by uid: what shows while it is held. */
@@ -787,6 +785,8 @@ export const VALUE = {
   besideN: (uid: number) => `beside-n:${uid}`,
   /** The count a card that reads one reads in the Work as laid (`Scale.count`), by its uid, wherever it is drawn. */
   scale: (uid: number) => `scale:${uid}`,
+  /** The cards left of a thing that weighs the row (`Scale.left`), before those right of it. */
+  scaleLeft: (uid: number) => `scale-left:${uid}`,
   /**
    * The course's blocks that no laid card lies on, in the row as laid: what a lay costs, its card's width, the only cost a
    * card has (LN114: a hand card's width is its cost mark, held by page.says-true to what a lay takes).
@@ -865,6 +865,8 @@ export const GLYPHS = [
   "unkept",
   // The act's map, in the corner of every page (2026-12-24)
   "map",
+  // The row a Rocking Stone weighs: a beam on a stone (2026-12-24)
+  "balance",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 

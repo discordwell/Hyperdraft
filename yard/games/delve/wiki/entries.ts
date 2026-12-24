@@ -44,7 +44,6 @@ const PLAIN: Readonly<Record<string, string>> = {
   [T.behindWalls]: "For one turn your walls take the hits before your Guard does. What Guard you have left then hits the front foe.",
   [T.fold]: "[c:delve_fold] uses both sides of your walls: a card on the left heals the wall, a card on the right makes the wall hit.",
   [T.struck]: "With [c:delve_lode] in the row, all foes are hit each time you get ore.",
-  [T.kinds]: "Five sorts of cards that [c:delve_kit] counts. The more different ones you have in the row, the better.",
   [T.statuses]: "Marks on a foe, good and bad. Some cards count how many different ones it has.",
   [T.thrown]: "You take one of your own things off the row. You can draw it again later.",
   [T.cairn]: "A pile of stones that stays in the row. One alone does little; many of them make some cards very strong.",
@@ -86,7 +85,7 @@ const FIRST: readonly string[] = [T.work, T.block, T.front, T.guard, T.wall, T.s
 
 const WORD_GROUPS: NonNullable<OwnEntries["wordGroups"]> = [
   { id: "the-row", name: "Your row of blocks", words: [T.work, T.block, T.width, T.next, T.right, T.fire, T.stays, T.beside, T.thrown, T.usedUp, T.tier, T.spike, T.rime] },
-  { id: "things", name: "What you lay", words: [T.edge, T.wall, T.flat, T.joins, T.fold, T.behindWalls, T.cairn, T.light, T.kinds] },
+  { id: "things", name: "What you lay", words: [T.edge, T.wall, T.flat, T.joins, T.fold, T.behindWalls, T.cairn, T.light] },
   { id: "fighting", name: "Foes and hits", words: [T.front, T.guard, "cracks", "exposed", "shaken", "rise", T.statuses, T.batter, T.reach, T.behind, T.snap] },
   { id: "the-dark", name: "The dark", words: [T.dark, T.night, "ravenous", T.shy] },
   { id: "digging", name: "Digging and noise", words: [T.dig, T.face, T.seam, T.ore, T.metal, T.loose, T.beyond, T.struck, T.noise, T.ring, T.mark, T.arrival, T.level] },
@@ -214,7 +213,7 @@ const SHOWS: Readonly<Record<string, Address>> = {
   seam: "c:delve_dowsing", dig: "c:delve_pick", ore: "c:delve_cart", forge: "c:delve_commission", noise: "c:delve_hush",
   mark: "c:delve_echo", arrival: "c:delve_door", size: "r:delve_toll", gold: "r:delve_coin", keepsake: "r:delve_gloves",
   "to-the-right": "c:delve_cairn", "used-up": "c:delve_pail", "stands-up-again": "c:delve_turf", "hits-with": "c:delve_turf", "behind-your-walls": "c:delve_getbehind",
-  "beside-walls": "c:delve_fold", "each-ore-hits": "c:delve_lode", "kinds-of-card": "c:delve_kit", statuses: "c:delve_weakspot", "thrown-down": "c:delve_topple",
+  "beside-walls": "c:delve_fold", "each-ore-hits": "c:delve_lode", statuses: "r:delve_box", "thrown-down": "c:delve_topple",
   "night-thing": "c:delve_pail", "front-foe": "c:delve_holdsplit", "from-behind": "e:delve_crawler", "last-block": "r:delve_mossy", "ore-shaken-loose": "c:delve_burst",
 };
 

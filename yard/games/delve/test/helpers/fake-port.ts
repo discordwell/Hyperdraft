@@ -29,6 +29,7 @@ export type Call =
   | { readonly k: "emit"; readonly ev: CourseEvent; readonly n: number; readonly about?: About }
   | { readonly k: "fired"; readonly at: number; readonly card: number; readonly tier: number; readonly times: number }
   | { readonly k: "acts"; readonly at: number; readonly card: number; readonly tier: number; readonly times: number }
+  | { readonly k: "covers"; readonly at: number; readonly card: number; readonly n: number }
   | { readonly k: "snap"; readonly foe: FoeRef; readonly amount: number }
   /** A3 r1: one of the pool's verbs (types.ts `PoolPort`), by name, with what it was called with. */
   | { readonly k: "pool"; readonly verb: keyof PoolPort; readonly args: readonly unknown[] };
@@ -95,6 +96,7 @@ export function fakeFight(foes: readonly { readonly hp?: number; readonly night?
       emit: (ev, n, about) => void f.calls.push(about === undefined ? { k: "emit", ev, n } : { k: "emit", ev, n, about }),
       fired: (at, card, tier, times) => void f.calls.push({ k: "fired", at, card, tier, times }),
       acts: (at, card, tier, times) => void f.calls.push({ k: "acts", at, card, tier, times }),
+      covers: (at, card, _tier, n) => void f.calls.push({ k: "covers", at, card, n }),
       over: () => f.foes.every((x) => x.hp <= 0),
       // A3 r1 S38 (P-roads): what a hit must deal to fell the foe, read by a hit with `overflow` (work.ts `FellRead`).
       toFell: (foe) => Math.max(0, f.foes.find((x) => x.uid === foe)!.hp),
@@ -131,6 +133,7 @@ export function fakeFight(foes: readonly { readonly hp?: number; readonly night?
         const i = f.foes.findIndex((x) => x.uid === foe);
         if (i > 0) f.foes.unshift(...f.foes.splice(i, 1));
       },
+      sendBack: (foe) => pool("sendBack", foe),
       mend: (n) => pool("mend", n),
       exhaustJunk: () => {
         const junk = f.hand.filter((h) => h.junk).length;

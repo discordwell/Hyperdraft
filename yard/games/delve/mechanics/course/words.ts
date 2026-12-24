@@ -245,10 +245,9 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     if (before.at === "right" && op.at === "next") return `. The next one gains ${say.n(op.per)} more per ${countWords(op.count, say)}`;
     if (before.at === op.at) return `, +${say.n(op.per)} per ${countWords(op.count, say)}`;
   }
-  // 2026-12-22: Gatepost's walls gain health, and meet every hit; Hunker Down doubles after it guards.
+  // 2026-12-22: Gatepost's walls gain health, and meet every hit.
   if (op.op === "unbatter" && before.op === "mendWalls" && before.at === op.at) return ". No hit passes them";
   if (before.op === "guard") {
-    if (op.op === "doubleGuard") return ", then double your Guard";
     if (op.op === "reachToWalls") return " behind your walls. Spare Guard hits back";
     if (op.op === "guardPer") return `, +${say.n(op.size)} per ${countWords(op.count)}`;
     if (op.op === "guardIfDigs") return `, ${say.n(op.size)} more if ${op.at === "next" ? "the next card" : "a card to its right"} digs`;
@@ -349,7 +348,7 @@ const statusName = (st: StatusWord): string => cap(st);
 /**
  * A wall's numbers and its own rules (2.5; A3 r1 S16), short, since the wall's kind rule (it takes hits before your
  * health, and breaks at none) is the keyword "wall"'s (LN159): its health, with what `healthPer` gives it after the Work;
- * its gain; whom it bites; the Guard it gives (Rampart); and whether it stands up again. That Ring Wall does is said
+ * its gain; whom it bites; where it sends him; the Guard it gives (Rampart); and whether it stands up again. That Ring Wall does is said
  * by its keyword alone (wiki/terms.ts `fold`): its card is full.
  */
 function wallText(wall: WallData, tier: number, t: CourseTuning, spike: boolean): string[] {
@@ -360,6 +359,7 @@ function wallText(wall: WallData, tier: number, t: CourseTuning, spike: boolean)
   const gains = gain > 0 ? `, +${gain}${EACH}` : "";
   const out = [per === undefined ? `Wall ${base}${gains}` : `Wall ${base > 0 ? `${base}, +` : ""}${n(per.per)} per ${countWords(per.count)}${gains}`];
   if (wall.bites !== undefined) out.push(wall.bites.status === "blinded" ? `Blinds attackers${n(wall.bites.stacks) === 1 ? "" : ` ${timesWord(n(wall.bites.stacks))}`}` : `A foe that hits it gains ${n(wall.bites.stacks)} ${statusName(wall.bites.status)}`);
+  if (wall.turns === true) out.push("A foe that hits it goes to the end of the line");
   if (wall.guards === true) out.push(`${wall.byWall === true ? "Beside another wall, you" : "You"} gain that Guard too`);
   if (spike) return out;
   if (wall.fall === "flat" || (wall.fall === undefined && t.wallFlat === "keeps")) out.push("Broken, it stands up again");
@@ -417,8 +417,10 @@ function saidOf(data: CourseCardData, tier: number, t: CourseTuning, edges: stri
     const [c, l] = [say.n(data.feedsAs ?? 1), say.n((lights[0] as Extract<CourseOp, { op: "light" }>).n ?? 1)];
     parts.push(cap(`${c === 1 ? `a ${FED_WORDS[data.feeds][0]}` : `${numberWord(c)} ${FED_WORDS[data.feeds][1]}`} and ${l === 1 ? "a light" : `${numberWord(l)} lights`}`));
   } else {
-    if (as !== null) parts.push(as);
-    if (!only) parts.push(...sentences(lights, tier, t, say));
+    // Bit of Everything (2026-12-24): one sentence for both.
+    const lit = only ? [] : sentences(lights, tier, t, say);
+    if (as !== null) parts.push(as === "Also a Cairn" && lit[0] === "Also a light" ? "Also a Cairn and a light" : as);
+    if (as !== "Also a Cairn" || lit[0] !== "Also a light") parts.push(...lit);
   }
   // A spike that grows and says no hit of its own (no pack card does): its number, plainly.
   if (spike && say.grows > 0 && !data.ops.some((o) => o.op === "hitPer" && o.count === "own")) parts.push(`It grows by ${say.grows}${EACH}, with no limit`);
@@ -453,6 +455,11 @@ const OPENS: readonly { readonly on: RegExp; readonly first: (m: RegExpExecArray
   { on: /^(The next card|Cards to its right|Tools to its right) gains? (a|\d+) (levels?)(.*)$/, first: (m) => [`+${m[2] === "a" ? 1 : m[2]} ${m[3]}`, `${m[1]!.toLowerCase()}${m[4]}`] },
   { on: /^(The next card|Cards to its right) activates? twice(.*)$/, first: (m) => ["Twice", `${m[1]!.toLowerCase()}${m[2]}`] },
   { on: /^Light (every foe.*)$/, first: (m) => ["Light", m[1]!] },
+  // 2026-12-24: the cards that ask where they lie.
+  { on: /^Hit for (\S+?)( times| of)? (the health .*)$/, first: (m) => [`Hit ${m[1]}${m[2] === " times" ? "×" : ""}`, `${m[2] === " of" ? "of " : ""}${m[3]}`] },
+  { on: /^Guard hits (.*)$/, first: (m) => ["Guard hits", m[1]!] },
+  { on: /^Level up (.*)$/, first: (m) => ["Level up", m[1]!] },
+  { on: /^What lies on block (\d+) (.*)$/, first: (m) => [`Block ${m[1]}`, `what lies there ${m[2]}`] },
   { on: /^Keep (\d+ cards?) (.*)$/, first: (m) => [`Keep ${/\d+/.exec(m[1]!)![0]}`, `${m[1]!.replace(/^\d+ /, "")} ${m[2]}`] },
 ];
 
@@ -727,7 +734,11 @@ export function tell(ev: MechEvent, _words: Words): string | null {
     case "rebuilt":
       return `A thing that fell comes back to your hand next turn, ${levels(n)} higher for the rest of the fight.`;
     case "counted":
-      return `The last card counted activates ${timesWord(n)}.`;
+      return `What lies on one block activates ${timesWord(n)}.`;
+    case "hunkered":
+      return `A card does not activate: it gives Guard ${n}.`;
+    case "sentBack":
+      return "A foe goes to the end of the line.";
     case "barred":
       return "The door is braced for this turn.";
     case "thrown":
@@ -806,6 +817,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     if (ev === "passedOn") return `The ${n} Cracks of what fell go on to ${foe}.`;
     if (ev === "behind") return `${n} of ${foe}'s blow comes from behind you.`;
     if (ev === "wallHits") return `${card ?? "A wall"}${at} hits ${foe}.`;
+    if (ev === "sentBack") return `${foe} goes to the end of the line${card === undefined ? "" : `, sent there by ${card}`}.`;
     if (ev === "packed") return `The ${n} ore ${foe} carried ${n === 1 ? "is" : "are"} yours.`;
     return null;
   }
@@ -854,7 +866,9 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     case "rose":
       return `${card}${at} breaks and gets up with ${n} health; its block is free.`;
     case "counted":
-      return `${card}${at} has counted its last card: that one activates ${timesWord(n)}.`;
+      return `${card}${at}: what lies on the block it names activates ${timesWord(n)}.`;
+    case "hunkered":
+      return `${a.block === undefined ? "" : `Block ${a.block + 1}: `}${card} does not activate: it gives Guard ${n}.`;
     case "barred":
       return `${card}: the door is braced for this turn.`;
     case "kept":
@@ -950,8 +964,8 @@ export function oreText(ore: Readonly<Record<number, number>>, price?: (metal: n
  */
 export type BlockView = {
   readonly at: number;
-  /** A4 r3 (LN468, LN450): `lamp`, a wall that holds a Lamp Niche's light, shown on it. 2026-12-22: `dark`, its light is with a foe. 2026-12-22: `edgesUp`, the tiers Keld's Mark has given the edges, on its stone; `of`, the cards a Counting Stones counts to; `lift`, the tiers above its metal a thing that adds to every dig stands at. 2026-12-22: `under`, it lies under a foe's shield. */
-  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number; readonly lamp?: true; readonly dark?: true; readonly under?: "shield" | "man"; /** Which piece of the King's house it is, from 0 (course/foes/kinghouse.ts). */ readonly piece?: number; readonly edgesUp?: number; readonly of?: number; readonly lift?: number } | null;
+  /** A4 r3 (LN468, LN450): `lamp`, a wall that holds a Lamp Niche's light, shown on it. 2026-12-22: `dark`, its light is with a foe. 2026-12-22: `edgesUp`, the tiers Keld's Mark has given the edges, on its stone; `lift`, the tiers above its metal a thing that adds to every dig stands at. 2026-12-22: `under`, it lies under a foe's shield. */
+  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number; readonly lamp?: true; readonly dark?: true; readonly under?: "shield" | "man"; /** Which piece of the King's house it is, from 0 (course/foes/kinghouse.ts). */ readonly piece?: number; readonly edgesUp?: number; readonly lift?: number } | null;
   readonly free: boolean;
   readonly rime: boolean;
   /** 2026-12-22: the foe that holds it shut this turn, by name (foes/index.ts `shutBy`: the King's Miner's pick lies on it). */
@@ -1136,7 +1150,7 @@ function blockLine(b: BlockView): string {
   const s = b.stands;
   const what = s.wall ? (s.flat ? `${s.name}, fallen` : `${s.name}, health ${s.health}`) : s.name;
   const fired =
-    s.of !== undefined ? `${s.n} of ${s.of} cards counted` : (edgesUpLine(s.edgesUp) ?? firedLine(s.n, s.grows));
+    edgesUpLine(s.edgesUp) ?? firedLine(s.n, s.grows);
   // On a full course a card may be laid over it (rule course.full).
   return `${b.at + 1} ${what}${fired === null ? "" : `, ${fired}`}${b.free ? ", may be laid over" : ""}`;
 }

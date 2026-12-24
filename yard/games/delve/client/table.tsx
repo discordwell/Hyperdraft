@@ -1980,12 +1980,12 @@ export type LaidCounts = Counted & { readonly times?: number; readonly gives?: n
 
 /**
  * The hits a wall deals in the Work as laid, in words: under a Fold a wall hits for a card laid to its right, and no word of
- * its own says so (a Turf Wall and a Swinging Gate say their own hit, for their health). Empty for a wall that deals none, and for any other card. (The owner's fresh player,
+ * its own says so (a Turf Wall says its own hit, for its health). Empty for a wall that deals none, and for any other card. (The owner's fresh player,
  * 2026-12-22: under Ring Wall a laid Drystone Wall's face showed a hit of 5 its words never spoke of.)
  */
 export function wallHits(o: DelveObs, uid: number): string {
   const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid);
-  const dealt = o.turn?.dealt[uid] ?? [];
+  const dealt = (o.turn?.dealt[uid] ?? []).filter((d) => d.guard !== true);
   const data = c === undefined ? null : cardData(playedGame(o.inner), c.card);
   if (data?.wall === undefined || dealt.length === 0) return "";
   const own = data.ops.some((op) => op.op === "strikeOff");
@@ -2017,7 +2017,7 @@ export function withRise(op: CourseOp, rise: number): CourseOp {
     case "hit":
     case "hits":
     case "hitStanding":
-    case "hitPerStatuses":
+    case "balance":
     case "cairnfall":
     case "robWalls":
     case "hitBack":
@@ -2033,7 +2033,7 @@ export function withRise(op: CourseOp, rise: number): CourseOp {
 }
 
 /** The ops whose one hit is a count's worth ("5 a Cairn"): the Rise is added once, after the count. */
-export const COUNTED_HITS: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["hitPer", "hitStatus", "hitGuard"]);
+export const COUNTED_HITS: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["hitPer", "hitStatus", "hitLost"]);
 
 /** Whether an op hits, so Wren's Rise is on its card. */
 const hitsWithRise = (op: CourseOp): boolean => COUNTED_HITS.has(op.op) || withRise(op, 1) !== op;
@@ -2105,7 +2105,7 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
 }
 
 /** The ops whose fire hits a foe (core's hit, which a foe's Guard takes first), as `spendOre` does with the ops it pays for. */
-const STRIKE_OPS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "robWalls", "cairnfall"]);
+const STRIKE_OPS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitLost", "balance", "robWalls", "cairnfall"]);
 const strikesFoes = (op: CourseOp): boolean => STRIKE_OPS.has(op.op) || (op.op === "spendOre" && op.then.some(strikesFoes));
 
 /**
@@ -2185,7 +2185,7 @@ export const raisedTier = (c: Pick<CardFaceView, "card" | "tier">, o: Observatio
  * (no cost seal, packet section 7), and its picture or glyph; the pack's sentence for it is its tooltip. `width`: the course's (turn.widths), else its definition's. `scale`: what the card reads in
  * the Work as laid, when it is laid and reads a count: Drive Home's face then says what it strikes for. `dug`: the ore it digs there; with `alone`, no more than it would dig at its own level.
  */
-export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: number, firesAt?: number, counted?: Counted, scale?: Scale | null, dealt?: readonly Struck[], keeps = true, honedThen?: number, guards?: readonly number[], dug: { readonly took: number; readonly alone?: true } = { took: 0 }): Faced {
+export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: number, firesAt?: number, counted?: Counted, scale?: Scale | null, dealt?: readonly Struck[], keeps = true, honedThen?: number, guards?: readonly number[], dug: { readonly took: number; readonly alone?: true; readonly covered?: true } = { took: 0 }): Faced {
   const played = playedGame(o);
   // A4 r2 fixer (2026-12-19; LN449: "no edge carries a mark the player cannot see"; LN450): the face is the card as the
   // fight fires it. Its data and its tier as the keepsakes held leave them (keepsakes.ts `keptData`, `faceTiers`; in a
@@ -2227,7 +2227,7 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const says = [...(why === "" ? [] : [why]), text ?? c.text].join(" ");
   // A3 r1 B2: Drive Home's face reads its hits (each of its size), so its count is how many it makes.
   const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : scale?.op === "foldMend" ? { ...counted, gives: scale.counts ? scale.gives : 0 } : scale?.op === "edgeTier" ? { ...counted, lifts: scale.counts ? scale.tiers : 0 } : counted;
-  const now = data === null ? null : wordsNow({ name: c.name, data, tier, t, own, rise: rise + more, counted: read, dealt, guards, dug: dug.alone === true ? Math.min(dug.took, (data.digs ?? 0) * digAt(t, tier)) : dug.took });
+  const now = data === null ? null : wordsNow({ name: c.name, data, tier, t, own, rise: rise + more, counted: read, dealt, guards, dug: dug.alone === true ? Math.min(dug.took, (data.digs ?? 0) * digAt(t, tier)) : dug.took, ...(dug.covered === true ? { covered: true } : {}) });
   // Honed, it gains more each time it activates, and nothing that lasts goes unsaid (LN456).
   const words = now === null || honed === 0 ? now : { ...now, rest: [...now.rest, `Gains ${levels(honed)} each time.`] };
   return {
@@ -2442,9 +2442,9 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
         title: `${name}: ${plural(s.count, "Cairn", "Cairns")}`,
         line: s.count === 0 ? `No Cairn stands on the blocks when it activates, so it hits for ${size}. Each Cairn standing makes it hit harder.` : `${s.count === 1 ? "One Cairn counts" : `${s.count} Cairns count`} when it activates, so it hits for ${size * s.times}.`,
       };
-    case "countLaid": {
-      const more = s.of - s.count;
-      return { title: `${name}: ${s.count} of ${s.of}`, line: `${more === 1 ? "The next card you lay to its right" : `Of the next ${more} cards you lay to its right, the last`} activates ${timesWord(s.times)}. It keeps its count from turn to turn.` };
+    case "balance": {
+      const lie = `${s.left === 0 ? "No card" : s.left === 1 ? "One card" : `${s.left} cards`} on its left, ${s.right === 0 ? "none" : s.right === 1 ? "one" : s.right} on its right.`;
+      return { title: `${name}: ${s.left} and ${s.right}`, line: s.counts ? `${lie} It balances, so it hits every foe for ${size}.` : `${lie} It does not balance, so it hits nobody.` };
     }
     case "foldMend": {
       // The integrator (2026-12-12): the Fold counts every wall, Turf Wall, Swinging Gate and Rampart among them. A4 r2
@@ -2476,9 +2476,9 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
 
 /** What one of a scaler is worth at its tier: Drive Home's hit, the Fold's own size; Temper's tiers need none. */
 export function scaleSize(data: CourseCardData | null, tier: number, t: CourseTuning): number {
-  const op = data?.ops.find((x) => x.op === "hitStanding" || x.op === "foldMend");
+  const op = data?.ops.find((x) => x.op === "hitStanding" || x.op === "foldMend" || x.op === "balance");
   if (op === undefined) return 0;
-  return op.op === "hitStanding" ? sizeAt(t, op.size, tier) : magnitudeAt(t, tier);
+  return op.op === "foldMend" ? magnitudeAt(t, tier) : sizeAt(t, op.size, tier);
 }
 
 /** "Bite", "Bite and Howl", "Bite, Howl and Lash". */
@@ -2575,7 +2575,7 @@ export function besideOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Bes
 }
 
 /**
- * A card that stands, as the look draws it by its course data: a wall (Ring Wall is one), a wall that hits when a card beside it does (one that is never lost is the Turf Wall, else the Swinging Gate), Temper, Struck Lode,
+ * A card that stands, as the look draws it by its course data: a wall (Ring Wall is one), one that hits when a card beside it does (the Turf Wall), one that turns a foe away (the Swinging Gate), Temper, Struck Lode,
  * Fault Line, Light the Room, a Lampstone, any other spike, or another thing (the Cairn, a prop). Each of the built things a player
  * meets differs at a glance, and the light that grows is never the Lampstone (LN108).
  */
@@ -2583,7 +2583,7 @@ export function lookOfData(data: CourseCardData | null): BuiltLook {
   if (data === null) return "stands";
   const has = (op: CourseOp["op"]) => data.ops.some((x) => x.op === op);
   if (data.body !== undefined) return `body:${data.body}`;
-  if (data.wall !== undefined) return !has("strikeOff") ? "wall" : data.wall.fall === "flat" ? "turf" : "hurdle";
+  if (data.wall !== undefined) return data.wall.turns === true ? "hurdle" : has("strikeOff") ? "turf" : "wall";
   if (has("edgeTier")) return "temper";
   if (has("loose") || has("oreHits")) return "lode";
   if (has("carryStatus")) return "fault";

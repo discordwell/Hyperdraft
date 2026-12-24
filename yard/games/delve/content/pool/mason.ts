@@ -33,11 +33,11 @@ export const MASON_KINDS = {
     name: "Turf Wall", width: 1, type: "skill", rarity: "common",
     course: { kind: "stands", arch: "mason", feeds: "wall", ops: [{ op: "strikeOff" }], wall: { health: s(1), mend: s(1), fall: "flat" } },
   },
-  // The wall that answers a foe that hits hard: each foe whose hit it takes is Blinded 1 (S16 `bites`). It strikes as the
-  // Turf Wall does (2026-12-22), so a strike between the two takes from both.
+  // The wall that turns the line round (2026-12-24; it Blinded who hit it, and struck as the Turf Wall does): the next foe
+  // stands in front, and the row after it is laid for that one.
   hurdle: {
     name: "Swinging Gate", width: 1, type: "skill", rarity: "uncommon",
-    course: { kind: "stands", arch: "mason", feeds: "wall", ops: [{ op: "strikeOff" }], wall: { health: s(1, 2), mend: s(1), bites: { status: "blinded", stacks: s(0, 1) } } },
+    course: { kind: "stands", arch: "mason", feeds: "wall", ops: [], wall: { health: s(1, 2), mend: s(1), turns: true } },
   },
   // The big wall: Wren gains Guard equal to each health it gains, so a card laid to its left under the Fold guards as it mends
   // (S16 `guards`; LN141 asks it measured as carefully as a scaler). 2026-12-23, by what an act costs: one act went on for

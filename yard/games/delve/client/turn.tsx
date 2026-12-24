@@ -13,7 +13,7 @@ import { foesTurn, forecastWork, preview, startsFire } from "../mechanics/course
 import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort, ownName } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
-import { countEdges, edgesOn, onBlocks } from "../mechanics/course/ops/edges.ts";
+import { countEdges, onBlocks } from "../mechanics/course/ops/edges.ts";
 import { driveHits, foldCounted, foldGives, foldsStanding, temperMore, temperTiers } from "../mechanics/course/standing.ts";
 import { fedCount } from "../mechanics/course/ops/counts.ts";
 import { heldCards } from "../mechanics/course/foes/holds.ts";
@@ -143,7 +143,7 @@ type Forecast = ReturnType<typeof forecastWork>;
  */
 export function dealtOf(p: Preview | null, which: "dealt" | "stopped" = "dealt"): Record<number, Struck[]> {
   const out: Record<number, Struck[]> = {};
-  for (const d of p?.[which] ?? []) (out[d.card] ??= []).push({ amount: d.amount, fire: d.fire, foe: d.foe, ...(d.piece === undefined ? {} : { piece: d.piece }) });
+  for (const d of p?.[which] ?? []) (out[d.card] ??= []).push({ amount: d.amount, fire: d.fire, foe: d.foe, ...(d.piece === undefined ? {} : { piece: d.piece }), ...(d.guard === undefined ? {} : { guard: d.guard }) });
   return out;
 }
 
@@ -179,7 +179,7 @@ const sameHits = (a: readonly HitPart[], b: readonly HitPart[]): boolean => a.le
 function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview | null, plan: EndTurnPlan | null, payload: string): Outcome {
   const after = f === null ? inner : f.after;
   // What the foes' turn does to them and the walls, and the Guard it leaves Wren (2026-12-22; Bounce Back, Rebuild, Standing Stone, Get Behind the Wall).
-  const then = f === null ? { hits: [], walls: [], guard: 0, bites: [], signs: [] } : foesTurn(game, inner, payload, after);
+  const then = f === null ? { hits: [], walls: [], guard: 0, bites: [], signs: [], sent: [] } : foesTurn(game, inner, payload, after);
   const o = observe(game, after);
   const enc = o.screen.view === "encounter" ? o.screen : null;
   const was = before.screen.view === "encounter" ? before.screen.enemies : [];
@@ -253,7 +253,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // this end, which counts what the Work itself takes. `struck` is what of it the foes' shown hits take past her Guard and walls.
   const struck = won ? 0 : (plan?.afterBlock ?? 0);
   const next = won ? o.run.hp : Math.max(0, before.run.hp - (plan?.lost ?? 0));
-  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next, kept: then.guard }, foes, came, won, signs: [...(f?.signs ?? []), ...then.signs], walls, edgesUp, honed: course?.honed ?? {}, onFace, sand, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
+  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next, kept: then.guard }, foes, came, won, signs: [...(f?.signs ?? []), ...then.signs], walls, sent: then.sent, edgesUp, honed: course?.honed ?? {}, onFace, sand, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
 }
 
 /**
@@ -351,7 +351,36 @@ function emptyOf(game: Game, inner: GameState, p: Preview | null): Idle[] {
     // Crust of Bread with nothing to mend, and Bright as Day or Edge on Edge with nothing to throw (2026-12-22): laid, each does nothing.
     const spent = data.ops.some((op) => op.op === "mend") && lost + wallsLost === 0;
     const throws = data.ops.some((op) => op.op === "fireHand" || op.op === "edgesFromHand") && !p!.fires.some((y) => y.at === FROM_HAND);
-    if (spent || throws || countsNothing(data, p!.counts[x.uid])) out.push({ at: x.at, uid: x.uid, why: "empty" });
+    if (spent || throws || goesNowhere(data, x, p!) || countsNothing(data, p!.counts[x.uid])) out.push({ at: x.at, uid: x.uid, why: "empty" });
+  }
+  return out;
+}
+
+/**
+ * A card or thing that finds nothing in the Work as laid by where it lies (2026-12-24): Every Weak Spot before the front foe has
+ * lost health, Drop Your Guard with no Guard to its right, Counting Stones on the block it names.
+ */
+function goesNowhere(data: CourseCardData, x: Fire, p: Preview): boolean {
+  const hits = [...p.dealt, ...p.stopped];
+  return data.ops.some((op) => (op.op === "hitLost" ? !hits.some((d) => d.card === x.uid && d.amount > 0) : op.op === "guardHits" ? !hits.some((d) => d.guard === true) : op.op === "blockTimes" && op.block === x.at + 1));
+}
+
+/**
+ * Each empty block a Counting Stones gives more goes, laid or standing, with how many times what is laid there would go (two
+ * stones each add their own). Right of a Hunker Down what lies there gives Guard alone (ops/row.ts `blockTimes`), so no mark
+ * says more.
+ */
+function namedOf(game: Game, inner: GameState, row: readonly Laid[], p: Preview | null): CourseTurn["named"] {
+  const out: Record<number, { times: number; by: number[] }> = {};
+  if (p === null) return out;
+  const es = encSim({ game, state: inner, log: createLog(false) }), c = courseOf(es), r = withHeld(workRules(game, c.place), es.run.relics);
+  const laid = keptRow(es.run.relics, laidCards(es, row, r.t)), all = [...c.built.map((b) => ({ uid: b.uid, at: b.at, width: b.width, tier: b.tier, data: r.data(b.card) })), ...laid];
+  const guards = Math.min(...laid.filter((l) => l.data.ops.some((op) => op.op === "hunker")).map((l) => l.at));
+  for (const x of all) for (const op of x.data?.ops ?? []) {
+    if (op.op !== "blockTimes" || op.block > c.len || guards < op.block - 1 || all.some((y) => y.at < op.block && op.block <= y.at + y.width)) continue;
+    const named = (out[op.block - 1] ??= { times: 1, by: [] });
+    named.times += stepsAt(op.times, x.tier) - 1;
+    named.by.push(x.uid);
   }
   return out;
 }
@@ -487,7 +516,7 @@ function besideOf(inner: GameState, course: CourseView, fires: readonly Fire[]):
 
 /** The op by which a card reads a count (a road's scaler: Drive Home, Ring Wall, Temper), if it has one. */
 type ScaleOp = Extract<CourseOp, { readonly op: Scale["op"] }>;
-const scaleOpOf = (d: CourseCardData | null): ScaleOp | undefined => d?.ops.find((op): op is ScaleOp => op.op === "hitStanding" || op.op === "foldMend" || op.op === "edgeTier" || op.op === "countLaid");
+const scaleOpOf = (d: CourseCardData | null): ScaleOp | undefined => d?.ops.find((op): op is ScaleOp => op.op === "hitStanding" || op.op === "foldMend" || op.op === "edgeTier" || op.op === "balance");
 
 /**
  * Each card that reads a count, by uid: laid in the row, standing on a block or beside the course (asks T4-drive-op,
@@ -500,7 +529,7 @@ const scaleOpOf = (d: CourseCardData | null): ScaleOp | undefined => d?.ops.find
  * - Ring Wall: the other walls standing once the Work is done (`foldCounted`), and what it gives (`foldGives`);
  * - Temper: its tiers, the lift the Work gave it as it fired it (its number, promise 29), and the edges it read
  *   for that lift (`temperTiers`: every one from beside the course, those to its right from its block);
- * - Counting Stones: the cards it has counted once the Work is done, toward the next that fires more (its own number).
+ * - Rocking Stone: the cards left and right of it as its last fire found them (`balance`, ops/row.ts).
  *
  * Whether the Work counts a Fold or a Temper: under `foldCopies` and `temperCopies` "add" (A3 r1 caps 4 and 5, as
  * decided) every one counts. Under "largest" it is read off the Work's own events: the one it counts rings (work.ts: a
@@ -544,6 +573,7 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
         if (ev === "rang" && about?.card !== undefined) rang.add(about.card);
         port.emit(ev, n, about);
       },
+      weighs: (by, left, right) => void (out[by] = { op: "balance", left, right, counts: left === right }),
       fired: (_at, uid) => {
         const s = scalers.get(uid);
         if (s?.op.op === "hitStanding" && out[uid] === undefined) out[uid] = drive(s.op);
@@ -560,11 +590,9 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
         // A Drive Home the Work never reaches, the fight over first, reads the course where the Work stopped.
         out[uid] ??= drive(op);
         break;
-      case "countLaid": {
-        const b = c.built.find((x) => x.uid === uid);
-        out[uid] = { op: "countLaid", count: b?.n ?? 0, of: op.every, times: stepsAt(op.times, b?.tier ?? 0) };
+      case "balance":
+        // As it goes in the Work (`weighs`), so one the Work never reaches says nothing.
         break;
-      }
       case "foldMend": {
         const folds = foldsStanding(c, r.data).filter((other) => other !== uid).length;
         out[uid] = { op: "foldMend", count: foldCounted(op, c, r.data), gives: foldGives(op, c, r.data, r.t), counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid), ...(folds > 0 ? { folds } : {}), ...(op.who === null ? { hitsNone: true as const } : {}) };
@@ -582,21 +610,6 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
     }
   }
   return out;
-}
-
-/**
- * How many edges each card a Draw the Edge changes counts as in the Work as laid, by uid (2026-12-22): the count every
- * reader of edges makes (ops/edges.ts `edgesOn`), less what the card is with no Draw the Edge before it.
- */
-export function drawnOf(game: Game, inner: GameState, payload: string): Record<number, number> {
-  const es = encSim({ game, state: cloneState(inner), log: createLog(false) });
-  const row = rowOf(payload);
-  const c = courseOf(es);
-  if (row === null || rowProblem(rowView(es, c), row) !== null) return {};
-  const r = workRules(game, c.place);
-  const slots = edgeSlots(c, r, laidCards(es, row, r.t));
-  const own = edgesOn(slots.map((s) => (s === null ? null : { ...s, data: { ...s.data, ops: [] } })));
-  return Object.fromEntries(edgesOn(slots).flatMap((n, b) => (n === own[b] ? [] : [[slots[b]!.uid, n] as const])));
 }
 
 /** The course as a row lays it, block by block, for what counts its edges (ops/edges.ts). */
@@ -642,7 +655,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
     lit: said?.lit ?? [],
     beside: besideOf(inner, course, fires),
     scales: scalesOf(game, inner, payload),
-    drawn: drawnOf(game, inner, payload),
+    named: namedOf(game, inner, row, said),
     left: leftOf(game, inner, said),
     leftIf: leftIfOf(game, inner, row, spots),
     gaps: gapsOf(said, widths),

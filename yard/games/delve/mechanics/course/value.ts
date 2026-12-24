@@ -463,7 +463,7 @@ const burstOp = (cd: CourseCardData | null) => cd?.ops.find((o): o is Extract<Co
 const looseOf = (cd: CourseCardData | null, tier: Tier): number => (cd?.ops ?? []).reduce((n, o) => (o.op === "loose" ? n + stepsAt(o.n, tier) : n), 0);
 
 /** The ops that take a foe's health. */
-export const HITS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "topple", "robWalls", "stone", "oreHits", "cairnfall"]);
+export const HITS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitLost", "balance", "topple", "robWalls", "stone", "oreHits", "cairnfall"]);
 
 /** Whether the card of deck uid `uid` takes a foe's health when it fires (a Pick, Drive Home), so a tier it keeps lifts a hit. */
 function hitsAFoe(es: EncSim, uid: string, data: (card: string) => CourseCardData): boolean {

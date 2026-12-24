@@ -234,7 +234,7 @@ describe("a laid card that a foe stops", () => {
   });
 
   it("strikes out the sentence that says its hit, where the card says another thing first", () => {
-    const s = laid([{ key: "stone", move: "Settle" }], ["counterweight"], { meadow: true }), page = render(s, "desk");
+    const s = laid([{ key: "stone", move: "Settle" }], ["spalling"], { meadow: true }), page = render(s, "desk");
     expect([rowFace(engine.observe(s), from(s, 0))!.face.stopped, /data-stopped="hit" data-stopped-line="(\d)"/.exec(page)?.[1]]).toEqual([undefined, "1"]);
   });
 });

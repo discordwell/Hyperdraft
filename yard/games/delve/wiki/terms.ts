@@ -53,7 +53,6 @@ export const T = {
   behindWalls: "behind-your-walls",
   fold: "beside-walls",
   struck: "each-ore-hits",
-  kinds: "kinds-of-card",
   statuses: "statuses",
   thrown: "thrown-down",
   cairn: "cairn",
@@ -134,8 +133,6 @@ function countTerms(c: Count): TermId[] {
       return [T.cracks];
     case "statuses":
       return [T.rise, T.cracks, T.undermined, T.blinded];
-    case "kinds":
-      return [T.cairn, T.wall, T.light, T.edge];
     case "foes":
     case "hand":
     case "lost":
@@ -184,13 +181,13 @@ const OP_SAYS: OpSays = {
     return { ...g, reads: [...(g.reads ?? []), statusTerm(o.status)] };
   },
   hitStatus: (o) => ({ reads: [statusTerm(o.status), ...whoReads(o.who)] }),
-  hitPerStatuses: (o) => ({ reads: [...countTerms("statuses"), ...whoReads(o.who)] }),
+  hitLost: (o) => ({ reads: whoReads(o.who) }),
   strip: (o) => {
     const reads = o.what === "rise" ? [T.rise] : [T.guard];
     if (o.gain !== true) return { reads };
     return o.what === "rise" ? { status: { term: T.rise, on: "you", ways: ["passes"] }, reads } : { makes: [T.guard], reads };
   },
-  hitGuard: () => ({ reads: [T.guard] }),
+  guardHits: () => ({ reads: [T.guard, T.front] }),
   statusOnHits: (o) => ({ status: { term: statusTerm(o.status), on: "foes", ways: ["adds"] }, reads: [statusTerm(o.status)] }),
   statusLifts: (o) => ({ reads: [statusTerm(o.status), T.edge] }),
   statusByNext: (o) => ({ status: { term: statusTerm(o.status), on: "foes", ways: ["puts"] } }),
@@ -203,7 +200,7 @@ const OP_SAYS: OpSays = {
   liftEdges: () => ({ reads: [T.edge] }),
   tierKeep: () => NONE,
   edgesKeep: () => ({ reads: [T.edge] }),
-  asEdge: () => ({ makes: [T.edge] }),
+  asHigh: () => NONE,
   mendWalls: () => ({ reads: [T.wall] }),
   robWalls: (o) => ({ reads: [T.wall, ...whoReads(o.who)] }),
   unbatter: () => ({ reads: [T.wall, T.batter] }),
@@ -228,7 +225,7 @@ const OP_SAYS: OpSays = {
   climb: () => NONE,
   sand: () => NONE,
   drawNext: () => NONE,
-  countLaid: () => NONE,
+  blockTimes: () => NONE,
   keep: () => NONE,
   fireHand: () => ({ reads: [T.light] }),
   edgesFromHand: () => ({ reads: [T.edge] }),
@@ -237,7 +234,8 @@ const OP_SAYS: OpSays = {
   pull: () => NONE,
   thaw: () => ({ reads: [T.rime] }),
   halfGuard: () => ({ reads: [T.guard] }),
-  doubleGuard: () => ({ makes: [T.guard], reads: [T.guard] }),
+  hunker: () => ({ makes: [T.guard] }),
+  balance: (o) => ({ reads: whoReads(o.who) }),
   reachToWalls: () => ({ makes: [T.behindWalls], reads: [T.reach, T.behind, T.wall, T.guard] }),
   oreOnFall: () => ({ makes: [T.ore] }),
   forgeFree: () => ({ reads: [T.forge] }),
@@ -370,11 +368,6 @@ const MOMENTS: readonly { readonly ref: Ref; readonly terms: readonly TermId[]; 
   {
     ref: { kind: "card", id: "delve_shalewall" },
     terms: [T.cracks],
-    why: "a wall's bite lands when a foe's hit strikes it, in the foes' turn, which the probe's Work never plays (mechanics/course/index.ts tellStruck; test/pool/rules.test.ts S16 bites)",
-  },
-  {
-    ref: { kind: "card", id: "delve_hurdle" },
-    terms: [T.blinded],
     why: "a wall's bite lands when a foe's hit strikes it, in the foes' turn, which the probe's Work never plays (mechanics/course/index.ts tellStruck; test/pool/rules.test.ts S16 bites)",
   },
   {
@@ -715,7 +708,6 @@ export const terms: GameTerms = {
         `The tools are ${listed(TOOLS)}.`,
         "Temper, the Anvil and some other cards lift or repeat the tools to their right, and say so.",
         "Temper lifts them more each turn it stands. One laid on the last block to dig is lifted too.",
-        "Sharpen makes the next card a tool for that Work alone, whatever it is.",
       ],
       rules: ["course.temper-row", "course.count"],
     }),
@@ -751,7 +743,7 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["Hits with cards beside it"],
       short: "When a card laid beside this wall hits a foe, the wall hits the front foe too, for all its health. Then it loses half its health.",
-      page: ["Turf Wall and Swinging Gate do this. Each hits once each time that card activates, however many foes the card hits."],
+      page: ["Turf Wall does this. It hits once each time that card activates, however many foes the card hits."],
       rules: [],
     }),
     row({
@@ -789,21 +781,12 @@ export const terms: GameTerms = {
       rules: ["noise.heard"],
     }),
     row({
-      id: T.kinds,
-      name: "kinds of card",
-      kind: "term",
-      forms: ["kinds? of card"],
-      short: "The kinds are Cairn, wall, light, tool, and any card that gives Cracks. Each counts once, laid this turn or standing.",
-      page: ["Bit of Everything counts them."],
-      rules: [],
-    }),
-    row({
       id: T.statuses,
       name: "different statuses",
       kind: "term",
       forms: ["different status(?:es)?"],
       short: "The statuses are Cracks, Blinded, Undermined, Rise and Ravenous. Each one the foe has counts once, however many points of it.",
-      page: ["Every Weak Spot and Tinker's Box count those on the front foe."],
+      page: ["Tinker's Box counts those on the front foe."],
       rules: [],
     }),
     row({

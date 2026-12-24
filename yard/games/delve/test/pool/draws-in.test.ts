@@ -166,6 +166,8 @@ describe("the dark draws in on a fight that stands still (rule noise.draws-in)",
 
   it("a foe another called in does not count while the fight's own stand: felling each Watch the Foreman calls is no way to wait", () => {
     let s = board("delve_a2_foreman", 9, ["shaken", 0], [{ kind: "wall", at: 1, health: 90_000 }, { kind: "hurdle", at: 3, health: 90_000 }]);
+    // More than what goes past her walls takes of her in six turns: the Gate Blinds nobody since 2026-12-24.
+    Object.assign(s.run, { hp: 400, maxHp: 400 });
     // On Hard one more of the fight's own comes in as turn two starts; only the Watch is called.
     const watch = foeIdTwo("watch");
     let felled = 0;

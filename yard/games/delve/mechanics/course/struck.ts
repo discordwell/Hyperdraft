@@ -20,12 +20,12 @@ export function strikeWall(es: EncSim, c: CourseState, w: Built, amount: number,
   const d = dataFn(es.game)(w.card);
   const took = Math.min(w.health, amount * times);
   w.health -= took;
-  // A3 r1 S16 `bites` (Swinging Gate): the foe whose hit the wall takes gains the status, sized at the tier the wall last fired at.
+  // A3 r1 S16 `bites` (Shale Wall): the foe whose hit the wall takes gains the status, sized at the tier the wall last fired at.
   const bites = d.wall!.bites !== undefined && took > 0 ? { status: d.wall!.bites.status, n: sizeAt(t, d.wall!.bites.stacks, standingTier(w)) } : null;
   const fell = w.health > 0 ? null : wallLeaves(d, t) ? "broke" : "flat";
   if (fell !== null) w.flat = true;
   if (fell === "broke") c.built = c.built.filter((b) => b !== w);
-  return { uid: w.uid, at: w.at, took, times, by, bites, fell };
+  return { uid: w.uid, at: w.at, took, times, by, bites, ...(d.wall!.turns === true && took > 0 ? { turns: true as const } : {}), fell };
 }
 
 /**
@@ -70,11 +70,21 @@ function tellStruck(es: EncSim, c: CourseState, w: WallStruck): void {
   if (w.times > 1) emitMech(es, COURSE, "walled", w.took, () => `${cardName(es, w.uid)} on block ${w.at + 1} takes ${w.took}: a battering hit of ${Math.ceil(w.took / w.times)} strikes a wall ${w.times === 2 ? "twice" : `${w.times} times`} as hard.`, { card: w.uid as CardUid, block: w.at });
   else emitAbout(es, "walled", w.took, about);
   if (w.bites !== null) coursePort(es).status(w.by, w.bites.status, w.bites.n, w.uid);
+  // Swinging Gate (2026-12-24): its other hits of this turn land all the same, and it acts no second time (core `enemyPhase`).
+  if (w.turns === true) sendsBack(es, w);
   if (w.fell === "broke" && !getsUp(es, w)) {
     // It leaves: narrated as leaving, never as lying flat (T5 r2 looker-rules F5).
     emitAbout(es, "broke", 1, about);
     falls(c, dataFn(es.game), coursePort(es), { uid: w.uid, card: es.run.deck[w.uid as CardUid]!.card });
   } else if (w.fell === "flat") emitAbout(es, "flat", 1, about);
+}
+
+/** The foe that hit the wall goes to the end of the line, but one that is there already, or stands in none (course/foes `line`). */
+function sendsBack(es: EncSim, w: WallStruck): void {
+  const port = coursePort(es), line = port.foesAsk!.line("farthest", -1, -1);
+  if (!line.includes(w.by) || line.at(-1) === w.by) return;
+  port.sendBack(w.by);
+  emitAbout(es, "sentBack", 1, { card: w.uid, block: w.at, foe: w.by });
 }
 
 /**

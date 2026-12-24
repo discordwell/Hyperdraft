@@ -119,7 +119,7 @@ export const facts: FactsTable<Shape> = {
     // The blocks no laid card lies on (LN114): a lay takes its card's width of them.
     t[VALUE.free] = turn.course.len - o.row.reduce((n, l) => n + (turn.widths[l.uid] ?? 1), 0);
     // What each card that reads a count reads in the Work as laid (asks T4-drive-op, T4-road-ops, T5-fold-chip).
-    for (const [uid, s] of Object.entries(turn.scales)) t[VALUE.scale(Number(uid))] = scaleNumber(s);
+    for (const [uid, s] of Object.entries(turn.scales)) Object.assign(t, { [VALUE.scale(Number(uid))]: scaleNumber(s), ...(s.op === "balance" ? { [VALUE.scaleLeft(Number(uid))]: s.left } : {}) });
     // How many times what is on a block fires in the Work as laid.
     for (const f of turn.fires) if (f.after !== true) Object.assign(t, { [VALUE.fireTimes(f.at)]: (t[VALUE.fireTimes(f.at)] ?? 0) + 1 });
     // Wren's tag draws her health as her next turn starts (ADDENDUM-13 item 1).

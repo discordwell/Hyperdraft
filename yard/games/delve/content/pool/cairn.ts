@@ -40,11 +40,10 @@ export const CAIRN_KINDS = {
   heaped: { name: "Heaped Cairn", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "cairn", feeds: "cairn", feedsAs: 2, ops: [{ op: "tier", at: "next", n: [1, 1, 2, 3, 4] }] } },
   // A Cairn that makes the next card fire twice at every Work: the block before the payload.
   guide: { name: "Twin Cairn", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "cairn", feeds: "cairn", ops: [{ op: "twice", at: "next" }, LIFT_NEXT] } },
-  // 2026-12-22: the road's common that hits, and it takes no block. A cairn deck met the Great Tor with four blocks, and each
-  // Cairn kept one from a card that hits (27 dealt a turn; 12 of 34 forced decks ended there). A Cairn that hit but kept its
-  // block did no better there, and neither did one that only brought a block; this does both. It was Set the Foot, a footing
-  // for one Work that no deck laid, and keeps that card's id, so a run saved with one goes on.
-  foot: { name: "Rocking Stone", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "cairn", feeds: "cairn", onBuild: [{ op: "widen", n: 1 }], ops: [{ op: "hitPer", who: "front", count: "cairn", per: s(1) }] } },
+  // The road's common that hits (2026-12-22: a cairn deck met the Great Tor with four blocks, and each Cairn kept one from a card
+  // that hits), and it brings its block. 2026-12-24: it hits while it balances; it hit for each Cairn, wherever it lay. It was
+  // Set the Foot, and keeps that card's id, so a run saved with one goes on.
+  foot: { name: "Rocking Stone", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "cairn", feeds: "cairn", onBuild: [{ op: "widen", n: 1 }], ops: [{ op: "balance", who: "every", size: s(2) }] } },
   // Not a Cairn: every card to its right fires a tier higher for each Cairn standing (S11), so it weighs its block
   // against one more Cairn.
   capstone: { name: "Capstone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "cairn", ops: [{ op: "tierPer", at: "right", count: "cairn", per: 1 }, LIFT_NEXT] } },
@@ -52,9 +51,8 @@ export const CAIRN_KINDS = {
   landslide: { name: "Landslide", width: 1, type: "attack", rarity: "rare", course: { kind: "move", arch: "cairn", ops: [{ op: "cairnfall", who: "every", size: s(2) }] } },
   // The payload when the intents are large: Guard M x (1 + rise(c)) (S13).
   behindstones: { name: "Behind the Cairns", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "cairn", ops: [{ op: "guardRise", count: "cairn", size: s(1), base: 1 }] } },
-  // A Cairn that counts the cards laid to its right, from Work to Work, and fires every fourth of them more (2026-12-22; it
-  // was a move that drew a card for each Cairn): the row is laid so that the fourth is the card worth it.
-  counting: { name: "Counting Stones", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "cairn", feeds: "cairn", ops: [{ op: "countLaid", every: 4, times: [2, 2, 3, 4, 5] }] } },
+  // A Cairn that makes one block the best of the row (2026-12-24; it fired every fourth card laid to its right more).
+  counting: { name: "Counting Stones", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "cairn", feeds: "cairn", ops: [{ op: "blockTimes", block: 4, times: [2, 2, 3, 4, 5] }] } },
   // The next card fires a tier higher for each Cairn standing (S11): Capstone's lift for one card, with no block kept.
   // A6 r1 builder (2026-12-21; LN749, census.no-dud): every card to its right also gains a tier this Work, so it does a
   // block's work before the road has a Cairn. Taking no card, the reference with it added fought 1.07 more fights a run,

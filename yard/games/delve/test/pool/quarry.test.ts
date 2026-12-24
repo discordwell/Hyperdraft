@@ -62,23 +62,15 @@ describe("P-quarry: the status ops (synthesis 12.2 S1 to S8)", () => {
     expect([callsOf(f.calls, "hit").map((h) => h.amount), f.stacks.get(stackKey(100, "cracks")) ?? 0]).toEqual([[10], 0]);
   });
 
-  it("S7 hitPerStatuses: Every Weak Spot hits the front foe once for each different status it holds", () => {
-    const { f } = workOnce([laid(1, move("weak", { op: "hitPerStatuses", who: "front", size: size(1) }), 0)], { foes: [{ hp: 99 }], fight: (x) => (x.stacks.set(stackKey(100, "cracks"), 3), x.stacks.set(stackKey(100, "undermined"), 1)) });
-    expect(callsOf(f.calls, "hit").map((h) => h.amount)).toEqual([M(), M()]);
-  });
-
   it("S8 strip: Take Down a Peg takes all of the front foe's Rise", () => {
     const { f } = workOnce([laid(1, move("peg", { op: "strip", who: "front", what: "rise" }), 0)], { fight: (x) => void x.stacks.set(stackKey(100, "rise"), 3) });
     expect(f.stacks.get(stackKey(100, "rise")) ?? 0).toBe(0);
   });
 
-  it("S8 strip guard and hitGuard: Break Guard leaves the front foe no Guard and hits it; Drop Your Guard hits for Wren's Guard and spends it", () => {
+  it("S8 strip guard: Break Guard leaves the front foe no Guard and hits it", () => {
     const breakGuard = move("breakguard", { op: "strip", who: "front", what: "guard" }, { op: "hit", who: "front", size: size(1) });
     const broke = workOnce([laid(1, breakGuard, 0)], { foes: [{ hp: 999 }] });
     expect([callsOf(broke.f.calls, "pool").filter((c) => c.verb === "strip").map((c) => c.args[1]), hitsBy(broke.f.calls, 1)]).toEqual([["guard"], [M()]]);
-    const counter = move("counterweight", { op: "hitGuard", who: "front" });
-    const spent = workOnce([laid(1, counter, 0)], { foes: [{ hp: 999 }], fight: (x) => void (x.guard = 9) });
-    expect(hitsBy(spent.f.calls, 1)).toEqual([9]);
   });
 
   it("S8 statusOnHits: each hit a card to the rider's right lands gives its foe Cracks M, and a hit to its left none", () => {

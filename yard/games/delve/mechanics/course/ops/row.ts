@@ -9,7 +9,7 @@
 //     as the foes' turn starts (Crust of Bread), each until the next turn starts. The course reads them where the foes act
 //     (index.ts `rime`, `beforeBlock`), core as the hand is discarded (`keepsHand`), and Wren's turn clears them as it
 //     starts (`rowTurnStart`).
-//   - The cards a counting stone has counted, in its own number (`Built.n`), and which stones have counted this Work.
+//   - Which counting stones have given a block its fires more this Work (`COUNTED`).
 //   - `free` on the course's run state (forge.ts `ForgeRun`, part P-rules's): Keld's Favour's free raises, written
 //     here by the port's `forgeFree` through forge.ts `withFree`; the forge spends them and the run's close carries them.
 //
@@ -33,7 +33,7 @@ import { packOre } from "./dig.ts";
 import { is, reachedDo } from "./family.ts";
 import type { Family, FireCtx, OpHandler, PortSlice, Slot, WorkCtx, WorkScratch } from "./family.ts";
 
-type RowOp = "again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "countLaid" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "doubleGuard" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk" | "lastJob" | "pair";
+type RowOp = "again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "blockTimes" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "hunker" | "balance" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk" | "lastJob" | "pair";
 
 // ---- what this family keeps -----------------------------------------------------------------------------------------
 
@@ -127,13 +127,10 @@ export const guardKept = (c: CourseState, data: (card: string) => CourseCardData
 /** By the Work's scratch, the foes each card's `hits` felled in it, by the card's uid, not yet paid for by `oreOnFall`. */
 const FELLED = new WeakMap<WorkScratch, Map<number, number>>();
 
-/** By the Work's scratch, the cards that have done what they do once a Work: a counting stone fired twice counts each card once, and Both Hands pairs once. */
+/** By the Work's scratch, the cards that have done what they do once a Work: a counting stone fired twice gives its block no more, and Both Hands pairs once. */
 const COUNTED = new WeakMap<WorkScratch, Set<number>>();
 
 // ---- words ----------------------------------------------------------------------------------------------------------
-
-const nth = (k: number): string => ["", "one", "second", "third", "fourth", "fifth", "sixth"][k] ?? `${k}th`;
-
 
 /** How many hits a `hits` op makes at a tier. */
 const timesAt = (op: OpOf<"hits">, s: { readonly n: (s: Size) => number }): number => (typeof op.times === "number" ? op.times : s.n(op.times));
@@ -178,11 +175,16 @@ function op<K extends RowOp>(fields: OpHandler<K>["fields"], fire: OpHandler<K>[
 /** One that holds (family.ts `OpHandler.holds`). */
 const holding = <K extends RowOp>(h: OpHandler<K>): OpHandler<K> => ({ ...h, holds: true });
 
-/** The first blocks of the cards on both sides of the firing card, where they are the same card; null where they are not, or one side is empty. A wall that broke this Work is there no more. */
+/** Whether a card or thing is on a block still: a wall that broke this Work is there no more. */
+const there = (x: Pick<WorkCtx, "c">, s: Slot | null | undefined): s is Slot => s !== null && s !== undefined && (s.built === null || x.c.built.includes(s.built));
+
+/** Whether a card laid on block `at` gives Guard in place of firing: a Hunker Down lies left of it, whether it has fired yet or not. */
+const guardsOnly = (x: Pick<WorkCtx, "slots">, at: number): boolean => x.slots.some((s, i) => s?.laid === true && s.under !== true && i + s.width <= at && s.data.ops.some((o) => o.op === "hunker"));
+
+/** The first blocks of the cards on both sides of the firing card, where they are the same card; null where they are not, or one side is empty. */
 function twinsAt(x: Pick<FireCtx, "slots" | "b" | "end" | "c">): readonly [number, number] | null {
-  const there = (s: Slot | null | undefined): s is Slot => s !== null && s !== undefined && (s.built === null || x.c.built.includes(s.built));
-  const l = x.slots.findIndex((s, i) => there(s) && i + s.width === x.b), left = x.slots[l], right = x.slots[x.end + 1];
-  return there(left) && there(right) && left.card === right.card ? [l, x.end + 1] : null;
+  const l = x.slots.findIndex((s, i) => there(x, s) && i + s.width === x.b), left = x.slots[l], right = x.slots[x.end + 1];
+  return there(x, left) && there(x, right) && left.card === right.card ? [l, x.end + 1] : null;
 }
 
 /** One op of Throw Ore's `then`, fired as the card's own: a hit, Guard, a hit for a count, or one of this family's ops. */
@@ -285,28 +287,40 @@ export const ROW_OPS: Family<RowOp> = {
     (o, s) => `draw ${s.n(o.n)} more next turn`,
   ),
 
-  // Counting Stones (2026-12-22): the cards laid to its right, left to right, each once however often the stone or the
-  // card fires; its number is the cards counted since the last that fired more, so it carries from Work to Work.
-  countLaid: holding(op<"countLaid">(
-    { every: is.count, times: is.whole },
+  // Counting Stones (2026-12-24; it counted the cards laid and fired every fourth twice, which asked for no block): what lies
+  // on one block goes more often in each Work, laid or standing, left or right of the stone. Each stone gives it once a Work,
+  // or two of them each on the other's block went on for ever. On that block itself it gives nothing.
+  blockTimes: holding(op<"blockTimes">(
+    { block: is.count, times: is.whole },
     (o, x) => {
-      const self = x.self;
       const done = COUNTED.get(x.w) ?? new Set<number>();
-      if (self === null || done.has(self.uid)) return;
-      COUNTED.set(x.w, done.add(self.uid));
+      const at = x.slots.findIndex((s, i) => there(x, s) && i < o.block && o.block <= i + s.width);
+      if (at === -1 || at === x.b || done.has(x.s.uid) || (x.slots[at]!.laid && guardsOnly(x, at))) return;
+      COUNTED.set(x.w, done.add(x.s.uid));
       const times = stepsAt(o.times, x.s.tier);
-      for (const l of x.row.filter((r) => r.at > x.end).sort((a, b) => a.at - b.at)) {
-        self.n += 1;
-        if (self.n < o.every) continue;
-        self.n = 0;
-        x.w.extra[l.at]! += times - 1;
-        x.port.emit("counted", times, about(x));
-      }
+      if (at > x.b) x.w.extra[at]! += times - 1;
+      else x.w.backs.push({ at, n: times - 1 });
+      x.port.emit("counted", times, about(x));
     },
-    (o, s) => `every ${nth(o.every)} card you lay after it activates ${timesWord(s.n(o.times))}`,
-    // A place's hit for each time more, at a hand of about three cards laid to its right a Work.
-    (o, _n, thing, r) => (FOE_HP * r.b.m * (stepsAt(o.times, thing.tier) - 1) * Math.min(3, Math.max(0, r.c.len - thing.at - 1))) / o.every,
+    (o, s) => `what lies on block ${o.block} activates ${timesWord(s.n(o.times))}${s.each}`,
+    // A place's hit for each time more.
+    (o, _n, thing, r) => (o.block > r.c.len ? 0 : FOE_HP * r.b.m * (stepsAt(o.times, thing.tier) - 1)),
   )),
+
+  // Rocking Stone (2026-12-24; it hit for each block the course had, wherever it lay): it weighs the row as it goes, a wide card
+  // as one, so laying a card on either side is a choice, and a row built to its end stops it.
+  balance: op<"balance">(
+    { who: is.who, size: is.size },
+    (o, x) => {
+      const on = x.slots.flatMap((s, i) => (there(x, s) && i !== x.b ? [i] : []));
+      const left = on.filter((i) => i < x.b).length, right = on.length - left;
+      x.port.weighs?.(x.s.uid, left, right);
+      if (left === right) x.hit(x.foes(o.who), x.sized(x.tier, o.size));
+    },
+    (o, s) => `${hitWords(o.who, s.n(o.size))}${s.each} with as many cards left as right`,
+    // It balances about every other turn.
+    (o, _n, thing, r) => (FOE_HP * sizeAt(r.t, o.size, thing.tier) * targets(o.who, r)) / 2,
+  ),
 
   // S34 Set Aside (2026-12-22: "a tier higher for the rest of the fight"): each fire of it takes the same first cards, so a
   // second fire is a second tier for them.
@@ -429,16 +443,22 @@ export const ROW_OPS: Family<RowOp> = {
     () => "keep half your Guard",
   )),
 
-  // Hunker Down (2026-12-22): the Guard Wren holds as it fires, what the cards to its left gave this Work with it.
-  doubleGuard: op<"doubleGuard">(
-    {},
-    (_op, x) => x.port.guard(x.port.wrenGuard()),
-    () => "double your Guard",
+  // Hunker Down (2026-12-24; it doubled the Guard Wren held, and lay last in every row): what is laid to its right gives Guard in
+  // place of its own fires (work.ts `covers`), so where it lies parts the row. What already stands there goes on.
+  hunker: op<"hunker">(
+    { size: is.size },
+    (o, x) => {
+      const right = x.reach("right", x.end), per = sizeAt(x.r.t, o.size, x.tier);
+      for (const b of right) x.w.cover[b]! += per;
+      const on = right.flatMap((b) => x.slots[b] ?? []);
+      if (x.b >= 0 && !on.some((s) => s.laid || s.over !== undefined)) x.port.emit("alone", on.length, about(x));
+    },
+    (o, s) => `Guard ${s.n(o.size)} per block of the cards you lay to its right. They do not activate`,
   ),
 
   // S41 Get Behind the Wall: until Wren's next turn, every hit meets the walls first, one that reaches past walls too, and
   // the part of a blow that comes from behind her (rule course.behind; its words since 2026-12-23, as asked). And
-  // the Guard they save her hits (2026-12-22), never stays: kept whole, Hunker Down would grow it by a product.
+  // the Guard they save her hits (2026-12-22), never stays.
   reachToWalls: op<"reachToWalls">(
     {},
     (_op, x) => x.port.reachToWalls(x.s.uid),
@@ -575,7 +595,7 @@ const isJunk = (es: EncSim, card: CardUid): boolean => es.game.content.cards[es.
 const byMetal = (ore: OreByMetal): [string, number][] => Object.entries(ore).sort(([a], [b]) => Number(a) - Number(b));
 
 /** The real port's row and run verbs (port.ts joins them), over core's verbs on `es`. */
-export const rowPort = (es: EncSim): PortSlice<"drawNext" | "hand" | "returnNext" | "backNext" | "pull" | "mend" | "exhaustJunk" | "ore" | "spendOre" | "reachToWalls"> => ({
+export const rowPort = (es: EncSim): PortSlice<"drawNext" | "hand" | "returnNext" | "backNext" | "pull" | "sendBack" | "mend" | "exhaustJunk" | "ore" | "spendOre" | "reachToWalls"> => ({
   drawNext: (n) => drawLater(es, n),
   hand: () =>
     es.enc.piles.hand.flatMap(({ uid }) => {
@@ -593,6 +613,7 @@ export const rowPort = (es: EncSim): PortSlice<"drawNext" | "hand" | "returnNext
   },
   // A3 r2 (the critics B1 and R8; ask A3-move-foe answered, LN359): core's `moveEnemy` puts the foe at the front.
   pull: (foe) => moveEnemy(es, foe as EncSim["enc"]["enemies"][number]["uid"], 0),
+  sendBack: (foe) => moveEnemy(es, foe as EncSim["enc"]["enemies"][number]["uid"], es.enc.enemies.length - 1),
   mend: (n) => {
     const healed = healPlayer(es.run, n);
     if (healed <= 0) return;

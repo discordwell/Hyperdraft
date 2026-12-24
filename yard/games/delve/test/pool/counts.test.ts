@@ -111,15 +111,6 @@ describe("P-counts: where each count is read (S10, S12, L28)", () => {
     expect([fedCount(one, data, "light"), fedCount(two, data, "light"), fedCount(two, data, "cairn")]).toEqual([4, 8, 0]);
   });
 
-  it("L28 kinds: a Cairn, a wall that gives Cracks and a light standing, an edge laid: Bit of Everything counts five kinds and no copy twice", () => {
-    const hurdle = inline("hurdle", { kind: "stands", feeds: "wall", ops: [], wall: { health: size(2), mend: size(0), bites: { status: "cracks", stacks: size(1) } } });
-    const kit = move("kit", { op: "tierPer", at: "right", count: "kinds", per: 1 });
-    const course = { built: [built(1, cairn, 0), built(2, hurdle, 1, { health: 10 }), built(4, lamp, -1), built(5, cairn, -1)] };
-    const { f } = workOnce([laid(6, kit, 2), laid(7, edge, 3), laid(8, edge, 4)], { foes: [{ hp: 999 }], cards: [cairn, hurdle, lamp], course: { ...course, len: 5 } });
-    // A Cairn, a wall, Cracks (the hurdle's bite), a light, an edge: five; the second edge and the Cairn beside the course add none.
-    expect(tierOf(f.calls, 7)).toBe(STONE + 5);
-  });
-
   it("oreDug reads the dig family's books: the seam's own ore dug and every ore beyond it, the loose among them (dig.ts `oreDugOf`)", () => {
     const per = move("per-ore", { op: "hitPer", who: "front", count: "oreDug", per: 1 });
     // The meadow's seam holds 4: 6 dug is 4 of its own and 2 past it (Behind the Ore's), which with 1 loose make the 3 beyond.
@@ -198,8 +189,6 @@ describe("P-counts: the words, the measure's words and the lines", () => {
     // As a card says them, "per foe." and "per foe in the dark." (2026-12-23).
     const clash = one.flatMap(([a, wa]) => one.filter(([b, wb]) => a !== b && `per ${wa}.`.includes(`per ${wb}.`)).map(([b]) => `${a} holds ${b}`));
     expect([one.every(([, w]) => w.length > 0), clash]).toEqual([true, []]);
-    // Which kinds there are is the tip's to say (wiki/terms.ts `kinds`; 2026-12-23, as asked for plain words).
-    expect(countNouns("kinds", { edges: "Pick or Chisel", starter: STONE, t: COURSE_TUNING })[0]).toBe("kind of card");
   });
 
   it("the measure's word for each count is scales.ts's, and each op names the count it reads (Mirror Stone none)", () => {

@@ -35,9 +35,8 @@ export const EDGE_KINDS = {
   // held is one more edge; and it is loud once, as it is laid. At every Work its noise cost an edge deck more than its tiers
   // gave (14 fights of Acts 2 and 3: 28 hits with it as it was, 19 so, 18 without it).
   mark: { name: "Keld's Mark", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "edge", beside: true, ops: [{ op: "edgesKeep", at: "right", n: [1, 1, 2, 2, 3] }], onBuild: [{ op: "noise", n: [2, 2, 2, 1, 0] }] } },
-  // 2026-12-22: the converter: Drive Home, Hail of Stones or a Mattock under whatever counts edges, for one Work, so nothing
-  // lasts that the row does not show (LN456). It doubled an edge, as Once More doubles any card.
-  drawedge: { name: "Sharpen", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "edge", ops: [{ op: "asEdge", at: "next", n: [1, 1, 2, 3, 4] }] } },
+  // 2026-12-24: it goes between a high card and a low one, a tool or not (it gave the next card a level, wherever it lay).
+  drawedge: { name: "Sharpen", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "edge", ops: [{ op: "asHigh", at: "next", n: [1, 1, 2, 3, 4] }] } },
   // The smith's bridge to the quarry: a hit, and the front foe Undermined for a turn (a status that counts turns, so its
   // stack stays flat; the referee's finding 1). Digs as a Pick does.
   adze: { name: "Undercut", width: 1, type: "attack", rarity: "common", course: { kind: "edge", arch: "edge", digs: 1, ops: [{ op: "hit", who: "front", size: s(1) }, { op: "status", who: "front", status: "undermined", stacks: s(0, 1) }] } },

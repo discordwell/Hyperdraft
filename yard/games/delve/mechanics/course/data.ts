@@ -115,7 +115,7 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
     if (!built) out.push(`${where}.wall is on a card that does not stand (${String(kind)})`);
     if (!isObj(wall) || !is.size(wall["health"]) || !is.size(wall["mend"])) out.push(`${where}.wall has no proper health and mend`);
     else {
-      strays(wall, ["health", "mend", "fall", "bites", "guards", "byWall", "healthPer"], `${where}.wall`, out);
+      strays(wall, ["health", "mend", "fall", "bites", "turns", "guards", "byWall", "healthPer"], `${where}.wall`, out);
       wallFields(wall, `${where}.wall`, out);
     }
   }
@@ -169,7 +169,7 @@ function wallFields(wall: Obj, where: string, out: string[]): void {
   if (wall["fall"] !== undefined && !one(["leaves", "flat"] as const, wall["fall"])) out.push(`${where}.fall is "leaves", "flat" or absent`);
   const bites = wall["bites"];
   if (bites !== undefined && !(isObj(bites) && one(STATUS_WORDS, bites["status"]) && is.size(bites["stacks"]) && Object.keys(bites).every((k) => k === "status" || k === "stacks"))) out.push(`${where}.bites has no proper status and stacks`);
-  for (const f of ["guards", "byWall"]) if (wall[f] !== undefined && wall[f] !== true) out.push(`${where}.${f} is true or absent`);
+  for (const f of ["turns", "guards", "byWall"]) if (wall[f] !== undefined && wall[f] !== true) out.push(`${where}.${f} is true or absent`);
   const per = wall["healthPer"];
   if (per !== undefined && !(isObj(per) && one(COUNTS, per["count"]) && is.size(per["per"]) && Object.keys(per).every((k) => k === "count" || k === "per"))) out.push(`${where}.healthPer has no proper count and per`);
 }

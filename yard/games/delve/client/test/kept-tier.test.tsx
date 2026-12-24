@@ -134,12 +134,9 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
     expect(text).toMatch(/Returns next turn, a level higher\.\nGains a level each time\./);
   });
 
-  it("a card after Draw the Edge is counted on the row, and what a Keld's Mark will give the edges is said before Work and stands by it after, beside the course (2026-12-23)", () => {
-    const s = fight(["drawedge", "drive", "mark", "pick", "brace"]);
+  it("what a Keld's Mark will give the edges is said before Work and stands by it after, beside the course (2026-12-23)", () => {
+    const s = fight(["drive", "mark", "pick", "brace"]);
     const at = (k: KindKey, block: number) => ({ uid: inHand(s, k).uid as number, at: block });
-    const drive = at("drive", 1);
-    expect(turnOf(game, s, [at("drawedge", 0), drive])!.drawn).toEqual({ [drive.uid]: 2 });
-    expect(turnOf(game, s, [drive])!.drawn).toEqual({});
     const mark = at("mark", 0);
     expect(turnOf(game, s, [mark, at("pick", 1)])!.after.edgesUp).toEqual({ [mark.uid]: 1 });
     expect(turnOf(game, s, [mark])!.after.edgesUp).toEqual({});
@@ -197,7 +194,7 @@ describe("Wren's Rise is on the hits of the cards in the hand", () => {
     expect(line("brace", 2)).toBe(line("brace", 0));
     for (const k of Object.keys(KINDS) as KindKey[]) {
       const ops = KINDS[k].course.ops ?? [];
-      const own = ops.filter((o) => ["hit", "hits", "hitPer", "hitStanding", "stone", "hitStatus", "hitPerStatuses", "hitGuard", "cairnfall", "topple", "robWalls"].includes(o.op));
+      const own = ops.filter((o) => ["hit", "hits", "hitPer", "hitStanding", "stone", "hitStatus", "hitLost", "balance", "cairnfall", "topple", "robWalls"].includes(o.op));
       expect(line(k, 2) !== line(k, 0), k).toBe(own.length > 0 || ops.some((o) => o.op === "spendOre" || o.op === "hitBack"));
     }
   });

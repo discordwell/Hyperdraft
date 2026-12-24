@@ -105,7 +105,6 @@ const LIFTERS: Partial<Record<KindKey, Lifter>> = {
   // One of the two foes is in the dark.
   eyes: { next: (t) => 1 + L(t) },
   lightroom: { next: (t) => 1 + L(t) },
-  kit: { row: ["wall", "pick"], standing: CAIRN, next: (t) => 1 + L(t), after: 1 },
 };
 
 describe("a raised card that changes the cards after it lifts the next one more, in the pack's fight at every tier", () => {
