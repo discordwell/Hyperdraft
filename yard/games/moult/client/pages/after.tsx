@@ -10,7 +10,7 @@ import { Chosen } from "./choice.tsx";
 import { Bare } from "./entry.tsx";
 import type { Props } from "./page.tsx";
 import { actNow, Heading, Page, onPhone, pageObs, relicsOf } from "./page.tsx";
-import { WhereAt } from "./where.tsx";
+import { leafOf } from "./where.tsx";
 
 /** What the choice just made did, while its page is open. */
 export const cameOf = (m: Model): CameAt | null => (m.came === null ? null : ((pageObs(m) as Tried | null)?.came ?? null));
@@ -22,8 +22,7 @@ export function After(props: Props) {
   if (at === null) return null;
   const who = whoLine(at);
   return (
-    <Page {...props} region="came" className="m-event m-came">
-      <WhereAt box={props.box} act={actNow(props.model)} id={at.id} />
+    <Page {...props} region="came" className="m-event m-came" leafed={leafOf(at.id, props.box, actNow(props.model))}>
       <Heading line={who === null && at.after === null ? undefined : <>{who}{at.after !== null && <span data-words="story">{at.after}</span>}</>}>{at.name}</Heading>
       <Bare />
       <Chosen came={at} relics={relicsOf(props.model)} phone={onPhone(props.box)} />

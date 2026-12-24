@@ -121,16 +121,17 @@ export const Chosen = (props: { readonly came: CameAt; readonly relics: Relics; 
 );
 
 const { initial, fillet } = MANNER.book, P = '[data-form="phone"]', u = (n: number): string => `calc(${n} * var(--u))`, read = (n: number): string => `max(14px, ${u(n)})`;
-/** How wide the words of an event stand beside its picture (where.tsx), in `--u`. */
-const WORDS = 896;
 export const CHOICE_CSS = `
 ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-entered[data-kind="${k}"] { --kind: ${initial[k]}; }`).join(" ")}
-.m-event .m-head { width: ${u(WORDS)}; }
-.m-event [data-region="choices"] { display: flex; flex-direction: column; align-items: stretch; gap: ${u(30)}; width: ${u(WORDS)}; }
+/* How wide the words of an event are its leaf says (leaves.ts), and where they stand. */
+.m-event { padding-left: var(--words-x); } .m-event .m-head { width: var(--words); } .m-event .m-head h1 { margin: var(--low) 0 var(--under); } .m-event .m-head p { max-width: var(--tale); }
+.m-event[data-apart] { display: grid; grid-template: auto 1fr / var(--words) var(--apart); column-gap: calc(var(--apart-x) - var(--words-x) - var(--words)); }
+.m-event[data-apart] > .m-head { grid-area: 1 / 1 / 3 / 2; } .m-event[data-apart] > :is([data-region="choices"], [data-chosen]) { grid-area: 1 / 2; margin-top: var(--apart-y); --words: var(--apart); } .m-event[data-apart] > .m-foot { grid-area: 2 / 2; }
+.m-event [data-region="choices"] { display: flex; flex-direction: column; align-items: stretch; gap: ${u(30)}; width: var(--words); }
 /* Two cards made better are two entries, one over the other: the longest a choice gets. */
 .m-event:not([data-form="phone"] *):has([data-of="cards"]) { gap: ${u(18)}; } .m-event:not([data-form="phone"] *):has([data-of="cards"]) [data-region="choices"] { gap: ${u(14)}; }
 /* The sentence on its own line, and under it what it takes and, beside that, what it gives. */
-.m-choice.m-choice.m-choice { position: relative; display: grid; grid-template-columns: ${u(32)} 1fr 1fr; column-gap: ${u(22)}; row-gap: ${u(8)}; align-items: start; box-sizing: border-box; width: ${u(WORDS)}; min-height: ${u(92)}; margin: 0; padding: ${u(10)} 0; background: none !important; border: none !important; border-image: none !important; color: ${INK.iron}; text-align: left; white-space: normal; opacity: 1; cursor: pointer; }
+.m-choice.m-choice.m-choice { position: relative; display: grid; grid-template-columns: ${u(32)} 1fr 1fr; column-gap: ${u(22)}; row-gap: ${u(8)}; align-items: start; box-sizing: border-box; width: var(--words); min-height: ${u(92)}; margin: 0; padding: ${u(10)} 0; background: none !important; border: none !important; border-image: none !important; color: ${INK.iron}; text-align: left; white-space: normal; opacity: 1; cursor: pointer; }
 .m-choice.m-choice.m-choice:is(:disabled, [data-chosen]) { cursor: default; }
 .m-choice > :not(.m-slip) { position: relative; }
 .m-choice > .m-slip.m-slip { left: ${u(-18)}; right: auto; top: ${u(-6)}; width: calc(100% + ${u(32)}); height: calc(100% + ${u(12)}); opacity: 0; transition: opacity .1s; }
@@ -172,8 +173,8 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-entered[data-ki
 .m-event:not([data-form="phone"] *) > .m-foot { margin-left: ${u(54 - 16)}; }
 [data-took] .m-choice.m-choice.m-choice:not([data-picked]) { opacity: 0; transition: opacity .12s; } [data-took] ~ .m-foot { visibility: hidden; }
 
-${P} .m-event [data-region="choices"] { grid-column: 1 / 3; width: 566px; gap: 7px; }
-${P} .m-choice.m-choice.m-choice { width: 566px; grid-template-columns: 17px 156px 174px 1fr; column-gap: 9px; row-gap: 0; min-height: 46px; padding: 4px 0; }
+${P} .m-event [data-region="choices"] { grid-column: 1 / 3; width: var(--words); gap: 7px; }
+${P} .m-choice.m-choice.m-choice { width: var(--words); grid-template-columns: 17px 156px 174px 1fr; column-gap: 9px; row-gap: 0; min-height: 46px; padding: 4px 0; }
 ${P} .m-choice > .m-slip.m-slip { left: -8px; top: -2px; width: calc(100% + 13px); height: calc(100% + 4px); }
 ${P} .m-paraph { width: 17px; height: 18px; margin-top: 1px; }
 ${P} .m-choice-says { grid-column: auto; flex-flow: column; align-items: stretch; gap: ${u(6)}; } ${P} .m-choice-says > b { font-size: 17px; line-height: 1.13; } ${P} .m-terms[data-side="pays"] { grid-column: auto; } ${P} .m-choice-says + .m-terms[data-side="gets"] { grid-column: 3 / -1; }
