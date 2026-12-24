@@ -345,7 +345,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
           {props.coming.n !== null && <span className="num">{typeof props.coming.n === "number" ? signed(props.coming.n) : props.coming.n}</span>}
           {props.coming.stop !== null && (
             <span className="enc-tile-stop">
-              <Sym name={CARD_SYMBOL[props.coming.stop]} size={16 * u} />
+              <Sym name={CARD_SYMBOL[props.coming.stop]} size={14 * u} />
             </span>
           )}
         </span>

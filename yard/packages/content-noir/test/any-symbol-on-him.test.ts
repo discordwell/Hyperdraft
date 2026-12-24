@@ -46,7 +46,7 @@ const holding = (s: GameState, ...ids: readonly string[]): GameState =>
 /** His health, nothing in its way and nothing on him; his step asks what it would. */
 const at = (s: GameState, man: string, hp: number): GameState => edit(s, (c) => {
   const he = enc(c).enemies.find((x) => x.enemy === man)!;
-  he.hp = hp; he.block = 0; he.statuses = {};
+  he.hp = hp; he.block = 0; he.statuses = { grit: 0, exposed: 0, shaken: 0, bleeding: 0 };
   for (const x of progressSteps(enc(c).progress)) for (const g of x.def.goals) if (g.goal === "symbols" && g.worth !== undefined) (g as { count: number }).count = Math.ceil(hp / A_SYMBOL);
 });
 const lies = (s: GameState, key: string, n: number): GameState => edit(s, (c) => { progressSteps(enc(c).progress).find((x) => x.key === key)!.placed = n; });

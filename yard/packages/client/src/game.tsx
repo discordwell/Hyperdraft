@@ -9,6 +9,7 @@ import { StoreContext } from "./shared/app/context.tsx";
 import { installFetchAhead } from "./shared/app/fetch-ahead.ts";
 import { beginLeft, harrowNewest, looksAhead } from "./shared/app/newest.ts";
 import { PICTURES, WIKI } from "./shared/app/parts.ts";
+import { holding } from "./shared/app/spare.ts";
 import { Store } from "./shared/app/store.ts";
 import { initAssets } from "./shared/assets/resolve.ts";
 import { recordsRuns, runlogAt } from "./shared/session/records.ts";
@@ -102,7 +103,7 @@ export async function start(root: Root, script: string, pressed: () => Press | n
     void runlog.flush();
   }
 
-  installAudio(store, { hooks: params.has("hooks") });
+  const sound = installAudio(store, { hooks: params.has("hooks") });
 
   // `?hooks=stage`: the stage says what it shows, and the page loads what a player's does (gfx/line.ts). Under the other
   // hooks any moment of any run may be shown first, so all the page can know is here before it.
@@ -122,6 +123,8 @@ export async function start(root: Root, script: string, pressed: () => Press | n
       <App />
     </StoreContext.Provider>,
   );
+  // The page stands, and nothing on it moves yet.
+  holding(sound.wait());
   installFetchAhead(store);
   if (newest !== null) looksAhead(store, newest, window, document);
 }

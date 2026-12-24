@@ -13,7 +13,7 @@
 // - Every number is read from the pack (numbers.ts, reads.ts).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
-import { CASES_GROW, DEAD_FROM, HARD_BETWEEN, HARD_HP, LESS, MISS_FROM, MORE, ON_HIM, REST, SOUR_DAYS, cardName, eco, floor, missAt, relicName, tune } from "./numbers.ts";
+import { ACTS, CASES_GROW, DEAD_FROM, HARD_BETWEEN, LESS, MISS_FROM, MORE, ON_HIM, REST, SOUR_DAYS, SOUR_DAYS_HARD, SOUR_FEWER, cardName, eco, floor, missAt, pays, relicName, tune } from "./numbers.ts";
 import { A_BOX, BRAKE, CASH, CRASH, DRINK, GRAB, GUARD, HAY, HEAVIER, INTEREST, JAB, KID, LAST_TAG, LIES, MEAN, MORE_MEN, PAPER, PIPE, PLUMB, PROOF, PUNCH, ROUGH_UP, SNOOP, SWEET_TALK, SWING, everyTurn, exposed, hug, says, shaken, stepName } from "./reads.ts";
 
 const card = cardName;
@@ -23,6 +23,16 @@ const inTurn = (xs: readonly number[]): string => `${xs.slice(0, -1).join(", ")}
 const HOUSE = "the_ashworth_house_candle_chalk";
 
 export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
+  // ---- a first evening: the game itself ---------------------------------------------------------------------------------------
+  "t:act": [
+    { id: "win-how", q: "How do I win?", a: `The run has ${ACTS} acts of ${eco.daysPerAct} days, and each ends with a boss. Close the last boss's case and you have won.`, also: ["how do I win the game", "how do I win the run", "how do I beat the game", "what is the goal of the game", "what am I supposed to do", "when have I won"] },
+    { id: "run-long", q: "How long is a run?", a: `${ACTS} acts of ${eco.daysPerAct} days. Each day you follow one lead or take a day off, and you have ${eco.offDutyPerAct} days off in each act.`, also: ["how many days is a run", "how many acts are there", "how many cases are in a run", "how long does the game take", "when does the run end"] },
+  ],
+  "t:turn": [{ id: "first-do", q: "What do I do first?", a: `See which symbols the open step asks for. Put up to ${tune.spendLimit} cards that show them in the slots, play others with your ${eco.energy} energy, and press END TURN.`, also: ["what should I do first", "what do I do on my turn", "what do I do now", "how do I start", "how do I play", "how does this game work"] }],
+  "t:spend-limit": [{ id: "spend-two", q: `Why can't I spend more than ${tune.spendLimit} cards?`, a: `Your spend limit is ${tune.spendLimit} a turn. Some cards and relics raise it.`, also: ["why can I only spend two cards", "how many cards can I spend", "why are there only two slots", "how do I spend three cards", "how do I get more slots"] }],
+  "t:removal": [{ id: "remove-how", q: "How do I remove a card?", a: `Take a day off for the shop and pay for a card removal: $${eco.removal.base} the first time, and $${eco.removal.step} more each time after.`, also: ["how do I get rid of a card", "how do I get rid of a bad card", "how do I take a card out of my deck", "how do I make my deck smaller", "where can I remove cards", "how much does it cost to remove a card"] }],
+  "t:gold": [{ id: "money-how", q: "How do I get money?", a: `Close cases. An ordinary one pays ${pays("normal")}, a hard case ${pays("elite")} and a boss ${pays("boss")}.`, also: ["how do I get gold", "how do I earn money", "how much does a case pay", "where does money come from", "how do I get more money"] }],
+
   // ---- drinking -----------------------------------------------------------------------------------------------------------
   "t:drunk": [
     { id: "drunk-now", q: "Does a drink hurt me on the turn I take it?", a: "No. Your Drunk is read as your next turn starts, so a drink on the turn that ends the case costs you nothing.", also: ["when does drunk start to matter", "is drinking bad right away", "do I miss on the turn I drink"] },
@@ -45,6 +55,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
 
   // ---- spending and the case ------------------------------------------------------------------------------------------------
   "t:spend": [
+    { id: "play-or-spend", q: "What is the difference between playing a card and spending it?", a: "Playing it costs energy and does what the card says. Spending it costs nothing and puts its symbols on the case, and of its text only what comes after Spent happens.", also: ["what is the difference between play and spend", "should I play a card or spend it", "play or spend", "what does spending a card do", "does spending a card cost energy", "does a card do its text when I spend it"] },
     { id: "spend-how", q: "How do I use a card's symbols?", a: "Spend the card: drag it into a slot instead of playing it. Its symbols go on the case when you end your turn.", also: ["how do I put a symbol on the case", "do I throw a card away for its symbol", "how do I solve a step with a card", "how do I discard a card to use its symbol"] },
     { id: "spend-gone", q: "Is a card I spend gone for good?", a: "No. It goes to your discard pile, and you can draw it again in the same case.", also: ["do I lose a card when I spend it", "does clipping a card destroy it", "does spending a card take it out of my deck"] },
     { id: "spend-extra", q: "What happens to symbols that don't fit a step?", a: "The optional step takes any it can use, and the rest are lost. They are saved only when all that is left in the open steps is somebody to beat. With five men any symbol goes on him once every other step is full.", also: ["do extra symbols carry over to next turn", "are leftover symbols wasted", "do unused symbols stay"] },
@@ -58,6 +69,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:beat": [{ id: "beat-rest", q: "If I spend more symbols than a step needs, does the rest go to the next step?", a: "Yes, once every open step is full. The symbols left over go on to the next steps in the same turn.", also: ["can I fill two steps in one turn", "do extra symbols go on to the next step", "can I solve two steps at once"] }],
   "t:case": [
+    { id: "case-end", q: "How do I end a case?", a: "Fill its steps. It closes the moment the last one is full. Where a fist stands beside the steps, it also closes when you have beaten everybody.", also: ["how do I close a case", "how do I finish a case", "how do I win a case", "how do I win a fight", "how do I solve a case", "when does a case end", "when is the fight over"] },
     { id: "close-standing", q: "What happens to enemies still standing when the case closes?", a: "They do nothing more, though on Hard a blow already shown may still land. The pay is the same as if you had beaten them, unless the case says it pays by how it ends.", also: ["what happens to the other monsters when the case closes", "do leftover enemies matter when I close the case", "do I have to finish off the rest"] },
   ],
   "t:both": [
@@ -82,20 +94,20 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:rewrite": [{ id: "rewrite-keeps", q: "Do I lose what I put on a step when it is rewritten?", a: "No. What is on it stays, up to what the new step asks for.", also: ["does a rewrite reset progress", "step changed do I start over"] }],
   "t:optional-step": [{ id: "optional-press", q: "Do my symbols go to the optional step on their own?", a: "Yes, whatever the case has no use for. Press the optional step first and it takes them before the case does. A few take nothing until you press them.", also: ["how do I fill the optional step", "why didn't the optional step fill", "can leftover symbols fill the dashed step", "what is the dashed step beside the case"] }],
   "c:airtight_case": [{ id: "airtight-optional", q: "Does the optional step count as a filled step for Airtight Case?", a: `Yes. Once it is filled it adds ${says("airtight_case", "damage").per} damage, as every other filled step does.`, also: ["which steps count as filled", "does index cards count the optional step", "how many filled steps do I have"] }],
-  "c:closing_in": [{ id: "closing-in-where", q: "Why didn't Closing In come back when I filled a step?", a: "It comes back from your discard pile, and when it filled the step itself. If it is still in your draw pile, it stays there.", also: ["does closing in come back from my draw pile", "closing in did not return", "where does closing in have to be"] }],
+  "c:closing_in": [{ id: "closing-in-where", q: "Why didn't Closing In come back when I filled a step?", a: "It comes back from your discard pile, and when it filled the step itself. One still in your draw pile stays there, and one you hold as END TURN fills a step is discarded like the rest.", also: ["does closing in come back from my draw pile", "closing in did not return", "where does closing in have to be"] }],
 
   // ---- beating them -----------------------------------------------------------------------------------------------------------
   "t:passed": [
-    { id: "need-everyone", q: "Do I have to beat everyone?", a: "No. A case closes when its last step fills, even with enemies still standing.", also: ["must I kill all the enemies", "do I need to kill everybody to win"] },
+    { id: "need-everyone", q: "Do I have to beat everyone?", a: "No. A case closes when its last step fills, even with enemies still standing.", also: ["do I have to kill everyone", "must I kill all the enemies", "do I need to kill everybody to win"] },
     { id: "fist-what", q: "What is the fist beside the steps?", a: "It is the other way to close the case: beat everybody. Each hat under it is one enemy left to beat, and a bar across it means somebody is still to come.", also: ["why is the fist crossed out", "what does the fist with the little men mean", "what are the hats under the fist"] },
     { id: "passed-more", q: "Why didn't the case close when I beat everyone?", a: "More of them were still to come. An ordinary case closes when everybody is down and nobody is left to come.", also: ["I beat the last man and three more came in", "I killed them all and new ones stood there", "the room was empty and it went on"] },
     { id: "passed-pay", q: "Do I get less if I beat everyone and leave the steps?", a: "No, unless the lead or the case says it pays by how it ends. Otherwise you get the same money and the same choice of a card.", also: ["is fighting worth less than solving", "is it worse to fight than to solve"] },
-    { id: "passed-elite", q: "Can I close an elite case just by fighting?", a: "Often, once its last steps are open. Beat the one the case is about for good, and it closes. He may get up once first. A case that goes on without him says so.", also: ["can I kill everyone in an elite fight", "can I beat a boss by fighting"] },
+    { id: "passed-elite", q: "Can I close a hard case just by fighting?", a: "Often, once its last steps are open. Beat the one the case is about for good, and it closes. He may get up once first. A case that goes on without him says so.", also: ["can I kill everyone in a hard case", "can I kill everyone in an elite fight", "can I beat a boss by fighting"] },
     { id: "floor-over", q: "Is the case over if everybody is lying on the floor?", a: "Yes, if there is a fist beside the steps with no bar across it. Then the case closes as the last one falls. With no fist, or a bar across it, the case goes on and they get up again.", also: ["they are all down but the fight goes on", "everyone is beaten, why isn't it won", "do men who will get up count as beaten"] },
   ],
   "t:defeat": [
     { id: "any-on-him", q: "When can I put any symbol on the man himself?", a: `Once every other step of his case is full. So it is with Captain Royce, the Ragman, the Professor, Victor and Soldier Dace: each symbol is worth ${ON_HIM} of his health, and what you hit counts with it.`, also: ["can I put symbols on Captain Royce", "what is the number under the boss's health", "how do I beat the Ragman without attacks", "what do I spend cards on when every step is full"] },
-    { id: "getup-why", q: "Why did a man I beat get up again?", a: `In Act 3 most of them do, and a few do before that, such as Victor. Most lie still for your next ${LIES} turns and then stand with half their HP. Hover over the sign beside his statuses to see when he will.`, also: ["he came back to life", "do enemies revive", "I killed him and he is back"] },
+    { id: "getup-why", q: "Why did a man I beat get up again?", a: `In Act 3 most of them do, and a few do before that, such as Victor. Most lie still for your next ${LIES} turns and then stand with half their HP. Hover over the sign beside his statuses to see when he will.`, also: ["why did he get up again", "why did he stand up again", "he came back to life", "do enemies revive", "I killed him and he is back"] },
     { id: "getup-keep", q: "How do I keep a man down for good?", a: `In an ordinary case, the one a step asks you to beat stays down. Any other gets up, unless Lt. Strand or Mr. Plumb takes him away or you have ${relic("a_broken_mirror")}.`, also: ["how do I stop them from getting up", "how do I kill him so he stays dead", "can I stop enemies reviving"] },
     { id: "getup-clean", q: "When a man gets up again, is he still Exposed or Bleeding?", a: "No. Exposed, Shaken and Bleeding are all gone when he stands, and so is any Grit he had.", also: ["do statuses stay when he comes back", "does bleeding carry on after he gets up", "does he keep his Grit when he revives"] },
     { id: "defeat-early", q: "Does it count if I beat the enemy before the step opens?", a: "Yes. The step fills as soon as it opens.", also: ["kill him before the defeat step", "defeat step already dead"] },
@@ -115,7 +127,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "play-cant", q: "Why can't I play this card?", a: `It costs more energy than you have left, it is Junk, or it needs somebody to hit and nobody is there. At ${tune.drunkCap} Drunk you can't play a Drink card either.`, also: ["my card goes back to my hand", "why is my card gray", "nobody to hit", "why won't my card play"] },
     { id: "energy-save", q: "Can I save energy for the next turn?", a: `No. What you don't use is lost, and each turn starts with ${eco.energy}. A few relics change that, and say so.`, also: ["does energy carry over", "keep energy"] },
   ],
-  "t:draw": [{ id: "draw-full", q: "What happens if I draw with a full hand?", a: `Nothing is lost. At ${eco.handCap} cards you stop drawing, and the next card stays on top of your draw pile.`, also: ["hand limit", "do I burn cards with a full hand"] }],
+  "t:draw": [
+    { id: "draw-many", q: "How many cards do I draw?", a: `${tune.draw}, as each of your turns starts. What you still hold as your turn ends is discarded, unless it has Pocket.`, also: ["how many cards do I get each turn", "do cards stay in my hand", "do I keep my hand", "do I keep the cards I didn't play", "where did the rest of my hand go", "when do I draw new cards"] },
+    { id: "draw-full", q: "What happens if I draw with a full hand?", a: `Nothing is lost. At ${eco.handCap} cards you stop drawing, and the next card stays on top of your draw pile.`, also: ["hand limit", "do I burn cards with a full hand"] },
+  ],
 
   // ---- the words on a card ----------------------------------------------------------------------------------------------------
   "t:paired": [
@@ -204,7 +219,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
 
   // ---- Block and the statuses -------------------------------------------------------------------------------------------------
   "t:block": [
-    { id: "block-next", q: "Can I save up Block for the next turn?", a: "No. It stands through the enemy turn, and what is left is gone as your next turn starts.", also: ["does my Block stay until my next turn", "why is my block gone", "is Block from turn 1 still there on turn 2"] },
+    { id: "block-next", q: "Can I save up Block for the next turn?", a: "No. It stands through the enemy turn, and what is left is gone as your next turn starts.", also: ["can I keep block", "do I keep my Block", "does my Block stay until my next turn", "why is my block gone", "is Block from turn 1 still there on turn 2"] },
     { id: "block-hits", q: "If an enemy hits me 2×6, does my 5 Block stop 5 of each hit?", a: "No. Block is used up as it stops damage. The first 6 takes all 5 of it and 1 gets through, and the second hit lands whole.", also: ["does block work on every hit", "how much block do I need for 2x6", "block against several hits"] },
     { id: "block-fire", q: "Does Block stop fire?", a: "Yes. Block stops all damage from the Scene as it stops an enemy's hit.", also: ["does block work on the room", "does block stop water", "does block stop smoke"] },
     { id: "block-his", q: "How long does an enemy keep his Block?", a: "Until his own next turn. It stands through your whole turn and goes just before he makes his next move.", also: ["does his shield go away", "should I wait until his Block is gone", "when does enemy Block reset"] },
@@ -224,12 +239,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
 
   // ---- their turn -------------------------------------------------------------------------------------------------------------
   "t:enemy-turn": [
-    { id: "first-turn", q: "Do enemies attack on the first turn of a case?", a: "No. The ones a case opens with wait a turn, so nobody hits you before turn 2. A fire or a flood waits too.", also: ["can I be hit on turn 1", "do I need to block on the first turn", "why didn't they attack", "do enemies attack on the first turn", "do enemies attack on turn 1"] },
-    { id: "stop-attack", q: "How do I stop an enemy from attacking?", a: "Beat it first, or make it hesitate with a card such as Bluff. Some enemies also show, beside their move, what they take to sit a turn out.", also: ["can I cancel an attack", "how do I make an enemy skip its turn", "can I stun an enemy", "how do I stop an attack"] },
+    { id: "first-turn", q: "Do enemies attack on the first turn of a case?", a: "No. The ones a case opens with wait a turn, and so does a fire or a flood. Only The Powder Shed and, on Hard, The Reading Room can take HP on turn 1.", also: ["can I be hit on turn 1", "do I need to block on the first turn", "why didn't they attack", "do enemies attack on the first turn", "do enemies attack on turn 1"] },
+    { id: "stop-attack", q: "How do I stop an enemy from attacking?", a: "Beat it first, or make it hesitate with a card such as Bluff. Some enemies also show, beside their move, what they take to sit a turn out.", also: ["how do I stop him hitting me", "how do I stop an enemy from hitting me", "can I cancel an attack", "how do I make an enemy skip its turn", "can I stun an enemy", "how do I stop an attack"] },
     { id: "dead-acts", q: "If I beat an enemy, does it still do what it showed?", a: "No. Only enemies still standing act.", also: ["does a dead enemy attack", "kill it before it attacks"] },
   ],
   "t:intent": [
-    { id: "intent-more", q: "Why did an enemy hit me for more than it showed?", a: "The number is what each hit takes, so 2×8 is 16. Other enemies, the Scene and Bleeding take HP too. The number by the broken heart adds up every hit after your Block, but not Bleeding.", also: ["why did he hit me for more than it said", "why did I take more damage than the number", "the attack did more than it showed"] },
+    { id: "intent-more", q: "Why did an enemy hit me for more than it showed?", a: "The number is what each hit takes, so 2×8 is 16. Other enemies, the Scene and Bleeding take HP too. The number by the broken heart adds all of it up, after your Block.", also: ["why did he hit me for more than it said", "why did I take more damage than the number", "the attack did more than it showed"] },
   ],
   "t:just-in": [
     { id: "justin-arrow", q: "Why is an enemy's number gray, with an arrow in front?", a: "That is what he does next turn. If it is all he shows, he has only just come in, and he does nothing as this turn ends.", also: ["why is his number gray", "what is the arrow beside the number", "why didn't he do what it said"] },
@@ -246,7 +261,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:wave": [
     { id: "wave-when", q: "How do I know when more enemies are coming?", a: "A sign with a door shows who is coming, one turn before they do. They may come sooner, with no sign, when you clear the room or a step calls them in.", also: ["when is the next wave", "when do more guys come in", "when do the next enemies come"] },
     { id: "wave-early", q: "What if I beat everyone before the next wave is due?", a: "It comes in at once, but it doesn't act that turn. If somebody is lying there who will get up again, it waits for its own turn.", also: ["clear the room early", "kill all before the wave"] },
-    { id: "wave-end", q: "Do the enemies ever stop coming?", a: "In an ordinary case, yes. Beat every wave and the case closes. In an elite or a boss case the last wave most often comes back, until you fill the steps or beat the one the case is about.", also: ["do enemies keep coming forever", "how many waves are there", "are the waves endless"] },
+    { id: "wave-end", q: "Do the enemies ever stop coming?", a: "In an ordinary case, yes. Beat every wave and the case closes. In a hard case or a boss's the last wave most often comes back, until you fill the steps or beat the one the case is about.", also: ["do enemies keep coming forever", "how many waves are there", "are the waves endless"] },
   ],
   "t:bystander": [{ id: "waiting-hit", q: "Can I hit the man waiting in the doorway?", a: "No. No card reaches him until his wave comes in. Somebody who is only in the picture, like the landlady, never comes in and can't be hit at all.", also: ["why can't I attack the dark figure", "can I hit the landlady", "can I hit them before they come in"] }],
   "t:scene": [{ id: "scene-them", q: "Does the fire or the water hurt the enemies too?", a: "No, nearly every room hits only you. At Sluice Gate Nine the water hits the Deep Shift and the Torpedoes as well.", also: ["does the flood hit them as well", "do enemies burn", "who does the room damage"] }],
@@ -278,6 +293,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
 
   // ---- the boss ---------------------------------------------------------------------------------------------------------------
   "t:boss": [
+    { id: "boss-when", q: "When does the boss come?", a: `On day ${eco.daysPerAct}, the last day of each act.`, also: ["when is the boss", "what day is the boss", "how long until the boss", "how many days until the boss", "how many bosses are there"] },
     { id: "boss-how", q: "How do I beat a boss?", a: "Fill the steps before the last ones, and bring the boss down to 0 HP. When he is down for good the case closes, even if a step beside his is still empty. A case that goes on without him says so.", also: ["what do I need for a boss", "do I have to kill the boss", "if I beat the boss, do I still have to fill the other steps", "does the fight end when the boss dies", "boss is dead, what about the rest of the case"] },
     { id: "boss-early", q: "Can I hurt the boss before the step that asks for him is open?", a: "Yes, and the damage stays. You can even beat him early: the case then closes as soon as the steps before the last ones are filled.", also: ["does early damage on the boss count", "should I hit the Ragman right away", "what if I beat the boss before his step opens"] },
     { id: "boss-heal", q: "Do I get HP back after a boss?", a: `Yes, after the bosses of Acts 1 and 2. You get back all the HP you have lost, or ${HARD_BETWEEN} of it on Hard.`, also: ["do I heal after a boss", "does beating a boss heal me", "is my health full in the next act"] },
@@ -314,8 +330,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "just-gone", q: "What if a lead has no wilted plant and no snowflake?", a: "After its last day the lead is gone for good. Nothing else happens.", also: ["what happens to a lead with no mark", "does a lead just disappear", "is anything lost when a lead vanishes"] },
   ],
   "t:sours": [
-    { id: "sour-look", q: "What does the wilted plant on a lead mean?", a: `After its last day the lead comes back harder, for ${SOUR_DAYS} more days. It still pays its money and its relic, but offers you 3 cards instead of 5.`, also: ["what is the dying flower", "what is the flowerpot on a lead", "what is the yellow sign on a lead"] },
-    { id: "sour-follow", q: "Can I still follow a lead that has gone sour?", a: `Yes, for ${SOUR_DAYS} days. Its biggest step asks for 1 more symbol and its waves come a turn sooner.`, also: ["what does soured mean", "is a sour lead worth it"] },
+    { id: "sour-look", q: "What does the wilted plant on a lead mean?", a: `After its last day the lead comes back harder, for ${SOUR_DAYS} more days, or ${SOUR_DAYS_HARD} on Hard. It still pays its money and its relic, but offers ${SOUR_FEWER} fewer cards.`, also: ["what is the dying flower", "what is the flowerpot on a lead", "what is the yellow sign on a lead"] },
+    { id: "sour-follow", q: "Can I still follow a lead that has gone sour?", a: `Yes, for ${SOUR_DAYS} days, or ${SOUR_DAYS_HARD} on Hard. Its biggest step asks for 1 more symbol and its waves come a turn sooner.`, also: ["what does soured mean", "is a sour lead worth it"] },
   ],
   "t:consequence": [
     { id: "snowflake", q: "What does the snowflake on a lead mean?", a: "If you leave the lead until it goes cold, a later case changes. The lead says how.", also: ["what is the snowflake", "what is the star on the map", "what is the snow on a lead"] },
@@ -340,10 +356,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:flag": [{ id: "casebook-number", q: "What is the red number on the casebook?", a: "How many lines in it are new since you last opened it. Open it and the number is gone.", also: ["what does the 5 on the folder mean", "do I have to read the casebook"] }],
   "t:profile": [
     { id: "save-run", q: "Is my run saved if I stop?", a: "Yes, after everything you do. CONTINUE on the title takes you back to it, in the same browser.", also: ["is my run saved", "is my game saved", "can I save and come back later", "can I close the game in the middle of a run", "where is my save"] },
-    { id: "lose-keep", q: "What do I keep when I lose a run?", a: `Nothing you can play with. The next run starts as the first one did, with the same few cards, $${eco.startGold} and no relic.`, also: ["do I start over when I die", "do I unlock anything when I lose"] },
+    { id: "lose-keep", q: "What do I keep when I lose a run?", a: `Nothing you can play with. The next run starts as the first one did, with the same few cards, $${eco.startGold} and no relic.`, also: ["what happens when I die", "do I lose my deck when I die", "what happens if I lose", "do I start over when I die", "do I unlock anything when I lose"] },
   ],
   "t:hard": [
-    { id: "hard-what", q: "What changes on Hard?", a: `Elites and bosses have ${HARD_HP} more HP, waves come a turn sooner and leads go cold a day sooner. You heal less, each act has ${eco.hard.elites} elites, and a Hangover starts in your deck.`, also: ["what is different on hard", "how much harder is hard mode", "is hard worth it"] },
+    { id: "hard-what", q: "What changes on Hard?", a: `Hard cases and bosses have more HP, waves come a turn sooner and leads go cold a day sooner. From Act 2 on enemies hit harder and steps ask for more. You heal less, each act has ${eco.hard.elites} hard cases, and a Hangover starts in your deck.`, also: ["what is different on hard", "how much harder is hard mode", "is hard worth it"] },
     { id: "hard-last", q: "On Hard, why did he still hit me after I filled the last step?", a: "From Act 2 on, closing most ordinary cases on Hard doesn't stop a blow that is already shown. Whoever shows one lands it, and then the case closes.", also: ["I closed the case and still took damage", "I solved the case and he hit me anyway", "he swung after it was over"] },
     { id: "hard-last-die", q: "Can I die from a blow that lands as the case closes?", a: "Yes, on Hard. If it takes your last HP the run is lost, even with every step filled. Your Block stops it like any other hit.", also: ["can the last blow kill me", "do I lose if I hit 0 when I fill the last step", "does Block help against the last blow on Hard"] },
   ],
