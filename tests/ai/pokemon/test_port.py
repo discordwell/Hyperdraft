@@ -366,6 +366,114 @@ def test_before_the_first_turn_only_what_has_two_answers_is_asked():
     assert held["asked"] and held["alone"] > held["asked"], held
 
 
+def alone(g: C.Game) -> list[str]:
+    """What the table answers by itself from here, in the words the person reads."""
+    said = []
+    while (only := GAME.only(g)) is not None:
+        assert only[1] in GAME.board(g, SEATS[g.asked.seat])["cards"]  # by this the table knows that it is not the other side's to see
+        said.append(next(m.label for m in PORT.legal(g, PORT.decision(g)) if m.id == "|".join(only)))
+        C.make(g, only)
+    return said
+
+
+def test_whoever_is_the_only_one_is_taken():
+    """A critic's two (24 December 2026): Technical Machine takes two and there are two, Secret Box finds one kind of Stadium."""
+    two = position([("Mimikyu", "P", 0, "Technical Machine: Evolution"), "Ralts", "Charmander"], ["Miraidon ex"],
+                   deck=["Kirlia", "Charmeleon", "Fire Energy", "Fire Energy"])
+    attack(two, "Evolution")
+    assert alone(two) == ["Evolve Ralts (Bench 1)", "Evolve Charmander (Bench 2)"]
+    assert [two.face(m).name for m in two.seats[0].bench] == ["Kirlia", "Charmeleon"] and two.asked is None
+
+    box = position(["Mimikyu"], ["Miraidon ex"], hand=["Secret Box", "Ultra Ball", "Iono", "Rare Candy"],
+                   deck=["Nest Ball", "Switch", "Rescue Board", "Iono", "Arven", "Artazon"])
+    C.make(box, ("play", box.seats[0].hand[0]))
+    assert alone(box) and not box.seats[0].hand and box.asked.prompt == "Secret Box: take an Item"  # there are two of these
+    C.make(box, ("pick", box.asked.options[0]))
+    assert alone(box) == ["Take Rescue Board"] and box.asked.prompt == "Secret Box: take a Supporter"
+    C.make(box, ("pick", box.asked.options[0]))
+    assert alone(box) == ["Take Artazon"] and box.asked is None and len(box.seats[0].hand) == 4
+
+
+def test_what_is_worth_a_thought_is_asked():
+    """Three can evolve and two may; the one kind of Basic left is worth two Prize cards on the Bench; how many is up to who plays."""
+    three = position([("Mimikyu", "P", 0, "Technical Machine: Evolution"), "Ralts", "Ralts", "Charmander"], ["Miraidon ex"],
+                     deck=["Kirlia", "Kirlia", "Charmeleon"])
+    attack(three, "Evolution")
+    nest = position(["Mimikyu"], ["Miraidon ex"], hand=["Nest Ball"], deck=["Fezandipiti ex", "Iono"])
+    C.make(nest, ("play", nest.seats[0].hand[0]))
+    vessel = position(["Charmander"], ["Miraidon ex"], hand=["Earthen Vessel", "Iono"], deck=["Fire Energy", "Iono"])
+    C.make(vessel, ("play", vessel.seats[0].hand[0]))
+    for g, options_ in (three, 3), (nest, 1), (vessel, 1):
+        assert alone(g) == [] and len(g.asked.options) == options_ and g.asked.stop
+
+
+def ends(g: C.Game, source: str, left: list[int]) -> set[str]:
+    """How the table can lie once all of one card's questions are answered; ``left`` is how many answers are followed."""
+    def names(cards):
+        return sorted(g.cards[c].name for c in cards)
+
+    def mon(m):
+        return names(m.cards), names(m.energy), m.tool and g.cards[m.tool].name, m.damage, m.status, m.marks
+
+    if g.asked is None or g.asked.source != source:
+        return {repr((g.turn, g.phase, g.over, g.asked and g.asked.kind, [
+            (s.active and mon(s.active), sorted(map(mon, s.bench), key=repr), names(s.hand), names(s.deck), names(s.discard)) for s in g.seats]))}
+    out = set()
+    for move in C.moves(g):
+        left[0] -= 1
+        if left[0] < 0:
+            raise OverflowError
+        C.make(after := g.copied(), move)
+        out |= ends(after, source, left)
+    return out
+
+
+def test_no_question_is_asked_whose_every_answer_leads_to_the_same_table():
+    policy, seen = Policy(), Counter()
+    for seed in range(30):
+        g = registry.build_match(seed, *random.Random(seed).sample(list(DECKS), 2), lambda s: None, lambda s: None).game
+        while (seat := C.mover(g)) is not None and g.turn < 60:
+            listed = options(g)
+            if (a := g.asked) is not None and a.source:
+                only, first = GAME.only(g), None
+                seen["alone" if only else "asked"] += 1
+                try:
+                    for move in C.moves(g) if only is None else ():
+                        C.make(after := g.copied(), move)
+                        led = ends(after, a.source, [60])
+                        if first is not None and led != first:
+                            break
+                        first = led
+                    else:
+                        assert only, (seed, a.prompt, a.options)
+                except OverflowError:
+                    pass
+            C.make(g, listed[0] if len(listed) == 1 else policy.best(g, seat, listed))
+    assert seen["alone"] > 20 and seen["asked"] > 200, seen
+
+
+@pytest.mark.parametrize("hurt, gives", [
+    ((60, 0, 0), {0: 3}),
+    ((60, 10, 20), {0: 3, 1: 1, 2: 2}),
+    ((0, 20, 20), {1: 2}),  # the same to the last point: the rules take the first
+])
+def test_the_page_knows_whose_damage_counters_stand_ready_and_how_many(hurt, gives):
+    """It answers from whom and how many with the press on whom they are for: what it says must be what is asked."""
+    g = position([("Munkidori", "D", hurt[0]), ("Mimikyu", "", hurt[1]), ("Mimikyu", "", hurt[2])], ["Miraidon ex"])
+    mine, theirs = [m.id for m in g.seats[0].mons()], g.seats[1].active.id
+    ready = {mine[i]: n for i, n in gives.items()}
+    giver, most = next(iter(ready.items()))
+    assert GAME.board(g, "p1")["cards"][mine[0]]["gives"] == ready
+    C.make(g, ("ability", mine[0], theirs))
+    if len(ready) > 1:
+        assert GAME.board(g, "p1")["ask"]["gives"] == ready and set(g.asked.options) == set(ready)
+        C.make(g, ("pick", giver))
+    assert g.asked.options == tuple(str(n) for n in range(most, 0, -1))
+    C.make(g, ("pick", str(most)))
+    after = GAME.board(g, "p1")["cards"]
+    assert after[theirs]["damage"] == 10 * most and "gives" not in after[mine[0]]
+
+
 def test_who_is_seen_to_fall_at_a_question_is_knocked_out_whatever_is_answered():
     """A Pokémon with nothing left goes down before the counters of the same attack are put (2026-12-24), so nothing still open may save it."""
     rng, policy, fell = random.Random(5), Policy(), Counter()

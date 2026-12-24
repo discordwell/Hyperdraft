@@ -3,7 +3,7 @@ import { PACES, readPace } from '../../memory';
 import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { Table } from './Board';
-import { comesFor, fallsFor } from './doing';
+import { comesFor, fallsFor, staysFor } from './doing';
 import { cutAhead, Ending } from './Ending';
 import { emberOf, Face, signsOf, wordsOf } from './Face';
 import { ends } from './Fall';
@@ -72,8 +72,8 @@ export default defineGame<Hearthstone>({
   lesson,
   tell,
   // What their turn ends with is a kill of yours: your cards are drawn once its glass is down, for it falls over just the place where they come.
-  // And whoever steps out of the fire stands before anything else begins.
-  leaves: (step, before, next) => Math.max(comesFor(before, step, next), next?.by === 'foe' && next.kind === 'end' ? fallsFor(before, step) : 0) / PACES[readPace()],
+  // And whoever steps out of the fire stands before anything else begins, and a great blow has been seen.
+  leaves: (step, before, next) => Math.max(comesFor(before, step, next), staysFor(before, step), next?.by === 'foe' && next.kind === 'end' ? fallsFor(before, step) : 0) / PACES[readPace()],
   ends: (steps) => { cutAhead(steps); return ends(steps); }, // the words are cut while he falls
   Ending,
   turnName: (board) => (board.phase === 'mulligan' ? 'Opening hand' : `Turn ${board.turn}`),
@@ -82,7 +82,8 @@ export default defineGame<Hearthstone>({
   pickWord: (move) => ({ hearth: 'Burn it', hand: 'Take it back', table: 'Bring it out' }[move.source === null ? '' : move.placement ?? ''] ?? move.label),
   // Each way of a card is held up as it will stand there: nothing is left to look at first. So it is with your own stones, one of which you take back.
   // A way that draws cannot be taken back, so a finger points it out before it takes it.
-  atOnce: (move, _board, touch) => (move.modes.length > 0 && !(touch && move.chance)) || (!touch && move.kind === 'pick' && move.placement === 'hand' && !move.chance),
+  // And a power that asks for nothing: the mouse has seen what it does before it presses (`useForeseen` in Power.tsx).
+  atOnce: (move, _board, touch) => (move.modes.length > 0 && !(touch && move.chance)) || (!touch && !move.chance && ((move.kind === 'pick' && move.placement === 'hand') || (move.kind === 'power' && !move.targets.length))),
   modeName: (move, board) => { const way = board.cards[move.source ?? '']?.ways?.[move.modes[0]]; return way && <WayPane way={way} />; },
   again: (id, board, touch) => touch && id === board.you.power,
   refusal: (own) => (own.find((m) => m.kind !== 'burn') ?? own[0]).why_not!, // that nothing more goes into the fire this turn is seen on the fire

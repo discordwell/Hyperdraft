@@ -135,8 +135,9 @@ def key(g: Game, over: int = -1) -> tuple:
 class Search:
     """The search of ``me`` in a ``blind`` world, up to the end of turn ``last``."""
 
-    def __init__(self, me: int, last: int, nodes: int):
+    def __init__(self, me: int, last: int, nodes: int, now: bool = False):
         self.me, self.last, self.nodes = me, last, nodes
+        self.now = now  # by the last Prize card or Pokémon, and not by the empty deck after the turn
 
     def line(self, g: Game) -> Optional[Line]:
         """How ``me`` surely wins from here, where it is to move."""
@@ -177,7 +178,7 @@ class Search:
     def wins(self, g: Game) -> bool:
         """Whether ``me`` surely wins from here, whoever is to move."""
         if g.over:
-            return g.winner == self.me
+            return g.winner == self.me and not (self.now and g.cause == "deck_out")
         if g.turn > self.last:
             return False
         if C.mover(g) != self.me:
@@ -205,12 +206,16 @@ def _tossed(g: Game) -> bool:
     return any([beat["do"] == "flip" for beat in g.beats])
 
 
-def winning(g: Game, me: int, nodes: int) -> Optional[Line]:
-    """A line of ``me``, whose move it is, that surely wins in this turn. None: there is none, or it was not found."""
+def winning(g: Game, me: int, nodes: int, most: int = 99) -> Optional[Line]:
+    """A line of ``me``, whose move it is, that surely wins in this turn. None: there is none, or it was not found. One that wins
+    now, in at most ``most`` moves, goes before an empty deck that wins after the turn."""
     world = blind(g, me)
     if hopeless(world, me):
         return None
-    return Search(me, g.turn, nodes if far(world, me) <= HOPE else min(nodes, 400)).line(world)
+    nodes = nodes if far(world, me) <= HOPE else min(nodes, 400)
+    line = Search(me, g.turn, nodes).line(world)
+    now = Search(me, g.turn, nodes, now=True).line(world) if line is not None and not world.seats[1 - me].deck else None
+    return now if now is not None and len(now) <= most else line
 
 
 def follows(world: Game, me: int, line: Line) -> bool:

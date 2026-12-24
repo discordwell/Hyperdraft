@@ -233,8 +233,9 @@ export interface GameModule<B extends Board = Board> {
   endSays?: (move: Move, board: B) => string | undefined;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
   pickWord?: (move: Move, board: B) => string;
-  /** Whether one click on a thing that answers the game's question is the whole answer: Undo takes it back. `touch`: it is
-   * a finger, which has seen nothing yet of what it does. Default: the first click points it out, and the button or the next one gives it. */
+  /** Whether one click on a thing that answers the game's question, or whose one use asks for nothing (a hero's power), is the whole move: Undo
+   * takes it back. `touch`: it is a finger, which has seen nothing yet of what it does. Default: the first click points it out, or takes the
+   * thing up, and the button or the next one does it. */
   atOnce?: (move: Move, board: B, touch: boolean) => boolean;
   /** Whether a card let go on this answer still asks for it: it stays up, and a press there does it. For what one hardly ever means: a Burst Lightning
    * let go on the open table burned one's own creature, which lay nearest (2026-12-24). It is never found by being near either. Default: letting go answers. */
@@ -258,6 +259,11 @@ export interface GameModule<B extends Board = Board> {
    * first: a press on a thing lays one more there, `play.lay(id, true)` takes one back, Undo the last, and the big button
    * makes them all, one after another. Only that is final. `laid`: how many lie on each thing. */
   lays?: (board: B, laid: ReadonlyMap<string, number>) => Laying | null;
+  /** Answers that stand ready with a move and are given with it in one press: how many damage counters an Ability takes along. What the move
+   * comes to is foreseen with them. `fewer`: how many fewer than the most of a thing are wanted (`play.takeFewer`). Default: none, each is asked. */
+  brings?: (move: Move, board: B, fewer: ReadonlyMap<string, number>) => readonly string[];
+  /** Whether the question that is open stands between two answers of such a press: Undo takes back all of it. */
+  between?: (board: B) => boolean;
   /** The card whose question stands open. When it was let go `on` one of the answers, that is the answer; null when it only lay down there. */
   asking?: (board: B, on: string) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. */
@@ -320,4 +326,13 @@ export async function loadGame(id: string): Promise<GameModule | null> {
   const game = (await late(load)()).default;
   here.set(id, game);
   return game;
+}
+
+const OPENING = /^(mulligan|deal|setup)/;
+
+/** Whose turn the board says it is; `null` where it does not, or where both still see to their opening hands. */
+export function turnOf<B extends Board>(board: B, game: Pick<GameModule<B>, 'whose'>): Who | null {
+  const { phase, ask } = board as Board & { phase?: unknown; ask?: { kind?: string } | null };
+  if (OPENING.test(String(phase ?? '')) || OPENING.test(ask?.kind ?? '')) return null;
+  return (game.whose ? game.whose(board) : board.active) ?? null;
 }
