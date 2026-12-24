@@ -201,7 +201,8 @@ export function Game(props: ViewProps<Shape>) {
     <>
       <style>{CSS}</style>
       {visit > 0 && <iframe key={visit} ref={frame} title={store.game.words.title} data-region={front ? undefined : "play"} aria-hidden={front} tabIndex={front ? -1 : undefined} style={whole(box)} />}
-      <div className={`sa-picture${stands ? " sa-gone" : ""}`} aria-hidden="true" style={{ ...filled(box), backgroundImage: `url("${picture}")` }}>{!front && <i className="sa-comes" />}</div>
+      {/* The run's page says that it is bare until the window has drawn: the title stays, and the button pressed on it fills (docs/yard/shell/turns.md, "A page comes whole"). */}
+      <div className={`sa-picture${stands ? " sa-gone" : ""}`} aria-hidden="true" data-loading-page={front || stands ? undefined : "bare"} style={{ ...filled(box), backgroundImage: `url("${picture}")` }}>{!front && <i className="sa-comes" />}</div>
       {front && <Title {...props} />}
     </>
   );
