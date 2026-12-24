@@ -23,7 +23,7 @@ import { STAND_IN_LEAN, hash01, idleSeed, sample, shakeAt, smooth } from "./rig.
 import { CLEARS, CROSSES, DOORWAY, GETS_UP_MS, GOES_DOWN, MOVE_MS } from "./timing.ts";
 import { ACT_LEAD, KILL_GAP, MOTION, SHAKEN, RIDES_HOME, blowPause, heavyBlow, stepOutMs } from "./weight.ts";
 import { ARRIVE_FADE_MS } from "../ui/presence.ts";
-import type { Carry } from "./scenery.ts";
+import type { Carry, Whereabouts } from "./scenery.ts";
 
 /** A figure's part in the picture: a fighter, a bystander (in the picture, not in the fight), or one still to come. */
 export type FigureKind = StageFigure["kind"];
@@ -1318,10 +1318,15 @@ export class Director {
     r.squash.to(sets, 60, CLIMBS.duck, ease.out).to(ends, 50, CLIMBS.lands, ease.out).to(ends + 50, 200, 0, ease.out);
   }
 
-  /** Where a figure's feet stand at `t`, on its way to its place too, and how tall it is drawn: its own moves (a blow, a jolt) left out. */
-  whereIs(who: FigureId, t: number): { readonly x: number; readonly y: number; readonly height: number } | null {
+  /**
+   * Where a figure's feet stand at `t`, on its way to its place too, and how tall it is drawn: its own moves (a blow, a jolt) left out.
+   * `falls`: where one that goes over to where it lies (StageFigure.lies) went over, when, and when it comes down.
+   */
+  whereIs(who: FigureId, t: number): Whereabouts | null {
     const r = this.rigs.get(who);
-    return r === undefined ? null : { x: r.slot.at(t), y: r.feetY + r.dy.at(t), height: r.height * r.grow.at(t) };
+    if (r === undefined) return null;
+    const over = r.wentOver;
+    return { x: r.slot.at(t), y: r.feetY + r.dy.at(t), height: r.height * r.grow.at(t), ...(over === null ? {} : { falls: { x: over.x, at: over.t, lands: r.lies } }) };
   }
 
   /**
@@ -1516,7 +1521,7 @@ export class Director {
     r.lift.to(land, LAID.gives, -LAID.by * f.height, ease.out).to(land + LAID.gives, LAID.gives, 0, ease.in);
     r.over.to(at, ms, 1, thrown ? ease.linear : ease.inOut);
     r.lies = land;
-    this.dust(r, land, 1.2);
+    if (lies.dust !== false) this.dust(r, land, 1.2);
     this.punch(land, r.side === 1 ? -1 : 1, 0, CLASS[r.weight].punch);
   }
 

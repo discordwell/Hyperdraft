@@ -37,6 +37,7 @@ import type { Night } from "./front.ts";
 import { BOARD_ART, INK_OF, goesOnWith, titleLayout } from "./front.ts";
 import { landLay, landModel, lastFoe, lostUnder } from "./land.tsx";
 import LIES from "./rail/lies.json" with { type: "json" };
+import { cutOf } from "./rail/loose.ts";
 import { nearOf, overCards, shedLay } from "./near.ts";
 import { GOES, staysFor } from "./going.ts";
 import { offerUnder } from "./offer.ts";
@@ -327,7 +328,8 @@ function fallenOn(m: Model, box: DesignBox): StageFigure | null {
   const { foe, hero, kind } = lastFoe(m, box);
   const row = foe === null ? undefined : (LIES as Readonly<Record<string, readonly number[]>>)[figureId(foe.art) ?? ""];
   if (foe === null || row === undefined) return null;
-  const [turn, foot, from, to, tall, cut = 0, nearer = 0] = row as [number, number, number, number, number, number?, number?];
+  const [turn, foot, from, to, tall, nearer = 0] = row as [number, number, number, number, number, number?];
+  const cut = cutOf(figureId(foe.art)!);
   const phone = box.form === "phone";
   const lies = LIES_AT[phone ? "phone" : "desk"];
   const s = box.size.h / lies.of;
@@ -347,7 +349,7 @@ function fallenOn(m: Model, box: DesignBox): StageFigure | null {
     weight: weightOf(kind),
     kind: "down",
     dark: false,
-    lies: { turn: (turn * Math.PI) / 180, foot, from, to, ...(cut === 0 ? {} : { cut }), ...(nearer === 0 ? {} : { nearer }) },
+    lies: { turn: (turn * Math.PI) / 180, foot, from, to, dust: false, ...(cut === undefined ? {} : { cut }), ...(nearer === 0 ? {} : { nearer }) },
   };
 }
 
@@ -445,8 +447,9 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
   const past = startPage(m);
   if (o !== null && past !== null) return startScene(o, m, box);
   if (page === "reward") return landScene(m, box, offerUnder(box));
-  // A phone's chart has no train of its own on the stage: it opens over the land, which goes once it is covered.
-  if (page === "run" && box.form === "phone" && m.land !== undefined && m.before !== undefined) return landScene(m, box, offerUnder(box), false);
+  // A phone's chart has no train of its own on the stage: it opens over the land, which goes once it is covered. So does the
+  // land a painting comes over, before the chart it uncovers (going.ts `useOpens`).
+  if (page === "run" && (box.form === "phone" || picturesOver(m).length > 0) && m.land !== undefined && m.before !== undefined) return landScene(m, box, offerUnder(box), false);
   // A run lost ends where it was lost: her train still on its line, and those who beat it gone on.
   if (page === "ending" && o?.inner.screen.view === "over" && o.inner.screen.result === "lost") {
     const land = landScene(m, box, lostUnder(box), false);
