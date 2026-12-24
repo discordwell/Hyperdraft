@@ -1029,6 +1029,21 @@ test("two ships that are caught and come free next turn say so at once, and the 
   }
 });
 
+// The board stopped for good, for a finger as for a mouse, and the page had to be opened anew (found with a finger on a phone, 2026-12-24).
+test("a caught ship that comes free next turn can be taken up itself, and the board goes on", async () => {
+  rests = whole = true;
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+    const s = board({ hand: ["greatArm:7", "palm:3"], deck: ["palm", "palm"], foes: [{ kind: "wrecker", acts: [{ t: "shot", n: 8, rib: 1 }] }], crates: 4, on: { a0: "f1" }, turn: 1 }), stage = up(w, h, phone);
+    await lies(stage, s);
+    expect(rules.next(s as unknown as Fight)?.free.has("f1"), "it is free next turn").toBe(true);
+    const seam = stage as unknown as { p(id: string): Spot; readonly grab: { readonly id: string } | null }, at = seam.p("f1");
+    stage.finger = phone; stage.down({ x: at.x, y: at.y }); stage.move({ x: at.x + 30, y: at.y + 60 });
+    expect(seam.grab?.id).toBe("f1");
+    for (let i = 0; i < 3; i++) await lies(stage, s);
+    stage.dispose();
+  }
+});
+
 test("without the long ship its windows are dark, and when nothing can come of them any more they are gone", async () => {
   const last = (more: object): Fight => ({ ...board({ hand: ["palm:3", "palm:3"], foes: [{ kind: "station", acts: [{ t: "shot", n: 13, rib: 1 }] }, { kind: "station", acts: [{ t: "load", in: 1 }] }], turn: 6, city: 5, ...more }), act: 3, rank: "boss" }) as unknown as Fight;
   // Also when the wounds of that turn are more than her blood: they hung there, and nobody knew that it was over (2026-12-22).
@@ -2458,4 +2473,19 @@ test("when the last ship of the run has broken its windows fall with it, held or
   for (; t < 8000 && stage.busy; t += 16) frame?.(5000 + t);
   expect(fell).toEqual(["f1", "f2", "f3"]);
   stage.dispose();
+});
+
+test("eight ships of The Muster at once lie in two lines, and nothing that is read of one lies on what is read of another", async () => {
+  painted = rests = true;
+  try {
+    for (const [w, h, phone] of [[1728, 934, false], [1440, 800, false], [844, 390, true]] as const) {
+      const shot = (rib: number): Act[] => [{ t: "shot", rib, n: 8, counts: true } as Act], six = board({ hand: ["palm", "palm", "palm", "palm"], foes: [4, 2, 1, 3, 0, 2].map((rib) => ({ kind: "muster", acts: shot(rib) })), turn: 2 });
+      const s = { ...six, foes: [...six.foes, ...[1, 0].map((rib, i) => ({ ...structuredClone(six.foes[0]!), id: `g${i}`, slot: 6 + i, acts: shot(rib) }))] };
+      const stage = up(w, h, phone), seen = stage as unknown as { p(id: string): Spot }; let clock = 0;
+      stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(keys(K, s, true)) }); await opens(stage); for (let i = 0; i < 200; i++) frame?.((clock += 16));
+      const at = s.foes.map((f) => seen.p(f.id)); if (!phone) expect(Math.min(...at.filter((_, i) => i % 2 === 1).map((p) => p.y)) - Math.max(...at.filter((_, i) => i % 2 === 0).map((p) => p.y))).toBeGreaterThan(40);
+      expect(at.every((p) => p.x > 40 && p.x < 0.8 * w)).toBe(true);
+      expect(clashes(), `${w}x${h}`).toEqual([]); stage.dispose();
+    }
+  } finally { painted = rests = false; }
 });
