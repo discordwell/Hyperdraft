@@ -537,7 +537,7 @@ export function lyingAt(o: DelveObs, uid: number, cell: Rect): Rect {
 type StoppedAs = NonNullable<ReturnType<typeof stoppedOn>>;
 
 /** What says on a card what a foe strikes through on it (`STOPPED_CSS`). */
-const struckOn = (face: CardFace, stopped: StoppedAs | null) => ({ "data-stopped": stopped ?? undefined, "data-stopped-line": hitLine(face, stopped), style: STOPPED_INK });
+const struckOn = (face: CardFace, stopped: StoppedAs | null) => ({ "data-stopped": stopped ?? undefined, "data-stopped-line": hitLine(face, stopped), "data-stopped-first": face.stopped === true && !/\d/.test(face.first ?? "") ? "" : undefined, style: STOPPED_INK });
 
 /** The card as it lies on its blocks: its box, its paper and what a foe strikes through on it. `children`: its face, and what a press on it does. */
 function Lying(props: { readonly face: CardFace; readonly stopped: StoppedAs | null; readonly r: Pick<Rect, "w" | "h">; readonly children: ReactNode }) {
@@ -651,8 +651,9 @@ export function stoppedOn(o: DelveObs, uid: number): "hit" | "all" | null {
 /** Whether a card is the one that splits a Risen Stone: it keeps the number it strikes with, whole, for what it does there is the best of the fight. */
 const splitsHim = (turn: CourseTurn, uid: number): boolean => turn.after.signs.some((s) => s.kind === "sticks" && "card" in s.on && s.on.card === uid && turn.after.signs.some((x) => x.kind === "splits" && x.foe === s.foe));
 
-/** The stroke through what a foe keeps from happening, in the foes' rose: on a card its first number is struck by the card itself (`CardFace.stopped`), and all its words where all it does is stopped; on a phone's tile, which holds no words, and on a thing that stands, it lies across. */
-const STOPPED_CSS = `[data-stopped="all"] [data-card-line], ${[1, 2, 3].map((n) => `[data-stopped-line="${n}"] :nth-child(${n} of [data-card-line])`).join(", ")} { text-decoration: line-through; text-decoration-thickness: 0.12em; text-decoration-color: var(--stopped); }
+/** The stroke through what a foe keeps from happening, in the foes' rose: on a card its first number is struck by the card itself (`CardFace.stopped`), and all its words where all it does is stopped; on a phone's tile, which holds no words, and on a thing that stands, it lies across.
+ * Regression (a run by mouse, 2026-12-24): "Guard hits" has no number, so a Drop Your Guard spent on a stone lay there as if it worked, and the Guard it was to turn stayed Guard. */
+const STOPPED_CSS = `[data-stopped="all"] [data-card-line], [data-stopped-first] .card-first, ${[1, 2, 3].map((n) => `[data-stopped-line="${n}"] :nth-child(${n} of [data-card-line])`).join(", ")} { text-decoration: line-through; text-decoration-thickness: 0.12em; text-decoration-color: var(--stopped); }
 [data-laid-tile][data-stopped]::after, [data-stands-stopped]::after { content: ""; position: absolute; left: -15%; right: -15%; top: 50%; height: 4px; margin-top: -2px; background: ${INK.rose}; box-shadow: 0 0 0 1.5px ${INK.key}; transform: rotate(-38deg); }
 [data-stands-stopped]::after { left: 0; right: 0; }`;
 

@@ -233,6 +233,13 @@ describe("a laid card that a foe stops", () => {
     expect([stoppedOn(shut, second), rowFace(shut, second)!.face]).toEqual(["hit", expect.objectContaining({ first: expect.stringMatching(/^Hit [1-9]/), stopped: true })]);
   });
 
+  // Regression (a run by mouse, 2026-12-24): the stroke lay through numbers alone, so "Guard hits" and "Level up" on a stone looked as if they worked.
+  it.each([["counterweight", "Guard hits", true], ["drawedge", "Level up", true], ["brace", "Guard 6", false]] as const)("strikes the first thing of a %s on a stone, its words where it has no number", (kind, first, words) => {
+    const on = (stone: boolean) => laid([{ key: "maren" }], [kind, "brace"], { before: (es, c) => void (stone && (c.stones = { 0: es.enc.enemies[0]!.uid as unknown as number })) });
+    const s = on(true);
+    expect([rowFace(engine.observe(s), from(s, 0))!.face.first, render(s, "desk").includes('data-stopped-first=""'), render(on(false), "desk").includes('data-stopped-first=""')]).toEqual([first, words, false]);
+  });
+
   it("strikes out the sentence that says its hit, where the card says another thing first", () => {
     const s = laid([{ key: "stone", move: "Settle" }], ["spalling"], { meadow: true }), page = render(s, "desk");
     expect([rowFace(engine.observe(s), from(s, 0))!.face.stopped, /data-stopped="hit" data-stopped-line="(\d)"/.exec(page)?.[1]]).toEqual([undefined, "1"]);
