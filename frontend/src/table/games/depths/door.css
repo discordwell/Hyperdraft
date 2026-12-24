@@ -1,0 +1,25 @@
+/* The door at a desk is the sea of the match (DoorSea): its name goes down where the light does, both Flagships lie in open water, and what there is to choose lies at the sides.
+   --water is where the sea begins there (`measure` in scene/layout.ts). A phone and a low window keep the page of the frame. */
+@media (min-width: 701px) and (min-height: 560px) {
+  .t-table[data-game=depths] .t-door {
+    --u: calc(100dvh / 934); --water: clamp(150px, 22.5dvh, 260px); --panel: max(218px, min(calc(312 * var(--u)), 21vw)); --name: min(calc(168 * var(--u)), 15vw);
+    display: block; max-width: none; min-height: 100%; padding: 0; overflow: clip;
+  }
+  .t-table[data-game=depths] .t-door-nav { position: absolute; z-index: 2; left: 48px; top: calc(20 * var(--u)); }
+  .t-table[data-game=depths] .t-door-head { position: static; display: block; }
+  .t-table[data-game=depths] .t-door-head h1 { position: absolute; left: 0; right: 0; top: calc(var(--water) - .52em); font-size: var(--name); line-height: .86; text-align: center; color: transparent; text-shadow: none; background: linear-gradient(#fffbe9 .5em, #d9f2dd .53em, rgb(150 216 200 / .82) .62em, rgb(92 170 172 / .5) .86em); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 2px 14px rgb(8 34 44 / .5)); pointer-events: none; }
+  .t-table[data-game=depths] .t-door-head > p { position: absolute; left: 50%; translate: -50% 0; top: calc(var(--water) + .4 * var(--name)); width: max-content; max-width: min(calc(560 * var(--u)), calc(100vw - 140px - 2 * var(--panel))); margin: 0; font-size: max(15px, calc(21 * var(--u))); line-height: 1.32; text-align: center; text-wrap: balance; }
+  .t-table[data-game=depths] .t-door-head > .t-door-record { position: absolute; right: 48px; top: calc(20 * var(--u)); }
+
+  .t-table[data-game=depths] .t-door-seats { display: block; }
+  .t-table[data-game=depths] :is(.t-door-v, .t-seat-face) { display: none; }
+  .t-table[data-game=depths] .t-seat { position: absolute; left: 48px; top: calc(var(--water) + 66 * var(--u)); width: var(--panel); box-sizing: border-box; display: grid; gap: calc(14 * var(--u)); padding: calc(18 * var(--u)) calc(16 * var(--u)) calc(16 * var(--u)); border-radius: 3px; background: linear-gradient(rgb(7 38 50 / .5), rgb(4 22 34 / .74)); box-shadow: inset 0 1px rgb(214 240 226 / .22), 0 12px 34px rgb(2 12 20 / .3); }
+  .t-table[data-game=depths] .t-seat ~ .t-seat { left: auto; right: 48px; }
+  .t-table[data-game=depths] .t-seat-words small { font-size: max(13px, calc(15 * var(--u))); }
+  .t-table[data-game=depths] .t-seat-words strong { font-size: calc(46 * var(--u)); }
+  .t-table[data-game=depths] .t-seat-words p { margin-top: calc(6 * var(--u)); min-height: 3.9em; max-width: none; font-size: max(13px, calc(15.5 * var(--u))); line-height: 1.3; }
+  .t-table[data-game=depths] .t-seat-decks { grid-template-columns: 1fr 1fr; gap: calc(10 * var(--u)); }
+  .t-table[data-game=depths] .t-seat-deck { aspect-ratio: 1.22; border-radius: 3px; }
+
+  .t-table[data-game=depths] .t-door-foot { position: absolute; left: 0; right: 0; bottom: calc(38 * var(--u)); margin: 0; padding: 0 48px; background: none; }
+}
