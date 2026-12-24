@@ -7,7 +7,7 @@ const GONE = new Set(['destroyed', 'crushed', 'fuel', 'lost']), DEAL = '#f2f6fc'
 const from = (g, a, o) => { const [u, v] = g.facing; return [g.at[0] + a * u - o * v, g.at[1] + a * v + o * u] }, END = { bow: [2.7, 0], stern: [-2.8, 0], port: [0, -0.8], starboard: [0, 0.8] }
 
 /** What a blow brought, and who stopped how much of it: the armor of that side, what lay in that bay, or her bulkheads. The box of a number adds up to it. (2026-12-23: "−8 · Bombers ×2: 8 · Armor stops 2" was read as 6; three of them brought 12, the armor took 2 and the Gun that lay there 2.) */
-const counts = (m, e) => { const all = e.n ?? (e.card ? e.stopped : e.dmg), kept = all - (e.armor ?? 0) - e.dmg; m.brought.set(e.by, (m.brought.get(e.by) ?? 0) + all); for (const [who, n] of [['armor', e.armor], [e.card ?? 'bulkheads', kept]]) if (n > 0) m.stops.set(who, (m.stops.get(who) ?? 0) + n) }
+const counts = (m, e) => { const all = e.n ?? (e.card ? e.stopped : e.dmg), kept = all - (e.armor ?? 0) - e.dmg; m.brought.set(e.by, [...(m.brought.get(e.by) ?? []), all]) /* blow by blow: two Guns are "Gun ×2: 6", for the card says 3 (act 2 by hand, 2026-12-24) */; for (const [who, n] of [['armor', e.armor], [e.card ?? 'bulkheads', kept]]) if (n > 0) m.stops.set(who, (m.stops.get(who) ?? 0) + n) }
 
 /** Of the turn as it goes with End turn: { marks: [{ to, place, at, n, by, of, all, brought, stops }], crosses: [{ to, cells, bay, mine }] }. The marks on her add up to what End turn says that it costs, for both are read of the same events.
  *  all: what comes to a side of him, n of it goes through, and by holds what each brings. (The lead, 2026-12-23, letter 46: a stranger sent four ships at his side, "nothing said how much would get through, and nothing did".) */
