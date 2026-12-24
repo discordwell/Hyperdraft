@@ -132,9 +132,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Only a missile. At any ship.",
   },
   sorryGun: {
-    as: "At once, one blow for each other hand, whatever made it let go, for twice the grip it had at that moment. One that slips has none left and strikes nobody. When the Trip Hammer itself lets go, it does not strike.",
+    as: "At once, one blow for each other hand, whatever made it let go, for all its grip at that moment. One that slips has none left and strikes nobody. When the Trip Hammer itself lets go, it does not strike.",
     own: "It starts again each turn.",
-    metal: "From there too, for twice the grip that hand had left.",
+    metal: "From there too, for the grip that hand had left.",
   },
   looseOne: {
     as: "It need not hold anything itself, but it must not have let go this turn. If it is on that ship, it is one of the hands there. A grab of its own does nothing.",
@@ -472,6 +472,7 @@ export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   turretD: [HARDER],
   knowYourStation: [HARDER, "It can be held and caught all the same, and then it does not strike."],
   properDistance: ["As it backs off, every hand on it loses hold."],
+  glasshouse: ["What hits it in one turn adds up on one pane, until that breaks. What is over is lost, and the next hit is the next pane's.", "What your hands squeeze as the turn ends is one hit, however many of them are on it, and so it breaks one pane at the most."],
   orchard: ["The turn after it's half gone, all its fruit is ripe at once.", "Broken, each fruit that still hangs on it is a container of yours with {box2} in it, ripe or not."],
   thankYouForWaiting: ["Each time you take hold, take over, throw or hit, whatever it is done to. Letting go is free."],
   leastSaid: ["A hand with more grip than that hurts it by as much as is allowed. Each hand is asked by itself, and so is each throw. For catching it, all of their grip is added up."],

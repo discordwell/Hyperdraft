@@ -18,8 +18,8 @@ const HEAVY = card("test_heavy", ["boot"], { cost: 2, keywords: [], effect: [{ o
 const NOTHING = card("test_nothing", ["book"], { cost: 0, keywords: [], effect: [{ op: "gainGrit", n: 1 }] } as unknown as ReturnType<typeof face>);
 const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [NOTHING.id]: NOTHING } } };
 
-const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = [], difficulty: "regular" | "hard" = "regular"): GameState =>
-  buildExampleState(game, { case: caseId(id), difficulty, act: 3, hp, gold: 0, deck: Array.from({ length: 20 }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
+const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = [], difficulty: "regular" | "hard" = "regular", length = 20): GameState =>
+  buildExampleState(game, { case: caseId(id), difficulty, act: 3, hp, gold: 0, deck: Array.from({ length }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
 const act = (s: GameState, key: string): GameState => {
   const l = legalAction(game, s, key);
   if (l === null) throw new Error(`${key} is not legal`);
@@ -353,12 +353,14 @@ describe("Act 3's elites", () => {
   });
 
   it("the Other Mr. Sloane: your next three cards hit you and cover him, and one with neither is thrown", () => {
-    let s = end(start("the_other_mr_sloane", HEAVY));
+    // On turns 2 and 3 he signs your name, which is two cards; the turn after he plays all three.
+    const long = (deck: CardDef) => end(end(end(start("the_other_mr_sloane", deck, [], 900, [], "regular", 30))));
+    let s = long(HEAVY);
     const hp = s.run.hp;
     s = end(s);
     expect(hp - s.run.hp).toBe(3 * 9);
     expect(foe(s, "The Other Mr. Sloane")[0]!.block).toBe(3 * 5);
-    s = end(start("the_other_mr_sloane", NOTHING));
+    s = long(NOTHING);
     const now = s.run.hp;
     expect(now - end(s).run.hp).toBe(3 * 8);
   });
@@ -373,6 +375,14 @@ describe("Act 3's elites", () => {
     (t.screen as unknown as { enc: { enemies: { hp: number; block: number }[] } }).enc.enemies[0]!.hp = 1;
     const down = punch(t, him(t).uid);
     expect(seen(down).hand.find((c) => c.uid === his[0])).toMatchObject({ cost: 0 });
+  });
+
+  // A player, 2026-12-23: his step "began at 4 of 5, and nobody says why". It was a relic of his own.
+  it("a step that a relic of yours has begun says which one", () => {
+    const steps = (relics: RelicId[]) => { const v = observe(game, start("the_other_mr_sloane", PUNCH, [], 900, relics)).screen; if (v.view !== "encounter") throw new Error("no fight"); return v.beats[0]!.steps.map((x) => [x.placed, x.startedBy, x.startRelic]); };
+    const press = "press_card" as RelicId;
+    expect(steps([press])).toEqual([[1, ["Press Card"], press], [0, undefined, undefined]]);
+    expect(steps([])).toEqual([[0, undefined, undefined], [0, undefined, undefined]]);
   });
 
   it("the Bailiff: the newest relic is off, reading the writ brings it back, and with his last tag he leaves with one", () => {
@@ -433,6 +443,24 @@ describe("Act 3's rooms", () => {
     expect(hp - s.run.hp).toBeLessThan(his);
     expect(offs(s)).toEqual([0, 0]);
     expect(intentOf(s)).toBe("Has You by the Lapels");
+  });
+
+  // Regression (a player, 2026-12-23): two of them hit for 26 each on turn 4, and nothing on turn 3 had said so.
+  it("Lindauer's: whoever takes his last step shows the blow it brings him to, a whole turn before it lands", () => {
+    const swing = "has_you_by_the_lapels";
+    let s = start("after_hours_at_lindauers", NOTHING);
+    let blows = 0;
+    for (let turn = 1; turn <= 5; turn++) {
+      const was = new Map(seen(s).enemies.map((e) => [e.uid, e] as const));
+      s = act(s, "endTurn:");
+      for (const e of seen(s).enemies.filter((x) => x.intent?.action === swing)) {
+        const { intent, next } = was.get(e.uid)!;
+        // One who had you by the lapels already goes on, and is not told twice.
+        expect(intent?.action === swing ? next : next?.text).toBe(intent?.action === swing ? undefined : e.intent!.text);
+        blows++;
+      }
+    }
+    expect(blows).toBeGreaterThan(4);
   });
 
   it("the Funhouse: his health for yours as the third turn ends, standing or lying", () => {

@@ -700,7 +700,7 @@ const NAMED: Readonly<Record<string, () => void>> = {
     const ship = end(board({ hand: ["palm:9"], foes: ["bumboat", { hull: 40, pull: 5 }, {}], on: { a0: "f2" } }));
     expect(press(ship, "throw:f2:f3").foes.find((f) => f.id === "f3")?.hull).toBeLessThan(100);
   },
-  station: () => { const s = press(board({ hand: ["whip"], foes: ["station", "picket"], crates: 1 }), "grab:a0:c0", "drop:a0"); expect(s.foes.map((f) => f.max - f.hull)).toEqual([1, 1]); },
+  station: () => { const s = press(board({ hand: ["whip"], foes: ["station", "picket"], crates: 1 }), "grab:a0:c0", "drop:a0"), x = PARTS["whip"]!.n["x"]; expect(s.foes.map((f) => f.max - f.hull)).toEqual([x, x]); },
   cable: () => {
     const t = board({ hand: ["palm:1", "palm:9", "palm", "palm+metal"], foes: ["cable"], on: { a0: "f1", a1: "f1" }, things: [{ kind: "crate", in: "a2" }] });
     expect(hullOf(end(t))).toBe(hullOf(t) - 2);
@@ -880,8 +880,8 @@ const NAMED: Readonly<Record<string, () => void>> = {
     const first = numberOf("kettle", "first"), times = numberOf("kettle", "times"), plain = [first, first * times, first * times * times], siege = SIEGE.at(-1);
     expect(shots(40)).toEqual(plain.map(Math.round));
     expect(shots(siege?.lights ?? 0)).toEqual(plain.map((n) => Math.round(n) + (siege?.harder ?? 0)));
-    const held = end(end(board({ hand: ["palm+own:9"], foes: ["kettle"] })));
-    expect(shotsOf(end(press(held, "grab:a0:f1")))[0]?.n, "with a hand on it").toBe(shotsOf(held)[0]?.n);
+    const pull = KINDS["kettle"]?.pull ?? 0, next = (grip: number): number | undefined => shotsOf(end(press(board({ hand: [`palm:${grip}`], foes: ["kettle"] }), "grab:a0:f1")))[0]?.n;
+    expect([next(pull), next(pull - 1)], "caught, and with a hand on it that does not catch it").toEqual([plain[0], plain[1]].map((n) => Math.round(n ?? 0)));
   },
   turretB: () => harder("turretB"), turretC: () => harder("turretC"), turretD: () => harder("turretD"),
   knowYourStation: () => {
@@ -896,6 +896,14 @@ const NAMED: Readonly<Record<string, () => void>> = {
     // The cable hauled in, a hand on it once more: it does not back off again.
     const near = { ...s, foes: s.foes.filter((f) => f.kind !== "cable") }, again = end(press(near, `grab:${freeHands(near)[0]}:f1`));
     expect([hullOf(again) > 0, hullOf(again) < hullOf(s), cables(again)]).toEqual([true, true, 0]);
+  },
+  glasshouse: () => {
+    const pane = numberOf("glasshouse", "pane"), at = (s: ReturnType<typeof board>): number => (s.foes[0]?.max ?? 0) - (hullOf(s) as number);
+    // Two hits that are enough together, and more than enough; then the next one.
+    let s = board({ hand: ["palm", "palm", "palm"], foes: ["glasshouse"], things: [pane - 1, pane, 1].map((n, i) => ({ kind: "wreck", of: "picket", n, in: `a${i}` })) });
+    const seen = s.things.map((x, i) => { s = press(s, `throw:${x.id}:f1`); return [i, at(s)]; });
+    expect(seen).toEqual([[0, pane - 1], [1, pane], [2, pane + 1]]);
+    expect(at(end(board({ hand: ["palm:30", "palm:30"], foes: ["glasshouse"], on: { a0: "f1", a1: "f1" } })))).toBe(pane);
   },
   orchard: () => {
     const t = board({ hand: ["palm:200"], foes: ["orchard"], on: { a0: "f1" } }), hung = t.things.map((x) => x.id), s = end(t);

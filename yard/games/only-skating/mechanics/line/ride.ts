@@ -35,7 +35,7 @@ import { staleTurns } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** What is said over the stage as they have had enough, a caption at a time. */
-export const ENOUGH_SAYS = ["They've had enough of you.", "From now on they close in even when you land."] as const;
+export const ENOUGH_SAYS = ["They've had enough of you.", "From now on they close in even when you land.", "Your Block won't stop it."] as const;
 
 const holds = (es: EncSim, k: Parameters<typeof part>[0]): boolean => es.run.relics.includes(part(k));
 
@@ -64,7 +64,7 @@ const healthOf = (es: EncSim): number => es.run.hp - (lent.get(es.enc) ?? 0);
 /** Whether nobody can close in: every foe standing has only just come in, and sits their next turn out (core rule 54). A Bailiff who waits for his turn is there, and closes in. */
 export const allJustIn = (es: EncSim): boolean => es.enc.enemies.length > 0 && es.enc.enemies.every((e) => e.justIn && !standsBy(es, e));
 
-/** Whether the fight has gone on so long that they have had enough: from here they close in every turn, landed or not. Every standoff ends by it, whatever the foe mends, calls or blocks. */
+/** Whether the fight has gone on so long that they have had enough: from here they close in every turn, landed or not, and no Block stops it. Every standoff ends by it, whatever the foe mends, calls or blocks. */
 export const hadEnough = (es: EncSim): boolean => es.enc.turn >= lineTuning(es.game).closing.enough;
 
 /** The next closing-in hit (promise 7; none while `allJustIn`, nor on a turn she has landed in until they have had enough): first times growth to the count of turns since her last landing, or since they had enough, less a Grip a point at a Hands spot, later under Loophole. */
@@ -214,7 +214,11 @@ function closeIn(es: EncSim, s: LineState, trick: LineState["riding"], hit: numb
     if (s.held > healthOf(es)) payHeld(es, s);
   } else {
     emitMech(es, LINE, ev, hit);
-    if (hit > 0 && es.enc.outcome === null) dealHit(es, LINE_SOURCE, null, { unit: "player" }, hit, false);
+    if (hit <= 0 || es.enc.outcome !== null) return;
+    // Block that doubles each turn keeps up with a hit that does (2026-12-23, a run's Last Park: 26 turns behind it, and
+    // then one hit of 32768). So once they have had enough, no Block stops it.
+    if (hadEnough(es)) loseHealth(es, s, hit);
+    else dealHit(es, LINE_SOURCE, null, { unit: "player" }, hit, false);
   }
 }
 
@@ -348,6 +352,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   s.keepBlock = false;
   s.printed = emptyBar();
   s.tricksThisTurn = 0;
+  delete s.flipsThisTurn;
   staleTurns(es, s);
   s.shuffled = false;
   s.windUps = 0;
@@ -415,8 +420,9 @@ export function lineAfterHit(es: EncSim, s: LineState, hit: IncomingHit): void {
   }
 }
 
-/** At 0 health: Bail Money pays for her with all the coin she has, and she stays up at what it buys, never over her most health. What is left of the turn does not touch her. */
+/** At 0 health: Bail Money pays for her with all the coin she has, and she stays up at what it buys, never over her most health. What is left of the turn does not touch her, but for what she pays herself, and it pays for that once a turn: where health lost brings coin (Whiplash Claim), it would buy back more health than she pays for ever. */
 export function lineKeepsUp(es: EncSim, s: LineState): boolean {
+  if (s.bailed) return false;
   const health = holds(es, "bail_money") ? Math.min(es.run.maxHp, partNow(es, "bail_money")) : 0;
   if (health <= 0) return false;
   gainGold(es, -es.run.gold);

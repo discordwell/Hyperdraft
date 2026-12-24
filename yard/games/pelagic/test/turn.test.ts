@@ -56,6 +56,11 @@ describe("her turn's start", () => {
 });
 
 describe("her hand", () => {
+  it("is six cards on turn 1 and three more on each turn after", () => {
+    const w = new Water({ hunt: "a1-first-stragglers", first: "dealt", deck: Array(20).fill("nip") as string[] });
+    const six = w.hand.length;
+    expect([six, w.end().hand.length, w.end().hand.length]).toEqual([6, 9, 11]);
+  });
   it("stays whole from turn to turn, a card that nothing plays with it, until it is over its limit", () => {
     const w = new Water({ hand: ["silt", "nip"] }).end();
     expect(w.hand).toEqual(expect.arrayContaining(["nip", "silt"]));

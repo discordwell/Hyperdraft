@@ -29,7 +29,7 @@ export function signOf(op: Op): string | null {
 /** Where the words say how much of a thing there is: all of it in brackets, where it is counted, else the number before it. */
 const gives = (verb: string, thing: string): readonly RegExp[] => [new RegExp(`\\b${verb}\\b[^.(]*\\b${thing}\\b[^.(]*\\((\\d+)\\)`, "i"), new RegExp(`\\b${verb} (\\d+) ${thing}\\b`, "i")];
 const SAID: Readonly<Record<string, readonly RegExp[]>> = {
-  guard: gives("gain", "Shell"), grit: gives("gain", "Might"), energy: gives("gain", "energy"), draw: gives("draw", "cards?"),
+  guard: gives("gain", "Shell"), eyes: gives("gain", "Shell"), grit: gives("gain", "Might"), energy: gives("gain", "energy"), draw: gives("draw", "cards?"),
   ...Object.fromEntries((game.statuses ?? []).map((s) => [s.id, [new RegExp(`\\b${s.name} (\\d+)`)]])),
 };
 function numberOf(sign: string, words: string): string | undefined {
@@ -50,11 +50,8 @@ export function figuresOf(id: string, tier: number, words: string): readonly Car
   if (def === undefined || def.type === "junk") return [];
   const side = tier > 0 ? "upgraded" : "base", steps = [...def[side].effect, ...(def.type === "habit" ? def[side].passives.triggers.flatMap((t) => t.effect) : [])];
   const signs = [...new Set([...(def.type === "attack" ? ["hit"] : []), ...steps.map(signOf).filter((s) => s !== null)])];
-  const all = signs.map((glyph): CardMark => { const text = numberOf(glyph, words); return { glyph, ...(text === undefined ? {} : { text }) }; }), told = all.filter((m) => m.text !== undefined);
+  const mark = (glyph: string): CardMark => { const text = numberOf(glyph, words); return { glyph, ...(text === undefined ? {} : { text }) }; }, told = signs.map(mark).filter((m) => m.text !== undefined);
   if (told.length > 0) return told;
   const about = signs[0] ?? NAMES.find(([word]) => words.includes(word))?.[1];
-  return about === undefined ? [] : [{ glyph: about }];
+  return about === undefined ? [] : [mark(about)];
 }
-
-/** Whether a card says more than its first figure: then it is worth a look before it is played. */
-export const saysMore = (words: string): boolean => !/^(?:Deal \d+ damage|Gain \d+ (?:Shell|Might|energy)|Draw (?:a|\d+) cards?)\.$/.test(words.trim());

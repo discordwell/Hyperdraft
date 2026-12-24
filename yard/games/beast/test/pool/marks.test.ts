@@ -383,7 +383,7 @@ describe("words, worth and growth", () => {
     expect(textAt("tally_marks", 0)).toBe("Put up 6 bars, +1 for every 5 things shut in this run. Quiet.");
     expect(textAt("night_shift", 0)).toBe("This fight, draw 1 more card each turn. Used up. Quiet.");
     expect(textAt("steel_bars", 0)).toBe("Put up 6 bars, +6 as your next turn starts. Nothing cuts your bars until then. Quiet.");
-    expect(textAt("quiet_set", 1)).toBe("Calm the cage. This turn's next 2 cards are quiet. Draw a card, +1 for every 8 panic calmed. Quiet.");
+    expect(textAt("quiet_set", 1)).toBe("Calm the cage. This turn's next 2 cards are quiet. Draw a card, +1 per 8 push calmed. Quiet.");
     expect(textAt("found_you", 0)).toBe("Frighten a thing 6, +4 for each turn before this one. Find every hiding thing. Loud 2.");
     expect(textAt("lose_count", 0)).toBe("Take off a thing's Cornered and count. Frighten it 4. Used up. Quiet.");
     expect(textAt("free_samples", 0)).toBe("Make every loose thing Starstruck. Used up. Quiet.");

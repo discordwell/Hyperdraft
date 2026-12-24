@@ -2,8 +2,8 @@
 // is true of each animal are in the notes. Numbers are Hard's.
 
 import type { ActionDef, CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
-import { aside, beast, cracks, does, fall, fight, grows, guards, leaks, move, numbs, over, past, plates, strikes, winds } from "./kit.ts";
-import { PAST } from "../../mechanics/beasts.ts";
+import { aside, beast, cracks, does, fall, fight, grows, guards, leaks, move, numbs, or, over, past, plates, strikes, winds } from "./kit.ts";
+import { OVER, PAST } from "../../mechanics/beasts.ts";
 
 const acts = [3] as const;
 /** What stands there and gains nothing as a fight drags on, and what goes when nobody but these is left. */
@@ -20,13 +20,17 @@ const SIZES = [[200, 14, 23, 8, 12, 39], [280, 24, 39, 11, 19, 62], [380, 36, 46
 /** The shell Loy fell out of comes down on her; he does not strike. */
 const COMES_DOWN = [move("tumbles_king", "The King's shell comes down", "earth", strikes(11, 5)), move("tumbles", "The shell comes down", "earth", strikes(13, 5))];
 
+/** What no foe of weight falls before (mechanics/beasts/king.ts `strikesFirst`). */
+const TURN = "Not before its turn";
+
 export const beasts3: EnemyDef[] = [
   // ---- ordinary ----
+  // It sprays with its tail over its back, and that comes down behind whatever stands in front of her. 2026-12-23: a standing cast of 77 to 103 Shell answered everything that came late.
   beast("vinegaroon", "Vinegaroon", {
     acts, hp: 205,
-    moves: [move("lifts", "Lifts its tail", null, winds()), move("sprays", "Sprays", "water", strikes(15, 3)), move("claws", "Claws", "hook", strikes(13, 3))],
+    moves: [move("lifts", "Lifts its tail", null, winds()), move("sprays", "Sprays", "water", over(15, 3)), move("claws", "Claws", "hook", strikes(13, 3))],
     lunge: move("lunge", "Claws", "hook", strikes(11, 3)),
-    rules: [{ is: "squirts" }], grows: { sprays: 2 },
+    rules: [{ is: "squirts", on: "lifts" }], grows: { sprays: 2 },
   }),
   beast("seam_louse", "Gentleman of the Seam", {
     acts, hp: 125,
@@ -36,11 +40,12 @@ export const beasts3: EnemyDef[] = [
   beast("courser", "Courser", {
     acts, hp: 160,
     moves: [move("looks", "Stops and looks", "bite", does("looks"), aside(8)), move("runs", "Runs you down", "bite", strikes(9, 3)), move("runs_on", "Runs you down", "bite", strikes(9, 3))],
-    rules: [{ is: "courses", on: "looks", under: 15 }],
+    rules: [{ is: "courses", on: "looks", under: 15, least: 20 }, { is: "strikesFirst", name: TURN, deed: "it has run you down", till: ["runs", "runs_on"], last: true }],
   }),
+  // 39 as three knocks, and open as she walks in (the fights below). 2026-12-23: it stood shut on turn 1, and from turn 2 on every hit of a late deck is one of 20, which shuts it for nothing; one Miss took all of the 39.
   beast("doorhead", "Doorhead", {
     acts, hp: 165,
-    moves: [move("shut", "Stands shut", null, does("stands")), move("butts", "Butts", "club", strikes(39))],
+    moves: [move("shut", "Stands shut", null, does("stands")), move("butts", "Butts", "club", strikes(13, 3))],
     rules: [{ is: "doors", on: "shut", then: "butts", shell: 25, least: 20 }],
   }),
   beast("master_gunner", "Master Gunner", {
@@ -48,14 +53,13 @@ export const beasts3: EnemyDef[] = [
     moves: [move("loads", "Loads", null, does("loads", 20))],
     put: [move("fires", "Fires", "gun", strikes(20))],
     lunge: move("lunge", "Fires", "gun", strikes(20)),
-    rules: [{ is: "loads", on: "loads", n: 20, full: 3 }],
+    rules: [{ is: "loads", on: "loads", n: 20, full: 3 }, { is: "lit", on: "fires", n: 20 }],
   }),
   beast("barber_surgeon", "Barber-Surgeon", {
     acts, hp: 205,
     moves: [move("trims", "Takes one off", "knife", aside(9), does("trims", 3))],
-    put: [move("razor", "Razor", "knife", strikes(42))],
-    lunge: move("lunge", "Razor", "knife", strikes(35)),
-    rules: [{ is: "barbers", heals: 3 }],
+    put: [move("sews", "Takes one off and sews you up", "knife", aside(9), does("trims", 3), does("sews")), move("razor", "Razor", "knife", strikes(42))],
+    rules: [{ is: "barbers", heals: 3 }, { is: "sews", on: "sews" }],
   }),
   beast("taster", "Taster", {
     acts, hp: 170,
@@ -66,15 +70,17 @@ export const beasts3: EnemyDef[] = [
   }),
   beast("headsman", "Headsman", {
     acts, hp: 225,
-    moves: [move("sways", "Sways", "hatchet", winds(), aside(9)), move("strikes", "Strikes", "hatchet", strikes(20, 2)), move("holds", "Holds on", "hook", strikes(20, 2))],
+    moves: [move("sways", "Sways", "hatchet", winds(), aside(9), aside(14, PAST)), move("strikes", "Strikes", "hatchet", strikes(20, 2)), move("holds", "Holds on", "hook", strikes(20, 2))],
+    put: [move("spares", "Sways", "hatchet", winds(), aside(9), does("cutsOther", 14))],
     lunge: move("lunge", "Strikes", "hatchet", strikes(16, 2)),
-    rules: [{ is: "heads", under: 15, more: 5 }], grows: { strikes: 3 },
+    rules: [{ is: "worst", on: "sways", n: 14 }], grows: { strikes: 3 },
   }),
+  // Once it is on her arm no cast stands between them.
   beast("petitioner", "Petitioner", {
     acts, hp: 120,
     moves: [move("waves", "Waves", null, does("waves", 9))],
-    put: [move("sucks", "Drinks", "bite", past(12))],
-    rules: [{ is: "begs", n: 12, more: 3 }], grows: { sucks: 3 },
+    put: [move("sucks", "Drinks", "bite", past(12, 1, OVER))],
+    rules: [{ is: "begs", n: 12, more: 3, deep: 25 }], grows: { sucks: 3 },
   }),
 
   // ---- hard ----
@@ -112,6 +118,8 @@ export const beasts3: EnemyDef[] = [
     acts, hp: 170, role: "elite",
     moves: [move("drinks", "Drinks", null, does("mends", 12)), move("hook", "Hook", "hook", strikes(9, 2)), move("drinks_on", "Drinks", "bite", aside(7), does("mends", 12))],
     lunge: move("lunge", "Hook", "hook", strikes(26)), grows: { hook: 4 },
+    // His is the hardest blow of the three when the leg comes: he is there for it to come down on. 2026-12-23: the room was over before it came.
+    rules: [{ is: "strikesFirst", name: TURN, deed: "the King's leg has come down once", till: ["scratches", "scrapes"], by: "kings_leg" }],
   }),
   beast("kings_leg", "The King's Leg", {
     acts, hp: 1, role: "elite",
@@ -124,7 +132,7 @@ export const beasts3: EnemyDef[] = [
   beast("kings_tongue", "The King's Tongue", {
     acts, hp: 560, role: "elite",
     moves: LICKS, put: [...LICKS, TONGUE].map(guarded), lunge: TONGUE,
-    rules: [{ is: "orders", guards: 31, more: 4, grows: 4 }],
+    rules: [{ is: "orders", guards: 31, more: 4, grows: 4 }, { is: "strikesFirst", name: TURN, deed: "it has had a turn" }],
   }),
   ...SIZES.map(([hp, stick, shell, skirts, lunge], i) => beast(`dowager_${i + 1}`, "The Dowager", {
     acts, hp, role: "elite" as const,
@@ -144,7 +152,7 @@ export const beasts3: EnemyDef[] = [
     acts, hp: 165, role: "elite",
     moves: [move("lifts", "Lifts the claw", null, winds()), move("falls", "Lets it fall", "club", strikes(18, 2))],
     put: [move("pulls", "Pulls", "club", strikes(23), winds()), move("kneels", "Is on its knees", null, does("still"))],
-    rules: [{ is: "levers", n: 23, grows: {}, draws: true }], grows: { falls: 2 },
+    rules: [{ is: "levers", n: 23, grows: {}, draws: true }, { is: "strikesFirst", name: TURN, deed: "the claw has come down once", whom: "the Lord at the Claw", till: ["falls"] }], grows: { falls: 2 },
   }),
   beast("lord_legs", "Lord at the Legs", {
     acts, hp: 165, role: "elite",
@@ -172,39 +180,39 @@ export const beasts3: EnemyDef[] = [
     acts, hp: 285, role: "boss",
     moves: [move("shut", "Strikes through the gap", "bite", does("behind"), aside(10)), move("comes", "Comes out", "bite", strikes(8, 4)), move("fangs", "Fangs", "bite", strikes(15, 5))],
     lunge: move("lunge", "Out at you", "bite", strikes(10, 5)),
-    rules: [{ is: "wears" }, { is: "door", on: "shut", each: 2, gap: 3 }], grows: { comes: 2, fangs: 2 },
+    rules: [{ is: "wears" }, { is: "door", on: "shut", each: 2, gap: 3 }, { is: "strikesFirst" }], grows: { comes: 2, fangs: 2 },
   }),
   beast("loy_robber", "Loy in the Robber", {
     acts, hp: 285, role: "boss",
     moves: [move("pinch", "Pinch", "hook", strikes(14, 4)), move("climbs", "Climbs", null, winds(), does("snatches")), move("drops", "Drops on you", "club", over(66))],
     lunge: move("lunge", "Reaches down", "hook", strikes(10, 5)),
-    rules: [{ is: "wears" }, { is: "robs", each: 2, drops: null }], grows: { pinch: 3, drops: 10 },
+    rules: [{ is: "wears" }, { is: "robs", each: 2, drops: null }, { is: "strikesFirst" }], grows: { pinch: 3, drops: 10 },
   }),
   beast("loy_victualler", "Loy in the Victualler", {
     acts, hp: 285, role: "boss",
     moves: [move("ladle", "Ladle", "club", strikes(14, 4)), move("rakes", "Rakes the fire", "bite", aside(9, PAST), does("rakes", 2)), move("cleaver", "Cleaver", "hatchet", strikes(24, 3))],
     put: [move("eats", "Sits down to eat", "hook", past(63))],
     lunge: move("lunge", "Prods you", "hook", strikes(10, 5)),
-    rules: [{ is: "wears" }, { is: "cooks", at: 8, per: 10, eats: 50 }], grows: { ladle: 3, cleaver: 3 },
+    rules: [{ is: "wears" }, { is: "cooks", at: 8, per: 10, eats: 63 }, { is: "strikesFirst" }], grows: { ladle: 3, cleaver: 3 },
   }),
   beast("loy_stag", "Loy in the Stag", {
     acts, hp: 225, role: "boss",
     moves: [move("under", "Gets its horns under you", "hook", winds(), aside(8)), move("throws", "Throws you", "hook", fall()), move("lands", "Comes down on you", "club", strikes(21, 4))],
     lunge: move("lunge", "Hooks at you", "hook", strikes(13, 5)),
-    rules: [{ is: "wears", stops: true }, { is: "throws" }], grows: { lands: 3 },
+    rules: [{ is: "wears", stops: true }, { is: "throws" }, { is: "strikesFirst" }], grows: { lands: 3 },
   }),
   beast("loy_wallfish", "Loy in the Wallfish", {
     acts, hp: 225, role: "boss",
     moves: [move("rasps", "Rasps", "bite", strikes(13, 4)), move("draws", "Draws back the dart", "bite", winds(), aside(8)), move("dart", "Dart", "knife", strikes(26, 3))],
     lunge: move("lunge", "Rears and drops", "club", strikes(13, 5)),
-    rules: [{ is: "wears", stops: true }, { is: "rasps", on: "rasps" }], grows: { rasps: 2, dart: 3 },
+    rules: [{ is: "wears", stops: true }, { is: "rasps", on: "rasps" }, { is: "strikesFirst" }], grows: { rasps: 2, dart: 3 },
   }),
   beast("loy_hornet", "Loy in the Hornet", {
     acts, hp: 225, role: "boss",
     moves: [move("bites", "Bites", "bite", strikes(15, 4)), move("circles", "Circles", "bite", winds(), aside(8)), move("sting", "Sting", "knife", strikes(22, 3))],
     put: [move("carries", "Carries you off", "reach", strikes(25), past(33))],
     lunge: move("lunge", "Darts in", "bite", strikes(13, 5)),
-    rules: [{ is: "wears", stops: true }, { is: "limbs", drop: 26 }], grows: { bites: 1, sting: 3 },
+    rules: [{ is: "wears", stops: true }, { is: "limbs" }, { is: "strikesFirst" }], grows: { bites: 1, sting: 3 },
   }),
   beast("loy_her", "Loy in your old shell", {
     acts, hp: 370, role: "boss",
@@ -225,28 +233,41 @@ export const beasts3: EnemyDef[] = [
     ],
     rules: [{ is: "runs" }, ...thing()],
   }),
+  // Card for card: the same shell, and Loy in it from the start.
+  beast("loy_you", "Loy in your old shell", {
+    acts, hp: 1500, role: "boss",
+    // Two at the least: a relic that has the first hit of a turn miss (Oiled Silk) made doing nothing safe for as long as she liked.
+    moves: [move("follows", "Card for card", "hatchet", strikes(17, 2), does("dons", 12))],
+    rules: [{ is: "follows" }], grows: { follows: 3 },
+  }),
   beast("loy", "Perkin Loy", { acts, hp: 1, role: "boss", moves: [move("goes", "Gets up and goes", null, does("goes"))], put: [move("sits", "Sits there", null, does("sits"))], rules: [{ is: "sits" }, ...thing()] }),
 ];
 
-/** Coursers open on a blow, as Passage and Kennels do (act2.ts `fights2`). Vinegar, Corridor and Petitions opened so kill too many. */
+/**
+ * Coursers open on a blow, as Passage and Kennels do (act2.ts `fights2`). Vinegar, Corridor and Petitions opened so kill too many.
+ * The Seam and the Stall have one way to open, as their Gentlemen make one move; the Chair killed more both other ways.
+ * The Passage has one too: with its other opening, the tail lifted first, to moult on turn 2 was the rule.
+ */
 export const fights3: CaseDef[] = [
   fight(3, "a3_seam", "Three Gentlemen of the Seam", "normal", "seam_louse", "seam_louse", "seam_louse"),
-  fight(3, "a3_coursers", "Two Coursers", "normal", "courser@runs", "courser@runs_on"),
-  fight(3, "a3_vinegar", "Vinegaroon and Taster", "normal", "vinegaroon", "taster"),
-  fight(3, "a3_passage", "Doorhead and Vinegaroon", "normal", "doorhead", "vinegaroon@claws"),
-  fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead", "master_gunner"),
+  or(fight(3, "a3_coursers", "Two Coursers", "normal", "courser@runs", "courser@runs_on"), "courser", "courser"),
+  or(fight(3, "a3_vinegar", "Vinegaroon and Taster", "normal", "vinegaroon", "taster"), "vinegaroon", "taster@forks"),
+  fight(3, "a3_passage", "Doorhead and Vinegaroon", "normal", "doorhead@butts", "vinegaroon@claws"),
+  or(fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead@butts", "master_gunner"), "doorhead@butts", "master_gunner@0"),
   fight(3, "a3_chair", "Barber-Surgeon and Headsman", "normal", "barber_surgeon", "headsman"),
-  fight(3, "a3_corridor", "Petitioner and Headsman", "normal", "petitioner", "headsman"),
-  fight(3, "a3_battery", "Master Gunner and two Gentlemen", "normal", "master_gunner", "seam_louse", "seam_louse"),
+  or(fight(3, "a3_corridor", "Petitioner and Headsman", "normal", "petitioner", "headsman"), "petitioner", "headsman@holds"),
+  or(fight(3, "a3_battery", "Master Gunner and two Gentlemen", "normal", "master_gunner", "seam_louse", "seam_louse"), "master_gunner@0", "seam_louse", "seam_louse"),
   fight(3, "a3_stall", "Barber-Surgeon and two Gentlemen", "normal", "barber_surgeon", "seam_louse", "seam_louse"),
-  fight(3, "a3_table", "Taster and Headsman", "normal", "taster", "headsman"),
-  fight(3, "a3_petitions", "Petitioner and Courser", "normal", "petitioner", "courser"),
-  fight(3, "a3_kennels", "Courser and Vinegaroon", "normal", "courser", "vinegaroon@claws"),
+  or(fight(3, "a3_table", "Taster and Headsman", "normal", "taster", "headsman"), "taster@forks", "headsman"),
+  or(fight(3, "a3_petitions", "Petitioner and Courser", "normal", "petitioner", "courser"), "petitioner", "courser@runs_on"),
+  or(fight(3, "a3_kennels", "Courser and Vinegaroon", "normal", "courser", "vinegaroon@claws"), "courser", "vinegaroon"),
   fight(3, "a3_aubrey", "Sir Aubrey, Brooding", "elite", "sir_aubrey", "sac"),
   fight(3, "a3_boxer", "Bet Hannaway, the King's Boxer", "elite", "bet_hannaway", "stinger", "stinger"),
   fight(3, "a3_back", "The King Scratches", "elite", "lord_left", "lord_right", "lord_nape", "kings_leg@comes"),
   fight(3, "a3_tongue", "The King's Tongue", "elite", "kings_tongue"),
   fight(3, "a3_dowager", "The Dowager", "elite", "dowager_1"),
   fight(3, "a3_nineteen", "The King at Nineteen", "elite", "king_at_nineteen", "lord_claw", "lord_legs", "lord_head"),
-  fight(3, "a3_loy", "Perkin Loy", "boss", "loy_king"),
+  // A run draws one of these for its end. On the map it goes by its name, so each has its own.
+  fight(3, "a3_loy", "Loy, in four shells", "boss", "loy_king"),
+  fight(3, "a3_loy_you", "Loy, card for card", "boss", "loy_you"),
 ];

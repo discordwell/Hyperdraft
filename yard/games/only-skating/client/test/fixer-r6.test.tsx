@@ -24,12 +24,12 @@ import { spokenLines } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { bossName, stopWords } from "../grid.tsx";
 import client from "../index.tsx";
-import { LINE_LOOK, afterLine, closingWords, tookWords } from "../line.tsx";
+import { LINE_LOOK, afterLine, rideLines, tookWords } from "../line.tsx";
 import { vigil } from "../skin.tsx";
 import type { Shape } from "../shape.tsx";
 import { mechOf, pageObs } from "../shape.tsx";
 import { beatenOf, bibleScene, wonOf } from "../slice.tsx";
-import { heroPlate, nameInSight, phoneLineChips } from "../table.tsx";
+import { heroPlate, phoneLineChips } from "../table.tsx";
 import { lossWhere } from "../views.tsx";
 import { plantHand } from "./pack.tsx";
 
@@ -100,20 +100,22 @@ describe("a mend on their turn (looker-rules 3)", () => {
   });
 });
 
-// ---- looker-rules 4: Wheels and Velvet at the stash opened no words ------------------------------------------------------
+// ---- looker-rules 4: Wheels at the first parts opened no words ------------------------------------------------------
 
-describe("the stash's people (looker-rules 4)", () => {
-  it("take a pointer, and the band of the way out over them lets it through", () => {
+describe("who stands at the first parts (looker-rules 4)", () => {
+  it("takes a pointer, and the way out stands in its own corner, no band of it over her", () => {
     const html = pageOf("stash", desk(1440, 900));
     const people = tagsWith(html, "data-person");
-    expect(people.length).toBe(2);
+    expect(people.length).toBe(1);
     for (const p of people) expect(p).toMatch(/pointer-events:auto/);
-    const out = html.slice(0, html.indexOf('data-control="walk-on"'));
-    expect(out.slice(out.lastIndexOf("<div"))).toMatch(/pointer-events:none/);
+    const px = (tag: string, of: string): number => Number(new RegExp(`[;"]${of}:(-?[\\d.]+)px`).exec(tag)?.[1]);
+    const out = tagsWith(html, "data-region").find((t) => t.includes('data-region="tail"'))!;
+    const { w, h } = desk(1440, 900).size, over = h - px(out, "bottom") - px(out, "height"), before = w - px(out, "right") - px(out, "min-width");
+    for (const p of people) expect(px(p, "top") + px(p, "height") <= over || px(p, "left") + px(p, "width") <= before, p).toBe(true);
   });
 });
 
-// ---- looker-rules 7: the key's party faces and the Shop's prices opened nothing ---------------------------------------------
+// ---- looker-rules 7: the Shop's prices opened nothing ---------------------------------------------
 
 describe("things with a meaning on the run pages (looker-rules 7)", () => {
   it("gives the Shop's prices their words and the coin's page", () => {
@@ -121,16 +123,6 @@ describe("things with a meaning on the run pages (looker-rules 7)", () => {
     const prices = tagsWith(html, "data-tip").filter((t) => /aria-label="[0-9]+ coin"/.test(t));
     expect(prices.length).toBeGreaterThan(0);
     for (const p of prices) expect(p).toContain('data-thing="t:coin"');
-  });
-});
-
-// ---- looker-screen 1: on a phone the run map hid the ways open now --------------------------------------------------------
-
-describe("the run map on a phone (looker-screen 1)", () => {
-  it("keeps the key to the kinds of stop, so the map's box keeps its room", () => {
-    const html = pageOf("run", phoneBox(750, 340));
-    expect(html).toContain('data-region="map-key"');
-    expect(html).not.toContain('data-region="map-key-kinds"');
   });
 });
 
@@ -150,37 +142,34 @@ describe("the line on a phone (looker-screen 2)", () => {
     expect(mech!.line.held).toBeGreaterThan(0);
     expect(phoneLineChips(mech).map((c) => c.glyph)).toContain("held");
     const enc = o.screen.view === "encounter" ? o.screen : null;
-    expect(heroPlate(o, enc!, null, mech, o.gods, true).statuses.map((c) => c.glyph)).toContain("held");
-    expect(heroPlate(o, enc!, null, mech, o.gods).statuses.map((c) => c.glyph)).not.toContain("held");
+    expect(heroPlate(o, enc!, null, mech, true).statuses.map((c) => c.glyph)).toContain("held");
+    expect(heroPlate(o, enc!, null, mech).statuses.map((c) => c.glyph)).not.toContain("held");
   });
 });
 
 // ---- looker-screen 3: on a phone Walk on stood below the fold ---------------------------------------------------------------
 
 describe("Walk on on a phone (looker-screen 3)", () => {
-  it("stands at the gods' column's foot, outside the list that scrolls", () => {
+  it("stands on the kerb, outside the list that scrolls", () => {
     for (const id of ["run-offer", "rest-offer"]) {
       const html = pageOf(id, phoneBox(750, 340));
-      const column = html.slice(html.indexOf('data-region="offer-column"'), html.indexOf('data-region="walk-on"'));
-      expect(html.indexOf('data-region="walk-on"'), id).toBeGreaterThan(0);
-      expect(column, id).not.toContain('data-control="walk-on"');
-      expect(from(html, 'data-region="walk-on"'), id).toContain('data-control="walk-on"');
+      const [before, tail] = [html.slice(0, html.indexOf('data-region="tail"')), from(html, 'data-region="tail"')];
+      expect(html.indexOf('data-region="tail"'), id).toBeGreaterThan(0);
+      expect(before, id).not.toContain('data-control="walk-on"');
+      expect(tail, id).toContain('data-control="walk-on"');
     }
-    // The first offer has no column: its one way out stands under both trays (sellers.tsx).
-    expect(tagsWith(pageOf("stash", phoneBox(750, 340)), "data-control").filter((t) => t.includes('data-control="walk-on"'))).toHaveLength(1);
   });
 });
 
 // ---- looker-screen 5, first-timer 5: the pages around the fights kept the pale paper ----------------------------------------
 
 describe("the pages around the fights (looker-screen 5)", () => {
-  it("draw the line, the map's stops and key, and a Rest's choices in dark iron and slate, never the bone paper", () => {
+  it("draw the line, the map's stops, and a Rest's choices in dark iron and slate, never the bone paper", () => {
     expect(LINE_LOOK.background).toBe("var(--game-iron)");
     const fight = pageOf("fight", desk(1440, 900));
     expect(tagsWith(fight, "data-control").find((t) => t.includes('data-control="line"'))).not.toContain("background:var(--paper)");
     const run = pageOf("run", desk(1440, 900));
     for (const t of tagsWith(run, "data-stop")) expect(t).not.toContain("background:var(--paper)");
-    expect(tagsWith(run, "data-region").find((t) => t.includes('data-region="map-key"'))).not.toContain("background:var(--paper)");
     const choices = ["rest", "rest-offer"].flatMap((id) => tagsWith(pageOf(id, desk(1440, 900)), "data-control").filter((t) => t.includes('data-control="rest-')));
     expect(choices.length).toBeGreaterThan(0);
     for (const c of choices) expect(c).not.toContain("background:var(--paper)");
@@ -203,24 +192,14 @@ describe("the fight's coin on the pages after it (looker-screen 6)", () => {
 // ---- looker-screen 7, first-timer 6: a run lost in Act 1 ended on "You lost" alone ---------------------------------------
 
 describe("a lost run's page (looker-screen 7)", () => {
-  it("draws the act's place as a picture, says where she fell and lays down every card she had", () => {
+  it("draws the act's place as a picture, says where she fell and has every card she had on her board", () => {
     const html = pageOf("ending-lost", desk(1440, 900));
     expect(html).toContain('data-region="ending-picture"');
-    expect(html.match(/data-small-card=/g)).toHaveLength(Object.keys((frameOf("ending-lost").save as GameState).run.deck).length);
+    expect(html.match(/data-stuck=/g)).toHaveLength(Object.keys((frameOf("ending-lost").save as GameState).run.deck).length);
     expect(html).toMatch(/data-loss-where[^>]*>Act [0-9]/);
     const s = frameOf("ending-lost").save as GameState;
     const o = pageObs(storeOf(s).getSnapshot().model);
     expect(lossWhere(o)).toMatch(/^Act [0-9], /);
-  });
-});
-
-// ---- looker-screen 8: a fanned phone hand showed Boneless with no name ---------------------------------------------------
-
-describe("a fanned spine's name on a phone (looker-screen 8)", () => {
-  it("breaks a long name at a syllable where Ollie's fits whole, so no card of the fan goes nameless beside it", () => {
-    const ollie = { spine: true, inSight: 76 };
-    expect(nameInSight(ollie, "Ollie", "phone")).toBe(76);
-    expect(nameInSight(ollie, "Boneless", "phone")).toBe(76);
   });
 });
 
@@ -257,7 +236,8 @@ describe("a fight's own line (first-timer 2)", () => {
 
 describe("what a first-timer read wrong (first-timer 8, 10, 11, 12, 14)", () => {
   it("says Closing in comes with every turn ended without landing, not only a ride", () => {
-    expect(closingWords({ next: 4, anyway: false })).toMatch(/^Every turn you end without landing/);
+    const after = { takes: 4, blocked: 0, coin: 0, grip: 0, wipeOut: false, held: 0 };
+    expect(rideLines({ after, made: [{ why: "closes", n: 4 }] }, 60)).toEqual(["They close in for 4. It doubles each turn you don't land."]);
   });
 
   it("names who the boss is on its stop", () => {

@@ -270,6 +270,28 @@ describe("Crates Off the Molly B.", () => {
     // The second of two, and then it is you.
     expect([names.length, under(t)]).toEqual([2, undefined]);
   });
+
+  // Regression (a player, 2026-12-23): "The hook is over you" stood by a pitch that closed the case, and the crate fell on a Torpedo.
+  it("says in the plan whom this pitch's crate comes down on, a step it fills counted", () => {
+    const s = nearly(start(noir, { case: "crates_off_the_molly_b", deck: JABS }), 0);
+    const over = (payload: string) => endTurnPlan(noir, s, payload)!.mech!.find((e) => e.ev === "crate")!.about;
+    const [first, second] = view(s).enemies;
+    expect(over("")).toMatchObject({ foe: first!.uid, own: { now: { short: `The hook is over ${first!.name}` } } });
+    expect(over(spendPayload([uidOf(s, "jab") as never], false))).toMatchObject({ foe: second!.uid, own: { now: { sign: { who: second!.uid } } } });
+  });
+});
+
+/** The rule's sign and its words now: struck out where it has nothing to say this turn. */
+const signNow = (s: GameState) => (view(s).mech!["case"] as { says: { short: string; sign: { off?: true } } }).says;
+
+// Regression (a player, 2026-12-23): what a room's rule does stood by END TURN on turns it did nothing.
+describe("a rule's sign is struck out while it does nothing", () => {
+  it("the Mayor's Special: with nobody left to clap", () => {
+    const s = start(noir, { case: "the_mayors_special", deck: Array<string>(12).fill("jab") });
+    expect(signNow(s).sign.off).toBeUndefined();
+    const alone = edit(s, (x) => { enc(x).enemies = enc(x).enemies.filter((e) => !["bandsman", "committee_lady", "well_wisher"].includes(e.enemy)); });
+    expect([signNow(alone).sign.off, signNow(alone).short]).toEqual([true, "Nobody is clapping"]);
+  });
 });
 
 describe("Knock Three Times", () => {
@@ -944,5 +966,26 @@ describe("Down Number Nine", () => {
     expect(all.run.maxHp - s.run.maxHp).toBe(2 * 3);
     const one = last(play(noir, weak(s, "sandhog"), uidOf(s, "jab"), man(s, "sandhog")!.uid as number));
     expect(pitch(one, "jab").run.maxHp - s.run.maxHp).toBe(2 * 2);
+  });
+});
+
+// Regression (2026-12-23): on Hard the Rally's last men come a turn sooner than elsewhere, and with the Torpedo of turn 2
+// swinging at once the fight took most of what it takes before anybody had an answer in hand.
+describe("The Last Rally", () => {
+  const deck = Array<string>(20).fill("jab");
+  const turns = (difficulty: "hard" | "regular"): string[][] => {
+    let s = start(noir, { case: "union_hall_the_last_rally", deck, difficulty, hp: 70, flags: ["strike_broken"], coins: [{ wave: 1, later: false }] });
+    const seen = new Set<number>(); const out: string[][] = [];
+    for (let t = 1; t <= 4; t++) {
+      out.push(enc(s).enemies.filter((e) => !seen.has(e.uid as number)).map((e) => `${e.enemy} ${e.intent!.action}`));
+      for (const e of enc(s).enemies) seen.add(e.uid as number);
+      s = end(noir, edit(s, (x) => { x.run.hp = x.run.maxHp = 500; }));
+    }
+    return out;
+  };
+
+  it("brings its last men a turn sooner on Hard, blow in hand, and there the Torpedo before them puts his drum in first", () => {
+    expect(turns("hard").slice(1, 3)).toEqual([["torpedo reload"], ["torpedo spray", "precinct_dick rabbit_punch"]]);
+    expect(turns("regular").slice(1, 4)).toEqual([["torpedo spray"], [], ["torpedo spray", "precinct_dick rabbit_punch"]]);
   });
 });

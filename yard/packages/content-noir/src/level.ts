@@ -4,6 +4,8 @@
 //
 //   LEVEL  what Hard makes of a man's health, of each of his hits, and of what a step of his case asks
 //   GROWS  the health the days add, for whoever is walked in on late, on both settings (core `CaseDef.grows`)
+//   LAST BLOWS  on Hard whoever shows a blow as an ordinary case closes lands it first (core `CaseDef.lastBlows`)
+//   STEPS_IN  what whoever comes into a case of Act 3 later does as he comes, on Hard (core `EnemySlot.hardOnIn`)
 //   MEANWHILE  what the man of a hard case hits for, on Hard, with a move that only gets him ready (a boss: his own, in MEN)
 //   HARD   what else Hard adds, in every act (economy.ts)
 //
@@ -12,7 +14,7 @@
 // rule's own, in the fight's file, and is not raised here (MEN).
 
 import type { ActionDef, Amount, CaseDef, Economy, Effect, EnemyDef, Growth, NonEmpty, Op, PatternDef, SymbolsGoal } from "@yard/core";
-import { attack } from "./dsl.ts";
+import { apply, attack, player, takesOff } from "./dsl.ts";
 
 /** Times what is printed: his health, each hit, and the symbols each step asks. */
 type Level = { readonly hp: number; readonly hit: number; readonly asks: number };
@@ -41,6 +43,16 @@ export const HARD: Economy["hard"] = { leadLifespan: 1, eliteBossHp: 11000, elit
 
 /** A hard case has no free turn in it on Hard: he pours, prays or puts his guard up, and hits for this much with it. A move that brings somebody, and one that is a rest, stays what it is. */
 const MEANWHILE: Readonly<Record<2 | 3, number>> = { 2: 6, 3: 12 };
+
+/**
+ * Whoever comes into a case of Act 3 on Hard does something as he comes, so he has done it however soon he is down. It is
+ * never a blow (the owner, 2026-12-06: those who come in "should not attack right away"). The sign of who comes says it
+ * the turn before. One a wave (core `EnemySlot.hardOnIn`).
+ */
+const STEPS_IN: Readonly<Record<string, Effect>> = {
+  // A guest has a page of yours with him, and a Mover carries one out. An usher says hush. A lamplighter holds the lamp on you.
+  guest_from_below: [takesOff(1)], the_bailiffs_mover: [takesOff(1)], usher: [apply("shaken", 2, player)], lamplighter: [apply("exposed", 2, player)],
+};
 
 /** Times what a room does to you by itself: cold water, a fall. Nobody stands in those rooms, so it is all there is. */
 const ROOM = 1.3;
@@ -105,10 +117,12 @@ const onlyGetsReady = (effect: Effect): boolean =>
 function harderMoves(pattern: PatternDef, hit: number, hp: number, meanwhile = 0): PatternDef {
   // What he is at as you walk in is on turn 1, and nobody swings on it.
   const walkedInOn = pattern.atIt !== true ? null : pattern.opener[0] ?? (pattern.then.kind === "cycle" ? pattern.then.order[0] : null);
+  // Nor on one that is no part of his order: he is at it as you walk in on Hard (core `EnemySlot.hardAtIt`), or his room calls for it.
+  const inOrder = new Set([...pattern.opener, ...(pattern.then.kind === "cycle" ? pattern.then.order : pattern.then.options.map((o) => o.action)), ...pattern.swaps.map((s) => s.to)]);
   const actions = pattern.actions.map((a): ActionDef => {
     // A move with numbers of its own for Hard keeps them (dsl.ts `onHard`): its fight's line gives them.
     const raisedMove = harder(a.effect, hit, hp);
-    const effect = a.hardEffect ?? (meanwhile > 0 && a.id !== walkedInOn && onlyGetsReady(a.effect) ? [attack(meanwhile), ...raisedMove] : raisedMove);
+    const effect = a.hardEffect ?? (meanwhile > 0 && a.id !== walkedInOn && inOrder.has(a.id) && onlyGetsReady(a.effect) ? [attack(meanwhile), ...raisedMove] : raisedMove);
     return same(effect, a.effect) ? a : { ...a, hardEffect: effect };
   }) as unknown as NonEmpty<ActionDef>;
   return { ...pattern, actions };
@@ -141,9 +155,11 @@ function askingMore<T>(x: T, k: number): T {
 const from = (least: number, most: number): Growth => ({ days: [2, 9], healthBps: [least, most] });
 
 /** Cases with a level of their own, over their row's; `grows` too. One symbol more is often one turn more, and in a full room that is the fight. */
-export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { readonly grows?: Growth }>> = {
+export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { readonly grows?: Growth; /** False: nobody has a last blow here as it closes. */ readonly lastBlows?: false; /** False: whoever comes in later only comes in. */ readonly stepsIn?: false }>> = {
+  // Dear enough as they stand; a wake, whose mourners are no foes once it is held; and a dinner that ends on one man's shot.
+  the_women_at_the_gate: { lastBlows: false }, air: { asks: 1.35, lastBlows: false }, the_wake_for_augie_sloane: { lastBlows: false }, everybody_sit_down: { lastBlows: false },
   // All in one turn, with a watchman on his rounds. Out of ten cards.
-  the_old_mans_last_box: { asks: 1.17 }, ten_cards: { asks: 1.08 },
+  the_old_mans_last_box: { asks: 1.17 }, ten_cards: { asks: 1.08, lastBlows: false },
   // A line that lasts one turn. The number is in the line that is read before the first card.
   the_night_exchange: { asks: 1 }, the_judges_private_bottle: { asks: 1 },
   // Full rooms: a turn more in them costs a third of your health.
@@ -155,11 +171,13 @@ export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { rea
   // The store hands you two energy a turn, so its men stand that much longer.
   on_the_book: { asks: 1.35, grows: from(13000, 20000) },
   // Dear as they stand, or an act's first case.
-  the_policy_writer_act2: { asks: 1.35 }, the_steward_in_the_footing: { asks: 1.35 }, going_up: { asks: 1.35 }, air: { asks: 1.35 }, the_roxy: { asks: 1.35 }, section_four: { asks: 1.35 },
+  the_policy_writer_act2: { asks: 1.35 }, the_steward_in_the_footing: { asks: 1.35 }, going_up: { asks: 1.35 }, the_roxy: { asks: 1.35 }, section_four: { asks: 1.35 },
   five_chairs: { asks: 1.35 }, the_civic_improvement_ball: { asks: 1.35 }, dead_letter_office: { asks: 1.35 }, lot_thirty_one: { asks: 1.35 },
   the_dead_cart_act3: { grows: from(11500, 15500) }, grudge_night: { asks: 1.6, grows: from(11500, 15500) },
   coffee_on_the_picket_line_act2: { grows: from(15000, 23000) },
   the_powder_shed: { asks: 1.2 }, one_of_each: { asks: 1.25 }, the_funhouse: { asks: 1.5, grows: from(11500, 15500) }, around_the_block: { asks: 1.4 }, the_croupier: { asks: 1.4 },
+  // The paper brings them in, one for each man you hit; a filled step brings him in, and nothing stands on the next.
+  stop_press: { stepsIn: false }, the_athenaeum_choir: { stepsIn: false },
   // Five witnesses are turns enough; five sleepers of three symbols each are not.
   pruitt_against_the_ashworth_trust: { asks: 1.15 }, the_midnight_incline: { asks: 1.3 },
   // The last fight before each boss comes by itself, to whoever is left: less than its row, so that the boss is met with a hand to play.
@@ -169,8 +187,9 @@ export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { rea
 /** One of an act's cases at the act's level: what its steps ask on Hard, and the days' growth unless it names its own. */
 export function levelledCase(c: CaseDef, act: 2 | 3): CaseDef {
   const who: Who = c.tier === "boss" ? "boss" : c.tier === "elite" ? "hard" : "ordinary";
-  const { grows, asks } = { ...LEVEL[act][who], grows: GROWS[act][who], ...CASES[c.id] };
+  const { grows, asks, lastBlows, stepsIn } = { ...LEVEL[act][who], grows: GROWS[act][who], lastBlows: who === "ordinary", stepsIn: act === 3 && who !== "boss", ...CASES[c.id] };
   const scene = c.scene.pattern === null ? c.scene : { ...c.scene, pattern: harderMoves(c.scene.pattern, ROOM, 1) };
-  const more = { ...c, scene, beats: askingMore(c.beats, asks) };
+  const waves = !stepsIn ? c.waves : c.waves.map((w) => ({ ...w, enemies: w.enemies.map((e) => (STEPS_IN[e.enemy] === undefined || e.hardAtIt !== undefined ? e : { hardOnIn: STEPS_IN[e.enemy]!, ...e })) as unknown as typeof w.enemies }));
+  const more = { ...c, scene, waves, beats: askingMore(c.beats, asks), ...(lastBlows ? { lastBlows: true as const } : {}) };
   return grows === undefined ? more : { grows, ...more };
 }

@@ -11,8 +11,8 @@ export type NumberOf = "hit" | "blocked" | "guard" | "heal";
 /** A number to be placed. `at`: where the shell would have it, the middle of the top of the figure's plate. */
 export type NumberSaid = { readonly who: FigureId; readonly of: NumberOf; readonly n: number; readonly at: Point };
 
-/** A number as it is drawn now, in a box as large as its place: how old it is and how long it has left, ms at Normal. `still`: at motion off it only stands. */
-export type NumberDrawn = { readonly of: NumberOf; readonly n: number; readonly w: number; readonly h: number; readonly age: number; readonly left: number; readonly still: boolean };
+/** A number as it is drawn now, over whom, in a box as large as its place: how old it is and how long it has left, ms at Normal. `still`: at motion off it only stands. */
+export type NumberDrawn = { readonly who: FigureId; readonly of: NumberOf; readonly n: number; readonly w: number; readonly h: number; readonly age: number; readonly left: number; readonly still: boolean };
 
 export type NumberLook = {
   /** How long a number stands at least, ms at Normal. */

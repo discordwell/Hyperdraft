@@ -475,12 +475,11 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   // The roads' switches (forks mason-blow and temper-step; types.ts CourseTuning).
   if (!["rising", "square"].includes(t.foldShape)) at("foldShape", `foldShape is "rising" or "square"`);
   if (!(t.toppleFold >= 0)) at("toppleFold", "toppleFold is 0 or more");
-  if (!(t.temperPer > 0)) at("temperPer", "temperPer is more than 0: Temper has no top, and a step of nothing is no Temper");
+  if (!(Array.isArray(t.temperPer) ? t.temperPer : [t.temperPer]).every((n) => n > 0)) at("temperPer", "temperPer is more than 0 at every metal: Temper has no top, and a step of nothing is no Temper");
   if (typeof t.temperRings !== "boolean") at("temperRings", "temperRings is true or false");
   if (!["every", "raised", "place"].includes(t.temperBar)) at("temperBar", `temperBar is "every", "raised" or "place"`);
-  if (!["rising", "flat"].includes(t.temperShape)) at("temperShape", `temperShape is "rising" or "flat"`);
-  if (typeof t.temperGrows !== "boolean") at("temperGrows", "temperGrows is true or false");
-  if (!(Number.isInteger(t.temperFirst) && t.temperFirst > 0)) at("temperFirst", "temperFirst is a whole number above 0");
+  if (!["rising", "flat", "same"].includes(t.temperShape)) at("temperShape", `temperShape is "rising", "flat" or "same"`);
+  if (!(Array.isArray(t.temperGrows) ? t.temperGrows : [t.temperGrows]).every((n) => Number.isInteger(n) && n >= 0)) at("temperGrows", "temperGrows is a whole number of tiers, 0 or more, at every metal");
   if (!["fewer", "waits", "whole"].includes(t.temperSet)) at("temperSet", `temperSet is "fewer", "waits" or "whole"`);
   // A3 r1's switches (types.ts CourseTuning).
   if (!["add", "largest"].includes(t.temperCopies)) at("temperCopies", `temperCopies is "add" or "largest"`);

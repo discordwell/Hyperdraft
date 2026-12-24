@@ -10,7 +10,7 @@ export const U = {
   uFlashP: { value: Array.from({ length: NF }, () => new T.Vector4(0, 0, 0, 1)) }, uFlashC: { value: Array.from({ length: NF }, () => new T.Vector3()) },
   uFew: { value: 0 }, uOut: { value: new Float32Array(12) }, uGun: { value: Array.from({ length: 48 }, () => new T.Vector4()) }, uHer: { value: new T.Vector4(0, 0, 1, 0) }, uClear: { value: new Float32Array(21) }, uDawn: { value: new T.Vector4(0, 1, 0, 0) }, uSluice: { value: new T.Vector3(0, -1e6, -1e5) }, uPush: { value: new T.Vector4() }, uDrive: { value: 0 }, uLag: { value: new T.Vector2() }, uWave: { value: -1e6 }, uPx: { value: 1 }, uTrack: { value: new T.DataTexture(new Uint8Array(4), 1, 1) }, uTrackS: { value: 1400 }, uTracks: { value: 0 }, uLit: { value: 0 }, uAlive: { value: 1 },
   uSoft: First.uSoft, uDrift: First.uDrift, uClose: First.uClose, // her weather: ../organ/weather.js
-  uNight: First.uNight, uMorn: First.uMorn, uAir: First.uAir, uHouse: { value: 1 }, uLamps: { value: 1 }, // uLamps: 0 when she has put her lights out. The first lamp (dawn.js): 1 while it plays, where the morning is, the air between; how bright her lights burn then
+  uNight: First.uNight, uMorn: First.uMorn, uHouse: { value: 1 }, uLamps: { value: 1 }, // uLamps: 0 when she has put her lights out. Before the wall (close.js): 1 while it plays, how far the cold sun has come over the ice; how bright her lights burn then
 }
 let nf = 0
 export const dark = () => { nf = U.uLit.value = 0; for (const c of U.uFlashC.value) c.set(0, 0, 0) }
@@ -22,7 +22,7 @@ export const cellOf = (x, z) => Math.max(0, Math.min(6, Math.floor((3500 - x) / 
 export const districtOf = (x, z) => (Math.abs(z) < 500 ? 6 + Math.max(0, Math.min(5, Math.floor((2500 - x) / 1000))) : (z > 0 ? 3 : 0) + Math.max(0, Math.min(2, Math.floor((3450 - x) / 2300))))
 
 export const HEAD = /* glsl */`
-  uniform float uTime, uFew, uCast, uAlive, uFine, uWave, uOut[12], uClear[21], uTrackS, uTracks; uniform int uLit; uniform sampler2D uNoise; uniform vec3 uSun, uSunC, uSky, uLow; uniform float uNight, uHouse, uLamps; uniform vec4 uMorn, uAir; uniform vec4 uGun[48], uHer, uDawn; uniform vec4 uFlashP[${NF}]; uniform vec3 uFlashC[${NF}];
+  uniform float uTime, uFew, uCast, uAlive, uFine, uWave, uOut[12], uClear[21], uTrackS, uTracks; uniform int uLit; uniform sampler2D uNoise; uniform vec3 uSun, uSunC, uSky, uLow; uniform float uNight, uHouse, uLamps; uniform vec4 uMorn; uniform vec4 uGun[48], uHer, uDawn; uniform vec4 uFlashP[${NF}]; uniform vec3 uFlashC[${NF}];
   uniform sampler2D uSoft; uniform vec4 uDrift; uniform float uClose;
   /** the shadows of clouds some kilometers wide, over the ice and over her */
   float shade(vec3 w){ if(uDrift.z <= 0.0 || uNight > 0.0 || uClose >= 1.0) return 1.0; vec2 p = w.xz + uSun.xz/uSun.y*(34.0 - w.y) - uDrift.xy; return 1.0 - uDrift.z*(1.0 - uClose)*smoothstep(0.42, 0.78, texture2D(uSoft, p/1500.0).r*0.66 + texture2D(uSoft, p/420.0 + 0.37).g*0.34); }
@@ -32,9 +32,9 @@ export const HEAD = /* glsl */`
   /** how dark it is there, 0 to 1. Along her length one district goes over into the next, so that no edge is drawn on her */
   float goneAt(vec2 o){ bool mid = abs(o.y) < 500.0; float n = mid ? 5.0 : 2.0, w = mid ? 0.30 : 0.15, t = clamp((mid ? (2500.0 - o.x)/1000.0 : (3450.0 - o.x)/2300.0) + (texture2D(uNoise, o*0.0013).r - 0.5)*w*0.9, 0.0, n + 0.999), i = floor(t), f = t - i; int b = mid ? 6 : o.y > 0.0 ? 3 : 0;
     float to = f < 0.5 ? max(i - 1.0, 0.0) : min(i + 1.0, n), k = f < 0.5 ? 0.5 - 0.5*smoothstep(0.0, w, f) : 0.5*smoothstep(1.0 - w, 1.0, f); return mix(uOut[b + int(i)], uOut[b + int(to)], k); }
-  /** the first lamp. How much of the morning has come there: in the fights it is day by her own low sun. Her lights burn cold then, so that the first warm thing is the morning, and go out where it comes */
-  float morning(vec3 w){ return uNight <= 0.0 ? 1.0 : smoothstep(-uMorn.w, uMorn.w, dot(w.xz, uMorn.xy) + w.y*0.5 - uMorn.z); }
-  vec3 low(vec3 e, float day){ e *= uLamps; return uNight <= 0.0 ? e : dot(e, vec3(0.30, 0.50, 0.20))*vec3(0.70, 0.88, 1.16)*uHouse*(1.0 - 0.97*day); }
+  /** how far the sun behind the wall has come there: in the fights it is day by her own low sun. And her lights, which are the only warm thing before the wall */
+  float morning(vec3 w){ return uNight <= 0.0 ? 1.0 : smoothstep(-uMorn.w, uMorn.w, dot(w.xz, uMorn.xy) + w.y*3.35 - uMorn.z); }
+  vec3 low(vec3 e, float day){ return uNight <= 0.0 ? e*uLamps : e*uLamps*uHouse*(1.0 - 0.45*day); }
   vec3 flashes(vec3 w, vec3 n){ vec3 s = vec3(0.0); for(int i = 0; i < ${NF}; i++){ if(i >= uLit) break; vec3 l = uFlashP[i].xyz - w; float d2 = dot(l, l); s += uFlashC[i]/(1.0 + d2*uFlashP[i].w*6.0)*(0.15 + 0.85*max(0.0, dot(n, l*inversesqrt(d2 + 0.01)))); } return s; }`
 export const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n'
 export const PARS = '#include <common>\n#include <shadowmap_pars_vertex>\n', FPARS = '#include <common>\n#include <packing>\n#include <bsdfs>\n#include <lights_pars_begin>\n#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>\n'
@@ -71,7 +71,6 @@ const SURF = /* glsl */`
         float q = r/max(op, 0.05), load = smoothstep(0.0, 0.5, g.y), full = smoothstep(0.55, 1.0, g.y); emi += hole*live*(vec3(0.05, 0.09, 0.20)*smoothstep(0.55, 1.0, q)*(1.0 - load) + vec3(1.0, 0.20, 0.018)*load*(1.0 - full)*(0.50 + 0.70*exp(-q*q*2.2))*(1.0 - smoothstep(0.84, 1.0, q)) + full*(vec3(1.0, 0.40, 0.06)*0.55 + vec3(1.0, 0.62, 0.20)*1.05*exp(-q*q*4.0)) + vec3(1.0, 0.66, 0.30)*1.6*g.z); emi += vec3(1.0, 0.58, 0.20)*2.6*g.w*live*smoothstep(0.86, 0.95, r)*(0.75 + 0.25*sin(uTime*37.0 + seed*3.0 + a*2.0)) + vec3(1.0, 0.42, 0.12)*g.w*0.35*live*rib; } }
     if(k < 11.5 || k > 12.5) emi = mix(dot(emi, vec3(0.32, 0.56, 0.12))*vec3(1.0, 0.93, 0.80), emi, 0.30)*0.72; // a town at work: her windows are nearly white, and only her guns are warm
     { float dead = 1.0 - max(gone, 0.0)*(0.76 + 0.10*uFew*(1.0 - uNight)); alb *= dead; ref *= dead; spec *= dead; } /* what is dark on her does not shine in other light either */ float ndl = max(0.0, dot(n, uSun)); vec3 amb = mix(uLow, uSky, 0.5 + 0.5*n.y)*mix(1.0, 0.45 + 0.55*day, uNight); vec3 c = alb*(uSunC*ndl*sh + amb + flashes(vW, n)) + low(emi, day)*(1.0 + 1.4*uFew) + ref + dawn(vW, n, vO.x)*alb + spec*uSunC*sh*0.4*pow(max(0.0, dot(n, normalize(V + uSun))), 24.0);
-    if(uNight > 0.0) c = mix(mix(dot(uAir.rgb, vec3(0.33))*vec3(0.40, 0.52, 0.95), uAir.rgb*0.8, day), c, exp(-length(cameraPosition - vW)*uAir.a)); // seven kilometers of her: her far end is paler
     gl_FragColor = vec4(c, 1.0); ${OUT}
   }`
 /** the one vertex program: own sets p in metres, nn, uv2, c, s and cell, the cell of her deck it stands on (-1: none); on a cell where something is bolted it is gone */

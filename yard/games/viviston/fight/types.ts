@@ -566,6 +566,8 @@ export type FoeOf<N> = {
   readonly n: N;
   /** Its rule, in a line, with `{x}` from `n`. */
   readonly text: string;
+  /** What it asks for that the first hands do not have, for the chart to say before she gets there: an icon (look/icons.ts) and its number (asked for so, 2026-12-24). */
+  readonly asks?: { readonly icon: "catch"; readonly n: number };
   /** Who is locked up in it: a person's id. */
   readonly frees?: string;
   /** The fight is won though it is not broken. */
@@ -584,6 +586,8 @@ export type FoeOf<N> = {
   plan(f: SeenFoe, turn: number, roll: (k: number) => number, n: N, c: C): readonly Act[];
   /** What is said of its `call`, with `{x}` from `n`; without it "Calls a Clerk." */
   readonly calls?: string;
+  /** What a missile of this ship is called, where it is none. */
+  readonly lobs?: string;
   /** Acts of its own, by the name `plan` gives them. */
   readonly does?: Readonly<Record<string, { readonly text: string; run(c: C, f: SeenFoe, n: N, act: Act): void }>>;
   readonly on?: FoeHooks<N>;

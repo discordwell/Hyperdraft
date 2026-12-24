@@ -52,7 +52,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 
 /* The bar. */
 .hf-bar { position: absolute; z-index: 5; inset: 0 0 auto 0; display: flex; align-items: center; gap: 22px; padding: 0 18px; color: var(--game-chalk); background: linear-gradient(180deg, ${T("abyss", 88)}, ${T("abyss", 68)} 74%, transparent); }
-.hf-bar[data-tight="true"] { gap: 15px; } .hf-bar[data-tight="true"] .hf-blood { width: 164px; } .hf-bar[data-tight="true"] .hf-open + .hf-open { margin-left: -9px; }
+.hf-bar[data-tight="true"] { gap: 15px; } .hf-bar[data-tight="true"] .hf-blood { width: 164px; }
 .hf-bar b { font-family: var(--font-display); font-size: 21px; font-weight: 700; }
 .hf-bar small { opacity: .72; }
 .hf-bar > span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
@@ -92,7 +92,16 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-open { display: inline-flex !important; align-items: center; gap: 7px; height: 38px; min-width: 38px !important; justify-content: center; opacity: .86; }
 .hf-open b { font-size: 18px; }
 .hf-open:hover, .hf-open[data-selected="true"] { opacity: 1; color: var(--game-lamp); }
-.hf-bar .hf-open + .hf-open { margin-left: -14px; }
+/* The corner, on every page of a run at the same place, and in the bar as much room as it takes. Each of the four is as large as a finger needs (asked for so by the owner, 2026-12-24). */
+.hf-signs { display: flex; flex: none; box-sizing: border-box; width: 188px; height: 54px; padding-right: 12px; color: #fbefe3; } .hf-signs[data-form="phone"] { width: 180px; height: 44px; padding-right: 4px; }
+.hf-bar > .hf-signs { margin: 0 -18px 0 0; } .hf[data-form="phone"] .hf-bar > .hf-signs { margin: 0 -8px 0 0; align-self: flex-start; }
+.hf-signs .hf-open.hf-open { flex: 1; width: auto; min-width: 0 !important; height: 100% !important; min-height: 0; margin: 0 !important; padding: 0 !important; align-self: stretch; font-family: var(--font-display); font-weight: 700; letter-spacing: 0; color: inherit; background: none; border: 0; border-radius: 0; box-shadow: none; cursor: pointer; } .hf-signs .hf-open.hf-open b { font-size: 21px; line-height: 1; } .hf-signs .hf-open svg { display: block; }
+.hf-signs .hf-open.hf-open:is(:hover, [aria-expanded="true"], [aria-pressed="true"]) { outline: none; opacity: 1; color: var(--game-lamp); } .hf-signs .hf-open[aria-pressed="true"] { cursor: default; } .hf-signs .hf-open.hf-open:focus-visible { outline: 2.5px solid var(--game-lamp); outline-offset: -5px; }
+/* What lies open over a page has its own water, hands and whale. What a fight says beside the pointer waits under it. */
+.hf-opens { position: absolute; overflow: hidden; background: #0d0310; transform-origin: 0 0; pointer-events: none; } .hf-opened, .hf-opened > div { position: absolute; inset: 0; overflow: hidden; } .hf-opened > .hf-sheet { opacity: 1; } .hf-opened .pl-ground, .hf-opened .pl-ground > canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .hf-opened-signs { position: absolute; z-index: 6; top: 0; right: 0; }
+body:has([data-region^="drawer-"]) :is(.hff-note, .hff-tell) { visibility: hidden !important; }
+/* The pages of before have one water and one whale, which lie under all of them: nothing goes before them there. */
+:root:not([data-look="new"]) .hf-opens { background: none; } :root:not([data-look="new"]) [data-drawer-beside]:has(+ [data-spread]) { background: none !important; } :root:not([data-look="new"]) .hf-her-crew { margin-right: 190px; }
 
 /* The page, and the line that moves it on. */
 .hf-main { position: absolute; inset: var(--bar) 0 0 0; }
@@ -254,11 +263,11 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .tip { font-family: var(--font-body); border: none !important; border-radius: 12px 10px 14px 9px !important; background: var(--game-chalk) !important; color: var(--game-ink); box-shadow: 0 8px 24px ${T("abyss", 50)} !important; } .tip .display { font-family: var(--font-display); font-weight: 700; text-transform: none !important; letter-spacing: 0 !important; }
 
 /* Its drawer on the paper of the pages: words as they are written, thin lines, and what is chosen filled instead of ringed. */
-[data-region^="drawer-"] { background: linear-gradient(172deg, var(--game-chalk), var(--game-bone) 38%, #e0d7c8) !important; border-left: 1px solid var(--game-ash) !important; color: var(--game-ink) !important; font-family: var(--font-body); }
-[data-region^="drawer-"] :is(h2, legend, button) { text-transform: lowercase !important; letter-spacing: 0 !important; } [data-region^="drawer-"] :is(h2, legend, button)::first-letter { text-transform: uppercase; }
-[data-region^="drawer-"] h2 { font-family: var(--font-display); font-weight: 700; font-size: 28px; } [data-region^="drawer-"] legend { font-family: var(--font-display); font-weight: 700; font-size: 17px !important; color: var(--game-ink) !important; }
-[data-region^="drawer-"] .small { font-size: max(var(--least), 13px); } [data-region^="drawer-"] button { display: inline-block; font-family: var(--font-body); font-weight: 700; font-size: max(var(--least), 15px); color: var(--game-ink); background: transparent; border: 1px solid ${T("ink", 30)}; border-radius: 10px 14px 8px 16px; box-shadow: none; outline: none; }
-[data-scroll-more] { background: ${T("linen", 90)} !important; border-top: 1px solid var(--game-ash) !important; } [data-region^="drawer-"] button:hover { background: ${T("linen", 60)}; } [data-region^="drawer-"] button[aria-checked="true"] { color: var(--game-chalk); background: var(--game-wine); border-color: var(--game-wine); box-shadow: none; outline: none; } [data-region^="drawer-"] button:focus-visible { outline: 2px solid var(--game-teal); outline-offset: 2px; }
+[data-region^="drawer-"]:not([data-spread]) { background: linear-gradient(172deg, var(--game-chalk), var(--game-bone) 38%, #e0d7c8) !important; border-left: 1px solid var(--game-ash) !important; color: var(--game-ink) !important; font-family: var(--font-body); }
+[data-region^="drawer-"]:not([data-spread]) :is(h2, legend, button) { text-transform: lowercase !important; letter-spacing: 0 !important; } [data-region^="drawer-"]:not([data-spread]) :is(h2, legend, button)::first-letter { text-transform: uppercase; }
+[data-region^="drawer-"]:not([data-spread]) h2 { font-family: var(--font-display); font-weight: 700; font-size: 28px; } [data-region^="drawer-"]:not([data-spread]) legend { font-family: var(--font-display); font-weight: 700; font-size: 17px !important; color: var(--game-ink) !important; }
+[data-region^="drawer-"]:not([data-spread]) .small { font-size: max(var(--least), 13px); } [data-region^="drawer-"]:not([data-spread]) button { display: inline-block; font-family: var(--font-body); font-weight: 700; font-size: max(var(--least), 15px); color: var(--game-ink); background: transparent; border: 1px solid ${T("ink", 30)}; border-radius: 10px 14px 8px 16px; box-shadow: none; outline: none; }
+[data-scroll-more] { background: ${T("linen", 90)} !important; border-top: 1px solid var(--game-ash) !important; } [data-region^="drawer-"]:not([data-spread]) button:hover { background: ${T("linen", 60)}; } [data-region^="drawer-"]:not([data-spread]) button[aria-checked="true"] { color: var(--game-chalk); background: var(--game-wine); border-color: var(--game-wine); box-shadow: none; outline: none; } [data-region^="drawer-"]:not([data-spread]) button:focus-visible { outline: 2px solid var(--game-teal); outline-offset: 2px; }
 
 /* A phone on its side. */
 .hf[data-form="phone"] { font-size: 12px; }
@@ -266,7 +275,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 :where(.hf[data-form="phone"] :is(.hf-go, .hf-plain)) { position: relative; } .hf[data-form="phone"] :is(.hf-go, .hf-plain)::after { content: ""; position: absolute; inset: calc(50% - 22px) 0; }
 .hf[data-form="phone"] .hf-bar { gap: 9px; padding: 0 8px; } .hf[data-form="phone"] .hf-bar b { font-size: 15px; } .hf[data-form="phone"] .hf-blood { width: auto; } .hf[data-form="phone"] .hf-blood .hf-vessel { flex: none; width: 44px; } .hf[data-form="phone"] .hf-blood small { display: none; } /* with both of them about to change the faces came over the words beside them (asked for so, 2026-12-23) */ .hf[data-form="phone"] .hf-bar:has(.hf-racks [data-turns]):has(.hf-blood [data-turns]) .hf-vessel { width: 20px; }
 .hf[data-form="phone"] .hf-rack { width: 15.5px; height: 14px; } .hf[data-form="phone"] .hf-racks { gap: 1px !important; } .hf[data-form="phone"] .hf-bud { width: min(10px, 96%); height: 9px; }
-.hf[data-form="phone"] .hf-more { font-size: 12px; } .hf[data-form="phone"] .hf-day { font-size: 12px; } .hf[data-form="phone"] .hf-open { width: 44px; min-width: 44px !important; height: 44px; padding: 0 0 4px; align-self: flex-start; } .hf[data-form="phone"] .hf-bar .hf-open + .hf-open { margin-left: -9px; } .hf[data-form="phone"] .hf-bar > .hf-open:last-child { margin-right: -6px; }
+.hf[data-form="phone"] .hf-more { font-size: 12px; } .hf[data-form="phone"] .hf-day { font-size: 12px; } .hf[data-form="phone"] .hf-open { width: 44px; min-width: 44px !important; height: 44px; padding: 0 0 4px; align-self: flex-start; }
 .hf[data-form="phone"] .hf-head { top: 0; height: 24px; flex-direction: row; justify-content: center; align-items: baseline; gap: 12px; } .hf[data-form="phone"] .hf-head h1 { font-size: 18px; } .hf[data-form="phone"] .hf-head p { font-size: 12px; }
 .hf[data-form="phone"] .hf-foot { bottom: 5px; gap: 10px; } .hf[data-form="phone"][data-page="lifeboat"] .hf-foot button { min-width: 168px; } .hf[data-form="phone"] :is(.hf-go, .hf-plain, .hf-undo) { min-height: 38px; font-size: 15px; padding: 2px 15px 3px; } .hf[data-form="phone"] .hf-undo { left: 6px; bottom: 1px; min-height: 44px; padding: 2px 8px 3px; } .hf[data-form="phone"] .hf-undo small { display: none; } .hf[data-form="phone"][data-page="chart"] .hf-undo { bottom: 1px; }
 .hf[data-form="phone"] .hf-offer { gap: 12px; } .hf[data-form="phone"] .hf-many { padding: 0 12px; }

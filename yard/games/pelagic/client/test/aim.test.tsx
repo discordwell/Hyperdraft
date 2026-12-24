@@ -8,7 +8,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
-import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -18,14 +18,17 @@ import type { HandCard, Then } from "../../../../packages/shell/src/ui/hand/play
 import { dropCard, oneKey, pressSpot, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { boardOf } from "../board/board.ts";
+import { headOfFace } from "../cards.tsx";
 import { engine } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
-import { cardsOf } from "../hand.tsx";
+import { cardsOf, heldOver } from "../hand.tsx";
 import client from "../index.tsx";
 import { keyNow, namesOf, placesTo, playKey, playsOf } from "../play.ts";
 import type { PgState, Shape } from "../shape.tsx";
 import { DROP } from "../shape.tsx";
-import { ahead } from "../turn.tsx";
+import { wholeCost } from "../../mechanics/fall/data.ts";
+import { Water } from "../../test/helpers/water.ts";
+import { NO_DRAFT, ahead } from "../turn.tsx";
 import { ASKING, GUESTS, busyTurn, fallView, holding, playsToTry } from "./held.ts";
 
 const start = busyTurn(engine);
@@ -60,7 +63,7 @@ function given(s: PgState, uid: number, now: HandNow | null): { readonly card: H
   const plays = playsOf(view, (key) => ahead(t, { t: "key", key }) !== null, now?.marked);
   const held = now === null ? null : { now, view, plays, key: keyNow(plays, now) };
   const row = (o.screen.view === "encounter" ? o.screen.hand : []).filter((x) => (x.uid as number) === uid).map((x) => ({ ...x, uid }));
-  return { card: cardsOf({ row, viewOf: (uid) => fallView(engine, s).hand.find((x) => x.card === uid) ?? null, fall: fallView(engine, s), t, given: 0, held, legal: engine.legal(o), answer: null })[0]!, shown: held?.key ?? null };
+  return { card: cardsOf({ terms: null, row, viewOf: (uid) => fallView(engine, s).hand.find((x) => x.card === uid) ?? null, fall: fallView(engine, s), t, given: 0, held, after: null, legal: engine.legal(o), answer: null })[0]!, shown: held?.key ?? null };
 }
 
 /** What one drop, or one press with the card up, comes to at a place. */
@@ -214,6 +217,47 @@ describe("a guest", () => {
   });
 });
 
+describe("a follower on a full floor", () => {
+  /** The start with copies of her first follower till no place is free. */
+  const crowded = (): PgState => {
+    const inner = structuredClone(start.inner) as unknown as { screen: { enc: { mech: { fall: { followers: { id: number; guests: unknown[] }[] } } } } };
+    const { followers } = inner.screen.enc.mech.fall;
+    const { floor } = fallView(engine, start);
+    for (let id = 900; followers.length < floor; id++) followers.push({ ...structuredClone(followers[0]!), id, guests: [] });
+    return { ...start, inner: inner as unknown as PgState["inner"] };
+  };
+  // Regression (a stranger, 2026-12-23): "the game chooses WHICH: my Wreckfish that would become a 6/6 this turn."
+  it("takes the place of the one it is let go on, by a drop and by a press, and on the water nobody is named", () => {
+    const { s, uid } = holding(crowded(), "rockfish");
+    const hers = fallView(engine, s).followers.map((f) => f.id);
+    for (const by of ["drag", "up"] as const) for (const id of hers) expect(put(s, uid, DROP.follower(id), by), `${id} by ${by}`).toMatchObject({ t: "play", key: `play:${uid}>in=f${id}`, shown: `play:${uid}>in=f${id}` });
+    expect(put(s, uid, DROP.stage, "drag")).toMatchObject({ t: "play", key: `play:${uid}` });
+    const r = engine.step(s, `play:${uid}>in=f${hers[1]}` as never);
+    expect(r.ok && fallView(engine, r.state).followers.map((f) => f.id).includes(hers[1]!)).toBe(false);
+  });
+  it("is held as small between them as over one, and as large as it was lifted where all the water is its one place", () => {
+    // Regression (link 57, 2026-12-23): held in the middle of six at rest, the card hid four of those it might take the place of.
+    const sizes = ({ s, uid }: ReturnType<typeof holding>) => {
+      const view = viewIn(s, uid);
+      const size = heldOver({ now: { uid, by: "drag", over: DROP.stage, key: null, marked: [] }, view, plays: playsOf(view, () => true), key: null }, false, 100);
+      return { water: size(DROP.stage), one: size(DROP.follower(fallView(engine, s).followers[0]!.id)) };
+    };
+    const full = sizes(holding(crowded(), "rockfish"));
+    expect(full.water).toEqual(full.one);
+    expect(full.water).not.toBeNull();
+    for (const id of ["rockfish", "source_glow"]) expect(sizes(holding(start, id)).water, id).toBeNull();
+  });
+  it("takes nobody's where there is room, nor where the card names somebody or goes aboard one", () => {
+    const free = holding(start, "rockfish");
+    expect(viewIn(free.s, free.uid).places).toEqual([]);
+    for (const id of ["cleaner_shrimp", "remora"]) {
+      const { s, uid } = holding(crowded(), id);
+      const plays = playsOf(viewIn(s, uid), () => true);
+      expect([...plays.at.values()].filter((key) => key.includes("in=f")), id).toEqual([]);
+    }
+  });
+});
+
 describe("a source", () => {
   it("is laid by letting it go on the water, over the mana or on a source that lies there", () => {
     // Regression (2026-12-22): over the mana, where a player carries it first, it went back to the hand without a word.
@@ -221,5 +265,39 @@ describe("a source", () => {
     for (const drop of [DROP.stage, DROP.pool]) expect(put(s, uid, drop, "drag"), drop).toMatchObject({ t: "play", key: `play:${uid}` });
     expect(oneKey(given(s, uid, null).card), "Enter lays it").toBe(`play:${uid}`);
     expect(put(s, fallView(engine, s).hand.find((x) => x.kind !== "source")!.card, DROP.pool, "drag")).toMatchObject({ t: "back" });
+  });
+});
+
+describe("the hand beside a card that is held", () => {
+  /** The other cards as the page draws them while `key` is held: what each costs, and whether it stands in the dark. */
+  const beside = (w: Water, held: string, key: (uid: number) => string): Record<string, { readonly mana: number; readonly dark: boolean }> => {
+    const s: PgState = { inner: w.state, draft: NO_DRAFT, spending: false };
+    const o = engine.observe(s);
+    const fall = fallView(engine, s);
+    const viewOf = (uid: number) => fall.hand.find((x) => x.card === uid) ?? null;
+    const hand = o.screen.view === "encounter" ? o.screen.hand.map((x) => ({ ...x, uid: x.uid as number })) : [];
+    const of = hand.find((x) => (x.card as string) === held)!;
+    const now: HandNow = { uid: of.uid, by: "drag", over: DROP.stage, key: null, marked: [] };
+    const view = viewOf(of.uid)!;
+    const at = key(of.uid) as ActionKey;
+    const after = ahead(o.turn!, { t: "key", key: at })!.now;
+    const cards = cardsOf({ terms: null, row: hand, viewOf, fall, t: o.turn!, given: 0, held: { now, view, plays: playsOf(view, () => true), key: at }, after, legal: engine.legal(o), answer: null });
+    return Object.fromEntries(cards.flatMap((c, i) => (c.uid === of.uid ? [] : [[hand[i]!.card as string, { mana: wholeCost(headOfFace(c.face)!.cost!), dark: c.over?.({} as never) != null }]])));
+  };
+
+  it("wears the price and the light it will have once that one is played", () => {
+    // Regression (the first stranger's run, 2026-12-23): two tricks both said 0, and only the first of them was free.
+    const w = new Water({ hunt: "a1-shark", hand: ["nip", "scraps", "krill"], keepsakes: ["message-in-a-bottle"] });
+    const foe = Number(engine.observe({ inner: w.state, draft: NO_DRAFT, spending: false }).turn!.outcome!.strikes[0]!.foe);
+    w.s.mana = { glow: 1, drift: 0, heat: 0, any: 0 };
+    expect(beside(w, "nip", (uid) => `play:${uid}:e${foe}`)).toEqual({ scraps: { mana: 1, dark: false }, krill: { mana: 1, dark: false } });
+    // "A Moray took the Glow the next one needed."
+    expect(beside(w, "krill", (uid) => `play:${uid}`)).toEqual({ nip: { mana: 0, dark: false }, scraps: { mana: 0, dark: false } });
+    const third = new Water({ hunt: "a1-shark", floor: ["wreckfish"], hand: ["nip", "scraps", "moray", "krill", "grouper"], keepsakes: ["message-in-a-bottle"] });
+    third.s.mana = { glow: 1, drift: 0, heat: 2, any: 0 };
+    expect(beside(third, "moray", (uid) => `play:${uid}`)).toEqual({ nip: { mana: 0, dark: false }, scraps: { mana: 0, dark: false }, krill: { mana: 1, dark: true }, grouper: { mana: 2, dark: true } });
+    const plain = new Water({ hunt: "a1-shark", hand: ["scraps", "krill"] });
+    plain.s.mana = { glow: 1, drift: 0, heat: 0, any: 0 };
+    expect(beside(plain, "krill", (uid) => `play:${uid}`)).toEqual({ scraps: { mana: 1, dark: true } });
   });
 });

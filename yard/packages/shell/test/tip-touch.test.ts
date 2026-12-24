@@ -8,10 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Press, TipWords, TouchAt } from "../src/ui/Tip.tsx";
 import type { TipProps } from "../src/ui/Tip.tsx";
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { TAKES_CLICKS, TIP_PRESS_MS, TIP_SLOP, TAP_WHOLE, TipLayer, Tips, actsOf, byPointer, tips as pageTips } from "../src/ui/Tip.tsx";
 import { swallowAgain } from "../src/ui/click.ts";
-import { tagsWith } from "./helpers.ts";
+import { render, tagsWith, testStore } from "./helpers.ts";
 
 /** A page's window and document, as the tooltips listen on them. `closest` stands for where a press lands. */
 type FakeDoc = EventTarget & { closest: (sel: string) => unknown };
@@ -200,6 +199,20 @@ describe("a finger's pinned tooltip and the next tap", () => {
   });
 });
 
+describe("a finger's second tap on a card of the hand whose words are open", () => {
+  it("shuts them on one that can only be read, and goes on to one it picks up", () => {
+    for (const refuses of [true, false]) {
+      const { doc, tips } = page();
+      const el = { isConnected: true, matches: () => true, disabled: false, getAttribute: (name: string) => (name === "aria-disabled" && refuses ? "true" : null), hasAttribute: () => false, closest: () => null } as unknown as HTMLElement;
+      tips.show(1, { title: "Beam", line: "It costs 1, and you have none." }, el, true, el);
+      doc.closest = (sel) => (sel === "[data-tip]" ? el : sel === "[data-tip-through]" ? {} : null);
+      const e = new Event("pointerdown", { cancelable: true });
+      doc.dispatchEvent(e);
+      expect([open(tips), e.defaultPrevented]).toEqual([null, refuses]);
+    }
+  });
+});
+
 // Regression (a player's look, 2026-12-22): with one card's explanation held open, a drag of another card did nothing at all.
 describe("a mouse's press on a card of the hand with an explanation held open", () => {
   it("goes on to lift the card, and its click picks up nothing; elsewhere it presses nothing", () => {
@@ -333,8 +346,10 @@ describe("a finger's open words", () => {
     const press: Press = { id: pageTips.id(), el, from: el, words: () => words, acts: false, took: () => undefined };
     pageTips.touchDown(press, at());
     pageTips.touchUp(at());
+    const { store } = testStore();
+    const drawn = (): string => render(store, createElement(TipLayer));
     try {
-      const markup = renderToStaticMarkup(createElement(TipLayer));
+      const markup = drawn();
       expect(tagsWith(markup, { id: "yard-tip", "data-pinned": "true" })).toHaveLength(1);
       const close = tagsWith(markup, { "data-tip-close": "" });
       expect(close).toHaveLength(1);
@@ -345,10 +360,10 @@ describe("a finger's open words", () => {
       expect(markup).toContain(">MORE</button>");
       // Touchable, and never past the box's edges.
       const tip = tagsWith(markup, { id: "yard-tip" })[0]!;
-      for (const rule of ["pointer-events:auto", "max-width:min(330px, calc(100% - 16px))", "max-height:calc(100% - 16px)", "overflow-y:auto"]) expect(tip).toContain(rule);
+      for (const rule of ["pointer-events:auto", "max-width:min(calc(var(--fs-sm) * 300 / 14), calc(100% - 16px))", "max-height:calc(100% - 16px)", "overflow-y:auto"]) expect(tip).toContain(rule);
     } finally {
       pageTips.clear();
     }
-    expect(renderToStaticMarkup(createElement(TipLayer))).toBe("");
+    expect(drawn()).toBe("");
   });
 });

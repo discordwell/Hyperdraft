@@ -14,7 +14,7 @@ import { dearAttrs } from "./no.ts";
 import { changes } from "./found.tsx";
 import { Given } from "./gave.tsx";
 import { placeOfAct } from "./grid.tsx";
-import { Named, heldBy, namedIn } from "./named.tsx";
+import { Named, heldBy, namedIn, readsFirst } from "./named.tsx";
 import { Digging } from "./place-moves.tsx";
 import type { Dug } from "./place-times.ts";
 import type { DelveObs, PaidNow } from "./shape.tsx";
@@ -149,7 +149,7 @@ const slab = (at: Spots): CSSProperties => ({ ...ON_SLAB, width: "100%", height:
 function SpotButton(props: { readonly c: EventChoiceView; readonly k: ActionKey | null; readonly at: Spots; readonly form: Form; readonly held: readonly string[] }) {
   const { c, at, held } = props;
   const f = LOOK[props.form], says = saysOf(c), tells = says ?? choiceLine(c);
-  const tip = useTip({ title: c.label, line: tells, ...namedIn(tells, held) });
+  const words = { title: c.label, line: tells, ...namedIn(tells, held) }, tip = useTip(words);
   return (
     <ActionButton actionKey={props.k} reason={c.short ?? undefined} short={c.lacks} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...dearAttrs(c.short), ...changes(c.deck ?? {}) }} style={pressed(at)}>
       <span style={slab(at)}>
@@ -157,7 +157,7 @@ function SpotButton(props: { readonly c: EventChoiceView; readonly k: ActionKey 
           {c.label}
         </span>
         {says !== null && (
-          <span data-words="rules" style={{ fontSize: f.line, lineHeight: 1.32, textWrap: "balance" }}>
+          <span data-words="rules" {...readsFirst(words)} style={{ fontSize: f.line, lineHeight: 1.32, textWrap: "balance" }}>
             <Named text={says} held={held} />
           </span>
         )}

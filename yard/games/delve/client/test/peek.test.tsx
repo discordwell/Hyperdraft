@@ -229,9 +229,9 @@ describe("a peek", () => {
     for (const t of [0, 1, 2]) {
       const c = { ...card, tier: t };
       const page = drawn(store, c, uid, o);
-      expect(page.slice(0, page.indexOf(`data-the-card="${uid}"`)), `tier ${t}`).toContain(`--card-frame:var(--game-metal-${TIER_NAMES[t]})`);
+      expect(page.slice(0, page.indexOf(`data-the-card="${uid}"`)), `level ${t}`).toContain(`--card-frame:var(--game-metal-${TIER_NAMES[t]})`);
       const laid = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Peekable, { card: c, uid, o, w: 120, h: 168, frame: false, children: createElement("div") })));
-      expect(laid, `tier ${t} laid`).not.toContain("--card-frame");
+      expect(laid, `level ${t} laid`).not.toContain("--card-frame");
     }
   });
 
@@ -642,11 +642,11 @@ describe("a peek opens on every page that draws a card (any card anywhere shows 
 // The owner's fresh player, 2026-12-22: the right-click's own view, open on the raised faces, still said "Right-click it to
 // see it raised."
 describe("a card's words once they are held", () => {
-  const words = { title: "Pick", line: `Hit the front foe for 5. ${PEEK_LINE}` };
+  const words = { title: "Pick", line: `Hit 5 or dig 2. ${PEEK_LINE}` };
 
   it("no longer say how to open what is open, by a mouse or a finger", () => {
-    expect(heldFor("mouse", words)).toEqual({ ...words, held: "Hit the front foe for 5." });
-    expect(heldFor("touch", words)).toMatchObject({ line: "Hit the front foe for 5. Hold it to see it raised.", held: "Hit the front foe for 5." });
+    expect(heldFor("mouse", words)).toEqual({ ...words, held: "Hit 5 or dig 2." });
+    expect(heldFor("touch", words)).toMatchObject({ line: "Hit 5 or dig 2. Hold it to see it raised.", held: "Hit 5 or dig 2." });
   });
 
   it("keep a phone's hand card's way to its faces, a tap, and any other words as they are", () => {

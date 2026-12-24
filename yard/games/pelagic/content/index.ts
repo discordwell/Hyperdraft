@@ -9,6 +9,7 @@ import { story } from "../bible/story.ts";
 import { cardDefOf, idOf } from "../mechanics/fall/data.ts";
 import { fall } from "../mechanics/fall/index.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
+import { PAIRS } from "./pairs.ts";
 import type { PelagicTuning } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import { NAMED_CARDS } from "./cards.ts";
@@ -130,7 +131,7 @@ const tuning: PelagicTuning = {
   starterTier: 0,
   exposedBps: 10000,
   shakenBps: 10000,
-  mech: { [FALL]: FALL_TUNING },
+  mech: { [FALL]: { ...FALL_TUNING, pairs: PAIRS } },
 };
 
 // ---- the acts ------------------------------------------------------------------------------------------------------

@@ -9,14 +9,16 @@
 // All of a hand is worked out behind the page, a few ms at a time, once the fight stands as it is (`ahead`): by the time
 // the pointer is over a card its numbers are there.
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { GameState, LegalAction, LogEntry } from "../../../packages/core/src/index.ts";
 import { SCREEN_SEED, cloneState, gameForRun, legalAction, legalActions, redrawOtherwise, redrawPiles, step, waysUnseen } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { engine, stateOf } from "./engine.tsx";
-import { alsoFall, leavesAt, sumOf, upAt } from "./line.tsx";
+import type { RideHurts } from "./line.tsx";
+import { alsoFall, leavesAt, rideHurts, sumOf, upAt } from "./line.tsx";
 import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
+import type { TimesPart } from "../mechanics/types.ts";
 import type { End, Kind, Model, SkateObs } from "./shape.tsx";
 import { DROP, mechOf, pageObs } from "./shape.tsx";
 import { wouldDo } from "./spot-board.tsx";
@@ -31,6 +33,8 @@ export type EndNumbers = {
   readonly leaves: N;
   readonly up: N | null;
   readonly down: Maybe<boolean>;
+  /** He is out of the fight with it, and hasn't fallen (`Took.goes`). */
+  readonly goes: Maybe<boolean>;
   /** How many others go down with him. */
   readonly also: N;
   readonly wins: Maybe<boolean>;
@@ -40,6 +44,8 @@ export type EndNumbers = {
   readonly longest: N;
   /** It does the spot's trick. */
   readonly trick: Maybe<boolean>;
+  /** What riding on takes off them; nothing for a landing. */
+  readonly hurts: Maybe<RideHurts>;
   readonly after: Maybe<End["after"]>;
   /** What it takes off her for certain where the rest is hidden (`End.own`). */
   readonly own: N;
@@ -54,8 +60,10 @@ export type Numbers = {
   readonly draw: N;
   /** What each card of the hand costs, by uid. */
   readonly costs: Readonly<Record<string, Maybe<number | null>>>;
-  readonly line: { readonly points: N; readonly times: N; readonly plain: N; readonly bar: Readonly<Record<Kind, N>>; readonly missing: Readonly<Record<Kind, N>>; readonly grip: N; readonly closing: N; readonly held: N; readonly sand: N; readonly counter: string | null };
-  readonly spot: { readonly state: string; readonly does: Maybe<boolean>; readonly asks: readonly Maybe<boolean>[]; readonly note: string | null } | null;
+  readonly line: { readonly points: N; readonly times: N; readonly plain: N; readonly parts: Maybe<readonly TimesPart[]>; readonly bar: Readonly<Record<Kind, N>>; readonly grip: N; readonly held: N; readonly sand: N };
+  /** What each debt asks, by its id: each feat's tricks as they would be had, and whether the landing pays with it. */
+  readonly debts: Readonly<Record<string, Maybe<readonly Maybe<{ readonly feat: string; readonly tricks: readonly { readonly kind: Kind | null | typeof UNSURE; readonly has: Maybe<boolean> }[]; readonly pays: Maybe<boolean>; readonly spent: Maybe<boolean> }>[]>>>;
+  readonly spot: { readonly state: string; readonly does: Maybe<boolean>; readonly note: string | null; readonly noteBad: Maybe<boolean>; /** Its sign: the number that counts and each mark's, by what it does. */ readonly sign: { readonly n: string | null; readonly bad: Maybe<boolean>; readonly marks: Readonly<Record<string, string | null>> } } | null;
   /** Those who stand against her, by uid: the health each has, and whether a landing on him puts him down for good. */
   readonly foes: Readonly<Record<string, Maybe<{ readonly hp: N; readonly goesDown: Maybe<boolean> }>>>;
   /** Each end of the turn open then, by its key. */
@@ -68,10 +76,10 @@ export function numbersOf(o: SkateObs): Numbers | null {
   if (o.screen.view !== "encounter" || mech === null) return null;
   const v = mech.line;
   const trick = v.spot.trick;
-  const hp = new Map(o.screen.enemies.map((e) => [e.uid as number, e.hp]));
+  const hp = new Map(o.screen.enemies.map((e) => [e.uid as number, e.hp])), foes = new Map(o.screen.enemies.map((e) => [e.uid as number, e.enemy]));
   const ends = (o.turn?.ends ?? []).map((e): [string, EndNumbers] => {
     const on = e.took.find((t) => t.uid === e.foe);
-    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.falls === true && (on.up === undefined || on.twice === true), also: alsoFall(e).length, wins: e.wins, goesOn: e.goesOn === true, letsGo: e.letsGo, longest: e.longest ?? 0, trick: e.trick !== undefined, after: e.after, own: e.own ?? 0 }];
+    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.goes === true || (on?.falls === true && (on.up === undefined || on.twice === true)), goes: on?.goes === true, also: alsoFall(e).length, wins: e.wins, goesOn: e.goesOn === true, letsGo: e.letsGo, longest: e.longest ?? 0, trick: e.trick !== undefined, hurts: e.kind === "ride" ? rideHurts(e, (uid) => String(foes.get(uid) ?? "")) : [], after: e.after, own: e.own ?? 0 }];
   });
   return {
     hp: o.run.hp,
@@ -79,8 +87,9 @@ export function numbersOf(o: SkateObs): Numbers | null {
     block: o.screen.block,
     draw: o.screen.unseenCount,
     costs: Object.fromEntries(o.screen.hand.map((c) => [c.uid, c.cost])),
-    line: { ...sumOf(v), bar: { ...v.bar }, missing: { ...v.missing }, grip: v.grip, closing: v.closing.next, held: v.held, sand: v.marks.sand, counter: v.counter },
-    spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn), asks: trick.asks.map((a) => a.has), note: trick.note },
+    line: { ...sumOf(v), parts: v.times.parts, bar: { ...v.bar }, grip: v.grip, held: v.held, sand: v.marks.sand },
+    debts: Object.fromEntries(mech.debt.owed.map((d) => [d.id, d.ways])),
+    spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn, trick), note: trick.note, noteBad: trick.noteBad, sign: { n: trick.sign.n ?? null, bad: trick.sign.bad === true, marks: Object.fromEntries(trick.sign.marks.map((m) => [m.does, m.n ?? null])) } },
     foes: Object.fromEntries(o.screen.enemies.map((e) => [e.uid, { hp: e.hp, goesDown: ends.some(([, x]) => x.foe === (e.uid as number) && x.down === true) }])),
     ends: Object.fromEntries(ends),
   };
@@ -153,6 +162,24 @@ export function* playing(state: GameState, key: string): Generator<undefined, Nu
     yield;
   }
   return all;
+}
+
+/** The line as riding on leaves it: its numbers, and the cards still on it, by uid. */
+export type Ridden = Numbers["line"] & { readonly cards: readonly number[] };
+/**
+ * The line as riding on leaves it, for as long as the ride is pointed at: what Decay takes off the multiplier is seen
+ * before it is gone. Null where she cannot ride, does not live through it, or something in it is hidden from her.
+ */
+export function ridden(o: SkateObs): Ridden | null {
+  const state = stateOf(o), key = o.turn?.sticker ?? null;
+  if (state === null || key === null || o.turn?.ends.find((e) => e.key === key)?.after == null) return null;
+  const g = gameForRun(game, state.run), copy = cloneState(state), ride = legalAction(g, copy, key);
+  if (ride === null) return null;
+  redrawPiles(copy, SCREEN_SEED);
+  const r = step(g, copy, ride.action, { events: false });
+  if (!r.ok) return null;
+  const then = engine.observe(r.state), line = numbersOf(then)?.line;
+  return line === undefined ? null : { ...line, cards: mechOf(then)!.line.cards.map((c) => c.uid) };
 }
 
 /** The same at once. */
@@ -241,12 +268,37 @@ export function playLooked(o: SkateObs, uid: number, over: number | null): strin
   return (plays.find((p) => p.target === null) ?? plays.find((p) => p.target === over) ?? (plays.length === 1 ? plays[0] : undefined))?.key ?? null;
 }
 
+/** What the page says of a card, and whether what stands there now it said before: then nothing on it goes out, waits or runs up to its number again (num.tsx `Foretold`). */
+export type Looked = { readonly would: Would | null; readonly said: boolean };
+
+/** What a fight's page keeps from one drawing to the next: the last play she looked at, on which page, with what it promised; and the page that promise came true on. */
+export type Promised = { last: { readonly page: SkateObs; readonly play: string; readonly then: Numbers } | null; came: SkateObs | null };
+
+/**
+ * What a drawing of the page says: `looks`, the play looked at there with its numbers. What a card promised as she let it
+ * go stands until the page shows what came of it (`page` is `newest` then), and that is no news.
+ * Regression (2026-12-23, filmed): it was gone for half a second meanwhile, the line back at 0 and no landing at any foe's feet.
+ */
+export function saysOf(kept: Promised, m: Pick<Model, "obs" | "shown" | "play">, looks: { readonly play: string; readonly then: Numbers } | null): Looked {
+  const page = pageObs(m), { last } = kept;
+  if (page === null) return { would: null, said: false };
+  const would = (then: Numbers): Would | null => ((now) => (now === null ? null : { now, then }))(numbersOf(page));
+  if (page !== m.obs) {
+    if (last === null || last.page !== page || last.play !== m.play) return { would: null, said: false };
+    kept.came = m.obs;
+    return { would: would(last.then), said: false };
+  }
+  if (looks !== null) kept.last = { page, ...looks };
+  return { would: looks === null ? null : would(looks.then), said: page === kept.came };
+}
+
 /**
  * What the page's numbers would be with the card she looks at (`uid`) played, on the foe it is held over (`over`, his
- * `data-drop`). Null with no card, for one she cannot play, and while something plays out on the stage.
+ * `data-drop`). Null with no card, for one she cannot play, and while something else plays out on the stage.
  */
-export function useWould(m: Model, uid: number | null, over: string | null): Would | null {
+export function useWould(m: Model, uid: number | null, over: string | null): Looked {
   const o = m.obs;
+  const kept = useRef<Promised>({ last: null, came: null });
   useEffect(() => {
     if (o !== null) ahead.begin(o);
   }, [o]);
@@ -262,8 +314,10 @@ export function useWould(m: Model, uid: number | null, over: string | null): Wou
   const each = still && uid !== null && key === null ? playsOf(o, uid).map((p) => p.key) : [];
   const costs = () => (o === null ? null : healthOfAll(each.map((k) => ahead.read(o, k))));
   const hp = useSyncExternalStore(ahead.subscribe, costs, costs);
-  const now = (then == null && hp === null) || o === null ? null : numbersOf(o);
-  return now === null ? null : { now, then: then ?? { ...now, hp: hp! } };
+  const says = saysOf(kept.current, m, key === null || then == null ? null : { play: key, then });
+  if (says.would !== null || hp === null || o === null) return says;
+  const now = numbersOf(o);
+  return now === null ? says : { ...says, would: { now, then: { ...now, hp } } };
 }
 
 /** Her health after a card that could be for any of several, where it is the same whoever it is for; else null. */
@@ -293,7 +347,7 @@ export function costWith(w: Would | null, uid: number): number | null {
 }
 
 /**
- * What a landing on this foe would come to once the card is played, where the line is empty and none stands at his feet
+ * What a landing on this foe would come to once the card is played, where the line is empty and none stands under his health
  * yet; null where there is none then either, or nothing of it can be known.
  */
 export function landsWith(w: Would | null, key: string): EndNumbers | null {
@@ -308,4 +362,4 @@ export function endThen(w: Would | null, key: string): { readonly now: EndNumber
   const then = w.then.ends[key];
   return { now, then: then === undefined ? null : then === UNSURE ? NOTHING_SURE : then };
 }
-const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, also: 0, wins: false, goesOn: false, letsGo: 0, longest: 0, own: 0, trick: false, after: UNSURE };
+const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, also: 0, wins: false, goesOn: false, letsGo: 0, longest: 0, own: 0, trick: false, hurts: UNSURE, after: UNSURE };

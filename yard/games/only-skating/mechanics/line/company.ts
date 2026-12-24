@@ -27,6 +27,7 @@ import { DEBT, KINDS, barSize, emptyBar } from "../types.ts";
 import type { UsualFight } from "./parts.ts";
 import { cardLineOf, symbolsAt } from "./data.ts";
 import { partDid } from "./parts.ts";
+import { staleTurnsInto } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 
 export const NO_COMPANY: Company = { meals: [], before: 0, stamped: [], waits: null };
@@ -181,8 +182,9 @@ export function stamps(es: EncSim, s: LineState, deals: number, made: Stamped | 
   if (made === null || es.run.deck[made.last] === undefined || es.run.deck[made.first] === undefined) return;
   const [{ card, tier }, was] = [es.run.deck[made.last]!, es.run.deck[made.first]!];
   s.lost = [...(s.lost ?? []), { card: was.card, upgraded: was.tier > 0 }];
-  loseForRun(es, made.first);
   const uid = createCard(es.run, card, tier, "run", gainPlace(es.state));
+  staleTurnsInto(es, s, made.first, uid);
+  loseForRun(es, made.first);
   es.log.emit({ e: "cardGained", card: uid, def: card, tier, lifetime: "run" });
   toDiscard(es, uid);
   s.next.back.push(uid);

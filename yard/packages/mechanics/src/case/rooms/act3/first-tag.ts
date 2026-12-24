@@ -2,7 +2,7 @@
 // nothing else; from the second his own move ties the next and hits for them all (core ops/tag.ts).
 
 import type { EncSim, EnemyId, RelicId, StepKey } from "@yard/core";
-import { nextToTag, progressSteps, relicDef, tieTag } from "@yard/core";
+import { nextToTag, progressSteps, relicDef, takeCard, tieTag } from "@yard/core";
 import { roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
@@ -16,9 +16,19 @@ const first = (es: EncSim): RelicId | null => (es.enc.turn === 1 && es.enc.enemi
 export const firstTagRule: RoomRule = {
   id: "first_tag",
   hooks: { turnEnd: (es) => { if (first(es) !== null) tieTag(es, dataOf(es).of); } },
+  // The Habit in play you took up last, held where you can see it: it comes back to your hand when he goes down or leaves.
+  hears: {
+    habit: {
+      apply: (es, _s, _n, by) => {
+        const newest = es.enc.piles.habits.at(-1);
+        if (newest !== undefined && by !== null) takeCard(es, newest, by);
+      },
+      text: () => "your newest Habit is his until he's down",
+    },
+  },
   observe: (es) => {
     const { of, writ } = dataOf(es);
-    if (progressSteps(es.enc.progress).some((x) => x.key === writ && x.filled)) return { short: "He has nothing in writing" };
+    if (progressSteps(es.enc.progress).some((x) => x.key === writ && x.filled)) return { short: "He has nothing in writing", sign: { off: true } };
     const relic = first(es);
     return { left: { n: of - (es.enc.tagged?.length ?? 0), of }, ...(relic === null ? {} : { short: `First tag: ${relicDef(es.game.content, relic).name}` }) };
   },

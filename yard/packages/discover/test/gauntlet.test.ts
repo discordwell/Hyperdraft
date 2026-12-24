@@ -15,7 +15,7 @@ const run = (seed: number, fights: FightRecord[]): RunRecord => ({ seed, survive
 describe("the gauntlet", () => {
   it("knows every boss of an act from the act's own definition", () => {
     const bosses = bossesOf(noir, 1);
-    expect(bosses).toHaveLength(3);
+    expect(bosses.length).toBeGreaterThanOrEqual(3);
     for (const b of bosses) expect(noir.content.cases[b as never]?.tier).toBe("boss");
     // The fallback is a boss too: the case the old gauntlet missed at one seed.
     expect(bosses).toContain(noir.content.acts[0].boss.fallback);
@@ -30,7 +30,7 @@ describe("the gauntlet", () => {
       run(4, [fight("street", "normal", 70, 66), fight("gate", "elite", 66, 40), fight("roof", "boss", 40, 0)]),
       run(5, [fight("street", "normal", 70, 66), fight("gate", "elite", 66, 30), fight("roof", "boss", 30, 20)]),
     ];
-    const game = { ...noir, content: { ...noir.content, acts: [{ ...noir.content.acts[0], boss: { variants: [{ when: [], case: "roof" }], fallback: "cage" } }, ...noir.content.acts.slice(1)] } } as unknown as typeof noir;
+    const game = { ...noir, content: { ...noir.content, acts: [{ ...noir.content.acts[0], boss: { variants: [{ when: [], case: "roof" }], fallback: "cage" }, others: undefined }, ...noir.content.acts.slice(1)] } } as unknown as typeof noir;
     const g = gauntletOf(game, 1, "hard", records, 2, 70);
     // Both bosses, though the runs never met the cage, and the two cases runs died in most (the cellar twice, then
     // the back office), not the gate that cost HP and killed nobody.

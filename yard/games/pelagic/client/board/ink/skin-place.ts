@@ -160,6 +160,22 @@ export function place(g: G, act: Act, q: Box, o: { readonly show: number; readon
   }
 }
 
+/**
+ * What the first card held over the water would wait for, made before: her shape in ink, and what every colour does,
+ * drawn once where nobody sees it. False while the drawings it is cut from have not come.
+ */
+export function readyPlace(act: Act): boolean {
+  if (ghostly(act) === null) return false;
+  const c = document.createElement("canvas");
+  c.width = c.height = 320;
+  const g = c.getContext("2d");
+  if (g === null) return true;
+  for (const deed of ["glow", "drift", "heat"] as const) place(g, act, { x: 160, y: 160, w: 86, h: 120, rot: 0.1 }, { show: 0.9, lit: 1, sleep: 0, deeds: [deed], told: 0.9, clock: 0 });
+  // A canvas on no page is drawn when somebody asks for its picture.
+  void globalThis.createImageBitmap?.(c).then((picture) => picture.close(), () => {});
+  return true;
+}
+
 /** Where the three choices wait in the place they come out of, each `r` round. */
 export const inPlace = (q: Box, i: number): Pt & { readonly r: number } => ({ x: q.x + (i === 1 ? 0.21 : -0.21) * q.w, y: q.y + (i - 1) * q.h * 0.27, r: q.w * 0.25 });
 

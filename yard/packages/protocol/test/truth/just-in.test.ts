@@ -60,6 +60,11 @@ describe("an enemy just in (rule 54)", () => {
             // The Roxy's lights come up when the draw pile runs out, and then everybody can see you.
             if (next!.case.id === "the_roxy" && e.intent.action === actionId("looks_for_you")) continue;
             if (later.justIn) bad.push(`${at}: ${e.name} ${e.uid} is still just in a turn later`);
+            // Answered the turn he said so, he Hesitates over it.
+            if (e.intent.answered === true) {
+              if (later.intent?.hesitate !== true) bad.push(`${at}: ${e.name} ${e.uid} was answered and still ${later.intent?.action ?? "nothing"}`);
+              continue;
+            }
             if (later.intent?.action !== e.intent.action) bad.push(`${at}: ${e.name} ${e.uid} showed ${e.intent.action}, then ${later.intent?.action ?? "nothing"}`);
           }
         }

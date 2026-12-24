@@ -45,6 +45,21 @@ export function termsIn(text: string): readonly TermHit[] {
   return hits;
 }
 
+/** What a card's face says, as far as its words go. */
+type Said = { readonly type: string; readonly text: string };
+
+/** The terms on a card's face, its kind's among them where that is one to know. */
+export const cardTerms = (f: Said): readonly CompiledTerm[] => [...new Set(termsIn(`${f.type === "habit" ? "Habit. " : ""}${f.text}`).map((h) => h.term))];
+
+/** The words every turn is played with. What they name lies on the table from the first fight on. */
+const EVERY_TURN: ReadonlySet<string> = new Set(["turn", "enemy-turn", "hand", "attack", "skill", "draw", "deck", "draw-pile", "discard", "discard-pile", "energy", "hp", "block", "spend", "spend-limit", "case", "step"]);
+
+/** The terms on an offered card that are new to him: no card of his deck says them, and no turn is played with them. */
+export function newTerms(offered: Said, deck: readonly Said[]): readonly string[] {
+  const known = new Set(deck.flatMap((c) => cardTerms(c).map((t) => t.id)));
+  return cardTerms(offered).map((t) => t.id).filter((id) => !known.has(id) && !EVERY_TURN.has(id));
+}
+
 /** The term a title names whole, its number left off ("Exposed 2"), or null. */
 export function termNamed(title: string): CompiledTerm | null {
   const w = title.replace(/\s+\d+$/, "").trim().toLowerCase();

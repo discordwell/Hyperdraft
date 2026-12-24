@@ -207,7 +207,7 @@ describe("P-rules: the rules say what the Work does (L52)", () => {
   // Regression: the rule named "a Temper and Light the Room" as leaving their block after B1 and B3 put both on it for
   // the fight (LN167 R1, R2), so the page said a rule the Work does not play.
   it("course.stands names exactly the things that leave their block after their Work", () => {
-    const [, leave = ""] = course.rules.find((r) => r.id === "course.stands")!.text.split("at every Work. ");
+    const [, leave = ""] = course.rules.find((r) => r.id === "course.stands")!.text.split("activates every turn. ");
     for (const k of Object.values(KINDS)) expect([k.name, new RegExp(`(^|, | and )(an? )?${k.name}( keep|,| and)`, "i").test(leave)]).toEqual([k.name, goesBeside(k.course, COURSE_TUNING)]);
   });
 

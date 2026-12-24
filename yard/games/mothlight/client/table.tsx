@@ -3,6 +3,8 @@ import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import type { HandLay } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { game } from "../content/index.ts";
+import type { Stood } from "./engine.tsx";
+import { hatched, seated } from "./hatch.ts";
 import type { FoesView, Mark } from "../mechanics/foes.ts";
 import type { CardData } from "../mechanics/kinds.ts";
 import { WICK } from "../mechanics/kinds.ts";
@@ -32,9 +34,11 @@ export const END_COLUMN = 262;
 export const END_W = 232;
 
 /** The words on a card of the hand: 16 px is the least at 1728 by 934, where a px here is 1.04 of the screen's, and the picture gives way to them. */
-export const HAND_WORDS = { least: 16, wordsFirst: true } as const;
-/** `n` cards of the hand in a window this high. Whole one reads from 140 px wide; narrower, it is its name and its marks (phone/marks.ts). */
-export const handLay = (h: number, n = 1): HandLay => ({ h: Math.round(Math.min(262, h * 0.303)), w: Math.round(Math.min(200, h * 0.232)), whole: 140, gap: n > 7 ? 10 : 14 });
+export const HAND_WORDS = { least: 16, wordsFirst: true, which: "Which foe?" } as const;
+/** How large a card of the desk's hand is raised: as large as holds the longest rule at the hand's own size. */
+export const LOOK = { w: 244, h: 330 } as const;
+/** `n` cards of the hand in a window this high. Ten of the longest still have all their words side by side, at 92 px wide in the narrowest window; the picture gives way to them. */
+export const handLay = (h: number, n = 1): HandLay => ({ h: Math.round(Math.min(262, h * 0.303)), w: Math.round(Math.min(200, h * 0.232)), whole: 88, gap: n > 8 ? 6 : n > 6 ? 8 : 14, raised: LOOK.w });
 /** What of the hand's foot lies in the water, over the window's own foot. */
 const HAND_FOOT = 10;
 /** The hand lies on the swell: how much lower than the highest each card's place is, by its place in the row. */
@@ -57,8 +61,13 @@ export const pressOf = (box: Pick<DesignBox, "form" | "scale">): number => (box.
 /** How much bigger than the rest a foe stands: keepers tower, the old anchor is a giant for an ordinary foe, and a Bellows is no Sprat. Nothing is as large as the Whale, but what is inside it. */
 const GROWN: Readonly<Record<string, number>> = { moth_3_weight: 1.2, moth_1_puff: 1.25, moth_3_whale: 1.5, moth_3_rib: 2.3, moth_3_heart: 2.1 };
 const stature = (def: string): number => GROWN[def] ?? { boss: 1.4, heavy: 1.15, medium: 1, small: 1 }[weightOf(def)];
+/** An ordinary foe that has grown through the act (content/coasts.ts `LATE`) is seen to have: up to a fifth larger at two and a half times its health. */
+const older = ({ enemy, maxHp }: Stood[number]): number => {
+  const def = game.content.enemies[enemy];
+  return maxHp === undefined || def?.role !== "regular" ? 1 : 1 + 0.2 * Math.min(1, Math.max(0, maxHp / def.hardBaseHp! - 1) / 1.5);
+};
 
-export function layoutOf(box: DesignBox, enemies: readonly Pick<EnemyView, "uid" | "enemy">[], framed: Rect | null = null): Layout {
+export function layoutOf(box: DesignBox, enemies: Stood, framed: Rect | null = null): Layout {
   const { w: W, h: H } = box.size;
   const win: Rect = framed ?? { x: 0, y: 0, w: W, h: H };
   const { w } = win;
@@ -80,7 +89,7 @@ export function layoutOf(box: DesignBox, enemies: readonly Pick<EnemyView, "uid"
   const to = win.x + w - EDGE;
   const plateW = Math.min(PLATE_W, (to - from - GAP * (n - 1)) / n);
   const spacing = (to - from) / n;
-  const foeHeight = (def: string) => { const k = stature(def); return Math.min(280 * k, tall * Math.min(0.955, 0.86 * k), spacing * 0.67 * k); };
+  const foeHeight = (e: Stood[number]) => { const k = stature(e.enemy) * older(e); return Math.min(280 * k, tall * Math.min(0.955, 0.86 * k), spacing * 0.67 * k); };
   return {
     window: win,
     stage,
@@ -88,7 +97,7 @@ export function layoutOf(box: DesignBox, enemies: readonly Pick<EnemyView, "uid"
     hand: { x: win.x + HAND_X, y: row, w: w - HAND_X - END_COLUMN, h: card.h + 9 },
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
     inPlay: { x: win.x + EDGE, y: top + EDGE / 2, w: from - win.x - 2 * EDGE },
-    figures: [place(HERO, win.x + w * 0.2, Math.min(300, tall * 0.8), PLATE_W), ...enemies.map((e, i) => place(enemyId(e.uid), from + (i + 0.5) * spacing, foeHeight(e.enemy), plateW))],
+    figures: [place(HERO, win.x + w * 0.2, Math.min(300, tall * 0.8), PLATE_W), ...enemies.map((e, i) => place(enemyId(e.uid), from + (i + 0.5) * spacing, foeHeight(e), plateW))],
   };
 }
 
@@ -103,7 +112,10 @@ export const tellerOf = (m: Told, uid: number): Observation | null => (encounter
 export function foesOn(m: Told): readonly EnemyView[] {
   const there = m.view?.encounter?.enemies ?? [], page = encounterOf(m.shown)?.enemies ?? [];
   const came = (encounterOf(m.obs)?.enemies ?? []).filter((e) => !page.some((x) => x.uid === e.uid));
-  return [...page, ...came].filter((e) => there.some((x) => x.uid === e.uid));
+  // Whoever is out of an egg stands in its place, and the egg goes from there by itself (beats.tsx).
+  const outs = hatched(page, encounterOf(m.obs)?.enemies ?? []).filter(({ out }) => there.some((x) => x.uid === out.uid));
+  const row = [...page.map((e) => outs.find(({ egg }) => egg.uid === e.uid)?.out ?? e), ...came.filter((e) => !outs.some(({ out }) => out.uid === e.uid))];
+  return seated(row.filter((e) => there.some((x) => x.uid === e.uid)));
 }
 
 /** A card of the hand as the page presents it. */
@@ -179,7 +191,14 @@ export const marksOf = (o: Observation | null, uid: number): readonly Mark[] => 
   const enc = encounterOf(o);
   return (enc?.mech?.["foes"] as unknown as FoesView | undefined)?.foes[uid] ?? [];
 };
-const markChips = (marks: readonly Mark[], page: string): StatusChip[] => marks.map((m) => ({ glyph: `foe-${m.id}`, n: m.n ?? 0, tip: m.says, title: m.title, page, ...(m.n === null ? { shown: "none" as const } : {}) }));
+/** Signs on which a 0 says nothing: nothing has come of the rule yet. */
+const QUIET = new Set(["buries", "echoes", "learns", "shoal", "dims", "drinks", "tolls"]);
+/**
+ * The signs of a foe's own rules as its plate has them. The arms a foe has up are how often its blow lands, and stand over it as that alone: "'8×5' over
+ * him, 8 arms up ... I never made these agree" (a stranger, 2026-12-23).
+ */
+export const signsOf = (marks: readonly Mark[], i: IntentView | null): readonly Mark[] => marks.filter((m) => m.id !== "arms" || i === null || i.hesitate).map((m) => (m.adds !== undefined ? { ...m, n: m.adds } : m.n === 0 && QUIET.has(m.id) ? { ...m, n: null } : m));
+const markChips = (marks: readonly Mark[], page: string): StatusChip[] => marks.map((m) => ({ glyph: `foe-${m.id}`, n: m.n ?? 0, tip: m.says, title: m.title, page, ...(m.n === null ? { shown: "none" as const } : m.adds !== undefined ? { shown: "adds" as const } : {}) }));
 
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
@@ -220,11 +239,12 @@ function chipOf(p: PartView, i: IntentView, page: string | undefined): IntentChi
   }
 }
 
-export function intentOf(i: IntentView | null, hidden: boolean, page?: string): Intent | null {
+export function intentOf(i: IntentView | null, hidden: boolean, page?: string, marks: readonly Mark[] = []): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
   if (i.hesitate) return { chips: [{ glyph: "hesitate", n: null, times: 1, tip: statusHelp.Hesitate }], unread: false };
-  return { chips: i.parts.map((p) => chipOf(p, i, page)), unread: false };
+  const arms = marks.find((m) => m.id === "arms");
+  return { chips: i.parts.map((p) => chipOf(p, i, page)).map((c) => (arms !== undefined && c.glyph === "hit" ? { ...c, tip: `${c.tip} ${arms.says}` } : c)), unread: false };
 }
 
 type Presented = NonNullable<View["encounter"]>;
@@ -237,13 +257,19 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, m
   const p = v?.enemies.find((x) => x.uid === e.uid);
   // Its own rules are said on its page of the wiki, with its moves.
   const page = `e:${e.enemy}`;
-  return { page, figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...markChips(marks, page), ...statusChips(p?.statuses ?? e.statuses)], intent: intentOf(e.intent, hidden, page), ...(marks.length === 0 ? {} : { tip: marks.map((m) => m.says).join(" ") }) };
+  return { page, figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...markChips(signsOf(marks, hidden ? null : e.intent), page), ...statusChips(p?.statuses ?? e.statuses)], intent: intentOf(e.intent, hidden, page, marks), ...(marks.length === 0 ? {} : { tip: marks.map((m) => m.says).join(" ") }) };
 }
 
 /** Faces drawn with their upgrade beside them, or a press away: an explanation says nothing of it again (phone/face.tsx). */
 export const upgradeShown = new WeakSet<CardFace>();
 
 const upgrades = new WeakMap<CardFace, NonNullable<CardFaceView["upgrade"]>>();
+
+/** `face`, a copy of `of`, becomes what that does. */
+export function becomesAs(face: CardFace, of: CardFace): void {
+  const up = upgrades.get(of);
+  if (up !== undefined) upgrades.set(face, up);
+}
 
 /** What a card becomes, for the explanation a right click holds open: none for one upgraded already, nothing said of junk. */
 export function upgradesOf(face: CardFace): readonly CardFace[] | null {

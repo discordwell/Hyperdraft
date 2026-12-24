@@ -172,7 +172,7 @@ export function plainSaid(k: keyof typeof PLAIN): string {
     case "turn":
       return `As each turn starts, every loose thing takes ${u.fright} Fright.`;
     case "runIn":
-      if (u.calm !== undefined) return `The first thing to run in ${first} brings no panic.`;
+      if (u.calm !== undefined) return `The first thing to run in ${first} brings no extra push.`;
       if (u.draw !== undefined) return `The first thing to run in ${first} draws you ${cards(u.draw)}.`;
       return u.block !== undefined ? `Each thing that runs in gives you ${u.block} Block.` : `Each thing that runs in gives every loose thing ${u.fright} Fright.`;
     case "caught":
@@ -205,7 +205,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
   if (u.bars !== undefined) return `${name}: you put up ${n === 1 ? "1 bar" : `${n} bars`}.`;
   if (u.draw !== undefined) return `${name}: you draw ${n === 1 ? "a card" : `${n} cards`}.`;
   if (u.heal !== undefined) return `${name}: you heal ${n} health.`;
-  if (u.calm !== undefined) return `${name}: ${it} runs in with ${n} panic less.`;
+  if (u.calm !== undefined) return `${name}: ${it} runs in with ${n} extra push less.`;
   if (u.money !== undefined) return `${name}: ${n} prize money more.`;
   if (u.spook !== undefined) return `${name}: ${it} is Spooked.`;
   if (u.fright !== undefined) return u.to === "it" ? `${name}: ${it} takes ${n} Fright more.` : `${name}: every ${u.to === "others" ? "other " : ""}loose thing takes ${n} Fright.`;

@@ -76,16 +76,16 @@ describe("drinking on the encounter screen", () => {
       // The tooltip: the chances as the next turn starts, and that it drops by one a turn.
       expect(chip[0]).toContain('data-tip="Drunk 5"');
       expect(chip[0]).toContain("aria-label=\"Drunk 5. As your next turn starts, each Attack you draw misses on 40% and each card loses its symbols on 20%. Then it drops by 1.\"");
-      // Ruling 26: the debuff's own words, that a card drawn later in the turn comes clean, in the tooltip's small line.
-      expect(e.drinking.tip).toMatch(/come clean\.$/);
-      expect(drunkChip(e.drinking, e.drunk).tip.math).toContain(e.drinking.tip!);
+      // Ruling 26: a card drawn later in the turn comes clean, in the tooltip's small line, which says no chance twice.
+      expect(drunkChip(e.drinking, e.drunk).tip.math).toMatch(/come clean\./);
+      expect(drunkChip(e.drinking, e.drunk).tip.math).not.toContain("%");
       // Nothing stands under END TURN any more (ui-v2 D19).
       expect(markup).not.toContain("data-end-turn-line");
       expect(markup).not.toContain("enc-glass");
     }
   });
 
-  it("shows no chances and no red rim at Drunk 2, and says it does nothing yet and drops by one a turn", async () => {
+  it("shows no chances and no red rim at Drunk 2, and says from where it does something and that it drops by one a turn", async () => {
     await assets();
     const store = at(NIGHT, 1);
     expect(enc(store).drunk).toBe(2);
@@ -97,7 +97,7 @@ describe("drinking on the encounter screen", () => {
     expect(chip[0]).not.toContain("data-drunk-miss");
     expect(chip[0]).toContain("var(--chip-board)");
     // The words table's words (2026-12-09).
-    expect(chip[0]).toContain(`aria-label="Drunk 2. At ${enc(store).drinking.free} or under it does nothing. It drops by 1 as each of your turns starts."`);
+    expect(chip[0]).toContain(`aria-label="Drunk 2. From ${enc(store).drinking.free + 1}, the Attacks you draw as your turn starts may miss. It drops by 1 a turn."`);
     expect(inner(markup, 'data-region="drunk"')).toBe("2");
   });
 

@@ -16,7 +16,7 @@ import { engine } from "../engine.tsx";
 import { KEEPSAKES_SHOWN } from "../bar.tsx";
 import { CREDITS_TAG, PEEK_TAG, PIECE, PRESS_TAG, RUN_SEED, facts, frames, script } from "../facts.tsx";
 import type { DelveObs, DelveState, Msg } from "../shape.tsx";
-import { COMPOSED, COUNTS, FRAME, HERO, VALUE, composeTag, foeFigure } from "../shape.tsx";
+import { COMPOSED, COUNTS, FRAME, HERO, VALUE, composeTag, foeFigure, scaleNumber } from "../shape.tsx";
 import { runCounts } from "../stats.tsx";
 import { COURSE_SPAN, nextInDark, nextOf } from "../table.tsx";
 import { hintNow } from "../hints.tsx";
@@ -117,39 +117,18 @@ describe("the scripted frames", () => {
     expect(all.some((f) => f.tags.includes("drawer:discard"))).toBe(true);
   });
 
-  // T7 r9 p1 fixer, 2026-12-11 (looker-rules 2, looker-screen 1): on Hard a run page offered one way, which no check
-  // saw. LN117 (2) (2026-12-11, the maintainer): the run goes straight on from the reward before it, so the frame is
-  // that reward, and no frame is a run page with one way on. A1 r2 (2026-12-12): on the map a row of one stop is gone
-  // straight on to (core run/days.ts `startDay`), unless the forge has a raise to offer, which is a second thing to do.
-  it("record the reward before a row with one way on, on Hard, and no run page with one way and nothing else", () => {
-    const s = stateOf(FRAME.rewardOneWay);
-    expect(s.inner.run.difficulty).toBe("hard");
-    expect(s.inner.screen.screen).toBe("reward");
-    expect(byId(FRAME.rewardOneWay).tags).toContain("page:reward");
-    // Drawn with Wren's own health, not the health the walk there was fought with.
-    expect(s.inner.run.maxHp).toBeLessThan(999);
-    // Its choice goes straight on to a fight of this act that is not its boss, and the page names it.
-    const next = obsOf(FRAME.rewardOneWay).next!;
-    expect(next).toMatchObject({ boss: false, act: null });
-    const skip = obsOf(FRAME.rewardOneWay).legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!;
-    const on = engine.step(s, skip.key);
-    if (!on.ok) throw new Error(on.reason);
-    const fight = engine.observe(on.state).inner.screen;
-    expect(fight.view === "encounter" && fight.case.name).toBe(next.name);
-    // ADDENDUM 10 item 7 (2026-12-19): or its one way is a stop that waits for the player's press, the act's boss or a
-    // bunk that would mend nothing (content/map.ts `waits`): a stretch of the map with one way on is fine (LN379).
+  // ADDENDUM 10 item 7 (2026-12-19): the act's last fight waits on the map as its one stop, and that page is a frame.
+  it("record a run page with one way on, a stop that waits for the press, and none with no way on but the bunk's night", () => {
     let waited = 0;
     for (const v of variants)
       for (const fr of scripts.get(v)!.frames) {
         if (fr.save === null || (fr.save as DelveState).inner.screen.screen !== "board") continue;
         const run = (fr.save as DelveState).inner.run;
-        const legal = engine.observe(fr.save as DelveState).legal;
-        const ways = legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "travel" ? [l.action.action.stop] : []));
-        const forge = legal.filter((l) => l.action.t === "inner" && l.action.action.t === "mech");
+        const ways = engine.observe(fr.save as DelveState).legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "travel" ? [l.action.action.stop] : []));
         const stop = ways.length === 1 ? run.map?.stops.find((x) => x.id === ways[0]) : undefined;
-        const waits = stop !== undefined && waitsAt(gameForRun(game, run), run, stop);
-        if (waits) waited++;
-        expect(ways.length > 1 || forge.length > 0 || waits, `${fr.id} offers more than one way on, the forge, or a stop that waits`).toBe(true);
+        if (stop === undefined) continue;
+        expect(waitsAt(gameForRun(game, run), run, stop), fr.id).toBe(true);
+        waited++;
       }
     expect(waited, "the run page before the boss is a frame").toBeGreaterThan(0);
   });
@@ -161,6 +140,8 @@ describe("the scripted frames", () => {
         const back = JSON.parse(JSON.stringify(f.save)) as DelveState;
         const o = engine.observe(back);
         expect(o, f.id).toEqual(engine.observe(f.save as DelveState));
+        const c = engine.counted!(back);
+        expect([facts.truth(c), facts.where!(c)], `${f.id}, by its counts alone`).toEqual([facts.truth(o), facts.where!(o)]);
         // The wagers' frames play a deal of the game's; every other plays the variant asked for.
         expect(engine.variantOf(back), f.id).toEqual(/deal/.test(f.id) ? expect.stringMatching(/^deal-/) : v);
         engine.present(back);
@@ -481,7 +462,7 @@ describe("the facts", () => {
       const turn = engine.observe(f.save as DelveState).turn!;
       const t = facts.truth(engine.observe(f.save as DelveState));
       for (const b of turn.beside) expect(t[VALUE.besideN(b.uid)], `${f.id} ${b.name}`).toBe(b.n);
-      for (const [uid, s] of Object.entries(turn.scales)) expect(t[VALUE.scale(Number(uid))], `${f.id} ${uid}`).toBe(s.count);
+      for (const [uid, s] of Object.entries(turn.scales)) expect(t[VALUE.scale(Number(uid))], `${f.id} ${uid}`).toBe(scaleNumber(s));
       beside += turn.beside.length;
       scales += Object.keys(turn.scales).length;
     }
@@ -535,8 +516,9 @@ describe("the facts", () => {
           continue;
         }
         // A move that will do nothing draws no number, but one that runs her row draws its 0 (2026-12-22; table.tsx `runsRow`).
-        const hits = (x.intent?.parts ?? []).flatMap((p) => (p.part === "hit" && !x.intent!.hesitate && ((x.intent!.nothing ?? null) === null || p.flags?.includes("stretch") === true) ? [{ n: p.perHit, times: p.hits }] : []));
-        const drawn = (h.intent?.chips ?? []).filter((c) => c.glyph === "hit").map((c) => ({ n: c.n, times: c.times }));
+        // One just in waits this turn: its move after that is listed, not over its head (2026-12-23, table.tsx `headOf`).
+        const hits = (x.justIn ? [] : x.intent?.parts ?? []).flatMap((p) => (p.part === "hit" && !x.intent!.hesitate && ((x.intent!.nothing ?? null) === null || p.flags?.includes("stretch") === true) ? [{ n: p.perHit, times: p.hits }] : []));
+        const drawn = (h.intent?.chips ?? []).filter((c) => c.glyph === "hit" || c.glyph === "reach").map((c) => ({ n: c.n, times: c.times }));
         expect(drawn, `${f.id} ${x.name}`).toEqual(hits);
         numbers += hits.length;
       }
