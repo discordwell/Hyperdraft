@@ -19,6 +19,7 @@ import { usePlay } from './here';
 import { PlayProvider } from './play';
 import { pointedAt } from './pointed';
 import { useTable, type Table } from './useTable';
+import { setSeasoned, useSeasoned } from './seasoned';
 import { isAside } from './aside';
 import { AskedChoice } from './kit/Choice';
 import { Controls } from './kit/things';
@@ -334,6 +335,7 @@ function Menu({ table, game, pace, setPace, onClose, onIntro, onCall }: {
         ))}
       </div>
       <PlaceInMenu game={game.id} />
+      {game.seasoned && <MoreButtons game={game.id} are={game.seasoned.are} />}
       <div className="t-menu-ways">
         {onCall && <button type="button" className="t-button" onClick={onCall}>{backWords(page.guest!.name!)}</button>}
         <button type="button" className="t-button" onClick={onIntro}>How it plays</button>
@@ -343,6 +345,17 @@ function Menu({ table, game, pace, setPace, onClose, onIntro, onCall }: {
           : <button type="button" className="t-button" onClick={() => setSure(true)}>Give up</button>)}
       </div>
     </Sheet>
+  );
+}
+
+/** What a first match does without. */
+function MoreButtons({ game, are }: { game: string; are: string }) {
+  const on = useSeasoned(game);
+  return (
+    <div className="t-menu-pace t-menu-more" role="group" aria-label={`More buttons: ${are}`}>
+      <span>More buttons<small>{are}</small></span>
+      {[false, true].map((is) => <button key={String(is)} type="button" className="t-button" aria-pressed={is === on} onClick={() => setSeasoned(game, is)}>{is ? 'On' : 'Off'}</button>)}
+    </div>
   );
 }
 

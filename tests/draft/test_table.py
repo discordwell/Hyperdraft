@@ -252,6 +252,19 @@ def test_you_are_asked_where_waiting_would_cost_the_answer(held, theirs, move):
     assert t.they(*move) == "stack"
 
 
+@pytest.mark.parametrize("life, asked", [(4, ""), (5, "blocks")])
+def test_an_attack_that_wins_as_it_stands_goes_on_by_itself(life, asked):
+    """You were asked what to add to your own attack that had won already (2026-12-24, in Magic)."""
+    t = Table(scene := Scene(hand=["Lightning Bolt"], mine=["Kor Skyfisher", "Attended Knight", "Elephant"], theirs=["Vorstclaw"], colours="WR", lands=3))
+    scene.g.life[1] = life
+    t.do("send_all")
+    t.do("go:attack")
+    PORT.do(t.game, ("block", ((scene.id("Vorstclaw"), scene.id("Elephant")),)))
+    a = t.game.g.ask
+    assert (a.window if a is not None and a.kind == "respond" and a.seat == 0 else "") == asked
+    assert (t.game.g.over == 0) is not bool(asked)
+
+
 def test_an_attack_that_grew_after_you_let_it_through_is_asked_about_again():
     t = Theirs(Scene(hand=["Swords to Plowshares"], theirs=["Vorstclaw"], their_hand=["Temur Battle Rage"], their_lands=2, lands=1, life=14))
     for land in [i for i in t.game.g.bf if t.game.g.obj[i].card.name == "Island"]:

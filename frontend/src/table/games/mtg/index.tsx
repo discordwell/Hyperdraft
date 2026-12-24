@@ -36,6 +36,7 @@ export default defineGame<MagicBoard>({
   uses,
   line: 'Play a land each turn, and use them to pay for creatures and spells. Bring them from 20 life to 0 to win.',
   lesson,
+  seasoned: { kinds: ['combat', 'hold'], are: 'To combat, and where you stop' },
   emptyDeck: 'Whoever has to draw from an empty library loses.',
   theme: {
     '--t-ground': '#33243d', '--t-ink': '#f3e8cc', '--t-ink-2': '#cdbfa8', '--t-panel': '#f3e8cc', '--t-panel-ink': '#21172a', '--t-line': '#6b5670', '--t-accent': '#dcb25c', '--t-accent-ink': '#21172a',
