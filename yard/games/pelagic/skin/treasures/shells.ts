@@ -57,10 +57,12 @@ function argonaut() {
   return a + ridge('M-14 19Q-24 14 -19 6Q-10 1 -6 10',p.rose,4)
 }
 
-// Two of a size, and the third.
-const egg = (x: number, y: number, k: number) => at(x,y,body('M0 -40C18 -40 31 -12 31 8C31 28 18 40 0 40S-31 28 -31 8C-31 -12 -18 -40 0 -40Z') +
-  spot(-12,-10,5,p.moss) + spot(10,-18,4,p.moss) + spot(16,6,6,p.moss) + spot(-6,14,5,p.moss) + spot(5,28,4,p.moss),0,k)
-const eggs = egg(-35,26,.4) + egg(-11,31,.4) + egg(16,-4,1.03) + ridge('M-4 -12Q0 -28 8 -35',p.foam,5) + ridge('M-41 24Q-40 18 -37 15M-17 29Q-16 23 -13 20',p.foam,3)
+// A skate's egg, with a horn at each corner. The pup inside is nearly ready.
+function purse() {
+  const horns = 'M-19 -20C-22 -34 -16 -42 -5 -42M19 -20C22 -34 16 -42 5 -42M-19 22C-20 38 -30 45 -37 38Q-40 31 -33 30M19 22C20 38 30 45 37 38Q40 31 33 30'
+  return cord(horns,p.iris,5) + body('M-23 -25Q0 -19 23 -25Q28 0 23 27Q0 21 -23 27Q-28 0 -23 -25Z') +
+    spot(0,1,16,p.core,14) + flat('M0 -11L13 0L3 6L2 15H-2L-3 6L-13 0Z',p.plum,1) + glint(-3,-3,2) + glint(3,-3,2)
+}
 
 export const shells: Treasures = {
   mussel_shell: { tint: p.dusk, angle: -12, art: mussel() },
@@ -70,5 +72,5 @@ export const shells: Treasures = {
   moon_snail_collar: { tint: p.cream, trim: p.lilac, art: collar() },
   barnacles: { tint: p.pearl, art: at(-14,8,barnacle(true),-6,1.06) + at(24,8,barnacle(false),16,.76) + at(12,30,barnacle(false),4,.6) },
   egg_case: { tint: p.pearl, art: argonaut() },
-  mermaids_purse: { tint: p.leaf, shade: p.moss, art: eggs },
+  mermaids_purse: { tint: p.iris, shade: p.moss, angle: 14, art: at(0,0,purse(),0,.92) },
 }

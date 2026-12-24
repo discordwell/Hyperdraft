@@ -155,15 +155,6 @@ const bubble = (x: number, y: number, r: number) =>
   path(ring(x,y,r),p.foam+'2e',p.foam,Math.max(4,round(r*.14))) + oval(x-r*.36,y-r*.4,r*.22,r*.15,p.foam)
 export const bubbles = (...all: readonly (readonly [x: number, y: number, r: number])[]) => all.map(b => bubble(...b)).join('')
 
-/**
- * A plain fish swimming to the right, 360 from its nose to its tail, for one that is nobody of the cast. A dead one has its eye
- * crossed out, as in the fight.
- */
-export const swimmer = (skin: string, belly: string, fin: string, dead = false) =>
-  shape('M-118 0L-190 -62Q-160 0 -190 62ZM-60 -58Q-10 -120 50 -72Z',fin,11) + shape('M-130 0C-90 -84 20 -104 104 -62Q164 -28 168 4Q160 34 100 58C20 92 -90 76 -130 0Z',coat(skin,belly),11) +
-  stroke('M34 -40Q10 0 34 42',ink,9,.7) + shape('M-10 14Q-60 30 -70 66Q-20 70 14 34Z',fin,9) + stroke('M160 18Q136 30 118 24',ink,9) +
-  (dead ? oval(90,-14,32,32,ink) + oval(90,-14,26,26,p.belly) + stroke('M75 -29L105 1M105 -29L75 1',ink,11) : eye(92,-16,27,[.1,-.1]))
-
 /** A star of `n` points: a blow landing. */
 export function burst(x: number, y: number, n: number, far: number, near: number, turn = 0) {
   let d = ''
