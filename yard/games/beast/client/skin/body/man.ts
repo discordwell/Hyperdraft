@@ -28,6 +28,8 @@ export type Man = {
   /** The middle of a palm and his mouth, in the world. */
   readonly palm: (i: Side, into: THREE.Vector3) => THREE.Vector3;
   readonly mouth: (into: THREE.Vector3) => THREE.Vector3;
+  /** Has him a shape in one colour, his eyes and his teeth in another (staged.ts `Shade`), or as he is (null). */
+  readonly shades: (as: readonly [dark: number, lit: number] | null) => void;
   /** What he wears on his head hangs on this, built for the drawn one's. */
   readonly hat: THREE.Object3D;
   /** The middle of his head, for whoever takes a picture of it. */

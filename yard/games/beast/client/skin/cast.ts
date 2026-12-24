@@ -145,8 +145,9 @@ export type Figure = {
   readonly comes?: Promise<unknown>;
   /** What the run and whoever plays have the line in him go by (body/man.ts), once he is out of the paintings: only he does. */
   readonly runs?: (so: Partial<Runs>) => void;
-  /** The middle of his head, where that is not the drawn one's. */
+  /** The middle of his head, where that is not the drawn one's, and him as a shape in one colour (body/man.ts). */
   readonly face?: THREE.Object3D;
+  readonly shades?: Man['shades'];
 };
 
 /** The start of a head that finds the lens, over the ms since: thrown up in a frame or three, and down again to stay. */
@@ -802,7 +803,7 @@ export function makeCast(key: string, close = false): Figure {
     return true;
   };
   const fears = (is: boolean) => { feared = is ? 1 : 0; };
-  if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, watches: (is) => { if (gazes !== is) left = is || last === 0 ? null : last; gazes = is; }, poses: hero.poses, ...(man === null ? {} : { runs: man.runs, face: man.face }), ...waits };
+  if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, watches: (is) => { if (gazes !== is) left = is || last === 0 ? null : last; gazes = is; }, poses: hero.poses, ...(man === null ? {} : { runs: man.runs, face: man.face, shades: man.shades }), ...waits };
   const looks = (held: number): void => { lens = ways.get('sleeps')?.on === true || mood.down > 0 ? 0 : held; };
   return { root, animate, becomes, lens: looks, plays: foePlays, fears };
 }

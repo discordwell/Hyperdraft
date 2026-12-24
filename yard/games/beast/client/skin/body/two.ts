@@ -85,18 +85,20 @@ export function makeTwo(files: Files, after = false): Two {
     now.alone = alone;
     now.shows = alone !== null ? 0 : 1 - THREE.MathUtils.smoothstep(Math.abs(line.at), 0.9, 0.999);
     now.handle = line.runs;
+  }
+  now.reads = () => {
+    const high = (y: number): number => place.localToWorld(other.set(0, y, 0)).y;
     now.tall = HIM.tall * place.getWorldScale(other).y;
     now.nose.copy(place.localToWorld(other.copy(nose)));
-    const high = (y: number): number => place.localToWorld(other.set(0, y, 0)).y;
-    const feet = Math.min(pose.feet[0].at.y, pose.feet[1].at.y) - host.measure.ankle;
-    now.floor = high(Math.max(0, feet) * 0.9);
+    now.floor = high(Math.max(0, Math.min(pose.feet[0].at.y, pose.feet[1].at.y) - host.measure.ankle) * 0.9);
     now.top = place.localToWorld(other.copy(face.position)).y + 0.075 * now.tall;
     now.belt = high(pose.hips.at.y * BELT);
-  }
+  };
   return {
     root, stands, hat, face, pose, bodies: { host, beast },
     runs: (so) => { runs = { ...runs, ...so }; },
     pales: (much) => { now.pale = much; },
+    shades: (as) => { now.shade = as; },
     line: () => line,
     palm: (i, into) => place.localToWorld(host.palm(i, into)),
     mouth: (into) => place.localToWorld(host.mouth(into)),

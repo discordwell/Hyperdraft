@@ -76,6 +76,7 @@ export function makeStill(): Man {
       root.updateMatrixWorld(true);
     },
     runs(so) { act = so.act ?? act; },
+    shades() {},
     pales(much) { material.color.setScalar(1 + 1.6 * much); },
     palm: (i, into) => root.localToWorld(into.copy(palms[i]!)),
     mouth: (into) => face.getWorldPosition(into).add(other.set(0, -0.03, 0.05)),

@@ -30,6 +30,8 @@ export type Body = {
   readonly looks?: number;
   /** He is a shape in this colour, his eyes and his teeth in the other. */
   readonly shade?: Shade;
+  /** `false`: his feet are in the picture and he stands near all the same (set.ts `nearer`). */
+  readonly whole?: boolean;
 };
 export type Shade = readonly [dark: number, lit: number];
 
@@ -111,7 +113,7 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   // From the floor: the shut box fills the picture, his eyes and his teeth in the slot of its handle, and the moth at its lid.
   cardboard_box: {
     kind: "bars", tone: 1, eye: { from: [0.16, -0.1, 1.9], to: [0, 0.28, 0.3], sees: 34 }, middle: [0.5, 0.6],
-    him: { at: [-0.06, 0.02, -0.07], stance: { liftNear: 40, liftFar: 40, jaw: 0.1 }, looks: -0.5 },
+    him: { at: [-0.06, 0.02, -0.07], stance: { liftNear: 40, liftFar: 40, jaw: 0.1 }, looks: -0.5, whole: false },
     things: [{ name: "shut_box", at: [0, 0.09, 0.42] }],
     moths: [{ at: [-0.27, 0.66, 0.32], tall: 0.4, turn: [0.5, 0.35, -0.15] }],
   },
