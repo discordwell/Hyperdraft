@@ -62,7 +62,7 @@ import { glyphs } from "./glyphs.tsx";
 import { LOUD_FS, widthOf } from "./letters.ts";
 import { CHALK, HOLDS, PALETTE, READ, useLarger, useRead } from "./skin.tsx";
 import { holdReads } from "./phone/press.ts";
-import { ENDS, ENDS_UNDER, PILL_H, countedWhy, encounterOf, endDisc, endTurnColumn, statusLine } from "./table.tsx";
+import { ENDS, ENDS_UNDER, PILL_H, UNDER_ROOM, countedWhy, encounterOf, endDisc, endTurnColumn, statusLine } from "./table.tsx";
 import { FORFEIT } from "./beats.tsx";
 import { filled, rising, useRises, useMoves, useStanding } from "./door.tsx";
 import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, Free, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps, DareTold } from "./shape.tsx";
@@ -213,7 +213,7 @@ export function Count(props: {
   /** Drawn before the number and outside its field: the minus of a price; and after it, "+?" where part of it is hidden. */
   readonly prefix?: string;
   readonly suffix?: string | undefined;
-  /** As large as at the normal words, whatever the player's TEXT: where more than one sign shares a narrow place. */
+  /** As large as at the normal words, whatever the player's TEXT, and with no name under it: where more than one sign shares a narrow place. */
   readonly keeps?: boolean;
 }) {
   const tip = useTip(props.tip);
@@ -251,7 +251,7 @@ export function Count(props: {
         {props.suffix !== undefined && <span aria-hidden="true">{props.suffix}</span>}
         {props.ghost !== undefined && props.ghost !== null && <Ghost n={props.ghost} />}
       </span>
-      {labels && (
+      {labels && props.keeps !== true && (
         <span className="small" data-label-of={props.glyph} style={{ fontSize: read(11), whiteSpace: "nowrap", marginTop: 1 }}>
           {props.name ?? title}
         </span>
@@ -1246,78 +1246,101 @@ export const RisksWin = ({ px }: { readonly px: number }) => <span data-risks=""
 /** What is drawn only for a card in the air, dashed in his chalk as a meter's preview is (`Ghost`). */
 export const IN_THE_AIR: CSSProperties = { outline: `1.5px dashed ${HIS}`, outlineOffset: 2 };
 
-/** A price on a desk, and the number of one that takes half or more: as large as its key's own column holds. */
-const PRICE_PX = 15;
-const halfPx = (o: EndOffer): number => (mayBeMore(o) ? 22 : 28);
+/** A price on a desk, and the number of one that takes half or more, at the normal size of the player's words. */
+const PRICE_PX = 15, HALF_PX = 28;
+/** How tall the letters of one stand at the most: under one more row, of which the tallest is a card's name (behind.tsx `SinksUnder`, 25), it ends above the page's foot. */
+const PRICE_MOST = UNDER_ROOM - 25 - 3;
+/** The room at each side of a price's words, and the fist that stands for them (`hitOnly`): `half` for a price that takes half or more. */
+const PRICE_SIDE = { less: 8, half: 4 } as const, FIST = { less: 17, half: 26 } as const;
 
-function EndCosts(props: { readonly o: EndOffer; readonly said: TipWords; readonly hp: number; readonly then?: boolean }) {
+/**
+ * The letters of an end's price on a desk: its number at `px` and its word at `word`, or as much smaller as the whole of it
+ * needs to stand in its key's column, `w` wide; never under READ.
+ */
+function priceLetters(o: EndOffer, size: keyof typeof FIST, at: { readonly px: number; readonly word: number; readonly w: number }): { readonly n: number; readonly word: number } {
+  const said = `${o.costs > 0 ? o.costs : ""}${mayBeMore(o) ? (o.costs > 0 ? "+?" : "?") : ""}`;
+  const wide = (n: number): number => 2 * PRICE_SIDE[size] + (hitOnly(o) ? FIST[size] + 3 + widthOf(said, n, "loud") : widthOf(`−${said}`, n, "loud") + widthOf(" HEALTH", Math.min(n, at.word), "loud"));
+  let n = Math.min(at.px, PRICE_MOST);
+  while (n > READ && wide(n) > at.w) n = Math.max(READ, n - 0.5);
+  return { n, word: Math.min(n, at.word) };
+}
+
+function EndCosts(props: { readonly o: EndOffer; readonly said: TipWords; readonly hp: number; readonly then?: boolean; /** Its key's column. */ readonly w: number }) {
   const tip = useTip(props.said);
   const read = useRead(true), half = takesHalf(props.o, props.hp);
+  const size = half ? "half" : "less", { n, word } = priceLetters(props.o, size, { px: read(half ? HALF_PX : PRICE_PX), word: read(PRICE_PX), w: props.w });
   return (
-    <span {...tip} data-costs={props.o.payload} data-takes-half={half ? "" : undefined} data-preview={props.then === true ? "" : undefined} role="img" aria-label={`${props.said.title}. ${props.said.line}`} className="display" style={{ ...WARN, ...(props.then === true ? IN_THE_AIR : {}), display: "inline-flex", alignItems: half && !hitOnly(props.o) ? "baseline" : "center", gap: hitOnly(props.o) ? 3 : 0, flex: "none", padding: half ? "1px 5px" : "2px 8px", minHeight: 21, boxSizing: "border-box", fontSize: read(half ? halfPx(props.o) : PRICE_PX), lineHeight: 1, whiteSpace: "nowrap" }}>
-      <EndCostWords o={props.o} then={props.then === true} word={half ? read(PRICE_PX) : undefined} fist={half ? 26 : 17} />
+    <span {...tip} data-costs={props.o.payload} data-takes-half={half ? "" : undefined} data-preview={props.then === true ? "" : undefined} role="img" aria-label={`${props.said.title}. ${props.said.line}`} className="display" style={{ ...WARN, ...(props.then === true ? IN_THE_AIR : {}), display: "inline-flex", alignItems: half && !hitOnly(props.o) ? "baseline" : "center", gap: hitOnly(props.o) ? 3 : 0, flex: "none", padding: `${half ? 1 : 2}px ${PRICE_SIDE[size]}px`, minHeight: 21, boxSizing: "border-box", fontSize: n, lineHeight: 1, whiteSpace: "nowrap" }}>
+      <EndCostWords o={props.o} then={props.then === true} word={half ? word : undefined} fist={FIST[size]} />
     </span>
   );
 }
 
 /**
  * What an end costs him in health, under its control: one number, the same chip for END TURN and HOLD DOOR, so the two
- * can be weighed. Nothing where it costs nothing; the sign of what stops the hits where they are stopped whole; a mark of
- * its own where it takes the last of his health. Regression (a fresh player, three times, 2026-12-22): under END TURN
+ * can be weighed. Nothing where it costs nothing; the sign of what stops the hits where they are stopped whole; and over it
+ * a mark of its own where it takes the last of his health (`DiesUnder`). Regression (a fresh player, three times, 2026-12-22): under END TURN
  * "12" and "✚−8" stood side by side, and whether the turn cost 12, 8 or 20 was not plain, beside HOLD DOOR's "✚−10".
  * `then`: the same end once the card in the air has taken a dare it loses, or has changed what the door does, whose cost
  * stands in its place.
  */
-function CostUnder(props: { readonly o: EndOffer; readonly hp: number; readonly then?: EndOffer | undefined }) {
-  if (props.then !== undefined && pricedEnd(props.then)) return <EndCosts o={props.then} hp={props.hp} said={costTip(props.then)} then />;
+function CostUnder(props: { readonly o: EndOffer; readonly hp: number; readonly then?: EndOffer | undefined; /** Its key's column. */ readonly w: number; /** `Count`'s. */ readonly keeps: boolean }) {
+  if (props.then !== undefined && pricedEnd(props.then)) return <EndCosts o={props.then} hp={props.hp} said={costTip(props.then)} then w={props.w} />;
   const o = props.then ?? props.o;
   const stop = stoppedBy(o);
   const tip = costTip(o);
-  if (stop !== null) return <Count glyph={stop} size={15} n={null} attrs={{ "data-stops-hits": o.payload }} tip={tip} />;
+  if (stop !== null) return <Count glyph={stop} size={15} keeps={props.keeps} n={null} attrs={{ "data-stops-hits": o.payload }} tip={tip} />;
   if (!pricedEnd(o)) return null;
   return (
     <Claimed claims={costClaims(o)}>
-      {o.endsRun && <Count glyph="runEnds" tone="warn" size={18} n={null} attrs={{ "data-ends-run": o.payload }} tip={{ title: "The run ends", line: tip.line }} />}
-      <EndCosts o={o} hp={props.hp} said={tip} />
+      <EndCosts o={o} hp={props.hp} said={tip} w={props.w} />
     </Claimed>
   );
 }
 
+/** The mark of an end that takes the last of his health, over its price. */
+const DiesUnder = ({ o }: { readonly o: EndOffer }) => <Count glyph="runEnds" tone="warn" size={18} keeps n={null} attrs={{ "data-ends-run": o.payload }} tip={{ title: "The run ends", line: costTip(o).line }} />;
+
 /** What an end does to the Doorman by his own door, beside the hits that Block stops: the Fright, or the door shut on him; and the key where he comes back (2026-12-22). */
-function DoorsUnder(props: { readonly o: EndOffer }) {
+function DoorsUnder(props: { readonly o: EndOffer; /** `Count`'s. */ readonly keeps: boolean }) {
   const d = props.o.doors;
   if (d === null || (d.swings === 0 && !d.back)) return null;
   const tip = doorsTip(d);
   return (
     <>
-      {d.shuts ? <Count glyph="shut" size={16} n={null} attrs={{ "data-own-door-under": "shuts" }} tip={tip} /> : d.swings > 0 && <Count glyph="swing" size={16} n={d.swings} attrs={{ "data-own-door-under": "swings" }} tip={tip} />}
-      {d.back && <Count glyph="key" size={16} n={null} attrs={{ "data-comes-back-under": "" }} tip={tip} />}
+      {d.shuts ? <Count glyph="shut" size={16} keeps={props.keeps} n={null} attrs={{ "data-own-door-under": "shuts" }} tip={tip} /> : d.swings > 0 && <Count glyph="swing" size={16} keeps={props.keeps} n={d.swings} attrs={{ "data-own-door-under": "swings" }} tip={tip} />}
+      {d.back && <Count glyph="key" size={16} keeps={props.keeps} n={null} attrs={{ "data-comes-back-under": "" }} tip={tip} />}
     </>
   );
 }
 
 /** What an end does to the cage, under it: the door shut (his chalk), the cage burst (a warning, with how many get out). `then`: as the card in the air would have it, dashed, where that is something else. */
-function DoorUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | undefined; readonly held: DoorTrophies }) {
-  const { o, then, held } = props;
+function DoorUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | undefined; readonly held: DoorTrophies; readonly fit: SignFit }) {
+  const { o, then, held, fit } = props;
   if (then?.oneHand !== undefined && (then.does === "none" || then.does === "shut") && then.hits.bars === 0) return null;
-  // With the largest words on a desk these signs each took a row of their own, and the price under them stood off the page's foot (2026-12-24).
-  const keeps = pricedEnd(then ?? o);
-  if (then === undefined || (then.does === o.does && then.tramples === o.tramples)) return <DoorDoes o={o} held={held} keeps={keeps} />;
-  return <span data-door-then={then.does} data-preview="" style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 3, ...IN_THE_AIR }}><DoorDoes o={then} held={held} keeps={keeps} air /></span>;
+  if (then === undefined || (then.does === o.does && then.tramples === o.tramples)) return <DoorDoes o={o} held={held} fit={fit} />;
+  return <span data-door-then={then.does} data-preview="" style={{ display: "inline-flex", alignItems: "center", gap: signsGap(fit), borderRadius: 3, ...IN_THE_AIR }}><DoorDoes o={then} held={held} fit={fit} air /></span>;
 }
 
-function DoorDoes(props: { readonly o: EndOffer; readonly held: DoorTrophies; /** `Count`'s. */ readonly keeps: boolean; /** Only as the card in the air would have it: nothing is claimed of the end as it is. */ readonly air?: boolean }) {
-  const { o, keeps } = props;
+/** How a sign under an end is drawn (`Count`): as large as the player has the words; as at the normal ones, where a row stands under it; or narrower too, where three or more share that row. */
+type SignFit = { readonly keeps: boolean; readonly size: 15 | 14 };
+const signsGap = (fit: SignFit): number => (fit.size === 14 ? 4 : 6);
+
+/** The bars that break at an end. */
+const barsGone = (o: EndOffer): number => (o.does === "holds" || (o.does === "open" && o.stays !== undefined) ? o.stays!.breaks : o.hits.bars);
+
+function DoorDoes(props: { readonly o: EndOffer; readonly held: DoorTrophies; readonly fit: SignFit; /** Only as the card in the air would have it: nothing is claimed of the end as it is. */ readonly air?: boolean }) {
+  const { o, fit } = props;
   // Bars put up with nothing in the cage wait for his next turn: END TURN's own words say it (`endLine`), and a count
   // stands here only of what the end changes. Regression (the first player, shot 0085, 2026-12-22): six bars stood again on his next turn, and nothing had told him.
   // A4 r3 (LN719): the bars that will break, beside what the door does, so the cut is on the screen before the press.
-  const gone = o.does === "holds" || (o.does === "open" && o.stays !== undefined) ? o.stays!.breaks : o.hits.bars;
-  const breaks = gone === 0 ? null : <Count glyph="bars" tone="warn" size={15} keeps={keeps} prefix="−" n={gone} field={VALUE.breaks(o.payload)} attrs={{ "data-door-breaks": String(gone) }} tip={{ title: `${gone} ${gone === 1 ? "bar breaks" : "bars break"}`, line: o.does === "holds" ? heldIn(o) : o.stays !== undefined ? burstSaid(o, props.held.waned).join(" ") : breaksLine(o) }} />;
+  const gone = barsGone(o);
+  const breaks = gone === 0 ? null : <Count glyph="bars" tone="warn" {...fit} prefix="−" n={gone} field={VALUE.breaks(o.payload)} attrs={{ "data-door-breaks": String(gone) }} tip={{ title: `${gone} ${gone === 1 ? "bar breaks" : "bars break"}`, line: o.does === "holds" ? heldIn(o) : o.stays !== undefined ? burstSaid(o, props.held.waned).join(" ") : breaksLine(o) }} />;
   if (o.does === "none" || o.does === "holds") return breaks;
   if (o.does === "open")
     return (
       <>
-        <Count glyph="waits" tone="his" size={15} keeps={keeps} n={null} attrs={{ "data-door-does": "open" }} tip={{ title: STAYS_OPEN.slice(0, -1), line: WAITS_THERE }} />
+        <Count glyph="waits" tone="his" {...fit} n={null} attrs={{ "data-door-does": "open" }} tip={{ title: STAYS_OPEN.slice(0, -1), line: WAITS_THERE }} />
         {breaks}
       </>
     );
@@ -1326,21 +1349,21 @@ function DoorDoes(props: { readonly o: EndOffer; readonly held: DoorTrophies; /*
     return (
       <>
         {breaks}
-        {o.stays?.loosens === true && <Count glyph="chain" tone="warn" size={15} keeps={keeps} n={null} attrs={{ "data-tears-off": "" }} tip={{ title: "One more chain", line: `${o.stays.name} tears it off as the bars give, so it pushes harder next turn.` }} />}
+        {o.stays?.loosens === true && <Count glyph="chain" tone="warn" {...fit} n={null} attrs={{ "data-tears-off": "" }} tip={{ title: "One more chain", line: `${o.stays.name} tears it off as the bars give, so it pushes harder next turn.` }} />}
       </>
     );
   if (o.does === "burst")
     return (
       <Claimed claims={claims}>
-        <Count glyph="burst" tone="warn" size={15} keeps={keeps} n={o.out.length} field={VALUE.lets(o.payload)} attrs={{ "data-door-does": "burst" }} tip={{ title: `${cap(numberWord(o.out.length))} ${o.out.length === 1 ? "gets" : "get"} out`, line: o.stays === undefined ? `${cap(burstClause(o.out.length, props.held.waned))}. ${breaksLine(o)}`.trim() : burstSaid(o, props.held.waned).join(" ") }} />
-        {o.tramples !== undefined && <Count glyph="scare" tone="his" size={15} keeps={keeps} n={o.tramples} attrs={{ "data-tramples": String(o.tramples) }} tip={{ title: `${o.tramples} Fright on everything`, line: tramplesSaid(o.tramples) }} />}
+        <Count glyph="burst" tone="warn" {...fit} n={o.out.length} field={VALUE.lets(o.payload)} attrs={{ "data-door-does": "burst" }} tip={{ title: `${cap(numberWord(o.out.length))} ${o.out.length === 1 ? "gets" : "get"} out`, line: o.stays === undefined ? `${cap(burstClause(o.out.length, props.held.waned))}. ${breaksLine(o)}`.trim() : burstSaid(o, props.held.waned).join(" ") }} />
+        {o.tramples !== undefined && <Count glyph="scare" tone="his" {...fit} n={o.tramples} attrs={{ "data-tramples": String(o.tramples) }} tip={{ title: `${o.tramples} Fright on everything`, line: tramplesSaid(o.tramples) }} />}
         {breaks}
       </Claimed>
     );
   return (
     <Claimed claims={claims}>
       {/* In a room one hand long the button itself says that the door shuts. */}
-      {o.oneHand === undefined && <Count glyph="shut" tone={o.clears || o.caught.length > 0 ? "his" : "warn"} size={15} keeps={keeps} n={null} attrs={{ "data-door-does": "shut" }} tip={shutSays(o, props.held.padlock)} />}
+      {o.oneHand === undefined && <Count glyph="shut" tone={o.clears || o.caught.length > 0 ? "his" : "warn"} {...fit} n={null} attrs={{ "data-door-does": "shut" }} tip={shutSays(o, props.held.padlock)} />}
       {breaks}
     </Claimed>
   );
@@ -1360,8 +1383,15 @@ function RoomUnder(props: { readonly o: EndOffer; readonly then: EndOffer | unde
   return homeKey(o) === homeKey(props.o) ? said : <span data-preview="" style={{ display: "inline-flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 4, borderRadius: 3, ...IN_THE_AIR }}>{said}</span>;
 }
 
-/** Whether an end's row under it draws anything: what its door does, or what it costs. */
-export const underShown = (o: EndOffer): boolean => (o.does === "holds" ? o.stays!.breaks > 0 : o.does !== "none" || o.hits.bars > 0) || pricedEnd(o) || stoppedBy(o) !== null || o.sinks !== undefined;
+/** How many signs END TURN has beside its price: the prizes of a room one hand long, what the door does (there the button says that it shuts), Stampede's Fright, the bars that break, the Doorman's own door and his key, what stops the hits, the skull. */
+const signsBeside = (o: EndOffer): number =>
+  (o.oneHand?.pays.length ?? 0) + [o.does === "burst" || o.does === "open" || (o.does === "shut" && o.oneHand === undefined), o.tramples !== undefined, barsGone(o) > 0, o.doors !== null && o.doors.swings > 0, o.doors?.back === true, stoppedBy(o) !== null, o.endsRun].filter((on) => on).length;
+
+/**
+ * The signs over an end's price, or over the card SCP-106 takes (`under`): all in one row, for the page has no room for three.
+ * Regression (1728 by 934, 2026-12-24): the skull took a row of its own, and the price of a turn that ended the run was cut by the page's foot.
+ */
+const SignsOver = (props: { readonly under: boolean; readonly gap: number; readonly children: ReactNode }) => (props.under ? <span data-signs-over="" style={{ display: "inline-flex", alignItems: "center", gap: props.gap, flex: "none" }}>{props.children}</span> : <>{props.children}</>);
 
 /**
  * What an end does, under its own key and in that key's column, with no frame, for it is read.
@@ -1670,7 +1700,12 @@ function EndTurnDisc(props: { readonly o: EndOffer; /** No other end stands besi
   const o = props.o;
   const waits = useAwaited(props.waits);
   const tip = useTip({ title: o.name, line: waits ? "" : endLine(o, props.held, props.noHold), key: PRESS_KEY });
-  const words = endWords(props.then ?? o), px = wordsPx(words, props.w + (props.alone ? 2 * PAST : 0)), larger = useLarger();
+  const said = props.then ?? o, priced = pricedEnd(said), sinks = o.sinks?.name, keeps = priced || sinks !== undefined;
+  // The card he takes stands under all else by its name, or among the signs where they and a price have both rows.
+  const signs = signsBeside(said), named = sinks !== undefined && !(priced && signs > 0), row = signs + (sinks === undefined || named ? 0 : 1);
+  const fit: SignFit = { keeps, size: keeps && row > 2 ? 14 : 15 };
+  const cost = <CostUnder o={o} hp={props.hp} then={props.then} w={props.w} keeps={keeps} />;
+  const words = endWords(said), px = wordsPx(words, props.w + (props.alone ? 2 * PAST : 0)), larger = useLarger();
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <FreeCards free={props.free} />
@@ -1683,11 +1718,16 @@ function EndTurnDisc(props: { readonly o: EndOffer; /** No other end stands besi
         </ActionButton>
       </EndsAsSaid>
       <EndUnder o={o} waits={waits}>
-        {o.oneHand !== undefined && <RoomUnder o={o} then={props.then} />}
-        <DoorUnder o={o} then={props.then} held={props.held} />
-        <DoorsUnder o={o} />
-        <CostUnder o={o} hp={props.hp} then={props.then} />
-        {o.sinks !== undefined && <SinksUnder name={o.sinks.name} w={props.w} />}
+        <SignsOver under={keeps && row > 0} gap={signsGap(fit)}>
+          {o.oneHand !== undefined && <RoomUnder o={o} then={props.then} />}
+          <DoorUnder o={o} then={props.then} held={props.held} fit={fit} />
+          <DoorsUnder o={o} keeps={keeps} />
+          {priced && said.endsRun && <DiesUnder o={said} />}
+          {!priced && cost}
+          {sinks !== undefined && !named && <SinksUnder name={sinks} w={props.w} narrow />}
+        </SignsOver>
+        {priced && cost}
+        {named && <SinksUnder name={sinks} w={props.w} narrow={false} />}
       </EndUnder>
     </div>
   );
@@ -1697,7 +1737,7 @@ function HoldDoor(props: { readonly o: EndOffer; readonly then: EndOffer | undef
   const o = props.o;
   const waits = useAwaited(props.waits);
   const tip = useTip({ title: o.name, line: waits ? "" : endLine(o, props.held), key: HOLD_KEY });
-  const icon = Math.max(24, Math.min(44, props.h - LABEL_H - 2 * GAP));
+  const said = props.then ?? o, priced = pricedEnd(said), icon = Math.max(24, Math.min(44, props.h - LABEL_H - 2 * GAP));
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <EndsAsSaid o={o} then={waits ? undefined : props.then}>
@@ -1709,9 +1749,12 @@ function HoldDoor(props: { readonly o: EndOffer; readonly then: EndOffer | undef
         </ActionButton>
       </EndsAsSaid>
       <EndUnder o={o} waits={waits}>
-        {o.oneHand !== undefined && <RoomUnder o={o} then={props.then} />}
+        <SignsOver under={priced && (said.endsRun || (said.oneHand?.pays.length ?? 0) > 0)} gap={6}>
+          {o.oneHand !== undefined && <RoomUnder o={o} then={props.then} />}
+          {priced && said.endsRun && <DiesUnder o={said} />}
+        </SignsOver>
         <Claimed claims={endClaims(o)}>
-          <CostUnder o={o} hp={props.hp} then={props.then} />
+          <CostUnder o={o} hp={props.hp} then={props.then} w={props.w} keeps={false} />
         </Claimed>
       </EndUnder>
     </div>

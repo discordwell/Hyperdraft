@@ -122,13 +122,13 @@ const goes = (px: number) => ({ "--plus": PALETTE.chalkLight, display: "inline-f
 /** A card's name in such a sign, `w` px wide at the most: whole on its one line, with what the picture and the sides leave it. */
 const Goes = (props: { readonly name: string; readonly px: number; readonly icon: number; readonly w: number }) => <span><RowName set={nameIn(props.name, props.w - props.icon - Math.ceil(props.px * 1.45), props.px)} /></span>;
 
-/** Under END TURN, whose column is `w` px wide: the card he takes with him if the turn ends now, by name. */
-export function SinksUnder(props: { readonly name: string; readonly w: number }) {
+/** Under END TURN, whose column is `w` px wide: the card he takes with him if the turn ends now, by name; `narrow`: with no row left for its name. */
+export function SinksUnder(props: { readonly name: string; readonly w: number; readonly narrow: boolean }) {
   const tip = useTip({ title: `He takes ${props.name}`, line: `${sinksSaid(props.name)} Play it, or play another card so that he moves on.` });
   return (
     <span {...tip} data-sinks-under={props.name} role="img" aria-label={sinksSaid(props.name)} className="display" style={goes(READ)}>
       <Going size={16} />
-      <Goes name={props.name} px={READ} icon={16} w={props.w} />
+      {!props.narrow && <Goes name={props.name} px={READ} icon={16} w={props.w} />}
     </span>
   );
 }

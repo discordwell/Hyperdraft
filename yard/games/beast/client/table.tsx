@@ -483,6 +483,8 @@ export function endDisc(b: Rect): Rect {
 }
 /** What the turn's end keeps free under it: the tape's running line goes along there. */
 const UNDER_ENDS = 14;
+/** How far the page's foot is under the top of what stands under an end of the turn: nothing there is taller (cage.tsx `priceLetters`). */
+export const UNDER_ROOM = ENDS_UNDER + UNDER_ENDS;
 /** UNDO, across, design px. */
 const UNDO = 56;
 
