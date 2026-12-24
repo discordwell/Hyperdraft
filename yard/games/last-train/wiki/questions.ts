@@ -11,7 +11,7 @@
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
 import { FITTINGS } from "../content/fittings.ts";
-import { FOES } from "../content/foes.ts";
+import { FOES, HARD } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FittingKey, FoeKey } from "../content/keys.ts";
 import { ashTuning } from "../mechanics/ash/tuning.ts";
@@ -48,6 +48,8 @@ const QUEENS = FOES.riverboat_queen.data.bets!;
 const ASH = FOES.bessemer.cycle.flatMap((m) => m.does).flatMap((d) => ("train" in d && d.train === "ash" ? [d.n ?? 0] : []))[0]!;
 /** The places beside the Devil's table as the fight starts, and what his dinner hits for each of them. */
 const TABLE = FOES.devil_table.data.beside!.n;
+/** What each card kept adds to a hit of the Devil's in the moon. */
+const MOON = FOES.devil_moon.data.moon!.kept;
 const DINNER = FOES.devil_table.cycle.flatMap((m) => m.does).flatMap((d) => ("train" in d && d.train === "serve" ? [d.n ?? 0] : []))[0]!;
 /** What the Copy Works' other hit begins at, before what its copies give. */
 const COPIES = FOES.copy_works.cycle.flatMap((m) => m.does).flatMap((d) => ("train" in d && d.train === "copies" ? [d.n ?? 0] : []))[0]!;
@@ -330,7 +332,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "e:devil_moon": [
     { id: "moon-dark", q: "Why does nothing hurt the Devil?", a: "The moon behind him is dark, and nothing you do can hurt him until it is lit. It is dark on turn 1 and every third turn after that. The turn after a dark one it is half full and your hits count as they are, and the next it is full and they count double.", also: ["why is my damage 0 against the Devil", "why can't I hit the Devil in the Moon", "what does the moon on the Devil mean", "what does x0 on the Devil mean", "what does x2 on the Devil mean"] },
-    { id: "moon-save", q: "What should I do while the moon is dark?", a: `Couple your hitters, play what gives you Block or cards, and save the rest. In this fight you keep the energy and the cards you don't use, however many turns you wait. Your hand holds ${numberWord(eco.handCap)} cards, and once it is full you draw no more, so couple the ones that only fill it.`, also: ["why did I draw no cards", "why did I draw fewer cards against the Devil", "how do I beat the Devil in the Moon", "do I keep my energy against the Devil", "do I lose my cards at the end of the turn in the moon fight", "should I save energy for the full moon"] },
+    { id: "moon-save", q: "What should I do while the moon is dark?", a: `Couple your hitters, play what gives you Block or cards, and save your energy. In this fight you keep the energy and the cards you don't use, however many turns you wait. He hits harder for each card you keep, so hold the few you want for the full moon. Your hand holds ${numberWord(eco.handCap)} cards, and once it is full you draw no more.`, also: ["why did I draw no cards", "why did I draw fewer cards against the Devil", "how do I beat the Devil in the Moon", "do I keep my energy against the Devil", "do I lose my cards at the end of the turn in the moon fight", "should I save energy for the full moon"] },
+    { id: "moon-cards", q: "Why does the Devil hit harder for the cards in my hand?", a: `In this fight you keep the cards you don't use, and each one you keep makes him hit ${MOON} harder, or ${HARD.devil_moon.data.moon!.kept} on Hard. Play or couple one, and the number over him falls by as much. The energy you keep adds nothing, and neither does a Cinder.`, also: ["why is the Devil's hit so big", "how do I make the Devil in the Moon hit less", "do Cinders make the Devil hit harder", "does the energy I keep make the Devil hit harder"] },
     { id: "moon-when", q: "Which moon does my Highball hit him under?", a: "The one you see. The light changes as he moves at the end of your turn, after your Highball. The pass that opens your next turn hits him under the next moon, so what you couple at half moon counts double as the full one opens.", also: ["when does the moon change", "does Highball count double at full moon", "does my opening pass count double"] },
     { id: "moon-marks", q: "Can I put Flagged on him in the dark?", a: "Yes. Flagged and Rattled stick to him in the dark as they do on any other turn. Only damage does nothing.", also: ["does Rattled work while the moon is dark", "do statuses work on the Devil in the dark"] },
   ],
