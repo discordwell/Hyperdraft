@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import type { ActionKey, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { dropUnder } from "../../../../packages/shell/src/ui/drag.ts";
+import { dropUnder, heldAt, middleOf } from "../../../../packages/shell/src/ui/drag.ts";
 import { TABLE, spotUnder } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/hand/words.ts";
 import { stageDrop } from "../held.ts";
@@ -29,6 +29,7 @@ import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel, viewAt } from "../table.tsx";
 import { BAR_PARTS, INTENT, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, signRoom, stageHigh, wordsBy } from "../phone/fight.tsx";
 import { givesOf } from "../gives.ts";
+import { tabGhost } from "../phone/band.tsx";
 import { firstWide, standsIn } from "../ticket.tsx";
 import { phoneHookRect } from "../fight.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
@@ -236,17 +237,22 @@ describe("the fight on a phone", () => {
     expect(faults.slice(0, 40)).toEqual([]);
   });
 
-  // Regression (a player's look by finger, 2026-12-24): the ground reached down over the counters to the tabs, so a card
-  // pulled up a little and let go beside them was played.
-  it("plays no card let go beside the counters, and leaves it the ground over them", () => {
-    for (const size of PHONE_GRID) {
-      const l = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes: [] }, aspectOf);
-      const ground = stageDrop(l), spots = [{ id: TABLE, name: TABLE, rect: ground, says: "", exact: false, does: { t: "play", key: "play" as ActionKey } }] as const;
-      const over = (y: number): string | null => spotUnder(spots, l.hand, ground, l.counters.x + l.counters.w + 30, y);
-      expect([size, over(l.counters.y + l.phone.piles[2].h / 2)]).toEqual([size, null]);
-      expect([size, over(l.counters.y - 10)]).toEqual([size, TABLE]);
-      expect(ground.h).toBeGreaterThan(100);
-    }
+  // Regression (a player's look by finger, 2026-12-24): the ground ended at the top of the counts, a column as high as the
+  // field beside it, so a card that needs no foe went home from the grass and from the foes under the train.
+  it("plays a card that needs no foe with the finger anywhere on the field, from the train down to the hand", () => {
+    const home: string[] = [];
+    for (const size of PHONE_GRID)
+      for (const { name, input } of fights()) {
+        const l = phoneTrainLayout(box(size), input, aspectOf);
+        const ground = stageDrop(l), spots = [{ id: TABLE, name: TABLE, rect: ground, says: "", exact: false, does: { t: "play", key: "play" as ActionKey } }] as const;
+        for (const x of [0.02, 0.2, 0.5, 0.75].map((k) => k * size.w))
+          for (let y = l.rail; y < l.hand.y; y += 7) {
+            // The card hangs over the finger, and its middle says where it is (drag.ts `startDrag`).
+            const card = heldAt({ x, y, grab: { x: 0, y: y - tabGhost({ x, y }).y }, w: 88, h: 128 });
+            if (spotUnder(spots, l.hand, ground, x, middleOf(card).y, y) !== TABLE) home.push(`${size.w}x${size.h} ${name}: the finger at ${Math.round(x)},${Math.round(y)}`);
+          }
+      }
+    expect(home.slice(0, 20)).toEqual([]);
   });
 
   it("keeps the lever in the bottom right corner and the hand along the bottom, under the thumbs", () => {

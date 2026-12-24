@@ -924,8 +924,9 @@ export function Fight(props: Props) {
     : playsOf(m.legal, heldUid).length > 0 ? marksWith(ahead, { card: heldUid, on: null, foe: over }) : NO_MARKS;
   /** The Play lines carriages do before the next turn, or would if a foe destroys them, with what is held let go where it is. */
   const playLines = !newest || choice !== null || m.shell.busy ? [] : linesWith(ahead, heldOver);
-  /** The energy the card held would leave, over a place that takes it. */
-  const left = energy === null || asks === null || asks === 0 ? null : energy - asks;
+  /** What the energy would be with what is held let go where it is, over a place that takes it: a laid card gives back what it took. */
+  const back = laidHeld?.to.to === "hand" ? (cars.find((f) => f.marked?.uid === laidHeld.card)?.marked?.paid ?? 0) : 0;
+  const left = energy === null || (asks ?? 0) - back === 0 ? null : energy - (asks ?? 0) + back;
   const nameOfFoe = (uid: number): string => foeNames.get(uid) ?? (turn?.arrives.some((x) => x.foe === uid) === true ? (game.content.enemies[turn.arrives.find((x) => x.foe === uid)!.key as never] as { readonly name: string } | undefined)?.name ?? "a foe" : "a foe");
   const resting = (r: Rest) => (on: boolean) => setRest((was) => (on ? r : was !== null && JSON.stringify(was) === JSON.stringify(r) ? null : was));
   const details = m.details === true;
@@ -1308,6 +1309,7 @@ export function Fight(props: Props) {
           next={turn?.next ?? null}
           comes={details ? comes : null}
           onDetails={() => send({ kind: "local", msg: { t: "details", on: false } })}
+          over={heldUid !== null}
         />
       )}
       {phone === null && (
@@ -1377,8 +1379,10 @@ export function Fight(props: Props) {
       {phone === null && now !== null && <NowBlock gained={now.block.gained} plate={l.hero.plate} />}
       {working !== null && <Comes place={working} />}
       <WorkLines lines={lines} w={box.size.w} h={box.size.h} />
-      {/* A laid card in the air goes back to the hand from everywhere but a carriage (laid.tsx). */}
-      {laidHeld !== null && !laidHeld.coupled && <span data-laid-mark="hand" style={{ position: "relative", zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}><PlaceMark rect={row} lit={laidHeld.to.to === "hand" ? "lit" : laidHeld.to.to === "carriage" ? "quiet" : "rests"} ground form={form} /></span>}
+      {/* A laid card in the air goes back to the hand from everywhere but a carriage (laid.tsx): the hand is framed whole then, as
+          any place under a card, and no card of it is read under the one in the air. Regression (a player's look, 2026-12-24): a
+          card let go on the ground left the train, and only the corners round the hand had grown by a pixel. */}
+      {laidHeld !== null && !laidHeld.coupled && <span data-laid-mark="hand" style={{ position: "relative", zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}><PlaceMark rect={row} lit={laidHeld.to.to === "hand" ? "lit" : laidHeld.to.to === "carriage" ? "quiet" : "rests"} form={form} /><span style={{ ...at(row), pointerEvents: "auto" }} /></span>}
       <LaidGhost
         face={(uid, over) => {
           const f = cars.find((c) => c.marked?.uid === uid || c.coupled?.uid === uid);
@@ -1686,24 +1690,26 @@ function PhoneParts(props: {
   /** What comes at Daisy, while the details are on; null while they are off. */
   readonly comes: readonly ComesRow[] | null;
   readonly onDetails: () => void;
+  /** A card of the hand is held: the counts stand over the ground marked for it, as the lever does, so a press on one plays nothing. */
+  readonly over: boolean;
 }) {
-  const { l, held } = props;
+  const { l, held, over } = props;
   const p = l.phone;
   return (
     <>
       <PhoneBandGround l={l} />
-      <GroundCount r={p.piles[0]}>
+      <GroundCount r={p.piles[0]} over={over}>
         <DrawPile style={PILE_FILL} n={held.draw} />
         {props.next !== null && <NextTurn of="draw" n={props.next.draw} back={props.next.back} corner />}
       </GroundCount>
-      <GroundCount r={p.piles[1]}>
+      <GroundCount r={p.piles[1]} over={over}>
         <Counter style={PILE_FILL} glyph="discard" n={held.discard} title="Discard pile" name={PILE_NAMES.discard} line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
       </GroundCount>
-      <GroundCount r={p.piles[2]}>
+      <GroundCount r={p.piles[2]} over={over}>
         <Pan {...props.pan} />
       </GroundCount>
       {/* After the piles over it, so that what a card would leave of it, on its corner, lies over their feet. */}
-      <GroundCount r={p.gauge}>
+      <GroundCount r={p.gauge} over={over}>
         <Gauge n={props.energy} full={props.full} />
         {props.left !== null ? <EnergyLeft n={props.left} corner /> : props.next !== null && <NextTurn of="energy" n={props.next.energy} corner />}
       </GroundCount>
