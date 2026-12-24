@@ -1107,7 +1107,7 @@ function TakeOutOffer(props: { readonly offer: TakeOutState; readonly n: number;
     </span>
   );
   const button = (
-    <UiButton control={TAKE_OUT.open} label="Take a card out" tip={tip} disabled={offer !== "open"} attrs={whyNot(offer === "short" ? shortOf(n, props.gold) : null)} onClick={() => props.send({ kind: "local", msg: OPEN_TAKE_OUT })} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "block", opacity: 1 }}>
+    <UiButton control={TAKE_OUT.open} label={`Take a card out, for ${n}`} tip={tip} disabled={offer !== "open"} attrs={whyNot(offer === "short" ? shortOf(n, props.gold) : null)} onClick={() => props.send({ kind: "local", msg: OPEN_TAKE_OUT })} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "block", opacity: 1 }}>
       {box}
     </UiButton>
   );

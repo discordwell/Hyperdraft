@@ -612,7 +612,7 @@ export function toldAt(name: string, room: Room, rooms: readonly Room[], sheet: 
   const third = (cx - sheet.x) / sheet.w;
   const [left, middle, right] = [b.x, cx - w / 2, b.x + b.w - w];
   const xs = third < 1 / 3 ? [left, middle, right] : third > 2 / 3 ? [right, middle, left] : [middle, left, right];
-  const ys = [b.y + b.h - 2, cy - h / 2, b.y + 2 - h];
+  const ys = [b.y + b.h - 2, Math.floor(cy - h / 2), b.y + 2 - h];
   const on = (x: number, y: number): boolean => x >= sheet.x && x + w <= sheet.x + sheet.w && y >= sheet.y && y + h <= sheet.y + sheet.h;
   const over = (x: number, y: number): boolean => rooms.some((r) => r.id !== room.id && x < r.box.x + r.box.w - 2 && r.box.x + 2 < x + w && y < r.box.y + r.box.h - 2 && r.box.y + 2 < y + h);
   const [x, y] = ys.flatMap((y) => xs.map((x) => [x, y] as const)).find(([x, y]) => on(x, y) && !over(x, y)) ?? [xs[0]!, ys[0]!];
@@ -747,9 +747,9 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
  * `lit` faint while something is pointed at. Each is drawn whole in turn over a margin of the sheet's paper, the shut ones
  * first, so where two cross the later passes over the earlier with a break either side, and a crossing never reads as a
  * join. Regression (the first-timer, T7 r7, 2026-12-12): every print was drawn under every tint, so crossing corridors ran
- * together, and one fight read as leading to the Rest above it. `children`: his chalk, over them all.
+ * together, and one fight read as leading to the Rest above it. `children`: his chalk, over them all. `past`: a video's plan, whose ways lead nowhere now.
  */
-export function Ways(props: { readonly map: Pick<MapFacts, "paths">; readonly sheet: Sheet; readonly lines: ReadonlyMap<string, CorridorLine>; readonly shut: (a: string, b: string) => boolean; readonly lit?: ReadonlySet<string> | null; readonly children?: ReactNode }) {
+export function Ways(props: { readonly map: Pick<MapFacts, "paths">; readonly sheet: Sheet; readonly lines: ReadonlyMap<string, CorridorLine>; readonly shut: (a: string, b: string) => boolean; readonly lit?: ReadonlySet<string> | null; readonly past?: boolean; readonly children?: ReactNode }) {
   const { sheet, lines, lit = null } = props, { w, h } = sheet.paper, u = sheet.unit;
   const bright = ([a, b]: readonly [string, string]): boolean => lit?.has(`${a}>${b}`) === true;
   return (
@@ -762,7 +762,7 @@ export function Ways(props: { readonly map: Pick<MapFacts, "paths">; readonly sh
           <g key={`${a}>${b}`} data-corridor={`${a}>${b}`} {...(on ? { "data-lit": "" } : {})} opacity={lit !== null && !on ? 0.3 : 1}>
             <polyline data-corridor-casing="" points={at} fill="none" stroke={INK.sheet} strokeWidth={CORRIDOR.casing * u} strokeLinecap="butt" />
             <polyline points={at} fill="none" stroke={shut ? INK.faded : INK.print} strokeWidth={CORRIDOR.print * u} strokeLinecap="round" opacity={shut ? 0.35 : 1} />
-            <polyline data-path={`${a}>${b}`} points={at} fill="none" stroke={on ? INK.highlighter : shut ? INK.shut : INK.corridor} strokeWidth={CORRIDOR.tint * u} strokeLinecap="round" />
+            <polyline {...(props.past === true ? {} : { "data-path": `${a}>${b}` })} points={at} fill="none" stroke={on ? INK.highlighter : shut ? INK.shut : INK.corridor} strokeWidth={CORRIDOR.tint * u} strokeLinecap="round" />
           </g>
         );
       })}

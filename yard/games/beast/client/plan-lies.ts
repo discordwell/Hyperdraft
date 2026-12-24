@@ -128,14 +128,20 @@ export function titleLines(title: string): readonly string[] {
 
 /** The boss's page by form: its title's letters, its picture's height at the most, its least width, how far it reaches over the sheet's top, and what it keeps clear of the sheet's edge and of the room under it. */
 const PAGE = { desk: { px: 20, picture: 96, least: 128, over: 44, edge: 14 }, phone: { px: 12, picture: 56, least: 78, over: -4, edge: 4 } } as const;
+/** The least a phone's letters are drawn at. */
+const PAGE_PX_LEAST = 11;
 const PAGE_IN = { pin: 9, foot: 6, sides: 9, letter: 0.64, line: 1.05 } as const;
 
 /** Where the boss's page is pinned: over the act's last room, at the sheet's end, clear of the room itself; its title's size and its picture's height. */
 export function bossPageOf(sheet: Sheet, last: Room, title: string, phone: boolean): Rect & { readonly px: number; readonly picture: number } {
   const p = phone ? PAGE.phone : PAGE.desk, lines = titleLines(title);
-  const w = Math.round(Math.max(p.least, Math.max(...lines.map((l) => l.length)) * p.px * PAGE_IN.letter + 2 * PAGE_IN.sides));
+  // On the smallest phones a long name's letters are a little smaller, so that the page stays clear of the rooms two rows before it.
+  const longest = Math.max(...lines.map((l) => l.length)) * PAGE_IN.letter;
+  const free = sheet.paper.w - p.edge - (last.cx - 2 * sheet.pitch.x + last.box.w / 2 + 2);
+  const px = Math.min(p.px, Math.max(PAGE_PX_LEAST, Math.floor((10 * (free - 2 * PAGE_IN.sides)) / longest) / 10));
+  const w = Math.round(Math.max(p.least, longest * px + 2 * PAGE_IN.sides));
   const y = -Math.min(p.over, sheet.paper.y - 4);
-  const words = PAGE_IN.pin + lines.length * p.px * PAGE_IN.line, clear = last.box.y - 2 * p.edge - y;
+  const words = PAGE_IN.pin + lines.length * px * PAGE_IN.line, clear = last.box.y - 2 * p.edge - y;
   const picture = Math.round(Math.max(0, Math.min(p.picture, clear - words - PAGE_IN.foot)));
-  return { x: Math.round(Math.min(sheet.paper.w - w - p.edge, last.cx - w / 2)), y, w, h: Math.round(words + picture + PAGE_IN.foot), px: p.px, picture };
+  return { x: Math.round(Math.min(sheet.paper.w - w - p.edge, last.cx - w / 2)), y, w, h: Math.round(words + picture + PAGE_IN.foot), px, picture };
 }

@@ -309,7 +309,7 @@ export function PastPlan(props: { readonly plan: KeptPlan; readonly result: Past
   const glyphs = mapGlyphs(g, act);
   return (
     <div data-past-plan={act} style={paperOf(sheet)}>
-      <Ways map={map} sheet={sheet} lines={lines} shut={(a, b) => !walked(a, b)}>
+      <Ways past map={map} sheet={sheet} lines={lines} shut={(a, b) => !walked(a, b)}>
         {map.paths.map(([a, b]) => {
           const line = lines.get(`${a}>${b}`);
           return line === undefined || !walked(a, b) ? null : <g key={`${a}>${b}`} data-past-walked={`${a}>${b}`}><ChalkWay line={line} unit={sheet.unit} /></g>;
