@@ -1,7 +1,7 @@
 // How the crossing from one act into the next looks and moves in the new look. Everything starts by itself, and a press shows all of it at once (`data-past`).
 const DARK = '0 0 3px #0d0310, 0 0 8px #0d0310, 0 0 16px #0d0310', T = (s: number): string => `calc(${s}s * var(--pace, 1))`;
 export const LOOK_SEAM_CSS = `
-.hf[data-made="seam"] { --good: #a9e3d3; } .hf[data-made="seam"] :is(.hf-tendon, .hf-undo) { display: none; }
+.hf[data-made="seam"] { --good: #a9e3d3; } .hf[data-made="seam"] .hf-tendon { display: none; }
 .hf[data-made="seam"] .hf-foot { left: auto; right: 34px; } .hf[data-made="seam"] .hf-foot button { background: rgba(20, 6, 22, .62); color: #fbefe3; border: 1.5px solid #8d7480; box-shadow: none; } .hf[data-made="seam"] .hf-foot button:is(:hover, :focus-visible) { border-color: #fbefe3; }
 .lk-cross { position: absolute; inset: 0; overflow: hidden; } .hf-hold > .lk-cross { background: #0d0310; } .lk-cross-page { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; } .lk-cross canvas { position: absolute; }
 .lk-ahead { position: absolute; animation: lk-rises ${T(3.2)} cubic-bezier(.16, .7, .3, 1) both; } @keyframes lk-rises { from { transform: translateY(150px); opacity: 0; } 45% { opacity: 1; } }
