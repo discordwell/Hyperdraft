@@ -6,7 +6,7 @@ import { say } from '../../audio';
 import type { Who } from '../../types';
 import { cutOf, hangOf } from './art';
 import { clockOf, lossOf, strikesAs, styleOf, type SetsOut } from './beat';
-import { Does, DoesAgain, Hangs, Left, Wards, doingOf, type Ahead } from './does';
+import { atMost, Does, DoesAgain, Hangs, Left, Wards, doingOf, type Ahead } from './does';
 import { fades } from './fades';
 import type { Foreseen } from './foresee';
 import type { Struck } from './Board';
@@ -157,8 +157,8 @@ export interface Torn { x: number; y: number; w: number; turn: number; way: 1 | 
 
 export function YardAt({ id, board, at, hall, taken, torn }: { id: string; board: Clankers; at: Lying; hall: Hall; taken: boolean; torn: Torn | null }) {
   const can = useStands(id) === 'use';
-  const poor = !can && board.active === 'you' && board.yard_price > board.you.compute;
-  const card = board.cards[id], cut = card && cutOf(card);
+  const { preview } = usePlay<Clankers>();
+  const card = board.cards[id], costs = card?.cost ?? board.yard_price, poor = !can && board.active === 'you' && costs > board.you.compute, cut = card && cutOf(card);
   const { s, phone } = hall, thin = cut ? Math.min(1, (at.w * 0.82) / ((at.w * cut.h) / cut.w)) : 1, w = at.w * thin * Math.min(1.12, (card && hangOf(card).size) ?? 1), h = cut ? (w * cut.h) / cut.w : w;
   const fig = useRef<HTMLSpanElement>(null), marks = useRef<HTMLSpanElement>(null);
   // Shot off a robot, it flies, and clatters down here.
@@ -178,7 +178,7 @@ export function YardAt({ id, board, at, hall, taken, torn }: { id: string; board
       <span ref={marks} className="clk-marks">
         <span className="clk-duo" style={{ left: '55%', top: '64%', fontSize: at.r * s }}><Duo card={card} /></span>
         {board.phase === 'building' || board.phase === 'attacking' || board.phase === 'attacked'
-          ? <Sign kind="dial" n={board.yard_price} off={!can && !poor} poor={poor} className="clk-price" size={`${at.r * (phone ? 1.05 : 1.12) * s}px`} /> : null}
+          ? <Price n={costs} then={preview && preview.move.kind !== 'end' ? preview.board.cards[id]?.cost : undefined} off={!can && !poor} poor={poor} size={`${at.r * (phone ? 1.05 : 1.12) * s}px`} /> : null}
       </span>
     </Thing>
   );
@@ -223,9 +223,9 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
       </span>
       <span className="clk-front-box" style={{ height: deep * s }} />
       <span className="clk-shop" style={{ left: (at.x - mid + box / 2) * s, top: (at.y - foot + high) * s, fontSize: (phone ? 19 : 43) * s }}>
-        <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={isDown(next)} below later={open === 'back'} side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
+        <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={isDown(next)} below later={open === 'back' || open === 'dash'} atMost={atMost(open, next)} side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
         {lost.map(({ n, nth }, i) => <Lost key={nth} n={n} up={i < lost.length - 1} />)}
-        {open && next !== undefined && <Hangs on={open} n={next} />}
+        {open && next !== undefined && <Hangs on={open} n={next} by={board.foe.new_robots_attack_at_once_by} />}
       </span>
     </Thing>
   );

@@ -106,13 +106,16 @@ const GLYPH = 2.3, HIGH = 1.28, plateWide = (n?: string) => GLYPH + (n ? wideOf(
 /** What a workshop comes to; of one that is lost, by how much. */
 const leftOf = (n: unknown): string => (typeof n !== 'number' || n > 0 ? `is down to ${n}` : n < 0 ? `comes down, to ${-n} below 0` : 'comes down');
 /** What the number beside a workshop hangs on, as its sign, and in words for who points at it. */
-export type Ahead = 'open' | 'back' | 'end';
-export const aheadOf = (sign: Ahead, n: unknown): string => `[${sign}] ${SAID.ahead[sign].replace('{left}', leftOf(n))}`;
+export type Ahead = 'open' | 'back' | 'end' | 'dash';
+/** Before it comes to that they can still build, weld and run programs: a number that is the most there will be left. */
+export const atMost = (on: Ahead | undefined, n: unknown): boolean => (on === 'back' || on === 'end') && typeof n === 'number' && n > 0;
+/** `by`: the card of theirs because of which there is no number. */
+export const aheadOf = (sign: Ahead, n: unknown, by?: string | null): string => `[${sign}] ${SAID.ahead[sign].replace('{card}', by ?? 'workshop').replace('{left}', leftOf(n) + (atMost(sign, n) ? ' or less' : ''))}`;
 /** The number in a ring while an attack stands, in words: of the workshop, or of one that fights. */
 export const standsOf = (what: 'workshop' | 'robot', left?: unknown, hits?: unknown): string => SAID.ahead.stands.replace('{what}', [`this ${what}`, [
   hits !== undefined && `hits for ${hits}`, left !== undefined && (what === 'robot' && left === 0 ? 'breaks' : leftOf(left)),
 ].filter(Boolean).join(' and ')].join(' '));
-export const Hangs = ({ on, n }: { on: Ahead; n: unknown }): ReactNode => <span className="clk-if" role="img" aria-label={aheadOf(on, n).replace(/^\S+ /, '')}><Plate sign={on} /></span>;
+export const Hangs = ({ on, n, by }: { on: Ahead; n: unknown; by?: string | null }): ReactNode => <span className="clk-if" role="img" aria-label={aheadOf(on, n, by).replace(/^\S+ /, '')}><Plate sign={on} /></span>;
 
 /** The hall's sign while they attack: the shield of who blocks, asked. */
 export const WhoBlocks = (): ReactNode => <span className="clk-guards" aria-hidden><Plate sign="blocks" n="?" /></span>;
@@ -196,6 +199,7 @@ const BARE: Readonly<Record<string, (n: string) => ReactNode>> = {
   ring: (n) => <Sign kind="nut" n={n.split(' ')[0]} next={n.split(' ')[1]} />,
   slot: (state) => <Slot state={state} />,
   locked: () => <Lock />,
+  most: (n) => <Sign kind="nut" n={`≤${n}`} off />,
   papers: (n) => <Papers n={Number(n)} />,
   crate: (n) => <Crate n={Number(n)} />,
   hours: (n) => <Hours n={n} />,

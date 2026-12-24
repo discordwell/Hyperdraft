@@ -11,6 +11,7 @@
   "open": "If nobody blocks, this workshop {left}.",
   "back": "If all of them attack next turn and your ready robots block, this workshop {left}.",
   "end": "At the end of this turn, with all that fires then, this workshop {left}.",
+  "dash": "Their {card} lets a robot attack the turn it is built, so nobody can tell what their next turn leaves of this workshop.",
   "stands": "As the attack stands, {what}."
  },
  "compute": {

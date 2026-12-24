@@ -369,7 +369,7 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
   }, [sent, landed]);
 
   const cost = card && load && !load.theirs && !load.runs
-    ? (load.over ? card.cost_on?.[load.over] : aim === 'place:floor' ? card.cost_alone : undefined) ?? (board.yard.includes(load.id) ? board.yard_price : card.drone ? undefined : card.cost) : undefined;
+    ? (load.over ? card.cost_on?.[load.over] : aim === 'place:floor' ? card.cost_alone : undefined) ?? (card.drone && !board.yard.includes(load.id) ? undefined : card.cost) : undefined;
   const sling = high / 2 + (phone ? 12 : 34);
   return (
     <div ref={root} className="clk-crane" aria-hidden>
