@@ -588,10 +588,15 @@ describe("the bodies out of files", () => {
       };
       const middle = (all: readonly Vector3[]): Vector3 => all.reduce((sum, p) => sum.add(p), new Vector3()).divideScalar(all.length), high = (all: readonly Vector3[]): number => Math.max(...all.map((p) => p.y)) - Math.min(...all.map((p) => p.y));
       const at = (cast: Cast, name: string): Vector3 => cast.root.getObjectByName(name)!.getWorldPosition(new Vector3());
+      let stands: Quaternion | undefined;
       const { cast, goesOn } = stood(), quills = [undefined, "knife", "reach", "guard"].map((ready) => {
         for (let i = 0; i < 40; i++) goesOn(ready === undefined ? {} : { ready });
         settle(cast.root);
         expect(at(cast, "fist1").distanceTo(at(cast, "hips")), `${ready}, ${runs}`).toBeLessThan(0.24);
+        // From its edge a quill is a stick: whichever way he has it, the side of it is to us that is as he only stands.
+        const lies = cast.root.getObjectByName("weapon")!.getWorldQuaternion(new Quaternion());
+        stands ??= lies.clone().invert();
+        expect(new Vector3(0, 0, 1).applyQuaternion(lies.multiply(stands)).z, `${ready}, ${runs}`).toBeGreaterThan(0.95);
         return cornersOf(cast, "weapon").toSorted((a, b) => a.distanceTo(at(cast, "fist-1")) - b.distanceTo(at(cast, "fist-1"))).at(-1)!;
       });
       for (const [i, a] of quills.entries()) for (const b of quills.slice(i + 1)) expect(a.distanceTo(b), `${runs}`).toBeGreaterThan(0.25);

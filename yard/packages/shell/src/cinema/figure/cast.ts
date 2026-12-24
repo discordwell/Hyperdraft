@@ -330,7 +330,7 @@ export function stand(figure: Figure, as: Stands): Cast {
   show(0, still, 0, still);
   bones.keep();
   const makes = figure.looks === null ? null : faceOf(model, figure.looks, as.turn, figure.tall), fingers = fingersOf(model, figure.curls);
-  const body = strikes === undefined ? null : strikerOf({ root, over, round, model, toward: faces }, { height: as.height, ground: as.ground, front: round.rotation.y, looks: as.looks ?? 0, crouch: figure.crouch, jaws, bears: figure.bears, loose, hurt: as.hurt ?? "thrown", rides: figure.rides, pocket: figure.pocket, fingers }, bones.hold, () => lowest() - rests);
+  const body = strikes === undefined ? null : strikerOf({ root, over, round, model, toward: faces }, { height: as.height, ground: as.ground, front: round.rotation.y, looks: as.looks ?? 0, crouch: figure.crouch, broad: figure.broad, jaws, bears: figure.bears, loose, hurt: as.hurt ?? "thrown", rides: figure.rides, pocket: figure.pocket, fingers }, bones.hold, () => lowest() - rests);
   // Without knees to sit down on, one who settles in a heap goes over whole.
   const kneed = LEGS.every((leg) => model.getObjectByName(leg.replace("leg", "shin")) !== undefined), fallOf = (asked: Fall): Fall => (asked.ends !== undefined && (body === null || !kneed) ? FALLS.fold : asked);
   /** How he goes down for good, how where he will be up again by himself, and which of them he is in or would be. */
