@@ -188,7 +188,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
       rect: { x: stage.x + rect.x * u.k, y: stage.y + rect.y * u.k, w: rect.w * u.k, h: rect.h * u.k },
       line: `Give ${view?.name ?? "it"} to Maren as ink. ${colour === null && view?.clouds.length === 0 ? "Pick what it does." : does(colour === null ? (view?.clouds ?? []) : [colour])}`,
       exact: true,
-      ...(out > 0 ? {} : { shut: fall.ink.done ? "She has inked this turn" : `This ink takes ${fall.ink.takes} cards` }),
+      ...(out > 0 ? {} : { shut: fall.ink.done ? "She has inked this turn" : `This ink takes ${fall.ink.takes} ${fall.ink.takes === 1 ? "card" : "cards"}` }),
     };
   });
   // The two ways in, or young alone beside those it would name whole.
