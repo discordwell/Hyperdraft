@@ -160,6 +160,23 @@ describe("a press on a page that has just followed another", () => {
     expect(aim.click(at(middle), 1040 + 4880 + STILL_MS)).toBe(true);
   });
 
+  // Regression (somebody's first evening on a slow machine, 2026-12-24): the page stood still past a light's end, the light got
+  // the pace 0 for the time it had left, and the next press stopped on "Cannot finish Animation with a playbackRate of 0".
+  it("and where the page stood still past a light's end, the light begins again and can still be ended", () => {
+    const light = {
+      currentTime: 0, rate: 1, playState: "running", effect: { getTiming: () => ({ duration: 900 }) },
+      play: () => {}, pause: () => {}, updatePlaybackRate: (r: number) => void (light.rate = r),
+      finish: () => { if (light.rate === 0) throw new Error("Cannot finish Animation with a playbackRate of 0."); },
+    };
+    middle.animate = () => light;
+    const elsewhere = at(new El({}));
+    expect(aim.press(at(middle), 1200, HERE)).toBe(false);
+    light.currentTime = 900;
+    aim.press(elsewhere, 1300, { x: 100, y: 100 });
+    expect([light.currentTime, light.rate > 0]).toEqual([0, true]);
+    aim.press(elsewhere, 1040 + 4 * STILL_MS, { x: 300, y: 100 });
+  });
+
   it("takes it sooner once his hand has moved, and not before the page has stood a moment", () => {
     aim.moved({ x: HERE.x + STILL_PX + 10, y: HERE.y });
     aim.moved(HERE);
