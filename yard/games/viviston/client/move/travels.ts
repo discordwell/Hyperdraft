@@ -50,8 +50,8 @@ function covers({ k, x, y }: Lens): Lens {
   return { k, x: within(x, innerWidth), y: within(y, innerHeight) };
 }
 const css = ({ k, x, y }: Lens): string => `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${k.toFixed(5)})`;
-/** A fight's sheets lie beside hers. */
-const board = (): HTMLElement | null => document.getElementById("hff");
+/** A fight's sheets lie beside hers: her hands and all numbers go with her. The ships come from elsewhere, and are where they are in the window. */
+const board = (): readonly HTMLElement[] => { const at = document.getElementById("hff"); return at === null ? [] : inside(at).filter((el) => !el.matches(".hff-back, .hff-hulls")); };
 /** The dark a fight comes out of, for as long as it stands (`fight.tsx`). */
 const dark = (): HTMLElement | null => document.querySelector<HTMLElement>('.hf-dark[data-up="false"]');
 
@@ -140,8 +140,8 @@ export class Travels {
   }
   /** The chart, whether she leaves it or comes to it, is what she lies on; and all of the page she leaves goes off with her, her arms as well. */
   private carries(ms: number): void {
-    const page = pageHere(), chart = page?.dataset["page"] === "chart", { sheet, hold, front } = this.layers();
-    const grounds = inside(sheet).map((el): Carried => ({ el, old: leaves(el), by: (q) => css(covers(q)) })).filter((q) => q.old || chart), arms = inside(hold, front).filter(leaves).map((el): Carried => ({ el, old: true, by: css }));
+    const page = pageHere(), chart = page?.dataset["page"] === "chart", { sheet } = this.layers();
+    const grounds = inside(sheet).map((el): Carried => ({ el, old: leaves(el), by: (q) => css(covers(q)) })).filter((q) => q.old || chart);
     const gone = [...document.querySelectorAll<HTMLElement>("#hf-leaving > *")].map((el): Carried => { const lay = el.style.transform; return { el, old: true, by: (q) => `${css(covers(q))} ${lay}` }; });
     const main = chart ? page.querySelector<HTMLElement>(":scope > .hf-main") : null, comes: Carried[] = [];
     if (page !== undefined && page !== null && main !== null) {
@@ -149,10 +149,20 @@ export class Travels {
       const { left: x, top: y } = main.getBoundingClientRect(), k = page.getBoundingClientRect().width / page.offsetWidth;
       comes.push({ el: main, old: false, by: (lens) => { const q = covers(lens); return css({ k: q.k, x: (q.k * x + q.x - x) / k, y: (q.k * y + q.y - y) / k }); } });
     }
-    this.carried = [...grounds, ...arms, ...gone, ...comes];
-    for (const { el } of this.carried) { el.style.transformOrigin = "0 0"; el.style.willChange = "transform"; }
-    // It stays as it is until she sets out, and all of it goes together.
-    for (const a of fades(this.carried)) { a.effect?.updateTiming({ duration: GONE * ms }); a.pause(); }
+    this.carried = [...grounds, ...gone, ...comes];
+    for (const q of this.carried) this.takes(q, ms);
+    this.armsToo(ms);
+  }
+  /** What she leaves stays as it is until she sets out, and all of it goes together. */
+  private takes({ el, old }: Carried, ms: number): void {
+    el.style.transformOrigin = "0 0"; el.style.willChange = "transform";
+    if (old) for (const a of el.getAnimations()) { a.effect?.updateTiming({ duration: GONE * ms }); if (this.way?.since === null) a.pause(); }
+  }
+  /** Her arms of the page she leaves are put back by that page as it is cleared away, some of them a picture later. */
+  private armsToo(ms: number): void {
+    const { hold, front } = this.layers(), news = inside(hold, front).filter((el) => leaves(el) && !this.carried.some((q) => q.el === el)).map((el): Carried => ({ el, old: true, by: css }));
+    for (const q of news) this.takes(q, ms);
+    if (news.length > 0) this.carried = [...this.carried, ...news];
   }
   private readonly step = (): void => {
     const { way } = this; if (way === null) return;
@@ -165,6 +175,7 @@ export class Travels {
     if (t >= 1) return this.stops();
     const seen = this.seen = between(way.from, way.to, eased(t)), drawn = drawnFor(seen, way.to, way.drawn, way.from);
     if (drawn !== way.drawn) { way.drawn = drawn; this.draws(drawn === way.to ? null : drawn); }
+    this.armsToo(way.ms);
     const { her } = this.layers(), to = lens(way.to, seen), from = lens(way.from, seen);
     her.style.transformOrigin = "0 0"; her.style.transform = css(lens(way.drawn, seen));
     this.goes(to, way.ms);
@@ -172,9 +183,9 @@ export class Travels {
   };
   /** What is drawn on her where she will be goes with her. What she comes to stands there from the first, and is seen as she comes near. */
   private goes(to: Lens, ms: number): void {
-    const { hold, front } = this.layers(), fight = board(), beside = inside(hold, front).filter((el) => !leaves(el));
+    const { hold, front } = this.layers(), beside = inside(hold, front).filter((el) => !leaves(el));
     for (const el of beside) if (!el.matches(ON_HER) && !this.nears.has(el)) this.nears.set(el, el.animate([{ opacity: 0 }, { opacity: 0, offset: NEARS }, {}], { duration: ms, easing: "ease-out" }));
-    for (const el of [...beside.filter((q) => q.matches(ON_HER)), ...(pageHere()?.querySelectorAll<HTMLElement>(".lk-crew > *") ?? []), ...(fight === null ? [] : [fight])]) {
+    for (const el of [...beside.filter((q) => q.matches(ON_HER)), ...(pageHere()?.querySelectorAll<HTMLElement>(".lk-crew > *") ?? []), ...board()]) {
       this.round.add(el); el.style.transformOrigin = "0 0"; el.style.translate = `${to.x.toFixed(2)}px ${to.y.toFixed(2)}px`; el.style.scale = to.k.toFixed(5);
     }
   }

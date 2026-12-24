@@ -239,10 +239,11 @@ test("the turn that wins the fight ends with the last break, though the page aft
     expect((done.events as readonly Ev[]).some((e) => e.t === "won")).toBe(true);
     stage.show({ see, next: see, played: null, clock: () => null, legal: new Set(keys(K, s, true)) }); await opens(stage); frame?.(16);
     (stage as unknown as { o: { say: (e: Ev) => void } }).o.say = (e) => void told.push(e);
-    stage.show({ see, next: null, played: { n: 1, key: "end", events: done.events as readonly Ev[] }, clock: () => t, legal: new Set() });
+    stage.show({ see, next: null, played: { n: 1, key: "end", events: done.events as readonly Ev[] }, clock: () => (t < 6000 ? t : null), legal: new Set() });
     for (; t < 6000; t += 16) frame?.(1000 + t);
     expect(told.flatMap((e) => (e.t === "break" ? [e.why] : []))).toEqual([why]);
-    stage.dispose();
+    // And that is the last picture of it: until the page changed the ship stood there again, whole (2026-12-24).
+    frame?.(7016); expect(stage.busy).toBe(false); expect(stage.view?.foes.map((f) => f.id)).toEqual([]); stage.dispose();
   }
 });
 

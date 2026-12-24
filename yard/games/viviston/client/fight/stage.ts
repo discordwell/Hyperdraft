@@ -1992,12 +1992,14 @@ export class Stage {
   private clocked: number | null = null; /** Seconds since the picture before this one. */ private passed = 0;
   /** The page has gone on to this state: what was playing is over, also when not one picture of it was drawn (a hidden window). */
   private settle(s: Shown, undone = false): void {
+    // The page after it is no fight, and what the page still has is the fight before its last turn: for one picture all of its ships stood there again, whole (found 2026-12-24).
+    const done = this.playing?.begun === true && !undone && s.next === null;
     if (this.playing?.begun === true) this.playing.rest(this, this.view as Fight);
     if (this.playing?.begun === true && !undone && !this.o.calm) this.relieves(this.view as Fight, s.see);
     if (this.playing !== null) this.fx = this.fx.filter((e) => e.k !== "say" || e.stays === true);
-    if (s.see.over === null) this.host.style.opacity = "";
+    if (s.see.over === null && !done) this.host.style.opacity = "";
     this.shaken?.cancel(); this.o.her.tell({ struck: null });
-    this.playing = null; this.sets.clear(); this.going = null; this.idle = null; this.view = clone(s.see); if (undone) { this.finale = null; this.past.clear(); } this.flights.clear(); this.poised = null; this.locked.clear();
+    this.playing = null; this.sets.clear(); this.going = null; this.idle = null; this.view = done ? this.view : clone(s.see); if (undone) { this.finale = null; this.past.clear(); } this.flights.clear(); this.poised = null; this.locked.clear();
   }
   /** Another moment of this fight is looked at on the way back, or the fight itself again: it stands there whole, no act is played or heard for it, and no hand of hers goes from the one to the other (asked for so, 2026-12-24). */
   private leaps(s: Shown): void {
