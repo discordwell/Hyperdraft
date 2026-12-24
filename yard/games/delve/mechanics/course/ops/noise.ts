@@ -53,8 +53,8 @@ export function climbed(n: number): number {
  */
 const ringsSaid = (n: number): string => noiseNumber((n * NOISE_TUNING.ring) / NOISE_TUNING.unit);
 
-/** What is left him of his health where it is divided by so many, in words. */
-const PARTS: Readonly<Record<number, string>> = { 1: "full health", 2: "half its health", 3: "a third of its health", 4: "a quarter of its health" };
+/** What is left him of his health where it is divided by so many, in words; past them, as at a level lent her for a turn, "1/7 of its health". */
+const PARTS: Readonly<Record<number, string>> = { 1: "full health", 2: "half its health", 3: "a third of its health", 4: "a quarter of its health", 5: "a fifth of its health", 6: "a sixth of its health" };
 
 export const NOISE_OPS: Family<"repeat" | "noise" | "hush" | "braceDoor" | "bone" | "drop"> = {
   repeat: {
@@ -125,7 +125,7 @@ export const NOISE_OPS: Family<"repeat" | "noise" | "hush" | "braceDoor" | "bone
     part: "P-noise",
     fields: { parts: is.whole },
     fire: (op, x) => x.port.dropDown(x.foes("front"), stepsAt(op.parts, x.s.tier), aboutAt(x.s.uid, x.b)),
-    words: (op, s) => `The front foe drops down a hole. You meet it again in your next fight, at ${PARTS[s.n(op.parts)]}`,
+    words: (op, s) => `The front foe drops down a hole. You meet it again in your next fight, at ${PARTS[s.n(op.parts)] ?? `1/${s.n(op.parts)} of its health`}`,
     // The noise prices whom she meets again (noise `value`).
     worth: () => 0,
     scales: () => [],

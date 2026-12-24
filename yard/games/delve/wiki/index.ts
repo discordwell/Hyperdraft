@@ -327,7 +327,7 @@ export const DARK: Readonly<Record<Place, string>> = {
   hall: "No foe's intent shows until a light stands.",
 };
 
-/** What the forty-two cards and keepsakes named again on 2026-12-24 were called before: the search finds each by its old name too. */
+/** What the cards and keepsakes named again on 2026-12-24 were called before, those still in the game: the search finds each by its old name too. */
 const WAS: Was = {
   cards: {
     delve_adze: "Adze",
@@ -342,7 +342,6 @@ const WAS: Was = {
     delve_dowsing: "Dowsing",
     delve_drill: "Plug Drill",
     delve_featherplug: "Feather and Plug",
-    delve_findgrain: "Find the Grain",
     delve_fold: "Raise the Fold",
     delve_gad: "Hammer and Gad",
     delve_grain: "Read the Grain",

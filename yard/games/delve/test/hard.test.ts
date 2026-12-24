@@ -20,11 +20,13 @@ import { SHOCK, SHOCK_HARDER } from "../mechanics/course/foes/eel.ts";
 import { GEODE } from "../mechanics/course/foes/geode.ts";
 import { LIT, LIT_MOST } from "../mechanics/course/foes/hungry.ts";
 import { RING } from "../mechanics/course/foes/shell.ts";
+import { rowView } from "../mechanics/course/data.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../mechanics/course/kinds.ts";
 import { allOps } from "../mechanics/course/ops/counts.ts";
+import { rowProblem } from "../mechanics/course/row.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
-import type { CourseCaseData } from "../mechanics/types.ts";
+import type { CourseCaseData, Laid } from "../mechanics/types.ts";
 import { COURSE, placeIndex } from "../mechanics/types.ts";
 import { courseIn, flat, read, work } from "./helpers/course-fixture.ts";
 
@@ -259,15 +261,19 @@ describe("the first turn of a fight on Hard", () => {
     return s;
   }
 
+  /** Where each card of a row lies, block by block from the first. */
+  function laidIn(row: readonly (number | null)[]): Laid[] {
+    let at = 0;
+    return row.flatMap((i) => {
+      const from = at;
+      at += i === null ? 1 : CARDS[i]!.width;
+      return i === null ? [] : [{ uid: i + 1, at: from }];
+    });
+  }
+
   /** What the turn takes from her, less the snaps. */
   function lost(s: GameState, row: readonly (number | null)[]): number {
-    let at = 0;
-    const laid: string[] = [];
-    for (const i of row) {
-      if (i !== null) laid.push(`${i + 1}@${at}`);
-      at += i === null ? 1 : CARDS[i]!.width;
-    }
-    const { state, events } = work(s, laid.join(","), game);
+    const { state, events } = work(s, laidIn(row).map((l) => `${l.uid}@${l.at}`).join(","), game);
     const snapped = flat(events).reduce((a, e) => a + (e.e === "mech" && e.by === COURSE && e.ev === "snapped" ? e.n : 0), 0);
     return PLENTY - state.run.hp - snapped;
   }
@@ -279,7 +285,7 @@ describe("the first turn of a fight on Hard", () => {
 
   /** The worst row a climb finds: rows by lot, then the worst of them changed a card at a time while it gets no better for her. */
   function worst(s: GameState, len: number, roll: (n: number) => number): { readonly lost: number; readonly row: readonly (number | null)[] } {
-    const shut = shutBlocks(courseIn(s, game));
+    const c = courseIn(s, game), shut = shutBlocks(c), view = rowView(read(s, game), c);
     const fits = (row: readonly (number | null)[]): (number | null)[] => {
       const out: (number | null)[] = [];
       let at = 0;
@@ -290,7 +296,7 @@ describe("the first turn of a fight on Hard", () => {
       for (const i of row) {
         while (shut.has(at)) put(null, 1);
         const width = i === null ? 1 : CARDS[i]!.width;
-        if (at + width <= len && !(i !== null && out.includes(i)) && !Array.from({ length: width }, (_, b) => at + b).some((b) => shut.has(b))) put(i, width);
+        if (at + width <= len && !(i !== null && out.includes(i)) && !Array.from({ length: width }, (_, b) => at + b).some((b) => shut.has(b)) && (i === null || rowProblem(view, laidIn([...out, i])) === null)) put(i, width);
       }
       return out;
     };
