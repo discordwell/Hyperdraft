@@ -94,8 +94,8 @@ export interface Rules {
   gets(blunt: boolean): string;
   /** What an icon at a ship says that stands there all the time, in one or two sentences. `a`: the blow it speaks of. */
   means(f: Fight, foe: Foe, icon: "catch" | "caught" | "never" | "far" | "burn" | "blow", a?: Act): string;
-  /** Of a ship that has taken so much from us in this run, and is there again. */
-  owes(blood: number): string;
+  /** Of a ship that has taken so much from us in this run, and is there again: what we get back with it. */
+  owes(blood: number): readonly Sign[];
   /** The one thing of it that decides whether the hand is used now, in a few words that stand under it. */
   short(hand: Hand): string;
   /** How large a foe is, 1 an ordinary one. */

@@ -9,7 +9,7 @@ import { PEOPLE } from "../../content/people.ts";
 import { shortOf } from "../../content/shorts.ts";
 import type { Asked, Door } from "../../fight/door.ts";
 import { Fight as Engine, RULES, can, copy, forecast, guess, keys as legal, racksIn, step } from "../../fight/engine.ts";
-import { type Arm, type Did, NEVER, type State } from "../../fight/types.ts";
+import { type Arm, type Did, NEVER, repays, type State } from "../../fight/types.ts";
 import { getsIn } from "../../fight/words.ts";
 import { fill } from "../../rules/fill.ts";
 import { does, foretell } from "./foretell.ts";
@@ -289,7 +289,7 @@ export const rules: Rules = {
       if (a.t === "leave" && foe.has?.some((q) => q.kind === "crate") === true) icons.push({ icon: "box", says, ...(foe.has.length > 1 ? { n: foe.has.length } : {}) });
     }
     // What it took is hers again once it is broken.
-    const owed = Number(foe.memo?.["blood"] ?? 0); if (owed > 0) icons.push({ icon: "gives", n: owed, color: OWED, says: rules.owes(owed) });
+    icons.push(...rules.owes(Number(foe.memo?.["blood"] ?? 0)));
     return { icons, words: words.length === 0 ? null : [...new Set(words)].join(" ") };
   },
   gets: getsIn,
@@ -310,7 +310,7 @@ export const rules: Rules = {
       default: { const other: never = icon; return other; }
     }
   },
-  owes: (blood) => (blood === 0 ? "It never hurt us." : `It took ${blood} blood from us in this run. We get it back when it breaks.`),
+  owes: (blood) => (blood === 0 ? [] : [{ icon: "gives", n: repays(blood), color: OWED, says: `It took ${blood} blood from us in this run. We get ${repays(blood)} back when it breaks.` }]),
   short: (a) => { const { card, way } = a as unknown as Arm; return shortOf(card, way); },
   // Hulls go from 13 to 265: the root keeps the small ones apart and the large ones on the page.
   bulk: (kind) => KINDS[kind]?.tally === true ? 1.9 : Math.max(0.7, Math.min(1.9, 0.35 + 0.112 * Math.sqrt(KINDS[kind]?.hull ?? 30))),
