@@ -278,7 +278,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     says: "Each trick is an hour. Hours cost you health each turn until you land them.",
     ahead: "Each trick moves its hand an hour. A late hour makes your landing bigger, but it costs you health each turn until you land. Block doesn't stop that. After twelve comes one.",
     rule: `The hand starts at ${numberWord(CLOCK.opens)}. Each trick moves it one hour on, and after twelve comes one; a card that is no trick, like an Ollie, leaves it where it is. The hour is added to your multiplier. From turn ${CLOCK.from} it strikes as your turn ends, whether you land or ride on: on Hard you lose as much health as the hour, on Regular half of that, rounded up, and Block doesn't stop it. Then, if you landed, the hand drops back to ${numberWord(CLOCK.opens)}; if you rode on, it stays where it is. A landing that fells the clock comes before it strikes.`,
-    more: "The hour is added to your multiplier as you land, and then the hand drops back to one. After twelve comes one too; Block doesn't stop the strike, and an Ollie doesn't move the hand.",
+    more: "Land, and the hour is added to your multiplier; then the hand drops to one, as after twelve. An Ollie doesn't move it, and Block doesn't stop the strike.",
     name: "The Hour",
     thing: "hour",
     // The hour alone: what it costs stands over the clock and on both buttons.

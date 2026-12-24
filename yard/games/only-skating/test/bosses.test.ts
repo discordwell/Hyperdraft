@@ -73,7 +73,10 @@ describe("the Town Clock", () => {
     expect([endTurn(game, s, `land:${land.foe}`), endTurn(game, s, "ride")].map((x) => hour(x.state))).toEqual([CLOCK.opens, 8]);
   });
   it("counts a landing in the middle of a turn: what she plays after it goes on from there, and the hand drops as the turn ends", () => {
-    let s = plantHand(game, at(4, 2), ["kickflip", "stomp", "kickflip"]);
+    let s = plantHand(game, edit(game, fightOf(game, fight("a1-clock"), ["kickflip", "kickflip", "stomp", ...Array.from({ length: 9 }, () => "brace")], { hp: 90, difficulty: "hard" }), (es) => {
+      es.enc.turn = 2;
+      (es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>).spot.trick!.n = 4;
+    }), ["kickflip", "stomp", "kickflip"]);
     s = plays(plays(s, "kickflip"), "stomp", one(s, "town_clock").uid);
     expect(hour(s)).toBe(5);
     s = plays(s, "kickflip");

@@ -267,6 +267,8 @@ describe("RIDE ON's number", () => {
     expect(face(held).parts).toContain(`place ${n}`);
     expect(rideOf(open)!.after!.takes).toBeGreaterThan(n);
     expect(face(open).numbers).toContain(String(n));
+    // Nor a fourth time at the top left (somebody new, 2026-12-24): it stands over the clock and on both ends.
+    expect(costsOf(turnOf(held)!, null, null, { hp: 60, block: 50 }, null).place).toBeNull();
   });
 });
 
