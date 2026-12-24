@@ -1,7 +1,7 @@
 // Who stays home for a card she has just taken (the critic of 2026-12-23: the game picked one by itself, and nothing is
 // chosen for the player). Those she started with come out of her cards, one of each kind, and wait beside them on the page
 // she is on, each with its words beside it; pointing at one shows its card, always in the same place over the bank's left
-// end. The question is the one who came and "instead of", said by the row itself. A press sends it home, and it is seen to swim off. None is marked, and nothing
+// end. The question is the one who came and "instead of one you began with?", and the row answers it. A press sends it home, and it is seen to swim off. None is marked, and nothing
 // waits for an answer: as she goes on, everyone comes along. Who may stay is the module's to say (mechanics/fall/home.ts).
 // They and the question lie on a bank of the hand's sand at the page's foot (bank.tsx), which covers nothing one goes for.
 
@@ -42,10 +42,10 @@ export const kindsAsked = (o: PgObs | null): readonly Kind[] =>
     return card === undefined ? [] : [{ card, n }];
   }).sort((a, b) => inOrder(a.card, b.card));
 
-/** The widest one stands, how large it is and where they stand close, the water between it and its words, how large its name and its words are, how high a line is and how many there may be, how wide the question stands how large who came is in it and the mark that puts it back, how high the bank and the row on it are, and how large the card shown over it is. */
+/** The widest one stands, how large it is and where they stand close, the water between it and its words, how large its name and its words are, how high a line is and how many there may be, how wide the question stands, how large its words and who came are in it and the mark that puts it back, how high the bank and the row on it are, and how large the card shown over it is. */
 const LAY = {
-  desk: { every: 286, one: { w: 80, h: 68 }, close: [{ w: 48, h: 48 }, { w: 36, h: 36 }], beside: 8, name: 18, words: 16, line: 1.15, lines: 4, ask: 140, came: 46, back: 26, high: 118, row: 102, card: { w: 224, h: 312 } },
-  phone: { every: 190, one: { w: 40, h: 36 }, close: [{ w: 28, h: 28 }], beside: 6, name: 15, words: 15, line: 1.08, lines: 3, ask: 92, came: 22, back: 20, high: 80, row: 70, card: { w: 132, h: 184 } },
+  desk: { every: 286, one: { w: 80, h: 68 }, close: [{ w: 48, h: 48 }, { w: 36, h: 36 }], beside: 8, name: 18, words: 16, line: 1.15, lines: 4, ask: 140, asks: 16, came: 46, back: 26, high: 118, row: 102, card: { w: 224, h: 312 } },
+  phone: { every: 190, one: { w: 40, h: 36 }, close: [{ w: 28, h: 28 }], beside: 6, name: 15, words: 15, line: 1.08, lines: 3, ask: 112, asks: 14, came: 22, back: 20, high: 80, row: 70, card: { w: 132, h: 184 } },
 } as const;
 /**
  * How wide a letter is on the average, of its size: a name's and the words'; what the end of a line leaves of itself where
@@ -174,7 +174,7 @@ function Came(props: { readonly card: CardView; readonly lay: Lay; readonly high
         <Figure card={card.card} w={Math.round(lay.came * 1.5)} h={lay.came} />
       </span>
       <span style={{ fontWeight: 700 }}>{called(card)}</span>
-      <span>{DECK_WORDS.insteadOf}</span>
+      <span style={{ fontSize: lay.asks, lineHeight: 1.05, whiteSpace: "nowrap" }}>{DECK_WORDS.insteadOf[0]}<br />{DECK_WORDS.insteadOf[1]}</span>
     </>
   );
   const lies: CSSProperties = { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", height: "100%" };
@@ -224,7 +224,7 @@ export function placeOfRow(box: DesignBox, view: string, kinds: readonly Asks[])
   const phone = box.form === "phone";
   // A phone's row is a little lower at a stop, so that what a thing costs stands over it.
   const row = phone && !map ? lay.row - 2 : lay.row;
-  const x = phone ? (map ? PHONE_LINE_W + PHONE.edge : 132) : byHerCards(view).left + (map ? 14 : 34);
+  const x = phone ? (map ? PHONE_LINE_W + PHONE.edge : 116) : byHerCards(view).left + (map ? 14 : 34);
   // On a desk left of the boss, and at a stop of LEAVE; a low window's last row and its last button end just over it.
   const room = (phone ? w - PHONE.edge : map ? w * 0.72 : w - 190) - x - lay.ask;
   const stands = standsIn(kinds, room, lay);
@@ -236,7 +236,7 @@ export function placeOfRow(box: DesignBox, view: string, kinds: readonly Asks[])
   const at = (y: number, bank: Rect, cards: Point): Place => ({ bank, open: map, ask: { x, y }, row: { x: x + lay.ask, y, w: wide, h: row }, stands, cards });
   if (phone) {
     const high = map ? lay.high : row + 3 + PHONE.tap;
-    return at(h - high + (map ? 7 : 3), map ? { x: 0, y: h - high, w: w + 80, h: high } : { x: x - 68, y: h - high, w: w - x + 148, h: high }, cards);
+    return at(h - high + (map ? 7 : 3), map ? { x: 0, y: h - high, w: w + 80, h: high } : { x: x - 52, y: h - high, w: w - x + 132, h: high }, cards);
   }
   const high = h < 860 ? lay.row + 4 : lay.high;
   const from = map ? 0 : x - 60;
@@ -285,7 +285,7 @@ export function Stays(props: { readonly m: Model; readonly box: DesignBox }) {
     if (el !== null) el.scrollTo({ left: el.scrollLeft + el.clientWidth >= el.scrollWidth - 1 ? 0 : el.scrollLeft + el.clientWidth, behavior: factor === 0 ? "auto" : "smooth" });
   };
   return (
-    <div data-region="stays" data-stays={factor === 0 ? "still" : "alive"} role="group" aria-label={came === undefined ? "" : `${came.name} ${DECK_WORDS.insteadOf}`} style={{ position: "absolute", left: bank.x, top: bank.y, width: bank.w, height: bank.h, zIndex: 4, pointerEvents: "none" }}>
+    <div data-region="stays" data-stays={factor === 0 ? "still" : "alive"} role="group" aria-label={came === undefined ? "" : `${came.name} ${DECK_WORDS.insteadOf.join(" ")}`} style={{ position: "absolute", left: bank.x, top: bank.y, width: bank.w, height: bank.h, zIndex: 4, pointerEvents: "none" }}>
       <style>{CSS}</style>
       <span data-lies={over ? "sinks" : "rises"} style={vars(over ? times(MOVES.off - MOVES.sinks, MOVES.sinks) : times(MOVES.first - 100, MOVES.rises))}>
         <Bank o={o} w={bank.w} h={bank.h} open={at.open} />

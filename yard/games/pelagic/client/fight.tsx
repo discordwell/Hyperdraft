@@ -51,7 +51,7 @@ import { CHIP, Count } from "./count.tsx";
 import { GANG_DRAWER } from "./drawers.ts";
 import { packOf } from "./gestures.tsx";
 import { Ground, Sand, Stone, leanOf, riseOf, stands } from "./ground.tsx";
-import { Backs, Names, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
+import { Backs, NARROW_PRICES, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
 import { Ink, InkBeads, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { Loot, TakesIt, lootNow, thiefOf } from "./loot.tsx";
@@ -560,7 +560,7 @@ function Hunt(props: Props) {
       {card !== null && <WhileHeld card={card} />}
       <Sand backdrop={backdrop} phone={phone} stands={askew} cards={cards.map((c, i) => ({ uid: c.uid, out: outs[i]!, rest: askew ? riseOf(c.uid, phone) : 0 }))} />
       {!phone && <style>{ROW_SHEET}</style>}
-      {phone ? <PhoneFaces w={laid[0]?.w ?? 0} /> : <Names w={laid[0]?.w ?? 0} least={wordsAt(laid[0])} />}
+      {phone ? <PhoneFaces w={laid[0]?.w ?? 0} /> : <style>{NARROW_PRICES}</style>}
       {/* No card of words lies over a card of the hand where there is any other place for it. */}
       {laid.slice(0, cards.length).map((s, i) => <span key={cards[i]!.uid} {...SPARED} aria-hidden="true" style={{ ...at({ ...s, x: l.hand.x + s.x, y: l.hand.y + s.y - outs[i]! }), pointerEvents: "none" }} />)}
       <Hand
