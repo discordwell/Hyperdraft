@@ -47,7 +47,7 @@ import { Backdrop, Face, Picture, StoryLines, useEscape, useRow } from "./parts.
 import type { OfficeLayout } from "./city.ts";
 import { boxOf, harrow, officeNow } from "./city.ts";
 import { LEAD_CARD, LeadPop } from "./CityMap.tsx";
-import { fingerRects, pinsOf, placeRect } from "./places.ts";
+import { arrivalPresses, pinsOf, placeRect } from "./places.ts";
 import { WayPress, wayLabel } from "./WayPress.tsx";
 import { dayWayOn, mustToday } from "./way-on.ts";
 
@@ -613,7 +613,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
     if (r === null || lead === undefined || a.show.prop === "sal_card" || a.show.prop === "handbill" || papers.some((p) => p.id === a.show.prop)) return [];
     return [{ r, lead: a.lead, title: lead.title }];
   });
-  const arrivalsAt = isPhone(props.frame) ? fingerRects(arrivals.map((h) => h.r), pic) : arrivals.map((h) => h.r);
+  const arrivalsAt = arrivalPresses(arrivals.map((h) => h.r), pic, isPhone(props.frame));
   const presses = (off: "rest" | "study") => obs.legal.some((l) => l.action.t === "offDuty" && l.action.what === off);
   const things: readonly CityThing[] = ["wall_map", "door", "calendar", "deck", "notebook", ...(board.leads.length > 0 ? (["case_file"] as const) : []), ...(city.rest === "cot" && presses("rest") ? (["cot"] as const) : []), ...(city.study === "desk" && presses("study") ? (["lamp_books"] as const) : [])];
   const turned = card === null ? null : (board.leads.find((l) => l.lead === card.lead) ?? null);

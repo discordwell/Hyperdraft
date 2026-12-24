@@ -20,10 +20,10 @@ function brink() {
     stroke(top,p.core,9,.8) + pipes(84,522,.9,'#d99a4a','#f3d9a0','#7a4a2e') + coral(640,540,.62,'#d9607c','#ffc3cb',3) + mound(330,516,.5,'#7fae6a','#d6e39a') + star(640,592,20,'#e8894a',14)
 }
 
-/** A weed that leans with the water. */
-function leaning(x: number, y: number, h: number, lean: number, leaf: string, ms: number, a = 1): Piece {
+/** A weed that leans with the water; `pushed`: what a large one going by does to it first. */
+function leaning(x: number, y: number, h: number, lean: number, leaf: string, ms: number, a = 1, pushed: readonly Way[] = []): Piece {
   const half = Math.round(h*.45+Math.abs(lean))
-  return moves(weed(x,y,h,lean,['#3f7d4a',leaf],a),[x-half,y-h-20,2*half,h+30],{ ms, back: true, ease: 'ease-in-out', about: [x,y], steps: [{ lean: -3, turn: -1 },{ lean: 3.4, turn: 1.4 }] })
+  return moves(weed(x,y,h,lean,['#3f7d4a',leaf],a),[x-half,y-h-20,2*half,h+30],...pushed.map(w => ({ ...w, about: [x,y] as const })),{ ms, back: true, ease: 'ease-in-out', about: [x,y], steps: [{ lean: -3, turn: -1 },{ lean: 3.4, turn: 1.4 }] })
 }
 
 /** The shelf's side, going down past them. */
@@ -41,22 +41,30 @@ export const dart = `<defs><g id="dart">${path('M-46 0L-34 -17L-20 -11Q4 -14 16 
 /** How far the flash of one of the pack is seen, `late` ms after Carmine's own (carmine.ts). */
 const answers = (late: number): Way => ({ ...FLUSH, from: FLUSH.from-late, steps: [{ seen: .3 },{ at: .015, seen: 1 },{ at: .045, seen: .35 },{ at: .075, seen: 1 },{ at: .24, seen: .3 },{ seen: .3 }] })
 
+/** How long the whale takes to come down into the picture (heard as `ui.whale`, audio/patches.ts), and Hollis to swim into the next. */
+const FALLS_MS = 5200, COMES_MS = 3600
 type Pictured = () => readonly Piece[]
 export const shelf = {
-  // The whale goes by the shelf's edge, longer than their whole ledge, and is not stopped: she sinks for as long as they look, and Whisk goes a little way after her.
+  // The whale comes down out of the light past the shelf's edge, longer than their whole ledge, her shadow going over them and
+  // the water she moves through the weed, and is not stopped: she sinks for as long as they look, and Whisk goes a little way
+  // after her. Regression (the first ten minutes as film, 2026-12-24): she hung there as they said that she was going down.
   'intro_1': () => {
+    const falls: Way = { ms: FALLS_MS, once: true, ease: 'cubic-bezier(.3,.52,.5,1)', steps: [{ x: 190, y: -610, turn: 8 },{}], about: [1275,480] }
+    const pushed: Way = { ms: FALLS_MS, once: true, ease: 'ease-in-out', steps: [{},{ at: .22, lean: -9, turn: -5 },{ at: .5, lean: 5, turn: 2.5 },{ at: .74, lean: -2, turn: -1 },{}] }
     const sinks: Way = { ms: 75000, once: true, ease: 'cubic-bezier(.16,.42,.6,1)', steps: [{ x: 14, y: -34, turn: .8 },{ x: -70, y: 350, turn: -5 }], about: [1275,480] }
     return [
       still(water('blue',{ pool: [1180,330,900,420], far: ['fight',.3], foot: 1, shine: .7 }) + glow(1290,300,760,330,p.foam,.7)),
       ...shafts(1150,1500), ...flecks(20,5,{ box: [820,40,1020,620], y: 170 }),
-      moves(whale(1275,480,.88,-19),[600,20,1360,900],sinks,hangs(0,5,5200,0,.35,[1275,480])),
-      ...together(rising((x,y,r) => bubbles([x,y,r]),[[1010,250,18],[1040,196,11],[1022,150,24],[1420,150,14],[1444,96,22],[1190,210,13]]),{ ...sinks, steps: [{},{ x: -40, y: 190 }] }),
-      leaning(70,540,430,60,'#5c9a4e',4700), leaning(180,520,300,-50,'#6fae52',3900),
+      moves(whale(1275,480,.88,-19),[600,20,1360,900],sinks,falls,hangs(0,5,5200,0,.35,[1275,480])),
+      ...together(rising((x,y,r) => bubbles([x,y,r]),[[1010,250,18],[1040,196,11],[1022,150,24],[1420,150,14],[1444,96,22],[1190,210,13]]),{ ...sinks, steps: [{},{ x: -40, y: 190 }] },{ ...falls, steps: [{ x: 60, y: -380 },{}] }),
+      leaning(70,540,430,60,'#5c9a4e',4700,1,[pushed]), leaning(180,520,300,-50,'#6fae52',3900,1,[pushed]),
       still(brink(),[-20,380,760,640]),
       alive(stand('bosun','blue',232,416,290),{ from: 2100, ways: [hangs(3,3,4100)] }),
       alive(standHer('blue',486,394,350,{ arms: { 4: { to: [[576,392],[656,404],[716,380],[752,336],[744,300]] } } }),{ ways: [{ ms: 3800, back: true, ease: 'ease-in-out', about: [486,500], steps: [{ tall: .985 },{ tall: 1.02, turn: .6 }] }] }),
       alive(stand('whisk','blue',812,250,200,{ angle: 22 }),{ ms: 3600, ways: [
+        { ms: FALLS_MS, once: true, ease: 'ease-in-out', about: [812,250], steps: [{},{ at: .14 },{ at: .32, x: -70, y: -38, turn: -12 },{ at: .7, x: -24, y: -10, turn: -3 },{}] },
         { ms: 11000, from: 9200, ease: 'ease-in-out', about: [812,250], steps: [{},{ at: .3 },{ at: .4, x: 96, y: 66, turn: 9 },{ at: .62, x: 108, y: 84, turn: 14 },{ at: .8, x: -8, y: -4, turn: -3 },{}] }, hangs(5,6,1900)] }),
+      { ...moves(glow(520,420,900,430,'#04202a',.85),[-400,-30,1860,920],{ ms: FALLS_MS, once: true, ease: 'linear', steps: [{ x: 420, y: -560, seen: .2 },{ at: .3, x: 180, y: -120, seen: 1 },{ at: .62, x: 0, y: 260, seen: .7 },{ x: -60, y: 560, seen: 0 }] }), only: true },
     ]
   },
   // Old Hollis, close by and in no hurry, and under him the whole blue closing in on the whale. Maren has made up her mind.
@@ -80,7 +88,7 @@ export const shelf = {
       nears('blue_shark',560,860,300), nears('broadbill',1590,830,430,.8), nears('pack_squid',1770,640,240,.6), nears('blue_shark',1010,950,260,.6), nears('lancetfish',780,760,170,.55), nears('pack_squid',1400,930,260,.7),
       moves(whale(X,Y,.36,-14),[X-280,Y-190,560,380],{ ms: 60000, once: true, ease: 'cubic-bezier(.2,.5,.6,1)', about: [X,Y], steps: [{ y: -10 },{ y: 56, size: .9, turn: -3 }] },hangs(0,3,4700)),
       ...flecks(12,26,{ box: [X-140,Y-260,420,260], y: 90, ms: 9000 }),
-      ...together(hollis(1230,304,1.03,-3),{ ms: 13000, from: 6500, back: true, ease: 'ease-in-out', about: [1230,304], steps: [{ x: 26, y: -6, turn: .5 },{ x: -20, y: 7, turn: -.7 }] }),
+      ...together(hollis(1230,304,1.03,-3),{ ms: 13000, from: 6500, back: true, ease: 'ease-in-out', about: [1230,304], steps: [{ x: 26, y: -6, turn: .5 },{ x: -20, y: 7, turn: -.7 }] },{ ms: COMES_MS, once: true, ease: 'cubic-bezier(.2,.6,.35,1)', about: [1230,304], steps: [{ x: 900, y: -60, turn: 5 },{}] }),
       leaning(40,330,330,90,'#5c9a4e',4300,.9), still(wall(),[-20,230,170,790]),
       alive(stand('whisk','blue',262,330,190,{ recoil: .6 }),{ ms: 3300, ways: [hangs(5,6,2100)] }),
       alive(stand('bosun','blue',290,610,300,{ angle: -4 }),{ from: 1600, ways: [hangs(3,4,4300)] }),

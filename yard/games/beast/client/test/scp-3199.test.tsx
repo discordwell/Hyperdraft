@@ -160,7 +160,8 @@ describe("SCP-3199's brood", () => {
   // Regression (seen on the page, 2026-12-24): two of them in the cage each peck and lay, and on a phone the fist of the second
   // lay over the egg of the first.
   it("has room for a fist and an egg in the sign of each of two in a phone's cage", () => {
-    const f = after(2);
+    // A turn later on Hard, where the first egg is there from the start, they are too small to lay and only peck.
+    const f = after(1);
     const s = edit(f.s, (es, c) => es.enc.enemies.slice(0, 2).forEach((e) => putIn(es, c, e.uid)), f.game);
     const l = fightLayout(DRESS, storeOf({ ...f, s }).getSnapshot().model as Model, boxOf(844, 390)) as PhoneFightLayout;
     const signs = l.things.filter((t) => t.stand === "cage").map((t) => l.phone.intents.get(t.uid)!);

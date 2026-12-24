@@ -13,7 +13,8 @@ import { useOwnStage } from "../../../packages/shell/src/cinema/available.ts";
 import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import type { Rect, StageFigure } from "../../../packages/shell/src/game.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { CHAINS } from "../mechanics/cage/foes/scp_2317.ts";
+import { CHAINS, looseLock } from "../mechanics/cage/foes/scp_2317.ts";
+import type { FoeState } from "../mechanics/types.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
 import { STANDS, useMoves, usePace } from "./door.tsx";
 import { useSaid } from "./phone/words.tsx";
@@ -25,7 +26,7 @@ import { PALETTE } from "./skin/palette.ts";
 import { trophies } from "./skin/site.tsx";
 import { SPRINGS } from "./unlocks.ts";
 
-export type Chained = CageThing & { /** It is on its way back down, as the last door shuts. */ readonly goes?: true; /** What it does this moment of a replay (`CageTold.heaves`). */ readonly heaves?: { readonly does: "pushes" | "hits"; readonly at: number }; readonly foe: { readonly chains: { readonly off: number; readonly of: number; readonly each: number } } };
+export type Chained = CageThing & { /** It is on its way back down, as the last door shuts. */ readonly goes?: true; /** What it does this moment of a replay (`CageTold.heaves`). */ readonly heaves?: { readonly does: "pushes" | "hits"; readonly at: number }; /** The lock the Doorman has thrown in this replay (`CageTold.threw`), by when its chain came off, and whether it is gone from the floor. */ readonly flies?: { readonly by: number; readonly lock: number; readonly gone: boolean }; readonly foe: { readonly chains: NonNullable<FoeState["chains"]> } };
 
 /** Who stands in the cage on chains, or null. */
 export const chainedIn = (cage: Pick<CageView, "things"> | null): Chained | null => (cage?.things.find((x): x is Chained => x.foe?.chains !== undefined) ?? null);
@@ -34,10 +35,13 @@ export const chainedIn = (cage: Pick<CageView, "things"> | null): Chained | null
 export function chainedNow(m: Pick<Model, "obs" | "shown" | "told">, cage: Pick<CageView, "things"> | null): Chained | null {
   const x = chainedIn(cage), { off, of, each } = x?.foe.chains ?? { off: 0, of: 0, each: 0 };
   if (x === null || (m.shown?.turn ?? null) === null) return x;
-  const stood = m.shown!.turn!.cage.things.some((t) => t.uid === x.uid), now = Math.min(of, (stood ? off : 0) + (m.told?.loosened ?? 0));
+  const was = chainedIn(m.shown!.turn!.cage)?.foe.chains, stood = m.shown!.turn!.cage.things.some((t) => t.uid === x.uid), now = Math.min(of, (stood ? off : 0) + (m.told?.loosened ?? 0));
   // The door that shuts the Doorman in is the one it goes back behind.
   const goes = stood && m.told?.shut !== undefined, heaves = m.told?.heaves;
-  return now === off && !goes && heaves === undefined ? x : { ...x, push: now * each, ...(goes ? { goes } : heaves === undefined ? {} : { heaves }), foe: { ...x.foe, chains: { off: now, of, each } } };
+  // The lock he throws is off the rail from then on.
+  const lock = m.told?.threw === undefined || was === undefined ? null : looseLock(was), flies = lock === null ? {} : { flies: { by: m.told!.threw!.foe, lock, gone: m.told!.threw!.gone === true } };
+  const thrown = [...(was?.thrown ?? []), ...(lock === null ? [] : [lock])];
+  return now === off && !goes && heaves === undefined && lock === null ? x : { ...x, push: now * each, ...flies, ...(goes ? { goes } : heaves === undefined ? {} : { heaves }), foe: { ...x.foe, chains: { off: now, of, each, thrown } } };
 }
 
 /** What it says when pointed at. */
@@ -205,10 +209,18 @@ const GRIPS = { x: 107.5, y: 97 } as const;
 const spot = (i: number): number => (SPRUNG[i]! - 3) * APART;
 /** How one hangs, on a cage `k` times the sketch's. */
 const hangs = (is: LockIs, i: number, k: number) => ({ transformOrigin: `0 ${-(LOCK_AT + LOOSE.lower) * k}px`, transform: `rotate(${is === "off" ? LOOSE.turned[i]! : 0}deg)` });
-function LockDrawn(props: { readonly is: LockIs; readonly k: number; readonly theatre: boolean }) {
+export function LockDrawn(props: { readonly is: LockIs; readonly k: number; readonly theatre: boolean }) {
   const { is, k } = props;
   return props.theatre ? <Fixed thing={LOCKS[is]} big={(LOCK_W * k) / LOCK_DRAWN} x={0} y={0} /> : <svg width={2} height={2} viewBox="0 0 2 2" style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}><g transform={`scale(${(LOCK_W * k) / 25})`}><Lock is={is} /></g></svg>;
 }
+
+/** Where on the page the middle of a lock whose chain is off hangs, on bars bent so far (`cageBow`), how it is turned, in degrees, and how large the cage is for it. */
+export function lockHangs(cage: Rect, i: number, bow: number): { readonly x: number; readonly y: number; readonly turn: number; readonly k: number } {
+  const { k, x, y } = stoodAt(cage, 0, 0, false), turn = LOOSE.turned[i]!, long = (LOCK_AT + LOOSE.lower) * k, a = (turn * Math.PI) / 180;
+  return { x: x + spot(i) * k - long * Math.sin(a), y: railAt(cage, i, bow) + long * Math.cos(a), turn, k };
+}
+/** The rail goes up in its middle as the bars bend (skin/cage.ts). */
+const railAt = (cage: Rect, i: number, bow: number): number => cage.y - bow * cage.h * 0.4 * (0.25 - (spot(i) / BODY) ** 2);
 
 /** How long a chain that has come off falls. */
 const FALLS_MS = 760;
@@ -238,7 +250,7 @@ function useFallen(off: number): number {
  */
 export function Chains(props: { readonly x: Chained; readonly opens: boolean; readonly cage: Rect; /** How high it may reach. */ readonly top: number; /** The size of the number at a desk. */ readonly u: number; readonly theatre: boolean; readonly beside: boolean; readonly bow: number }) {
   const { cage, top, x, theatre, bow, opens } = props, moves = useMoves(), pace = usePace();
-  const { off: were, of, each } = x.foe.chains, off = opens ? of : were;
+  const { off: were, of, each, thrown = [] } = x.foe.chains, off = opens ? of : were;
   const { k, x: mid, y, rise } = stoodAt(cage, top, were, props.beside);
   const fell = useFallen(were);
   /** How long after the slam each of the last ones springs open. */
@@ -247,9 +259,9 @@ export function Chains(props: { readonly x: Chained; readonly opens: boolean; re
   const tip = useSaid({ title: "The next chain", line: `It comes off as your next turn starts, and ${x.name} pushes ${each} harder.` }, { focusable: false });
   const px = Math.max(13, 16 * props.u);
   const isOf = (i: number): LockIs => (i < off ? "off" : i === off ? "next" : "on");
-  // The rail goes up in its middle as the bars bend, and the posts go out (skin/cage.ts).
-  const railAt = (i: number): number => y - bow * cage.h * 0.4 * (0.25 - (spot(i) / BODY) ** 2), out = bow * 0.13 * BODY;
-  const lockY = (i: number): number => railAt(i) + (LOCK_AT + (i < off ? LOOSE.lower : 0)) * k;
+  // The posts go out as the bars bend.
+  const out = bow * 0.13 * BODY;
+  const lockY = (i: number): number => railAt(cage, i, bow) + (LOCK_AT + (i < off ? LOOSE.lower : 0)) * k;
   // The number under the next lock, as wide as its figures: at an end of the rail it goes no further out than the lock does.
   const sign = { w: px * 1.6, h: px * 1.2 }, signX = Math.max(-1, Math.min(1, spot(off) / (3 * APART))) * Math.max(0, (sign.w - LOCK_W * k) / 2);
   const bends = moves ? { transition: "transform 220ms" } : {};
@@ -283,7 +295,7 @@ export function Chains(props: { readonly x: Chained; readonly opens: boolean; re
             </div>
           </div>
         ))}
-        {Array.from({ length: of }, (_, i) => i).map((i) => {
+        {Array.from({ length: of }, (_, i) => i).filter((i) => !thrown.includes(i)).map((i) => {
           const is = isOf(i), just = moves && i >= were - fell && i < were, now = moves && opens && i >= were, after = now ? ` ${at(i)}ms` : "";
           return (
             <div key={i} data-lock={is} style={{ position: "absolute", left: mid + spot(i) * k, top: lockY(i), ...hangs(is, i, k), ...(moves ? { transition: `top 220ms${after}, transform 220ms${after}` } : {}) }}>
@@ -312,15 +324,15 @@ const HOLDS_CSS = `@keyframes beast-lock-springs { 0% { transform: rotate(0deg) 
 @keyframes beast-lock-open { from { visibility: hidden; } }`;
 
 /**
- * The seven of them on the cell the Doorman is carried off in for good, all open, in that cage's own box: they hang on it as
- * `Chains` left them, and go with it (door.tsx `CellGoes`).
+ * The seven of them on the cell the Doorman is carried off in for good, all open, in that cage's own box, but for those he
+ * has `thrown`: they hang on it as `Chains` left them, and go with it (door.tsx `CellGoes`).
  */
-export function OpenLocks(props: { readonly cage: Rect }) {
+export function OpenLocks(props: { readonly cage: Rect; readonly thrown: readonly number[] }) {
   const theatre = useOwnStage();
   const { k, x } = stoodAt({ ...props.cage, x: 0, y: 0 }, 0, 0, false);
   return (
-    <div data-open-locks={String(CHAINS.of)} aria-hidden="true">
-      {Array.from({ length: CHAINS.of }, (_, i) => (
+    <div data-open-locks={String(CHAINS.of - props.thrown.length)} aria-hidden="true">
+      {Array.from({ length: CHAINS.of }, (_, i) => i).filter((i) => !props.thrown.includes(i)).map((i) => (
         <div key={i} style={{ position: "absolute", left: x + spot(i) * k, top: (LOCK_AT + LOOSE.lower) * k, ...hangs("off", i, k) }}>
           <LockDrawn is="off" k={k} theatre={theatre} />
         </div>

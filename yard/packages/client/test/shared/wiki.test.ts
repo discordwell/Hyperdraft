@@ -17,7 +17,7 @@ import { forgetPages, reachedNow } from "../../../shell/src/wiki/pages.ts";
 import { onLook } from "../../src/shared/app/looks.ts";
 import { catalogRow } from "../../src/shared/assets/resolve.ts";
 import { SYMBOLS } from "../../src/shared/theme/symbols.ts";
-import { hasPage, pageOfCall, printedCard } from "../../src/shared/wiki/pages.ts";
+import { hasPage, pageOfCall, pageOfRoom, printedCard } from "../../src/shared/wiki/pages.ts";
 import { WikiStore } from "../../src/shared/wiki/store.ts";
 import { GAME_TERMS } from "../../src/shared/wiki/terms.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
@@ -44,7 +44,16 @@ describe("a way into the wiki", () => {
   });
 
   it("leads from whoever calls at the office, or stands at its door, to what is told of them", () => {
-    expect(e.events.filter((v) => pageOfCall(v.name) !== `v:${v.id}` || !hasPage(`v:${v.id}`))).toEqual([]);
+    expect(e.events.filter((v) => v.kind !== "room" && (pageOfCall(v.name) !== `v:${v.id}` || !hasPage(`v:${v.id}`)))).toEqual([]);
+  });
+
+  // Regression (a stranger with the wiki, 2026-12-24): the wiki knew The Night Exchange by no name, for it told of fights on the pages of foes and nobody stands there.
+  it("leads from a fight with nobody in it to the page of that fight, and no other fight has one", () => {
+    const rooms = e.events.filter((v) => v.kind === "room").map((v) => v.id);
+    expect(rooms).toContain("the_night_exchange");
+    expect(e.fights.filter((f) => f.rows.length === 0).map((f) => f.id).sort()).toEqual([...rooms].sort());
+    expect(e.fights.filter((f) => pageOfRoom(f.id) !== null).map((f) => f.id).sort()).toEqual([...rooms].sort());
+    expect(rooms.filter((id) => !hasPage(`v:${id}`))).toEqual([]);
   });
 });
 

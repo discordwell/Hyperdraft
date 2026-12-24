@@ -4,7 +4,7 @@
 
 import type { Action, EndTurnPlan, Game, GameState, LegalAction } from "@yard/core";
 import { clearedBy, endTurnPlan, observe, step } from "@yard/core";
-import { clearTags, clearsAll, hpCuts, playAfter, sentOff, statusGhosts } from "../../src/encounter/targeting.ts";
+import { clearTags, clearsAll, hpCuts, playAfter, provoked, sentOff, statusGhosts } from "../../src/encounter/targeting.ts";
 import type { PlayOption } from "../../src/encounter/model.ts";
 import { andThrown, eventsOf, revealOf } from "../../src/shared/preview/preview.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
@@ -71,6 +71,10 @@ export function checkHeld(session: Session, game: Game, state: GameState, play: 
   }
   const off = sentOff(session, [o]);
   for (const e of v.enemies) if (off.has(e.uid) !== fled.has(e.uid) && !(stops && !off.has(e.uid))) say(`${e.name} ${e.uid} is ${off.has(e.uid) ? "" : "not "}shown sent off, and ${fled.has(e.uid) ? "goes" : "stays"}${cut}`);
+  // Whom it has swing at him, but for one whose move he cannot see.
+  const swing = provoked(session, o.target === null ? [o] : []);
+  const goaded = new Set(events.flatMap((e) => (e.e === "intent" && e.goaded === true ? [e.actor!] : [])));
+  for (const e of v.enemies) if (swing.has(e.uid) !== goaded.has(e.uid) && !(stops && !swing.has(e.uid))) say(`${e.name} ${e.uid} is ${swing.has(e.uid) ? "" : "not "}shown to swing at him for it, and ${goaded.has(e.uid) ? "does" : "does not"}${cut}`);
   // What is left for the turn.
   const after = playAfter(session, play.key);
   const now = observe(game, real.state).screen;

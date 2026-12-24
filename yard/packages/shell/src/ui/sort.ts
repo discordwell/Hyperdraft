@@ -61,12 +61,12 @@ export const chassisOf = <G extends GameShape>(game: Pick<GameClient<G>, "sort">
 /** The look the shell draws, read off the chassis's observation: null while the engine waits on none, and in a game that draws its looks itself. */
 export const lookIn = <G extends GameShape>(game: Pick<GameClient<G>, "sort">, obs: ObsOf<G> | null): SortChoice | null => (obs === null || game.sort === "own" ? null : sortChoiceOf(chassisOf(game, obs)));
 
-/** The look's one line: the shell's (`SORT_WORDS.line`), or the game's own (`GameClient.sort.line`). */
-export function sortLine<G extends GameShape>(game: Pick<GameClient<G>, "sort">, choice: SortChoice, obs: ObsOf<G> | null): string {
+/** The look's one line: the shell's (`SORT_WORDS.line`), or the game's own (`GameClient.sort.line`). `two`: its cards stand in two rows. */
+export function sortLine<G extends GameShape>(game: Pick<GameClient<G>, "sort">, choice: SortChoice, obs: ObsOf<G> | null, two = false): string {
   const own = partsOf(game)?.line?.(choice, obs);
   if (own !== undefined) return own;
   const words = wordsOf(game, obs);
-  return choice.takes ? words.take(choice.cards.length) : words.line(choice.cards.length);
+  return choice.takes ? words.take(choice.cards.length) : two ? words.lineOfTwo : words.line(choice.cards.length);
 }
 
 /** What the line says under the pointer, where the game's own keeps its sentence there (`SortParts.lineTip`); null for none. */
@@ -100,15 +100,23 @@ export function moveTo(order: readonly number[], uid: number, index: number): nu
   return [...rest.slice(0, at), uid, ...rest.slice(at)];
 }
 
+/** The places of a look of `n`: `across` of them in a row, from left to right and then the row under it, `pitch` from one to the next and `down` from a row to the next; a card's size. */
+export type Places = { readonly n: number; readonly across: number; readonly pitch: number; readonly down: number; readonly w: number; readonly h: number };
+
+/** How far from the first place another is. */
+export const placeAt = (p: Pick<Places, "across" | "pitch" | "down">, i: number): { readonly x: number; readonly y: number } => ({ x: (i % p.across) * p.pitch, y: Math.floor(i / p.across) * p.down });
+
 /**
- * The place a card lifted from place `at` of `n` is over, `dx` and `dy` from it: the nearest to the card's own middle. Null
- * clear of the row, where it goes home from: further over or under it, or past its ends, than half a card's width.
- * `pitch`: from one place to the next. Pure.
+ * The place a card lifted from place `at` is over, `dx` and `dy` from it: the nearest to the card's own middle. Null clear
+ * of them all, where it goes home from: further over or under them, or past their ends, than half a card's width. Pure.
  */
-export function placeOver(row: { readonly n: number; readonly pitch: number; readonly w: number; readonly h: number }, at: number, dx: number, dy: number): number | null {
-  const mid = at * row.pitch + dx, near = row.w / 2;
-  if (Math.abs(dy) > row.h / 2 + near || mid < -row.w / 2 - near || mid > (row.n - 1) * row.pitch + row.w / 2 + near) return null;
-  return Math.max(0, Math.min(row.n - 1, Math.round(mid / row.pitch)));
+export function placeOver(p: Places, at: number, dx: number, dy: number): number | null {
+  const from = placeAt(p, at), x = from.x + dx, y = from.y + dy, near = p.w / 2;
+  const past = (v: number, last: number, half: number): boolean => v < -half - near || v > last + half + near;
+  const [cols, rows] = [Math.min(p.n, p.across), Math.ceil(p.n / p.across)];
+  if (past(x, (cols - 1) * p.pitch, p.w / 2) || past(y, (rows - 1) * p.down, p.h / 2)) return null;
+  const nearest = (v: number, step: number, count: number): number => (count === 1 ? 0 : Math.max(0, Math.min(count - 1, Math.round(v / step))));
+  return Math.min(p.n - 1, nearest(y, p.down, rows) * p.across + nearest(x, p.pitch, cols));
 }
 
 /** The answer that keeps the cards of `order` not in `out`, in that order: the first one is drawn first. */
@@ -149,8 +157,8 @@ export const sortSel = {
 /**
  * How a player makes a look's answer on the panel as it opens (the cards in the order shown, none discarded), for the
  * drivers that make every action by its gesture (gfx/drive.ts): each card brought to its place by a click on it and a
- * click on that place, which lies over the card standing there, each card left out discarded by its switch, then DONE. An answer the panel opens on
- * is DONE alone. A look that takes one card is answered by a press on it. Null when the key is no answer to this look.
+ * click on that place, which lies over the card standing there, each card left out lifted and discarded by its switch (which
+ * a phone's two rows show on the lifted card alone), then DONE. An answer the panel opens on is DONE alone. A look that takes one card is answered by a press on it. Null when the key is no answer to this look.
  */
 export function sortGesture(choice: SortChoice, key: string): Gesture | null {
   const kept = keptOf(key);
@@ -167,7 +175,7 @@ export function sortGesture(choice: SortChoice, key: string): Gesture | null {
     steps.push({ kind: "click", at: sortSel.card(u) }, { kind: "click", at: sortSel.place(i) });
     now = moveTo(now, u, i);
   });
-  for (const u of out) steps.push({ kind: "click", at: sortSel.discard(u) });
+  for (const u of out) steps.push({ kind: "click", at: sortSel.card(u) }, { kind: "click", at: sortSel.discard(u) });
   steps.push({ kind: "click", at: sortSel.done });
   return { kind: "steps", steps };
 }
@@ -183,6 +191,8 @@ export const sortWords = ({ word, marked, place }: LetGo) =>
      * is no left.
      */
     line: (n: number): string => (n === 1 ? `Keep it on top, or send it to ${place}.` : "The card on the left is drawn first."),
+    /** The same where the cards stand in two rows. */
+    lineOfTwo: "The top row is drawn first, from the left.",
     title: "Sort the cards",
     done: "DONE",
     /** A look that takes one card: its line, its title, and the word on each card's press. */

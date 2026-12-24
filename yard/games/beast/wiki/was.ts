@@ -10,7 +10,6 @@ const CARDS: Partial<Readonly<Record<KindKey, string>>> = {
   lights_out: "Lights Out",
   air_horn: "Air Horn",
   never_seen: "Never Seen This Before",
-  mosh_pit: "Mosh Pit",
   musical_chairs: "Musical Chairs",
   measure: "Measure Twice",
   carry_set: "Carry the Set",

@@ -43,6 +43,13 @@ describe("the Lake Eel's Shock", () => {
     expect(shock([null, { stands: "cairn" }, null]).signs).toEqual([[1, 1, 6]]);
   });
 
+  it("is shown for what gets past her Guard, and each eel's for what the one before it left of that", () => {
+    const blows = (row: Row, foes: readonly FoePut[] = [EEL]) => asShown(foeFight(foes, row, { hard: true, lit: true })).blows.map(([, kind, lost]) => [kind, lost]);
+    expect(blows(["brace", "pick", "pick"])).toEqual([["stretch", 12]]);
+    expect(blows(["brace", null, "pick"])).toEqual([["stretch", 0]]);
+    expect(blows(["brace", "brace", null], [EEL, EEL])).toEqual([["stretch", 0], ["stretch", 12]]);
+  });
+
   it("is no Shock with nothing laid and nothing standing", () => {
     expect(shock([null, null, null])).toEqual({ signs: [], lost: 0 });
   });

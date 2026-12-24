@@ -14,7 +14,8 @@
 // one pressed lights what trades for it, and a press on one of those lays the two side by side with the price and a Trade
 // button (trade.tsx). A press alone never spends a card. The mouse over a ware lights the cards of the pack that pay
 // for it. A starting card wears the gold it takes with it, as the ware's tag says it. The two cards no fight gives and the
-// keepsakes are for gold, a press each. The crusher takes a card out of the deck for gold, once a visit: without it
+// keepsakes are for gold: a press takes one up and shows it large, and its price is then the button that buys it
+// (views.tsx `PriceOrBuy`). The crusher takes a card out of the deck for gold, once a visit: without it
 // only a rest makes a deck smaller. LN539 (the owner, 2026-12-19: a removal "should only show your deck when you click and
 // should allow you to back out"): a press on the crusher opens the deck over the stall (takeout.tsx `DeckOut`), where a card
 // is picked and one button takes it, with Back beside it. A card dropped on it opens the same deck with that one
@@ -27,10 +28,12 @@ import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { CardFaceView, CardView, FenceView, Observation, OnSale, RelicId, TradeWorth } from "../../../packages/core/src/index.ts";
 import { cardLabel, cardsForSale, tradeWorth } from "../../../packages/core/src/index.ts";
+import { useDesignBox } from "../../../packages/shell/src/app/box.ts";
 import type { ActionKey, Legal, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { listArrows, useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designPoint, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -52,9 +55,11 @@ import { useMoves } from "./refused.tsx";
 import { OverPage } from "./frame/over.tsx";
 import { Crushing, HandedOver, Slot, WaresComeUp, comesUp } from "./stall-moves.tsx";
 import type { DelveObs, Msg, Shape, TradePick } from "./shape.tsx";
-import { CardPane } from "./deck.tsx";
+import { CardPane, PANE, PANE_PAD } from "./deck.tsx";
+import { paneFace } from "./bunk.tsx";
+import { Named } from "./named.tsx";
 import { STRIP, Strip, eachOnce, useListed } from "./listed.tsx";
-import { CRUSHER_ART, CRUSHER_SPENT_ART, DROP, VALUE, ZONE } from "./shape.tsx";
+import { CRUSHER_ART, CRUSHER_SPENT_ART, DROP, VALUE, ZONE, keepsakeArt } from "./shape.tsx";
 import { ROWS } from "./skin/digs.ts";
 import { CRUSHER, IN_MOUTH, OVER_STONES, UNDER_STONES, type CartAt } from "./skin/stall.ts";
 import { RoadsideStall } from "./skin/theatre.tsx";
@@ -278,6 +283,19 @@ function whyNone(s: Stall, { slot: { card } }: Ware): string {
 /** Why the crusher takes a card of the pack not now. */
 export const staysIn = (s: Stall, c: PackCard, o: Observation): string => (s.removal === "open" ? staysWhy(c.card, playedGame(o)) : removalLine(s.removal, s.fence.removalPrice, s.gold));
 
+/**
+ * What the crusher never takes, in words, for one of the pack; null for a card it takes. As asked, 2026-12-24: "What the
+ * crusher does not take is pale there from the start and does not come up for it; the sentence stands under the pointer before."
+ */
+export function neverOut(s: Stall, c: PackCard, o: Observation): string | null {
+  const g = playedGame(o);
+  return s.removal === "open" ? (s.takeOut(c.uid) === null ? staysWhy(c.card, g) : null) : g.content.cards[c.card.card]?.type === "junk" ? staysWhy(c.card, g) : null;
+}
+/** What the page says of a card of the pack: what it pays for, and where it stays in whatever is paid. */
+const packLine = (s: Stall, c: PackCard, o: Observation): string => [worthLine(c.worth), neverOut(s, c, o)].filter((x) => x !== null).join(" ");
+/** A card of the pack that neither trades nor comes out. */
+export const fixed = (s: Stall, c: PackCard, o: Observation): boolean => c.worth === null && neverOut(s, c, o) !== null;
+
 /** Why the card held or picked trades for nothing, or nothing of the pack for the ware picked; null where something does: that glows. */
 export function lineOf(s: Stall, inHand: PackCard | null, p: Picked, o: Observation): string | null {
   const mine = inHand ?? p.mine;
@@ -304,22 +322,27 @@ export function useTrading(props: Props, s: Stall, o: Observation) {
   const inHand = useHeld(s);
   const overOut = useDropUnder() === DROP.takeOut;
   const refused = props.model.refused ?? null;
+  // One thing is taken up at a time: a ware for gold puts a card picked for a trade back, as a press on that does with the ware.
+  const taken = useTaken(props.model.obs);
   const [asked, ask] = useState<string | null>(null);
   const pick = props.model.picked ?? null;
   const p = pickedOf(s, pick);
   const set = (next: TradePick | null): void => props.send({ kind: "local", msg: { t: "picked", pick: next } });
   usePressElsewhere((pick !== null || refused !== null) && p.key === null, () => set(null));
+  useEffect(() => void (taken.up !== null && pick !== null && set(null)), [taken.up]);
   /** The card whose trades are lit: the one held, or the one pressed where it pays for any. */
   const lights = inHand ?? (p.mine !== null && pays(s, p.mine) ? p.mine : null);
   /** The one of hers whose payers are lit: under the mouse, or pressed. */
   const asking = lights === null ? (asked ?? p.hers?.slot.card.card ?? null) : null;
   return {
+    taken,
     inHand,
     lights,
     ask,
     asked: asked !== null,
     line: inHand !== null && overOut && s.takeOut(inHand.uid) === null ? staysIn(s, inHand, o) : inHand === null && refused?.why != null ? refused.why : lineOf(s, inHand, p, o),
     open: p.key !== null,
+    stays: (c: PackCard) => ({ line: packLine(s, c, o), fixed: fixed(s, c, o) }),
     hers: (card: string) => ({ picked: inHand === null && p.hers?.slot.card.card === card, press: () => set(pressed(s, pick, { hers: card })) }),
     mine: (uid: number) => ({ change: asking !== null && s.trade(uid, asking) !== null ? { adds: [asking], drops: [uid] } : undefined, picked: inHand === null && p.mine?.uid === uid, lit: asking !== null && s.trade(uid, asking) !== null, press: () => set(pressed(s, pick, { mine: uid })) }),
     pair:
@@ -589,12 +612,12 @@ export const packKinds = (s: Stall, o: Observation): readonly PackKind[] =>
 
 /**
  * A kind of card of the pack, with all it says: dragged onto one of hers or onto the crusher, or pressed to trade it.
- * `narrow`: in a phone's column.
+ * `narrow`: in a phone's column. `line`: what the stall says of it; `fixed`: it goes nowhere, so it is pale and is not lifted.
  */
-export function PackStrip(props: { readonly change?: Change | undefined; readonly of: PackKind; readonly o: Observation; readonly narrow?: boolean; readonly lit: boolean; readonly picked: boolean; readonly came: boolean; readonly held: boolean; readonly press: () => void; readonly lift: (e: PointerEvent<HTMLElement>) => void }) {
+export function PackStrip(props: { readonly line: string; readonly fixed: boolean; readonly change?: Change | undefined; readonly of: PackKind; readonly o: Observation; readonly narrow?: boolean; readonly lit: boolean; readonly picked: boolean; readonly came: boolean; readonly held: boolean; readonly press: () => void; readonly lift: (e: PointerEvent<HTMLElement>) => void }) {
   const { uids, c } = props.of, { card, uid, worth } = c, narrow = props.narrow === true;
   const f = faceOf(card, uid, props.o), gold = worth?.gold ?? 0;
-  const tip = useListed({ title: f.said.title, line: `${worthLine(worth)} ${f.said.line}` }, cardPage(f.face));
+  const tip = useListed({ title: f.said.title, line: `${props.line} ${f.said.line}` }, cardPage(f.face));
   const ring = props.picked ? 5 : props.lit || props.came ? 3 : 0;
   return (
     <Peekable change={props.change} card={card} uid={uid} o={props.o} w={narrow ? 0 : STRIP.wide} h={STRIP.least} grows face={CARD}>
@@ -607,13 +630,13 @@ export function PackStrip(props: { readonly change?: Change | undefined; readonl
           ...tip,
           onPointerDown: (e) => {
             tip.onPointerDown(e);
-            props.lift(e);
+            if (!props.fixed) props.lift(e);
           },
         }}
         attrs={{ "data-tip-through": "", "data-pack-card": uids.join(" "), ...(props.lit ? { "data-lit": "lit" } : {}), ...(props.came ? { "data-came": "" } : {}), "data-card-uid": String(uid), "data-card-zone": ZONE.hand }}
         style={{ ...CARD_BUTTON, display: "block", width: "100%", height: "100%", touchAction: "pan-y", opacity: props.held ? 0.3 : 1, ...lightOf(props.lit || props.picked ? "lit" : "rest", props.picked), borderRadius: 8, ...(ring > 0 ? { outline: `${ring}px solid var(--game-lit)`, outlineOffset: -ring } : {}) }}
       >
-        <Strip card={card} o={props.o} rarity narrow={narrow} alike={uids.length} aside={gold > 0 ? <AddsGold n={gold} goes style={{ padding: 0, background: "none", clipPath: "none", gap: 2 }} /> : null} />
+        <Strip card={card} o={props.o} rarity dim={props.fixed} narrow={narrow} alike={uids.length} aside={gold > 0 ? <AddsGold n={gold} goes style={{ padding: 0, background: "none", clipPath: "none", gap: 2 }} /> : null} />
       </UiButton>
     </Peekable>
   );
@@ -732,6 +755,18 @@ export function Caption(props: { readonly of: keyof typeof CAPTIONS; readonly hi
   );
 }
 
+/** A keepsake taken up, as large as a card is there: its name, the thing itself and what it does. */
+function KeepsakePane(props: { readonly of: FenceView["relics"][number]; readonly style: CSSProperties }) {
+  const { of } = props, box = useDesignBox(), { w } = paneFace(overBelt(box?.size ?? { w: 1024, h: 768 }, "desk"));
+  return (
+    <div data-keepsake-pane={of.relic} aria-hidden="true" className="col" style={{ ...PANE, width: w + 2 * PANE_PAD, boxSizing: "border-box", ...props.style }}>
+      <span className="display" style={{ maxWidth: w, fontSize: "var(--fs-lg)", lineHeight: 1.15, textAlign: "center" }}>{of.name}</span>
+      <Art artKey={keepsakeArt(of.relic)} w={w} h={w} fit="contain" />
+      <span data-words="rules" style={{ maxWidth: w, fontSize: "var(--fs-md)", lineHeight: 1.3, textAlign: "center", textWrap: "balance" }}><Named text={of.text} /></span>
+    </div>
+  );
+}
+
 /** Why nothing trades for the card just tried: no explanation stands on it (`data-tip-clear`). */
 function Why(props: { readonly text: string }) {
   return (
@@ -749,6 +784,12 @@ export function Trader(props: Props) {
 }
 
 const placed = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: r.y });
+/**
+ * Where what is pointed at or taken up stands large: between the cart and the pack. Regression (2026-12-24): as a constant it
+ * read `PAD` while views.tsx, which has it, was still to run, and the page did not start from the files as they stand
+ * (`yard play --live`); a built one has the number in its place, and played.
+ */
+const largeAt = (): CSSProperties => ({ right: "calc(100% + 16px)", top: PAD });
 
 function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   const { s } = props;
@@ -770,11 +811,13 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
     const k = c.slot.sold ? null : s.buy(c.slot.card.card), stock: Stock = c.slot.sold ? "sold" : k === null ? "short" : "open";
     return { ...c, uid: OWN_UID + c.index, k, stock, line: stockLine(stock, c.slot.price, s.gold) };
   });
-  const large = over === null ? undefined : [
-    ...pack.map(({ c }) => ({ card: c.card, uid: c.uid, line: worthLine(c.worth) })),
+  const { taken } = t, up = own.find((c) => c.k !== null && c.k === taken.up), keepsake = s.fence.relics.find((r) => !r.sold && taken.up !== null && s.keep(r.relic) === taken.up);
+  // The one taken up stays large while the pointer crosses others on its way to the button.
+  const shows = up?.uid ?? over, large = shows === null || keepsake !== undefined ? undefined : [
+    ...pack.map(({ c }) => ({ card: c.card, uid: c.uid, line: packLine(s, c, o) })),
     ...s.first.flatMap((c) => (c.slot.sold ? [] : [{ card: c.slot.card, uid: WARE_UID + c.index, line: tradeLine(c.slot, s.starter) }])),
     ...own.flatMap((c) => (c.slot.sold ? [] : [{ card: c.slot.card, uid: c.uid, line: c.line }])),
-  ].find(({ uid }) => uid === over);
+  ].find(({ uid }) => uid === shows);
   const opened = props.model.removing === true && s.removal === "open";
   const under = opened || t.open;
   const shut = { inert: under, "aria-hidden": under ? true : undefined } as const;
@@ -802,19 +845,22 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
               <Caption of="own" high={CAPTION - 4} />
             </span>
             {own.map(({ slot, uid, k, stock, line }, i) => (
-              <div key={slot.card.card} {...point(uid)} {...leave} style={placed(l.own[i]!)}>
-                <CardForGold face={slot.card} uid={uid} k={k} o={o} price={slot.price} zone="shop" line={line} stock={stock} size={l.ware} />
+              <div key={slot.card.card} {...point(uid)} {...leave} {...(k === null ? {} : taken.on(k))} style={placed(l.own[i]!)}>
+                <CardForGold up={k !== null && taken.up === k} face={slot.card} uid={uid} k={k} o={o} price={slot.price} zone="shop" line={line} stock={stock} size={l.ware} />
               </div>
             ))}
           </div>
         )}
         {s.fence.relics.length > 0 && (
           <div data-zone="keepsakes" style={unlit}>
-            {s.fence.relics.map((r, i) => (
-              <div key={r.relic} style={placed(l.keepsakes[i]!)}>
-                <KeepsakeWare relic={r} k={r.sold ? null : s.keep(r.relic)} gold={s.gold} size={l.keepsake} />
-              </div>
-            ))}
+            {s.fence.relics.map((r, i) => {
+              const k = r.sold ? null : s.keep(r.relic);
+              return (
+                <div key={r.relic} {...(k === null ? {} : taken.on(k))} style={placed(l.keepsakes[i]!)}>
+                  <KeepsakeWare relic={r} k={k} gold={s.gold} size={l.keepsake} up={r === keepsake} />
+                </div>
+              );
+            })}
           </div>
         )}
         <Crusher s={s} held={held} gone={props.model.removed ?? null} o={o} r={l.crusher} open={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} />
@@ -832,16 +878,17 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
         {/* Why a card of the pack trades for nothing stands in the caption's room, by the card. */}
         {t.line === null ? <Caption of="pack" high={CAPTION - 4} /> : <Why text={t.line} />}
         <div className="col" style={{ gap: 0, width: "100%", maxHeight: l.pack.h }}>
-          <div ref={list} data-zone={ZONE.hand} {...leave} style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${STRIP.wide}px, 1fr))`, gridAutoRows: "max-content", gap: PACK_GAP, padding: PACK_GAP, flex: "0 1 auto", minHeight: 0, overflowY: "auto", overflowX: "hidden" }}>
+          <div ref={list} data-zone={ZONE.hand} onKeyDown={listArrows} {...leave} style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${STRIP.wide}px, 1fr))`, gridAutoRows: "max-content", gap: PACK_GAP, padding: PACK_GAP, flex: "0 1 auto", minHeight: 0, overflowY: "auto", overflowX: "hidden" }}>
             {pack.map((k) => (
-              <div key={k.c.uid} {...point(k.c.uid)} style={{ minWidth: 0 }}>
-                <PackStrip of={k} o={o} came={k.uids.some((uid) => came.has(uid))} held={held?.uid === k.c.uid} lift={lift(k.c.uid)} {...t.mine(k.c.uid)} />
+              <div key={k.c.uid} data-list-card="" {...point(k.c.uid)} style={{ minWidth: 0 }}>
+                <PackStrip of={k} {...t.stays(k.c)} o={o} came={k.uids.some((uid) => came.has(uid))} held={held?.uid === k.c.uid} lift={lift(k.c.uid)} {...t.mine(k.c.uid)} />
               </div>
             ))}
           </div>
           <ScrollMore list={list} name="pack" bare />
         </div>
-        {large !== undefined && held === null && !under && <CardPane {...large} o={o} style={{ right: "calc(100% + 16px)", top: PAD }} />}
+        {large !== undefined && held === null && !under && <CardPane {...large} o={o} style={largeAt()} />}
+        {keepsake !== undefined && held === null && !under && <KeepsakePane of={keepsake} style={largeAt()} />}
       </div>
       {opened && <StallTakeOut s={s} o={props.o} first={props.model.removes ?? null} send={props.send} />}
       {t.pair}

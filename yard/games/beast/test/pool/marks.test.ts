@@ -120,10 +120,11 @@ describe("Jittery (synthesis 7): each card aimed at it frightens it that much mo
 });
 
 describe("Starstruck's readers (synthesis 7, B6)", () => {
-  it("Free Samples gives every loose thing a Starstruck, and Meet and Greet frightens 6 for each and takes them off", () => {
+  it("Selfie makes its thing Starstruck, and Meet and Greet frightens 6 for each and takes them off", () => {
     const r = room([{ nerve: 60, push: 3 }, { nerve: 60, push: 3 }]);
-    playOn(r, "free_samples", null);
     playOn(r, "selfie", 1);
+    playOn(r, "selfie", 1);
+    playOn(r, "selfie", 2);
     expect([r.thing(1).stars, r.thing(2).stars]).toEqual([2, 1]);
     const f = r.fright(1);
     playOn(r, "short_circuit", 1);
@@ -167,23 +168,6 @@ describe("Starstruck's readers (synthesis 7, B6)", () => {
     expect(stacksOn(s, moth, STARSTRUCK)).toBe(3);
     expect(def.says).toContain("Meet and Greet");
     expect(def.claims.loweredBy).toEqual(["card"]);
-  });
-});
-
-describe("Free Samples, used up, is refused when it would do nothing (index.ts spentForNothing)", () => {
-  it("with everything in the cage it puts Starstruck on nothing and is refused; with a thing loose it plays", () => {
-    const deck = ["free_samples", ...Array.from({ length: 9 }, () => "take_cover" as const)] as KindKey[];
-    let s = fightOf("moths", deck);
-    const [samples] = deckOf(s, "free_samples") as [CardUid];
-    const [a, b] = [thingAt(s, 0), thingAt(s, 1)];
-    s = edit(s, (es) => toHand(es, samples));
-    const caged = edit(s, (es, c) => {
-      putIn(es, c, a);
-      putIn(es, c, b);
-    });
-    // Regression: a word that only read this family's state made it, so the dry run read the new state as an act.
-    expect(() => play(caged, samples)).toThrow(/not legal/);
-    expect(stacksOn(play(s, samples).state, a, STARSTRUCK)).toBe(1);
   });
 });
 
@@ -366,7 +350,6 @@ describe("words, worth and growth", () => {
     expect(textAt("quiet_set", 1)).toBe("Calm the cage. This turn's next 2 cards are quiet. Draw a card. Quiet.");
     expect(textAt("found_you", 0)).toBe("Frighten a thing 8, +4 for each turn before this one. Loud 2.");
     expect(textAt("lose_count", 0)).toBe("A thing's hits lose what bursts and counting added. Frighten it 4. Used up. Quiet.");
-    expect(textAt("free_samples", 0)).toBe("Make every loose thing Starstruck. Used up. Quiet.");
     expect(textAt("musical_chairs", 0)).toBe("This fight, loose things take 3 more Fright when aimed at. Draw a card. Quiet.");
   });
 

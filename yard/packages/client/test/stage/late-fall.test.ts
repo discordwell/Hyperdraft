@@ -12,6 +12,7 @@ const here = new Set<string>();
 vi.mock("../../src/stage/body.ts", async (real) => ({ ...(await real<object>()), isMade: () => true, bodyState: (file: string) => (here.has(file) ? "ready" : "coming") }));
 const { ActorView } = await import("../../src/stage/actors.ts");
 const { realArt } = await import("./art-geometry.ts");
+const { assetErrors } = await import("../../src/shared/assets/resolve.ts");
 
 const r = { who: 1, kind: "fighter", role: "elite", side: -1, height: 400, clip: null } as unknown as Rig;
 const at = (pose: string) => ({ x: 900, y: 590, ground: 590, rotation: 0, skew: 0, body: null, sx: 1, sy: 1, pose, from: null, drain: 0 }) as unknown as Sample;
@@ -40,4 +41,12 @@ it("falls as he is painted once that has come", () => {
   here.add("char.big_sal.defeat");
   expect(sal.acts("defeat")).toBe(false);
   expect(stands(sal, "defeat")).toEqual({ file: "char.big_sal.defeat", does: "" });
+});
+
+// Regression (somebody who plays him, 2026-12-24): of the marked man on the last car up the hill, who stands by in a body of
+// his own, the stage asked for a painting in which he fights. There is none, and the page told of an error.
+it("asks of somebody who only stands by for the painting of him that there is", () => {
+  const told = assetErrors.length;
+  new ActorView().load("marked_man", "person", 3, "measures");
+  expect(assetErrors.slice(told)).toEqual([]);
 });
