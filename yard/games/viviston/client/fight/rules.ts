@@ -8,7 +8,7 @@ import { book, tongue } from "../../content/game.ts";
 import { PEOPLE } from "../../content/people.ts";
 import { shortOf } from "../../content/shorts.ts";
 import type { Asked, Door, Seating } from "../../fight/door.ts";
-import { Fight as Engine, RULES, bruise, can, copy, forecast, guess, heldBy, keys as legal, racksIn, step } from "../../fight/engine.ts";
+import { Fight as Engine, RULES, bruise, can, copy, forecast, guess, heldBy, keys as legal, racksIn, cubiclesIn, step } from "../../fight/engine.ts";
 import { type Arm, type Card, type Did, GUARDED, NEVER, repays, type State, type Thing as EngineThing } from "../../fight/types.ts";
 import { doerOf } from "../../fight/without.ts";
 import { getsIn, inWords, softBy } from "../../fight/words.ts";
@@ -26,6 +26,8 @@ import { lateSlot } from "./late.ts";
 const door = book.door as Door;
 const state = (f: Fight): State => f as unknown as State;
 const tried = (it: { readonly state: State; readonly events: readonly unknown[] }): Tried => ({ state: it.state as unknown as Fight, events: it.events as readonly Ev[] });
+/** The cubicles in which nothing stands; those of what is only out of them are the last to be taken. */
+const free = (s: State): readonly number[] => { const full = new Set(racksIn(s).values()), out = new Set(s.things.flatMap((x) => (x.home === null && x.rack !== undefined ? [x.rack] : []))), all = cubiclesIn(s).filter((n) => !full.has(n)), nobodys = all.filter((n) => !out.has(n)); return nobodys.length > 0 ? nobodys : all; };
 const asked = new WeakMap<Fight, Asked>();
 /** Many small blows of one ship in a sentence. */
 const rained = (n: number, bays: number, blunt: boolean, /** They come down a turn later, and are the missiles of this kind of ship. */ flies?: string, /** More of them than bays: some bay is struck again. */ blows = bays, soft: string | null = null): string => (flies !== undefined ? `${KINDS[flies]?.lobs === undefined ? "Lets" : "Throws"} ${["no", "one", "two", "three", "four", "five"][bays] ?? bays} ${KINDS[flies]?.lobs === undefined ? `missiles of ${n} go` : `${KINDS[flies].lobs.toLowerCase()}s of ${n}`}, each at another bay. They land next turn.` : `Strikes ${["no", "one", "two", "three", "four", "all five"][bays] ?? bays} bays for ${n} each${blows > bays ? `, ${["six", "seven", "eight", "nine", "ten"][blows - 6] ?? ["three", "four", "five"][blows - 3] ?? blows} blows in all` : ""}.`) + ` ${getsIn(blunt, soft)}`;
@@ -438,7 +440,7 @@ export const rules: Rules = {
   },
   cargo: book.numbers.start.containers,
   relights: book.numbers.relights,
-  dark: RULES.dark, crates: { n: RULES.crate }, racks: (f) => racksIn(state(f)), seats: (f, id) => seated(f, id), bays: (f, hand) => ask(f).bays(hand), stows: (f) => may(f).filter((key) => key.startsWith("stow:")),
+  dark: RULES.dark, crates: { n: RULES.crate }, racks: (f) => racksIn(state(f)), free: (f) => free(state(f)), seats: (f, id) => seated(f, id), bays: (f, hand) => ask(f).bays(hand), stows: (f) => may(f).filter((key) => key.startsWith("stow:")),
   dims: (f) => rules.ends(f).events.some((e) => e.t === "dark"),
   over(f) {
     const end = f.over === null ? rules.ends(f).state.over : null;
