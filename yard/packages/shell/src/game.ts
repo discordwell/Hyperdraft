@@ -1286,6 +1286,8 @@ export type IntentChip = {
   readonly later?: true;
   /** A second glyph after its number, where two things are one sign. */
   readonly ends?: string;
+  /** Its number is what is added to something: a plus before it. */
+  readonly plus?: true;
   /** The wiki page of what it shows where its glyph's name says none (a move that is one foe's own: the foe's `e:<id>`). */
   readonly page?: string;
 };
