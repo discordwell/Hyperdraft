@@ -3,8 +3,10 @@
 // lies stretched out behind it, over the cut edge of the ground where there is room under that. So the room after has it.
 
 import { INK as I } from "../skin.tsx";
+import { SLIDES } from "../foe-looks.ts";
 import { HEAD, LINK, headOf, type HeadAt } from "./adder.ts";
-import { Boss, both, burst, corner, fall, out, part, put, type Hall, type Sprite, type Stands } from "./boss.ts";
+import { comesIn, wayIn, type WayIn } from "./adder-comes.ts";
+import { Boss, both, burst, corner, fall, out, part, put, type Drawn, type Hall, type Lain, type Sprite, type Stands } from "./boss.ts";
 import { plain, tallOf } from "./cast.ts";
 import { surface } from "./paint.ts";
 import type { Edge, Left } from "./remains.ts";
@@ -130,7 +132,31 @@ export class Adder extends Boss {
    * Its neck, which the page draws while it stands, from the end of the row up to it. 2026-12-24, as asked: "The shape it fells into
    * stays: stretched out, the neck over the edge, on both pages." It lay so in the fight, and coiled up on the page after.
    */
-  override hasNeck(): boolean { return this.fell !== null; }
+  override hasNeck(): boolean { return this.fell !== null || this.entry !== null; }
+
+  /** When it set out to come in, and the way it goes, once the page has said how it is going to lie. */
+  private entry: { readonly t0: number; line: readonly Lain[]; way: WayIn | null } | null = null;
+  protected override clear() {
+    super.clear();
+    this.entry = null;
+  }
+  override comesIn(t: number) { this.entry = { t0: t, line: [], way: null }; }
+  override isComing(who: string, now: number): boolean { return this.entry !== null && who === this.who && now < this.entry.t0 + SLIDES.ms; }
+  override asksHowHeLies(): boolean { return this.entry !== null && this.entry.line.length === 0; }
+  override toldHowHeLies(line: readonly Lain[]) { if (this.entry !== null) this.entry.line = line; }
+  override moving(now: number): boolean { return super.moving(now) || this.entry !== null; }
+  /** On its way in it is all drawn here, over the course where the page has a picture for it, and on there till the page has its own. */
+  override draws({ hall, over, home, y, height, still }: Drawn) {
+    const come = this.entry;
+    if (come === null || still) return null;
+    const e = hall.t - come.t0, in_ = e >= SLIDES.ms;
+    if (in_ && (over === null || e > SLIDES.ms + 400)) this.entry = null;
+    if (this.entry === null) return null;
+    const v = over === null ? hall : { ...hall, stamp: over }, k = Math.max(1, Math.round(height / v.unit)) / tallOf(ART), foot = corner(ART, k);
+    if (come.way === null && come.line.length > 0) come.way = wayIn(come.line, home + foot.x * v.unit, y - foot.up * v.unit, k * v.unit);
+    const head = come.way === null ? { x: home, y } : comesIn(v, come.way, Math.min(e, SLIDES.ms), hall.spots, k), size = height * .6;
+    return in_ ? null : { x: head.x - size / 2, y: head.y - size / 2, w: size, h: size };
+  }
 
   override fallen(v: Hall, _stands: Stands, front: boolean) {
     const f = this.goingTo(v.t);

@@ -12,6 +12,7 @@ import { swallowAgain } from "../../../packages/shell/src/ui/click.ts";
 import type { Carried, DragState, DropTarget } from "../../../packages/shell/src/ui/drag.ts";
 import { CLICK, SEAM, cancelDrags, carry, designPoint, drags, targetUnder } from "../../../packages/shell/src/ui/drag.ts";
 import { controlsOnPage, pageControl } from "../../../packages/shell/src/ui/hand/page-controls.ts";
+import { TAKES_CLICKS } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { CourseTurn, Model } from "./shape.tsx";
 import { DROP, ZONE } from "./shape.tsx";
 import type { FightLayout } from "./table.tsx";
@@ -31,6 +32,15 @@ const HOME = "home";
  * back, and the press fired it from its block; and a card two blocks wide lay over all of WORK.
  */
 export const ON_KEY = "key";
+const carriedNow = (): boolean => drags.get()?.carried === true;
+/**
+ * What the fight's page is marked with while a card goes with the mouse: every click in it is the card's, on whatever it falls.
+ * Regression (2026-12-24): what explains itself hears a click before the page does, so one on a wolf, on a laid card or on the
+ * card's own block opened a page of the wiki over the fight.
+ */
+export function useClicksTaken(): { readonly [TAKES_CLICKS]?: "" } {
+  return useSyncExternalStore(drags.subscribe, carriedNow, carriedNow) ? { [TAKES_CLICKS]: "" } : {};
+}
 /** Whether a card that goes with the mouse is there, so that every number of the page is the turn's as it is. */
 export function useOnKey(): boolean {
   const on = (): boolean => drags.get()?.over === ON_KEY;
@@ -68,7 +78,6 @@ type Page = {
   readonly blocked: () => boolean;
 };
 
-const carriedNow = (): boolean => drags.get()?.carried === true;
 const inside = (r: Rect, p: Point): boolean => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 
 /** Lets a card go with the mouse from the click that takes it up, for as long as the page has it up (`m.aim`). Gives what takes one up. */
