@@ -84,13 +84,13 @@ const SEEN_ELSEWHERE: ReadonlySet<SpotPay["pays"]> = new Set<SpotPay["pays"]>(["
  * the pointer; on the page that is there for one of them, that one alone. What she has now or has coming flies from here to where it
  * goes (takings.tsx).
  */
-export function PlacePays(props: { readonly paid: PlacePaid; readonly large?: boolean; readonly phone?: boolean }) {
+export function PlacePays(props: { readonly paid: PlacePaid; readonly large?: boolean; /** It has little room across: the pays stand under the name where they do not fit beside it. */ readonly narrow?: boolean; readonly phone?: boolean }) {
   const { paid } = props;
   const px = props.phone === true ? 16 : props.large === true ? 26 : 20;
   const here = paid.pays.filter((_, i) => paid.here === null || paid.here === i);
   const tip = useTip({ title: paid.place, line: `Its trick paid ${here.map((p) => payOf(p).words).join(" and ")}.` }, { focusable: false });
   return (
-    <span {...tip} data-place-pays="" className="display" style={{ ...PAY_STAMP, display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 12, fontSize: px, whiteSpace: "nowrap", flexShrink: 0 }}>
+    <span {...tip} data-place-pays="" className="display" style={{ ...PAY_STAMP, display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 12, fontSize: px, whiteSpace: "nowrap", flexShrink: 0, ...(props.narrow === true ? { flexWrap: "wrap", justifyContent: "center", rowGap: 4, boxSizing: "border-box", maxWidth: "100%", borderRadius: 12, whiteSpace: "normal" } : {}) }}>
       <span style={{ opacity: 0.7 }}>{paid.place}</span>
       {paid.pays.map((p, i) => {
         if (paid.here !== null && paid.here !== i) return null;
