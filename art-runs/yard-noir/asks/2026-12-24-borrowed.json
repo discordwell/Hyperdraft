@@ -1,9 +1,9 @@
 {
- "for": "Harrow, 1931 (24 December): everybody and everything that a player can meet today and that still stands on somebody else's picture, or on a picture of what it was before. Eleven pictures: eight men, the face of one of them, one card and one thing found. The nine new cards have their own list (2026-12-24-cards9.json) and are not here again.",
+ "for": "Harrow, 1931 (24 December): everybody and everything that a player can meet today and that still stands on somebody else's picture, or on a picture of what it was before. Twenty pictures: nine men, the faces of two, one card, one thing found, and what seven people at the office door sell. The nine new cards have their own list (2026-12-24-cards9.json) and are not here again.",
  "how": "One person or one thing, seen at the instant it says, and that instant only. The first picture sent with this shows how it is painted: the paint, the light, the strength of the colours, the size of the shapes. Nothing that is on it belongs in the new one: not its person, not his clothes, not his things, not how he stands. A second picture, where there is one, shows who or what it is: the same face, clothes, things and colours, never how he stands. Large plain shapes, cloth in a few big folds, face and hands painted cleanly. Each thing keeps the colour named for it. It is the autumn of 1931, in clothes and in things. It is painted in earnest. No blood. No text, letters or numbers.",
  "who_sends": "For whoever sends the jobs, never for the hand. A job is `how`, then the row's `what`, then, where `cut_out` is true, `cut_out_says`; with the picture `hand` first and `same_person_as`, where there is one, second. Nothing else goes with it: not `where`, `note`, `told_from` or `keep_out`, because a hand paints what it is told to leave out. The pictures are art-runs/yard-noir/final/B-frozen-pool, <key>.webp. Never send today's char.the_numbers_man.idle or bust.the_numbers_man, or a picture named in the row's `told_from` that is not its `hand`.",
- "order_says": "The numbers are the order: how many of sixty counted runs meet it, the most first (the face goes with its man, and the lamp, which is only ever seen small, comes last). They can also go all at once: no row waits for another. Until a picture is here its place is filled as it is today, so nothing in the game waits for them.",
- "who_judges": "For whoever judges a picture, never for the hand. A person: make him 90 px high and black, and lay him beside those in `told_from`: he must be told from each by his outline alone, then by his colours. Is there ground to be seen between his arms and his body, and between his body and what he holds? A body is made from the picture, and an arm that lies on the coat becomes part of the coat. One picture each, the resting one, is enough: the body does the blows. The card: cut it twice, to the strip (the whole width, the middle 44% of the height) and to the upright piece (the middle third of the width), each 46 px high: `shape_in_the_hand` must be told in both. The face at 34 px, the lamp at 24 px. Then ask somebody who does not know the game what he sees: the answer must be `told`. `where` says where things stand, `keep_out` what must not be in it.",
+ "order_says": "1 to 11 are in order: how many of sixty counted runs meet each, the most first (the face goes with its man, and the lamp, which is only ever seen small, comes last). 12 to 20 were found by a second reader, who counted eleven runs, most of them cut short in Act 2: Zofia, the night man and Ostrow came in 11 of them, the Super in 10, the landlady in 9, Opal and the road kid in 5. If they cannot all go at once: 12 with the men; 13 to 16 are met in nearly every run, but seen for a moment; 20 last of all. No row waits for another. Until a picture is here its place is filled as it is today, so nothing in the game waits for them.",
+ "who_judges": "For whoever judges a picture, never for the hand. A person: make him 90 px high and black, and lay him beside those in `told_from`: he must be told from each by his outline alone, then by his colours. Is there ground to be seen between his arms and his body, and between his body and what he holds? A body is made from the picture, and an arm that lies on the coat becomes part of the coat. One picture each, the resting one, is enough: the body does the blows. The card: cut it twice, to the strip (the whole width, the middle 44% of the height) and to the upright piece (the middle third of the width), each 46 px high: `shape_in_the_hand` must be told in both. The face at 34 px, the lamp at 24 px. Then ask somebody who does not know the game what he sees: the answer must be `told`. `where` says where things stand, `keep_out` what must not be in it. What is sold at the door: cut it to the middle square, 60 px high: `shape_in_the_hand` must be told there. Then lay it beside the card it stands on today: nobody may take it for that card. Sid Pomeroy and the Stevedore show, in the same place, the very card or relic one gets, so any card's picture there says: you buy this card.",
  "where_says": "For whoever judges, never for the hand. In a fight people are bodies in three dimensions, made from these paintings; the painting itself is never shown there. Shares are of the picture's width from the left and of its height from the top.",
  "lessons": [
   "Sides are the picture's sides (\"the arm at the left side of the picture\"), never his left or right: a man who faces left leads with his right arm, and hands have mixed the two up.",
@@ -13,12 +13,15 @@
  ],
  "cut_out_says": "Cut out: only the figure, the portrait or the thing, on a fully transparent ground, no floor, no shadow, no light round it.",
  "never": "For whoever judges. No name, face or sign of a real person or firm; nothing across a face; no bared or threatened throat; no text, letters or numbers.",
- "left_out": "Nothing here is planned only: each row was met in the build of 24 December.",
+ "left_out": "Nothing here is planned only: each row was met in the build of 24 December, but for two that were read in its code and not seen: Doc Hennessy (19) and the old miner's face (20).",
  "left_as_they_are": [
   "Royce's patrolman, the gate bull, the gate guard, the Owl's doorman, the usher at the station, the lamplighter for the name, the passenger on the cart: each stands in the body of his own trade (a policeman, a railway policeman, a bouncer, an usher, a lamplighter, one of the dead), and that is who he is.",
   "The Cable Street Tough is a street robber and has the street robber's body. With number 10 the five on the stairs are three different men.",
   "Big Sal and Caspar Lund in masks: the same men at a masked ball; 5 and 1 of 60 runs.",
-  "The road kid, the new man and his partner, the bindle stiff, the bull on the take, the wagon cop, the man at the fire, the raid sergeant: no run of the sixty met them.",
+  "In Coffee in the Jungle, a street fight of Act 1: the new man and his partner, the bindle stiff; elsewhere the bull on the take, the wagon cop, the man at the fire, the raid sergeant: no run of the sixty met them. (The road kid is met in another fight, under his name and in the Pickpocket's body: number 12.)",
+  "A man of an ordinary kind whom a fight calls by a name of his own: the stoker, his choir, the lawyer's man, the gardener, the special policeman, Lefty, Haller's friend and others, eighty places in all. He stands in the body of his kind, does what his kind does, and his kind stands under his name. A list of the enemies does not show them; they were looked through in the cases. Only the road kid has a face the page shows elsewhere. The stoker at Coyle's furnace, with a Bootlegger's crate in his arms, fits worst (3 of 11 runs).",
+  "Two more at the door: Kid Donnelly shows Jab, which is the card he improves, and Local 12 shows the picket line, which is who they are.",
+  "The Man on the Hose has the Stevedore's face in the tables (bust.man_on_the_hose), and no page shows it: he says nothing and brings nothing.",
   "Rooms that a second case shares: the ten cases in Ashworth's house (one chamber), Grudge Night at the Anchor, the landing outside your door, Ashworth's gate, the street corners one comes back to in a later act. It is the same place each time.",
   "Two ids with one picture are one person each time: Benny, the butler, Mayor Hale, the Pale Crawler, Ashworth and his reflection.",
   "The dead watchman's face is a cap, a beard and a collar: he lies turned away, and nobody is meant to see more.",
@@ -133,11 +136,11 @@
    "kind": "Person in a fight",
    "cost": null,
    "ground": null,
-   "does": "Crates Off the Molly B. (Act 2): he stacks more crates on top, and the step you are at asks for 2 more; otherwise he hits.",
+   "does": "Crates Off the Molly B. (Act 2): one turn he stacks more crates on top, and the step you are at asks for 2 more; the next two he throws a bottle at you.",
    "told": "The boss of a pier waves the next load down.",
    "seen_from": "level with his chest",
-   "what": "The boss of a pier, at the instant he waves the next crate down from the crane: a big-bellied, thick-necked man of about fifty with a weather-red face, a full grey moustache and small hard eyes under a flat bottle-green cap with a peak. The arm at the left side of the picture is stretched out toward the left edge at the height of his shoulder, the broad bare hand flat, the palm down, pressing down: lower away. In the other hand, held out from his side at the height of his hip, is a docker's steel cargo hook with a short wooden cross handle, as long as his forearm, its point turned up. He wears a short heavy canvas coat of strong mustard yellow with a wide collar, hanging open over a thick deep-teal jersey closed up to the chin, Prussian blue trousers and heavy boots. His feet are planted wide apart, and his mouth is half open in a shout. He stands at full length, from the top of his head to the soles, seen three-quarter, his face toward the left edge; both arms and what he holds stand clear of his body, and his whole face is in the light.",
-   "shape_in_the_hand": "a wide man in a yellow coat, one flat hand out, a steel hook at the other side",
+   "what": "The boss of a pier, at the instant he waves the next crate down from the crane: a big-bellied, thick-necked man of about fifty with a weather-red face, a full grey moustache and small hard eyes under a flat bottle-green cap with a peak. The arm at the left side of the picture is stretched out toward the left edge at the height of his shoulder, the broad bare hand flat, the palm down, pressing down: lower away. The other hand is a big bare fist, held out from his side at the height of his hip, the elbow bent, so that there is ground between the arm and the coat. He wears a short heavy canvas coat of strong mustard yellow with a wide collar, hanging open over a thick deep-teal jersey closed up to the chin, Prussian blue trousers and heavy boots. His feet are planted wide apart, and his mouth is half open in a shout. He stands at full length, from the top of his head to the soles, seen three-quarter, his face toward the left edge; both arms and what he holds stand clear of his body, and his whole face is in the light.",
+   "shape_in_the_hand": "a wide man in a yellow coat, one arm straight out with the hand flat, the other fist out from his hip",
    "where": "On the floor in the right half of the screen, facing left, on a dark plum pier under a crane, beside a police detective in a purple coat; later a Bootlegger and gunmen come up.",
    "cut_out": true,
    "hand": "char.goon.idle",
@@ -150,12 +153,13 @@
    "drawn_height": 790,
    "told_from": [
     "char.bootlegger.idle (the body he has today, a man with a crate of bottles in rust brown: a real one stands beside him in the last part of the same fight)",
+    "char.goon.idle (shirt sleeves, both hands on his hips: may come up in the same fight)",
     "char.precinct_dick.idle (purple coat, black derby: stands beside him from the start)",
     "char.peacoat.idle (blue coat, red cap)",
     "char.torpedo.idle (grey suit, a gun: comes up later in the same fight)"
    ],
-   "note": "He works at the case and not at you, so he must be told from the men who hit: today two men in the same body do two different things. The yellow is for the dark plum of the pier. Met by 14 of 60 runs.",
-   "keep_out": "A crate, a bottle or a net in his hands; a derby; a purple or a brown coat; the hook in front of his face; a cigar."
+   "note": "Every third turn he works at the case and not at you, so he must be told from the men who only hit: today two men in the same body do two different things. No hook: in this fight the hook is the crane's and has a sign of its own, whoever stands under it is hit, and a hook in his hand would say it is his. The bottle he throws comes from the game. The yellow is for the dark plum of the pier. Met by 14 of 60 runs.",
+   "keep_out": "A cargo hook, a crate, a bottle or a net in his hands; the free fist resting on his hip; a derby; a purple or a brown coat; a cigar."
   },
   {
    "key": "char.the_numbers_man.idle",
@@ -279,7 +283,7 @@
     "char.sandhog.idle (a lamp on his helmet, red shirt)",
     "char.picket_captain.idle (stands beside him)"
    ],
-   "note": "He works at the case and not at you: the lamp says it before a word is read. The glass is unlit: the game makes the light. Met by 12 of 60 runs.",
+   "note": "What he does to the case is the light: the lamp says it before a word is read. The glass is unlit: the game makes the light. Met by 12 of 60 runs.",
    "keep_out": "A beam, a glow or a burning lamp; a wall, a switch on a wall or a cord; a camera; a hat; a policeman's coat; the lamp in front of his face."
   },
   {
@@ -293,9 +297,9 @@
    "does": "If the target is about to attack, apply 6 Bleeding. Otherwise, draw 2 cards.",
    "told": "He measures a man between thumb and finger, and the man is about to hit him.",
    "seen_from": "through his own eyes",
-   "what": "Seen through the detective's own eyes, at the instant he takes the measure of a man who is about to hit him. Nearest and largest is his bare right hand in a tan coat sleeve, which comes in from the lower right corner: the thumb below and the first finger above stand apart like the two jaws of a gauge, open to the left, the other three fingers folded in. Exactly between them, right in the middle, farther away and therefore only as tall as that gap, stands a heavy man at full length: the soles of his boots rest on the thumb, and the crown of his head just touches the finger. He wears a cream-white shirt with rolled sleeves and bottle-green trousers; his feet are apart, one fist is drawn back behind his shoulder, and his red face is turned to us. One light from the upper left, warm white, on the hand and on the white shirt, the two lightest things in the picture. The ground is one flat strong violet behind them, and it goes to all four edges.",
+   "what": "Seen through the detective's own eyes, at the instant he takes the measure of a man who is about to hit him. Right in the middle of the picture, and only a third of its height, stands a heavy man at full length, some steps away: cream-white shirt with rolled sleeves, bottle-green trousers, feet apart, one fist drawn back behind his shoulder, his red face turned to us. Close before our eyes, and so much larger than he is, the detective's bare right hand in a tan coat sleeve comes in from the right edge at the same height: thumb and first finger stand apart like the two jaws of a gauge, open to the left, with the whole man exactly between them. The soles of his boots rest on the thumb, the crown of his head just touches the finger. The tips of both reach a little past him to the left; the other three fingers are folded in behind, at the right, and cover nothing of him. Man, thumb and finger stand close together and fill the middle half of the height; above and below them is nothing but the ground. One light from the upper left, warm white, on the hand and on the white shirt, the two lightest things in the picture. The ground is one flat strong violet, and it goes to all four edges, with no border.",
    "shape_in_the_hand": "a big thumb and finger, and a little man in white held between them, his fist back",
-   "where": "Its words take about four lines: in a hand of five the window is about 176 by 44 pixels, where the middle 44% of the height is seen; in a hand of nine or more it stands upright, about 90 by 145: the whole height, and only the middle third of the width. The man is at 47% across and goes from 30% to 70% down; the finger lies at 28% down, the thumb at 72%, and both reach from the right as far as 43% across, so that some of both is seen in either cut.",
+   "where": "Its words take about four lines: in a hand of five the window is about 176 by 44 pixels, where the middle 44% of the height is seen; in a hand of nine or more it stands upright, about 90 by 145: the whole height, and only the middle third of the width. The man is at 47% across and goes from 34% to 66% down; the finger's middle line lies at 31% down, the thumb's at 69%, and both reach from the right as far as 41% across, so that the greater part of both is seen in either cut.",
    "cut_out": false,
    "hand": "card.pick_the_lock",
    "same_person_as": null,
@@ -316,7 +320,7 @@
     "card.two_fingers (two fingers beside a glass, plum)",
     "card.sealed_letter (two hands and a letter, violet)"
    ],
-   "note": "Pick the Lock is for a thumb and a finger seen close; the keyhole, the pin and the blue are not wanted. When the card was renamed its picture stayed; since then its rule is another too, and a chalk sign now means something of its own in the story. A stranger who saw it said that it marks an enemy so that he takes more. The right hand is bare: the tape is on his left. Seen by 11 of 60 runs.",
+   "note": "Pick the Lock is for a thumb and a finger seen close; the keyhole, the pin and the blue are not wanted. When the card was renamed its picture stayed; since then its rule is another too, and a chalk sign now means something of its own in the story. A stranger who saw it said that it marks an enemy so that he takes more. The right hand is bare: the tape is on his left. Seen by 11 of 60 runs. The hand never gets `where`: what it must know of the cuts stands in its own words.",
    "keep_out": "A chalk mark or a cross; a measuring tape or a ruler; a thumb alone, held up like a sign that all is well; the fingers closing on the man or squeezing him; the hand in front of the man's face; tape on the hand."
   },
   {
@@ -328,10 +332,10 @@
    "cost": null,
    "ground": null,
    "does": "Five on the Stairs (Act 1): only the front man hits and is hit, 4, and 2 more for each man behind him.",
-   "told": "The big one of a street gang comes down a stair at you.",
+   "told": "The big one of a street gang comes at you with his fists.",
    "seen_from": "level with his chest",
-   "what": "One of a street gang's boys, the big one, at the instant he takes the next step down a stair toward you: about twenty-five, tall and heavy, in a long thick coat of dusty plum buttoned wrong, a scarf the colour of brick wound twice round his neck, a grey cloth cap pushed back from his forehead, dark trousers and heavy shoes. In the hand at the left side of the picture he holds a length of iron pipe, low, its end toward the left edge; the other hand is a fist, held out from his side. He leans a little forward, the front knee bent. His mouth is shut and his eyes are on you. He stands at full length, from the top of his head to the soles, seen three-quarter, his face toward the left edge; both arms and what he holds stand clear of his body, and his whole face is in the light.",
-   "shape_in_the_hand": "a tall heavy man in a long plum coat, a pipe held low",
+   "what": "One of a street gang's boys, the big one, at the instant it is his turn and he comes at you: about twenty-five, tall and heavy, in a long thick coat of dusty plum buttoned wrong, a scarf the colour of brick wound twice round his neck, a grey cloth cap pushed back from his forehead, dark trousers and heavy shoes. The hand at the left side of the picture is a big bare fist, pushed out low before him toward the left edge at the height of his belt; the other fist is drawn back a little behind his hip at the right, the elbow out, with ground between the arm and the coat. He leans a little forward, the front knee bent, both soles flat on one level floor. His mouth is shut and his eyes are on you. He stands at full length, from the top of his head to the soles, seen three-quarter, his face toward the left edge; both arms and what he holds stand clear of his body, and his whole face is in the light.",
+   "shape_in_the_hand": "a tall heavy man in a long plum coat, leaning at you, one big fist low in front",
    "where": "On the floor in the right half of the screen, facing left, one behind another in a row of five; he comes twice.",
    "cut_out": true,
    "hand": "char.goon.idle",
@@ -349,8 +353,8 @@
     "char.precinct_dick.idle (a purple coat with a belt, a derby)",
     "char.runner.idle (Act 1: a thin man in a long plum coat of patches)"
    ],
-   "note": "Carried over from the list of 23 December, where he was not painted; the cap is pushed back now, so that his face is seen. Met by 9 of 60 runs, twice in the one fight.",
-   "keep_out": "The pipe lifted; the cap over his eyes; the scarf over his mouth; steps or a railing."
+   "note": "Carried over from the list of 23 December, where he was not painted; the cap is pushed back now, so that his face is seen. The pipe asked for then is gone: his blow is a punch, in its sign and in its sound, and the Tough beside him has a pipe already. The stairs are the room's; he stands on a level floor. Met by 9 of 60 runs, twice in the one fight.",
+   "keep_out": "A pipe or any other thing in his hands; the cap over his eyes; the scarf over his mouth; steps or a railing; one foot lower than the other."
   },
   {
    "key": "piece.miners_lamp",
@@ -381,6 +385,305 @@
    ],
    "note": "A new key: the game shows piece.taper until this picture is here, and then one word changes in its content. The second picture shows only which lamp it is. At most 13 of 60 runs come to that window, and only those who pay the men have the lamp.",
    "keep_out": "A candle or a stick; the man, his cap or his head; a beam of light; a modern electric torch; a hand."
+  },
+  {
+   "key": "char.the_road_kid.idle",
+   "no": 12,
+   "name": "The road kid",
+   "rarity": null,
+   "kind": "Person in a fight",
+   "cost": null,
+   "ground": null,
+   "does": "The Jungle Under the Viaduct (Act 1): he jostles you for 6, and every other turn he jumps back behind 6 Block.",
+   "told": "A ragged boy off the road, ready to jump back.",
+   "seen_from": "level with his chest",
+   "what": "The boy of the second picture, now at full length, at the instant he is about to jump back out of reach: the same thin freckled face, the same thick untidy fair hair, the same brown corduroy jacket and dark green shirt, all too big for him. He is about sixteen, slight and long-legged. He leans back from you, his weight on the back foot at the right, only the toes of the front foot on the floor. Both hands are up and open before him toward the left edge, at the height of his chest, well apart, the fingers spread. A rolled grey blanket hangs across his back on a string over one shoulder, and its thick round end stands out behind him at the right. His trousers are of faded blue, too short, held up with a rope, and his boots are worn and much too big. His mouth is a little open, his eyes are quick. He stands at full length, from the top of his head to the soles, seen three-quarter, his face toward the left edge; both arms and what he carries stand clear of his body, and his whole face is in the light.",
+   "shape_in_the_hand": "a thin boy with a big fair head leaning back, two open hands up in front, a blanket roll behind his shoulder",
+   "where": "On the floor in the right half of the screen, facing left, beside an old man squatting in a red blanket, under dark stone arches with a fire; later a railway policeman and a pickpocket come up.",
+   "cut_out": true,
+   "hand": "char.goon.idle",
+   "same_person_as": "bust.road_kid",
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn": null,
+   "drawn_height": 700,
+   "told_from": [
+    "char.pickpocket.idle (the body he has today: a smart dark man in a long teal coat and a yellow scarf who holds up a watch; a real one stands beside him in the same fight)",
+    "char.jungle_buzzard.idle (an old man squatting in a red blanket: stands beside him)",
+    "char.runner.idle (a thin man in a long plum coat of patches)",
+    "char.stumpy_regan.idle, number 7 (two fists up, short and very wide)"
+   ],
+   "note": "The page knows his face: he brings leads, and stands behind the office door's glass on day 9, always as this fair boy. In the fight his name stands over the Pickpocket's body, because the fight calls a Pickpocket by his name; so a list of the game's kinds of enemy does not show it. The first list left him out as never met, and meant only his other fight, Coffee in the Jungle, which he can then use this body in too. Met by 5 of 11 runs counted a second time. When he comes, his name is tied to his painting (cast.ts CAST_AS, as Dominic's and Cap's are).",
+   "keep_out": "Chalk in his hand; a cap or hat; a long coat; a watch; a stick with a bundle; closed fists; a grin."
+  },
+  {
+   "key": "door.zofia",
+   "no": 13,
+   "name": "Madame Zofia, Fortunes Told",
+   "rarity": null,
+   "kind": "What somebody at the door sells",
+   "cost": null,
+   "ground": "strong cobalt blue",
+   "does": "She sells you a rare card that is already improved.",
+   "told": "A fortune-teller turns up the one good card.",
+   "seen_from": "from above, across a table",
+   "what": "Seen from above across a table, at the instant a fortune-teller turns up the one card that counts. In the middle, largest and lightest, stands a big cream-white card on its lower edge, just lifted, its face to us: on it nothing but one great golden sun with short thick rays. A woman's plump hand with three heavy rings and a wide plum sleeve comes in from the upper left corner and holds the card by its top edge between thumb and first finger. Before it, flat on the table, lie three more cards in a row, face down, with plain dark plum backs. One light from the upper left, warm white, on the card. The table is one flat strong cobalt blue. What tells it stands in the middle square of the picture, large; the lower right corner holds nothing that matters. The ground goes to all four edges, with no border.",
+   "shape_in_the_hand": "a white card with a golden sun held up by a ringed hand, dark cards flat before it",
+   "where": "At the office door, on the page of whoever is selling: about 285 by 190 pixels at a desk, 144 by 96 on a phone, whole; on the tag on the door itself only the middle square of the width is seen, very small. A small sign lies on the lower right corner.",
+   "cut_out": false,
+   "hand": "card.pick_the_lock",
+   "same_person_as": null,
+   "size": [
+    1536,
+    1024
+   ],
+   "drawn": [
+    768,
+    512
+   ],
+   "drawn_height": null,
+   "told_from": [
+    "card.palm_a_card (what stands here today: a fan of red backs in a card player's hands, green)",
+    "card.sleeve_card (a card up a sleeve)"
+   ],
+   "note": "She does not sell Palm a Card. When it comes, one word changes in the content (door.ts `shows`) and the catalog gets the new key.",
+   "keep_out": "Numbers, letters or the signs of a pack of cards; her face; a crystal ball; a fan of cards."
+  },
+  {
+   "key": "door.night_man",
+   "no": 14,
+   "name": "The Hotel Night Man",
+   "rarity": null,
+   "kind": "What somebody at the door sells",
+   "cost": null,
+   "ground": "strong violet",
+   "does": "He improves one card of yours.",
+   "told": "Something of yours is given a finer point in the night.",
+   "seen_from": "very close, level with the hands",
+   "what": "Seen very close, at the instant a pencil gets its point. Slantwise through the middle of the picture, from the lower left to the upper right, lies one thick yellow pencil, as large as a club, and its upper end is a long clean cone of pale wood with a needle-sharp black point. Two hands hold it: the one at the left grips the blunt end; the one at the right pushes a small open penknife along the wood, and one long pale curl of shaving stands up from the blade. Both cuffs are of a hotel porter's dark red uniform, with two round brass buttons each. One light from the upper left, warm white, on the pale wood and on the blade. The ground is one flat strong violet. What tells it stands in the middle square of the picture, large; the lower right corner holds nothing that matters. The ground goes to all four edges, with no border.",
+   "shape_in_the_hand": "a big yellow pencil with a needle point, a small knife and a curl of wood on it",
+   "where": "At the office door, on the page of whoever is selling: about 285 by 190 pixels at a desk, 144 by 96 on a phone, whole; on the tag on the door itself only the middle square of the width is seen, very small. A small sign lies on the lower right corner.",
+   "cut_out": false,
+   "hand": "card.pick_the_lock",
+   "same_person_as": null,
+   "size": [
+    1536,
+    1024
+   ],
+   "drawn": [
+    768,
+    512
+   ],
+   "drawn_height": null,
+   "told_from": [
+    "card.midnight_oil (what stands here today: an open book, a clock and a glass of whiskey, blue)",
+    "card.last_call (a hand at a lamp's chain)"
+   ],
+   "note": "He does not sell Midnight Oil. He sits up all night with a quiet desk, and in the morning a thing of yours is better than it was. When it comes, one word changes in the content (door.ts `shows`) and the catalog gets the new key.",
+   "keep_out": "A clock, a glass, a book or a lamp; writing on the pencil; the blade near a finger."
+  },
+  {
+   "key": "door.ostrow",
+   "no": 15,
+   "name": "Emil Ostrow, Photographer",
+   "rarity": null,
+   "kind": "What somebody at the door sells",
+   "cost": null,
+   "ground": "strong plum",
+   "does": "He makes a second copy of one card of yours.",
+   "told": "A photographer hangs up the same picture twice.",
+   "seen_from": "level with the line",
+   "what": "Seen straight from the front in a photographer's darkroom, at the instant the second print is hung beside the first. Across the picture, high up, runs one thin line. From it hang, close side by side in the middle, two large photographs with broad white borders, exactly alike: on each the same black bowler hat on the same pale ground, tilted the same way. The left one hangs by its wooden peg; on the right one an old man's thin hand in a white cuff, which comes in from the right edge above it, is just closing the peg. The right print is still wet, and one drop falls from its lower edge. One light from the upper left, warm white, on the two prints. The ground is one flat strong plum. What tells it stands in the middle square of the picture, large; the lower right corner holds nothing that matters. The ground goes to all four edges, with no border.",
+   "shape_in_the_hand": "two white squares side by side on a line, the same black hat on both",
+   "where": "At the office door, on the page of whoever is selling: about 285 by 190 pixels at a desk, 144 by 96 on a phone, whole; on the tag on the door itself only the middle square of the width is seen, very small. A small sign lies on the lower right corner.",
+   "cut_out": false,
+   "hand": "card.pick_the_lock",
+   "same_person_as": null,
+   "size": [
+    1536,
+    1024
+   ],
+   "drawn": [
+    768,
+    512
+   ],
+   "drawn_height": null,
+   "told_from": [
+    "card.double_entry (what stands here today: two hands writing in one book, pink)",
+    "card.second_look, card.the_whole_story (photographs, each another picture)"
+   ],
+   "note": "He does not sell Double Entry. He is a photographer: two prints of one plate are his trade. When it comes, one word changes in the content (door.ts `shows`) and the catalog gets the new key.",
+   "keep_out": "A face on the prints; a camera; two prints that differ; red light over everything."
+  },
+  {
+   "key": "door.super",
+   "no": 16,
+   "name": "The Super",
+   "rarity": null,
+   "kind": "What somebody at the door sells",
+   "cost": null,
+   "ground": "strong teal",
+   "does": "He takes one card out of your deck for good.",
+   "told": "Something is thrown into a furnace and is gone.",
+   "seen_from": "level with the furnace door",
+   "what": "Seen straight from the front, at the instant a sheet of paper goes into a furnace. In the middle, large, is the round black iron door of a cellar boiler, swung open to the right on its hinge, and its whole mouth is one clear pale yellow fire. A big hand in a thick grey leather glove comes in from the lower left corner and has just let go of one stiff cream-white sheet, which hangs in the air before the fire, seen from its flat side, one corner of it already curling and black. One light, from the fire, on the glove and round the edge of the door. The wall is one flat strong teal. What tells it stands in the middle square of the picture, large; the lower right corner holds nothing that matters. The ground goes to all four edges, with no border.",
+   "shape_in_the_hand": "a round black door full of yellow fire, one white sheet flying into it from a gloved hand",
+   "where": "At the office door, on the page of whoever is selling: about 285 by 190 pixels at a desk, 144 by 96 on a phone, whole; on the tag on the door itself only the middle square of the width is seen, very small. A small sign lies on the lower right corner.",
+   "cut_out": false,
+   "hand": "card.pick_the_lock",
+   "same_person_as": null,
+   "size": [
+    1536,
+    1024
+   ],
+   "drawn": [
+    768,
+    512
+   ],
+   "drawn_height": null,
+   "told_from": [
+    "card.up_in_smoke (what stands here today: a waste basket of smoking papers, plum)",
+    "card.burn_the_letter (a letter burning over an ashtray)"
+   ],
+   "note": "He does not sell Up in Smoke. When it comes, one word changes in the content (door.ts `shows`) and the catalog gets the new key.",
+   "keep_out": "Writing on the sheet; a waste basket; smoke across the sheet; a face; orange light."
+  },
+  {
+   "key": "door.landlady",
+   "no": 17,
+   "name": "The Landlady",
+   "rarity": null,
+   "kind": "What somebody at the door sells",
+   "cost": null,
+   "ground": "strong bottle green",
+   "does": "A month of suppers: 10 more full health.",
+   "told": "A big hot plate of supper is set down before you.",
+   "seen_from": "from his chair, down onto the table",
+   "what": "Seen from the chair of somebody who sits down to eat, at the instant his supper is set before him. In the middle, very large, is a deep round white plate, full to the rim with brown stew: three big pieces of meat, a yellow potato, orange carrots. An elderly woman's two strong hands, bare to the elbow, hold it by its rim at the left and at the right and are just setting it down; they come in from the upper edge. A thick slice of bread lies at the left of the plate, a spoon at the right. A little white steam goes straight up. One light from the upper left, warm white, on the plate. The table is one flat strong bottle green. What tells it stands in the middle square of the picture, large; the lower right corner holds nothing that matters. The ground goes to all four edges, with no border.",
+   "shape_in_the_hand": "a big round white plate of stew between two hands",
+   "where": "At the office door, on the page of whoever is selling: about 285 by 190 pixels at a desk, 144 by 96 on a phone, whole; on the tag on the door itself only the middle square of the width is seen, very small. A small sign lies on the lower right corner.",
+   "cut_out": false,
+   "hand": "card.pick_the_lock",
+   "same_person_as": null,
+   "size": [
+    1536,
+    1024
+   ],
+   "drawn": [
+    768,
+    512
+   ],
+   "drawn_height": null,
+   "told_from": [
+    "card.hot_toddy (what stands here today: a hot drink with whiskey in it, and a red scarf, teal)",
+    "card.owed_mrs_sabo (a woman with a ladle and a bowl, plum)",
+    "card.loaf_of_bread"
+   ],
+   "note": "She does not sell Hot Toddy, and that card is a drink, which costs you something, where hers is food. When it comes, one word changes in the content (door.ts `shows`) and the catalog gets the new key.",
+   "keep_out": "A glass or a cup; her face; a ladle; a pattern on the plate."
+  },
+  {
+   "key": "door.opal",
+   "no": 18,
+   "name": "Opal Finch, Telephone Operator",
+   "rarity": null,
+   "kind": "What somebody at the door sells",
+   "cost": null,
+   "ground": "signal red",
+   "does": "She keeps your leads open for one more day.",
+   "told": "A woman holds the clock back.",
+   "seen_from": "level with the clock",
+   "what": "Seen straight from the front, at the instant a woman stops a clock. In the middle, very large, hangs a round office clock with a cream-white face, twelve plain black strokes and no numbers, a thin brass rim and two thick black hands. The long hand has almost reached the top; a young woman's hand with red nails, in a turquoise sleeve, comes in from the left edge, and its first finger lies against the tip of that long hand and pushes it back. One light from the upper left, warm white, on the clock's face, the lightest thing in the picture. The ground is one flat signal red. What tells it stands in the middle square of the picture, large; the lower right corner holds nothing that matters. The ground goes to all four edges, with no border.",
+   "shape_in_the_hand": "a big round white clock, a woman's finger pushing back its long hand",
+   "where": "At the office door, on the page of whoever is selling: about 285 by 190 pixels at a desk, 144 by 96 on a phone, whole; on the tag on the door itself only the middle square of the width is seen, very small. A small sign lies on the lower right corner.",
+   "cut_out": false,
+   "hand": "card.pick_the_lock",
+   "same_person_as": null,
+   "size": [
+    1536,
+    1024
+   ],
+   "drawn": [
+    768,
+    512
+   ],
+   "drawn_height": null,
+   "told_from": [
+    "card.connections (what stands here today: a hand at a switchboard, turquoise)",
+    "card.midnight_oil (a small alarm clock behind a book)",
+    "relic.party_line, relic.phone_off_the_hook (telephones off their hooks: so no telephone here)"
+   ],
+   "note": "She does not sell Connections. When it comes, one word changes in the content (door.ts `shows`) and the catalog gets the new key.",
+   "keep_out": "A telephone; a switchboard; numbers; a third hand on the clock; a face."
+  },
+  {
+   "key": "door.doc",
+   "no": 19,
+   "name": "Doc Hennessy",
+   "rarity": null,
+   "kind": "What somebody at the door sells",
+   "cost": null,
+   "ground": "strong cobalt blue",
+   "does": "He gives you all your health back.",
+   "told": "A doctor listens to a man's heart.",
+   "seen_from": "very close, level with the chest",
+   "what": "Seen very close, at the instant a doctor listens to a heart. A man's broad bare chest, seen from the front, from the collarbones down to the lowest ribs, fills the middle of the picture. An old, clean, thin hand in a white cuff comes in from the right edge and presses the round, shining steel end of a stethoscope flat on it, a little left of the middle; the disc is as large as the hand's palm and is the lightest thing in the picture. From the disc one thick black rubber tube goes up in a wide curve and out at the upper right. One strip of clean white bandage goes round the ribs below. One light from the upper left, warm white, on the steel and on the chest. The ground at both sides of the man is one flat strong cobalt blue. What tells it stands in the middle square of the picture, large; the lower right corner holds nothing that matters. The ground goes to all four edges, with no border.",
+   "shape_in_the_hand": "a shining steel disc on a broad bare chest, an old hand on it, a black tube curving up",
+   "where": "At the office door, on the page of whoever is selling: about 285 by 190 pixels at a desk, 144 by 96 on a phone, whole; on the tag on the door itself only the middle square of the width is seen, very small. A small sign lies on the lower right corner.",
+   "cut_out": false,
+   "hand": "card.pick_the_lock",
+   "same_person_as": null,
+   "size": [
+    1536,
+    1024
+   ],
+   "drawn": [
+    768,
+    512
+   ],
+   "drawn_height": null,
+   "told_from": [
+    "card.knuckle_up (what stands here today: hands that tape a fist for a fight, green)",
+    "relic.the_doctors_hard_feelings (a doctor's bag with a gun in it: so no bag here)",
+    "card.bruise (a bruised back)"
+   ],
+   "note": "He does not sell Knuckle Up, and that card is for hitting. He comes only when you are badly hurt, so the counted runs, whose health was held up, never saw him; a person will. When it comes, one word changes in the content (door.ts `shows`) and the catalog gets the new key.",
+   "keep_out": "A bag; a wound or blood; a bruise; a needle; a face; a taped fist."
+  },
+  {
+   "key": "bust.old_miner",
+   "no": 20,
+   "name": "The old miner",
+   "rarity": null,
+   "kind": "Face",
+   "cost": null,
+   "ground": null,
+   "does": "His face where he hands on a lead after Coffee on the Picket Line (Act 2).",
+   "told": "The old man who stood at the fire barrel with you.",
+   "seen_from": "level with his eyes",
+   "what": "The old man of the second picture, from the crown of his cap down to the middle of his chest, where the portrait ends in a straight level cut, at the instant he warms himself on a tin cup. He is seen three-quarter, his face toward the right edge: the same lined face with its thick white moustache and white hair, the same dark flat cap, the same grey coat with the collar up over a blue shirt. Both his hands, side by side, hold a white enamel cup against his chest, low in the picture. His eyes are on somebody he has made up his mind to trust. His whole face is in the light.",
+   "shape_in_the_hand": "a dark flat cap, a big white moustache under it",
+   "where": "Small, on a lead's card and beside his words: hat and face must lie in the upper half, in the middle of the width.",
+   "cut_out": true,
+   "hand": "bust.vendor",
+   "same_person_as": "person.old_miner",
+   "size": [
+    1024,
+    1024
+   ],
+   "drawn": [
+    640,
+    640
+   ],
+   "drawn_height": null,
+   "told_from": [
+    "bust.pit_miner (the face he has today: a young, laughing miner black with coal, a lamp on his cap, a rope on his shoulder)",
+    "bust.sandhog (another miner)"
+   ],
+   "note": "In the fight and in the picture at its end he is an old man with a white moustache; the name The old miner then stands beside a young man's face. The case was met by 4 of 11 runs counted a second time; the face is seen only when he has a lead to hand on, so this one comes last of all. When it comes, one word changes in the page's own table (acts/act2.ts facesAs).",
+   "keep_out": "Coal on his face; a lamp on the cap; a pipe; the cup or steam in front of his face; a fire barrel."
   }
  ]
 }

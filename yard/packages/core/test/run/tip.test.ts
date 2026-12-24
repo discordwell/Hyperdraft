@@ -152,7 +152,7 @@ describe("the hot tip", () => {
     expect(tipLead(s.game, run)).toBe(null);
     expect(run.gold).toBe(gold);
     expect(partsOf(at, [{ op: "tip" }])).toEqual([{ part: "tip", gold: null }]);
-    expect(tip.text({ op: "tip" }, { voice: "it", combat: { es } } as never)).toBe("gives a hot tip: an elite lead tomorrow, for one day");
+    expect(tip.text({ op: "tip" }, { game: s.game, voice: "it", combat: { es } } as never)).toBe("gives a hot tip: an elite lead tomorrow, for one day");
     addFollowUps(s, []);
     expect(run.leads).toEqual([{ lead: L("e2"), lastDay: 6, soured: false, tip: true }]);
     // Once its elite is on the board, nothing is left for another tip: a new one pays its gold.

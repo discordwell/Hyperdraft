@@ -66,7 +66,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   37: "A step with two ways, such as \"Defeat the Ragpicker, or 3 of lips or book\", fills when either is complete. One way is always symbols.",
   38: "**Fill N** puts N wilds on the case at once, placed like spent symbols. A Fill as your turn ends and before your symbols are placed (rule 21) adds its wilds to them.",
   39: "**Victory:** the case closes the moment the last step fills and its own on-fill effect has happened, or the case is passed (rule 181; on Hard, rule 137). Nothing happens after that, not even a \"when any step fills\" reaction or the rest of the effect that filled it.",
-  194: "**A case ends with its man:** when the elite or boss that the last beat asks you to beat is down for good, by blows or, with five men, by symbols too (rule 197), everybody else runs and the case closes. One who gets up does it once, and not at all when the beat's other steps are filled. A case that goes on without him says so.",
+  194: "**A case ends with its man:** when the man the last beat of a hard or boss case asks you to beat is down for good, by blows or, with five men, by symbols too (rule 197), everybody else runs and the case closes. One who gets up does it once, and not at all when the beat's other steps are filled. A case that goes on without him says so.",
   197: "With five men (in Act 1: Captain Royce, the Ragman, the Professor and Victor), once every other step is full, any symbol goes on the man's own step too. Each is worth 6 of his health, so what you put there and what you hit add up. His Block, and whoever stands before him, make no difference to it.",
   40: "Victory is checked after every hit, every step that fills and every enemy that is defeated or flees; then the game checks whether the room is cleared (rule 180).",
   41: "An **optional step** sits beside the case, never has to be filled, pays something small when it fills, and disappears when the case ends.",
@@ -75,7 +75,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   44: "A **Rewrite** replaces an unfilled step with the step it shows and keeps the progress already on it, up to the new step's size.",
   45: "A Rewrite aimed at a step that has filled does nothing.",
   181: "**Passing by fighting:** when an ordinary case's room is cleared and no wave is left to come, the case is passed: it closes as if its last step had filled, with the same rewards.",
-  182: "When an elite or boss case's room is cleared and no wave is left to come, its last wave comes in again, up to 40 times; cleared after that, the case is passed. Each time it comes in again with no step filled since it last came, its enemies come with 2 more Grit and half again the health of the time before; otherwise as it first came.",
+  182: "When a hard or boss case's room is cleared and no wave is left to come, its last wave comes in again, up to 40 times; cleared after that, the case is passed. Each time it comes in again with no step filled since it last came, its enemies come with 2 more Grit and half again the health of the time before; otherwise as it first came.",
 
   // Enemies, the Scene and rivals
   46: "Enemies stand in a row, and each shows its intent: what it will do on the next enemy turn.",
@@ -164,7 +164,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   97: "When a case ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.",
   98: "Your HP carries over between cases and cannot go above your max HP of 70.",
   99: "When your HP reaches 0 the run is lost, and the next run starts from the beginning.",
-  100: `A case pays ${GOLD.normal}. An elite case pays ${GOLD.elite}, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own, or neither, and 1 of 5 cards: a power, a rare and 3 at elite odds (soured: a power, 2 rares). A boss case pays ${GOLD.boss}. A few cases pay by how they end, and say so.`,
+  100: `A case pays ${GOLD.normal}. A hard case pays ${GOLD.elite}, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own, or neither, and 1 of 5 cards: a power, a rare and 3 more (soured: a power, 2 rares). A boss case pays ${GOLD.boss}. A few cases pay by how they end, and say so.`,
   101: "After the Act 1 and Act 2 bosses you also choose 1 of 3 boss relics, or leave them, and choose your card from 3 rares, and then you heal between the acts (rule 186).",
   102: "Closing the last act's boss case wins the run and pays nothing. An earlier act's boss case ends its act after its rewards.",
   // The seam between acts (story v2 BUILD R1; Her Mark stage 4, wave a, 2026-12-09): the next free number as it landed.
@@ -177,7 +177,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   // shows them (the steps' own names say "mark", which the interface's words keep for the title: vocab-text.test.ts).
   189: "**The kit:** in the last act you keep a kit of ritual pieces: the book, and at most three pieces of the other kinds (bell, candle, chant and chalk), each named for where it came from. A piece leaves the kit only by rule 191.",
   190: "Pieces come in this way: Act 1's optional step in The Jungle Under the Viaduct or in Chalk on the Water Tower puts the chalk in the kit as the last act starts; the midpoint gives the book; and a case that shows a find gives its piece as it closes if the kit lacks that kind and holds fewer than three pieces besides the book, and otherwise pays $15.",
-  191: "An elite case's piece replaces the piece of its kind. If the kit holds three pieces of other kinds besides the book, you choose which of the four stays behind; leaving the new one pays $15.",
+  191: "A hard case's piece replaces the piece of its kind. If the kit holds three pieces of other kinds besides the book, you choose which of the four stays behind; leaving the new one pays $15.",
   192: "As the Ashworth House starts as the last act's boss case, before its form is chosen (rule 107), a kit with fewer than two pieces besides the book gets as many as it lacks, each the missing kind whose symbol your deck holds most (ties in rule 1's order).",
   193: "What a piece does in the last act's boss case is the case's own: at the Ashworth House, whose form is the one for the kit's kinds, each piece is one step of the first beat and can swap an action for the whole case (rule 139); in the others a piece starts one person's step with 1 symbol on it (rule 141).",
 
@@ -188,26 +188,26 @@ export const playerRules: Readonly<Record<number, string>> = {
   109: "You may take at most 4 off-duty actions in an act: none before you have followed a lead in it, and none on the day after another. One the days left have no room for is lost: the page shows only those you can still take, and says when a lead would lose one.",
   110: "The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the shop** (buy cards and relics, or have a card removed). Looking at one first costs nothing.",
   111: "If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.",
-  112: "Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it can be followed, what happens if it goes cold, and a red pencil ring if its case holds an elite.",
+  112: "Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it can be followed, what happens if it goes cold, and a red pencil ring if it is a hard case.",
   113: "A lead's hint symbol is the symbol named by the most steps of its case. A step names each of its symbols once, a Defeat step or way names boot, and an optional step does not count. A tie goes to the symbol named earliest along the case, then to the first in symbol order.",
   114: "Three leads are on the board on the act's first board day (day 2 in Act 1, day 1 after it), and one new lead arrives on each day after that to day 10, unless the midpoint takes every day left (rule 120).",
   115: "Each day after the first board day starts in this order: its flags are set (rule 185), leads past their last day go cold, then the day's new lead arrives.",
   185: "Each act sets a calendar flag on days 5 and 9, and the ordinary cases that read them bring harder people.",
   195: "**Somebody at the door:** on each morning from the act's second on that no caller comes, somebody stands at the office door with one thing to sell. Buying takes no day, and he is gone when the day is.",
-  116: "The board holds at most 4 leads that are not follow-ups. When another arrives, the one of them with the earliest last day is pushed out: the older on a tie, and never the midpoint or Hard's first elite. A lead pushed out vanishes; it never sours or sets a flag.",
+  116: "The board holds at most 4 leads that are not follow-ups. When another arrives, the one of them with the earliest last day is pushed out: the older on a tie, and never the midpoint or Hard's first hard case. A lead pushed out vanishes; it never sours or sets a flag.",
   117: "Follow-up leads join the board whatever its size, never count toward the 4, and stay open for their full lifespan: their last day is the day they join plus their lifespan.",
-  118: "A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, with 3 cards to choose from, not 5, that vanishes if it goes cold in turn; or it has a **consequence**: a flag that changes a named later case, after which the lead's own case cannot be played. One with no day left to sour in, or whose flag no later case reads, vanishes instead, and shows so.",
+  118: "A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days (1 on Hard), with 3 cards to choose from, not 5, that vanishes if it goes cold in turn; or it has a **consequence**: a flag that changes a named later case, after which the lead's own case cannot be played. One with no day left to sour in, or whose flag no later case reads, vanishes instead, and shows so.",
   119: "Following a lead plays its case. Following one route of a split lead (rule 147) closes the other route.",
   120: "Each act's midpoint lead is day 4's new lead. It never goes cold, and you must follow it on the act's last free day if it is still open then: day 11, or day 10 in an act with a late case.",
-  121: "Each act offers 2 elite leads: the first arrives on a rolled day of 2, 3 or 5 (on Act 1's day 2, as one of the three leads), the second on a rolled day from 6 to 9.",
+  121: "Each act offers 2 hard cases: the first arrives on a rolled day of 2, 3 or 5 (on Act 1's day 2, as one of the three leads), the second on a rolled day from 6 to 9.",
   122: "Each case is played at most once in a run, except street cases. A street case that tells one event is not offered or walked again while a street case of its act that has not been played is left.",
   158: "A lead that would sour on the boss's day, on a late case's day or when the act ends vanishes instead, and the lead shows that it vanishes. Leads still open when the act ends go cold.",
   // The hot tip (story v2 BUILD R7; Her Mark stage 4, wave a, 2026-12-09): the next free number as it landed, after the
   // seam's order (186).
-  187: "**A hot tip:** the act's next elite lead that has not arrived, other than Hard's first, joins the board the next day as a follow-up and goes cold at the end of that day, and does not arrive again on its own day; with no such elite left, or none that could be followed that day, the tip pays $15 instead.",
+  187: "**A hot tip:** the act's next hard case that has not arrived, other than Hard's first, joins the board the next day as a follow-up and goes cold at the end of that day, and does not arrive again on its own day; with none left to follow, the tip pays $15 instead.",
 
   // Rewards, the shop and upgrades
-  123: "A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after an elite case.",
+  123: "A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after a hard case.",
   124: "**Rare pity:** a bonus that starts at −5 points rises by 1 for each common card offered and resets to −5 when a rare is offered. It is added to the rare chance and taken from the common chance; the rare chance never goes below 0, so the three chances always add up to 100%.",
   125: "In Act 2 each common or uncommon card offered has a 25% chance to come upgraded, and in Act 3 a 50% chance.",
   126: "The shop sells 6 cards at rule 123's odds after a normal case, without pity, one of them at half price; 3 relics you do not own, other than boss relics; one boss relic from under the counter; and one card removal, never of your last Attack card. Its stock is new each act, and after a visit where you bought something.",
@@ -220,12 +220,12 @@ export const playerRules: Readonly<Record<number, string>> = {
   // Difficulty
   130: "You choose Regular or Hard at the start of a run.",
   131: "On Hard, every lead is open 1 day less than on Regular, but never less than 1 day.",
-  132: "On Hard, each act offers 3 elite leads. The third arrives on a rolled day from 3 to 10 other than day 4 and the other elites' days. The first never goes cold and must be followed by day 9, or day 8 in an act with a late case.",
+  132: "On Hard, each act offers 3 hard cases. The third arrives on a rolled day from 3 to 10 other than day 4 and the others' days. The first never goes cold and must be followed by day 9, or day 8 in an act with a late case.",
   133: "On Hard, you heal 3 HP after a case and 90% of your missing HP between acts, rounded down.",
   134: "On Hard, every wave's turn comes 1 turn earlier, never before turn 2.",
   135: "On Hard, your starting deck holds Hangover, a Junk card that can never be removed.",
   136: "On Hard, in Acts 2 and 3 most steps ask for more symbols, hard cases and long steps the most. A step that asks for 1 symbol asks for 1 on Hard too.",
-  137: "On Hard, elites and bosses have 10% more HP in Act 1, rounded up. In Acts 2 and 3 they and most others have more and hit harder. There, an ordinary case, all steps filled, waits for whoever showed a blow as your turn began: he lands it as it ends, after what the fill does. Act 3's later arrivals do something as they come.",
+  137: "On Hard, bosses and the men of hard cases have 10% more HP in Act 1, rounded up, and most more than that later. In Act 3 most others have more. From Act 2 on most hit harder, and an ordinary case, all steps filled, waits for whoever showed a blow as your turn began: he lands it as it ends, after what the fill does. Act 3's later arrivals do something as they come.",
 
   // Steps, names and leads
   138: "A step may have an **on-fill** effect, which happens the moment the step fills and before your remaining symbols move on: named enemies flee, enemies arrive, the next wave comes in (rule 176), a later step is Rewritten, or an action in a pattern is swapped (rule 139).",
@@ -239,7 +239,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   146: "A case may show one of its enemies under a person's name and portrait: always the same person, or one rolled from those met in cases you have closed this run, else a fallback. The name never changes what the enemy does, and a roll never gives a person this case has already shown.",
   147: "A **split lead** shows one text and two routes, each with its own case and its own hint symbol by rule 113.",
   148: "The harder version of a soured lead is its case with every wave's turn 1 earlier, never before turn 2, and its largest symbol step asking for 1 more symbol (the earliest on a tie; a two-way step counts by its symbols), on top of any Hard changes.",
-  149: "Each day's new lead, other than the midpoint and the elite leads, is drawn from the act's leads that are not follow-ups and have not been offered. It is a street lead when none is left or when the lead drawn names a case already on the board.",
+  149: "Each day's new lead, other than the midpoint and the hard cases, is drawn from the act's leads that are not follow-ups and have not been offered. It is a street lead when none is left or when the lead drawn names a case already on the board.",
   150: "Your **profile** records how many runs you have finished and how far each got. It chooses only the Room 9 scene, Act 1's cold-open variant (one you have not seen first) and Strand's warning. The cases you met last time are kept back, so a seed can open on others; a seeded replay names the variant it plays.",
   161: "Without a profile, Act 1's cold-open variant is chosen by the run's seed.",
 };
