@@ -92,6 +92,7 @@ export const LEAVES: Readonly<Record<string, Pic>> = {
   "foe/slater/bare": { url: new URL("../pictures/book/foe/slater/bare.webp", import.meta.url).href, w: 1701, h: 621, foot: [0.475, 0.99], tall: 1.05 },
   "foe/slater/rest": { url: new URL("../pictures/book/foe/slater/rest.webp", import.meta.url).href, w: 2078, h: 686, foot: [0.468, 0.999], tall: 1 },
   "foe/slater/whole": { url: new URL("../pictures/book/foe/slater/whole.webp", import.meta.url).href, w: 1673, h: 645, foot: [0.465, 0.99], tall: 1.06 },
+  "foe/snail-hunter/reach": { url: new URL("../pictures/book/foe/snail-hunter/reach.webp", import.meta.url).href, w: 1420, h: 402, foot: [0.734, 0.998], tall: 1.003 },
   "foe/snail-hunter/rest": { url: new URL("../pictures/book/foe/snail-hunter/rest.webp", import.meta.url).href, w: 1573, h: 602, foot: [0.56, 0.999], tall: 1 },
   "foe/spitter/rest": { url: new URL("../pictures/book/foe/spitter/rest.webp", import.meta.url).href, w: 1312, h: 817, foot: [0.584, 0.999], tall: 1, arm: [{ url: new URL("../pictures/book/foe/spitter/rest.far.webp", import.meta.url).href, pin: [0.314, 0.208], tip: [0.005, 0.254], share: 1 }, { url: new URL("../pictures/book/foe/spitter/rest.near.webp", import.meta.url).href, pin: [0.318, 0.298], tip: [0.049, 0.485], share: 1 }] },
   "foe/squire/down": { url: new URL("../pictures/book/foe/squire/down.webp", import.meta.url).href, w: 857, h: 847, foot: [0.56, 0.985], tall: 0.71 },
