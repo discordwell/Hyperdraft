@@ -62,7 +62,7 @@ import { BoardSign, noLanding } from "./board-sign.tsx";
 import { costsOf, leftsOf, struckBy } from "./costs.ts";
 import { OverHim, overWide, rowsApart } from "./does.tsx";
 import { Pile, Undo, Wheel } from "./grip.tsx";
-import { Asked, LandComes, LandMark, NoLanding, SKATE_H, SkateMark, besides, landLook, landRoom, nearest } from "./land.tsx";
+import { Asked, LandComes, LandMark, NoLanding, SKATE_H, SkateMark, besides, landLook, landRoom, nearest, shortOf } from "./land.tsx";
 import { Board, RideOn } from "./tail.tsx";
 import { tailW } from "./way-on.tsx";
 import { u, unit } from "./unit.ts";
@@ -736,7 +736,7 @@ export function Fight(props: Props) {
   const aim = m.aim;
   const { asked, costs, lefts, lost, stops, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe, ...(onWhom !== null && onEach.has(onWhom) ? {} : { each: onEach }) });
   const pointed = asked === null ? undefined : o.turn?.ends.find((e) => e.key === asked);
-  const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, false, besides([...lands.values()], costs), nearest(l.foes) / l.u, landRoom(l, box.size.w - tailW(box)));
+  const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, false, besides([...lands.values()], costs), nearest(l.foes) / l.u, landRoom(l, box.size.w - tailW(box)), shortOf([...lands.values()], costs));
   // What each will do, over his head: nobody's over another's, nor under the place's sign.
   const deed = look.size === "wide" ? 42 : 34, does = new Map(foes.map((e) => [e.uid as number, overHead(e, enc, { costs, lost })]));
   const rows = rowsApart(foes.map((e) => ({ f: placeOf(l, e.uid as number), uid: e.uid as number })).map(({ f, uid }) => ({ uid, x: f.intent.x, foot: f.intent.y, wide: overWide(does.get(uid)!, costs.blows.get(uid), stops.has(uid), BLOW_H, deed) * l.u, high: BLOW_H * l.u, from: overFrom(l, f, place) })), box.size.w - 8, 8 * l.u);
