@@ -1,9 +1,9 @@
 // What a friend who knows Moult would tell you. The wiki's pages read it from here; nothing here draws anything.
 //
-//   howTo     how to play: what you do in a turn, what makes it hard, how a run goes. Read in this order.
+//   play      how to play: what you do in a turn, what makes it hard, how a run goes. Read in this order.
 //   ways      ways to win. `cards` and `relics` are ids of content/cards and content/relics.ts, the ones each is built on.
 //   mistakes  what beginners get wrong: what they do, and what comes of it.
-//   foes      by the id of the foe (content/foes): what to do about it. Its rule stands beside it on its page, and is not said again.
+//   helps     by the id of the foe (content/foes): what to do about it. Its rule stands beside it on its page, and is not said again.
 //
 // Every number is taken from the game, so that none can be wrong after the game has changed (test/hints.test.ts). A boss of the first
 // two acts is named on its own line and nowhere else. The man on the floor after the last fight, `loy`, has no line: it would tell the end.
@@ -16,8 +16,8 @@ import { DRAGS } from "../mechanics/beasts.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import { TUNING } from "../mechanics/moult.ts";
 
-export type Way = { readonly name: string; readonly how: string; readonly cards: readonly string[]; readonly relics: readonly string[] };
-export type Hints = { readonly howTo: readonly string[]; readonly ways: readonly Way[]; readonly mistakes: readonly string[]; readonly foes: Readonly<Record<string, string>> };
+export type Way = { readonly name: string; readonly lines: readonly string[]; readonly cards: readonly string[]; readonly relics: readonly string[] };
+export type Hints = { readonly play: readonly string[]; readonly ways: readonly Way[]; readonly mistakes: readonly string[]; readonly helps: Readonly<Record<string, string>> };
 
 const { content } = game, { economy: eco, tuning } = content;
 
@@ -54,7 +54,7 @@ const sextons = "Bring both Sextons down in the same turn. If one is left and st
 const empty = "Break it in the turn it is left standing, with small hits. You cannot reach the Dowager past it, and what is left of it when your turn ends goes on the Dowager as Shell.";
 
 export const hints: Hints = {
-  howTo: [
+  play: [
     `Each turn you have ${eco.energy} energy and draw ${tuning.draw} cards. Every foe shows what it will do this turn, so look at what is coming before you play anything.`,
     `Shell stops damage. What the foes leave of it stays on you for the next turn. You walk into a fight wearing ${wears}, and your shell holds ${holds} at first. What goes over that is lost.`,
     `You hit harder by moulting. Once a turn, for ${cost} energy, you throw off all your Shell and gain one Might for every ${per} of it. Each Might adds one damage to every hit you make for the rest of the fight.`,
@@ -69,31 +69,31 @@ export const hints: Hints = {
   ways: [
     {
       name: "One great moult",
-      how: `Put on Shell, keep it on for a turn so that it counts double, moult once, and use the Might on one or two big attacks. ${card("straps")} and ${card("bigger")} let your shell hold more. ${card("crusher")} and ${card("backout")} count Might several times over.`,
+      lines: [`Put on Shell, keep it on for a turn so that it counts double, moult once, and use the Might on one or two big attacks. ${card("straps")} and ${card("bigger")} let your shell hold more. ${card("crusher")} and ${card("backout")} count Might several times over.`],
       cards: ["straps", "bigger", "brace", "takedoor", "skin", "crusher", "backout"],
       relics: ["cuirass", "cover", "cord", "steel", "bed"],
     },
     {
       name: "Several moults a turn",
-      how: `You can moult once a turn by yourself. ${card("split")}, ${card("already")} and ${relic("key")} give you more. You need Shell on again before each one, and ${card("eyes")} puts some on straight after a moult. ${card("first")} comes back to your hand with every moult, and ${card("spall")} and ${card("skinoff")} do something to every foe each time. Some of the extra moults cost health.`,
+      lines: [`You can moult once a turn by yourself. ${card("split")}, ${card("already")} and ${relic("key")} give you more. You need Shell on again before each one, and ${card("eyes")} puts some on straight after a moult. ${card("first")} comes back to your hand with every moult, and ${card("spall")} and ${card("skinoff")} do something to every foe each time. Some of the extra moults cost health.`],
       cards: ["split", "already", "paper", "cant", "eyes", "first", "spall", "skinoff"],
       relics: ["key", "shoehorn", "stone", "jack", "aniseed"],
     },
     {
       name: "Staying Soft",
-      how: `Moult early for the Might, then wear no Shell and leave the ${card("plate")}s in your hand. ${card("slip")} and ${card("under")} make hits miss while you are Soft. ${card("teneral")}, ${card("count")} and ${card("stripped")} let you play more each turn for being Soft. ${card("set")} keeps every hit on you small, though they grow each turn.`,
+      lines: [`Moult early for the Might, then wear no Shell and leave the ${card("plate")}s in your hand. ${card("slip")} and ${card("under")} make hits miss while you are Soft. ${card("teneral")}, ${card("count")} and ${card("stripped")} let you play more each turn for being Soft. ${card("set")} keeps every hit on you small, though they grow each turn.`],
       cards: ["slip", "under", "teneral", "count", "stripped", "left", "set"],
       relics: ["silk", "blanket", "shirt", "grease"],
     },
     {
       name: "Throwing limbs",
-      how: `Pay for strong cards with limbs, and moult in the same turn to grow them back. Play ${card("makedo")} and ${card("one")} before you moult, because they count the limbs you are missing. Play ${card("four")} after it, because it hits once for each limb you have. Keep some Shell on, or you cannot moult.`,
+      lines: [`Pay for strong cards with limbs, and moult in the same turn to grow them back. Play ${card("makedo")} and ${card("one")} before you moult, because they count the limbs you are missing. Play ${card("four")} after it, because it hits once for each limb you have. Keep some Shell on, or you cannot moult.`],
       cards: ["arm", "eatone", "after", "makedo", "one", "four", "miss"],
       relics: ["peg", "splint", "moss", "bud", "nippers"],
     },
     {
       name: "Using the cast",
-      how: `A big moult leaves a big cast. ${card("topple")} does all the Shell in it as damage to every foe, ${card("stand")} puts it in front of you to take the hits, and ${card("climb")} puts it back on you. Use it before you moult again, because the new cast takes its place. ${relic("kettle")} and ${relic("lodger")} both use up the cast, so one of them is enough.`,
+      lines: [`A big moult leaves a big cast. ${card("topple")} does all the Shell in it as damage to every foe, ${card("stand")} puts it in front of you to take the hits, and ${card("climb")} puts it back on you. Use it before you moult again, because the new cast takes its place. ${relic("kettle")} and ${relic("lodger")} both use up the cast, so one of them is enough.`],
       cards: ["topple", "stand", "climb", "rope", "clout", "claw", "inside"],
       relics: ["broom", "kettle", "lodger"],
     },
@@ -112,7 +112,7 @@ export const hints: Hints = {
     "Upgrading a card at the last rest while badly hurt. The boss is the next stop, and those who lose the last fight walk into it with less health than those who win it.",
   ],
 
-  foes: {
+  helps: {
     // ---- Act 1 ----
     watchman: `Have enough Shell on for the whole Charge. It is ${hits("watchman", "charge")} the first time and ${beast("watchman").grows["charge"]!} more each time after. Then it lies on its back for a turn and cannot smell you. Moult and hit it then, because it is Cracked too.`,
     trapjaw: "When it shows Jaws, put on Shell before your first attack, because that attack sets off the bite. On the turns when it stings you can hit it freely.",
@@ -153,6 +153,7 @@ export const hints: Hints = {
     death_watch: `Count your cards. Have ${rule("death_watch", "knocks").falls} Shell on when you play the one that brings the ceiling down the first time, and ${rule("death_watch", "knocks").more} more each time after. Then it hurts only the Death-watch.`,
     number_nine: "While its door is shut, play as few cards as you can. Or moult, because then it comes out at you and you can hit it that turn.",
     robber: `Make the last card you play each turn a cheap one, a ${card("cut")} for instance. When it has several, keep your strongest turn for taking ${rule("robber", "robs").drops} health off it, and you get them all back.`,
+    upholsterer: "She tells you this turn how much Shell she wants on you at the end of the next. Moult on a turn when she wants little, and put the rest of your Shell on for a turn when she wants much.",
     victualler: "Put on Shell for the blow that is coming and not much more, because Shell you still have on as your turn ends makes you Red faster. Moult on the turn it would sit down to eat, and not sooner than you must.",
 
     // ---- Act 3 ----
@@ -192,6 +193,9 @@ export const hints: Hints = {
     loy_stag: "Moult on the turn Loy Throws you, because without Shell the fall takes nothing. Then put on all the Shell you can for the next turn.",
     loy_wallfish: "Wear little Shell on the turn Loy Rasps, because Loy puts on what comes off you. Put on all you can for the Dart, which comes the turn after it is drawn back.",
     loy_hornet: "Moult while you still have a limb to spare, or Loy carries you off, and Shell does not stop all of that. On the turn Loy Circles, put on Shell for the Sting that comes next.",
+    loy_dor: "Hit Loy hard every turn, or the ball comes over you, and it is heavier each time. On a turn when it will reach you, have Shell on for the whole weight of it.",
+    loy_forty_legs: "Hit Loy as often as you can, because a small hit takes off a pair of legs just as a big one does. Moult when most of them are off.",
+    loy_upholsterer: "End your turn with as near the Shell Loy named as you can. When it is little, take the turn to moult.",
     loy_her: `Make your first hit each turn a small one. On the turn Loy is about to climb out, knock Loy's Shell off, because what is left of it makes the ${card("crusher")} hit harder.`,
     loy_you: "Win with a few great attacks, because each one you play is one more hit on you. Knock Loy's Shell off before you moult, or Loy moults it into Might.",
     loy_cast: "Break it quickly. This one does not come down on you, and Loy is out in the open again. Leave no other cast lying.",

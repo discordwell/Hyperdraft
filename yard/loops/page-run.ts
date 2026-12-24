@@ -210,10 +210,13 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   const corner = async (): Promise<void> => {
     const kind = await kindOf(page);
     if (kind === "ending" || amiss.has(kind)) return;
-    const at = await page.evaluate((all) => all.map((c) => [...document.querySelectorAll(`[data-control="${c}"]`)].map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0 && r.top < innerHeight / 4 && r.left > innerWidth / 2)[0]?.left ?? null), CORNER);
-    const none = CALLED.filter((_, i) => at[i] === null), row = at.filter((x) => x !== null);
-    amiss.set(kind, none.length > 0 ? `no ${none.join(", ")} on ${kind}` : row.some((x, i) => i > 0 && x <= row[i - 1]!) ? `another order on ${kind}` : "");
-    if (tried || at[CORNER.indexOf("map")] === null) return;
+    const at = await page.evaluate((all) => all.map((c) => [...document.querySelectorAll(`[data-control="${c}"]`)].map((x) => ({ r: x.getBoundingClientRect(), pressed: x.getAttribute("aria-pressed") === "true" })).filter(({ r }) => r.width > 0 && r.top < innerHeight / 4 && r.left > innerWidth / 2).map(({ r, pressed }) => ({ x: r.left, y: r.top, pressed }))[0] ?? null), CORNER);
+    const none = CALLED.filter((_, i) => at[i] === null), row = at.filter((c) => c !== null);
+    // Side by side, or one under the other.
+    amiss.set(kind, none.length > 0 ? `no ${none.join(", ")} on ${kind}` : row.some((c, i) => i > 0 && c.x <= row[i - 1]!.x && !(Math.abs(c.x - row[i - 1]!.x) < 2 && c.y > row[i - 1]!.y)) ? `another order on ${kind}` : "");
+    // On the map's own page its sign stands pressed, and M does nothing there.
+    const sign = at[CORNER.indexOf("map")];
+    if (tried || sign == null || sign.pressed) return;
     tried = true;
     const map = page.locator('[data-region="drawer-map"]'), press = async (): Promise<number> => (await page.keyboard.press("m"), await still(page, WAIT_MS), await map.count());
     const [opens, stays] = [await press(), await press()];

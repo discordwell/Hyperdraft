@@ -8,7 +8,7 @@ import {
   actionId, addBlock, applyStatus, caseDef, changeStacks, computeHit, dealHit, defOf, defeatEnemies, drive, emitMech, enemyByUid, enemyDef, faceOf, isFavor, loseBlock, opsIn, showMove, stopAt, toExhausted, waveSlots,
 } from "../../../packages/core/src/index.ts";
 import type { HaspRule } from "./beasts/hasp.ts";
-import { GRUB, HASP, HASP_DEEDS } from "./beasts/hasp.ts";
+import { GRUB, HASP, HASP_DEEDS, measureIn } from "./beasts/hasp.ts";
 import type { KingRule } from "./beasts/king.ts";
 import { GUARDS, KING, KING_DEEDS } from "./beasts/king.ts";
 import type { LoyRule } from "./beasts/loy.ts";
@@ -18,7 +18,7 @@ import { ASIDE, BALL, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, calledB
 import type { WoodRule } from "./beasts/wood.ts";
 import { WOOD, WOOD_DEEDS, ballIn } from "./beasts/wood.ts";
 import type { Fight } from "./moult.ts";
-import { LUNGE, arrives, holdsNow } from "./moult.ts";
+import { LUNGE, arrives, cannotSmell, holdsNow, holdsRule, smellers } from "./moult.ts";
 import { MOULT } from "./kinds.ts";
 
 export { ASIDE, BALL, BANG, FALL, GRUB, GUARDS, OVER, PAST, STAYS_DRAWN, smellsSays };
@@ -339,12 +339,12 @@ const drags = (es: EncSim): { readonly from: number; readonly n: number } => ({ 
 /** One that gains nothing as a fight drags on. */
 const young = (es: EncSim, e: EnemyState): boolean => dataOf(es, e.enemy).rules.some((r) => r.is === "young");
 
-/** What it comes with if it smells her, as that stands now. With 40 in the Gunner's claw it said "20 or more", and 40 came (2026-12-23). */
+/** What it comes with if it smells her, as that stands now; nothing where it cannot, as a Blackbeetle without its head. With 40 in the Gunner's claw it said "20 or more", and 40 came (2026-12-23). */
 function smellsNow(a: At): readonly FoeTrait[] {
   const def = enemyDef(a.es.game.content, a.e.enemy), smells = def.traits?.find((t) => t.id === SMELLS), lunge = def.pattern.actions.find((x) => (x.id as string) === "lunge");
-  if (smells === undefined || lunge === undefined) return [];
+  if (smells === undefined || lunge === undefined || cannotSmell(a.es, a.e) || holdsRule(a.es, "unsmelt")) return [];
   const { n, times } = a.hits("lunge");
-  return [{ id: SMELLS, name: smells.name, says: smellsSays(lunge.name, `${n}`, times, opsIn(lunge.effect).some((o) => o.op === "attack" && o.flags?.includes(PAST) === true)) }];
+  return [{ id: SMELLS, name: smells.name, says: smellsSays(lunge.name, `${n}`, times, opsIn(lunge.effect).some((o) => o.op === "attack" && o.flags?.includes(PAST) === true), smellers(a.es).includes(a.e.uid)) }];
 }
 /** What it carries of its own rule now, beside the rule itself. */
 function marks(a: At): FoeTrait[] {
@@ -370,7 +370,7 @@ export const stillToCome = (es: EncSim): readonly Coming[] => (es.enc.outcome ==
 // ---- round the moult ------------------------------------------------------------------------------------------------
 
 /** What the fight's page shows of the beasts beside what stands on each: cards glued in her hand, Shell her shell holds less for straps undone, whether the next card she plays does nothing, since a foe has it, whom the King's leg comes down on as things stand, and which of Perkin Loy's shells has still to come down, and the health no hit takes a foe below now. */
-export type BeastsView = { /** Those who come in as that turn ends, whoever is dead by then; null when nobody does. */ readonly more: { readonly n: number; readonly turn: number; readonly says: string } | null; readonly glued: readonly CardUid[]; readonly undone: number; readonly eats: boolean; readonly under: EnemyUid | "her" | "cast" | null; /** Whom the Headsman cuts as things stand. */ readonly cuts: { readonly on: EnemyUid | "her"; readonly n: number } | null; /** Her back is sewn shut. */ readonly sewn: boolean; readonly floors: Readonly<Record<number, number>>; /** Of each foe that gains Might as a long fight goes on, from two turns before it does: from which turn, and how much each turn. */ readonly drags: Readonly<Record<number, { readonly from: number; readonly n: number }>>; /** The ball between her and the Dor: `n` more damage and it is there, of `far` between the two; what whoever it reaches gets, and how far it comes toward her as the turn ends. */ readonly ball: { readonly foe: EnemyUid; readonly n: number; readonly far: number; readonly weight: number; readonly back: number } | null; readonly loy: { readonly stands: string | null; readonly next: string | null; readonly runsFor: { readonly shell: string; readonly keeps: number } | null } };
+export type BeastsView = { /** Those who come in as that turn ends, whoever is dead by then; null when nobody does. */ readonly more: { readonly n: number; readonly turn: number; readonly says: string } | null; readonly glued: readonly CardUid[]; readonly undone: number; readonly eats: boolean; readonly under: EnemyUid | "her" | "cast" | null; /** Whom the Headsman cuts as things stand. */ readonly cuts: { readonly on: EnemyUid | "her"; readonly n: number } | null; /** Her back is sewn shut. */ readonly sewn: boolean; readonly floors: Readonly<Record<number, number>>; /** Of each foe that gains Might as a long fight goes on, from two turns before it does: from which turn, and how much each turn. */ readonly drags: Readonly<Record<number, { readonly from: number; readonly n: number }>>; /** The ball between her and the Dor: `n` more damage and it is there, of `far` between the two; what whoever it reaches gets, and how far it comes toward her as the turn ends. */ readonly ball: { readonly foe: EnemyUid; readonly n: number; readonly far: number; readonly weight: number; readonly back: number } | null; /** The Shell the Upholsterer has named for the end of this turn. */ readonly measure: { readonly foe: EnemyUid; readonly n: number } | null; readonly loy: { readonly stands: string | null; readonly next: string | null; readonly runsFor: { readonly shell: string; readonly keeps: number } | null } };
 /** The same, out of what a page sees of the fight. */
 export const beastsIn = (enc: { readonly mech?: Readonly<Record<string, unknown>> } | null): BeastsView | null => (enc?.mech?.[MOULT] as { readonly beasts?: BeastsView } | undefined)?.beasts ?? null;
 
@@ -585,7 +585,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
     value: (es, s, worth) => (m.value?.(es, s, worth) ?? 0) + standing(es, s),
     observe: (es, s) => {
       const view = m.observe!(es, s) as { readonly moult: { readonly smells: readonly EnemyUid[] } }, comes = es.enc.enemies.filter((e) => { const a = seen(es, s, e); return dataOf(es, e.enemy).rules.some((r) => answers(r).smells?.(a, r) === true); });
-      return { ...view, moult: { ...view.moult, smells: [...view.moult.smells, ...comes.map((e) => e.uid)], ...(rooted(es, s) === null ? {} : { why: IN_YOU }) }, beasts: { more: moreOnTheWay(es), ball: es.enc.enemies.map((e) => ballIn(seen(es, s, e))).find((x) => x !== null) ?? null, glued: gluedNow(es, s), undone: s.beasts.undone, eats: eater(es, s) !== null, under: under(es, s), cuts: cutNow(es, s), sewn: tornBy(es, 1) > 0, floors: Object.fromEntries(es.enc.enemies.flatMap((e) => ((n) => (n === null ? [] : [[e.uid, n]]))(floorOf(seen(es, s, e))))), drags: ((d) => Object.fromEntries(es.enc.turn < d.from - 2 ? [] : es.enc.enemies.filter((e) => !young(es, e)).map((e) => [e.uid, d])))(drags(es)), loy: { stands: s.beasts.loy?.falls ?? null, next: nextOf(es, s.beasts.loy), runsFor: runsFor(es, s.beasts.loy) } } satisfies BeastsView } as unknown as Json;
+      return { ...view, moult: { ...view.moult, smells: [...view.moult.smells, ...comes.map((e) => e.uid)], ...(rooted(es, s) === null ? {} : { why: IN_YOU }) }, beasts: { more: moreOnTheWay(es), ball: es.enc.enemies.map((e) => ballIn(seen(es, s, e))).find((x) => x !== null) ?? null, measure: es.enc.enemies.map((e) => measureIn(seen(es, s, e))).find((x) => x !== null) ?? null, glued: gluedNow(es, s), undone: s.beasts.undone, eats: eater(es, s) !== null, under: under(es, s), cuts: cutNow(es, s), sewn: tornBy(es, 1) > 0, floors: Object.fromEntries(es.enc.enemies.flatMap((e) => ((n) => (n === null ? [] : [[e.uid, n]]))(floorOf(seen(es, s, e))))), drags: ((d) => Object.fromEntries(es.enc.turn < d.from - 2 ? [] : es.enc.enemies.filter((e) => !young(es, e)).map((e) => [e.uid, d])))(drags(es)), loy: { stands: s.beasts.loy?.falls ?? null, next: nextOf(es, s.beasts.loy), runsFor: runsFor(es, s.beasts.loy) } } satisfies BeastsView } as unknown as Json;
     },
   };
   return mechanic as unknown as Mechanic;

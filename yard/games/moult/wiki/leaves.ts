@@ -154,6 +154,10 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
     "This is a hermit crab that has outgrown every shell there was and made its own plate instead. It climbs well, and comes down by letting go, which does it no harm. It will carry off anything left lying, an empty shell with the rest.",
     "From your hand it takes the last thing you used, and pinches harder for each thing it has. Finish with what you can spare. Hurt it badly, all at once, and it drops the lot.",
   ],
+  upholsterer: [
+    "A leaf-cutter bee lines a bed for each of her children with pieces of leaf, and cuts them by eye, oval for the sides and round for the lid. She has never been seen to measure, and they fit.",
+    "She does it with you. Too much Shell and what stands over comes off, too little and she makes up the difference out of you. She tells you a turn before what she wants.",
+  ],
   victualler: [
     "The red is in a lobster’s shell from the beginning, under the blue, and heat lets it out. This man has cooked for three kings and tells by the red when a person is done.",
     "Thick plate reddens faster than thin. Moult, and all the red goes with the old shell; but he puts more wood on, and the next will be done sooner. Put it off, therefore, but not until you are red to the neck.",
@@ -297,6 +301,18 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   loy_hornet: [
     "Loy wants this one for the wings. The hornet took off arms because she had children to feed. He has none, and takes them just as she did, one each time he gets through your plate.",
     "When you have no more to spare he picks you up, and only a moult will make him let go. Moult before that, on a day when he is biting, and he has to begin again.",
+  ],
+  loy_dor: [
+    "Loy has found the ball as well, or made one. He rolls it with his feet, walking backwards, as the beetle did, and cannot see what is behind him.",
+    "It is a bigger ball than the first, and comes further. Hit him hard enough each day, and he is the one it goes over.",
+  ],
+  loy_forty_legs: [
+    "Fifteen pairs of legs, and a man who can hardly manage two. He has hung them on himself like a coat of keys, and runs, and all of them come after.",
+    "They come off as easily as they did before. Strike often, however lightly, and he has nothing left to run on.",
+  ],
+  loy_upholsterer: [
+    "Loy has the leaf over his arm and the shears over his eyes, and holds up the one against you to see how much of you there is to cover.",
+    "He is no judge of it. Have on what he asks for, or as near as you can come, and he has cut a whole piece for nothing.",
   ],
   loy_her: [
     "Dame Gunnora Tull shed this shell eleven years ago, and Perkin Loy has been her in it ever since. The left side was weak and he has mended that, so the first blow each day is half wasted. Let it be a small one.",

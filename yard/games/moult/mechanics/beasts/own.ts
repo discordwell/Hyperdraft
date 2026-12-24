@@ -203,8 +203,11 @@ export const breaksBy = (a: At): void => { if (yourTurn(a.es)) a.s.beasts.broken
  * taken off as the blow ended was never taken off after a jar, and the next Cut said 25 and did nothing (2026-12-23, by hand).
  */
 export const isRest = (a: At): boolean => { const { brokenBy: b } = a.s.beasts; return b !== undefined && b.foe === a.e.uid && b.by === a.es.enc.piles.resolving; };
-/** What one that smells a moult comes with; `n` may say that it grows. */
-export const smellsSays = (name: string, n: string, times: number, past: boolean): string => `Moult while it is not attacking, and it comes for you: ${name}, ${n}${times > 2 ? `, ${times} times` : times === 2 ? ", twice" : ""}${past ? ", past Shell" : ""}.`;
+/**
+ * What one that smells a moult comes with; `n` may say that it grows. `now`: a moult this turn would bring it. One with a small blow of 5 before
+ * the great one of next turn came too, and its words said "while it is not attacking" (a player, 2026-12-24).
+ */
+export const smellsSays = (name: string, n: string, times: number, past: boolean, now = false): string => `${now ? "If you moult this turn, it comes for you instead" : "Moult while it is not attacking, and it comes for you"}: ${name}, ${n}${times > 2 ? `, ${times} times` : times === 2 ? ", twice" : ""}${past ? ", past Shell" : ""}.`;
 /** One blow, and how often it comes. */
 export type Blow = { readonly n: number; readonly times: number };
 /**

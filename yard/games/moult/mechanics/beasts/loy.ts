@@ -101,8 +101,15 @@ export const runsFor = (es: EncSim, loy: Beasts["loy"]): { readonly shell: strin
   return e === undefined || shell === undefined ? null : { shell, keeps: quarterOf(e) };
 };
 
+/** The shells still to come, the next one first: in the open, or in a cast of hers, he has yet to get into the one he is at. */
+const toCome = (es: EncSim, loy: Beasts["loy"]): readonly string[] => loy?.shells.slice(loy.at + (es.enc.enemies.some((x) => [OPEN, CAST].includes(x.enemy as string)) ? 0 : 1)) ?? [];
 /** The shell he gets into when he is out of the one he is in, or as he runs. */
-export const nextOf = (es: EncSim, loy: Beasts["loy"]): string | null => loy?.shells[loy.at + (es.enc.enemies.some((x) => (x.enemy as string) === OPEN) ? 0 : 1)] ?? null;
+export const nextOf = (es: EncSim, loy: Beasts["loy"]): string | null => toCome(es, loy)[0] ?? null;
+/** How many are still to come, and which. Three of five who met him said that nothing told them (2026-12-24). */
+function left(a: At): FoeTrait {
+  const all = toCome(a.es, a.s.beasts.loy), named = all.map((x) => nameOfShell(a, x).replace("Loy in ", "")).join(", ");
+  return { id: "shellsLeft", name: "Shells still to come", n: all.length, says: all.length === 0 ? "This is the last one." : `${named[0]!.toUpperCase()}${named.slice(1)}.` };
+}
 
 /**
  * The cast of hers he would take, and the Shell in it. The one that stands in front of her is the nearer to him: she put 84 Shell before
@@ -175,6 +182,7 @@ export const LOY: Table<LoyRule> = {
     marks(a, r) {
       const toHers = r.light !== true && nextOf(a.es, a.s.beasts.loy) === SHELLS.hers;
       return [
+        left(a),
         ...(comesDown(a.s.beasts.loy) !== null ? nextTurn(a) : r.last === true || r.light === true || (r.far !== true && !hasStruck(a, {})) ? [] : downNow(a, toHers ? SHELLS.hers : OPEN)),
         // Into hers he does not run, so no other sign says what comes after this one.
         ...(toHers ? [{ id: "toNext", name: "Next: your old shell", says: "Loy goes straight into it as this one breaks, and the blow stops there." }] : []),
@@ -209,6 +217,7 @@ export const LOY: Table<LoyRule> = {
       // Four of five who played him by hand ran into the quarter, and nothing on him said so (2026-12-23).
       // He does not smell her: he sees a shell lying there, and comes past the Horn of the Stag and Squid Guts, which say that nobody smells it.
       const always = [
+        left(a),
         notBelow(a, `No hit takes it below ${quarterOf(a.e)}: no shell begins with less than a quarter of its health.`),
       ];
       const wants = { id: "wantsCast", name: "Wants a shell", says: `Leave a cast while Loy is not attacking, and Loy comes for it: Boathook, ${a.hits("takes_cast").n}.` };

@@ -25,7 +25,8 @@ const painted = (id: string): boolean => id in glyphs && glyphs[id]!.svg.include
 describe("a sign", () => {
   it("is painted for every rule of every foe, every deed and all that comes", () => {
     const all = new Set([...DEED_SIGNS, signOfRule("drags"), ...fights(1).flatMap((f) => f.seen.flatMap((o) => encounterOf(o)!.enemies.flatMap((e) => [...traitChips(e), ...(intentOf(e.intent, false, e.traits)?.chips ?? [])].map((c) => c.glyph))))]);
-    expect([...all].filter((id) => !painted(id) || id === "act")).toEqual([]);
+    // One without a sign gets the plain mark or the moult's: the Dor rolled its ball back under the sign of a moult (2026-12-24).
+    expect([...all].filter((id) => !painted(id) || id === "act" || id === "moult")).toEqual([]);
   });
   // A candle was a foe's that waits for her and a thing of hers that can wait; a beetle on its back stood for one that charges (2026-12-23).
   it("is no other's, but where the two are one thing", () => {

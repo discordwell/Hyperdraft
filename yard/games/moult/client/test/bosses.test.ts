@@ -142,6 +142,42 @@ describe("Forty-legs", () => {
   });
 });
 
+describe("the Upholsterer and the Shell she names", () => {
+  const wants = (state: GameState): number | null => beastsIn(seen(state))!.measure?.n ?? null;
+  const names = (state: GameState): number => seen(state).enemies[0]!.intent!.parts.flatMap((p) => (p.part === "mech" && p.ev === "names" ? [p.n] : []))[0]!;
+  const wearing = (state: GameState, shell: number): GameState => { enc(state).player.block = shell; return state; };
+
+  it("what her move names stands for the end of the next turn, and nothing for the first", () => {
+    let state = facing("a2_upholsterer");
+    expect(wants(state)).toBeNull();
+    for (let n = 0; n < 4; n++) {
+      const named = names(state);
+      state = ends(state);
+      expect(wants(state)).toBe(named);
+    }
+  });
+
+  it.each([0, 9, -5])("%i Shell off what she named costs that much health beside her blow", (off) => {
+    let state = ends(facing("a2_upholsterer"));
+    const has = wants(state)! + off;
+    state = wearing(state, has);
+    const blow = seen(state).enemies[0]!.intent!.parts.reduce((sum, p) => sum + (p.part === "hit" ? p.perHit * p.hits : 0), 0), cost = page(state).ends!(null)!, was = state.run.hp;
+    expect(cost.misfit ?? 0).toBe(Math.abs(off));
+    expect(was - ends(state).run.hp).toBe(Math.max(0, blow - has) + Math.abs(off));
+    expect(cost.least).toBe(was - ends(state).run.hp);
+  });
+
+  it("a card held shows what is still missing after it, and it is so", () => {
+    let state = wearing(ends(facing("a2_upholsterer", "plate")), 0);
+    for (let n = 0; n < 3; n++) {
+      const key = keyOf(state, "play"), then = page(state).ends!([key])!.misfit ?? 0;
+      state = plays(state);
+      expect(page(state).ends!(null)!.misfit ?? 0).toBe(then);
+      expect(then).toBe(Math.abs(enc(state).player.block - wants(state)!));
+    }
+  });
+});
+
 describe("Loy, card for card", () => {
   it.each(["cut", "plate", "crusher", "under"])("the sign with a card pointed at is the sign once it is played: %s", (card) => {
     const state = facing("a3_loy_you", card), key = keyOf(state, "play");
