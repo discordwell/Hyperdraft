@@ -33,58 +33,26 @@ export type InkName = keyof typeof PALETTE;
 /** Each kind's one ink (LN617). */
 export const KIND_INK: Readonly<Record<Kind, string>> = { flip: PALETTE.flip, spin: PALETTE.spin, grind: PALETTE.grind, hands: PALETTE.hands };
 
-/**
- * The inks a stand-in figure, picture or page is drawn in (standins.tsx), by the role names its drawings use: a dark
- * silhouette in the look's inks (packet section 5: a figure's shadow side falls near black, its cloth keeps a dark dye)
- * with a thin rose rim along its back edge (`rim`) and a dim cold fill on its face. `paper` is a face's and a hand's
- * dim skin, `key` the near-black line round every shape, the parties' cloth their own dark dye; rose and violet keep
- * their roles (light, the gods). The packet's glance table gives each party's prop.
- */
+/** The inks a stand-in is drawn in (standins.tsx), by the names its drawings use: the places' dark stone, iron and sky, and `key`, the near-black line round every shape. */
 export const FIGURE_INKS = {
-  // the light side of skin and bone, dim and cold
   paper: "#9a9587",
   paper2: "#7c7a72",
-  paper3: "#5e5f60",
   // the line round every shape, and the deeper shade
   key: "#0e1016",
   keyDeep: "#080a0e",
   pencil: "#3e4250",
-  // the war's light, on a rim, a ring of light and a lamp alone
-  rose: "#ff8fbe",
-  roseDeep: "#8e3a62",
-  roseLight: "#ffbbd9",
-  // her pen line on a page (her verdigris, bright), and the cold white of a lit blade's core and a searchlight
-  pen: "#7cdcbc",
-  ice: "#f5ffff",
-  // bone-white chalk: the only lettering in a picture (720 on the pool's wall, DON'T over a blot)
+  // bone-white chalk: the only lettering in a picture (DON'T over a blot)
   chalk: "#dcd5b6",
   // the gods'
   uv: "#b476ff",
-  uvLight: "#ceacff",
-  // the zine's page: soot-dark, water-stained, burnt at its edges (packet section 7)
-  page: "#23252b",
-  page2: "#1b1c21",
-  stain: "#2f2b2c",
-  burn: "#0b0a0c",
-  // the places' dark stone, iron and sky
+  // stone, iron and sky
   cobalt: "#2b3448",
-  cobaltLight: "#434d61",
   haze: "#55607a",
   azure: "#384452",
-  azureLight: "#606379",
   verdigris: "#376760",
-  verdigrisDeep: "#2a4741",
   lemon: "#c4a564",
-  // the parties' dyes, dark
-  acid: "#556f3a",
-  acidDeep: "#36432f",
   cyan: "#2e5754",
   plum: "#3a3448",
-  plumDeep: "#2a2634",
-  olive: "#57594c",
-  oliveDeep: "#3f4239",
-  silver: "#77899c",
-  silverDeep: "#505862",
   slate: "#434d61",
   concrete: "#606379",
   concrete2: "#474c5a",
