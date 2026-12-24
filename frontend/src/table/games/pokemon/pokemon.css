@@ -23,6 +23,8 @@
 .pk-scan { position: relative; width: 100%; aspect-ratio: 63 / 88; overflow: hidden; border-radius: 4.6% / 3.3%; background: linear-gradient(160deg, color-mix(in srgb, var(--kind) 45%, #fff), var(--kind)) center / cover color-mix(in srgb, var(--kind) 70%, #fff); container-type: inline-size; }
 .pk-scan > .t-painting { position: absolute; inset: 0; }
 .pk-scan > .t-blank { background: none; }
+.pk-scan[data-rim=yellow] { isolation: isolate; } /* the older prints have a yellow rim, and yellow round a card is what can be played (2026-12-24): theirs is as grey as all the others' */
+.pk-scan[data-rim=yellow]::after { content: ''; position: absolute; inset: 0; border: 3.7cqw solid #888; border-radius: inherit; mix-blend-mode: saturation; pointer-events: none; }
 .pk-scan-plain { position: absolute; inset: 4cqw; display: grid; grid-template-rows: auto 1fr auto; gap: 4cqw; padding: 5cqw 6cqw; border-radius: 4cqw; background: linear-gradient(rgb(255 255 255 / .88), rgb(255 255 255 / .7)); color: var(--edge, #1b2b45); }
 .pk-scan-plain b { font-weight: 800; font-size: 9.5cqw; line-height: 1.05; }
 .pk-scan-plain i { display: grid; place-items: center; justify-self: center; align-self: center; width: 46cqw; height: 46cqw; border-radius: 50%; background: var(--kind); color: #fff; }

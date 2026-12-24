@@ -1,6 +1,6 @@
 /** A Pokémon in play: its card, standing up, with what is on it as it is now. The Active's attacks are pressed, or pulled at the other side, on the card itself. */
 import { createPortal } from 'react-dom';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent } from 'react';
 import { Arrow, Painting, Thing, useArrival, usePlay } from '../../kit';
 import { isUnsure, type Move, type Who } from '../../types';
 import { stoodWith } from './beat';
@@ -28,7 +28,7 @@ export function Scan({ card, width, className = '' }: { card: Card; width: numbe
     e.currentTarget.style.backgroundImage = layers(painted(card.art, width))!; // a copy of this card takes it along
   };
   return (
-    <div className={`pk-scan ${className}`} style={{ '--kind': colour, backgroundImage: layers(here) } as CSSProperties} onLoadCapture={keep}>
+    <div className={`pk-scan ${className}`} data-rim={card.art?.startsWith('pokemon/swsh') ? 'yellow' : undefined} style={{ '--kind': colour, backgroundImage: layers(here) } as CSSProperties} onLoadCapture={keep}>
       {!here.length && <span className="pk-scan-plain"><b>{card.name}</b><i>{card.type ? <Glyph type={card.type} /> : card.kind === 'Supporter' ? <PersonSign /> : card.kind === 'Stadium' && <FlagSign />}</i><small>{card.stage ?? card.kind}</small></span>}
       <Painting art={card.art} width={width} alt="" />
     </div>
