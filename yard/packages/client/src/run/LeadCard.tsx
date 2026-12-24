@@ -1,8 +1,8 @@
 // A lead on the board (SPEC §7.1, §4.2 `LeadView`), read by eye (screen R4, 2026-12-05; BUILD-WORDS W5, 2026-12-09):
 // its picture (a crop of its case's, or its own where one was painted), its name, and one short speech by whoever
 // brought it, their face in the picture's corner; its facts as symbols with tooltips, no labels: the hint symbol, the
-// days it is still open as pips, what it pays (the coin and its gold, a card, a relic), what going cold does (vanishes,
-// sours, or a consequence naming the later case), a link when another lead goes to the same case, a runner when
+// last day it is open as that day's leaf of the calendar, what it pays (the coin and its gold, a card, a relic), what going
+// cold does beside being gone (it sours, or a consequence naming the later case), a link when another lead goes to the same case, a runner when
 // tomorrow's lead pushes it off; the marks of what the run has done that this lead reads (rule 105: the calendar's
 // people, a fire nobody answered), their words under the pointer; then FOLLOW, or one FOLLOW under each route's picture.
 // The card has no back, and the Casebook shows the same speech. The owner, 2026-12-04 (BRIEF 5.4): "there are way too
@@ -135,41 +135,23 @@ export function daysOf(l: LeadView, day: number): { readonly left: number; reado
   return { left, title: `Until day ${l.lastDay}`, line: `Open ${left} days, counting today.${behindLine(l)}`, after };
 }
 
-/** The days a lead is still open as dots, today's included, the last day's red; its words a tooltip. */
-export function DayPips(props: { readonly left: number; readonly tip: { readonly title: string; readonly line: string }; readonly focusable?: boolean }) {
-  const tip = useTip({ ...props.tip, page: "t:lead" }, { focusable: props.focusable ?? true });
-  // On a phone the row of dots is pressed as a tap's size (DESIGN 1.1; verify r1: 9 px tall).
-  const pad = useTapPad(true);
-  return (
-    <span {...tip} className="day-pips" data-lead-days={props.left} data-many={props.left > 5 ? "true" : undefined} data-last={props.left <= 1 ? "true" : undefined} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={pad.style}>
-      {Array.from({ length: Math.max(1, props.left) }, (_, i) => (
-        <span key={i} className="day-pip" />
-      ))}
-      {pad.node}
-    </span>
-  );
-}
-
 /**
- * How long a lead stays open, on its card, its pin's tag and its door's: a pip a day. One that does not go cold but has to
- * be followed by a day (rules 120 and 132) shows that day in the calendar's own red ring (hub/style.ts .day-strip), since
- * nothing else can be done on it. Regression (a player's log, 2026-12-22): a day of study before such a day cost a lead,
- * "and nothing on the way said so". `focusable`: not where it stands inside a button.
+ * How long a lead stays open, on its card, its pin's tag and its door's: the leaf of the calendar that is its last day,
+ * with that day's number, lit as today's cell is when that is today. One that never goes cold but has to be followed by its day
+ * (rules 120 and 132) has the calendar's red ring round it, since nothing else can be done on it. Regression (a player's log,
+ * 2026-12-22): a day of study before such a day cost a lead, "and nothing on the way said so"; (a player's first half
+ * hour, 2026-12-23): a dot for each day left was read as how hard the case is. `focusable`: not where it stands inside a button.
  */
 export function OpenDays(props: { readonly lead: LeadView; readonly day: number; readonly focusable?: boolean }) {
   const { lead: l } = props;
-  const tip = daysOf(l, props.day);
-  const focusable = props.focusable ?? true;
-  if (l.goesCold.cold === "never") return <ByDay left={tip.left} last={l.lastDay} tip={tip} focusable={focusable} />;
-  return <DayPips left={tip.left} tip={tip} focusable={focusable} />;
-}
-
-function ByDay(props: { readonly left: number; readonly last: number; readonly tip: { readonly title: string; readonly line: string }; readonly focusable: boolean }) {
-  const tip = useTip({ ...props.tip, page: "t:lead" }, { focusable: props.focusable });
+  const says = daysOf(l, props.day);
+  const line = l.goesCold.cold === "vanishes" ? `${says.line} ${says.after}` : says.line;
+  const tip = useTip({ title: says.title, line, page: "t:lead" }, { focusable: props.focusable ?? true });
+  // On a phone the leaf is pressed as a tap's size (DESIGN 1.1).
   const pad = useTapPad(true);
   return (
-    <span {...tip} className="by-day" data-lead-days={props.left} data-by-day={props.last} data-last={props.left <= 1 ? "true" : undefined} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={pad.style}>
-      {props.last}
+    <span {...tip} className="by-day" data-lead-days={says.left} data-by-day={l.lastDay} data-must-by={l.goesCold.cold === "never" ? "true" : undefined} data-last={says.left <= 1 ? "true" : undefined} role="img" aria-label={`${says.title}. ${line}`} style={pad.style}>
+      {l.lastDay}
       {pad.node}
     </span>
   );
@@ -296,7 +278,6 @@ function Fate(props: { readonly lead: LeadView; readonly day: number; readonly p
       {l.soured && <Fact size={size} sym="sour" tone="spot" tip={{ title: "Soured", line: "A harder case than it was, and it pays no card." }} data={{ soured: "true" }} />}
       {/* The hot tip's elite (story v2 BUILD K6; story v3 10.3's words): open today only. */}
       {l.tip === true && <Fact size={size} sym="tip" tone="spot" tip={{ title: "Hot tip, today only", line: "Follow it today, or it is gone for the rest of the act." }} data={{ "hot-tip": "true" }} />}
-      {c.cold === "vanishes" && <Fact size={size} sym="vanish" tip={{ title: "Goes cold", line: daysOf(l, props.day).after }} data={{ cold: "vanishes" }} />}
       {c.cold === "sours" && <Fact size={size} tone="spot" sym="sour" tip={{ title: "Goes sour", line: daysOf(l, props.day).after }} data={{ cold: "sours" }} />}
       {c.cold === "consequence" && (
         <Fact size={size} sym="consequence" tone="hot" tip={{ title: "If it goes cold", line: `${c.says}${c.cases.length > 0 ? ` You'll meet it again in ${c.cases.join(" and ")}.` : ""}` }} data={{ cold: "consequence" }} />

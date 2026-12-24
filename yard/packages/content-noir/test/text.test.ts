@@ -11,7 +11,7 @@ const CARDS: readonly [string, string, string][] = [
   ["jab", "Deal 6 damage.", "Deal 8 damage. This goes back to your hand."],
   ["duck", "Gain 5 Block.", "Gain 7 Block. Next turn, gain 1 energy."],
   ["rough_up", "Deal 9 damage. Apply 1 Exposed.", "Deal 9 damage to all enemies. Apply 1 Exposed to all enemies."],
-  ["snoop", "Scry 3. Draw 1 card.", "Scry 3. Draw 1 card that costs nothing and stays in your hand until you use it."],
+  ["snoop", "Scry 3. Draw 1 card.", "Scry 3. Draw 1 card that costs nothing and stays in your hand until you use it. Once a turn."],
   ["sweet_talk", "Apply 2 Shaken.", "Apply 2 Shaken."],
   ["shot_of_rye", "Gain 1 energy. Drink.", "Gain 1 energy. Draw 1 card. Drink."],
   ["case_file", "Draw 2 cards.", "Costs 0. Draw 3 cards. Once a turn."],

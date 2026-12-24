@@ -109,7 +109,7 @@ export const fixerCards: readonly CardDef[] = [
   {
     id: cardId("palm_a_card"), name: "Palm a Card", rarity: "common", archetype: "fixer", type: "skill", symbols: ["lens", "key"],
     base: face(1, [{ op: "topdeck", n: 2 }, draw(3)]),
-    upgraded: face(1, [{ op: "topdeck", n: 2 }, draw(3), ifPaired([gainEnergy(1)])]),
+    upgraded: face(1, [{ op: "topdeck", n: 2 }, draw(3), ifPaired([gainEnergy(1)])], ["onceATurn"]),
   },
   {
     id: cardId("pass_the_hat"), name: "Pass the Hat", rarity: "common", archetype: "fixer", type: "skill", symbols: ["lips", "key"],

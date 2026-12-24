@@ -14,6 +14,7 @@ import { CHIP_H, PAYS, SLIP, slipTall } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { faceUpAt } from "./FaceUp.tsx";
 import { chipBox, faceBox, speakerHead } from "./LineBubble.tsx";
+import { tuneBox } from "./Tune.tsx";
 import { PaysList } from "./PaysList.tsx";
 import { RuleSign, signWords } from "./RuleSign.tsx";
 import { placeWays, standSpec } from "./ways.ts";
@@ -38,6 +39,7 @@ export function slipAt(m: EncounterModel, letters: number, size: number, file: {
     ...m.extras.map((e) => stands(e.feet, e.box.y, e.box.h)),
     ...m.layout.enemyFeet.map((f, i) => stands(f, m.layout.floor - m.layout.enemyDrawn[i]!, m.layout.enemyDrawn[i]!)),
     ...chips.map((c) => chipBox(c, u)),
+    ...[tuneBox(m)].filter((r) => r !== null),
     // And who comes next, over the heads that wait: at Lindauer's that sign lay on the rule's own words (2026-12-23).
     ...faceUpAt(m).map((c) => c.rect),
     ...(waiting.length === 0 ? [] : placeWays(m, [standSpec(m, waiting, null, 1)]).map((s): Rect => ({ x: s.over - s.rowW / 2, y: s.foot - CHIP_H * u, w: s.rowW, h: CHIP_H * u }))),

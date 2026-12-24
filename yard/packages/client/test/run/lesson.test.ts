@@ -1,6 +1,6 @@
 // The lesson on the page (run/teach): a new player's NEW RUN comes by it once and somebody who has played never meets it;
 // each position says what to do, then what came of it, with AGAIN after a wrong turn and SKIP until the last is played;
-// and the last case closed leads straight into a run.
+// and the last case closed leads to the page that asks how hard, as every NEW RUN does.
 
 import { beforeAll, describe, expect, it } from "vitest";
 import { actionKey, spendAction } from "@yard/core";
@@ -119,7 +119,7 @@ describe("the end of the lesson", () => {
     }
   };
 
-  it("is the case closing on the board, and one press more stands in a run", () => {
+  it("is the case closing on the board, and its NEW RUN asks how hard, once, and tells the prologue once", () => {
     const p = page();
     startLessons(p.store, "newRun");
     through(p);
@@ -127,7 +127,23 @@ describe("the end of the lesson", () => {
     expect([has(markup, "lesson-skip"), has(markup, "lesson-next"), has(markup, "lesson-title")]).toEqual([0, 1, 1]);
     expect(markup).toContain(">NEW RUN<");
     next(p.store);
+    expect(p.store.getSnapshot().screen).toBe("newRun");
+    const opening = () => {
+      const beats: string[] = [];
+      for (let i = 0; i < 12 && p.store.getSnapshot().prologue !== null; i++) {
+        beats.push(p.store.getSnapshot().prologue!.phase);
+        p.store.advancePrologue();
+      }
+      return beats;
+    };
+    p.store.startRun("regular");
     expect(p.store.getSnapshot()).toMatchObject({ mode: "run", screen: "encounter" });
+    expect(opening()).toContain("panel");
+    // Back for the other one, a minute later: its pictures are not turned over again.
+    p.store.toTitle();
+    p.store.startRun("hard");
+    expect(p.store.getSnapshot().obs?.run.difficulty).toBe("hard");
+    expect(opening()).not.toContain("panel");
     // What it showed is not said again in the margin of the first fight.
     for (const id of ["step", "spend", "wave", "hunch"]) expect(knows(p.store.getSnapshot(), id), id).toBe(true);
   });
