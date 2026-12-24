@@ -34,22 +34,36 @@ function ice(pen: Pen, r: number, line: number): void {
   pen.poly([-0.72 * r, -0.72 * r, -0.36 * r, -1.02 * r, 1.05 * r, -1.02 * r, 0.7 * r, -0.72 * r], DRAW.white);
 }
 
+/**
+ * How large each is by its blow's size, px at scale 1: iron's half length and half height, how round a puff, an ember, a
+ * lump of slag, a block of ice and a ball are, how far apart a handful flies, and how thick the streak behind them is. A
+ * heavy one is half as large again as a hit, and a crushing one twice that: 17 and 60 are told apart before they land
+ * (2026-12-24).
+ */
+const IRON = [[17, 6], [24, 8.4], [38, 13], [72, 24]] as const;
+const STEAM = [10, 14, 19, 28] as const;
+const EMBER = [9, 12, 16, 25] as const;
+const ICE = [11, 14, 19, 29] as const;
+const BALL = [3.6, 4.6, 6.5, 9] as const;
+const APART = [1, 1, 1.25, 1.75] as const;
+const THICK = [4, 6.2, 9, 17] as const;
+
 /** The thing itself, heading along x, `n` its size: 0 a scratch's to 3 a crushing blow's. */
 function thing(pen: Pen, kind: Missile, n: Size, k: number): void {
   const line = Math.max(1.5, 3 * k);
   if (kind === "iron") {
-    const [l, h] = [17 + 7 * n, 6 + 2.4 * n];
+    const [l, h] = IRON[n];
     pen.poly([-l, -h, l * 0.45, -h, l, 0, l * 0.45, h, -l, h], DRAW.iron, line);
     pen.poly([-l * 0.86, -h * 0.68, l * 0.4, -h * 0.68, l * 0.66, -h * 0.1, -l * 0.86, -h * 0.1], DRAW.steel);
   } else if (kind === "steam") {
-    const r = 10 + 4.2 * n;
+    const r = STEAM[n];
     pen.puff([[-4.6 * r, -0.1 * r, r * 0.3], [-3.6 * r, 0.12 * r, r * 0.44], [-2.5 * r, -0.14 * r, r * 0.62], [-1.4 * r, 0.16 * r, r * 0.82], [-0.2 * r, -0.1 * r, r], [0.8 * r, 0.1 * r, r * 0.78]], DRAW.white, line / k);
-  } else if (kind === "slag") slag(pen, 9 + 3 * n, line);
-  else if (kind === "ice") ice(pen, 11 + 3 * n, line);
+  } else if (kind === "slag") slag(pen, EMBER[n], line);
+  else if (kind === "ice") ice(pen, ICE[n], line);
   else if (kind === "shot") {
-    for (const [x, y] of [[0, 0], [-16, -11], [-13, 12], [-32, -2], [10, -8]] as const) pen.dot(x, y, 3.6 + n, DRAW.ironDeep, line / k);
+    for (const [x, y] of [[0, 0], [-16, -11], [-13, 12], [-32, -2], [10, -8]] as const) pen.dot(x * APART[n], y * APART[n], BALL[n], DRAW.ironDeep, line / k);
   } else {
-    const r = 9 + 3 * n;
+    const r = EMBER[n];
     pen.poly([-3 * r, 0.1 * r, -1.2 * r, -0.75 * r, -0.7 * r, -0.35 * r, 0.2 * r, -0.95 * r, r, 0, 0.2 * r, 0.95 * r, -0.9 * r, 0.5 * r, -1.5 * r, 0.8 * r], DRAW.lamp, line);
     pen.poly([-0.9 * r, 0, 0, -0.45 * r, 0.55 * r, 0, 0, 0.45 * r], PAINT.ash);
   }
@@ -103,7 +117,7 @@ export function shoot(marks: Marks, o: { readonly kind: Missile; readonly size: 
     const tail = Math.max(0, head - long * 0.62) + (t < lands ? 0 : long * 0.62 * over(t, lands, RUNS_IN_MS));
     const ink = STREAK[kind];
     if (ink !== null && head - tail > 4) {
-      const h = (4 + 2.2 * size) * k;
+      const h = THICK[size] * k;
       pen.at(a.x + Math.cos(turn) * head, a.y + Math.sin(turn) * head, turn).poly([0, -h, 0, h, tail - head, 0], ink, Math.max(1.2, 2 * k));
     }
     if (t < lands) {

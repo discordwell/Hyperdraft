@@ -243,7 +243,7 @@ describe("the riders", () => {
   it("at eight carriages a rider brings her help and 15 money, and no carriage", () => {
     const s = standing("pickup", { act: 1, train: { flatcars: t.cap } });
     const [first] = asks(s).ways;
-    expect(first!.gives).toContain(`Your train has no room for another carriage, so you get ${t.pickUpAtCap} money.`);
+    expect(first!.gives).toContain(`Your train is full, ${t.cap} of ${t.cap}: you get ${t.pickUpAtCap} money instead.`);
     const after = choose(s, first!.payload.slice(5)).state;
     expect(changed(s, after)).toEqual({ money: t.pickUpAtCap });
     expect(runTrain(after).riders).toHaveLength(1);

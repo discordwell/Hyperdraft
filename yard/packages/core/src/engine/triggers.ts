@@ -1,17 +1,17 @@
 // Triggers and static modifiers from relics, Habits in play and enemies.
 // Unit: engine (U1).
 
-import type { CardUid, EnemyUid, RelicId } from "../ids.ts";
-import type { Condition, Passives, StaticMod, StaticModKind, Trigger } from "../ops.ts";
+import type { CardUid, EnemyUid } from "../ids.ts";
+import type { Condition, Trigger } from "../ops.ts";
 import type { StatusId, StatusKey, StatusTable } from "../statuses.ts";
 import { CLASSIC_STATUSES, hitBonusStatus } from "../statuses.ts";
 import type { CardSymbol, Sym } from "../symbols.ts";
 import { SYMBOLS, inSymbolOrder } from "../symbols.ts";
 import type { EncSim } from "../rules.ts";
 import type { TriggerSource } from "../events.ts";
-import type { Content } from "../content.ts";
 import type { EffectCtx, EffectSource, Subject } from "../state.ts";
-import { cardOf, caseDef, defOf, enemyDef, relicDef } from "./lookup.ts";
+import { staticsOf, staticsWithSource, triggersInPlay, triggersOn } from "./in-force.ts";
+import { defOf, enemyDef } from "./lookup.ts";
 import { evalCondition, pushTrigger } from "./interpreter.ts";
 import { faceSymbols, opsIn } from "../query.ts";
 import { mechSymbols } from "../mechanic.ts";
@@ -102,158 +102,26 @@ function subjectOf(event: HookEvent): Subject | null {
  * completes the hand Index Box looks at).
  */
 export function fireHook(es: EncSim, event: HookEvent, only?: (source: TriggerSource) => boolean): void {
-  if (es.enc.outcome !== null || !mayFire(es, event.on)) return;
-  const subject = subjectOf(event);
-  const firing: { readonly trigger: Trigger; readonly source: TriggerSource; readonly ctx: EffectCtx }[] = [];
-  const consider = (trigger: Trigger, source: TriggerSource): void => {
-    if (!matches(trigger, source, event) || (only !== undefined && !only(source))) return;
-    // V19: a `paired` condition on a spent card reads whether it was Paired as it left the hand; F2's `subjectHas` reads
-    // the symbols it was spent with.
-    const ctx: EffectCtx = { source, target: event.on === "cardMissed" ? event.target : null, subject, paired: event.on === "cardSpent" && event.paired };
-    firing.push({ trigger, source, ctx: event.on === "cardSpent" ? { ...ctx, shows: event.shows } : ctx });
-  };
-  // activeTriggers' order, with a trigger on another hook passed over before its source is built: a search leaf fires
-  // hooks at every step, and building every trigger of every relic and Habit for each was its largest cost (Her Mark 5).
-  forEachPassive(es, (passives, source) => {
-    let src: TriggerSource | null = null;
-    for (const trigger of passives.triggers) if (trigger.on === event.on) consider(trigger, (src ??= source()));
-  });
+  if (es.enc.outcome !== null) return;
+  const { on } = event;
+  let firing: { readonly trigger: Trigger; readonly source: TriggerSource }[] | null = null;
+  for (const f of triggersOn(es, on)) if (matches(f.trigger, f.source, event) && (only === undefined || only(f.source))) (firing ??= []).push(f);
   for (const e of es.enc.enemies) {
-    let src: TriggerSource | null = null;
-    for (const trigger of enemyDef(es.game.content, e.enemy).triggers) if (trigger.on === event.on) consider(trigger, (src ??= { src: "enemy", enemy: e.uid }));
+    const { triggers } = enemyDef(es.game.content, e.enemy);
+    if (!triggers.some((t) => t.on === on)) continue;
+    const source: TriggerSource = { src: "enemy", enemy: e.uid };
+    for (const trigger of triggers) if (matches(trigger, source, event) && (only === undefined || only(source))) (firing ??= []).push({ trigger, source });
   }
+  if (firing === null) return;
+  const subject = subjectOf(event);
+  // V19: a `paired` condition on a spent card reads whether it was Paired as it left the hand; F2's `subjectHas` reads
+  // the symbols it was spent with.
+  const spent = event.on === "cardSpent" ? { paired: event.paired, shows: event.shows } : { paired: false };
+  const target = event.on === "cardMissed" ? event.target : null;
   for (let i = firing.length - 1; i >= 0; i--) {
-    const { trigger, source, ctx } = firing[i]!;
-    pushTrigger(es, trigger.effect, ctx, { when: trigger.when, by: source, on: trigger.on });
+    const { trigger, source } = firing[i]!;
+    pushTrigger(es, trigger.effect, { source, target, subject, ...spent }, { when: trigger.when, by: source, on: trigger.on });
   }
-}
-
-/** The relics, Habit cards (either face) and enemies with a trigger on each hook, read once a content. */
-const triggerSources = new WeakMap<Content, ReadonlyMap<string, { readonly relics: ReadonlySet<string>; readonly cards: ReadonlySet<string>; readonly enemies: ReadonlySet<string> }>>();
-function triggerSourcesOf(c: Content): ReadonlyMap<string, { readonly relics: ReadonlySet<string>; readonly cards: ReadonlySet<string>; readonly enemies: ReadonlySet<string> }> {
-  let out = triggerSources.get(c);
-  if (out === undefined) {
-    const m = new Map<string, { relics: Set<string>; cards: Set<string>; enemies: Set<string> }>();
-    const at = (on: string) => m.get(on) ?? (m.set(on, { relics: new Set(), cards: new Set(), enemies: new Set() }), m.get(on)!);
-    for (const r of Object.values(c.relics)) for (const t of r.passives.triggers) at(t.on).relics.add(r.id as string);
-    for (const d of Object.values(c.cards)) if (d.type === "habit") for (const t of [...d.base.passives.triggers, ...d.upgraded.passives.triggers]) at(t.on).cards.add(d.id as string);
-    for (const e of Object.values(c.enemies)) for (const t of e.triggers) at(t.on).enemies.add(e.id as string);
-    triggerSources.set(c, (out = m));
-  }
-  return out;
-}
-
-/** The relics that work in this fight: the run's, but for those somebody has tagged (ops.ts TagOp) and those for another sort of fight (content `RelicDef.against`). */
-export function relicsOn(es: EncSim): readonly RelicId[] {
-  const { content } = es.game;
-  const off = (r: RelicId): boolean => {
-    const { against } = relicDef(content, r);
-    return (against !== undefined && against !== caseDef(content, es.enc.caseId).tier) || es.enc.tagged?.includes(r) === true;
-  };
-  return es.run.relics.some(off) ? es.run.relics.filter((r) => !off(r)) : es.run.relics;
-}
-
-/** Whether anything in play has a trigger on this hook (a search leaf fires hooks at every step, and most find none). */
-function mayFire(es: EncSim, on: HookEvent["on"]): boolean {
-  const can = triggerSourcesOf(es.game.content).get(on);
-  if (can === undefined) return false;
-  const playing = habitPlaying(es);
-  return (
-    relicsOn(es).some((r) => can.relics.has(r)) ||
-    es.enc.piles.habits.some((uid) => can.cards.has(cardOf(es.run, uid).card)) ||
-    (playing !== null && can.cards.has(cardOf(es.run, playing).card)) ||
-    es.enc.enemies.some((e) => can.enemies.has(e.enemy))
-  );
-}
-
-/**
- * Rule 5 where the game puts a Habit in play first (Tuning.habitInPlayFirst, form F5): the Habit whose text is running,
- * already in play; null otherwise, and always where the game does not.
- */
-function habitPlaying(es: EncSim): CardUid | null {
-  const uid = es.enc.piles.resolving;
-  if (uid === null || es.game.content.tuning.habitInPlayFirst !== true) return null;
-  return defOf(es.game, es.run, uid).type === "habit" ? uid : null;
-}
-
-/** The passives of a Habit in play, at its upgrade level. */
-function habitPassives(es: EncSim, uid: CardUid): Passives {
-  const def = defOf(es.game, es.run, uid);
-  if (def.type !== "habit") throw new Error(`card ${uid} in play is not a Habit`);
-  return cardOf(es.run, uid).tier > 0 ? def.upgraded.passives : def.base.passives;
-}
-
-/**
- * Visits passives in rule 13 order: relics in the order got, then Habits in
- * the order played, the one being played last where the game puts it in play
- * first (F5). The source is built only when asked for, because these lookups
- * run on every step of a search (the bot engineer's profile: 14%).
- */
-function forEachPassive(es: EncSim, visit: (passives: Passives, source: () => TriggerSource) => void): void {
-  for (const relic of relicsOn(es)) visit(relicDef(es.game.content, relic).passives, () => ({ src: "relic", relic }));
-  for (const card of es.enc.piles.habits) visit(habitPassives(es, card), () => ({ src: "habit", card }));
-  const playing = habitPlaying(es);
-  if (playing !== null) visit(habitPassives(es, playing), () => ({ src: "habit", card: playing }));
-}
-
-type StaticOf<K extends StaticModKind> = Extract<StaticMod, { readonly mod: K }>;
-
-/** The relics and Habit cards (either face) with a static of each kind, read once a content. */
-const staticSources = new WeakMap<Content, ReadonlyMap<StaticModKind, { readonly relics: ReadonlySet<string>; readonly cards: ReadonlySet<string> }>>();
-function staticSourcesOf(c: Content): ReadonlyMap<StaticModKind, { readonly relics: ReadonlySet<string>; readonly cards: ReadonlySet<string> }> {
-  let out = staticSources.get(c);
-  if (out === undefined) {
-    const m = new Map<StaticModKind, { relics: Set<string>; cards: Set<string> }>();
-    const at = (k: StaticModKind) => m.get(k) ?? (m.set(k, { relics: new Set(), cards: new Set() }), m.get(k)!);
-    for (const r of Object.values(c.relics)) for (const st of r.passives.statics) at(st.mod).relics.add(r.id as string);
-    for (const d of Object.values(c.cards)) if (d.type === "habit") for (const st of [...d.base.passives.statics, ...d.upgraded.passives.statics]) at(st.mod).cards.add(d.id as string);
-    staticSources.set(c, (out = m));
-  }
-  return out;
-}
-
-/**
- * Whether anything in play could hold a static of this kind: a relic or Habit whose content has one. Static lookups run
- * at every leaf of a search and almost always find none, so a run holding no such relic or Habit is answered without
- * walking every static (Her Mark 5: the trace gate's slowest items spent a tenth of their time walking them).
- */
-function mayHold(es: EncSim, kind: StaticModKind): boolean {
-  const playing = habitPlaying(es);
-  if (relicsOn(es).length === 0 && es.enc.piles.habits.length === 0 && playing === null) return false;
-  const can = staticSourcesOf(es.game.content).get(kind);
-  if (can === undefined) return false;
-  return (
-    relicsOn(es).some((r) => can.relics.has(r)) ||
-    es.enc.piles.habits.some((uid) => can.cards.has(cardOf(es.run, uid).card)) ||
-    (playing !== null && can.cards.has(cardOf(es.run, playing).card))
-  );
-}
-
-/** Static modifiers of one kind now in force with their sources, relics in the order got and then Habits in the order played (V31's order). */
-export function staticsWithSource<K extends StaticModKind>(es: EncSim, kind: K): { readonly mod: StaticOf<K>; readonly source: EffectSource }[] {
-  const out: { mod: StaticOf<K>; source: EffectSource }[] = [];
-  if (!mayHold(es, kind)) return out;
-  forEachPassive(es, (passives, source) => {
-    for (const s of passives.statics) {
-      if (s.mod === kind) out.push({ mod: s as StaticOf<K>, source: source() });
-    }
-  });
-  return out;
-}
-
-/** All static modifiers of one kind now in force (relics, then Habits in play). */
-export function staticsOf<K extends StaticModKind>(es: EncSim, kind: K): StaticOf<K>[] {
-  return staticsWithSource(es, kind).map((s) => s.mod);
-}
-
-/** Whether a static modifier of this kind is in force. */
-export function hasStatic(es: EncSim, kind: StaticModKind): boolean {
-  if (!mayHold(es, kind)) return false;
-  let found = false;
-  forEachPassive(es, (passives) => {
-    if (!found && passives.statics.some((s) => s.mod === kind)) found = true;
-  });
-  return found;
 }
 
 /**
@@ -335,14 +203,13 @@ export function effectiveSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
  * for each, whose triggers it is a first for. They are no longer waiting for it after this.
  */
 export function firstSeen(es: EncSim, shows: readonly CardSymbol[]): readonly ((source: EffectSource) => boolean)[] {
-  if (!mayFire(es, "symbolSpent")) return [];
+  const waiting = triggersOn(es, "symbolSpent");
+  if (waiting.length === 0) return [];
   const out: ((source: EffectSource) => boolean)[] = [];
   for (const sym of new Set(shows)) {
     if (sym === "wild") continue;
     const waited = new Set<string>();
-    forEachPassive(es, (passives, source) => {
-      if (passives.triggers.some((t) => t.on === "symbolSpent") && !symbolsSeen(es, source()).includes(sym)) waited.add(seenBy(source()));
-    });
+    for (const { source } of waiting) if (!symbolsSeen(es, source).includes(sym)) waited.add(seenBy(source));
     if (waited.size === 0) continue;
     for (const who of waited) es.enc.symbolsSeen = { ...es.enc.symbolsSeen, [who]: [...(es.enc.symbolsSeen?.[who] ?? []), sym] };
     out.push((source) => waited.has(seenBy(source)));
@@ -371,12 +238,7 @@ export function struckSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
 
 /** The triggers of everything now in play, in rule 13 order, with their sources. Exposed for observe and tests. */
 export function activeTriggers(es: EncSim): { readonly trigger: Trigger; readonly source: TriggerSource }[] {
-  const out: { trigger: Trigger; source: TriggerSource }[] = [];
-  forEachPassive(es, (passives, source) => {
-    if (passives.triggers.length === 0) return;
-    const src = source();
-    for (const trigger of passives.triggers) out.push({ trigger, source: src });
-  });
+  const out = [...triggersInPlay(es)];
   for (const e of es.enc.enemies) {
     const source: TriggerSource = { src: "enemy", enemy: e.uid };
     for (const trigger of enemyDef(es.game.content, e.enemy).triggers) out.push({ trigger, source });

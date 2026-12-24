@@ -136,7 +136,18 @@ export class Travel {
     this.until = Number.POSITIVE_INFINITY;
   }
 
-  /** The fire is out: she comes to a stand, or stands there `now`. Nothing starts her but another page (`lives`). */
+  /**
+   * What a scene says of her fire: out, she comes to a stand, or stands there `now`; burning, she goes on where she was
+   * dead, or where the scene is `another`, a page or a fight she was not in.
+   * Regression (Undo out of a lost run, 2026-12-24): the fight one came back to was the page and the fight she had died in,
+   * so she stayed dead in it, and its foes, who had run on ahead of her, stood far off the page.
+   */
+  fire(burns: boolean, another: boolean, now: boolean): void {
+    if (!burns) this.dies(now);
+    else if (another || this.dying) this.lives();
+  }
+
+  /** The fire is out. */
   dies(now: boolean): void {
     if (!this.dying) {
       this.from = Math.max(0, this.pace);

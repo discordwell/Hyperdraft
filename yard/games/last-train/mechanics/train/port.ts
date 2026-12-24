@@ -53,7 +53,7 @@ import {
 import type { Act, Bolted, By, Drew, FoeView, HandCard, Hears, StandingName, TrainCtx, TrainPort, TrainState } from "../types.ts";
 import { TRAIN, at, carsNamed, flatActs, hearsOf } from "../types.ts";
 import { BOXCAR, CINDER } from "../../content/keys.ts";
-import { dropCinders, panOf, takeCinder } from "../ash/pan.ts";
+import { dropCinders, emptyPan, panOf, takeCinder } from "../ash/pan.ts";
 import { ashTuning } from "../ash/tuning.ts";
 import { boltedOf, foeInFight } from "./bolted.ts";
 import { cardData, dataOf, foeDataOf } from "./data.ts";
@@ -302,6 +302,7 @@ export function portOf(es: EncSim): TrainPort {
     pan: () => panOf(es),
     drop: (n) => dropCinders(es, n),
     takeCinder: () => takeCinder(es),
+    emptyPan: () => emptyPan(es),
     flag: (foe, n) => stacks(foe, "takesMore", n),
     rattle: (foe, n) => stacks(foe, "dealsLess", n),
     strength: (foe, n) => stacks(foe, "hitBonus", n),

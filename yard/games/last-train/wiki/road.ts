@@ -45,8 +45,8 @@ export type Happening = { readonly key: string; readonly name: string; readonly 
 const t = trainTuning(game);
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 
-/** Where a choice is read for the wiki: an act, of no run. Its words ask nothing else of one. */
-const reading = (act: ActNo): At => ({ game, run: { act } as RunState, r: { flatcars: t.startFlatcars } as TrainRun, stop: null, choice: "" });
+/** Where a choice is read for the wiki: an act, of no run, with the train every run starts with and no fitting on it. Its words ask nothing else of one. */
+const reading = (act: ActNo): At => ({ game, run: { act, relics: [] as RunState["relics"] } as RunState, r: { flatcars: t.startFlatcars } as TrainRun, stop: null, choice: "" });
 
 const sceneOf = (key: string) => {
   const s = story.scenes.find((x) => x.key === key);

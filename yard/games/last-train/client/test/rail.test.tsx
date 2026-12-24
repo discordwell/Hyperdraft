@@ -106,6 +106,16 @@ describe("how fast the train goes", () => {
     expect(travel.way).toBeGreaterThan(was);
   });
 
+  it("goes on in the fight she died in when UNDO brings it back, with nobody run on ahead of her", () => {
+    const travel = new Travel();
+    travel.fire(false, false, false);
+    for (let t = 0; t < 4000; t += 16) travel.step(16);
+    expect(travel.stands).toBe(true);
+    expect(travel.ahead).toBeGreaterThan(1000);
+    travel.fire(true, false, true);
+    expect([travel.dying, travel.ahead, travel.pace]).toEqual([false, 0, 1]);
+  });
+
   it("comes to a stand where a page has her stand, all of her still, and runs on from it", () => {
     const travel = new Travel();
     travel.stand(true, false);
@@ -226,11 +236,10 @@ describe("the plates of the Block that is left as a turn starts", () => {
       plates.dress(layer, t, true);
       return (layer.children[0] as Graphics).context.instructions.length;
     };
-    plates.place(3, 0, true, sees);
-    const one = hang(0);
-    plates.place(12, 0, true, sees);
+    // What is drawn with none of them on her, with the first, and so on to all four: those under the cab are of another cut.
+    const drawn = [0, 3, 6, 9, 12].map((block) => (plates.place(block, 0, true, sees), hang(0)));
     plates.struck(1000, 1, 1);
-    return { plates, fell, hangs: (t: number) => hang(t) / one };
+    return { plates, fell, hangs: (t: number) => drawn.indexOf(hang(t)) };
   };
 
   it("hang till the number of the blow they held is gone, and each until it falls", () => {

@@ -50,6 +50,7 @@ const told = (w: FoeWork): string =>
     ...(w.lets === 0 ? [] : [`${w.lets} Heat gone`]),
     ...(w.robs === 0 ? [] : [`${w.robs} money`]),
     ...(w.builds ? ["builds"] : []),
+    ...(w.bursts === undefined ? [] : [`bursts for ${w.bursts}`]),
     ...w.hits.map((h) => `${h.amount}${h.cars.length === 0 ? "" : ` on ${h.cars.map((c) => c.flatcar).join(", ")}`}`),
   ].join(", ");
 
@@ -76,8 +77,8 @@ export function landsAsShown(start: GameState, turns: number, but: (k: FoeKey, t
       for (const e of screen.enemies) {
         const hits = (i: IntentView | null): number[] => (i?.parts ?? []).flatMap((p) => (p.part === "hit" ? Array.from({ length: p.hits }, () => p.perHit) : []));
         const acts = said.acts.filter((a) => a.foe === (e.uid as number));
-        // A second move in the turn is shown beside the first, with the Strength that one gives in it.
-        const shows = [e.justIn ? [] : hits(e.intent), ...acts.slice(1).map((a) => hits(a.move))];
+        // One that bursts makes no move. A second move in the turn is shown beside the first, with the Strength that one gives in it.
+        const shows = [e.justIn || acts[0]?.bursts !== undefined ? [] : hits(e.intent), ...acts.slice(1).map((a) => hits(a.move))];
         const lands = acts.length === 0 ? [[]] : acts.map((a) => a.hits.map((h) => h.amount));
         if (!but(e.enemy as unknown as FoeKey, train)) expect([train, turn, e.name, lands]).toEqual([train, turn, e.name, shows]);
       }
