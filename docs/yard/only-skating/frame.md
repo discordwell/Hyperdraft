@@ -176,17 +176,19 @@ page's foot, and the tail at the right, which is RIDE ON.
 
 **The law.** A player can add up both ways to end a turn with what stands on the page.
 
-- **RIDE ON** is the blows over the foes, plus the parts on the tail, less her Block.
 - **LAND** is the blows of those left standing, plus the price in the place's sign and on that strip, less her Block.
+- **RIDE ON** is the blows over the foes, each with what the ride sign beside it makes of it, plus the parts on the tail, less her Block.
 
 `client/bill.ts` reads the bill of each end off the end itself, played out. `client/costs.ts` says which number stands where.
-`client/cost.tsx` draws them (`Splash`, `Price`, `Deed`, `Strip`). `client/test/bill.test.tsx` plays many random turns of every fight and adds up both.
+`client/cost.tsx` draws them (`Splash`, `Price`, `Deed`, `Strip`). `client/bill-words.ts` says under RIDE ON
+what it is made of: one line for each sign on it, with the same number. `client/test/bill.test.tsx` plays many random turns of every fight, adds up both, and reads those words against the signs.
 
 | What costs or gives | Where it stands | How |
 | --- | --- | --- |
-| Their blows | over each foe | a red splash: all his blows of the turn together, before her Block |
+| Their blows | over each foe | a red splash: all his blows of the turn together as a landing lets them through, before her Block |
+| What riding makes of his blow | beside that splash | the ride sign and ×2, ×0, +3 or −1; where a landing leaves nothing of it, a struck splash and the ride's number |
 | A move nobody has seen | over him, and on both controls | a splash with "?", a price of "−?" |
-| They close in; she falls off; what Dead Hang holds back comes down | on the tail | its sign and a small splash |
+| They close in; she falls off; what Dead Hang holds back comes down | on the tail | its sign and a small splash; beside a fall the energy her next turn is short of |
 | The place, when she rides on | on the tail | the place's own thing and a small splash |
 | The place, when she lands | in the place's sign where it is the same for every landing, else on that strip | a plaster and a splash; on a strip the thing |
 | A hit back by the place or by the man she lands on | on that strip | the sign of a hit |
@@ -199,8 +201,10 @@ page's foot, and the tail at the right, which is RIDE ON.
 
 **How the numbers behave**
 
-- At rest the splashes are the ride's. While an end is pointed at, every number is that end's: a foe who falls loses his blow, one who would ride away
-  strikes, and the other end's own price lies pale. With a card looked at, held or dragged, every number is what it would be after that card, underlined.
+- At rest a splash has what a landing lets through: the most of it, where that hangs on whom she lands on, counting only the landings that leave him
+  standing. What riding makes of it stands beside it only where it is another number. While an end is pointed at, every number is that end's, and what
+  the other end has of its own lies pale. Whoever doesn't strike by it keeps his splash, pale: no sign goes from under the pointer.
+  With a card looked at, held or dragged, every number is what it would be after that card, underlined.
 - **Pale is what she does not lose.** Where her Block holds everything it meets, those splashes keep their numbers and lie at 35 %.
 - One number stands on a control once. A part that is the whole price has its sign beside the price and no number of its own.
 - A strip has room for one part beside its price: the largest. The others are under the pointer. The tail has all of its own.
@@ -213,7 +217,9 @@ page's foot, and the tail at the right, which is RIDE ON.
 - While she cannot ride there is red and white tape over the tail with the sign of why.
 - Where a strip gets too narrow it loses the word LAND before it loses the part beside its price; nothing over a foe lies on another's number.
 
-**Over a foe** stands his splash, and beside it at most two of his other deeds in ink. The rest is under the pointer. On a phone it
+**Over a foe** stands his splash, what riding makes of it, and beside that at most two of his other deeds in ink. The rest is under the pointer. Every
+sign there answers in its own words, two sentences for a blow: what it takes by each end ("5 damage, 10 if you ride"), and what sizes it. What
+comes to nothing (Health for one who isn't hurt) has no sign beside what does something, and never a 0. On a phone it
 stands beside his head where the page's corner leaves no room over it. A card that stands whole over a phone's hand lies under LAND: it is lifted for
 what that says.
 

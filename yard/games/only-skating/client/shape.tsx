@@ -157,10 +157,8 @@ export type End = {
     readonly price?: number;
     readonly bail?: number;
   } | null;
-  /** What `after.takes` is made of, in the order it comes; absent where that is hidden, or paid by Bail Money. */
-  readonly made?: readonly Takes[];
-  /** What a ride does besides what it takes off her (the line's words), and her energy next turn where falling off costs her some. */
-  readonly rides?: { readonly more: string; readonly energy: number | null };
+  /** What a ride does besides what it takes off her (the line's words). */
+  readonly rides?: { readonly more: string };
   /** Where `after` is hidden, the health the end itself takes off her before any of them moves; absent where it takes none. */
   readonly own?: number;
   /** Every cause by itself before her Block, as it stands on the page (bill.ts): `after.takes` is their sum less her Block. */
@@ -168,12 +166,6 @@ export type End = {
   /** Health she has more by the end of it, where it mends her more than it takes. */
   readonly gains?: number;
 };
-
-/**
- * One thing that takes of her health while an end of the turn plays out, and how much, after Block: their hits, their
- * closing in, falling off, what Dead Hang held, what a part or a card of hers asks (`name`), or what she gets back (`mends`).
- */
-export type Takes = { readonly why: "hits" | "closes" | "falls" | "hangs" | "asks" | "mends"; readonly n: number; readonly name?: string };
 
 /** The fight's turn as the page draws it: null off a fight's player turn and while a choice is pending. */
 export type LineTurn = {
