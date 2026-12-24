@@ -138,7 +138,7 @@ export function rowsApart(rows: readonly Row[], to: number, gap: number): Readon
   const off = (i: number, j: number): number => (row[i]!.wide + row[j]!.wide) / 2 + gap;
   for (let j = 1; j < row.length; j++) for (let i = 0; i < j; i++) if (meet(row[i]!, row[j]!)) at[j] = Math.max(at[j]!, at[i]! + off(i, j));
   for (let i = row.length - 1; i >= 0; i--) {
-    at[i] = Math.min(at[i]!, Math.max(row[i]!.x, to - row[i]!.wide / 2));
+    at[i] = Math.min(at[i]!, to - row[i]!.wide / 2);
     for (let j = i + 1; j < row.length; j++) if (meet(row[i]!, row[j]!)) at[i] = Math.min(at[i]!, at[j]! - off(i, j));
   }
   return new Map(row.map((r, i) => [r.uid, at[i]!]));

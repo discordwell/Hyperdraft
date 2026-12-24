@@ -123,8 +123,10 @@ const SKATE_W = 190, SKATE_H = 40;
  * the Kick's Bailiff's one); and where it stands across: over his head, moved inside his part where that is wide enough.
  */
 const LEAST_OVER = 0.62;
-function overAt(f: Pick<FightLayout["foes"][number], "plate" | "intent">, /** How wide it is, drawn at so much of its size. */ wide: (of: number) => number, k: number): { readonly x: number; readonly of: number; readonly wide: number } {
-  const of = clamp((f.plate.w + PHONE.gap) / Math.max(1, wide(1) * k), LEAST_OVER, 1), w = wide(of) * k;
+function overAt(f: Pick<FightLayout["foes"][number], "plate" | "intent">, /** How wide it is, drawn at so much of its size. */ wide: (of: number) => number, k: number, /** Where the page ends. */ to: number): { readonly x: number; readonly of: number; readonly wide: number } {
+  // Beside her head (table.ts), it has what is left of the page from there.
+  const room = f.intent.starts === true ? to - f.intent.x + OVER_HEAD.half : f.plate.w + PHONE.gap;
+  const of = clamp(room / Math.max(1, wide(1) * k), LEAST_OVER, 1), w = wide(of) * k;
   return { of, wide: w, x: f.intent.ends === true ? f.intent.x + OVER_HEAD.half - w / 2 : f.intent.starts === true ? f.intent.x - OVER_HEAD.half + w / 2 : w > f.plate.w ? f.intent.x : Math.round(clamp(f.intent.x, f.plate.x + w / 2, f.plate.x + f.plate.w - w / 2)) };
 }
 
@@ -324,7 +326,7 @@ export function PhoneFight(props: Props) {
   const crowded = foes.length >= CROWDED, high = crowded ? OVER_HEAD.crowd : OVER_HEAD.splash, deed = (OVER_HEAD.deed * high) / OVER_HEAD.splash;
   const does = new Map(foes.map((e) => {
     const uid = e.uid as number, f = placeOf(l, uid), intent = overHead(e, enc, { costs, lost });
-    return [uid, { intent, f, ...overAt(f, (of) => overWide(intent, costs.blows.get(uid), stops.has(uid), high * of, deed * of), l.u) }] as const;
+    return [uid, { intent, f, ...overAt(f, (of) => overWide(intent, costs.blows.get(uid), stops.has(uid), high * of, deed * of), l.u, box.size.w - PHONE.gap) }] as const;
   }));
   const rows = rowsApart([...does].map(([uid, d]) => ({ uid, x: d.x, foot: d.f.intent.y, wide: d.wide, high: high * d.of * l.u, from: 0 })), box.size.w - PHONE.gap, OVER_HEAD.gap);
   const asksOver = (uid: number): CSSProperties | null => asksAt({ x: rows.get(uid)!, y: l.foes.find((x) => x.uid === uid)!.intent.y }, box.size.w);

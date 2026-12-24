@@ -279,6 +279,14 @@ describe.each([
   { form: "the desk", phone: false },
   { form: "a phone", phone: true },
 ])("$form with a card picked up", ({ phone }) => {
+  // Regression (2026-12-24, a card that heals): her health stood there as it would be with no line under it, so it read as
+  // what she has. Its paint is masked to its own box, and the line was drawn past that.
+  it("underlines the health a card would leave her with, beside its paint and not in it", async () => {
+    const state = holding("salad_grind", []), card = plays(state)[0]!.card, line = 'data-would-line=""';
+    const looked = await page(state, phone, card), health = looked.slice(looked.indexOf('data-region="health"'));
+    expect(health).toMatch(new RegExp(`data-would="${after(state, plays(state)[0]!.key).run.hp}"[^>]*>[^<]*</span></span><span ${line}`));
+    expect(await page(state, phone, null)).not.toContain(line);
+  });
   it("writes in each number's place what it is once the card is played, and holds the true one", async () => {
     let changed = 0;
     for (const { id, state } of kept.filter((_, i) => i % 4 === 0)) {

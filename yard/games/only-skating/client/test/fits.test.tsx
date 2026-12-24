@@ -38,6 +38,10 @@ describe("what stands over their heads", () => {
     expect(rowsApart([row(1, 100, 100), row(2, 180, 100, 160)], 400, 4)).toEqual(new Map([[1, 100], [2, 180]]));
     expect(rowsApart([{ ...row(1, 100, 100), from: 90 }, row(2, 180, 100)], 400, 4)).toEqual(new Map([[1, 140], [2, 244]]));
   });
+  // Regression (2026-12-24, the Last Park on a phone): what Velvet would lend stood past the page's right end, since she stands by it.
+  it("ends on the page, whoever it is over", () => {
+    expect(rowsApart([row(1, 380, 100)], 400, 4)).toEqual(new Map([[1, 350]]));
+  });
 });
 
 // Regression (2026-12-23): the sign stood at a foe's feet and hid him from the knee down, so that nobody was seen to walk or strike.

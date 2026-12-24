@@ -152,7 +152,8 @@ ${LINED}[data-upgraded] .card-text:not(:has(> div:empty)) { padding: 0.3cqw 2.1c
 ${CARD} .card-text > div { text-wrap: balance; font-size: calc(1em * var(--words-grow, 1)); }
 /* A term is as large as the words round it, on a card and on a strip of tape. */
 [data-words="rules"] .kw { font-variant-caps: normal; letter-spacing: normal; }
-${CARD} .card-text .kw { border-bottom: 1.5px dotted var(--card-frame); }
+/* Where a word opens its own words it has their line under it instead (the shell's Words.tsx \`.kw-in\`), and a finger's room there is no part of either. */
+${CARD} .card-text .kw:not(.kw-in) { border-bottom: 1.5px dotted var(--card-frame); }
 /* The cost is a wheel. */
 ${CARD} .card-cost { border: none; color: var(--game-ink); background: ${STICKER.wheel}; }
 ${CARD} .card-cost[data-playable="false"] { filter: none; color: var(--game-ink); background: ${STICKER.wheelOff}; }

@@ -14,7 +14,7 @@ import { BLOCK_TIP, Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Blessings, DebtCount, blessingsByGod, useBarStands } from "./bar.tsx";
-import { Shield, WOULD_LINE } from "./cost.tsx";
+import { Shield } from "./cost.tsx";
 import type { Left } from "./costs.ts";
 import { BehindItem } from "./grid.tsx";
 import { KerbRow, Owns, PartsRow, kerbSizes } from "./kerb-bar.tsx";
@@ -27,6 +27,7 @@ import { type N, UNSURE } from "./num.tsx";
 import { PhoneBlessings, PhoneDebts } from "./phone/bar.tsx";
 import type { FightLayout, Shape, SkateObs } from "./shape.tsx";
 import { FIG, mechOf } from "./shape.tsx";
+import { COSTS } from "./skin/palette.ts";
 import { u } from "./unit.ts";
 import { COLUMN } from "./table.tsx";
 import type { Numbers } from "./would.ts";
@@ -63,10 +64,14 @@ function HerPlate(props: { readonly plate: PlateModel; readonly marks: readonly 
   const wide = at.to - at.x - at.gap - Math.max(2, String(p.hp).length) * FIGURE * at.hp;
   return (
     <div {...tip} data-plate-of={p.figure} data-plate-owner={p.owner} data-tip-clear="" data-region="health" role="group" aria-label={`${props.name}, health ${p.hp} of ${p.maxHp}`} style={{ position: "absolute", willChange: "transform", left: u(at.x), top: u(at.feet - at.field), width: u(at.to - at.x), height: u(at.field), display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
-      <span style={{ ...STENCIL, fontSize: u(at.hp), lineHeight: 0.86, marginBottom: "calc(-0.07em - 3px)" }}>
-        <span data-value-of={valueField.hp(FIG.hero)} {...(would ? { "data-would": String(props.then), style: WOULD_LINE } : {})}>{would ? (props.then === UNSURE ? "?" : props.then) : p.hp}</span>
+      {/* What it would be has its line beside the paint and not in it: that ends at the number's own box (kerb.tsx `STENCIL`). */}
+      <span style={{ position: "relative", display: "flex", alignItems: "flex-end" }}>
+        <span style={{ ...STENCIL, fontSize: u(at.hp), lineHeight: 0.86, marginBottom: "calc(-0.07em - 3px)" }}>
+          <span data-value-of={valueField.hp(FIG.hero)} {...(would ? { "data-would": String(props.then) } : {})}>{would ? (props.then === UNSURE ? "?" : props.then) : p.hp}</span>
+        </span>
+        {would && <span data-would-line="" aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: u(-8), height: u(3), background: COSTS.bone }} />}
       </span>
-      <Plasters hp={p.hp} max={p.maxHp} wide={wide * k} h={at.field * k} />
+      <Plasters hp={would && props.then !== UNSURE ? props.then! : p.hp} max={p.maxHp} wide={wide * k} h={at.field * k} />
       <BlockOn figure={p.figure} n={p.block} then={props.blockThen} h={at.shield.h} style={{ position: "absolute", left: u(at.shield.x - at.x), bottom: 0 }} />
       <MarkRow figure={p.figure} marks={props.marks} phone={phone} k={k} style={{ position: "absolute", left: u(at.marks.x - at.x), top: u(at.marks.y - at.feet + at.field) }} />
     </div>
