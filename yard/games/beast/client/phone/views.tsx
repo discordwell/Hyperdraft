@@ -46,6 +46,7 @@ import { CHALK, PALETTE } from "../skin.tsx";
 import { stopNow, useCardComes, useDeckNow, useMoney, walksTo } from "../stop-moves.ts";
 import type { Groups } from "../list.tsx";
 import { ASPECT } from "../list.tsx";
+import { SHEET_OVER, sheetRoom } from "./fight.tsx";
 import type { Stack } from "../study.tsx";
 import { InHerHands, stacked, studyPlace } from "../study.tsx";
 import { faceOf, forThisFight, pageObs, pileCards, presentedHand } from "../table.tsx";
@@ -391,7 +392,7 @@ export function PhoneReward(props: Dressed) {
       <Ways l={l} legal={parts.plain} names={parts.plain.map((_, i) => `way ${i + 1}`)} offered={parts.trophies.length} next={NEXT_PHONE} />
       {shown !== null && (
         <PhoneSheet
-          room={{ x: 0, y: PHONE.bar, w: props.box.size.w, h: props.box.size.h - PHONE.bar }}
+          size={props.box.size}
           card={shown.card}
           uid={shown.uid}
           o={o}
@@ -516,7 +517,6 @@ export function PhoneShop(props: Dressed) {
   const shown = stop !== null ? null : (parts.trays.find((t) => t.id === sheet && !t.sold) ?? null);
   const offer = takeOutOffer(f, parts, o.run.gold);
   const opened = m.removing === true && offer === "open";
-  const room = { x: 0, y: PHONE.bar, w: props.box.size.w, h: props.box.size.h - PHONE.bar };
   const at = rectOf(l, "machine")!;
   const inside = machineInside(at.w, at.h, n);
   const chute = { x: 0, y: 0, w: inside.chute.w, h: inside.chute.h };
@@ -552,7 +552,7 @@ export function PhoneShop(props: Dressed) {
         </div>
         <PhoneHeading glyph="shop" words={SHOP_HEADING} r={rectOf(l, "heading")!} />
         <Ways l={l} legal={parts.plain} names={parts.plain.map(() => "leave")} />
-        {shown !== null && <TraySheet key={shown.id} t={shown} o={o} room={room} close={() => setSheet(null)} />}
+        {shown !== null && <TraySheet key={shown.id} t={shown} o={o} size={props.box.size} close={() => setSheet(null)} />}
       </div>
       {opened && <TakeOutDeck o={o} parts={parts} top={PHONE.bar} send={props.send} onTaken={setGone} />}
     </PhonePage>
@@ -587,8 +587,8 @@ function TrayTap(props: { readonly t: Tray; readonly o: BeastObs; readonly r: Re
 }
 
 /** A tray raised over the hatch: its two things whole, side by side, and BUY, which buys both. A tap on a card reads it, made better too; a trophy has its way to the wiki. */
-function TraySheet(props: { readonly t: Tray; readonly o: BeastObs; readonly room: Rect; readonly close: () => void }) {
-  const { t, o, room } = props;
+function TraySheet(props: { readonly t: Tray; readonly o: BeastObs; readonly size: Size; readonly close: () => void }) {
+  const { t, o, size } = props, room = sheetRoom(size);
   const [read, setRead] = useState<number | null>(null);
   const s = phoneTraySheet(room, t.things.length);
   const rel = (r: Rect): Rect => ({ ...r, x: r.x - room.x, y: r.y - room.y });
@@ -596,9 +596,9 @@ function TraySheet(props: { readonly t: Tray; readonly o: BeastObs; readonly roo
   const trophy = t.things.flatMap((x) => (x.on === "trophy" ? [x] : []))[0] ?? null;
   const page = trophy === null ? null : trophyPage(trophy.relic);
   const pageTip = useTip({ title: `${trophy?.name ?? ""}: wiki`, line: "" });
-  if (card !== null) return <PhoneSheet room={room} card={card.card} uid={card.uid} o={o} close={() => setRead(null)} />;
+  if (card !== null) return <PhoneSheet size={size} card={card.card} uid={card.uid} o={o} close={() => setRead(null)} />;
   return (
-    <div data-region="sheet" data-sheet-of={t.id} role="dialog" aria-label={trayName(t)} onClick={(e) => e.target === e.currentTarget && props.close()} style={{ ...box(room), zIndex: "calc(var(--z-dialog) + 1)", background: "color-mix(in srgb, var(--ground) 94%, transparent)", color: "var(--paper)" }}>
+    <div data-region="sheet" data-sheet-of={t.id} role="dialog" aria-label={trayName(t)} onClick={(e) => e.target === e.currentTarget && props.close()} style={{ ...box(room), zIndex: SHEET_OVER.page, background: "color-mix(in srgb, var(--ground) 94%, transparent)", color: "var(--paper)" }}>
       {t.things.map((x, i) => {
         const r = rel(s.faces[i]!);
         return x.on === "trophy" ? (
@@ -700,7 +700,7 @@ export function PhoneStudy(props: Dressed) {
       <InHerHands stop={stop} o={o} better={betterOf(stop, parts.cards)} {...onHerTable(props.box.size)} />
       {shown !== null && (
         <PhoneSheet
-          room={{ x: 0, y: PHONE.bar, w: props.box.size.w, h: props.box.size.h - PHONE.bar }}
+          size={props.box.size}
           card={now ?? shown.card}
           uid={shown.uid}
           o={o}
@@ -802,7 +802,7 @@ export function PhoneCardTabs(props: { readonly cards: Groups; readonly o: Obser
       {cards.map(({ c, n, title, text }, i) => (
         <ReadTab key={c.uid} control={`read-${title}`} title={title} said={text} n={n} r={tabs[i]!} attrs={{ "data-card-uid": String(c.uid), "data-copies": String(n) }} open={() => open(c.uid)} />
       ))}
-      {sheet !== null && shown !== null && createPortal(<PhoneSheet room={{ x: 0, y: 0, ...size }} card={shown} uid={shown.uid} o={o} close={() => setSheet(null)} />, sheet.over)}
+      {sheet !== null && shown !== null && createPortal(<PhoneSheet size={size} over="drawer" card={shown} uid={shown.uid} o={o} close={() => setSheet(null)} />, sheet.over)}
     </div>
   );
 }

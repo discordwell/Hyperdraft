@@ -26,7 +26,7 @@
 // Pure: no React, no DOM. `phoneFightLayout` takes what `layoutFrom` takes and returns the desk's shape with the phone's
 // own parts beside it, so the wiring branches at the top of `layoutFrom` on the box's form.
 
-import type { FigureId, Point, Rect } from "../../../../packages/shell/src/game.ts";
+import type { FigureId, Point, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
 import { fallenLaid } from "../fallen.tsx";
 import { signsLaid } from "../one-hand.tsx";
@@ -515,8 +515,13 @@ export type CardSheet = {
   readonly act: Rect | null;
 };
 
+/** The room of a sheet on a phone `size` large: all under the bar, whose signs stay in reach while a card is read (as asked, 2026-12-24: the map can be pulled up over any page). */
+export const sheetRoom = (size: Size): Rect => ({ x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H });
+/** A sheet lies over its page and under what is opened over that, the map; one opened out of a drawer lies over the drawer. */
+export const SHEET_OVER = { page: "var(--z-inspect)", drawer: "calc(var(--z-dialog) + 1)" } as const;
+
 /**
- * A card's sheet in `room` (the whole box: the fight's hold on a card, a card on the reward, the shop, Ruth's page or a
+ * A card's sheet in `room` (`sheetRoom`: the fight's hold on a card, a card on the reward, the shop, Ruth's page or a
  * drawer): the card as large as the room lets it be and, where it has one (`pair`), the card made better as large beside
  * it; at the right the close mark, where a right thumb reaches, the way to the wiki and the page's action. The card says
  * its words itself: they stood once more between the two, and both cards stood small for it (as asked, 2026-12-23).

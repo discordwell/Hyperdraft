@@ -6,7 +6,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useRef } from "react";
 import type { CardFaceView, Observation } from "../../../../packages/core/src/index.ts";
-import type { Rect } from "../../../../packages/shell/src/game.ts";
+import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { Card } from "../pictured.tsx";
 import { CardPage } from "../../../../packages/shell/src/ui/card/page.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
@@ -16,7 +16,7 @@ import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { raisedOf } from "../raised.tsx";
 import { faceOf } from "../table.tsx";
-import { SHEET_BETWEEN, phoneCardSheet, sheetNote } from "./fight.tsx";
+import { SHEET_BETWEEN, SHEET_OVER, phoneCardSheet, sheetNote, sheetRoom } from "./fight.tsx";
 import { groundPress } from "./press.ts";
 import { TAP } from "./rect.tsx";
 
@@ -116,12 +116,12 @@ export const SHEET_CLOSE = { title: "Close", line: "Put the card down." } as con
  * r1): the sheet drew its face without its keywords' words, so no keyword's meaning (Frighten, Loud, bar, door...) could
  * be read on a phone at all.
  */
-export function PhoneSheet(props: { readonly room: Rect; readonly card: CardFaceView; readonly uid: number; readonly o: Pick<Observation, "run"> | null; readonly close: () => void; readonly act?: ReactNode; readonly note?: string | null; readonly zIndex?: number | string }) {
+export function PhoneSheet(props: { /** The page's. */ readonly size: Size; /** What it lies over. */ readonly over?: keyof typeof SHEET_OVER; readonly card: CardFaceView; readonly uid: number; readonly o: Pick<Observation, "run"> | null; readonly close: () => void; readonly act?: ReactNode; readonly note?: string | null }) {
   const ground = useRef(groundPress()).current;
   const closeTip = useTip(SHEET_CLOSE);
   const face = faceOf(props.card, props.uid, props.o);
   const raised = raisedOf(props.card, props.uid, props.o);
-  const s = phoneCardSheet(props.room, props.act !== undefined, raised !== null, typeof props.note === "string");
+  const s = phoneCardSheet(sheetRoom(props.size), props.act !== undefined, raised !== null, typeof props.note === "string");
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
   return (
     <div
@@ -138,7 +138,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: CardFace
         ground.down(e.target === e.currentTarget);
       }}
       onContextMenu={(e) => e.preventDefault()}
-      style={{ ...box(s.box), zIndex: props.zIndex ?? "calc(var(--z-dialog) + 1)", background: "color-mix(in srgb, var(--ground) 94%, transparent)", color: "var(--paper)", touchAction: "manipulation" }}
+      style={{ ...box(s.box), zIndex: SHEET_OVER[props.over ?? "page"], background: "color-mix(in srgb, var(--ground) 94%, transparent)", color: "var(--paper)", touchAction: "manipulation" }}
     >
       <div data-sheet-face="" style={rel(s.face)}>
         <Card face={face} w={s.face.w} h={s.face.h} zone="sheet" tips />

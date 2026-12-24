@@ -1182,7 +1182,7 @@ function FightSheet(props: { readonly bits: PhoneFightBits; readonly card: HandC
       </button>
     ),
   };
-  return <PhoneSheet room={{ x: 0, y: 0, w: l.size.w, h: l.size.h }} card={card} uid={card.uid} o={o} close={props.close} note={dead ?? props.now} {...act} />;
+  return <PhoneSheet size={l.size} card={card} uid={card.uid} o={o} close={props.close} note={dead ?? props.now} {...act} />;
 }
 
 // ---- the ends of the turn ---------------------------------------------------------------------------------------------
