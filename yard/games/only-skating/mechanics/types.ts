@@ -634,6 +634,8 @@ export type Landing = {
   readonly hurts: Readonly<Record<number, number>>;
   /** What Dead Hang holds that this landing pays: 0 when it ends the fight (promise 14). */
   readonly heldLands: number;
+  /** On a thing that holds so much of its own (a pot): what is in each one this tips, one after another. `deals` is all of it. */
+  readonly pours?: readonly number[];
   /** It puts the Receiver down, or brings it out of her, and this many cards of the line are its for a turn. */
   readonly keeps?: number;
   /** The spot's trick, where this landing does it. */
