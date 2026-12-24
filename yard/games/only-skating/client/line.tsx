@@ -349,6 +349,8 @@ export function claimsOf(end: End): readonly Says[] {
  */
 export function tookWords(took: readonly Took[], name: (uid: number) => string): string {
   return took
+    // Whoever is only gone, and was hit by nothing: the end's own words have said what takes him.
+    .filter((t) => t.goes !== true || t.hp > 0 || t.healed !== undefined)
     .map((t) => {
       const who = name(t.uid);
       const healed = t.healed ?? 0;
