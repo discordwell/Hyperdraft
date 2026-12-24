@@ -37,7 +37,7 @@ import { paintSix } from "./skin-places.ts";
 import { paintSparksOver, paintSparksUnder, paintSparksWater } from "./skin-sparks.ts";
 import { paintWorksOver, paintWorksUnder, simmering, worksFigures } from "./skin-works.ts";
 import { STANDS, heightOf, sizeOf } from "./numbers.ts";
-import { buttonAt, homes, isUnder, postOf, struckAt, width } from "./stand.ts";
+import { buttonAt, guardSpot, homes, isUnder, postOf, roundHer, struckAt, width } from "./stand.ts";
 
 // ---- the animals ---------------------------------------------------------------------------------------------------------
 
@@ -232,7 +232,11 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
 
   // The hunt's strikes, each along its lane. One that never comes leaves only still water.
   const looks = smooth(0, 1, s.glance);
-  if (looks > 0) for (const w of s.next.values()) current(g, w.way, 20, w.way.len, w.wide * 0.5, w.wide, LOOKS[act][w.lane.hidden ? "dark" : "strike"], clock, { alpha: looks, yet: true });
+  if (looks > 0) for (const w of s.next.values()) {
+    const prey = w.lane.bites === null ? undefined : s.actor(FIG.follower(w.lane.bites));
+    const way = prey === undefined ? w.way : roundHer(w, guardSpot(w, 0, 1, s.m).s, prey, s.m);
+    current(g, way, 20, way.len, w.wide * 0.5, w.wide * (prey === undefined ? 1 : 0.7), LOOKS[act][w.lane.hidden ? "dark" : "strike"], clock, { alpha: looks, yet: true });
+  }
   const rows = [...s.lanes.values()].sort((a, z) => a.way.row - z.way.row);
   for (const l of rows) {
     const { way, lane, wide } = l.way;
@@ -256,15 +260,13 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
     const quiet = lane.reaches > 0 && !blunt ? 34 : 0;
     // As it is struck, what lay there goes with the strike, and none of it is left behind that.
     const came = clamp(l.came, 0, stop);
-    if (!l.done && stop - came > 24) current(g, way, came, stop, came > 0 ? wide * 0.9 : wide * 0.5, wide, L, clock, { blunt, alpha: open, surge: came > 0 ? came + 60 : -1, swells, quiet });
-    // One that leaves Maren alone turns off to whom it bites.
+    // One that leaves Maren alone turns off to whom it bites, and goes round her to it.
     const prey = l.prey === null || l.nip < 0.03 ? undefined : s.actor(FIG.follower(l.prey));
     if (prey !== undefined) {
-      const q = along(way, stop);
-      const to = { x: prey.x + prey.w * 0.16, y: prey.y };
-      const off = swimway(q, { x: q.x + q.dx * 70, y: q.y + q.dy * 70 }, { x: lerp(q.x, to.x, 0.55), y: to.y }, to);
-      current(g, off, 0, off.len * clamp(l.nip), wide * 0.86, wide * 0.6, L, clock, { alpha: clamp(l.nip) });
-    }
+      const round = roundHer(l.way, stop, prey, s.m);
+      if (!l.done) current(g, round, clamp(l.came, 0, round.len), lerp(stop, round.len, clamp(l.nip)), wide * (l.came > 0 ? 0.9 : 0.5), wide * 0.7, L, clock, { alpha: open, surge: l.came > 0 ? l.came + 60 : -1, swells });
+    } else if (!l.done && stop - came > 24) current(g, way, came, stop, came > 0 ? wide * 0.9 : wide * 0.5, wide, L, clock, { blunt, alpha: open, surge: came > 0 ? came + 60 : -1, swells, quiet });
+    // One that leaves Maren alone turns off to whom it bites.
     if (blunt) {
       // It has met them, and what is left of it has gone on.
       const by = l.done || l.came > stop + 30;

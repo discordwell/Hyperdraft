@@ -8,7 +8,7 @@ import { cornerRoom } from "../frame.ts";
 import type { StrikeRef } from "../shape.tsx";
 import type { Board, Fish, Hunter, Kin, Lane, Ghost } from "./board.ts";
 import type { Measure, Pt, Tall, Way } from "./measure.ts";
-import { TOP, along, clamp, inZone, lerp, letter, plateH, plateWide, ruleLetter, lifeBox, lifeLeft, reachX, stagesAt, swimway } from "./measure.ts";
+import { TOP, along, clamp, inZone, lerp, letter, plateH, plateWide, ruleLetter, lifeBox, lifeLeft, reachX, stagesAt, swimway, wayThrough } from "./measure.ts";
 import { slotsBox, slotsEnd } from "./ink/skin-arms.ts";
 import { hangsAt } from "./parts.ts";
 import { plateOf } from "./own.ts";
@@ -505,6 +505,44 @@ export function struckAt(b: Pick<Board, "hunter">, m: Measure, w: number): Pt {
   return isUnder(b.hunter) ? { x: lair.x - 190, y: m.H - 30 } : { x: lair.x - w, y: lair.y + 14 };
 }
 
+/** How far a strike that is meant for one of hers keeps from Maren's body on its way behind her, and how far apart two of them pass her. */
+const PASSES = { clear: 36, apart: 12 } as const;
+/**
+ * The way of a strike that leaves Maren alone, from its foe to whom it bites. It turns off its lane at `stop`. One behind Maren
+ * it comes to round her, in one bend: over her head to those above, and under her and her life to those below; so it is
+ * never drawn through her, and it ends at the side of that one, which is seen whole.
+ */
+export function roundHer({ way, row, rows }: Pick<LaneWay, "way" | "row" | "rows">, stop: number, prey: Pt & Size, m: Measure): Way {
+  const { x, y } = m.maren;
+  const [rx, ry] = [MAREN().w / 2, MAREN().h / 2];
+  const side = (p: Pt): Pt => {
+    const d = Math.hypot(p.x - prey.x, p.y - prey.y) || 1;
+    return { x: prey.x + ((p.x - prey.x) / d) * prey.w * 0.46, y: prey.y + ((p.y - prey.y) / d) * prey.h * 0.5 };
+  };
+  const over = prey.y < y + 40;
+  const life = lifeBox(m, { moves: true, doubt: false, marks: 0 });
+  // Those that pass her on one side lie beside each other there, in the order of their lanes.
+  const beside = Math.min(PASSES.apart, 48 / rows) * (over ? rows - 1 - row : row);
+  const at = over
+    ? { x, y: y - ry - PASSES.clear - beside }
+    : { x: Math.max(x, lifeLeft(m, m.marenBar.x, life, true) / m.k + life.w / m.k + 24), y: Math.min(m.H - 16, Math.max(y + ry + PASSES.clear, m.marenBar.y + life.h / 2 / m.k + 24) + beside) };
+  const behind = prey.x < x - rx * 0.5;
+  // It turns off early enough to be clear of her as it gets to her.
+  const from = along(way, behind ? Math.min(stop, reachX(way, at.x + Math.max(150, rx + Math.abs(along(way, stop).y - at.y)))) : stop);
+  const lane = way.pts.filter((p) => p.s < from.s - 4);
+  if (!behind) {
+    const to = side(from);
+    return wayThrough([...lane, ...swimway(from, { x: from.x + from.dx * 70, y: from.y + from.dy * 70 }, { x: lerp(from.x, to.x, 0.55), y: to.y }, to).pts]);
+  }
+  const to = side({ x: x - rx, y: at.y });
+  const [near, far] = [(from.x - at.x) * 0.5, (at.x - to.x) * 0.5];
+  return wayThrough([
+    ...lane,
+    ...swimway(from, { x: from.x + from.dx * near, y: from.y + from.dy * near }, { x: at.x + near, y: at.y }, at).pts,
+    ...swimway(at, { x: at.x - far, y: at.y }, { x: lerp(to.x, at.x, 0.3), y: lerp(to.y, at.y, 0.45) }, to).pts.slice(1),
+  ]);
+}
+
 /** A strike's lane: its way from the foe to Maren, its width and where a guard first stands in it. */
 export type LaneWay = { readonly lane: Lane; readonly way: Way; readonly wide: number; readonly gx: number; readonly row: number; readonly rows: number };
 
@@ -555,8 +593,10 @@ export const nextSeen = (b: Pick<Board, "lanes" | "playing">, looked: boolean): 
 
 /** Where the next turn's strikes will come from: whoever throws one stands where it stands now, and one still to come is at the edge it comes in by. */
 export function nextWays(b: Pick<Board, "next" | "hunter">, at: ReadonlyMap<number, Pt>, m: Measure): ReadonlyMap<StrikeRef, LaneWay> {
+  // Clear under the hunter's rule, where that is written.
+  const first = Math.max(m.y(420), m.phone || !lowKin(b) ? 0 : ruleFoot(b, m) + 26);
   const late = [...new Set(b.next.filter((l) => !byHunter(l.ref) && !at.has(l.foe)).map((l) => l.foe))];
-  return laneWays({ lanes: b.next, hunter: b.hunter }, new Map([...at, ...late.map((foe, i): [number, Pt] => [foe, { x: m.W + 20, y: m.y(420 + 84 * i) }])]), m);
+  return laneWays({ lanes: b.next, hunter: b.hunter }, new Map([...at, ...late.map((foe, i): [number, Pt] => [foe, { x: m.W + 20, y: first + m.y(84 * i) }])]), m);
 }
 
 /** How far along its lane the hunter's strike says what it is: clear of his life, which a small screen writes wider toward it. */
