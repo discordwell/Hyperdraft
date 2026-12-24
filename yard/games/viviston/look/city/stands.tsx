@@ -1,10 +1,11 @@
 // The last ship before the city, on the map, and its stroke at a light (`before.ts`).
 import type { ReactNode } from 'react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useTip } from '../../../../packages/shell/src/ui/Tip.tsx';
 import type { CityHangs } from '../../client/berths.ts';
 import { CHART } from '../../client/words.ts';
-import { fetched, isHere } from '../fetched.ts';
+import type { Painting } from '../softly.ts';
+import { usePainting } from '../softly-page.ts';
 import { type Before, STONE, beforeOf, beforeRect, lightOf, struckAt } from './before.ts';
 import { FLASH, burns } from './burns.ts';
 import { type Spot, door, strikes } from './draw.ts';
@@ -13,7 +14,7 @@ import { staysOf } from './order.ts';
 /** Room round it on its own canvas, in pixels of the page. */
 const ROUND = 4;
 /** It stands in the glow of the lights behind it: they catch the stone along its upper edge and the one toward them, the more of them there are, and the stone itself is hardly seen. `k`: dots of the canvas for each pixel of the page; `w`, `h`: how large it is there. */
-function paint(c: HTMLCanvasElement, im: HTMLImageElement, of: Before, k: number, w: number, h: number, [ink, least]: readonly [string, string], glows: number): void {
+function paint(c: HTMLCanvasElement, im: Painting, of: Before, k: number, w: number, h: number, [ink, least]: readonly [string, string], glows: number): void {
   const { cut: [sx, sy, sw, sh], layers } = of, all = [Math.ceil((w + 2 * ROUND) * k), Math.ceil((h + 2 * ROUND) * k)] as const, sheet = (): readonly [HTMLCanvasElement, CanvasRenderingContext2D] => { const s = Object.assign(document.createElement('canvas'), { width: all[0], height: all[1] }); return [s, s.getContext('2d')!]; };
   const [whole, s] = sheet(); s.imageSmoothingQuality = 'high'; for (let i = 0; i < layers; i++) s.drawImage(im, sx, sy, sw, sh, ROUND * k, ROUND * k, w * k, h * k);
   [c.width, c.height] = all; const g = c.getContext('2d')!, over = (how: GlobalCompositeOperation, draw: () => void): void => { g.globalCompositeOperation = how; draw(); }, inks = (ink: string) => (): void => { g.fillStyle = ink; g.fillRect(0, 0, ...all); };
@@ -28,9 +29,8 @@ function paint(c: HTMLCanvasElement, im: HTMLImageElement, of: Before, k: number
   const at = lightOf(of, { x: ROUND + w / 2, y: ROUND + h / 2, w: w / 2, h: h / 2 }); g.setTransform(k, 0, 0, k, 0, 0); door(g, at, Math.max(1.15, h / 26));
 }
 function Shape({ of, near, w, h, shown, glows }: { readonly of: Before; readonly near: CityHangs['near']; readonly w: number; readonly h: number; readonly shown: number; readonly glows: number }): ReactNode {
-  const ref = useRef<HTMLCanvasElement>(null), [im, setIm] = useState(isHere(of.src)), k = Math.min(2, devicePixelRatio) * shown;
-  useEffect(() => { let gone = false; setIm(isHere(of.src)); void fetched(of.src).then((im) => { if (!gone) setIm(im); }, () => undefined); return () => { gone = true; }; }, [of.src]);
-  useLayoutEffect(() => { if (ref.current !== null && im !== null) paint(ref.current, im, of, k, w, h, STONE[near === 'far' ? 'far' : 'middle'], glows); }, [im, of, w, h, k, near, glows]);
+  const ref = useRef<HTMLCanvasElement>(null), [im, sharp] = usePainting(of.src), k = Math.min(2, devicePixelRatio) * shown;
+  useLayoutEffect(() => { if (ref.current !== null && im !== null) paint(ref.current, im, of, k, w, h, STONE[near === 'far' ? 'far' : 'middle'], glows); }, [im, sharp, of, w, h, k, near, glows]);
   return <canvas ref={ref} style={{ position: 'absolute', left: -ROUND, top: -ROUND, width: w + 2 * ROUND, height: h + 2 * ROUND }} />;
 }
 /** So far round all of it the strokes are drawn, in pixels of the page. */

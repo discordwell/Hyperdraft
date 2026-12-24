@@ -1,4 +1,5 @@
 // The one make of arm she has: slender as the jib of a crane. A soft flare where it leaves the line of her back or of her belly, two nearly straight lengths with one small round bend between them, dark hide at its foot going over into rose, one shade and one light edge from the upper left. No muscle, no veins, and no base, for that is behind her (asked for so, 2026-12-23).
+import type { Painting } from './softly.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import type { Colour, Tones } from './hide.ts';
 
@@ -88,7 +89,7 @@ export function drawnIn(run: Run, own: Run, mid: number, s: number): readonly { 
 }
 
 /** A hand as slender at its wrist as its arm: its forearm is drawn in, from where the picture begins to where the hand does, about its own middle, and what is beside it or behind it stays as large as it was painted. `wrist` and `whole`: the column, the middle and half the breadth there; `to`: half of it as it is to be there; `ends`: from this column on it is as it was painted. */
-export function slender(im: HTMLImageElement | HTMLCanvasElement, wrist: readonly [number, number, number], whole: readonly [number, number, number], to: number, ends: number, set = false, arm?: Forearm): HTMLCanvasElement {
+export function slender(im: Painting, wrist: readonly [number, number, number], whole: readonly [number, number, number], to: number, ends: number, set = false, arm?: Forearm): HTMLCanvasElement {
   const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!, k = Math.min(1, to / whole[2]); c.width = im.width; c.height = im.height; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0);
   const runs = arm ?? forearmIn(g.getImageData(0, 0, c.width, c.height), whole), from = Math.min(im.width, Math.ceil(ends));
   for (let x = 0; x < from; x++) {

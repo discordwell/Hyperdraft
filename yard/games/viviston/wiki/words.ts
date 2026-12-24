@@ -1,7 +1,7 @@
 // What the wiki says that the game does not: its headings, and the sentences around the game's numbers. It speaks to the player, "you", and a question asks as "I" (decided by the lead, 2026-12-24). No number is
 // written here; each comes in from the data the rules read.
 
-import { UNDOES } from "../client/words.ts";
+import { SEAM, UNDOES } from "../client/words.ts";
 import type { Book } from "../rules/book.ts";
 
 const s = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
@@ -160,9 +160,9 @@ export const OUT = "Taken out of its cubicle, it stands in front of that bay. If
 /** The number a whole way is planned for: said wherever a light or the last fight stands (the lead, 2026-12-22). */
 export const CITY = {
   lights: 12, containers: 7, turn: (relights: number): number => CITY.lights + CITY.containers * relights,
-  fires: "In the last fight each light burns the last ship itself for 1 at the end of every turn.",
+  fires: SEAM.fires,
   /** Where nothing hurts the last ship itself. */
-  among: "In the last fight each light burns the ship with the most hull for 1 at the end of every turn.",
+  among: SEAM.among,
   say: (relights: number): string => `${CITY.fires} Each container still aboard as you come there lights ${count(relights)} more: ${CITY.lights} lights and ${CITY.containers} containers are ${CITY.turn(relights)} a turn.`,
 };
 export const FOLLOWS_SAY = {

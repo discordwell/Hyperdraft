@@ -1,19 +1,13 @@
 // The last ships of an act that have sounds of their own: one of three is drawn for a run and stands on its chart from the first step on, so only its sounds are drawn, and not those of
 // the other two (asked for so, 2026-12-23). What each of them has is in a file of its own; the board says when (client/fight/voice.ts).
 
-import { APPEAL } from "./appeal.ts";
-import type { Bite } from "./bites.ts";
-import { CAPSTAN } from "./capstan.ts";
-import type { Drawn } from "./flesh.ts";
-import { GLASSHOUSE } from "./glasshouse.ts";
-import { HARROW } from "./harrow.ts";
-import { MUSTER } from "./muster.ts";
-import { ORCHARD } from "./orchard.ts";
-import { SENTENCE } from "./sentence.ts";
+import type { Told } from "./numbers.ts";
+import { SOUNDS } from "./numbers.ts";
+import type { Bite } from "./which.ts";
 
-export const BOSSES = { ...HARROW, ...MUSTER, ...CAPSTAN, ...ORCHARD, ...GLASSHOUSE, ...APPEAL, ...SENTENCE } as const satisfies Record<string, Drawn>;
-export type Its = keyof typeof BOSSES;
-const all = (of: Readonly<Record<string, Drawn>>): readonly Its[] => Object.keys(of) as Its[];
+const { HARROW, MUSTER, CAPSTAN, ORCHARD, GLASSHOUSE, APPEAL, SENTENCE } = SOUNDS;
+export type Its = keyof typeof HARROW | keyof typeof MUSTER | keyof typeof CAPSTAN | keyof typeof ORCHARD | keyof typeof GLASSHOUSE | keyof typeof APPEAL | keyof typeof SENTENCE;
+const all = (of: Readonly<Record<string, Told>>): readonly Its[] => Object.keys(of) as Its[];
 
 /** By its kind: every sound that is its own, with what it strikes among them (bites.ts). */
 const OWN: Readonly<Record<string, readonly (Its | Bite)[]>> = { usualChannels: [...all(HARROW), "harrow.look"], muster: [...all(MUSTER), "muster.look"], capstan: [...all(CAPSTAN), "capstan.look"], orchard: all(ORCHARD), glasshouse: all(GLASSHOUSE), appeal: all(APPEAL), sentence: all(SENTENCE) };

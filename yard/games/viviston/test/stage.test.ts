@@ -2767,6 +2767,14 @@ test("as the fight is won what is left of the last ship goes into the nearest fr
   }
 });
 
+// The wall was no ship any more, and at once her arms were behind it: her hands had none for the three seconds in which it fell (2026-12-24).
+test("while a great wall still falls every hand that has something has all of its arm before it", async () => {
+  const it = await breaking(board({ hand: ["palm:3", "greatArm:7"], on: { a0: "f1", a1: "f1" }, foes: [{ kind: "everythingInItsPlace", hull: 8 }], turn: 2 }), "end"); (it.stage as unknown as { o: { longer: () => () => number } }).o.longer = () => () => 3000; let ms = 0;
+  while (!it.broke()) it.until((ms += 16)); const broke = ms; let held = 0;
+  for (; ms < broke + 2500; it.until((ms += 16))) for (const r of reached) if (r.on !== null) { held++; expect((r.on as { readonly tall?: boolean }).tall, `${r.id} after ${ms - broke} ms`).toBe(true); }
+  expect(held).toBeGreaterThan(100); expect(it.told.down.length).toBe(1); it.stage.dispose();
+});
+
 test("before the hand is let go a cubicle is lit for what is left of a ship that breaks by it, and none where nobody would have it", async () => {
   // It broke, and what was left drifted away from limp hands: nothing had said so before (a stranger, 2026-12-24).
   const lits = async (s: State, from: string, to: string): Promise<number> => {

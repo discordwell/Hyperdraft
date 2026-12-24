@@ -3,7 +3,7 @@
 import "./keys.ts";
 import type { Rest } from "./behind.ts";
 import { useSyncExternalStore } from "react";
-import { BEHIND, rest, restComes, useRest } from "./behind.ts";
+import { BEHIND, bookComes, rest, restComes, useRest } from "./behind.ts";
 import type { DesignBox, GlyphSet, Rect, View } from "../../../packages/shell/src/game.ts";
 import { awaited } from "../../../packages/shell/src/art/coming.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
@@ -45,6 +45,7 @@ import { FOUND_CSS } from "./found-css.ts";
 import { NARROWEST, isPhone, laidIn } from "./parts.tsx";
 import { behindOf, meetsLast } from "./say.ts";
 import { heard } from "./sound/heard.ts";
+import SHEETS from "./small.ts?sheets";
 import { SOUND, begin } from "./sound/index.ts";
 import { dims, sound } from "./sound/mouth.ts";
 import { BAR_CSS } from "./spine.ts";
@@ -53,6 +54,7 @@ import { Title } from "./title.tsx";
 import { hear, lies as learns } from "./lesson/when.ts";
 import { goesOnWith, needs } from "./needs.ts";
 import { routeOf } from "./route.ts";
+import { settled } from "./settled.ts";
 import { stoodOf } from "./way-words.ts";
 import { STOP_GLYPHS, WAY_CSS, WAY_SIZE } from "./way.ts";
 import { BAR, TITLE, TITLE_WORDS } from "./words.ts";
@@ -78,7 +80,7 @@ function dress(): void {
   // The chart's first bars wait for nobody: they are made off the page, and Hard may be pressed at once (asked for so, 2026-12-23). The title's own come right after them, for whoever presses anywhere else first (reported 2026-12-24).
   void begin(["chart.1.opens", "title"]);
   // Her hands come first of what waits for her.
-  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void restComes().then(({ readAhead }) => spare(readAhead())); }, 1500));
+  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void restComes().then(settled).then(bookComes).then(({ readAhead }) => spare(readAhead())); }, 1500));
 }
 /** A page out of what comes behind the title. It is not gone to before that is here (`needs.ts`). */
 const useLesson = (): boolean => useSyncExternalStore(hear, learns, learns);
@@ -123,7 +125,7 @@ export default defineGame<Shape>({
   // The page opens on its title, for everybody; the trial stands behind its word in the address (asked for so, 2026-12-23).
   ...(TRIAL ? { opensOn: "look" } : {}),
   words: { title: TITLE, hook: TITLE_WORDS.hook, drawers: { her: BAR.her.title, map: BAR.map.title }, keywords: {}, hard: TITLE_WORDS.hard.line, regular: TITLE_WORDS.regular.line },
-  art: { picture: () => null, figure: () => null, standIn: () => () => NOTHING },
+  art: { picture: () => null, figure: () => null, standIn: () => () => NOTHING, ...(Array.isArray(SHEETS) ? { small: { sheets: SHEETS, address: (name) => url(name) } } : {}) },
   // The fight is a page of ours and no scene stands on the shell's canvas: with a renderer that draws nothing that canvas is never fetched, and no fight waits for it (asked for so, 2026-12-24).
   stage: { renderer: () => null, drawsFlat: true, poses: () => ["idle"], looks: () => ({ hit: "none", defeat: "fade" }), backdrop: () => ({ drawn: () => NOTHING }), pool: null },
   slice: {

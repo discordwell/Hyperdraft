@@ -11,7 +11,7 @@ import type { People } from "../peoples.ts";
 import { peopleOf } from "../peoples.ts";
 import { NEW_LOOK } from "../weapons.ts";
 import type { Sound } from "./sounds.ts";
-import { CUT } from "./page.ts";
+import { AT } from "./numbers.ts";
 import { needs } from "./sounds.ts";
 import { varied } from "./varied.ts";
 
@@ -49,7 +49,7 @@ function asks(e: PageEvent, before: Observation | null, last: Observation | null
     case "days": {
       if (journey.from === before && journey.to !== null && awaited(journey.to)) return [];
       // After a journey each is heard as it is seen to go out (`look/city/burns.ts`): somebody sings, and is cut off as it is dark.
-      if (there > 0 && before !== null) return sailing(before.lights, last?.lights ?? 0, e.n).dark.slice(0, MOST).map((at): Ask => ({ sound: "day", after: Math.max(0, at - 1000 * CUT) * quick() }));
+      if (there > 0 && before !== null) return sailing(before.lights, last?.lights ?? 0, e.n).dark.slice(0, MOST).map((at): Ask => ({ sound: "day", after: Math.max(0, at - 1000 * AT.cut) * quick() }));
       return Array.from({ length: Math.min(MOST, e.lights) }, (_, i): Ask => ({ sound: "day", after: i * LIGHT }));
     }
     case "relit": return before === null || last === null || there === 0 ? [] : sailing(before.lights, last.lights, last.day - before.day).lit.slice(0, MOST).map((at): Ask => ({ sound: "lights.on", after: at * quick() }));
@@ -60,7 +60,7 @@ function asks(e: PageEvent, before: Observation | null, last: Observation | null
       if (e.n < 0) return [{ sound: NEW_LOOK ? "box.leaves" : "leaves", gain: -2 }];
       // Each is heard as it is set down (`move/arrive.tsx`), no two quite alike.
       const n = Math.min(MOST, e.n), strips: readonly Ask[] = NEW_LOOK && at === "wrecks" ? [{ sound: "strips.look" }] : [];
-      return [...strips, ...Array.from({ length: n }, (_, i): Ask => ({ sound: NEW_LOOK ? "box.stands" : "rack", gain: -2 - i, rate: 1 + 0.05 * (i % 3), after: lands("box", i, n) }))];
+      return [...strips, ...Array.from({ length: n }, (_, i): Ask => ({ sound: NEW_LOOK ? "box.stands" : "rack", gain: (NEW_LOOK ? -5 : -2) - i, rate: 1 + 0.05 * (i % 3), after: lands("box", i, n) }))];
     }
     case "part": return e.what === "home" || e.what === "out" ? [{ sound: "home", dip: 6 }] : NEW_LOOK ? /* that it is set into her strip is heard with the picture of that (`joins` in look/her.ts) */ [{ sound: "grow", dip: 3, gain: -4, after: lands("part") + 380 }] : [{ sound: "grow", dip: 3, after: lands("part") }];
     case "person": return e.what === "aboard" ? [{ sound: "aboard", dip: 5, after: lands("part") }] : [];

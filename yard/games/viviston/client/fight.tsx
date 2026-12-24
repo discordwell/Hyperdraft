@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ActionKey, DesignBox } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { askFor } from "../../../packages/shell/src/art/coming.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Since } from "../rules/fight-door.ts";
@@ -54,15 +55,16 @@ const LONGEST = 8000;
 function Dark({ of, up, lift }: { readonly of: Props["model"]["obs"]; readonly up: boolean; readonly lift: (up: boolean) => void }) {
   useEffect(() => {
     let frame = 0, there = false;
-    const t0 = performance.now();
+    // The page waits for it as for a picture: nothing else has the line or the machine meanwhile.
+    const t0 = performance.now(), whole = wanted ? askFor("the fight") : () => undefined;
     void (of === null ? Promise.resolve() : brings(of)).then(() => { there = true; });
     const look = (): void => {
-      // Her arms carry numbers: these are not seen before them.
-      if ((there && under().her.dataset["here"] === "true" && document.querySelector(".hff-look[data-arms]") !== null) || performance.now() - t0 > LONGEST) lift(true);
+      // Her arms carry numbers: these are not seen before them. Nor is any of it seen without the ships (asked for so, 2026-12-24: no fight without its ships).
+      if ((there && under().her.dataset["here"] === "true" && document.querySelector(".hff-look[data-arms]") !== null && document.querySelector(".hff-look[data-ships]") !== null) || performance.now() - t0 > LONGEST) { lift(true); whole(); }
       else frame = requestAnimationFrame(look);
     };
     look();
-    return () => cancelAnimationFrame(frame);
+    return () => { cancelAnimationFrame(frame); whole(); };
   }, []);
   useLayoutEffect(() => { if (!wanted || up) return; document.body.dataset["dark"] = ""; return () => { delete document.body.dataset["dark"]; }; }, [up]);
   return !wanted ? null : <i className="hf-dark" data-up={up} aria-hidden="true" />;

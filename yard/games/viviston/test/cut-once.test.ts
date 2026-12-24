@@ -32,7 +32,7 @@ it("a hand on a high wall has all of its arm before that, and on any other hull 
   vi.stubGlobal("document", { createElement: canvas }); const { armsOn } = await import("../look/high-arms.ts"), front = canvas() as HTMLCanvasElement, arms = await armsOn(canvas() as HTMLCanvasElement, front); arms.size(1440, 800, 1);
   const before = (tall: boolean): { readonly from: number; readonly to: number } => {
     arms.draw([], 0, true); laid.length = 0; arms.draw([{ id: "a0", looks: "plain", metal: false, root: { x: 400, y: 500 }, out: { x: 0, y: -1 }, palm: { x: 420, y: 200 }, on: { x: 420, y: 180, r: 30, is: "ship", hull: "over", tall }, size: 16, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0 }], tall ? 2 : 1, true);
-    const all = laid.filter((q) => q.g === front.getContext("2d")); expect(all).toHaveLength(1); return all[0]!;
+    const all = laid.filter((q) => q.g === front.getContext("2d")); expect(all.length).toBeGreaterThan(0); all.slice(1).forEach((q, i) => expect(q.from, "each piece begins where the one before it ends, or sooner").toBeGreaterThanOrEqual(all[i]!.to)); return { from: all[0]!.from, to: all.at(-1)!.to };
   };
   const wrist = before(false), arm = before(true); expect(arm.to).toBeCloseTo(wrist.to); expect(wrist.from - wrist.to).toBeLessThan(60); expect(arm.from, "from the line of her back").toBeGreaterThan(470);
 });
