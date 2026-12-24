@@ -5844,9 +5844,15 @@ Of HOLD FAST's events:
 
 > Really, I think the  Monsters Inc version of Mr Beast (recognizably himself) is what we should be going for here
 
+And of the pictures (caramel fur, horns, turquoise hoodie):
+
+> okay I like the big furry beast! He's friendly and has a giant grin. I like some of the styles of the cards that you drew; I just want a different MC!
+
 - He is huge, shaggy, funny and warm, and known at once by hair, short beard, grin, plain hoodie,
   money and camera. No key, no tally marks, nothing written on him. No real name, face, logo or
   merchandise; and nobody's film character: his design is his own.
+- The cards keep their look (bright flat grounds, poses, framing); only the main character on them
+  changes.
 - "Goofy" is right again, where it is well made. What was wrong was ugly and nobody in particular.
 - For every game: a nod to something real belongs in the words, the place and what somebody does,
   and is not hung on their body as a prop.
