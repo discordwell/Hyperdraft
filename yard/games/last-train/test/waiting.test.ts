@@ -3,7 +3,7 @@
 // whose every hit met one of the Town's models never reached the Town, which built the next for nothing.
 
 import { describe, expect, it } from "vitest";
-import { legalAction, step } from "../../../packages/core/src/index.ts";
+import { legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { FIGHT_KEYS, card, fight } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { payloadOf } from "../mechanics/train/payload.ts";
@@ -18,6 +18,27 @@ describe("no fight can be sat out", () => {
     expect(turns.at(-1)!.hp).toBe(0);
     expect(turns.length).toBeGreaterThanOrEqual(key === "a3_devil" ? 3 : key.startsWith("a3") ? 4 : key === "a2_furnace" ? 11 : 13);
     expect(turns.length).toBeLessThanOrEqual(30);
+  });
+
+  // The one turn of the pack in which nobody hits and nobody grew: held by Déjà Moo it was a fight with no end.
+  it("the Night Riders kept at their Lullaby by Déjà Moo grow with every one: let go after twenty, the two of them end the fight in a turn", () => {
+    let s = fightStart(game, { caseId: fight("a3_herd"), deck: Array.from({ length: 10 }, () => ({ card: card("deja_moo"), tier: 0 })), hp: 80, maxHp: 80, flatcars: 1, seed: 1, difficulty: "regular" });
+    const act = (key: string): void => {
+      const r = step(game, s, legalAction(game, s, key)!.action, { events: false });
+      if (!r.ok) throw new Error(r.rejected.reason);
+      s = r.state;
+    };
+    const riders = () => (s.screen.screen !== "encounter" ? [] : s.screen.enc.enemies.filter((e) => String(e.enemy) === "night_rider"));
+    act("endTurn:");
+    const hp = s.run.hp;
+    for (let turn = 0; turn < 20; turn++) {
+      for (const r of riders()) act(observe(game, s).legal.find((l) => l.key.startsWith("play:") && l.key.endsWith(`:e${r.uid}`))!.key);
+      act("endTurn:");
+    }
+    expect(s.run.hp).toBe(hp);
+    act("endTurn:");
+    act("endTurn:");
+    expect(s.run.hp).toBe(0);
   });
 
   it("the Company Town falls to carriages whose every hit meets a model, for it pays for each it builds", () => {
