@@ -117,7 +117,8 @@ export const FOES_TWO = {
   // Twenty meetings of the strongest player on Hard: 21.2 health each, and one of the twenty ended.
   maren: {
     name: "The Mason", hp: [355, 431], night: false, role: "boss",
-    opener: move("First Step", "club", hit([8, 12]), guard(16), rise([2, 3])),
+    // Rise 3 on Hard until 2026-12-24, when a little more was asked of him: 21 health a meeting with it, and 24 with this in the same Works.
+    opener: move("First Step", "club", hit([8, 12]), guard(16), rise([2, 6])),
     moves: [
       move("Spear", "reach", hit([11, 15]), reach([11, 15])),
       move("Call the Watch", "club", hit([6, 8]), call("watch", 1)),

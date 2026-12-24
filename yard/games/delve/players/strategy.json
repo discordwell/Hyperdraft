@@ -2628,7 +2628,7 @@
    "name": "The Mason",
    "tier": "boss",
    "act": 2,
-   "beats": "A long fight: build damage that grows (Cairns and Drive Home, the Fold behind walls) before it, since 375 HP behind 16 to 24 block a turn outlasts plain hits. Guard Break (31) and Spear (passes walls) with Braces.",
+   "beats": "A long fight: build damage that grows (Cairns and Drive Home, the Fold behind walls) before it, since 375 HP behind 16 to 24 block a turn outlasts plain hits. On Hard his First Step gives him Rise 6, so every blow from turn two on is 6 harder: dig before his Break, and end him by turn five. Guard Break and Spear (passes walls) with Braces.",
    "foes": "The Mason (375 HP): Set a Stone (16 block, Rise 3), Spear 14 x2 that passes walls, Call the Watch, Stand and Jab (24 block, Rise 4, 7), Break 31 that batters walls",
    "itsTurns": "health taken 49, answered (bare it took health, a card or money) 22, Block spent 16, nothing 4",
    "reference": {
