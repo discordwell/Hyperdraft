@@ -767,6 +767,34 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       tell(es, s, FALL_EV.secondLamp, 0, { who: { e: e.uid }, cause: ruleCause("own") });
     },
   },
+  // What counts is all that a turn of hers takes off it, and not the one blow that brought it there: so a Nip breaks nothing
+  // by mistake, and whoever has waited for the great turn has all of it before the break. What is left is there twice.
+  splits: {
+    later: (own, at) => `It breaks if it has ${at(own.at)} health or less as your turn ends, and then both halves strike and it frenzies.`,
+    now: ({ es, s }) => (s.flags[BODIES] === undefined ? null : fallenOf(es, s) === 0 ? "Both halves strike, and both must fall." : "One half is left."),
+    figure: ({ s }) => (s.flags[BODIES] === undefined ? 0 : 1),
+    form: ({ es, s }) => (s.flags[BODIES] !== undefined && bodyOf(es, s) === 0 ? DOWN_THERE : null),
+    forms: (_, __, turn) => (turn.id.startsWith("turned_") ? [DOWN_THERE] : []),
+    begins: ({ es, s, e, own }) => {
+      if (s.flags[BODIES] !== undefined || e.hp > onHealth(es, e, own.at)) return;
+      const left = e.hp;
+      tell(es, s, FALL_EV.splits, left, { who: { e: e.uid }, cause: ruleCause("own") });
+      joinsHunt(es, s, own.kin, undefined, left);
+      // It strikes from the next turn on: nothing on the page could say of it in this one that it will.
+      partsOf(es, s)[0]!.justIn = true;
+      healEnemy(es, e.uid, left);
+      s.flags[BODIES] = 2;
+      turnsHunt(es, s);
+    },
+    hurt: ({ es, s, e }) => {
+      if (s.flags[BODIES] === undefined || s.flags[OWN_FELL] !== undefined || bodyOf(es, s) > 0) return;
+      s.flags[OWN_FELL] = es.enc.turn;
+      tell(es, s, FALL_EV.partFell, 0, { who: { e: e.uid }, foe: { e: e.uid }, cause: ruleCause("own") });
+    },
+    kinSank: ({ es, s, e }, who, was) => {
+      if (e.hp > 0) tell(es, s, FALL_EV.partFell, 0, { who, foe: { e: e.uid }, cause: ruleCause("own"), was });
+    },
+  },
 };
 /** How many colours the hunter blinds her to as its turn begins; 0 for one that does not. */
 export function lampsNow(es: EncSim, s: FallState): number {
@@ -1009,8 +1037,11 @@ export function ownHarder(es: EncSim, s: FallState): number {
   const r = ownNow(es, s);
   return r?.word.harder?.(r.at) ?? 0;
 }
-/** Whether the hunter is several bodies, and each does its own (parts.ts). */
-export const ownParts = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.at.own.word === "parts";
+/** Whether the hunter is several bodies now, and each does its own (parts.ts). */
+export function ownParts(es: EncSim, s: FallState): boolean {
+  const word = ownNow(es, s)?.at.own.word;
+  return word === "parts" || (word === "splits" && s.flags[BODIES] !== undefined);
+}
 /** Whether the hunter sleeps, and nothing has woken it yet. */
 export const ownAsleep = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.at.own.word === "sleeps" && s.flags[WOKE] === undefined;
 /** Whether the hunter's strikes hang on her orders now. */

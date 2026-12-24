@@ -17,7 +17,7 @@ import { ROSE } from "./ledger.ts";
 import type { Deeds, With, Yield } from "./middling.ts";
 import { NOTHING, NOTHING_DONE, deedsOf, keepsakeInks, keepsakeYield, plus, priceOf } from "./middling.ts";
 import { blindNext, costNow, eachRise, less, lostTo, offNow } from "./mana.ts";
-import { BARE, DEAD, EATEN, HELD, IN_DARK, LIT, LOOSE, PACK, SHUT, WOKE, fallenOf, heldArms, ownHarder, ownNext, reachOf, ringPlaces, strikesLeft } from "./own.ts";
+import { BARE, DEAD, EATEN, HELD, IN_DARK, LIT, LOOSE, PACK, SHUT, WOKE, fallenOf, heldArms, ownHarder, ownNext, ownParts, reachOf, ringPlaces, strikesLeft } from "./own.ts";
 import { TURNED, onHealth, secondOf } from "./foes.ts";
 import { bodyOf as ownBody, isPart, partsOf } from "./parts.ts";
 import { deedDone } from "./run.ts";
@@ -116,7 +116,7 @@ type Ahead = {
   /** Of one that blinds her: how much mana she lacks next turn for what she has spent so far, and how much of what she has comes of each colour, the most first; null for any other. */
   readonly blind: { readonly lost: number; readonly by: readonly number[] } | null;
   /** Of a hunter of several bodies: those that stand, how many have fallen, and how much harder the brood has made them; null for any other. */
-  readonly parts: { readonly stand: readonly Part[]; readonly fallen: number; readonly each: number; readonly brooded: number } | null;
+  readonly parts: { readonly stand: readonly Part[]; readonly fallen: number; readonly each: number; readonly brooded: number; /** Of one that will break in two, what the other half strikes for. */ readonly half: number | null } | null;
   readonly coming: Pick<FallCase, "arrivals" | "every">;
   readonly mine: readonly Body[];
   readonly food: number;
@@ -279,7 +279,7 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
     hunter: {
       health: hunter.hp, growth: mark.growth + (s.flags["turn.ate"] ?? 0), sting: mark.stung, pattern: patternRead(es, hunter.enemy), taken: hunter.cursor.taken,
       frenzies: foe?.stages?.frenzies ?? 99, grow: foe?.stages?.grow ?? 1, rises: risesOf(es, s, hunter), own: foe?.own ?? null, eaten: s.flags[EATEN] ?? 0, woke: s.flags[WOKE] ?? null, held: s.flags[HELD] ?? 0, bare: s.flags[BARE] ?? null, shut: s.flags[SHUT] ?? null,
-      turned: s.flags[TURNED] ?? null, rages: foe?.turned?.frenzy !== false, dims: foe?.own?.word === "mouth" || foe?.own?.word === "blood" || foe?.own?.word === "steals" || foe?.own?.word === "blinds" ? onHealth(es, hunter, foe.own.at) : 0, mouth: willSwimOut(s).map((f) => bodyOf(es, s, f, kin)), loose: s.flags[LOOSE] ?? 0, pack: s.flags[PACK] ?? 0, loot, clasped: heldArms(s), lamps: s.flags[LIT] ?? 0, next: ownNext(es, s) ?? 0, dead: s.flags[DEAD] ?? 0,
+      turned: s.flags[TURNED] ?? null, rages: foe?.turned?.frenzy !== false, dims: foe?.own?.word === "mouth" || foe?.own?.word === "blood" || foe?.own?.word === "steals" || foe?.own?.word === "blinds" || foe?.own?.word === "splits" ? onHealth(es, hunter, foe.own.at) : 0, mouth: willSwimOut(s).map((f) => bodyOf(es, s, f, kin)), loose: s.flags[LOOSE] ?? 0, pack: s.flags[PACK] ?? 0, loot, clasped: heldArms(s), lamps: s.flags[LIT] ?? 0, next: ownNext(es, s) ?? 0, dead: s.flags[DEAD] ?? 0,
     },
     blind: foe?.own?.word !== "blinds" ? null : { lost: lostTo(s, blindNext(es, s)), by: COLOURS.map((c) => lostTo(s, [c])).sort((x, y) => y - x) },
     parts: partsAhead(es, s, foe?.own ?? null),
@@ -296,12 +296,14 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
 
 /** The bodies of a hunter of several, as they stand. */
 function partsAhead(es: EncSim, s: FallState, own: OwnRule | null): Ahead["parts"] {
-  if (own?.word !== "parts") return null;
+  if (own?.word === "splits" && !ownParts(es, s)) return { stand: [{ power: 0, health: ownBody(es, s), own: true, broods: false }], fallen: 0, each: 0, brooded: 0, half: foeOf(es.game, enemyId(idOf(own.kin)))?.power ?? 0 };
+  if (own === null || !ownParts(es, s)) return null;
   const others = partsOf(es, s).map((e): Part => ({ power: foeOf(es.game, e.enemy)?.power ?? 0, health: e.hp, own: false, broods: enemyDef(es.game.content, e.enemy).pattern.actions.some((a) => a.effect.some((op) => op.op === "mech" && op.ev === "brood")) }));
   const body = ownBody(es, s);
   const harder = ownHarder(es, s);
   const fallen = fallenOf(es, s);
-  return { stand: [...(body > 0 ? [{ power: 0, health: body, own: true, broods: false }] : []), ...others], fallen, each: own.each, brooded: harder - own.each * fallen };
+  const each = own.word === "parts" ? own.each : 0;
+  return { stand: [...(body > 0 ? [{ power: 0, health: body, own: true, broods: false }] : []), ...others], fallen, each, brooded: harder - each * fallen, half: null };
 }
 
 /** The body that comes back to her hand as her next turn starts, and costs nothing then. */
@@ -940,6 +942,11 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     dealt += hits;
     if (blood && turned === null && hunter <= a.hunter.dims) turned = turn + 1;
     if (own?.word === "blinds" && turned === null && hunter <= a.hunter.dims) turned = turn + 1;
+    if (own?.word === "splits" && turned === null && hunter > 0 && hunter <= a.hunter.dims) {
+      turned = turn + 1;
+      bodies.splice(0, bodies.length, { power: 0, health: hunter, own: true, broods: false }, { power: parts?.half ?? 0, health: hunter, own: false, broods: false });
+      hunter *= 2;
+    }
     if (own?.word === "steals" && turned === null && hunter <= a.hunter.dims) {
       turned = turn + 1;
       hand.unshift(...loot.splice(0).map((c) => ({ ...c, cost: 0, pips: {} })));
