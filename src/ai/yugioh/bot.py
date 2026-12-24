@@ -52,7 +52,7 @@ def choices(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Opt
         return [line[0]]
     ranked = weigh(d, seat, rng, replace(mind, tries=max(mind.tries // 3, mind.tries - looked // 5)), out_of_time)
     if ranked[0] == END:
-        ranked = weigh(d, seat, rng, mind, out_of_time, last=True)
+        ranked = weigh(d, seat, rng, replace(mind, habit=mind.habit / 5), out_of_time, last=True)  # what differs by one move is told apart better
     if win.leaves_out(d, ranked[0], mind.sees, out_of_time):
         return ranked
     way = win.escape(d, mind.sees, out_of_time)
@@ -82,7 +82,8 @@ def weigh(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optio
 
     def ranked(row: list[int]) -> list[int]:
         usual = sum(total[i] for i in row) / sum(count[i] for i in row)
-        return sorted(row, key=lambda i: -(total[i] + mind.first * (usual + looks[i])) / (count[i] + mind.first) - leans[i])
+        open_ = 4 * usual * (1 - usual)  # a card is worth less of a match that is all but lost or won
+        return sorted(row, key=lambda i: -(total[i] + mind.first * (usual + open_ * looks[i])) / (count[i] + mind.first) - open_ * leans[i])
 
     for left in range(rounds, 0, -1):
         each = max(1, mind.tries // (rounds * len(alive)))
