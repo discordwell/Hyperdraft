@@ -28,6 +28,8 @@ const whose = (mine) => (mine ? 'hers' : 'his')
 const ROW = { lies: (what) => (/^(gun|again)$/.test(what) ? what : /torpedo|mine/i.test(what) ? 'torpedo' : 'ship'), far: (p, kind = 'shot') => kind, leaves: (what) => what, sails: (sec, how = 'on') => how, lands: (kind) => kind, refit: (what) => what, gun: (p, nth, of = 1) => Math.min(3, of), strip: (left, his) => (his ? 'his' : 'hers'), bulkhead: (k, of, his) => (his ? 'his' : 'hers'), stalls: (p, his) => (his ? 'his' : 'hers'), thrown: (p, mine) => whose(mine), overboard: (p, mine) => whose(mine), bites: (p, mine) => whose(mine), taut: (p, k, mine) => whose(mine), parted: (p, mine) => whose(mine), drawnIn: (p, mine) => whose(mine), held: (p, by) => (by === 'ice' ? 'ice' : 'blow'), knock: (p, by = 'gun') => by.replace(/ (slow|small)$/, ''), out: (p, n, first, step, by = 'gun') => by.replace(/ (slow|small)$/, ''), stops: (p, his = true) => (his ? 'his' : 'hers') }
 const times = (dB) => 10 ** (dB / 20), near = (v, by = 0.15) => v * (1 + by * (2 * r() - 1))
 let level = 1, lies = false // of what is being said; lies: it goes on under everything else, and gives way to the greatest blows
+/** A browser opens no worker whose file lies at another address than the page (yardkit, 2026-12-24: the game's files will). Then it is one of the page's own that fetches it from there */
+const opens = (file) => { const { origin, href } = new URL(file, document.baseURI); return origin === globalThis.origin ? href : URL.createObjectURL(new Blob([`importScripts(${JSON.stringify(href)})`], { type: 'text/javascript' })) }
 /** on: a context, one without a loudspeaker too. at: then the second it is. work: how its pieces of work are done. steel: the address of steel.worker.js, where all of it is made beside the page; without one, or where that does not go, it is made here by `work` */
 export function build(ctx, { at = null, work = slowly, steel = null } = {}) {
   A = ctx; told = at; made = {}; last = {}; act = 0; far = {}; tore = {}; broke = hush = summed = -9; rows = {}; quiet = -99; stood = false
@@ -41,7 +43,7 @@ export function build(ctx, { at = null, work = slowly, steel = null } = {}) {
   const rings = (out) => { const b = A.createBuffer(2, Math.round(TAIL * A.sampleRate), A.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), x = out[c], k = RATE / A.sampleRate; for (let i = 0; i < d.length; i++) { const u = i * k, j = Math.floor(u); d[i] = ((x[j] ?? 0) * (1 - u + j) + (x[j + 1] ?? 0) * (u - j)) * Math.sqrt(k) } } for (const a of acts) a.room.buffer = b }
   const here = () => { const t = tail(), jobs = BANK.map(({ name, make }) => { const all = make(), step = () => { const { done, value: x } = all.next(); if (done) has(name, x); else jobs.unshift(step) }; return step }); jobs.splice(20, 0, ...t.jobs, () => rings(t.out)); work(jobs) }
   song.world(place); if (sung) voice.plays(...sung)
-  if (steel) try { const w = new Worker(steel); w.onmessage = ({ data: { name, x, tail } }) => (tail ? rings(tail) : has(name, x)); w.onerror = () => { w.terminate(); here() } } catch { here() } else here()
+  if (steel) try { const w = new Worker(opens(steel)); w.onmessage = ({ data: { name, x, tail } }) => (tail ? rings(tail) : has(name, x)); w.onerror = () => { w.terminate(); here() } } catch { here() } else here()
   return master
 }
 export const tell = (t) => { told = t }
