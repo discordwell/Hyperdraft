@@ -59,7 +59,7 @@ for (const [group, g] of Object.entries(book.groups)) {
       s = { ...door.step(s, { key: "end", kind: "end", moves: false, text: "" }).state, wounds: s.wounds };
     }
   }
-  rows.push([`${group}${g.arrives === undefined ? "" : ` (+${g.arrives.turn})`}`, `${g.act} ${g.rank}`, ...sums.map((x, i) => `${Math.round(mean(x))}/${mean(many[i] ?? []).toFixed(1)}`), `${Math.round(100 * mean(ones))}%`, mean(all).toFixed(1), `${Math.round(100 * mean(five))}%`]);
+  rows.push([`${group}${g.arrives === undefined ? "" : ` (+${[...new Set(g.arrives.map((x) => x.turn))].join()})`}`, `${g.act} ${g.rank}`, ...sums.map((x, i) => `${Math.round(mean(x))}/${mean(many[i] ?? []).toFixed(1)}`), `${Math.round(100 * mean(ones))}%`, mean(all).toFixed(1), `${Math.round(100 * mean(five))}%`]);
   const at = `${g.act} ${g.rank}`; shares.set(at, [...(shares.get(at) ?? []), mean(five)]);
 }
 const wide = (rows[0] as string[]).map((_, i) => Math.max(...rows.map((r) => (r[i] ?? "").length)));

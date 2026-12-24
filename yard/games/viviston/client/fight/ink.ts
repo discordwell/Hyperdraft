@@ -1,6 +1,8 @@
 // The board's colours and its writing on a canvas.
 
 // The colours and letters of the first look, whatever the pages have at the moment (asked for so, 2026-12-23).
+/** Blood that a ship took from us, and gives back. */
+export const OWED = "#ff7f94";
 export const C = {
   chalk: "#f8f4ec", bone: "#ebe4d8", flesh: "#e8cbbf", wine: "#6f1d3b", plum: "#43142b", lagoon: "#8fbcb2", sheen: "#8da0b3", steel: "#1b1f25", gun: "#39424d", lamp: "#ffe6a3", abyss: "#14211f",
   /** Will hurt. Lighter than on paper, because it stands on dark water. */

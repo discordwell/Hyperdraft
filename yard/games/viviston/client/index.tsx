@@ -1,6 +1,7 @@
 // The game as the shell takes it: its rules, its look, its pages, and which page the run is on.
 
 import { useEffect } from "react";
+import "./keys.ts";
 import type { GlyphSet, Route, View } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { readAhead } from "../wiki/pages.ts";
@@ -43,6 +44,7 @@ import { LOOK_FIELD_CSS } from "../look/field-css.ts";
 import { LOOK_PICKED_CSS } from "../look/picked-css.ts";
 import { FieldPage } from "../look/field.tsx";
 import { CrossingPage } from "../look/seam.tsx";
+import { LOOK_CITY_CSS } from "../look/city/css.ts";
 import { LOOK_SEAM_CSS } from "../look/seam-css.ts";
 import { CallPage } from "../look/signal.tsx";
 import { LastPage } from "../look/ending.tsx";
@@ -86,7 +88,7 @@ function spare(work: Iterator<unknown>): void {
 /** The game's own style sheet, put in once; and with the first page the pictures of the next ones are sent for. */
 function dress(): void {
   if (document.getElementById("hf-css") !== null) return;
-  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + (wanted ? HELD_CSS : HOLD_CSS) + SHORT_CSS + BAR_CSS + TITLE_CSS + LOOK_DOCK_CSS + LOOK_DRIFT_CSS + LOOK_LIST_CSS + LOOK_SIGNAL_CSS + LOOK_FIELD_CSS + LOOK_SEAM_CSS + LOOK_ARM_CSS + LOOK_ENDING_CSS + LOOK_TITLE_CSS + LOOK_DRAWER_CSS + LOOK_PICKED_CSS }));
+  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + (wanted ? HELD_CSS : HOLD_CSS) + SHORT_CSS + BAR_CSS + TITLE_CSS + LOOK_DOCK_CSS + LOOK_DRIFT_CSS + LOOK_LIST_CSS + LOOK_SIGNAL_CSS + LOOK_FIELD_CSS + LOOK_CITY_CSS + LOOK_SEAM_CSS + LOOK_ARM_CSS + LOOK_ENDING_CSS + LOOK_TITLE_CSS + LOOK_DRAWER_CSS + LOOK_PICKED_CSS }));
   listen();
   softly();
   answers(sound);
@@ -133,7 +135,7 @@ const Reward: View<Shape> = (props) => {
   return page.ask === "wrecks" ? (wanted ? <HeldPage {...props} /> : AT_HER.hands[props.box.form ?? "desk"] ? <HandsPage {...props} /> : <WrecksPage {...props} />) : page.ask === "arm" ? (wanted && !isPhone(props.box) ? <NewArmPage {...props} /> : <ArmPage {...props} />) : wanted ? <GrowPage {...props} /> : <PartsPage {...props} />;
 };
 
-const asked = new URLSearchParams(globalThis.location?.search ?? ""), TRIAL = asked.has("trial") || asked.has("hands");
+const asked = new URLSearchParams(globalThis.location?.search ?? ""), TRIAL = asked.has("trial");
 const glyphs: GlyphSet = {};
 const NOTHING = "<svg xmlns='http://www.w3.org/2000/svg'/>";
 
