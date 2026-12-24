@@ -5,7 +5,8 @@
 // then what each stop open from where she stands opens on, and what the story puts on the way there (arrive.ts), asked for
 // as soon as it can be reached; the land behind the train; the cards of the deck, each with its car; the rest of the act's
 // stops and its story; the cards and fittings a win or the shop may offer; the act's other foes, its boss last; and at the
-// end every other picture of the game. In a fight its own foes and the deck come before the stops after it.
+// end every other picture of the game. In a fight its own foes and the deck come before the stops after it, and with them
+// whoever waits at the end of the act's line, who stands on the chart she may call up over any page.
 
 import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
 import { story } from "../bible/story.ts";
@@ -16,6 +17,7 @@ import { STARTS } from "../content/starts.ts";
 import { BUCKS_CARDS } from "../mechanics/train/runstate.ts";
 import { ALL_LAND, landOf, lineOf, mayStand, opensOn, ridesIn, scenePicture, stopOpens } from "./arrive.ts";
 import { FINAL_NAMES, art, figureUrl, finalUrl, stage } from "./art.tsx";
+import { waitingAt } from "./chart.tsx";
 import { INTRO } from "./intro.ts";
 import { seamPictures } from "./pages.tsx";
 import type { LtObs } from "./shape.tsx";
@@ -92,6 +94,7 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
     ...now,
     ...lineOf(act),
     ...(met === null ? [] : [...met.flatMap(foePoses), ...move, ...ours]),
+    ...(way === null ? [] : filesOf(art, waitingAt(act).art)),
     ...(way === null ? first.map((foe) => figureUrl(ART.foe(foe), "idle")) : way.near),
     ...landOf(act),
     ...move,
