@@ -39,8 +39,8 @@ export function DoorSea({ you, foe, going = false }: { you: string; foe: string;
     const door = own.current?.closest('.t-door');
     if (!door) return;
     const lay = () => {
-      const page = own.current!.getBoundingClientRect(), { water } = measure(page.width, page.height), foot = door.querySelector('.t-door-foot')!;
-      const things = `.t-door-head > *, .t-seat, .t-door-foot${getComputedStyle(foot).position === 'sticky' ? '' : ' > *'}`;
+      const page = own.current!.getBoundingClientRect(), { water } = measure(page.width, page.height), foot = door.querySelector('.t-door-foot'); // none in the wiki, where the sea stands small and alone (2026-12-24)
+      const things = `.t-door-head > *, .t-seat, .t-door-foot${foot && getComputedStyle(foot).position === 'sticky' ? '' : ' > *'}`;
       const taken = [...door.querySelectorAll(things)].map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => ({ x: r.left - page.left, y: r.top - page.top, w: r.width, h: r.height }));
       const lies = bothIn({ w: page.width, h: page.height, water, taken }, thin(you), thin(foe));
       Object.entries(lies).forEach(([of, at]) => Object.entries(at).forEach(([k, n]) => own.current!.style.setProperty(`--${of}-${k}`, `${Math.round(n)}px`)));

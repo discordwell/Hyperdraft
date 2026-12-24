@@ -26,7 +26,7 @@ import { AskedChoice } from './kit/Choice';
 import { Controls } from './kit/things';
 import { Inspect } from './kit/Inspect';
 import { Motion } from './kit/motion';
-import { Announce, Banner, Held, LastCards, Notes, TakenUp } from './kit/Over';
+import { Announce, Banner, type Call, Held, LastCards, Notes, TakenUp } from './kit/Over';
 import { Turns } from './kit/Turns';
 import { Sheet } from './kit/Sheet';
 import { BookSign, LogSign, MenuSign, PlaceSign, SoundSign } from './kit/icons';
@@ -394,10 +394,12 @@ function comesDown(): number {
   return Math.max(0, ...left);
 }
 
-/** Calls your turn, once each turn: not behind the rules or the page before, and not again when the book is closed in the middle of it. */
+const KNOWN = 2; // so often the same words are called out in full
+/** Calls your turn, once each turn: not behind the rules or the page before, and not again when the book is closed in the middle of it. From the third
+ * turn on the words are a breath: the light has gone over the table, and by then one knows what it says (critic-14, 2026-12-24). */
 function YourTurn({ table, game, opens, covered }: { table: Table; game: GameModule; opens: boolean; covered: boolean }) {
-  const [words, setWords] = useState<string | null>(null);
-  const last = useRef<number | null>(null), first = useRef(opens);
+  const [call, setCall] = useState<Call | null>(null);
+  const last = useRef<number | null>(null), first = useRef(opens), calls = useRef<Record<string, number>>({});
   const turn = table.board?.turn ?? 0;
   useEffect(() => {
     if (covered || !table.yours || last.current === turn) return;
@@ -409,11 +411,12 @@ function YourTurn({ table, game, opens, covered }: { table: Table; game: GameMod
     const before = last.current;
     let called = false;
     last.current = turn;
-    setWords(null);
     // What they brought last is still coming down: it is seen to lie there before you are called.
     const timer = setTimeout(() => {
       called = true;
-      setWords(say);
+      const known = calls.current[say] ?? 0;
+      calls.current[say] = known + 1;
+      setCall({ words: say, brief: known >= KNOWN }); // each a call of its own: the same words twice are said twice
       if (table.step?.n && !first.current) hear('turn'); // the first of all begins with the match
       first.current = false;
     }, Math.max(table.rests(), Math.min(LIES_MS, table.pace * 0.3, comesDown())));
@@ -429,7 +432,7 @@ function YourTurn({ table, game, opens, covered }: { table: Table; game: GameMod
   useEffect(() => {
     if (step?.kind === 'fault' && !table.lookingBack) note(step.label);
   }, [step, table.lookingBack, note]);
-  return <Banner words={words} />;
+  return <Banner call={call} />;
 }
 
 /** Undo and End turn for a board that does not place them itself. A board may measure itself first and place them a moment later. */

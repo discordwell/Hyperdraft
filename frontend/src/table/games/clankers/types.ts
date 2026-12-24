@@ -101,6 +101,8 @@ export interface Side {
   this_turn: { built: number; welded: number; programs: number } | null;
   /** On its own turn: what is left of its workshop if everybody who stands on the other side now attacks next turn; below 0 by how much it is lost. */
   workshop_if_they_all_strike_back: number | null;
+  /** The card there beside which a robot attacks the turn it is built; told of the side that waits. */
+  new_robots_attack_at_once_by?: string | null;
   [key: string]: unknown;
 }
 

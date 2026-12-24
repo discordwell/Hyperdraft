@@ -530,6 +530,7 @@
 :is(.yg-tray-head strong, .yg-asks b) { color: #1f3585; font-weight: 400; }
 .yg-tray-ways { display: flex; gap: 8px; margin-left: auto; }
 .yg-tray-ways .t-button, .yg-asks .t-button { flex: none; min-height: 36px; padding: .42em .8em .26em; border-radius: 0; background: #1f3585; color: #fff8e8; font: 400 19px/1 Nib, var(--t-font); text-transform: uppercase; box-shadow: 0 5px 0 #131f52; }
+:is(.yg-tray-ways, .yg-asks) .yg-none { background: #fffaf0; color: #1c2140; box-shadow: 0 5px 0 #b9ad9a; } /* the bright button is the one that does something */
 .yg-tray-cards { display: flex; flex-wrap: wrap; gap: 14px 30px; }
 .yg-tray-cards section > div { display: flex; flex-wrap: wrap; gap: 16px; padding-top: 8px; }
 .yg-tray-cards small { opacity: .7; }
@@ -772,6 +773,7 @@
   .t-table:has(.yg-door) .t-door > * { grid-column: 1; }
   .t-table:has(.yg-door) .t-door > .t-door-foot { grid-column: 1 / -1; align-self: end; }
   .t-table:has(.yg-door) .t-door-head { grid-template-columns: minmax(0, 1fr); }
+  .t-table:has(.yg-door) .t-door-head p { text-shadow: 0 1px 2px rgb(20 24 50 / .8), 0 0 8px rgb(20 24 50 / .7); } /* a narrow window has his shoulder behind it */
   .t-table:has(.yg-door) .t-door-head > .t-door-record { grid-area: auto; position: absolute; top: 22px; left: 48px; width: clamp(410px, 56vw, 620px); height: 40px; justify-items: end; align-content: center; gap: 4px; font-size: 16px; text-shadow: 0 1px 3px rgb(10 12 40 / .7); pointer-events: none; } /* beside the way out: a line of its own pushed the buttons off a page of 934 px from the second match on */
   .t-table:has(.yg-door) .t-door-record > * > * { pointer-events: auto; }
   .t-table:has(.yg-door) .t-door-seats { grid-template-columns: minmax(0, 1fr); gap: 26px; }

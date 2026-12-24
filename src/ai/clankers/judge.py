@@ -7,8 +7,8 @@ A robot counts by its power and its body, by the two together, by its free mount
 card on it. Of the workshop the last points count most.
 What a machine is worth can hang on what stands across from it (``guards``, ``cap``), and on the deck it stands against: a
 sprinkler that breaks whatever has 1 body decides a match against a deck that builds nothing else.
-A side without a robot, whose hand is full of what it cannot build, draws nothing and stands there with nothing: each turn it
-will pass so has its price (``stranded``).
+A side without a robot, whose hand is full of what it cannot build, draws one card a turn and stands there with nothing: each
+turn it will pass so has its price (``stranded``).
 """
 from __future__ import annotations
 
@@ -117,18 +117,18 @@ class Judge:
 
     def bare_turns(self, s: C.State, i: int) -> float:
         """How many of its next three turns a side without a robot will most likely pass without one: until its compute is enough
-        for a robot in its hand, or it draws one, and it draws only for what it has got rid of."""
+        for a robot in its hand, or it draws one: with a full hand one card a turn, and one for each it has got rid of."""
         seat = s.seats[i]
         if seat.floor:
             return 0.0
         hand = [s.names[x] for x in seat.hand]
-        turn, room, n = s.turn + (2 if (s.turn - 1) % 2 == i else 1), C.HAND - len(hand), 0.0
+        turn, room, n = s.turn + (2 if (s.turn - 1) % 2 == i else 1), max(1, C.HAND - len(hand)), 0.0
         for k in range(3):
             compute = C.compute_on(turn + 2 * k) + (0 if k else seat.bonus)
             if any((c.kind == C.CHASSIS or c.drone) and C.price(s, i, c, alone=True) <= compute for c in hand):
                 break
             n += OTHER ** room
-            room += min(2, sum(c.kind in (C.PROGRAM, C.MACHINE) and C.price(s, i, c) <= compute and (c.needs is None or bool(c.needs(s, i))) for c in hand))
+            room += max(1, min(2, sum(c.kind in (C.PROGRAM, C.MACHINE) and C.price(s, i, c) <= compute and (c.needs is None or bool(c.needs(s, i))) for c in hand)))
         return n
 
     def worth(self, s: C.State, me: int) -> float:

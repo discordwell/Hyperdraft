@@ -15,6 +15,9 @@ const ASIDE = { cards: 1.25, strike: 0.7, counters: 0.7, heal: 0.6 };
 /** A blow at one of yours stands until it has been felt, however long their turn has been. */
 const FALLS_ON_YOU = 1.4;
 
+/** An Ability of yours from the third time on in a match (theirs: `USED` in pace.ts), and each damage counter that you have laid out: they leave together (`volley` in Fx.tsx). */
+const KNOWN = 0.5, VOLLEY = 0.05;
+
 /** The step's own line names whom it Knocks Out (`tell` in index.tsx). */
 export const TELLS_OUT = /^(attack|ability|play|pick|part|stop)$/;
 /** Its line in the record of the match, in the words of the cards. */
@@ -27,7 +30,7 @@ function says(b: PkBeat, board: PokemonBoard, step?: { kind: string }): string |
 
 const HAND: Partial<Record<PkBeat['kind'], 1 | -1>> = { draw: 1, find: 1, recover: 1, prize: 1, discard: -1 };
 
-export function beat(raw: Record<string, unknown>, board: PokemonBoard, step?: Pick<Step, 'kind' | 'beats'> & { by?: Step['by'] }): Beat | null {
+export function beat(raw: Record<string, unknown>, board: PokemonBoard, step?: Pick<Step, 'kind' | 'beats'> & { by?: Step['by'] }, met = 0): Beat | null {
   const b = raw as unknown as PkBeat;
   if (step && usedAsItCame(step) === (raw as unknown)) return null; // the one that has it is not there yet: `Fx.tsx` shows it when it is
   const set: Record<string, unknown> = {};
@@ -41,11 +44,11 @@ export function beat(raw: Record<string, unknown>, board: PokemonBoard, step?: P
   }
   const last = b.kind === 'prize' && !!b.seat && !!b.n && board[b.seat].prizes_left <= b.n;
   const aside = isAside(b, board, step), from = struckBy(b, board, step), falls = from || (b.kind === 'damage' && b.n) ? !!b.on && (board.you.active === b.on || board.you.bench.includes(b.on)) : false;
-  const strike = b.kind === 'strike' ? strikeOf(b.name, b.type).lasts : 0;
+  const strike = b.kind === 'strike' ? strikeOf(b.name, b.type).lasts * (step?.by === 'you' && step.kind === 'ability' && met > 1 ? KNOWN : 1) : 0;
   const begins = b.kind === 'first' ? BEGINS.first : b.kind === 'mulligan' ? BEGINS[goesOn(raw, b, step?.beats) ? 'then' : 'shown'] : b.kind === 'draw' && board.turn === 0 ? BEGINS.deal : undefined;
   const lasts = begins ?? (b.kind === 'strike' ? (still() ? 0.2 : aside ? Math.min(ASIDE.strike, strike) : strike)
     : aside ? (b.kind === 'draw' ? undefined : b.kind === 'counters' ? ASIDE.counters : b.kind === 'heal' ? ASIDE.heal : b.arts?.length ? ASIDE.cards : undefined)
-      : falls ? FALLS_ON_YOU : b.kind === 'counters' && b.by ? 0.4 : (b.kind === 'ko' || b.kind === 'prize') && !still() ? 1.6 : undefined);
+      : falls ? FALLS_ON_YOU : b.kind === 'counters' && b.by ? (board.ask?.lay?.each ? VOLLEY : 0.4) : (b.kind === 'ko' || b.kind === 'prize') && !still() ? 1.6 : undefined);
   return {
     ...raw, kind: b.kind, set, says: says(b, board, step), ...(last && { last }), ...(aside && { aside }), ...(from && { struck_by: from.by, type: from.type }),
     ...(lasts !== undefined && { lasts }), ...(b.kind === 'strike' && { acts: true, down: true }),
