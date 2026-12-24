@@ -114,7 +114,7 @@ describe("P-giveaway: each word on the fake room", () => {
   });
 
   // 2026-12-22: 1, then 2, then 3: the count of the fight, however many one card uses up at once.
-  it("Gaffer Tape: each card used up puts up 1 bar more than the last, two at once each its own", () => {
+  it("Duct Tape: each card used up puts up 1 bar more than the last, two at once each its own", () => {
     const r = fakeRoom([BIG], { ctx: ctxOf({}, ["gaffer"]) });
     const uses = (n: number): number => {
       const before = r.s.bars;

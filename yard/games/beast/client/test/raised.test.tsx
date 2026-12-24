@@ -171,7 +171,7 @@ function loudChanges(c: CardFaceView): boolean {
 describe("a card's signs", () => {
   const cards = Object.values(game.content.cards).filter((c) => c.type !== "junk").map((c) => c.id);
 
-  it("has a sign for everything a card does, but for Lights Out, whose noise is all it does and stands on its own chip", () => {
+  it("has a sign for everything a card does, but for Scream in the Dark, whose noise is all it does and stands on its own chip", () => {
     expect(cards.filter((card) => cardNumbers(null, { card, tier: 0 }).length === 0)).toEqual([kindId("lights_out")]);
   });
 });

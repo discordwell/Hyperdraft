@@ -6,7 +6,7 @@
 //   hazard yellow with the `short` glyph, never red (the packet: nothing on a fight's frame is red);
 // - `ThingLine`, the plate under each thing, drawn as the kept style drew it (a pill under the figure; LN185 (1)): its
 //   nerve bar that Fright fills and that runs past its end for panic, its push by its class mark, its Cornered chip
-//   with the times it got out, its marks (Spooked, a prize, Hiding) and statuses as chips, and the pick mark of Last One
+//   with the times it got out, its marks (Jumpy, a prize, Hiding) and statuses as chips, and the pick mark of Last One
 //   In or A Hundred Days while such a card is held;
 // - `Ends`, the ends of the turn the pack offers: the next-video disc that presses, and while the cage is short a second
 //   control that holds the door, each with its price and what follows it under it;
@@ -488,7 +488,7 @@ export function aimSays(turn: CageTurn | null, pv: PlayPreview | null, uid: numb
   return { misses: signs.some((s) => s.kind === "misses" && here(s)), line: signLines(turn, signs, card) };
 }
 
-/** The number a mark's chip draws: its count, for a mark that has one (Spooked, who waits behind the Doorman's doors, what his cards can still take this turn), the half of a push There, There halved, and the double of one left over. */
+/** The number a mark's chip draws: its count, for a mark that has one (Jumpy, who waits behind the Doorman's doors, what his cards can still take this turn), the half of a push There, There halved, and the double of one left over. */
 export const markN = (m: CageThing["marks"][number]): number | string | null => (m.id === "halved" ? "½" : m.id === "leftOver" ? "×2" : (m.n ?? null));
 
 /** The words of a card's own mark on a thing: its title, and what it does to that thing now. */
@@ -957,11 +957,11 @@ export const RUN_ENDS = "That takes all your health, and the run ends.";
 
 /**
  * What the cell a door shuts takes of the bars, and why, as the module's own turn end on a copy splits them
- * (`EndOffer.barsLeft`, `cellBars`): every bar; only those it needs (Scaffolding, Measure Twice), when it leaves every
- * bar it did not need; fewer still with Measure Twice made better, said as their number; or half of those it did not need under The Old Padlock (`padlock`, the view's; A3 r1: every door, no first). Then
- * any that go up as the door shuts (Folding Chairs, Scaffolding past the first). Regression (A3 r2, the verifier): the
- * reason was read from the Padlock alone, so with Measure Twice it named the Padlock for every spare bar left, and it
- * said the cell took only what it needed of bars Folding Chairs put up.
+ * (`EndOffer.barsLeft`, `cellBars`): every bar; only those it needs (Scaffolding, No Bar Wasted), when it leaves every
+ * bar it did not need; fewer still with No Bar Wasted made better, said as their number; or half of those it did not need under The Old Padlock (`padlock`, the view's; A3 r1: every door, no first). Then
+ * any that go up as the door shuts (Folding Fence, Scaffolding past the first). Regression (A3 r2, the verifier): the
+ * reason was read from the Padlock alone, so with No Bar Wasted it named the Padlock for every spare bar left, and it
+ * said the cell took only what it needed of bars Folding Fence put up.
  */
 export function cellBarsLine(o: Pick<EndOffer, "barsLeft" | "cellBars">, padlock = false, it: "cell" | "door" = "cell"): string {
   const { spare, kept, taken } = o.cellBars;
@@ -1554,9 +1554,9 @@ export function CageCounts(props: CageCountsProps) {
 
 /** What Hype says while no card in the deck reads it: what turns it into something, and that none is held yet. */
 /**
- * What the cards that read Hype turn it into, by the cage's words that read it: Fright (Unboxing, The Big Reveal), bars,
- * Block (Cool Down) and cards drawn (Turn It Up). Regression (G2 r2 p0, the first-timer 7, 2026-12-17): Hype's hover
- * left out the cards Turn It Up draws for it.
+ * What the cards that read Hype turn it into, by the cage's words that read it: Fright (Worth the Hype, The Big Reveal), bars,
+ * Block (Cool Down) and cards drawn (Trending). Regression (G2 r2 p0, the first-timer 7, 2026-12-17): Hype's hover
+ * left out the cards Trending draws for it.
  */
 export const HYPE_INTO = "Fright, bars, Block or cards drawn";
 

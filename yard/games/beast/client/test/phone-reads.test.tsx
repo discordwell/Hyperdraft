@@ -134,8 +134,8 @@ describe("a card's marks on its tab", () => {
   const tab = (card: string, w: number, loud: number | null = null, tier = 0) =>
     marksOf(drawn(framed("fight"), PHONE, () => createElement(TabMarks, { numbers: cardNumbers(null, { card, tier } as never), loud, w, most: 2 })));
 
-  // The coordinator's look, 2026-12-21: at 844 by 390 Mic Drop's tab, a card for every 8 panic, read as "draw 8", Mosh
-  // Pit's Fright, once the panic, as 100, and Duck's calm, half of it, as 50.
+  // The coordinator's look, 2026-12-21: at 844 by 390 Mic Drop's tab, a card for every 8 panic, read as "draw 8",
+  // Shake It Off's Fright, once the panic, as 100, and Duck's calm, half of it, as 50.
   it("writes a scaler's number as a share or a count of what it reads, never as a plain amount", () => {
     expect(tab("beast_mosh_pit", 120)).toEqual([["scare", "4"], ["scare", "1×"]]);
     expect(tab("beast_mosh_pit", 120, null, 1)).toEqual([["scare", "4"], ["scare", "1½×"]]);
@@ -152,7 +152,7 @@ describe("a card's marks on its tab", () => {
 
 describe("a thing's marks on a phone", () => {
   // Fault 2 and 3 (the beast-phone verifier, r1): the phone's line drew only Fright and, on a line 96 px wide or more,
-  // the push, so Spooked (e2), Starstruck (e3) and a narrow line's push (e1, 81 px at 844 by 390) were on no part of the
+  // the push, so Jumpy (e2), Starstruck (e3) and a narrow line's push (e1, 81 px at 844 by 390) were on no part of the
   // page; the desk draws each as a chip under the thing.
   it("draws each thing's push, its marks and its statuses on its line at every phone size", () => {
     const o = engine.observe(record("marks").save as never) as BeastObs;

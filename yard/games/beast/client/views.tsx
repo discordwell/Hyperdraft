@@ -209,7 +209,7 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
 
 /**
  * A forfeit owed (a dare lost as a room cleared): its health in the bar between fights, with when it lands behind a hover.
- * Regression (the looker-screen, T7 r1 p1, 2026-12-11): a forfeit of 7 was owed across the reward, a scene and the Stores
+ * Regression (the looker-screen, T7 r1 p1, 2026-12-11): a forfeit of 7 was owed across the reward, a scene and the Lockers
  * with nothing on any page, and landed at the next fight's start unannounced.
  */
 export function OwedItem(props: { readonly o: BeastObs }) {
@@ -668,7 +668,7 @@ export const HeadGone = (props: { readonly gone: string | undefined }) => (props
 
 /**
  * A page between fights' heading: what the page is, in a few plain words, by its kind's mark. Regression (the
- * first-timer, T7 r2, 2026-12-11): the reward pages had no heading, and the Stores' trophy, with no name, read as a
+ * first-timer, T7 r2, 2026-12-11): the reward pages had no heading, and the Lockers' trophy, with no name, read as a
  * bonus for the fight before it.
  */
 export function Heading(props: PageHead) {
@@ -682,11 +682,11 @@ export function Heading(props: PageHead) {
   );
 }
 
-/** A reward page's heading by what it offers: a card, a fight's trophy, a boss's, or the Stores' trophy (no fight's). */
+/** A reward page's heading by what it offers: a card, a fight's trophy, a boss's, or the Lockers' trophy (no fight's). */
 export function rewardHeading(o: (Observation & { readonly wonLast?: string | null }) | null): { readonly glyph: GlyphName; readonly words: string } | null {
   if (o === null || o.screen.view !== "reward") return null;
   // The run's own first choice (LN125, content `firstChoice`): the game's words for it, never a fight's reward's or the
-  // Stores'. A trophy's words name the page to what reads it; the lockers' sign is all it shows (`lockerSign`).
+  // Lockers'. A trophy's words name the page to what reads it; the lockers' sign is all it shows (`lockerSign`).
   const opening = wordsOf(gameAt(o)).opening;
   if (o.screen.opening === true && opening !== undefined) return { glyph: "trophy", words: opening };
   const c = o.screen.choice.choice;
@@ -696,7 +696,7 @@ export function rewardHeading(o: (Observation & { readonly wonLast?: string | nu
   // One trophy offered is taken or left, not picked (the looker-rules, T7 r4, 2026-12-12: "pick a trophy" over one).
   const one = o.screen.choice.options.length === 1;
   const pick = one ? "a trophy" : "pick a trophy";
-  if (c === "prizeRelic") return { glyph: "stores", words: `The Stores: ${pick}` };
+  if (c === "prizeRelic") return { glyph: "stores", words: `The Lockers: ${pick}` };
   // A boss's trophies are from its own room (screens.json "Boss relic choice": "one of three trophies from the boss's
   // own room, or none"), and the heading says whose.
   const room = c === "bossRelic" ? bossRoom(o) : null;
@@ -710,7 +710,7 @@ export function rewardHeading(o: (Observation & { readonly wonLast?: string | nu
  */
 export function lockerSign(o: BeastObs): string {
   if (o.screen.view !== "reward" || o.screen.opening === true) return "LOW SECURITY";
-  if (o.screen.choice.choice === "prizeRelic") return "THE STORES";
+  if (o.screen.choice.choice === "prizeRelic") return "THE LOCKERS";
   const room = o.screen.choice.choice === "bossRelic" ? bossRoom(o) : null;
   return room === null ? "HIGH SECURITY" : `${room}'s room`.toUpperCase();
 }

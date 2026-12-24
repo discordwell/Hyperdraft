@@ -172,7 +172,7 @@ describe("a thing's chips on a phone", () => {
   it("gives each mark, status and the push of a thing, its Block first, in the desk's words, and its column lists them", () => {
     const chips = lineChips(chair, { block: 2, statuses: { [STARSTRUCK]: 1 } as never }, client.words.block, null, null);
     const rows = chipRows(chips);
-    expect(rows.map((r) => r.title)).toEqual([chips[0]!.tip.title, "Push: 3", "Hiding", "Spooked", statusWords(STARSTRUCK, 1).title]);
+    expect(rows.map((r) => r.title)).toEqual([chips[0]!.tip.title, "Push: 3", "Hiding", "Jumpy", statusWords(STARSTRUCK, 1).title]);
     expect(rows[2]!.line).toBe(MARKS.hiding.tip);
     expect(chips.find((c) => c.key === "push")?.field).toBe("push:e1");
     expect(chips.find((c) => c.key === `status-${STARSTRUCK}`)?.attrs).toEqual({ "data-status-of": "e1", "data-status": "starstruck" });

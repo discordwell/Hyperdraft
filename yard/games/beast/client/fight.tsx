@@ -567,8 +567,8 @@ const NONE_GIVES: Readonly<Record<WithNone["glyph"], (n: number) => string>> = {
 };
 
 /**
- * The pending choice's prompt (Give It Away's card back on top of the draw pile, core's topdeck pause; the cards Read Me
- * the Rules trades in), drawn where the ends of the turn stand and never over the hand, and never drawn as the end of the
+ * The pending choice's prompt (Give It Away's card back on top of the draw pile, core's topdeck pause; the cards New Plan
+ * trades in), drawn where the ends of the turn stand and never over the hand, and never drawn as the end of the
  * turn (L100): what to pick, how many are left, and where the card goes (T3-noise-count (2)).
  */
 export function ChoicePrompt(props: { readonly choice: HandChoice; readonly none: WithNone | null; readonly spot: Rect; readonly oneRow?: boolean }) {
@@ -721,7 +721,7 @@ export function narrowChipsSmall(numbers: readonly CardNumber[], loud: number | 
 
 /**
  * The numbers a card shows in a machine's booth, `w` wide: all of them, or where they would stand over its name, none, and
- * its Loud alone. Regression (played under One More Crisp, 2026-12-22): The Unboxing's three chips covered half its name.
+ * its Loud alone. Regression (played under One More Crisp, 2026-12-22): Worth the Hype's three chips covered half its name.
  */
 export function boothNumbers(numbers: readonly CardNumber[], loud: number | null, w: number): readonly CardNumber[] {
   const wide = [...numbers.map((x) => 22 + widthOf(chipNumber(x), READ, "loud") + (x.per !== undefined ? 13 : 0)), ...(loud === null ? [] : [21 + widthOf(String(loud), READ, "loud")])];
@@ -1795,7 +1795,7 @@ const PAGE: CSSProperties = { position: "absolute", inset: 0, userSelect: "none"
 
 /**
  * His health and his Block after a card held or pointed at (`PlayPreview`), each while it differs from what he has now, and
- * in the colour of harm where it is less: what Final Round's door costs him is seen before the play (2026-12-22). On a desk
+ * in the colour of harm where it is less: what Force It Shut's door costs him is seen before the play (2026-12-22). On a desk
  * in a row under his health, as large as that is; on a phone one over the other.
  */
 export function HeroAfter(props: { readonly preview: PlayPreview; readonly block: number; readonly hp: number; readonly rect: Rect; readonly px: number; readonly stacked?: boolean }) {

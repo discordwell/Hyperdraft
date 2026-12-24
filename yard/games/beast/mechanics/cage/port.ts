@@ -222,7 +222,7 @@ export function cardInfo(es: EncSim, card: CardUid | null): CardInfo | null {
  * pile (core's `window`, which only `topdeck` fills in this game), the discard shuffled in beneath them when nothing
  * else is left, and never the cards put back: with nothing below them it draws fewer. So a card put back waits for the
  * next hand, as the card that puts it back says, and a second card put back goes on top of the first. Before, the second
- * Read Me the Rules drew the card the first put back, so putting back twice undid the first put-back (the reordering L26
+ * New Plan drew the card the first put back, so putting back twice undid the first put-back (the reordering L26
  * asks never to be). Regression (A1 r2, the verifier's finding 2): a draw with nothing below took the cards put back, so
  * the card's "it waits for your next hand" was false on a thin pile.
  */
@@ -394,7 +394,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     },
     cage: (uids) => void defeatEnemies(es, uids.map(asUid), "caged"),
     corner: (uid, stacks) => setStacks(uid, CORNERED, Math.max(0, stacks)),
-    // A3 r1 (synthesis 3, B6): each Starstruck stacks, read by Short Circuit and counted by Never Seen This Before; it
+    // A3 r1 (synthesis 3, B6): each Starstruck stacks, read by Meet and Greet and counted by One More Thing; it
     // lasts until the thing is caged (content/statuses.ts: no tick, no cap).
     star: (uid) => {
       if (find(uid) !== undefined) changeStacks(es, enemyUnit(uid), STARSTRUCK, 1);
