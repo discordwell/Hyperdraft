@@ -60,8 +60,7 @@ rule("Juggernaut")
 
 
 def _two_lands(c):
-    if c.search_basic("bf") is not None:
-        c.search_basic("bf", "Find a second one")
+    c.search_basics(2, "Find two basic lands")
     c.shuffle()
 
 

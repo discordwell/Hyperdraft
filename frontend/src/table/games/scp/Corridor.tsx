@@ -92,7 +92,7 @@ function Way({ move, door }: { move: Move; door: Card | undefined }) {
       default: return move.label;
     }
   };
-  return <span className="scp-way" data-move={move.why_not === null ? move.id : undefined} data-say={sayWay(move, !!board.run?.office, board.you.hand_size)}><MoveButton move={move} twice className="scp-tape">{face()}</MoveButton></span>;
+  return <span className="scp-way" data-move={move.why_not === null ? move.id : undefined} data-say={sayWay(move, !!board.run?.office, board.you.hand_size)}><MoveButton move={move} className="scp-tape">{face()}</MoveButton></span>;
 }
 const ORDER = ['break', 'way', 'take', 'open', 'close', 'leave', 'back'];
 

@@ -111,6 +111,16 @@ export interface Laying {
   ready: boolean;
   /** What the big button says. */
   word: string;
+  /** Each thing takes one, and a second press takes it back. */
+  once?: boolean;
+  /** The id of the move that says "no more", where fewer than are due are laid. Default: the one of kind `stop`. */
+  stop?: string;
+  /** Several alike, of which the server asks for one at a time: each thing that can be laid, and the answer that stands for it. */
+  as?: ReadonlyMap<string, string>;
+  /** All that the big button makes, where those are not the answers as they were pressed (the next of several alike is asked for once the first is made). */
+  ids?: readonly string[];
+  /** Laid with a mouse, the last that is due makes them all: Undo takes them back. */
+  atOnce?: boolean;
 }
 
 export interface GameModule<B extends Board = Board> {
@@ -231,6 +241,9 @@ export interface GameModule<B extends Board = Board> {
   endWord?: (move: Move, board: B) => string;
   /** What it does, said under the pointer or a held finger where its word does not say it all. Default: nothing. */
   endSays?: (move: Move, board: B) => string | undefined;
+  /** Whether a move ends the turn as well: while it is pointed out the big button makes it, with that word on it, for that is what it
+   * would do anyhow. Default: none does, and the button puts back what is held. */
+  endsToo?: (move: Move) => boolean;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
   pickWord?: (move: Move, board: B) => string;
   /** Whether one click on a thing that answers the game's question, or whose one use asks for nothing (a hero's power), is the whole move: Undo

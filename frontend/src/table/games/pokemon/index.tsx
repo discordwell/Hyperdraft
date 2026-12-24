@@ -270,7 +270,7 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
   const out = beats.filter((b) => b.kind === 'ko').map((b) => was(b.on)?.name).filter(Boolean);
   const falls = out.length ? `${counted(out as string[]).replace(/, ([^,]*)$/, ' and $1')} ${out.length > 1 ? 'are' : 'is'} Knocked Out` : '', andFalls = falls && `, and ${falls}`;
   const lay = before.ask?.lay;
-  if (lay && step.targets.length && /^(part|pick)$/.test(step.kind)) {
+  if (lay && !lay.of && step.targets.length && /^(part|pick)$/.test(step.kind)) {
     if (lay.energy) return `attaches ${lay.energy} Energy to ${at}`;
     if (step.kind === 'part') return ''; // told with the last of them
     const put = { ...lay.put };
@@ -400,7 +400,7 @@ export default defineGame<PokemonBoard>({
   between,
   pickWord,
   // Cards that are spread out have their own buttons (Asked.tsx). Who is benched as the match begins is no question.
-  yesWord: (move, board) => (board.phase === 'setup' || ['deck', 'discard'].includes(board.ask?.where ?? '') ? undefined : pickWord(move, board)),
+  yesWord: (move, board) => (board.phase === 'setup' || ['deck', 'discard'].includes(board.ask?.where ?? '') ? undefined : pickWord(move)),
   cause: (over) => {
     if (over.cause === 'prizes') return over.won ? 'You took your last Prize card' : 'They took their last Prize card';
     if (over.cause === 'no_pokemon') return over.won ? 'They have no Pokémon left' : 'You have no Pokémon left';
