@@ -4,8 +4,8 @@
 // React reads it through useSyncExternalStore; the stage and audio subscribe
 // to the timeline's cues. No state library (SPEC §12).
 
-import type { Action, ActNo, CardUid, Difficulty, EncounterView, EnemyId, EventBlock, Game, IntentView, DealId, LogEntry, Observation, ScreenView, SentTo, StepKey, TuningName, View } from "@yard/core";
-import { dealNamed, defaultTuning, knownVariant, openBeatIndex, parseSpendPayload, statusTableOf, tuningOf } from "@yard/core";
+import type { Action, ActNo, CardUid, Difficulty, EncounterView, EnemyId, EventBlock, Game, GameState, IntentView, DealId, LogEntry, Observation, ScreenView, SentTo, StepKey, TuningName, View } from "@yard/core";
+import { dealNamed, defaultTuning, knownVariant, openBeatIndex, parseSpendPayload, playerEvents, playerView, statusTableOf, tuningOf } from "@yard/core";
 import { toldDayOff, type JournalEntry } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
 import type { NoteDay } from "../session/found.ts";
@@ -306,6 +306,10 @@ function intentsOf(obs: Observation | null): Map<string, IntentView | null> {
 /** Where a run stands, as the count keeps it (session/past.ts). */
 type RunAt = { readonly difficulty: Difficulty; readonly act: ActNo; readonly day: number };
 
+/** A run the page opens on that is nobody's (run/boss-doors.ts): its name in the address, and its first morning begun, another with each number. `from`: the night before; `events`: all that then comes, up to `state`. */
+export type Start = { readonly name: string; readonly open: (of: number) => Opens };
+export type Opens = { readonly from: GameState; readonly state: GameState; readonly events: readonly EventBlock[] };
+
 export type StoreDeps = {
   readonly game: Game;
   readonly clock: Clock;
@@ -322,6 +326,8 @@ export type StoreDeps = {
   readonly variant?: TuningName | null;
   /** The page's address is told the variant a new run plays, when the page names one (main.tsx rewrites `?variant=`). */
   readonly onVariant?: (name: TuningName) => void;
+  /** The page's address is told the start it stands on, or null for none (game.tsx writes `?start=`), so a reload opens it again. */
+  readonly onStart?: (name: string | null) => void;
   /** A page whose runs are no player's (a test's): none counts to the wins in a row this browser remembers. */
   readonly uncounted?: boolean;
   /** Begins a new run on the newest build (newest.ts): by `here`, or on the page that comes. Gives back what takes it back. None, and a run begins at once. */
@@ -393,6 +399,8 @@ export class Store {
   private seam: Seam | null = null;
   private cutscene: Cutscene | null = null;
   private ask: DayOffAsk | null = null;
+  /** The start the page stands on, or null. */
+  private started: Start | null = null;
   /** The page's variant (StoreDeps.variant), moved to a new run's when the page names one. */
   private pageVariant: TuningName | null;
   /** The runs this browser remembers (session/past.ts): as stored when the page opens, and with each run counted since. */
@@ -615,8 +623,9 @@ export class Store {
   // -------------------------------------------------------------------------
   // Starting and leaving
 
-  private begin(session: Session, beats: boolean, straight = false): void {
+  private begin(session: Session, beats: boolean, straight = false, start: Start | null = null): void {
     this.noneComing();
+    this.nameStart(start);
     this.session = session;
     this.sessions++;
     this.appScreen = "game";
@@ -995,8 +1004,9 @@ export class Store {
     this.coming = null;
   }
 
-  /** Begins the run he asked for, on the newest build (StoreDeps.newest): every press that begins a run comes here. */
+  /** Begins the run he asked for, on the newest build (StoreDeps.newest): every press that begins a run comes here. From a start it is the start again: a run would take the place of the one in the slot. */
   private askFor(run: NextRun): void {
+    if (this.started !== null) return this.openStart(this.started);
     this.noneComing();
     if (this.deps.newest === undefined) return this.beginAsked(run);
     this.coming = run.difficulty;
@@ -1119,8 +1129,28 @@ export class Store {
     this.begin(session, beats);
   }
 
+  /**
+   * Opens a start: he is in his office on the morning of a day with a case of its own, as the step that turned the day
+   * leaves him. Nothing of it is saved, recorded or counted, and the run in the slot stays as it is.
+   */
+  openStart(start: Start): void {
+    const { from, state, events } = start.open(this.deps.randomSeed() >>> 0);
+    const session = new SessionClass(this.deps.game, state, { mode: "fixture", store: null, profile: profileOf(this.saveLoad) });
+    this.begin(session, false, false, start);
+    const [before, after] = [session.morning(), session.obs()];
+    this.timeline.reset(playerView(from));
+    this.afterCommit({ ok: true, replay: { events: playerEvents(events, before, after), expected: session.view(), kind: "other" }, from: playerView(from), action: { t: "walkBeat" }, before, after, lines: [], runEnded: null });
+  }
+
+  private nameStart(start: Start | null): void {
+    if (this.started === start) return;
+    this.started = start;
+    this.deps.onStart?.(start?.name ?? null);
+  }
+
   toTitle(): void {
     this.noneComing();
+    this.nameStart(null);
     this.morning = null;
     this.timeline.end();
     this.appScreen = "title";
