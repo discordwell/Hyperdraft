@@ -126,7 +126,7 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-entered[data-ki
 /* How wide the words of an event are its leaf says (leaves.ts), and where they stand. */
 .m-event { padding-left: var(--words-x); } .m-event .m-head { width: var(--words); } .m-event .m-head h1 { margin: var(--low) 0 var(--under); } .m-event .m-head p { max-width: var(--tale); }
 .m-event[data-apart] { display: grid; grid-template: auto 1fr / var(--words) var(--apart); column-gap: calc(var(--apart-x) - var(--words-x) - var(--words)); }
-.m-event[data-apart] > .m-head { grid-area: 1 / 1 / 3 / 2; } .m-event[data-apart] > :is([data-region="choices"], [data-chosen]) { grid-area: 1 / 2; margin-top: var(--apart-y); --words: var(--apart); } .m-event[data-apart] > .m-foot { grid-area: 2 / 2; }
+.m-event[data-apart] > .m-head { grid-area: 1 / 1 / 3 / 2; } .m-event[data-apart] > :is([data-region="choices"], [data-chosen]) { grid-area: 1 / 2; margin-top: var(--apart-y); --words: var(--apart); } .m-event[data-apart] > .m-foot { grid-area: 2 / 2; justify-self: start; } .m-event[data-apart] h1 { line-height: 1.18; }
 .m-event [data-region="choices"] { display: flex; flex-direction: column; align-items: stretch; gap: ${u(30)}; width: var(--words); }
 /* Two cards made better are two entries, one over the other: the longest a choice gets. */
 .m-event:not([data-form="phone"] *):has([data-of="cards"]) { gap: ${u(18)}; } .m-event:not([data-form="phone"] *):has([data-of="cards"]) [data-region="choices"] { gap: ${u(14)}; }

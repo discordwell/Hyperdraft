@@ -38,12 +38,12 @@ export const LEAVES: Readonly<Record<string, { readonly desk: Lay; readonly phon
   /** It spreads along the whole foot of the leaf, and she lies on the end of it. */
   heap: {
     desk: { words: COLUMN, parts: [
-      { piece: "heap-low", x: 940, f: -130, h: 400, turned: true }, { piece: "heap-low", x: 480, f: -150, h: 370 }, { piece: "heap-low", x: -60, f: -140, h: 370 },
-      { piece: "heap-low", x: 720, f: -190, h: 390 }, { piece: "heap-low", x: 200, f: -190, h: 390, turned: true }, { piece: "heap", r: -24, f: -40, h: 960 },
+      { piece: "heap-low", x: 930, f: -60, h: 400, turned: true }, { piece: "heap-low", x: 440, f: -205, h: 380, turned: true }, { piece: "heap-low", x: -40, f: -230, h: 370, turned: true },
+      { piece: "heap-low", x: 700, f: -130, h: 390 }, { piece: "heap-low", x: -190, f: -255, h: 380 }, { piece: "heap-low", x: 200, f: -245, h: 390 }, { piece: "heap-low", x: 580, f: -235, h: 400 }, { piece: "heap", r: -24, f: -40, h: 960 },
     ] },
-    phone: { words: { ...PHONE, leave: "under" }, parts: [
-      { piece: "heap-low", x: 380, f: -50, h: 150, turned: true }, { piece: "heap-low", x: 180, f: -60, h: 150 }, { piece: "heap-low", x: -20, f: -52, h: 150 },
-      { piece: "heap-low", x: 280, f: -80, h: 160 }, { piece: "heap-low", x: 80, f: -80, h: 160, turned: true }, { piece: "heap", r: 0, f: -16, h: 380 },
+    phone: { words: { ...PHONE, w: 500, leave: "under" }, parts: [
+      { piece: "heap-low", x: 480, f: -30, h: 150, turned: true }, { piece: "heap-low", x: 360, f: -50, h: 150 }, { piece: "heap-low", x: 180, f: -62, h: 150, turned: true }, { piece: "heap-low", x: -20, f: -62, h: 150, turned: true },
+      { piece: "heap-low", x: 280, f: -80, h: 160 }, { piece: "heap-low", x: 80, f: -80, h: 160 }, { piece: "heap", r: 0, f: -16, h: 380 },
     ] },
   },
   /** Too large for the leaf: he leans in at the gutter, and his balance hangs beside what he pays. */
@@ -57,33 +57,33 @@ export const LEAVES: Readonly<Record<string, { readonly desk: Lay; readonly phon
   },
   /** The rope is strung along the head of the leaf, and he works under it. */
   trestle: {
-    desk: { words: { ...COLUMN, tale: 610 }, parts: [{ piece: "trestle-rope", x: 706, y: -20, h: 400 }, { piece: "trestle-rope", x: 1142, y: -20, h: 400, turned: true }, { piece: "trestle-man", r: 70, f: -4, h: 590 }] },
+    desk: { words: { ...COLUMN, tale: 660 }, parts: [{ piece: "trestle-rope", x: 830, y: 4, h: 340 }, { piece: "trestle-rope", x: 1204, y: 4, h: 340, turned: true }, { piece: "trestle-man", r: 70, f: -4, h: 560 }] },
     phone: { words: PHONE, parts: [{ piece: "trestle-rope", r: 0, y: -8, h: 150 }, { piece: "trestle-man", r: 10, f: 52, h: 200 }] },
   },
   /** An inn stands on the ground it is built on, and its roof is over the frame. */
   crown: {
-    desk: { words: COLUMN, parts: [{ ground: "square", r: 96, y: 150, w: 420, h: 640 }, { piece: "crown", r: 50, y: -10, h: 900 }] },
+    desk: { words: COLUMN, parts: [{ ground: "square", r: 44, y: 150, w: 540, h: 620 }, { piece: "crown", r: 60, y: -2, h: 880 }] },
     phone: { words: PHONE, parts: [{ ground: "square", r: 22, y: 50, w: 132, h: 240 }, { piece: "crown", r: 6, y: 6, h: 296 }] },
   },
-  /** The hut is the first letter of its own name. */
+  /** Its poles cross like the letter its name begins with, and it stands where a great one would. */
   foot: {
-    desk: { words: { x: 580, w: 896, begun: true }, parts: [{ ground: "square", x: 76, y: 40, w: 420, h: 660 }, { piece: "foot", x: 26, y: -14, h: 900 }] },
-    phone: { words: { ...PHONE_IN, begun: true }, parts: [{ ground: "square", x: 12, y: 10, w: 124, h: 200 }, { piece: "foot", x: 0, y: -4, h: 258 }] },
+    desk: { words: { x: 580, w: 896 }, parts: [{ ground: "square", x: 76, y: 40, w: 420, h: 660 }, { piece: "foot", x: 26, y: -14, h: 900 }] },
+    phone: { words: PHONE_IN, parts: [{ ground: "square", x: 12, y: 10, w: 124, h: 200 }, { piece: "foot", x: 0, y: -4, h: 258 }] },
   },
   /** The bank is the outer margin itself, from the head of the leaf to its foot. */
   lick: {
-    desk: { words: COLUMN, parts: [{ piece: "lick", r: -4, y: -90, h: 1040 }] },
-    phone: { words: PHONE, parts: [{ piece: "lick", r: 0, y: -30, h: 440 }] },
+    desk: { words: COLUMN, parts: [{ piece: "lick", r: -16, y: 0, h: 960 }] },
+    phone: { words: { ...PHONE, leave: "under" }, parts: [{ piece: "lick", r: 0, y: 0, h: 416 }] },
   },
-  /** The bench stands under the name, as wide as the words are. */
+  /** The bench stands on the bar of the leaf's foot. */
   squires: {
-    desk: { words: { ...COLUMN, under: 330 }, parts: [{ ground: "square", x: 72, y: 176, w: 1400, h: 210 }, { piece: "squires", x: 830, y: 98, h: 350 }] },
+    desk: { words: COLUMN, parts: [{ bar: true, x: 60, f: 12, w: 1460 }, { piece: "squires", x: 880, f: 24, h: 420 }] },
     phone: { words: { ...PHONE, leave: "under" }, parts: [{ ground: "square", x: 210, y: 250, w: 480, h: 110 }, { piece: "squires", x: 330, y: 200, h: 190 }] },
   },
   /** The poles stand between the two columns, and the stag hangs down the middle of the leaf. */
   weight: {
-    desk: { words: { ...COLUMN, w: 470, apart: { x: 1064, w: 470 } }, parts: [{ piece: "weight", x: 520, y: -30, h: 940 }] },
-    phone: { words: { ...PHONE, w: 450 }, parts: [{ piece: "weight", r: 40, y: -10, h: 400 }] },
+    desk: { words: { ...COLUMN, w: 470, apart: { x: 1064, w: 470 } }, parts: [{ piece: "weight", x: 520, y: 0, h: 910 }] },
+    phone: { words: { ...PHONE, w: 450, leave: "under" }, parts: [{ piece: "weight", r: 40, y: -2, h: 388 }] },
   },
 
   // ---- Hasp ----
@@ -94,7 +94,7 @@ export const LEAVES: Readonly<Record<string, { readonly desk: Lay; readonly phon
   },
   /** The bed lies across the foot. */
   dent: {
-    desk: { words: COLUMN, parts: [{ ground: "band", x: 0, f: 0, w: 1581, h: 300 }, { piece: "dent-across", x: 640, f: -110, h: 520 }] },
+    desk: { words: COLUMN, parts: [{ ground: "band", x: 0, f: 0, w: 1581, h: 250 }, { piece: "dent-across", x: 660, f: -12, h: 452 }] },
     phone: { words: { ...PHONE, leave: "under" }, parts: [{ ground: "band", x: 0, f: 0, w: 756, h: 110 }, { piece: "dent-across", x: 330, f: -30, h: 190 }] },
   },
   butter: {
@@ -104,11 +104,11 @@ export const LEAVES: Readonly<Record<string, { readonly desk: Lay; readonly phon
   /** Two brothers, and the words between them. */
   locks: {
     desk: { words: { x: 366, w: 840 }, parts: [{ bar: true, x: 40, f: 14, w: 1490 }, { piece: "locks-smith", x: 40, f: 34, h: 800 }, { piece: "locks-brother", r: 66, f: 34, h: 770 }] },
-    phone: { words: { x: 118, w: 500 }, parts: [{ piece: "locks-smith", x: 6, f: 10, h: 300 }, { piece: "locks-brother", r: 34, f: 60, h: 288 }] },
+    phone: { words: { x: 128, w: 490 }, parts: [{ piece: "locks-smith", x: 6, f: 10, h: 300 }, { piece: "locks-brother", r: 34, f: 60, h: 288 }] },
   },
   cupboard: {
-    desk: { words: { x: 660, w: 860 }, parts: [{ piece: "cupboard", x: -6, y: -104, h: 1080 }] },
-    phone: { words: PHONE_IN, parts: [{ piece: "cupboard", x: -80, y: -20, h: 440 }] },
+    desk: { words: { x: 660, w: 860 }, parts: [{ piece: "cupboard", x: -6, y: -96, h: 1020 }] },
+    phone: { words: PHONE_IN, parts: [{ piece: "cupboard", x: -92, y: -14, h: 416 }] },
   },
   /** His eleven acres go along the whole foot, and the cow comes in at the edge. */
   acres: {
@@ -125,8 +125,8 @@ export const LEAVES: Readonly<Record<string, { readonly desk: Lay; readonly phon
   },
   /** He speaks out of the great letter of her name, and the town stands under it. */
   steps: {
-    desk: { words: { x: 620, w: 896, begun: true }, parts: [{ ground: "square", x: 64, y: 40, w: 500, h: 720 }, { letter: "D", x: 96, y: 76, w: 440, h: 640 }, { piece: "steps", x: 90, y: 30, h: 840 }] },
-    phone: { words: { ...PHONE_IN, begun: true }, parts: [{ ground: "square", x: 8, y: 8, w: 134, h: 200 }, { letter: "D", x: 18, y: 18, w: 114, h: 176 }, { piece: "steps", x: 10, y: 10, h: 230 }] },
+    desk: { words: { x: 670, w: 860, begun: true }, parts: [{ ground: "square", x: 60, y: 40, w: 560, h: 760 }, { letter: "D", x: 100, y: 84, w: 484, h: 672 }, { piece: "steps", x: 158, f: -4, h: 660 }] },
+    phone: { words: { ...PHONE_IN, begun: true }, parts: [{ ground: "square", x: 6, y: 8, w: 140, h: 220 }, { letter: "D", x: 15, y: 20, w: 122, h: 194 }, { piece: "steps", x: 28, y: 68, h: 188 }] },
   },
 
   // ---- the King ----
@@ -141,23 +141,23 @@ export const LEAVES: Readonly<Record<string, { readonly desk: Lay; readonly phon
   },
   /** The King's flank is the edge of the leaf, and the ladder leans on the words. */
   vinegar: {
-    desk: { words: COLUMN, parts: [{ piece: "vinegar", r: -4, y: -50, h: 1020 }] },
-    phone: { words: { ...PHONE, w: 480 }, parts: [{ piece: "vinegar", r: 0, y: -10, h: 420 }] },
+    desk: { words: COLUMN, parts: [{ piece: "vinegar", r: -4, y: -10, h: 990 }] },
+    phone: { words: { ...PHONE, w: 480, leave: "under" }, parts: [{ piece: "vinegar", r: 0, y: -4, h: 410 }] },
   },
   /** His shell is too large for the leaf: it stands in from the gutter, and the chain hangs beside the words. */
   neck: {
     desk: { words: { x: 640, w: 896 }, parts: [{ piece: "neck", x: 0, y: -40, h: 990, turned: true }] },
-    phone: { words: PHONE_IN, parts: [{ piece: "neck", x: -60, y: 0, h: 390, turned: true }] },
+    phone: { words: PHONE_IN, parts: [{ piece: "neck", x: -80, y: -4, h: 392, turned: true }] },
   },
   /** The claw comes down from the upper margin. */
   saw: {
-    desk: { words: COLUMN, parts: [{ piece: "saw-claw", r: 40, y: -140, h: 1030 }, { piece: "saw-lugg", x: 930, f: 12, h: 330 }] },
+    desk: { words: COLUMN, parts: [{ piece: "saw-claw", r: 30, y: -240, h: 1130 }, { piece: "saw-lugg", x: 940, f: 12, h: 330 }] },
     phone: { words: { ...PHONE, w: 500 }, parts: [{ piece: "saw-claw", r: 40, y: -60, h: 390 }, { piece: "saw-lugg", x: 480, f: 6, h: 140 }] },
   },
   /** Two old lords stand in the great U; the chair nobody may sit on is outside. */
   notice: {
-    desk: { words: { x: 620, w: 760, begun: true }, parts: [{ ground: "square", x: 64, y: 40, w: 490, h: 690 }, { letter: "U", x: 92, y: 80, w: 436, h: 620 }, { piece: "notice-lords", x: 134, y: 66, h: 680 }, { piece: "notice-chair", x: 1180, f: 20, h: 380 }, { piece: "notice-sheet", r: 60, y: -32, h: 420 }] },
-    phone: { words: { ...PHONE_IN, begun: true }, parts: [{ ground: "square", x: 8, y: 8, w: 134, h: 200 }, { letter: "U", x: 16, y: 20, w: 118, h: 176 }, { piece: "notice-lords", x: 28, y: 14, h: 208 }, { piece: "notice-chair", x: 400, f: 8, h: 150 }] },
+    desk: { words: { x: 650, w: 670, begun: true }, parts: [{ ground: "square", x: 60, y: 40, w: 540, h: 700 }, { letter: "U", x: 86, y: 104, w: 490, h: 600 }, { piece: "notice-lords", x: 180, y: 60, h: 570 }, { piece: "notice-chair", x: 1060, f: 20, h: 380 }, { piece: "notice-sheet", r: 70, y: -20, h: 420 }] },
+    phone: { words: { ...PHONE_IN, begun: true }, parts: [{ ground: "square", x: 6, y: 8, w: 140, h: 214 }, { letter: "U", x: 14, y: 28, w: 124, h: 178 }, { piece: "notice-lords", x: 31, y: 12, h: 172 }, { piece: "notice-chair", x: 400, f: 8, h: 160 }] },
   },
   /** He is the bar between the two columns, from the head of the leaf to its foot. */
   four: {
