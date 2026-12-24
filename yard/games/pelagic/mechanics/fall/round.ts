@@ -1,7 +1,7 @@
 // END TURN, in the order of rules 2, and a strike made now, in the middle of her turn (rules 5).
 //
 // The eaters eat (kin that race her for the food before them); the strikers set out, each gulping and doing what it does as it strikes; the kin choose whom to block;
-// then the strikes land one after another in the order the strikers joined, each finished with all it set off before the
+// then the strikes land one after another in the order the strikers were sent, each finished with all it set off before the
 // next, so one that sinks before its strike does not strike, and its numbers are read as it lands. Then what says "as your
 // turn ends", the mana and the hand; and the hunt's turn begins with its Sting.
 //
@@ -11,7 +11,7 @@
 import type { EncSim, EnemyUid, TurnEnd } from "../../../../packages/core/src/index.ts";
 import { enemyByUid } from "../../../../packages/core/src/index.ts";
 import type { Cause, Ev, FallPayload, FallState, Follower, Order } from "../types.ts";
-import { FALL_EV, parsePayload } from "../types.ts";
+import { FALL_EV, inPlace, parsePayload } from "../types.ts";
 import { FIRST, LANDED, blocksNow, blowHeard, goesThrough, guardsSet, hitsFoe, setsForth, shellBack, strikeParts, throughLoss, together } from "./block.ts";
 import { FALL_SOURCE, foeCause, foeData, foeTakes, huntBegins, ruleCause } from "./foes.ts";
 import { anyStatic, byId, foeMark, gulpOf, keepsakeOf, keepsakeStatic, kinPower, leftOf, stands, staticOf, strikesOf, theHunter, topOf } from "./floor.ts";
@@ -25,13 +25,9 @@ import { gulp } from "./verbs/food.ts";
 import { LAST_BLOW } from "./verbs/index.ts";
 import { sting } from "./verbs/mark.ts";
 
-const byJoined = (a: Follower, b: Follower): number => a.joined - b.joined;
-
-/** The followers with an order of this kind that still stand, in the order they joined. */
-const ordered = (s: FallState, kind: "s" | "e" | "g"): readonly Follower[] => {
-  const ids = new Set(s.orders.filter((o) => o.kind === kind).map((o) => o.follower));
-  return s.followers.filter((f) => ids.has(f.id)).sort(byJoined);
-};
+/** The followers with an order of these kinds that still stand, in the order they were given it. */
+const ordered = (s: FallState, ...kinds: readonly ("s" | "e" | "g")[]): readonly Follower[] =>
+  s.orders.flatMap((o) => (kinds.some((k) => k === o.kind) ? (s.followers.find((f) => f.id === o.follower) ?? []) : []));
 export const strikersOf = (s: FallState): readonly Follower[] => ordered(s, "s");
 /** Each of `who` once, read anew after each: one that left and joined again meanwhile is another follower with the same order. */
 function eachOnce(s: FallState, who: () => readonly Follower[], act: (f: Follower) => void): void {
@@ -148,7 +144,7 @@ const STRIKE = ruleCause("strike");
 /** END TURN is pressed with these orders. The eaters eat and are tapped; then the strikers set out. Returns those that did (`bearerId`). */
 export function setOut(es: EncSim, s: FallState, orders: readonly Order[]): ReadonlySet<string> {
   s.flags[ENDED] = 1;
-  s.orders = [...ordersTaken(es, s, orders)];
+  s.orders = [...ordersTaken(es, s, inPlace(orders))];
   const out = new Set<string>();
   eachOnce(s, () => ordered(s, "e"), (f) => {
     if (!fit(es, s, f)) return;
@@ -195,8 +191,7 @@ function guardsStand(es: EncSim, s: FallState): void {
 function restGulps(es: EncSim, s: FallState): void {
   const least = keepsakeStatic(es, s, "gulp_any");
   const all = least > 0;
-  const guards = (): readonly Follower[] => ordered(s, "g").filter((f) => all || staticOf(es, s, f, "host_gulp_guard") > 0);
-  eachOnce(s, () => [...(all ? ordered(s, "e") : []), ...guards()].sort(byJoined), (f) => {
+  eachOnce(s, () => (all ? ordered(s, "e", "g") : ordered(s, "g").filter((f) => staticOf(es, s, f, "host_gulp_guard") > 0)), (f) => {
     const n = Math.max(gulpOf(es, s, f), least);
     if (n > 0 && fit(es, s, f)) oneThing(es, s, () => gulp(es, s, f, n, ruleCause("gulp"), "gulp"));
   });

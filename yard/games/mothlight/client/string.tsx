@@ -29,6 +29,9 @@ type Relic = MothObs["run"]["relics"][number];
 /** What comes as a page does: a breath of wind. */
 const BREATH = 0.45;
 
+/** How far apart the places are that a swinging lamp is told, in ms. */
+const SWUNG_MS = 40;
+
 /** The rope between its ends with what hangs at `loads` on it, `at` px down from where it hangs in a calm at each point. */
 function ropeOf(line: Line, loads: readonly number[], at: (along: number) => number = () => 0): string {
   const { from, to, lamp } = line, n = 40, wide = to.x - from.x;
@@ -38,25 +41,27 @@ function ropeOf(line: Line, loads: readonly number[], at: (along: number) => num
 
 /** Stirs the line and all that hangs on it: once as it comes, and at every gust after. */
 function useStirs(line: Line, loads: readonly number[], gust: Gust | null, pace: number) {
-  const { clock } = useStore(), host = useRef<HTMLDivElement>(null), run = useRef(0), seen = useRef(gust?.n ?? 0), now = useRef({ line, loads });
+  const { clock } = useStore(), host = useRef<HTMLDivElement>(null), run = useRef(0), swings = useRef<Animation[]>([]), seen = useRef(gust?.n ?? 0), now = useRef({ line, loads });
   now.current = { line, loads };
   const stir = (hard: number): void => {
     const mine = ++run.current, began = clock.now();
+    // The lamps are swung by the browser: a style written into the page at every frame has the styles of all of it worked out again.
+    for (const a of swings.current) a.cancel();
+    swings.current = [...(host.current?.querySelectorAll<HTMLElement>("[data-hangs]") ?? [])].flatMap((lamp, i) => {
+      if (typeof lamp.animate !== "function") return [];
+      const { from, to } = now.current.line, along = (Number(lamp.dataset["hangs"]) - from.x) / (to.x - from.x), n = Math.ceil(STIR_MS / SWUNG_MS);
+      return [lamp.animate(Array.from({ length: n + 1 }, (_, k): Keyframe => { const s = stirred(along, (STIR_MS * k) / n, hard, i); return { translate: `0 ${s.y.toFixed(2)}px`, rotate: `${s.turn.toFixed(2)}deg` }; }), { duration: STIR_MS })];
+    });
     const draw = (): boolean => {
       const el = host.current, { line: l, loads: on } = now.current, ms = clock.now() - began;
       if (el === null || mine !== run.current) return false;
       const over = ms >= STIR_MS;
       for (const path of el.querySelectorAll(".string-rope path")) path.setAttribute("d", ropeOf(l, on, over ? undefined : (along) => stirred(along, ms, hard).y));
-      for (const [i, lamp] of [...el.querySelectorAll<HTMLElement>("[data-hangs]")].entries()) {
-        const s = stirred((Number(lamp.dataset["hangs"]) - l.from.x) / (l.to.x - l.from.x), ms, hard, i);
-        lamp.style.translate = over ? "" : `0 ${s.y.toFixed(2)}px`;
-        lamp.style.rotate = over ? "" : `${s.turn.toFixed(2)}deg`;
-      }
       return !over;
     };
     clock.loop(draw);
   };
-  useEffect(() => { if (pace > 0) stir(BREATH); return () => { run.current++; }; }, []);
+  useEffect(() => { if (pace > 0) stir(BREATH); return () => { run.current++; for (const a of swings.current) a.cancel(); }; }, []);
   useEffect(() => {
     const n = gust?.n ?? 0, came = n > seen.current;
     seen.current = n;
@@ -116,33 +121,35 @@ function Relics({ o, line, hooks, next, flares, pace, phone }: { readonly o: Mot
   if (held.length === 0) return bulb;
   if (!phone) return <>{bulb}<span data-region="relics" className="string-row">{lamps.map((l) => <Lamp key={l.relic.relic} {...l} />)}</span></>;
   // The press is a thumb's, however few hang there.
-  const xs = hooks.map((h) => h.x), mid = (Math.min(...xs) + Math.max(...xs)) / 2, wide = Math.max(line.press, Math.max(...xs) - Math.min(...xs) + line.lamp + 8), from = Math.round(mid - wide / 2);
+  const xs = hooks.map((h) => h.x), mid = (Math.min(...xs) + Math.max(...xs)) / 2, wide = Math.max(line.press, Math.max(...xs) - Math.min(...xs) + line.lamp + 8), over = Math.round(mid - wide / 2);
+  // A lone relic hangs so near Pip's lantern that a thumb's width round it lay under the lantern (yardkit, 2026-12-23): the press stands clear of it, to the left.
+  const from = held.length === 1 ? Math.min(over, Math.floor(line.low.x - line.pip / 2) - 1 - wide) : over;
   return <>{bulb}<span {...tip} data-region="relics" role="img" aria-label={held.map((r) => r.name).join(", ")} className="string-relics" style={{ left: from, width: wide, height: line.press }}>{lamps.map((l) => <SmallLamp key={l.relic.relic} {...l} from={from} />)}</span></>;
 }
 
 /** How many lights Pip's lantern was last seen with: what a fight did to it is seen on the page after. */
 let stood: number | null = null;
-/** How long after a page comes its lantern is lit or goes out, in ms at the plain speed. */
+/** How long after a page comes its lantern is lit or goes out, in ms at the plain speed; on a page that stands it does so at once. */
 const TURNS_MS = 420;
 
 function PipsLantern({ o, line, pace }: { readonly o: MothObs; readonly line: Line; readonly pace: number }) {
   const { lit } = o.lantern, { title, line: says, flame } = useLanternSaid(o), tip = useTip({ title, line: says });
-  const el = useRef<HTMLSpanElement>(null), [seen, setSeen] = useState(pace === 0 ? lit : stood ?? lit), { low, pip } = line;
+  const el = useRef<HTMLSpanElement>(null), stands = useRef(false), [seen, setSeen] = useState(pace === 0 ? lit : stood ?? lit), { low, pip } = line;
   useLayoutEffect(() => { stood = lit; }, [lit]);
   useEffect(() => {
-    const it = el.current;
+    const it = el.current, waits = stands.current ? 0 : TURNS_MS * pace;
+    stands.current = true;
     if (seen === lit || it === null) return;
     if (pace === 0 || typeof it.animate !== "function") return setSeen(lit);
-    let on = true;
-    const waits = it.animate([{}, {}], { duration: TURNS_MS * pace }), turns = (): void => {
-      if (!on) return;
+    const turns = (): void => {
       setSeen(lit);
       const more = lit > seen;
       it.animate([{ transform: "rotate(0deg)" }, { transform: `rotate(${more ? 15 : -11}deg)`, offset: 0.12 }, { transform: `rotate(${more ? -11 : 8}deg)`, offset: 0.32 }, { transform: "rotate(7deg)", offset: 0.52 }, { transform: "rotate(-4deg)", offset: 0.72 }, { transform: "rotate(0deg)" }], { duration: 1500 * pace, easing: "ease-in-out" });
       if (more) it.querySelector(".lamp-flare")?.animate([{ opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1, offset: 0.2, easing: "ease-out" }, { opacity: 0, scale: 1.1 }], { duration: 900 * pace });
     };
-    void waits.finished.then(turns, turns);
-    return () => { on = false; };
+    if (waits === 0) return turns();
+    const then = setTimeout(turns, waits);
+    return () => clearTimeout(then);
   }, [lit, seen]);
   const shine = shineOf(seen);
   return (

@@ -172,6 +172,8 @@ export type Happened =
 export type Rule =
   /** n more moults of her own each turn; they cost no energy; n Might for every 5 Shell in place of 1; she keeps n Shell. */
   | "moults" | "freeMoult" | "rate" | "keeps"
+  /** Each of a turn's own moults costs her n health. */
+  | "strained"
   /** Her shell holds n more from the start of a fight. */
   | "holds"
   /** While she is Soft her attacks cost n less; the first of them each turn costs nothing; every hit on her does n more. */
@@ -190,8 +192,8 @@ export type Rule =
   | "nest" | "nestKnocked"
   /** After a moult her next n attacks hit once more. */
   | "milk"
-  /** While she is Soft every hit on her is smaller by her Might (n 1), and the foe takes the difference (n 2). */
-  | "barely"
+  /** While she is Soft each Might of hers stops n of a hit and is gone; the foe takes what it stops. */
+  | "barely" | "barelyBack"
   /** A moult costs her n energy. */
   | "dear"
   /** A moult gives her no Might. */
@@ -222,6 +224,8 @@ export type Side = {
   readonly limb?: true;
   /** A foe eats the limb, and a boss two: aimed only where she has so many to spare. */
   readonly fed?: true;
+  /** A foe eats the cast: aimed only at one that has not eaten last turn. */
+  readonly bait?: true;
   readonly moults?: true;
   /** When she moults it comes back to her hand from the discard pile. */
   readonly returns?: true;

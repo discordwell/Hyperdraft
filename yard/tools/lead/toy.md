@@ -68,4 +68,5 @@ what that README asks for, `start` and `see` in its form, in place of the list a
 `minds.mjs`: a plan is the keys before 'end', every player weighs the same plans, and only what it looks at afterwards differs.
 
 The link goes to the owner as soon as the fight can be played to its end. Meanwhile a stranger plays it, with no word from you, and tells its rules back: what they
-can't say, the lesson and the page don't show yet, and that is the next version.
+can't say after pointing at it, the icon, its explanation or the lesson doesn't show yet, and that is the next version. That they had to point is no fault, and no
+sentence goes on the page for it.

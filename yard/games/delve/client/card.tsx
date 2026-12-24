@@ -50,7 +50,8 @@ const LEAST = 14;
 type Pictured = { readonly art: string | null; readonly attrs: Readonly<Record<string, string>> };
 
 /** The screen's own pixels to one of the page's. */
-export const usePixels = (): number => (useDesignBox()?.scale ?? 1) * (typeof devicePixelRatio === "number" ? devicePixelRatio : 1);
+export const usePixels = (): number => pixelsOf(useDesignBox());
+export const pixelsOf = (box: { readonly scale: number } | null): number => (box?.scale ?? 1) * (typeof devicePixelRatio === "number" ? devicePixelRatio : 1);
 
 /** `card`'s picture for a window `w` by `h` of the page's px, null before it is laid out: the last one made of the card at another size until its own is there. `ahead`: cards to draw at this size once there is time. */
 function useStill(card: string | undefined, at: { readonly w: number; readonly h: number } | null, ahead?: string): Pictured {
@@ -106,11 +107,14 @@ export function Card(props: ComponentProps<typeof ShellCard> & { readonly ahead?
   );
 }
 
-/** A card's picture by itself, `w` by `h`: on the forge's tile, a phone's block and a phone's hand. */
+/**
+ * A card's picture by itself, `w` by `h`: on the forge's tile, a phone's block and a phone's hand. Regression (2026-12-23,
+ * the forge at 1728 by 934): its row had no height of its own, so the picture stood 64 high in a box of 52, over the name.
+ */
 export function Still(props: { readonly card: string; readonly w: number; readonly h: number; readonly sign: ReactNode }) {
   const { art, attrs } = useStill(props.card, props);
   return art === null ? props.sign : (
-    <span className="still" {...attrs} style={{ display: "grid", placeItems: "center", width: props.w, height: props.h }}>
+    <span className="still" {...attrs} style={{ display: "grid", gridTemplate: "100% / 100%", placeItems: "center", width: props.w, height: props.h }}>
       {"data-still" in attrs && <span style={{ gridArea: "1/1" }}>{props.sign}</span>}
       <Art artKey={art} w={props.w} h={props.h} fit="cover" style={{ gridArea: "1/1", position: "relative" }} />
     </span>

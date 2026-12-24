@@ -5,21 +5,54 @@
 
 import type { Browser } from "./whole.ts";
 
-/** Whether this browser draws WebGL on the processor, or not at all. */
+/**
+ * Whether this browser draws WebGL on the processor, or not at all. One that names a renderer in software does. A card's
+ * name says nothing sure, for a Chrome that named an Intel card drew on the processor all the same, and there the time of
+ * one drawing tells: a square of 512 px with 256 steps for each point takes a processor of eight cores 20 to 150 ms and a
+ * laptop's card a few (2026-12-23).
+ */
 export async function drawsSlowly(browser: Browser): Promise<boolean> {
   const page = await browser.newPage();
   try {
-    return await page.evaluate(() => {
-      const gl = document.createElement("canvas").getContext("webgl");
-      if (gl === null) return true;
-      const names = gl.getExtension("WEBGL_debug_renderer_info");
-      const by = String(gl.getParameter(names === null ? gl.RENDERER : names.UNMASKED_RENDERER_WEBGL));
-      return /swiftshader|llvmpipe|software|basic render/i.test(by);
+    const ms = await page.evaluate(() => {
+      const canvas = Object.assign(document.createElement("canvas"), { width: 512, height: 512 });
+      const gl = canvas.getContext("webgl");
+      if (gl === null) return Infinity;
+      const named = gl.getExtension("WEBGL_debug_renderer_info");
+      if (named !== null && /swiftshader|llvmpipe|software/i.test(String(gl.getParameter(named.UNMASKED_RENDERER_WEBGL)))) return Infinity;
+      const program = gl.createProgram();
+      for (const [kind, source] of [
+        [gl.VERTEX_SHADER, "attribute vec2 p; void main() { gl_Position = vec4(p, 0, 1); }"],
+        [gl.FRAGMENT_SHADER, "precision highp float; void main() { vec2 v = gl_FragCoord.xy * .01; for (int i = 0; i < 256; i++) v = fract(v * v.yx + vec2(.37, .71)); gl_FragColor = vec4(v, 0, 1); }"],
+      ] as const) {
+        const shader = gl.createShader(kind)!;
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        gl.attachShader(program, shader);
+      }
+      gl.bindAttribLocation(program, 0, "p");
+      gl.linkProgram(program);
+      gl.useProgram(program);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      // The first makes the program ready; of the others the quickest, for the machine may be busy. Reading a point waits for the drawing.
+      const took = [0, 1, 2, 3].map(() => {
+        const from = performance.now();
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+        return performance.now() - from;
+      });
+      return Math.min(...took.slice(1));
     });
+    return ms > SLOW_MS;
   } finally {
     await page.close();
   }
 }
+/** Between a laptop's card and a processor. */
+const SLOW_MS = 30;
 
 /** Put in the page before its own code (`addInitScript`), so it stands alone: it names nothing of this file. */
 export function no3d(): void {

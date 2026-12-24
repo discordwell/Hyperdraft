@@ -4,7 +4,7 @@
 import { LIES } from "../foe-looks.ts";
 import type { Place } from "../shape.tsx";
 import { GROUND, INK as I, tone } from "../skin.tsx";
-import { eventThings } from "./cards.ts";
+import { eventThings, knownEvent } from "./cards.ts";
 import { onGrid, tallOf } from "./cast.ts";
 import { Raster, noise } from "./voxels.ts";
 
@@ -84,7 +84,8 @@ export function furnish(r: Raster, s: Seat, stop: Stop, event = "") {
     for (const a of [-21, 15]) put(a, 15, 3, 2, 18, 2, I.oak);
     for (const [a, ink] of [[-16, I.crown], [-7, I.bluesilver], [2, I.moss]] as const) put(a, 17, 3, 6, 6, 5, ink, "steel");
     for (const a of [-17, 6]) put(a, 0, 1, 9, 9, 2, I.bark, "end");
-  } else if (stop === "event") {
+  } else if (stop === "event" && knownEvent(event)) {
+    // One that an older run does not name leaves its room empty (2026-12-23, as asked: "nothing invented").
     const things = eventThings(event, u * 1.1), gap = Math.max(2, Math.round((s.w - things.reduce((n, t) => n + t.w, 0)) / (things.length + 1)));
     let at = s.x + gap;
     for (const t of things) {

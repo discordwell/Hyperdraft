@@ -585,18 +585,16 @@ kind on the composed screens and in the game (LN617; `client/test/look.test.tsx`
 | `flip` | `flip` | Flip: a halfpipe, pale blue (the client's is a board under an arc) |
 | `spin` | `spin` | Spin: an arrow going round, pale gold |
 | `grind` | `grind` | Grind: a rail on two posts, amber (the client's `rail` is a spot's shape) |
-| `hands` | `grab` | Hands: an open hand, pale olive (the art pose stays `grab`) |
+| `hands` | `hands` | Hands: an open hand, pale olive (the art pose is `grab`) |
 | `grip` | `grip` | Grip: a closed fist and its count |
 | `ride` | `ride` | Riding on: on the kicktail while the line is open, and Scuff's turns ridden (the client's `ridden`) |
 | `closing` | `closing` | Ridden, on a foe while her line rides |
-| `rattled` | `rattled` | Rattled |
-| `slowed` | `slowed` | Slowed |
 | `dues` | `dues` | Dues: the gods' crack through a black ring |
-| `sword` | `hit` | A hit: a blade and its number (the client's party hits, `bayonet`, `broom_hit`, `bell_hit`, `burst`) |
+| `sword` | `hit` | A hit: a blade and its number (the client's one sword for every hit) |
 | `shield` | `guard` | Block, on a plate and in an intent (the client's `armour`) |
-| `sack` | `bayonet_coin` | A hit that takes coin |
-| `jaw` | `jaw` | A bite that eats |
-| `polish` | `broom` | The floor polished |
+| `sack` | `hit_coin` | A hit that takes coin |
+| `jaw` | `mend` | A bite that eats: what he gets back by it |
+| `polish` | `seized` | The floor polished: a trick of hers taken |
 | `rope` | `roped` | Roped off |
 | `heave` | `heave` | The floor heaves |
 | `heart` | `health` | Health |
