@@ -20,6 +20,7 @@ import { CREDITS_DRAWER, CREDITS_TIP } from "../../../../packages/shell/src/ui/C
 import { ThingOffer } from "../../../../packages/shell/src/ui/Offer.tsx";
 import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { BeatBy, EndLine, GivesUp, LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
+import { WhyLost } from "../../../../packages/shell/src/lookback/WhyLost.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { DIFFICULTIES, givesUpLine, streakLine } from "../../../../packages/shell/src/session/past.ts";
 import { SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
@@ -575,6 +576,7 @@ export function PhoneEnding(props: Props) {
           <BeatBy />
           <EndLine style={{ fontSize: 14, lineHeight: 1.32 }} />
           <LastRuns named />
+          <WhyLost />
         </Abs>
         {o !== undefined && <AgainButton label={AGAIN} difficulty={o.run.difficulty} send={props.send} style={{ ...at(L.again), ...WAY }} />}
         <ChooseButton send={props.send} style={{ ...at(L.choose), ...WAY }} />

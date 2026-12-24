@@ -49,7 +49,7 @@ const BANNED_PATHS = [/^packages\/content-[\w-]+\//, /^packages\/client\//, /^pa
  * The rest of the wiki (its builder, its cases, the sim) stays out.
  */
 const WIKI_TERMS = ["packages/wiki/src/registry.ts", "packages/wiki/src/match.ts", "packages/wiki/src/entries.ts", "packages/wiki/src/find.ts"];
-const WIKI_AT_BUILD = ["packages/wiki/src/load-terms.ts", "packages/wiki/bin/ask.ts", "packages/wiki/src/plan/load.ts", "packages/wiki/src/plan/look.ts"];
+const WIKI_AT_BUILD = ["packages/wiki/src/load-terms.ts", "packages/wiki/bin/ask.ts", "packages/wiki/bin/entries.ts", "packages/wiki/src/plan/load.ts", "packages/wiki/src/plan/look.ts"];
 
 /**
  * The checks a client's tests draw every page of its pack with (the harness's, here since 2026-12-22): they build the

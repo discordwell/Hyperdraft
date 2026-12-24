@@ -93,7 +93,7 @@ const newest = hooks
       isOther: (there) => isOther(there, mine),
       idle: () => {
         const { shell } = store.getSnapshot();
-        return shell.screen === "title" && shell.save.kind !== "ok" && shell.drawer === null && !wiki.isOpen() && store.turning === null;
+        return shell.screen === "title" && (shell.save.kind !== "ok" || shell.save.lost === true) && shell.drawer === null && !wiki.isOpen() && store.turning === null;
       },
     });
 // Recording what players do (the owner, 2026-12-06, BRIEF 5.13): where a run's record goes is a build setting,
