@@ -271,7 +271,7 @@ describe("hands", () => {
   it("Both Hands: each Grip she holds adds 1 to the multiplier, named in the sum", () => {
     const s = played(["ambidextrous", "hang_on"]);
     const l = landingOf(read(game, s), line(s), foeUid(s));
-    expect(l.parts.find((p) => p.what === "grip")).toEqual({ what: "grip", n: 2, adds: 2 });
+    expect(l.parts.find((p) => p.what === "grip")).toEqual({ what: "grip", n: 2, adds: 2, from: [{ key: "ambidextrous", name: "Both Hands", adds: 2 }] });
     expect(l.times).toBe(1 + l.parts.reduce((n, p) => n + p.adds, 0));
   });
   it("Grudge: 20 points for each Grip spent, on Let Go's own", () => {
@@ -310,7 +310,7 @@ describe("flip", () => {
   });
   it("Clean Catch: each flip on the bar adds 1 more, named in the sum", () => {
     const s = played(["clean_catch", "kickflip", "kickflip", "one_foot"]);
-    expect(landingOf(read(game, s), line(s), foeUid(s)).parts.find((p) => p.what === "flips")).toEqual({ what: "flips", n: 2, adds: 2 });
+    expect(landingOf(read(game, s), line(s), foeUid(s)).parts.find((p) => p.what === "flips")).toEqual({ what: "flips", n: 2, adds: 2, from: [{ key: "clean_catch", name: "Clean Catch", adds: 2 }] });
   });
   it("Ghost Ride: does the trick before it again, each ride", () => {
     const s = ride(ride(played(["kickflip", "ghost_ride"])));

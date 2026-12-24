@@ -39,6 +39,7 @@ function madeUp(n: number, choose: (s: GameState, keys: readonly string[]) => Ch
 async function read(text: string, of: PlayedGame = played): Promise<RunFacts> {
   const r = await factsOf(YARD, text, of);
   if (!r.ok) throw new Error(r.why);
+  if ("own" in r) throw new Error("read as a game with rules of its own");
   return r.facts;
 }
 
@@ -118,6 +119,20 @@ describe("a person's run read back", () => {
     const on = await read(madeUp(n + 1, (_s, keys) => ({ key: keys[0]!, ms: 1000 }), true).text);
     expect(on.fightMs[0]).toBe(n * 1000);
     expect(on.playedMs).toBe((n + 1) * 1000);
+  });
+
+  it("reads its fights turn by turn: each turn that was ended, its time, and the cards left that could be played", async () => {
+    // Nothing but the turn's end in every fight, until one is lost.
+    const { text } = madeUp(3000, (s, keys) => ({ key: s.screen.screen === "encounter" ? (keys.find((k) => k.startsWith("endTurn")) ?? keys[0]!) : keys[0]!, ms: 1000 }));
+    const f = await read(text);
+    const { turns } = f.turns!;
+    expect(f.result).toBe("lost");
+    expect(turns).toHaveLength(f.row.fights.reduce((n, x) => n + x.turns, 0));
+    expect(turns[0]).toMatchObject({ act: 1, fight: f.row.fights[0]!.name, nth: 1, turn: 1, ms: 1000, back: 0, moved: true });
+    expect(turns.every((t) => t.left! > 0)).toBe(true);
+    // Every card but a guard, while there is something to pay with: a strike is never left.
+    const all = await read(madeUp(60, (s, keys) => ({ key: noGuard(s, keys) }), true).text);
+    expect(all.turns!.turns.some((t) => t.left === 0)).toBe(true);
   });
 
   it("says how often each card was played in each fight, by the choices that played it", async () => {

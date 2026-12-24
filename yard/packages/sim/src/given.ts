@@ -91,18 +91,34 @@ function step(game: Game, state: GameState, key: string): { readonly next: GameS
   return { next: next.state, begins: flatten(next.events).some((e) => e.e === "encounterStarted") };
 }
 
-/** The fight that `key` begins from `state` with this case at the stop it goes to; `next` is what came of going there. */
+/**
+ * The fight that `key` begins from `state` with this case at the stop it goes to; `next` is what came of going there. The
+ * act's last stop names no fight: its boss stands in the act (ActDef.boss, or one dealt to the run), so there the act is
+ * given this one alone. That way each of an act's bosses is met by the same decks (Last Train's three an act, 2026-12-24).
+ */
 function otherRoom(game: Game, state: GameState, next: GameState, key: string, room: string, id: string): GameState {
   if (!Object.hasOwn(game.content.cases, room)) throw new Error(`${id}: this build has no room ${room}`);
   const to = next.run.map?.at;
   if (to === undefined || to === state.run.map?.at) throw new Error(`${id}: the fight begins at no stop of a map, so no other can stand there`);
+  const boss = (kase: string): boolean => game.content.cases[kase as CaseId]?.tier === "boss";
+  const last = next.screen.screen === "encounter" && boss(next.screen.enc.caseId);
+  if (last !== boss(room)) throw new Error(`${id}: ${room} is ${boss(room) ? "a boss" : "no boss"}, and the fight there is ${last ? "the act's boss" : "none"}`);
   const its = structuredClone(state);
   const map = its.run.map!;
   its.run.map = { ...map, stops: map.stops.map((s) => (s.id === to ? { ...s, case: room as CaseId } : s)) };
-  const there = step(game, its, key).next;
+  const there = step(last ? withBoss(game, state.run.act, room as CaseId) : game, last ? state : its, key).next;
   const begun = there.screen.screen === "encounter" ? there.screen.enc.caseId : "over as it begins";
   if (begun !== room) throw new Error(`${id}: the fight there is ${begun}, whatever its stop says`);
   return there;
+}
+
+/** The game with this boss at the act's end for every run. */
+function withBoss(game: Game, act: number, kase: CaseId): Game {
+  const only = (a: Game["content"]["acts"][number]): typeof a => {
+    const { bosses: _, ...others } = a.others ?? {};
+    return { ...a, boss: { variants: [], fallback: kase }, others };
+  };
+  return { ...game, content: { ...game.content, acts: game.content.acts.map((a) => (a.act === act ? only(a) : a)) as unknown as Game["content"]["acts"] } };
 }
 
 type Mech = Record<string, Record<string, readonly string[] | undefined> | undefined>;

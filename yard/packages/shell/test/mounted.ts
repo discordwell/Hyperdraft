@@ -56,12 +56,14 @@ class Knot {
     return k;
   }
   contains(k: Knot | null): boolean { return k !== null && (k === this || this.contains(k.parentNode)); }
+  get textContent(): string { return this.nodeType === 3 ? this.nodeValue : this.childNodes.map((k) => k.textContent).join(""); }
   /** Every element under it, itself among them. */
   all(): Knot[] { return this.nodeType === 1 ? [this, ...this.childNodes.flatMap((k) => k.all())] : []; }
   /** Of what a page asks for by a selector, a class alone (`.card-window`). */
   querySelector(what: string) { return this.all().slice(1).find((k) => (k.attrs.get("class") ?? "").split(" ").includes(what.slice(1))) ?? null; }
   querySelectorAll() { return []; }
   closest() { return null; }
+  focus() {}
   getClientRects() { return []; }
   getBoundingClientRect() { return { x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; }
   /** What react-dom listens for here, past the capture, which the page never uses. */
@@ -106,6 +108,8 @@ export async function mounted(node: ReactNode) {
     click: () => fire("click", under, null),
     /** The attributes of every element of a kind (`img`), as they stand now, a custom property of its style as `style --name`. */
     of: (name: string) => body.all().filter((k) => k.nodeName === name.toUpperCase()).map((k) => Object.fromEntries(k.attrs)),
+    /** All it says, as it stands now. */
+    says: () => body.textContent,
     /** Runs `does` and lets the page take in what comes of it. */
     after: (does: () => unknown) => act(async () => void (await does())),
     /** Tells whoever listens on the page's window of `kind`, and lets the page take in what comes of it; how many heard it. */

@@ -1,9 +1,13 @@
 // One short page about one run a person played, for the people who build the game: how it ended and where, health by
 // fight, what was offered and taken, the rests and hard fights, what looks stuck, and beside it what the test players
-// did from the same start on the same build. Only what the run and the rows say: no advice, no guess at why.
+// did from the same start on the same build. Then its turns: what was taken back, what took long, cards left, turns in
+// which nothing could be done, the same thing again and again. Only what the run and the rows say: no advice, no guess at why.
 
+import { quietTurns } from "./kit-record.ts";
 import type { KitRow } from "./kit-row.ts";
-import type { Pause, RunFacts, Unplayed, Where } from "./run-facts.ts";
+import type { OwnFacts, Pause, RunFacts, Unplayed, Where } from "./run-facts.ts";
+import type { TurnFacts, TurnsRead } from "./run-turns.ts";
+import { AGAIN, longTurns, usualMs } from "./run-turns.ts";
 
 /** A test player's run from the same start, or why there is none (yet). */
 export type Beside = { readonly name: string; readonly row: KitRow } | { readonly name: string; readonly why: string };
@@ -116,6 +120,7 @@ function fights(f: RunFacts, beside: readonly Beside[]): string[] {
   const played = beside.flatMap((b) => ("row" in b ? [b] : []));
   const lost = (x: { readonly hpIn: number; readonly hpOut: number }): string => String(Math.max(0, x.hpIn - x.hpOut));
   const tier: Readonly<Record<string, string>> = { elite: " (hard)", boss: " (boss)" };
+  const quiet = (x: Parameters<typeof quietTurns>[0]): string => (quietTurns(x) === null ? "" : `, ${quietTurns(x)} quiet`);
   const rows = mine.map((x, i) => {
     // A fight met twice in an act is set beside the other's second.
     const again = mine.slice(0, i).filter((y) => y.case === x.case && y.act === x.act).length;
@@ -123,15 +128,16 @@ function fights(f: RunFacts, beside: readonly Beside[]): string[] {
       `${x.act}, ${x.day}`,
       `${x.name}${tier[x.tier] ?? ""}`,
       `${x.hpIn} to ${x.hpOut} of ${x.maxHp}${x.won ? "" : x.hpOut === 0 ? ", lost" : ", left"}`,
-      String(x.turns),
+      `${x.turns}${quiet(x)}`,
       f.playedMs === null ? "" : timeText(f.fightMs[i] ?? 0),
       ...played.map((b) => {
         const same = b.row.fights.filter((y) => y.case === x.case && y.act === x.act)[again];
-        return same === undefined ? "not met" : `${lost(same)}${same.won ? "" : ", lost"}`;
+        return same === undefined ? "not met" : `${lost(same)}${same.won ? "" : ", lost"}${quiet(same) === "" ? "" : ` (${plural(same.turns, "turn")}${quiet(same)})`}`;
       }),
     ];
   });
-  return table(["Act, day", "Fight", "Health", "Turns", "Time", ...played.map((b) => `Lost by ${b.name}`)], rows);
+  const said = [...mine, ...played.flatMap((b) => b.row.fights)].some((x) => quietTurns(x) !== null);
+  return [...table(["Act, day", "Fight", "Health", "Turns", "Time", ...played.map((b) => `Lost by ${b.name}`)], rows), ...(said ? ["", "Quiet: the turns of a fight won that came after the last health was lost in it."] : [])];
 }
 
 /** Each name once, with how often it came: "Rope (3 times)". */
@@ -193,20 +199,73 @@ const passedOver = (f: RunFacts, others: readonly OtherRun[]): string[] =>
 
 const pauseLine = (p: Pause): string => `- ${timeText(p.ms)}: ${whereText(p.at)}. Then: ${p.did}${p.open.length === 0 ? "" : ` (one of ${p.open.length})`}.`;
 
+/** So many turns are named in a line; of the rest only how many. */
+const NAMED = 6;
+const turnText = (t: Pick<TurnFacts, "act" | "fight" | "nth" | "turn">): string => (t.nth === 0 ? `turn ${t.turn} of the run` : `${t.act === null ? "" : `Act ${t.act}, `}${t.fight ?? `fight ${t.nth}`}, turn ${t.turn}`);
+const turnList = <T extends Pick<TurnFacts, "act" | "fight" | "nth" | "turn">>(ts: readonly T[], more: (t: T) => string = () => ""): string =>
+  `${ts.slice(0, NAMED).map((t) => `${turnText(t)}${more(t)}`).join("; ")}${ts.length > NAMED ? `; and ${ts.length - NAMED} more` : ""}`;
+
+/** What a run's turns show, in numbers: one line of a list of runs, and the ground of its page's lines. Null: not to be told from its log. */
+export type TurnNumbers = { readonly turns: number; readonly usualMs: number | null; readonly back: number; readonly long: number; readonly left: number | null; readonly unmoved: number | null; /** Moves taken back more than three times in one turn. */ readonly again: number };
+
+export function turnNumbers({ turns, again }: TurnsRead): TurnNumbers {
+  const told = <K extends "left" | "moved">(k: K): boolean => turns.some((t) => t[k] !== null);
+  return {
+    turns: turns.length,
+    usualMs: usualMs(turns),
+    back: turns.reduce((n, t) => n + t.back, 0),
+    long: longTurns(turns).length,
+    left: told("left") ? turns.filter((t) => (t.left ?? 0) > 0).length : null,
+    unmoved: told("moved") ? turns.filter((t) => t.moved === false).length : null,
+    again: again.filter((a) => a.how === "taken back").length,
+  };
+}
+
+/** The run turn by turn: what the player did shows what they cannot say. */
+function turnByTurn(read: TurnsRead): string[] {
+  const { turns, again } = read;
+  if (turns.length === 0) return ["- No turn was ended."];
+  const n = turnNumbers(read);
+  const long = longTurns(turns);
+  const back = turns.filter((t) => t.back > 0).sort((a, b) => b.back - a.back);
+  const left = turns.filter((t) => (t.left ?? 0) > 0).sort((a, b) => b.left! - a.left!);
+  const unmoved = turns.filter((t) => t.moved === false);
+  const tried = again.filter((a) => a.how === "taken back").sort((a, b) => b.times - a.times);
+  const seen = again.filter((a) => a.how === "looked at").map((a) => a.what);
+  const looked = [...new Set(seen)].map((what) => ({ what, in: seen.filter((x) => x === what).length })).sort((a, b) => b.in - a.in);
+  return [
+    `- ${plural(turns.length, "turn")}${n.usualMs === null ? "" : `, half of them longer than ${timeText(n.usualMs)}`}.${turns[0]!.nth === 0 ? " Told from the log alone: the choices between fights are in the turn after them." : ""}`,
+    `- Moves taken back: ${n.back === 0 ? "none" : `${n.back}, in ${plural(back.length, "turn")}. Most in ${turnList(back.slice(0, 3), (t) => ` (${t.back})`)}`}.`,
+    ...(n.usualMs === null ? [] : [`- Three times as long as that or more: ${long.length === 0 ? "none" : `${plural(long.length, "turn")}. ${turnList(long, (t) => ` (${timeText(t.ms!)})`)}`}.`]),
+    ...(n.left === null ? [] : [`- Ended with a card in hand that could still be played: ${left.length === 0 ? "none" : `${plural(left.length, "turn")}. ${turnList(left, (t) => ` (${t.left})`)}`}.`]),
+    ...(n.unmoved === null ? [] : [`- Nothing they could do changed anything for a foe: ${unmoved.length === 0 ? "none" : `${plural(unmoved.length, "turn")}. ${turnList(unmoved)}`}.`]),
+    `- The same move taken back more than ${AGAIN} times in a turn: ${tried.length === 0 ? "none" : `${tried.slice(0, NAMED).map((a) => `${a.what}, ${a.times} times, in ${turnText(a.at)}`).join("; ")}${tried.length > NAMED ? `; and ${tried.length - NAMED} more` : ""}`}.`,
+    ...(looked.length === 0 ? [] : [`- Looked at more than ${AGAIN} times in a turn: ${looked.slice(0, NAMED).map((l) => `${l.what} (in ${plural(l.in, "turn")})`).join("; ")}${looked.length > NAMED ? `; and ${looked.length - NAMED} more` : ""}.`]),
+  ];
+}
+
+const minute = (iso: string): string => `${iso.slice(0, 16).replace("T", " ")} UTC`;
+const titled = (f: Pick<OwnFacts, "title" | "difficulty">, how: string): string => `# ${f.title}, ${f.difficulty.charAt(0).toUpperCase() + f.difficulty.slice(1)}: ${how}`;
+const runLine = (f: Pick<OwnFacts, "run" | "startedAt" | "commit" | "seed" | "actions" | "playedMs" | "undos" | "problems">, readAt: string): string[] => [
+  `Run ${f.run.slice(0, 10)}${f.startedAt === null ? "" : `, started ${minute(f.startedAt)}`}, build ${f.commit ?? "unknown"}, seed ${f.seed}. ${plural(f.actions, "action")}${f.playedMs === null ? "" : ` in ${timeText(f.playedMs)} of play (no pause counted over 2 minutes)`}, ${f.undos === 0 ? "none" : f.undos} taken back. Read ${minute(readAt)}.`,
+  ...f.problems.map((p) => `The log is not whole: ${p}.`),
+];
+const RESULTS: Readonly<Record<OwnFacts["result"], string>> = { won: "won", lost: "lost", abandoned: "given up", unfinished: "left with no end" };
+
+/** The page of a run of a game whose rules are its own: how it ended, and its turns. */
+export const ownPage = (f: OwnFacts, readAt: string): string => `${[titled(f, RESULTS[f.result]), "", ...runLine(f, readAt), "", ...turnSection(f.turns)].join("\n")}\n`;
+
+/** The section every page has, of a run that was played again and of one that was not. */
+export const turnSection = (turns: TurnsRead): string[] => ["## Turn by turn", "", ...turnByTurn(turns)];
+
 /** The page, in markdown. `readAt`: when it was read (ISO). `others`: the other runs of the game read so far. */
 export function runPage(f: RunFacts, beside: readonly Beside[], readAt: string, others: readonly OtherRun[] = []): string {
-  const minute = (iso: string): string => `${iso.slice(0, 16).replace("T", " ")} UTC`;
   const played = beside.flatMap((b) => ("row" in b ? [b] : []));
   const missing = beside.flatMap((b) => ("why" in b ? [`${b.name}: ${b.why}`] : []));
-  const title = f.difficulty.charAt(0).toUpperCase() + f.difficulty.slice(1);
-  const out = [
-    `# ${f.title}, ${title}: ${headline(f)}`,
-    "",
-    `Run ${f.run.slice(0, 10)}${f.startedAt === null ? "" : `, started ${minute(f.startedAt)}`}, build ${f.commit ?? "unknown"}, seed ${f.seed}. ${plural(f.actions, "action")}${f.playedMs === null ? "" : ` in ${timeText(f.playedMs)} of play (no pause counted over 2 minutes)`}, ${f.undos === 0 ? "none" : f.undos} taken back. Read ${minute(readAt)}.`,
-    ...f.problems.map((p) => `The log is not whole: ${p}.`),
-  ];
+  const out = [titled(f, headline(f)), "", ...runLine(f, readAt)];
   const first = standsOut(f, others);
   if (first.length > 0) out.push("", "## What stands out", "", ...first.map((l) => `- ${l}`));
+  if (f.turns !== undefined) out.push("", ...turnSection(f.turns));
   out.push("", "## Health by fight", "", ...fights(f, beside));
   if (played.length + missing.length > 0) {
     out.push("", "## Beside the test players, from the same start on the same build", "");

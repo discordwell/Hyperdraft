@@ -62,7 +62,7 @@ describe("Loy in the open", () => {
     const { o, now, loy } = page(state), shell = now.mech!["moult"] as unknown as MoultView, then = o.climb!;
     expect(sign(state, "Wants a shell")!.tip).toBe("Leave a cast while Loy is not attacking, and Loy comes for it: Boathook, 30.");
     expect(shell.moult.smells).toEqual([loy.uid]);
-    expect(climbWords(shell, { then, hit: undefined, ends: null })).toContain("Perkin Loy comes for your cast.");
+    expect(climbWords(shell, { then, hit: undefined })).toContain("Perkin Loy comes for your cast.");
     // Over his head stands then what comes: the hurdle halves it, for she is Soft.
     const over = enemyPlate(foeShown(loy, then), null, false, [], then).intent!.chips.find((c) => c.glyph === "hit")!;
     expect(over.tip).toMatch(/^Boathook: 15 damage\. It would be 30: the Wattle Hurdle halves it/);

@@ -4,11 +4,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { KeyValueStore } from "../../../../packages/shell/src/session/save.ts";
 import type { CaseId, EncounterView, EnemyView } from "../../../../packages/core/src/index.ts";
-import { createLog, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import { createLog, legalActions, newRun, observe, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { Tried } from "../engine.tsx";
 import { deedGlyph, encounterOf, enemyPlate, foeShown, heroPlate, intentOf, landing, signOfRule, signsOn, toldOf, traitChips } from "../table.tsx";
 import { beastsIn } from "../../mechanics/beasts.ts";
+import { LOYS } from "../../mechanics/beasts/loy.ts";
 import { glyphs } from "../glyphs.tsx";
 import { signs } from "../signs/key.ts";
 import { SIGNS, paintOf } from "../signs/signs.ts";
@@ -24,7 +25,8 @@ const painted = (id: string): boolean => id in glyphs && glyphs[id]!.svg.include
 describe("a sign", () => {
   it("is painted for every rule of every foe, every deed and all that comes", () => {
     const all = new Set([...DEED_SIGNS, signOfRule("drags"), ...fights(1).flatMap((f) => f.seen.flatMap((o) => encounterOf(o)!.enemies.flatMap((e) => [...traitChips(e), ...(intentOf(e.intent, false, e.traits)?.chips ?? [])].map((c) => c.glyph))))]);
-    expect([...all].filter((id) => !painted(id) || id === "act")).toEqual([]);
+    // One without a sign gets the plain mark or the moult's: the Dor rolled its ball back under the sign of a moult (2026-12-24).
+    expect([...all].filter((id) => !painted(id) || id === "act" || id === "moult")).toEqual([]);
   });
   // A candle was a foe's that waits for her and a thing of hers that can wait; a beetle on its back stood for one that charges (2026-12-23).
   it("is no other's, but where the two are one thing", () => {
@@ -36,14 +38,33 @@ describe("a sign", () => {
     expect(new Set(["winds", "steps", "coming", "out", "looks", "behind", "ropes", "feelers"].map((ev) => deedGlyph(ev, "")))).toEqual(new Set(["winds"]));
     expect(SIGNS["winds"]).not.toBe(SIGNS["hit"]);
   });
-  // Over two Coursers: 27, the bite, and 27 again for the same run (2026-12-23).
-  it("of a blow drawn back stands once over a foe, and says the number its rule does", () => {
-    const foes = fights(1).flatMap((f) => f.seen.flatMap((o) => encounterOf(o)!.enemies)).flatMap((e) => {
-      const drawn = (intentOf(e.intent, false, e.traits)?.chips ?? []).filter((c) => c.glyph === "winds" && c.n !== null), next = e.traits?.find((t) => t.id === "next")?.n;
-      return drawn.length === 0 || next === undefined ? [] : [{ who: e.name, turn: e.intent!.name, drawn: drawn.map((c) => c.n), next }];
-    });
-    expect(foes.length).toBeGreaterThan(20);
-    expect(foes.filter((f) => f.drawn.length !== 1 || f.drawn[0] !== f.next)).toEqual([]);
+  // Over two Coursers: 27, the bite, and 27 again for the same run; and one that strikes 3 times for 26 next turn showed "78" (2026-12-23).
+  it("of next turn's blow stands once over a foe, each hit of it with how often it comes, as this turn's do, and that is what then comes", () => {
+    const wrong: string[] = [], told = new Set<string>(), often = new Set<string>();
+    for (const id of Object.keys(game.content.cases as object)) {
+      let state = newRun(game, { seed: seed(1), difficulty: "regular" });
+      state.run.act = Number(/^a(\d)/.exec(id)?.[1] ?? 1) as typeof state.run.act;
+      state.run.hp = state.run.maxHp = 9000;
+      startEncounter({ game, state, log: createLog(false) }, { caseId: id as CaseId, soured: false, street: null });
+      for (let turn = 1; turn <= 12 && state.screen.screen === "encounter"; turn++) {
+        // On whom the King's leg comes down is told at that one's feet, and its blow is no sign over itself.
+        const blows = (glyph: string): ReadonlyMap<number, readonly string[]> => new Map((encounterOf(observe(game, state))?.enemies ?? []).filter((e) => (e.enemy as string) !== "kings_leg").map((e) => [e.uid as unknown as number, (intentOf(e.intent, false, e.traits)?.chips ?? []).filter((c) => c.glyph === glyph && c.n !== null).map((c) => `${c.n} x${c.times}`)]));
+        const next = blows("winds"), r = step(game, state, legalActions(game, state).find((l) => l.action.t === "endTurn")!.action);
+        if (!r.ok) break;
+        state = r.state;
+        const now = blows("hit");
+        for (const [uid, says] of next) {
+          const then = now.get(uid);
+          if (says.length === 0 || then === undefined) continue;
+          told.add(id);
+          if (says.some((x) => !x.endsWith("x1"))) often.add(id);
+          if (says.join() !== then.join()) wrong.push(`${id} turn ${turn}, foe ${uid}: ${says.join()} was told, and ${then.join()} came`);
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+    expect(told.size).toBeGreaterThan(15);
+    expect(often.size).toBeGreaterThan(3);
   });
   it("has a number only for what happens", () => {
     const seen = fights(1).flatMap((f) => f.seen.flatMap((o) => { const enc = encounterOf(o)!; return enc.enemies.flatMap((e) => (landing(intentOf(e.intent, false, e.traits), e, enc)?.chips ?? []).map((c) => ({ ...c, who: e.name }))); }));
@@ -115,7 +136,7 @@ describe("the note on whoever it is", () => {
 
 // The wiki has the rest of what a sign means, in the words of the page.
 describe("the key of the signs", () => {
-  const looks = fights(1).filter((f) => f.id !== "a3_loy").flatMap((f) => f.seen.map((o) => encounterOf(o)!)), { feet, over } = signs.met(looks), rows = [...feet, ...over, ...signs.hers(), ...signs.margin(), ...signs.counters()];
+  const looks = fights(1).filter((f) => !(LOYS as readonly string[]).includes(f.id)).flatMap((f) => f.seen.map((o) => encounterOf(o)!)), { feet, over } = signs.met(looks), rows = [...feet, ...over, ...signs.hers(), ...signs.margin(), ...signs.counters()];
   it("has every sign of a fight, with a name and a sentence", () => {
     const has = new Set(rows.map((r) => paintOf(r.glyph)));
     const seen = looks.flatMap((enc) => enc.enemies.flatMap((e) => [...traitChips(e), ...(landing(intentOf(e.intent, false, e.traits), e, enc)?.chips ?? [])])).map((c) => c.glyph).filter((g) => g !== "act");
@@ -163,4 +184,31 @@ it("while the moult is pointed at, over every foe stands what stands there after
     if (enc.enemies.some((e) => JSON.stringify(over(e, enc)) !== JSON.stringify(over(foeShown(e, then), then)))) looked += 1;
   }
   expect(looked).toBeGreaterThan(5);
+});
+
+// "What it fires if you moult now" had no number beside it, and a player read the rule's 20 where 40 came (2026-12-23).
+it("the Master Gunner's note says what he fires if she moults now, and that is what his sign shows then, and what comes", () => {
+  let state = newRun(game, { seed: seed(1), difficulty: "regular", relics: [], deck: ["plate", "cut", "plate"].map((card) => ({ card, upgraded: false })) } as never);
+  state.run.act = 3;
+  state.run.hp = state.run.maxHp = 9000;
+  startEncounter({ game, state, log: createLog(false) }, { caseId: "a3_embrasure" as CaseId, soured: false, street: null });
+  const said: number[] = [];
+  for (let turn = 1; turn <= 2; turn++) {
+    if (state.screen.screen !== "encounter") throw new Error("no fight");
+    state.screen.enc.player.block = 20;
+    const o = client.engine.observe(state) as Tried, gunner = (enc: EncounterView): EnemyView => enc.enemies.find((e) => (e.enemy as string) === "master_gunner")!, e = gunner(encounterOf(o)!);
+    const n = Number(/Moult now and it fires (\d+)\./.exec(JSON.stringify(toldOf(enemyPlate(e, null, false, [], encounterOf(o)!))))![1]);
+    said.push(n);
+    expect(e.traits!.find((t) => t.id === "smells_moult")!.says).toContain(`Fires, ${n}.`);
+    const over = foeShown(e, o.climb!);
+    expect((intentOf(over.intent, false, over.traits)?.chips ?? []).filter((c) => c.glyph === "hit").map((c) => c.n! * c.times)).toEqual([n]);
+    const shed = step(game, state, legalActions(game, state).find((l) => (l.key as string) === MOULT_KEY)!.action);
+    if (!shed.ok) throw new Error("no moult");
+    const comes = observe(game, shed.state).screen;
+    expect(comes.view === "encounter" && comes.enemies.find((x) => x.uid === e.uid)!.intent!.parts.flatMap((p) => (p.part === "hit" ? [p.perHit * p.hits] : []))).toEqual([n]);
+    const r = step(game, state, legalActions(game, state).find((l) => l.action.t === "endTurn")!.action);
+    if (!r.ok) throw new Error("no next turn");
+    state = r.state;
+  }
+  expect(said[1]).toBe(said[0]! + 20);
 });

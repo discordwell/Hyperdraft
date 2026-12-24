@@ -1,0 +1,138 @@
+// The corner at the top right of every page of a run: deck, map, wiki, menu, in this order (app/corner.ts has the owner's
+// words, 2026-12-24). A game gives it as a view of its own (game.ts `Views.corner`), made of these signs in its own
+// drawing, and leaves the four out of its bar. The shell lays that view over every page of a run: over the ground a card of
+// the hand is laid on, and over an open drawer, so that the press that opened the map shuts it.
+
+import type { ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
+import type { CornerSign } from "../app/corner.ts";
+import { CORNER_CONTROL, CORNER_KEY, onTheMap } from "../app/corner.ts";
+import { useForm } from "../app/box.ts";
+import { useSnap, useStore } from "../app/context.tsx";
+import { SETTINGS_DRAWER, sendOf } from "../app/store.ts";
+import type { DesignBox } from "../game.ts";
+import { PHONE } from "../theme/css.ts";
+import { closes } from "./click.ts";
+import { Glyph } from "./Glyph.tsx";
+import type { OwnButton } from "./RunBar.tsx";
+import { RulesButton, SettingsButton } from "./RunBar.tsx";
+import type { TipWords } from "./Tip.tsx";
+import { useTip } from "./Tip.tsx";
+
+/** What a sign of the corner that opens a drawer is told: the drawer, where the game calls it otherwise, what pointing at it says, and the game's drawing in the shell's place. */
+type DrawerButton = OwnButton & { readonly opens?: string; readonly tip?: TipWords };
+
+function DrawerSign(props: DrawerButton & { readonly sign: "deck" | "map"; readonly label: string; readonly words: TipWords; readonly here: boolean; readonly plain: ReactNode }) {
+  const store = useStore();
+  const opens = props.opens ?? props.sign;
+  const open = useSnap().shell.drawer === opens;
+  const tip = useTip({ ...(props.tip ?? props.words), key: CORNER_KEY[props.sign] });
+  const phone = useForm() === "phone";
+  const pressed = props.here || open;
+  return (
+    <button
+      type="button"
+      {...tip}
+      data-control={CORNER_CONTROL[props.sign]}
+      aria-label={props.label}
+      {...(props.here ? { "aria-pressed": true } : { "aria-expanded": open, onClick: closes(() => store.send({ kind: "drawer", open: opens })) })}
+      className={props.className}
+      style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, minWidth: PHONE.tap, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...(props.here ? { cursor: "default" } : {}), ...(pressed && props.children === undefined ? PRESSED : {}), ...props.style }}
+    >
+      {props.children ?? props.plain}
+    </button>
+  );
+}
+
+/** How the shell's plain sign stands while what it opens is on the page. */
+const PRESSED = { background: "var(--ground)", color: "var(--paper)", boxShadow: "inset 0 0 0 2px var(--line)" } as const;
+
+/** The deck's sign, with how many cards it holds (`n`); it opens the drawer named `deck` and shuts it. `field`: the engine's field that number shows (page.ts `data-value-of`), where it is not `deck`. */
+export function DeckButton(props: DrawerButton & { readonly n?: number | string; readonly field?: string }) {
+  const title = props.n === undefined ? "Your deck" : `Your deck, ${props.n} cards`;
+  return (
+    <DrawerSign
+      {...props}
+      sign="deck"
+      label={props.n === undefined ? "Deck" : `Deck ${props.n}`}
+      words={{ title, line: "Every card you own." }}
+      here={false}
+      plain={
+        <>
+          <Glyph name="deck" size={18} />
+          {props.n !== undefined && <span data-value-of={props.field ?? "deck"}>{props.n}</span>}
+        </>
+      }
+    />
+  );
+}
+
+/** The map's sign; it opens the drawer named `map` and shuts it. On the map's own page (`here`, the shell's own reading where absent) it stands pressed, and a press does nothing. */
+export function MapButton(props: DrawerButton & { readonly here?: boolean }) {
+  const store = useStore();
+  const snap = useSnap();
+  return <DrawerSign {...props} sign="map" label="Map" words={{ title: "The map", line: "Every stop of the act and the ways between them." }} here={props.here ?? onTheMap(store.game.views, snap)} plain={<Glyph name="map" size={18} />} />;
+}
+
+/** The room at the corner's outer side, and between two of its signs, design px: the same in every game that uses the plain row. */
+export const CORNER_ROW = { desk: { edge: 12, gap: 14, h: 36 }, phone: { edge: 8, gap: 6, h: PHONE.tap } } as const;
+
+/**
+ * The four signs in their row. `null` for a deck or a map leaves it out, as in a run with no map; `wiki` and `menu` take the
+ * game's drawing alone. `h`: how tall the row is, the game's bar's height where it has one, whose line under it stays in
+ * sight.
+ */
+export function Corner(props: { readonly deck?: Parameters<typeof DeckButton>[0] | null; readonly map?: Parameters<typeof MapButton>[0] | null; readonly wiki?: OwnButton; readonly menu?: OwnButton; readonly h?: number; readonly gap?: number; readonly edge?: number; readonly className?: string }) {
+  const store = useStore();
+  const row = CORNER_ROW[useForm() === "phone" ? "phone" : "desk"];
+  return (
+    <div className={props.className ?? "display"} style={{ display: "flex", alignItems: "center", boxSizing: "border-box", gap: props.gap ?? row.gap, height: props.h ?? row.h, paddingRight: props.edge ?? row.edge, paddingBottom: "var(--stroke-hair)" }}>
+      {props.deck !== null && <DeckButton {...props.deck} />}
+      {props.map !== null && <MapButton {...props.map} />}
+      {store.game.words.terms !== undefined && <RulesButton {...props.wiki} />}
+      <SettingsButton {...props.menu} />
+    </div>
+  );
+}
+
+/** Where the corner lies: over a card held up to be read, under what a panel over the page covers, and over an open drawer. */
+const LAYER = { page: "calc(var(--z-inspect) + 1)", panel: "calc(var(--z-live) + 2)", drawer: "calc(var(--z-dialog) + 1)" } as const;
+
+/**
+ * The game's corner, laid over the page (app/App.tsx). It says its size to the page (`--corner-w`, `--corner-h`), so that a
+ * bar keeps its place free and a drawer opens under it. `panel`: a panel lies over the page (`Views.over`): "covers" lies
+ * over the corner too, "bar" leaves the run bar's place to it. `inert`: something lies over all of it.
+ *
+ * It is live over the game's own drawers and the shell's settings. A page of settings of the game's own (`Views.settings`)
+ * holds its own way out, and lies over it.
+ */
+export function CornerLayer(props: { readonly box: DesignBox; readonly panel: "covers" | "bar" | null; readonly inert: boolean }) {
+  const store = useStore();
+  const snap = useSnap();
+  const send = useMemo(() => sendOf(store), [store]);
+  const el = useRef<HTMLDivElement>(null);
+  const drawer = snap.shell.drawer;
+  const under = props.panel === "covers" || (drawer === SETTINGS_DRAWER && store.game.views.settings !== undefined);
+  useLayoutEffect(() => {
+    const at = el.current!, page = at.closest<HTMLElement>('[data-region="app"]');
+    if (page === null) return;
+    const says = (): void => {
+      page.style.setProperty("--corner-w", `${at.offsetWidth}px`);
+      page.style.setProperty("--corner-h", `${at.offsetHeight}px`);
+    };
+    says();
+    const watch = new ResizeObserver(says);
+    watch.observe(at);
+    return () => {
+      watch.disconnect();
+      page.style.removeProperty("--corner-w");
+      page.style.removeProperty("--corner-h");
+    };
+  }, []);
+  const V = store.game.views.corner!;
+  return (
+    <div ref={el} data-region="corner" data-at-once="" inert={props.inert || under} style={{ position: "absolute", top: 0, right: 0, zIndex: under ? LAYER.panel : drawer !== null ? LAYER.drawer : LAYER.page }}>
+      <V box={props.box} model={snap.model} send={send} />
+    </div>
+  );
+}

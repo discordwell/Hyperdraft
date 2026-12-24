@@ -64,7 +64,7 @@ is counted in leaves: one a day, torn off each morning, and after a loss they li
 **What it is.** Cards pushed off the block, one after another, to the right. Each has its text and its symbols, and what he asks of it first is: does it help with the step that is open?
 
 - The row begins at the block, not in the middle: block (x 14), then the cards from x 272, 206 apart, 198 by 241, then the file's two places, then UNDO and END TURN. One reads the turn from left to right: from the block, through the hand, into the file or onto a man.
-- **Whatever has a symbol for the open step stands 50 px higher (y 634, the others 684), and that symbol is yellow on its foot.** What serves nothing lies low. Nobody has to be told. The order of the cards never changes, and all have one size.
+- **Whatever has a symbol for the open step has that symbol yellow on its foot, and stands 14 px higher.** It stood 50 px higher (y 634, the others 684; built, 44), until the owner asked on 2026-12-23 that all cards of a hand lie evenly: in a hand of five the one that served nothing read as a card out of its row. 14 px is still seen, and the yellow symbol says the rest. Nobody has to be told. The order of the cards never changes, and all have one size.
 - With two steps open, both count. A card whose symbol no longer fits sinks as the step closes, 90 ms, paper that slides.
 - Counted over all 291 beats that ask for symbols, five cards dealt from the starting deck: with one step open (227 beats) 2.4 of five stand on average, and in one deal of twenty none does. With two or more open (64 beats) about four stand; there the one that lies low is the news. The rule is the same everywhere, so it is always true.
 - The place where symbols are handed in is a piece of the file, manila, 240 by 150, with two paper clips. **The case's band is the file's front:** manila instead of the navy tray, the tiles as they are.
@@ -168,8 +168,9 @@ Each lands by itself, and the game is whole after each.
 up with its symbol yellow (`client/src/encounter/serves.ts`), the file's manila, his health on a slip, and in the fight the
 paper tabs with what he keeps beside them in place of the bar. Where the real page asked for something else than the drawing:
 
-- The place for symbols lies at the right edge over END TURN, as wide as it and UNDO, and is taller: the fight's odd rule, what
-  the case pays and what a spend would lose are written on it in ink. The row has the width that was left empty there.
+- The place for symbols lies at the right edge over END TURN, as wide as it and UNDO, and is taller: what the case pays and
+  what a spend would lose are drawn on it, a picture and a number each. The fight's odd rule is a tab at the file's end. The row
+  has the width that was left empty there.
 - The casebook's tab keeps its folder: an open book is one of the five symbols in a fight. The log is the casebook's right page.
 - With two or more steps open and all but one of the cards serving, none stands: only the symbols are yellow.
 - The purse is not shown, except where a step is paid with money and as the case pays, so the coins have somewhere to fall.

@@ -37,7 +37,7 @@ function fought(id: string, hard: boolean, seen: Map<string, Map<string, Mark>>,
     if (enc.turn !== turn) [turn, hits, answered] = [enc.turn, 0, false];
     const { screen, legal } = observe(game, state);
     if (screen.view !== "encounter") return;
-    if (id !== END.fight) keep(screen, looks);
+    if (!END.fight(id)) keep(screen, looks);
     for (const e of screen.enemies) for (const t of (e.traits ?? []) as readonly Mark[]) {
       const id = e.enemy as string;
       if (enemies[id as never]!.traits?.some((x) => x.id === t.id) === true) continue;
@@ -80,7 +80,7 @@ function met(): Met {
   if (all !== null) return all;
   const seen = new Map<string, Map<string, Mark>>(), looks = new Map<string, EncounterView>();
   for (const id of Object.keys(cases)) for (const hard of [false, true]) fought(id, hard, seen, looks);
-  for (const id of Object.keys(cases)) if (id !== END.fight) moved(id, looks);
+  for (const id of Object.keys(cases)) if (!END.fight(id)) moved(id, looks);
   return (all = { marks: seen, looks: [...new Set(looks.values())] });
 }
 /** Every fight but the last, each time something stood in it that had not stood in one before. */

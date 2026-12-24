@@ -50,16 +50,26 @@ export function statusGhosts(session: Session | null, options: readonly PlayOpti
  */
 export function clearTags(session: Session | null, options: readonly PlayOption[], board: readonly { readonly uid: number }[]): Map<number, IfClearedView> {
   const out = new Map<number, IfClearedView>();
-  if (session === null || board.length === 0) return out;
   for (const o of options) {
-    if (o.target === null) continue;
-    const p = session.previewPlay(o.key);
-    if (p === null || p.cleared === null) continue;
-    const down = new Set<number>();
-    for (const { e } of eventsOf(p.events)) if (e.e === "defeated") down.add(e.enemy);
-    if (board.every((x) => down.has(x.uid))) out.set(o.target, p.cleared);
+    const c = o.target === null ? null : clearedBy(session, o, board);
+    if (c !== null) out.set(o.target!, c);
   }
   return out;
+}
+
+/** The same of a card that names nobody and fells everybody standing, for the sign at the door (WayChips.tsx): who comes in then. */
+export function clearsAll(session: Session | null, options: readonly PlayOption[], board: readonly { readonly uid: number }[]): IfClearedView | null {
+  const o = options.length === 1 && options[0]!.target === null ? options[0]! : null;
+  return o === null ? null : clearedBy(session, o, board);
+}
+
+function clearedBy(session: Session | null, o: PlayOption, board: readonly { readonly uid: number }[]): IfClearedView | null {
+  const p = session === null || board.length === 0 ? null : session.previewPlay(o.key);
+  // One raised where he fell is up again: the room is not clear.
+  if (p === null || p.cleared === null || p.cleared.then === "up") return null;
+  const down = new Set<number>();
+  for (const { e } of eventsOf(p.events)) if (e.e === "defeated") down.add(e.enemy);
+  return board.every((x) => down.has(x.uid)) ? p.cleared : null;
 }
 
 /** Each enemy's HP after the play, from the preview's kept events. */

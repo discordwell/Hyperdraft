@@ -235,7 +235,7 @@ describe("a shell he gets into", () => {
   };
   const beaten = (state: GameState): GameState => { Object.assign(enc(state).player, { energy: 9 }); enc(state).player.statuses.grit = 900; enc(state).enemies[0]!.block = 0; return act(state, "play"); };
   // Robber and Hornet each went to one card before he had had a turn in them, and he cost a good deck 3 health (2026-12-23, five starts by hand).
-  it.each(["number_nine", "robber", "victualler", "stag", "wallfish", "hornet"])("does not break until he has had a turn in it, and that is one turn: %s", (id) => {
+  it.each(["number_nine", "robber", "victualler", "stag", "wallfish", "hornet", "dor", "forty_legs", "upholsterer"])("does not break until he has had a turn in it, and that is one turn: %s", (id) => {
     let state = into(`loy_${id}`);
     const { maxHp } = enc(state).enemies[0]!, health = state.run.hp;
     expect(signsOn(state)["keeps"]).toMatchObject({ n: Math.ceil(maxHp / 4), says: `That is ${Math.ceil(maxHp / 4)}, until Loy has had a turn in it.` });
@@ -393,7 +393,7 @@ describe("what comes next turn", () => {
     allOf(out, "wait");
     const waits = act(out, "play"), told = signsOn(waits);
     expect(enc(waits).enemies[0]!.intent!.hesitate).toBe(true);
-    expect(told["next"]).toMatchObject({ n: 5 * 26, says: "The shell comes down on you: 130 damage, 5 times 26." });
+    expect(told["next"]).toMatchObject({ n: 5 * 26, says: "The shell comes down on you: 26 damage, 5 times." });
     expect(told["toNext"]!.says).toBe("Loy gets into it as your next turn ends.");
     const next = act(waits, "endTurn"), { screen } = observe(game, next);
     expect(screen.view === "encounter" && screen.incoming.total).toBe(5 * 26);
@@ -402,7 +402,7 @@ describe("what comes next turn", () => {
     const out = act(inThird(), "play"), says = signsOn(out)["next"]!.says, next = act(out, "endTurn"), { screen } = observe(game, next);
     const [hit] = screen.view === "encounter" ? screen.enemies[0]!.intent!.parts : [];
     expect(hit).toMatchObject({ part: "hit" });
-    if (hit?.part === "hit") expect(says).toBe(`Cut, Cut, Plate: ${hit.perHit * hit.hits} damage, ${hit.hits} times ${hit.perHit}.`);
+    if (hit?.part === "hit") expect(says).toBe(`Cut, Cut, Plate: ${hit.perHit} damage, ${hit.hits} times.`);
   });
 });
 

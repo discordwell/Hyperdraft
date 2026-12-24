@@ -15,6 +15,9 @@ export const STAYS_DRAWN = "The blow it was winding up still comes.";
  *  cast of hers takes it; it comes beside what the foe is really doing, which is no attack: it can still smell her. */
 export const PAST = "past", FALL = "fall", BANG = "bang", OVER = "over", ASIDE = "aside";
 
+/** The part of a move that is the ball getting to her (wood.ts `ball`). */
+export const BALL = "ball";
+
 /** What is kept of one beast. Each rule says at its entry what the last five are to it. */
 export type Own = {
   /** Times it has made each of its moves: what it grows by. */
@@ -25,6 +28,8 @@ export type Own = {
   at: EnemyUid | null;
   /** It is in the middle of its move; the turn it last made one in, which may be hers (Get It Over With). */
   moving?: true; moved?: number;
+  /** What no hit takes it below this turn, for one whose health goes by steps. */
+  stop?: number;
 };
 export type Beasts = {
   foes: Record<string, Own>;
@@ -63,7 +68,7 @@ export type At = {
   /** What another kind is still to be, after it. */
   readonly after: (id: string) => readonly Coming[];
   /** A move of its own or of another kind it may become, or that kind's first, as it would land next turn: its name, its first hit and how many. `kept`: what is kept of it by then, where that is another than now. */
-  readonly opens: (id: string, move?: string, kept?: Partial<Own>) => { readonly name: string; readonly n: number; readonly times: number };
+  readonly opens: (id: string, move?: string, kept?: Partial<Own>) => { readonly name: string; readonly n: number; readonly times: number; readonly each: readonly Blow[] };
   /** A move of another kind it gets up as at once, with nothing on it, as it would land this turn: its first hit and how many. */
   readonly turnsTo: (id: string, move: string) => { readonly n: number; readonly times: number };
   /** The hardest single hit in the move another foe shows now; 0 for one that does not strike. */
@@ -71,7 +76,7 @@ export type At = {
   /** What a move lands for now, statuses and all: its first hit and how many of them, or all it does together. */
   readonly hits: (move: string) => { readonly n: number; readonly times: number; readonly all: number };
   /** The same for the move its order has for next turn, as it will land then. */
-  readonly hitsNext: () => { readonly n: number; readonly times: number; readonly all: number };
+  readonly hitsNext: () => { readonly n: number; readonly times: number; readonly all: number; readonly each: readonly Blow[] };
 };
 
 export type Coming = { readonly enemy: EnemyId; readonly hp: number };
@@ -181,7 +186,11 @@ export type DeedOf = {
   readonly says: (n: number) => string;
   readonly now?: (a: At, n: number) => number;
   readonly does?: (a: At, now: number, n: number) => void;
+  /** Its number is the blow of the turn after, all of it (`At.hitsNext`). */
+  readonly next?: true;
 };
+/** What a move that draws its blow back shows of it. */
+export const NEXT: DeedOf = { says: (n) => `${n} next turn`, now: (a) => a.hitsNext().all, next: true };
 
 export const SELF: EffectCtx = { source: { src: "module", id: MOULT }, target: null, subject: null, paired: false };
 export const PLAYER: UnitRef = { unit: "player" };
@@ -194,13 +203,24 @@ export const breaksBy = (a: At): void => { if (yourTurn(a.es)) a.s.beasts.broken
  * taken off as the blow ended was never taken off after a jar, and the next Cut said 25 and did nothing (2026-12-23, by hand).
  */
 export const isRest = (a: At): boolean => { const { brokenBy: b } = a.s.beasts; return b !== undefined && b.foe === a.e.uid && b.by === a.es.enc.piles.resolving; };
-/** What comes next turn, all of it, as the number on its sign; then what it is made of. */
-export const comesNext = (what: string, n: number, times: number): FoeTrait => ({ id: "next", name: "Next turn", n: n * times, says: `${what}: ${n * times} damage${times > 1 ? `, ${times} times ${n}` : ""}.` });
+/**
+ * What one that smells a moult comes with; `n` may say that it grows. `now`: a moult this turn would bring it. One with a small blow of 5 before
+ * the great one of next turn came too, and its words said "while it is not attacking" (a player, 2026-12-24).
+ */
+export const smellsSays = (name: string, n: string, times: number, past: boolean, now = false): string => `${now ? "If you moult this turn, it comes for you instead" : "Moult while it is not attacking, and it comes for you"}: ${name}, ${n}${times > 2 ? `, ${times} times` : times === 2 ? ", twice" : ""}${past ? ", past Shell" : ""}.`;
+/** One blow, and how often it comes. */
+export type Blow = { readonly n: number; readonly times: number };
+/**
+ * What comes next turn: `n` is all of it, `hits` each blow of it with how often it comes, and so it is written, as this turn's is. A run
+ * of 26, three times, had 78 over the Courser (a stranger, 2026-12-23).
+ */
+export type NextBlow = FoeTrait & { readonly what: string; readonly hits: readonly Blow[] };
+export const comesNext = (what: string, hits: readonly Blow[]): NextBlow => ({ id: "next", name: "Next turn", n: hits.reduce((sum, { n, times }) => sum + n * times, 0), what, hits, says: `${what}: ${hits.map(({ n, times }) => `${n} damage${times > 1 ? `, ${times} times` : ""}`).join(" and ")}.` });
 /**
  * A blow that comes next turn whatever she does, told a turn before it. The Doorhead's and the Master Gunner's came on one turn, 99 of
  * them, and on the turn before the one kept the door and the other had 40 in the claw (2026-12-23).
  */
-export const nextBlow = (a: At, move: string, kept?: Partial<Own>): readonly FoeTrait[] => { const { name, n, times } = a.opens(a.e.enemy as string, move, kept); return [comesNext(name, n, times)]; };
+export const nextBlow = (a: At, move: string, kept?: Partial<Own>): readonly FoeTrait[] => { const { name, each } = a.opens(a.e.enemy as string, move, kept); return [comesNext(name, each)]; };
 /** The quarter of its health that some keep whatever she deals them. */
 export const quarterOf = (e: Pick<EnemyState, "maxHp">): number => Math.ceil(e.maxHp / 4);
 /** That quarter as a mark: what no hit takes it below. */
@@ -211,7 +231,7 @@ export const soft = (es: EncSim): boolean => es.enc.player.block === 0;
 /** The move it shows; null for one that will make none. */
 export const shows = (e: EnemyState): string | null => (e.intent === null || e.intent.hesitate ? null : (e.intent.action as string));
 /** What a rule has done, in two to five words: the page puts those that change something for her on a plate over the beast (client/beats.tsx `PLATES`). */
-export const say = (a: Pick<At, "es" | "e">, ev: string, n: number, words: string | null): void => emitMech(a.es, MOULT, ev, n, () => words, { foe: a.e.uid });
+export const say = (a: Pick<At, "es" | "e">, ev: string, n: number, words: string | null): void => emitMech(a.es, MOULT, ev, n, () => words ?? "", { foe: a.e.uid });
 /** Said just before a foe rises by a rule and not by the move it shows; the rule's `is` follows, and what comes to the foe by every fight's own rule is "drags". */
 export const BY = "by:";
 /** Which rule, by its `is`. */
@@ -220,7 +240,7 @@ export type Why = Rule["is"] | "drags";
  * What comes to a foe by a rule: the page has the rule's title stand with the number (client/beats.tsx `titled`). "The Slater's health rose
  * from 167 to 174 and I had no idea why; I think it ate the shell I had left lying" (a stranger, 2026-12-23).
  */
-const by = (es: EncSim, e: EnemyState, why: Why): void => emitMech(es, MOULT, BY + why, 0, () => null, { foe: e.uid });
+const by = (es: EncSim, e: EnemyState, why: Why): void => emitMech(es, MOULT, BY + why, 0, () => "", { foe: e.uid });
 export const might = (es: EncSim, e: EnemyState, n: number, why: Why): void => {
   if (n <= 0) return;
   by(es, e, why);

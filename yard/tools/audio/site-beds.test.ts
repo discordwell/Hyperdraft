@@ -5,8 +5,8 @@
 // Run: pnpm exec vitest run --config tools/audio/vitest.config.ts (from yard/).
 
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, readdirSync, utimesSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { clientOf, gameIds, readManifest } from "../../packages/core/node/manifest.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
@@ -106,5 +106,68 @@ describe("the tracks of a game's build for the site", () => {
     }
     expect(named).toBeGreaterThan(2);
     expect(without).toEqual([]);
+  });
+});
+
+/** A copy out of git of a game that plays its beds from scores of its own: its yard/, and which beds its build has played there. */
+function player(over: Readonly<Record<string, string>> = {}) {
+  const yard = join(testDir("yard-played-"), "yard"), audio = "games/sea/audio";
+  const files = {
+    [`${audio}/build.ts`]: `import type { Bed } from "../../../packages/kit/types.ts";\nimport { score } from "./scores.ts";\nimport { limit } from "../../../packages/kit/limit.ts";\n`,
+    [`${audio}/scores.ts`]: "export const score = 1;\n",
+    [`${audio}/cues.ts`]: "export const cues = 1;\n",
+    [`${audio}/drop.pcm`]: "a drop",
+    "packages/kit/limit.ts": "export const limit = 1;\n",
+    "packages/kit/types.ts": "export type Bed = string;\n",
+    ...over,
+  };
+  for (const [f, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(yard, f)), { recursive: true });
+    writeFileSync(join(yard, f), text);
+  }
+  const { t: base } = copy(["day", "night"]);
+  const cmd = ["node", `${audio}/build.ts`], t: AudioTable = { ...base, bedDir: join(yard, audio, "built"), sourceDir: null, bedBuild: { offline: cmd, online: cmd } };
+  const played: string[] = [];
+  const run: RunBuild = (c) => {
+    const b = t.beds.find((x) => x.id === c.at(-1))!;
+    played.push(b.id);
+    mkdirSync(t.bedDir!, { recursive: true });
+    for (const x of ["webm", "m4a"]) writeFileSync(join(t.bedDir!, `${b.file}.${x}`), `${b.id} played, as ${x}`);
+    return Promise.resolve({ code: 0, said: "" });
+  };
+  return { t, yard, played, make: async (cache: string) => [...(await makeBeds(t, yard, cache, run))] };
+}
+
+// Regression (2026-12-23): a game's 43 beds were played anew at every build, 5 to 7 minutes on the site's server each time.
+describe("the beds a game plays from scores of its own", () => {
+  it("are played once: a second build of the same commit takes every one from what the first kept", async () => {
+    const cache = testDir("yard-track-cache-"), [first, second] = [player(), player()];
+    expect(await first.make(cache)).toEqual([]);
+    expect([...first.played].sort()).toEqual(["day", "night"]);
+    expect(await second.make(cache)).toEqual([]);
+    expect(second.played).toEqual([]);
+    for (const x of ["webm", "m4a"]) expect(readFileSync(join(second.t.bedDir!, `the-night.${x}`), "utf8")).toBe(`night played, as ${x}`);
+  });
+
+  it("are played again where what makes them is another, and not for what does not: a type, or a file the build does not run", async () => {
+    const again = async (over: Readonly<Record<string, string>>): Promise<number> => {
+      const cache = testDir("yard-track-cache-"), other = player(over);
+      await player().make(cache);
+      await other.make(cache);
+      return other.played.length;
+    };
+    expect(await again({ "games/sea/audio/scores.ts": "export const score = 2;\n" }), "a score").toBe(2);
+    expect(await again({ "packages/kit/limit.ts": "export const limit = 2;\n" }), "a tool of another folder").toBe(2);
+    expect(await again({ "games/sea/audio/drop.pcm": "two drops" }), "a sample beside the scores").toBe(2);
+    expect(await again({ "games/sea/audio/cues.ts": "export const cues = 2;\n", "packages/kit/types.ts": "export type Bed = number;\n" }), "a cue and a type").toBe(0);
+  });
+
+  it("go once no build has taken them for thirty days, and stay while one does", async () => {
+    const cache = testDir("yard-track-cache-"), long = new Date(Date.now() - 31 * 86_400_000), at = join(cache, "composed");
+    await player().make(cache);
+    writeFileSync(join(at, "gone-0123456789abcdef.webm"), "a bed no score plays any more");
+    for (const f of readdirSync(at)) utimesSync(join(at, f), long, long);
+    await player().make(cache);
+    expect(readdirSync(at).map((f) => f.split("-")[0]).sort()).toEqual(["day", "day", "night", "night"]);
   });
 });

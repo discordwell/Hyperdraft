@@ -7,12 +7,14 @@ import { game } from "../content/index.ts";
 type Beds = { at(obs: unknown): unknown; bed(page: string, at: unknown): readonly string[] };
 // By its address: the client's types want a page's.
 const { at, bed } = (await import(new URL("../client/audio/beds.ts", import.meta.url).href)) as Beds;
-const PARTS = ["stag", "wallfish", "hornet", "nine", "robber", "victualler", "tongue", "dowager", "nineteen", "hauled"];
+const PARTS = ["stag", "wallfish", "hornet", "nine", "robber", "victualler", "tongue", "dowager", "nineteen", "hauled", "dressed"];
+/** What a boss is heard by for whom no part is written yet: a hard fight's. */
+const HARD = ["chase", "ratchet"], NEW = ["dor", "forty_legs", "upholsterer"];
 
 it("a boss brings a part of its own, and a common fight brings none", () => {
   const roles = game.content.enemies as Readonly<Record<string, { readonly role: string }>>;
   for (const c of Object.values(game.content.cases)) for (const { enemy } of c.enemies) {
-    const { role } = roles[enemy]!, own = bed("fight", at({ run: { act: c.act, hp: 9, maxHp: 9, map: null }, screen: { view: "encounter", block: 5, enemies: [{ enemy, hp: 9, maxHp: 9 }] } })).filter((b) => PARTS.includes(b));
+    const { role } = roles[enemy]!, own = bed("fight", at({ run: { act: c.act, hp: 9, maxHp: 9, map: null }, screen: { view: "encounter", block: 5, enemies: [{ enemy, hp: 9, maxHp: 9 }] } })).filter((b) => (NEW.includes(enemy) ? HARD : PARTS).includes(b));
     if (role === "boss" || role === "regular") expect([enemy, own.length]).toEqual([enemy, role === "boss" ? 1 : 0]);
   }
 });

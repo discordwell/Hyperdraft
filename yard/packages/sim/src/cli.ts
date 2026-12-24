@@ -41,6 +41,7 @@
 //   --boss-c3 W,R,H             a boss's fight played by C3 with W candidates, R rollouts each, H turns on (bots.ts BossSearchBot)
 //   --eval path=N               an EVAL_WEIGHTS override, repeatable (enemyHp=0.5, enemyStatus.grit=-2)
 //   --wish module.path=N        a win is worth N health more for each of a number the module shows, repeatable (wick.won.lit=1.5: a lantern kept lit)
+//   --unless module.path=N      a win is worth N health less where that number is 0: near 160 the player waits a turn with the last blow for it
 //   --run name=N                a run policy weight override, repeatable (study=4)
 //   --policy PATH|NAME          play by this run policy table (one `pnpm sim:fit` wrote on this game, or a name in policy/: prior); another game's is
 //                               refused. Without it: policy/run-policy.json on the game it was fitted on, else the game's own
@@ -172,6 +173,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   let bossC3: { readonly width: number; readonly rollouts: number; readonly horizon: number } | undefined;
   const evalW: Record<string, number> = {};
   const wish: Record<string, number> = {};
+  const unless: Record<string, number> = {};
   const runW: Record<string, number> = {};
   let policy: string | undefined;
   const la: { samples?: number; horizon?: number; boss?: boolean; rollout?: { beam?: number; maxNodes?: number; chanceSamples?: number }; kinds?: RunKind[] } = {};
@@ -333,6 +335,11 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         wish[k] = v;
         break;
       }
+      case "--unless": {
+        const [k, v] = parseNumber(next());
+        unless[k] = v;
+        break;
+      }
       case "--run": {
         const [k, v] = parseNumber(next());
         runW[k] = v;
@@ -421,6 +428,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(bossC3 === undefined ? {} : { bossC3 }),
     ...(Object.keys(evalW).length === 0 ? {} : { eval: evalW }),
     ...(Object.keys(wish).length === 0 ? {} : { wish }),
+    ...(Object.keys(unless).length === 0 ? {} : { unless }),
     ...(Object.keys(runW).length === 0 ? {} : { run: runW }),
     ...(policy === undefined ? {} : { policy }),
     ...(Object.keys(la).length === 0 ? {} : { lookahead: la }),
@@ -499,6 +507,7 @@ export function describeSpec(c: Config & { readonly skill?: SkillName | null; re
   if (s.bossC3 !== undefined) parts.push(`boss-c3=${s.bossC3.width},${s.bossC3.rollouts},${s.bossC3.horizon}`);
   for (const [k, v] of Object.entries(s.eval ?? {})) parts.push(`eval.${k}=${v}`);
   for (const [k, v] of Object.entries(s.wish ?? {})) parts.push(`wish.${k}=${v}`);
+  for (const [k, v] of Object.entries(s.unless ?? {})) parts.push(`unless.${k}=${v}`);
   for (const [k, v] of Object.entries(s.run ?? {})) parts.push(`run.${k}=${v}`);
   if (s.policy !== undefined) parts.push(`policy=${s.policy}`);
   if (s.lookahead !== undefined) parts.push(`lookahead=${JSON.stringify(s.lookahead)}`);

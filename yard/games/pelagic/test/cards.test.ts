@@ -1682,11 +1682,11 @@ const SOURCES: Readonly<Record<string, readonly Row[]>> = {
   "source-glow": [[{ hand: ["source-glow"] }, (w) => w.cast("source-glow"), { paid: -1, sources: 1 }]],
   "source-drift": [[{ hand: ["source-drift"] }, (w) => w.cast("source-drift"), { paid: -1, sources: 1 }]],
   "source-heat": [[{ hand: ["source-heat"] }, (w) => w.cast("source-heat"), { paid: -1, sources: 1 }]],
-  // Glow, from next turn. As you lay it, a fry joins.
+  // As you lay it, a fry joins. From next turn it gives Glow.
   "reef-edge": [[{ hand: ["reef-edge"] }, (w) => w.cast("reef-edge"), { paid: 0, sources: 1, floor: ["fry 1/1"] }]],
-  // Drift, from next turn. As you lay it, drop 2 food.
+  // As you lay it, drop 2 food. From next turn it gives Drift.
   "drop-off": [[{ hand: ["drop-off"] }, (w) => w.cast("drop-off"), { paid: 0, sources: 1, food: 2 }]],
-  // Heat, from next turn. As you lay it, Vent 2.
+  // As you lay it, Vent 2. From next turn it gives Heat.
   "hot-seep": [
     [{ hand: ["hot-seep"], food: 3 }, (w) => w.cast("hot-seep"), { paid: 0, sources: 1, dealt: 6, food: 1 }],
     [{ hand: ["hot-seep"] }, (w) => w.cast("hot-seep"), { sources: 1, dealt: 0 }],
@@ -1696,23 +1696,23 @@ const SOURCES: Readonly<Record<string, readonly Row[]>> = {
     [{ hand: ["dim-water", "rockfish"] }, (w) => w.cast("rockfish").cast("dim-water", { name: ["rockfish"] }).cast("rockfish"), { floor: ["rockfish 2/2"], paid: 2 + 1 }],
     [{ hand: ["dim-water"], floor: ["rockfish"] }, (w) => w.cast("dim-water"), { floor: ["rockfish 2/2"], hand: [] }],
   ],
-  // Drift or Heat, from next turn. As you lay it, you can sink a follower to draw a card.
+  // As you lay it, you can sink a follower to draw a card. From next turn it gives Drift or Heat.
   "warm-silt": [
     [{ hand: ["warm-silt"], floor: ["fry", "moray"] }, (w) => w.cast("warm-silt", { name: ["fry"] }), { paid: 0, floor: ["moray 3/2"], hand: HAND(1) }],
     [{ hand: ["warm-silt"], floor: ["fry"] }, (w) => w.cast("warm-silt"), { floor: ["fry 1/1"], hand: [] }],
   ],
-  // Any colour, from next turn. You can lay one more source this turn.
+  // You can lay one more source this turn. From next turn it gives any colour.
   "nodule-field": [[{ hand: ["nodule-field", "source-glow"] }, (w) => w.cast("nodule-field").cast("source-glow"), { paid: -1, sources: 2 }]],
-  // Glow, from next turn. As you lay it, what your newest follower did as it joined happens again.
+  // As you lay it, what your newest follower did as it joined happens again. From next turn it gives Glow.
   "octopus-garden": [[{ hand: ["octopus-garden", "wreckfish"] }, (w) => w.cast("wreckfish").cast("octopus-garden"), { food: 4, paid: 4 }]],
-  // Glow or Heat, from next turn. As you lay it, a foe is Stung 2.
+  // As you lay it, a foe is Stung 2. From next turn it gives Glow or Heat.
   "warm-shallows": [[{ hand: ["warm-shallows"], kin: ["kin-squid-1"] }, (w) => w.cast("warm-shallows", { at: "kin-squid-1" }), { paid: 0, sources: 1, also: stung({ hunter: 0, "kin-squid-1": 2 }) }]],
-  // Heat. It also stands on your floor as a 0/3 that can guard. (It says nothing of its mana: that comes at once.)
+  // Gives 1 Heat mana each turn. It also stands on your floor as a 0/3 that can guard.
   "mussel-bed": [
     [{ hand: ["mussel-bed"] }, (w) => w.cast("mussel-bed"), { paid: -1, sources: 1, floor: ["mussel-bed 0/3"] }],
     [{ hand: ["mussel-bed"] }, (w) => w.cast("mussel-bed").end([["mussel-bed", "g>h"]]), { hurt: 0, dealt: 0 }],
   ],
-  // Any colour, and 1 more mana each time a follower sinks in your turn. (It says nothing of the turn it is laid: its mana comes at once.)
+  // Gives 1 mana of any colour each turn. Each follower that sinks in your turn gives 1 more.
   "whale-ribs": [
     [{ hand: ["whale-ribs"] }, (w) => w.cast("whale-ribs"), { paid: -1, sources: 1 }],
     [{ floor: ["fry", "krill"], hand: ["sinking", "sinking"], sources: ["whale-ribs"] }, (w) => w.cast("sinking", { name: ["fry"] }).cast("sinking", { name: ["krill"] }), { paid: 1 - 1 + 1 - 1 }],
@@ -1738,6 +1738,13 @@ describe("the pool's lines", () => {
   it("every Act has a word for its button, and nothing else has", () => {
     const wrong = Object.entries(NAMED_CARDS).flatMap(([k, c]) => c.data.faces.flatMap((f) => (f.rule.some((l) => l.startsWith("act:")) === (actWord(f) !== null) ? [] : [k])));
     expect(wrong).toEqual([]);
+  });
+
+  it("a source says that it gives from next turn on where it gives nothing the turn it is laid, and no other does", () => {
+    // Regression (a stranger's play, 2026-12-23): Whale Ribs said "from next turn", was left in the hand as worth nothing yet, and gives as it is laid.
+    const says = Object.entries(NAMED_CARDS).flatMap(([k, c]) => (c.data.source === undefined ? [] : [[k, c.data.faces[0].text.includes("rom next turn"), c.data.source.rested === true] as const]));
+    expect(says.filter(([, said, rested]) => said !== rested)).toEqual([]);
+    expect(says.filter(([, , rested]) => rested).length).toBeGreaterThan(5);
   });
 
   it("so does every keepsake in the offers", () => {

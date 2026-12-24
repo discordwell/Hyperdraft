@@ -22,7 +22,7 @@ const phone = (of: string): string => of.split(", ").map((s) => (s.startsWith("[
 export const EDGES_CSS = `
 .m-fore { position: absolute; right: 0; top: 0; bottom: 0; width: calc(var(--f-leaves) + var(--f-board)); pointer-events: none; background: linear-gradient(90deg, #1d130b 0 ${k(1.6)}, #4a3524 ${k(1.6)} 35%, #33241a) 100% 0 / var(--f-board) 100% no-repeat, repeating-linear-gradient(90deg, #efe2c2 0 ${k(3)}, #8a6d45 ${k(3)} ${k(4)}) 0 0 / var(--f-leaves) 100% no-repeat; }
 .m-running { position: absolute; left: var(--f-left); right: var(--f-right); top: ${k(6)}; text-align: center; font-family: var(--font-display); font-weight: 500; font-size: ${k(19)}; line-height: 1; color: ${INK.umber}; pointer-events: none; }
-.m-folio { position: absolute; right: calc(var(--f-right) + ${k(20)}); top: ${k(5)}; font-family: var(--font-display); font-weight: 600; font-size: ${k(23)}; line-height: 1; color: ${MANNER.book.initial.attack}; }
+.m-folio { position: absolute; right: calc(var(--f-right) + ${k(32)}); top: ${k(5)}; font-family: var(--font-display); font-weight: 600; font-size: ${k(23)}; line-height: 1; color: ${MANNER.book.initial.attack}; }
 
 .m-margin { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--f-left) - ${k(4)}); padding-top: ${k(26)}; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: ${k(18)}; font-family: var(--font-display); color: ${INK.iron}; }
 .m-margin:not([data-in][data-form="phone"])::after { content: ""; position: absolute; right: ${k(-4)}; top: 0; bottom: 0; width: 4px; box-sizing: border-box; border: solid ${RULE}; border-width: 0 1px; opacity: .8; pointer-events: none; }
@@ -97,6 +97,8 @@ ${P} [data-region="fight"] [data-region="band"] > .row { background: ${INK.chalk
 /* A drawer lies on the leaf: her margin and the tabs stay in sight round it. */
 [data-region^="drawer-"]:not([data-region="drawer-settings"], [data-region="drawer-credits"]) { left: var(--f-left, 0px) !important; right: var(--f-right, 0px) !important; width: auto !important; }
 [data-region="drawer-settings"] { right: var(--f-right, 0px) !important; }
+/* Opened by a key it takes the focus, and has nothing on it to show for that. */
+[data-region^="drawer-"][role="dialog"]:focus-visible { outline: none !important; }
 ${P}:has([data-region="run-bar"]) [data-region="drawer-settings"] { left: var(--f-left) !important; width: auto !important; max-width: none !important; }
 /* The map is as wide as the leaf, and its name stands over it already. */
 [data-region="drawer-map"][role="dialog"] { padding: 14px 0 0 !important; } [data-region="drawer-map"] > .row:first-child { padding: 0 ${k(30)}; } [data-region="drawer-map"] .m-ahead h1 { display: none; }

@@ -97,11 +97,23 @@ export function drawnEarly(img: HTMLImageElement): void {
   drawn.add(img);
 }
 
-/** Stops the pictures of pages that are gone, which the browser goes on fetching: what the player waits for has the line. */
-export function letGo(): void {
+/**
+ * A picture with nothing in it, for an `<img>` whose own did not come or was let go. With no address at all Chrome still
+ * draws its torn picture over the stand-in, and with the failed one Safari its question mark (seen in both, 2026-12-23).
+ */
+export const NOTHING = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+
+/**
+ * Stops pictures still on their way, so that what the player waits for has the line: those of pages that are gone, which
+ * the browser goes on fetching, and with `standing` those of the page he is leaving as well, which stands in its stand-ins.
+ */
+export function letGo(standing = false): void {
   for (const i of drawn) {
-    if (i.isConnected) continue;
-    if (!i.complete) i.removeAttribute("src");
+    if (i.isConnected && !standing) continue;
+    if (!i.complete) {
+      if (i.isConnected) i.src = NOTHING;
+      else i.removeAttribute("src");
+    }
     drawn.delete(i);
   }
 }

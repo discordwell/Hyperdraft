@@ -37,20 +37,6 @@ const windowOf = (s: string): Window | null => {
   return m === null ? null : { said: `${m[1]}x${m[2]}`, width: Number(m[1]), height: Number(m[2]), touch: m[3] === "t" };
 };
 
-/** A processor that draws for the browser and says so: `drawsSlowly` goes by time alone, and on eight quick cores the time is a card's (20 ms, 2026-12-23). */
-async function onProcessor(browser: Browser): Promise<boolean> {
-  const page = await browser.newPage();
-  try {
-    const name = await page.evaluate(() => {
-      const gl = document.createElement("canvas").getContext("webgl"), named = gl?.getExtension("WEBGL_debug_renderer_info");
-      return gl === null || named == null ? "" : String(gl.getParameter(named.UNMASKED_RENDERER_WEBGL));
-    });
-    return /swiftshader|llvmpipe|software/i.test(name);
-  } finally {
-    await page.close();
-  }
-}
-
 type Read = MannersRead & { readonly window: Window; readonly pictures: readonly Picture[]; readonly failed: string | null };
 
 /** One window of its own: a page is opened in it, and its hand and lists are read. */
@@ -65,7 +51,7 @@ async function read(browser: Browser, m: Manifest, url: string, w: Window, count
     const got = await mannersOf(page, { counts, frames, touch: w.touch, pictures: (p) => void pictures.push(p) });
     return { ...got, window: w, pictures, failed: null };
   } catch (e) {
-    return { hands: [], lists: [], found: [], window: w, pictures, failed: (e instanceof Error ? e.message : String(e)).split("\n")[0]! };
+    return { hands: [], lists: [], found: [], unread: [], window: w, pictures, failed: (e instanceof Error ? e.message : String(e)).split("\n")[0]! };
   } finally {
     await ctx.close().catch(() => undefined);
   }
@@ -141,7 +127,7 @@ export async function main(argv: readonly string[]): Promise<number> {
         return MACHINE_EXIT;
       }
       try {
-        const t0 = performance.now(), flat = (await onProcessor(browser)) || (await drawsSlowly(browser));
+        const t0 = performance.now(), flat = await drawsSlowly(browser);
         const [first, ...rest] = windows as readonly Window[];
         // Beside each other: a window waits for its page most of the time.
         const reads = await Promise.all([first!, ...rest].map((w) => read(browser, m, url, w, counts, flat)));
@@ -156,6 +142,7 @@ export async function main(argv: readonly string[]): Promise<number> {
         console.log(`hand ${m.id}: ${hands.length === 0 ? "no hand of its own cards could be laid" : `hands of ${hands.join(", ")} cards`}, and ${lists.length === 0 ? "no list of cards was found" : `${lists.length} lists (${lists.join(", ")})`}; ${windows.map((w) => w!.said).join(", ")}; in ${Math.round((performance.now() - t0) / 1000)} s`);
         for (const l of mannerLines(found)) console.log(`  ${l}`);
         if (found.length === 0 && reads.every((r) => r.failed === null)) console.log("  nothing is covered, cut, too small or jumps");
+        for (const what of new Set(reads.flatMap((r) => r.unread))) console.log(`  not looked at: ${what}`);
         for (const r of reads) if (r.failed !== null) console.log(`  ${r.window.said} was not read to its end: ${r.failed}`);
         console.log(`  pictures: ${file}`);
         return 0;
