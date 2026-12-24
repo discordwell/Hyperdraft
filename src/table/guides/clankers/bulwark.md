@@ -36,7 +36,7 @@ Forge: Recall for the one robot they have put everything on. A big gun of theirs
 
 Ethos: Mortar Lieutenant, Embankment and Bastion Frame belong in your first four turns there, the Lieutenant above all. Vault Chassis makes each of their programs cost 1 more while it is ready, so do not attack with it; but it and the Sergeant come after those three.
 
-Mirth: walls first, then Workshop Sprinkler. Laid when you can pay for it, you win six of ten; never laid, one of three. It is empty after four attacks, and one small robot sent alone uses one up, so build while it lasts. Then Repair Subroutine breaks what they have kept at home. The Sprinkler does nothing worth 3 compute against the others.
+Mirth: walls first, then Workshop Sprinkler. Laid as soon as you can pay for it, you win half of your matches; never laid, three of ten. It is empty after four attacks, and one small robot sent alone uses one up, so build while it lasts. Then Repair Subroutine breaks what they have kept at home. The Sprinkler does nothing worth 3 compute against the others.
 
 ## Traps
 

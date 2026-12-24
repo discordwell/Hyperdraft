@@ -13,7 +13,7 @@ the cores first (``scripts/compile_cores.py``): it is twice as fast. Each takes 
 Two numbers are not learned here, but were counted once in such matches (2026-12-24). ``stranded``: at every end of a turn on
 which a side had no robot, how much more often it lost than the judge said, for each turn to come on which its hand builds none.
 ``on.Workshop Sprinkler against mirth``: on the first turn it could be laid, laid at once or never in this match. Mirth was beaten
-in 63 of 100 with it and in 34 without (in 79 and 10 when it never ran dry); against Forge and Ethos it made no difference.
+in 50 of 100 with it and in 29 without (400 matches each; in 79 and 10 when it never ran dry). Against Forge and Ethos it made no difference.
 """
 from __future__ import annotations
 
