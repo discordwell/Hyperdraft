@@ -68,7 +68,7 @@ const strikes = (f: Foe): boolean => f.acts.some((a) => a.t === "shot" && (a.in 
 /** The light of an open one: where it falls, and how plainly it is seen. */
 /** One of them as it is drawn: from the lower edge of its opening to `x` on her back, `wide` to each side. */
 type Fall = { readonly top: Spot; readonly x: number; readonly wide: number; readonly low: (x: number) => number; readonly flat: boolean; /** All of it. */ readonly rim: Path2D; readonly light: number; /** Where in the opening its figure stands. */ readonly who: number; readonly behind: number };
-export type Beam = { readonly id: string; readonly to: Spot; /** How wide its bay is. */ readonly wide: number; readonly dim: number };
+export type Beam = { readonly id: string; readonly to: Spot; /** The bay it strikes, its middle and how wide it is: the blow itself lands by the post beside that. */ readonly bay: { readonly x: number; readonly wide: number }; readonly dim: number };
 type Gate = { x: number; open: number; lit: boolean; seen: number; /** It has been taken out of the wall. */ out: boolean; /** How far it stands out of the wall as it is slid along it, 0 to 1. */ proud: number };
 
 /** A piece of it as it breaks: its outlines, one in the picture and one in what is laid beside that; its middle on the page; and when it goes. */
@@ -184,9 +184,9 @@ export class Gates {
     } else if (this.ended !== null) { own(); shakes = this.breaking(s, lays, whole, torn, now, dt, calm); if (now - this.ended.t > END.last + END.seen || calm) { this.ended = null; this.at.clear(); this.gaps.clear(); return 0; } }
     else return 0;
     g.save(); if (how.her !== null) { const { path, x, y, k: one } = how.her, beside = new Path2D(); beside.rect(-60, -60, w + 120, c.height / d + 120); beside.addPath(path, new DOMMatrix([one, 0, 0, one, x, y])); g.clip(beside, "evenodd"); } g.globalCompositeOperation = "destination-over";
-    const fall = wall === undefined ? [] : this.falling(page, how.beams, how.back); fall.forEach((it, i) => { g.save(); /* the nearer one lies in front, and what crosses it goes on behind it */ if (it.flat) for (const { rim } of fall.slice(0, i)) { const past = new Path2D(); past.rect(-60, -60, w + 120, c.height / d + 120); past.addPath(rim); g.clip(past, "evenodd"); } this.beam(g, it, k); g.restore(); });
+    const fall = wall === undefined ? [] : this.falling(page, how.beams, how.back); /* where each ends is seen whole, whatever crosses it */ for (const it of fall) if (it.flat) this.lands(g, it, k, true); fall.forEach((it, i) => { g.save(); /* the nearer one lies in front, and what crosses it goes on behind it */ if (it.flat) for (const { rim } of fall.slice(0, i)) { const past = new Path2D(); past.rect(-60, -60, w + 120, c.height / d + 120); past.addPath(rim); g.clip(past, "evenodd"); } this.beam(g, it, k); g.restore(); });
     g.globalAlpha = how.alpha; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, 0, 0); g.restore();
-    if (how.her !== null && fall.some((it) => it.flat)) { const { path, x, y, k: one } = how.her, on = new Path2D(); on.addPath(path, new DOMMatrix([one, 0, 0, one, x, y])); g.save(); g.clip(on, "evenodd"); g.globalCompositeOperation = "destination-over"; for (const it of fall) if (it.flat) this.lands(g, it, k); g.restore(); }
+    if (how.her !== null && fall.some((it) => it.flat)) { const { path, x, y, k: one } = how.her, on = new Path2D(); on.addPath(path, new DOMMatrix([one, 0, 0, one, x, y])); g.save(); g.clip(on, "evenodd"); g.globalCompositeOperation = "destination-over"; for (const it of fall) if (it.flat) this.lands(g, it, k, false); g.restore(); }
     return shakes;
   }
   /** One block of it, let down before a bay of hers: it blocks there. */
@@ -211,28 +211,28 @@ export class Gates {
   /** The light that falls just now, what lies in front first. Where her back stands before the wall, on a phone, a far one falls nearly flat and two of them cross: there each ends as wide as its bay and brightest, and lights her armour (asked for so by the lead, 2026-12-24). */
   private falling(page: Page, beams: readonly Beam[], back: (x: number) => number | null): readonly Fall[] {
     const { k } = page, { w, h } = BLOCK.open;
-    return beams.flatMap(({ id, to, wide: bay, dim }): Fall[] => {
+    return beams.flatMap(({ id, to, bay, dim }): Fall[] => {
       const q = this.at.get(id); if (q === undefined || q.open <= AJAR) return [];
-      const top = wallAt(page, q.x, BLOCK.y + h / 2), low = (x: number): number => Math.min(to.y + 40 * k, back(x) ?? to.y), flat = low(to.x) < footOf(page), wide = flat ? bay / 2 : 52 * k, half = (w / 2) * k, rim = new Path2D();
-      rim.moveTo(top.x - half, top.y); rim.lineTo(top.x + half, top.y); rim.lineTo(to.x + wide, low(to.x + wide)); rim.lineTo(to.x - wide, low(to.x - wide)); rim.closePath();
-      return [{ top, x: to.x, wide, low, flat, rim, light: share((q.open - AJAR) / (1 - AJAR)) * dim, who: whoAt(q.x).x, behind: Math.abs(to.x - top.x) + (/* one that does no harm hides none that does */ dim < 0.4 ? page.w : 0) }];
+      const top = wallAt(page, q.x, BLOCK.y + h / 2), low = (x: number): number => Math.min(to.y + 40 * k, back(x) ?? to.y), flat = low(to.x) < footOf(page), mid = flat ? bay.x : to.x, wide = flat ? bay.wide / 2 : 52 * k, half = (w / 2) * k, rim = new Path2D();
+      rim.moveTo(top.x - half, top.y); rim.lineTo(top.x + half, top.y); rim.lineTo(mid + wide, low(mid + wide)); rim.lineTo(mid - wide, low(mid - wide)); rim.closePath();
+      return [{ top, x: mid, wide, low, flat, rim, light: share((q.open - AJAR) / (1 - AJAR)) * dim, who: whoAt(q.x).x, behind: Math.abs(mid - top.x) + (/* one that does no harm hides none that does */ dim < 0.4 ? page.w : 0) }];
     }).toSorted((a, b) => a.behind - b.behind);
   }
   /** What falls out between its slabs, with hard edges, on the bay it strikes. */
   private beam(g: CanvasRenderingContext2D, { top, x: mid, wide, low, flat, light, who }: Fall, k: number): void {
     const { w } = BLOCK.open, at = (u: number): number => mid + wide * (2 * u - 1);
-    const c = g.createLinearGradient(0, top.y, 0, low(mid)); c.addColorStop(0, `rgba(${LIGHT},${0.62 * light})`); if (flat) c.addColorStop(0.6, `rgba(${LIGHT},${0.24 * light})`); c.addColorStop(1, `rgba(${LIGHT},${(flat ? 0.8 : 0.2) * light})`);
+    const c = g.createLinearGradient(0, top.y, 0, low(mid)); c.addColorStop(0, `rgba(${LIGHT},${0.62 * light})`); if (flat) c.addColorStop(0.6, `rgba(${LIGHT},${0.16 * light})`); c.addColorStop(1, `rgba(${LIGHT},${(flat ? 0.8 : 0.2) * light})`);
     // Brightest where it lands; under what is drawn already, so it comes first.
     g.strokeStyle = `rgba(${LIGHT},${(flat ? 1 : 0.85) * light})`; g.lineWidth = 5 * k; g.beginPath(); for (let i = 0; i <= 8; i++) { const x = mid + wide * (i / 4 - 1); g[i === 0 ? "moveTo" : "lineTo"](x, low(x) - 2 * k); } g.stroke();
     const falls = (a: number, b: number): void => { g.beginPath(); g.moveTo(top.x + (a - 0.5) * w * k, top.y); g.lineTo(top.x + (b - 0.5) * w * k, top.y); g.lineTo(at(b), low(at(b))); g.lineTo(at(a), low(at(a))); g.fill(); };
     /* that shadow falls down it, onto her (asked for so, 2026-12-24) */ g.fillStyle = `rgba(12,8,24,${0.62 * light})`; falls((who - 9) / w + 0.5, (who + 9) / w + 0.5);
     g.fillStyle = c; for (const [a, b] of SLITS) falls(a, b);
   }
-  /** The same light on her armour, over the bay it strikes. */
-  private lands(g: CanvasRenderingContext2D, { x: mid, wide, low, light, who }: Fall, k: number): void {
-    const { w } = BLOCK.open, deep = 46 * k, at = (u: number): number => mid + wide * (2 * u - 1), y = low(mid), c = g.createLinearGradient(0, y, 0, y + deep); c.addColorStop(0, `rgba(${LIGHT},${0.62 * light})`); c.addColorStop(1, `rgba(${LIGHT},0)`);
-    const lies = (a: number, b: number): void => { g.beginPath(); g.moveTo(at(a), low(at(a)) - 2); g.lineTo(at(b), low(at(b)) - 2); g.lineTo(at(b), low(at(b)) + deep); g.lineTo(at(a), low(at(a)) + deep); g.fill(); };
-    const d = g.createLinearGradient(0, y, 0, y + deep); d.addColorStop(0, `rgba(12,8,24,${0.5 * light})`); d.addColorStop(1, "rgba(12,8,24,0)"); g.fillStyle = d; lies((who - 9) / w + 0.5, (who + 9) / w + 0.5); g.fillStyle = c; for (const [a, b] of SLITS) lies(a, b);
+  /** The same light over the bay it strikes, as a window throws it: on her armour, or, `up`, on the air before it. */
+  private lands(g: CanvasRenderingContext2D, { x: mid, wide, low, light, who }: Fall, k: number, up: boolean): void {
+    const { w } = BLOCK.open, deep = (up ? -34 : 50) * k, at = (u: number): number => mid + wide * (2 * u - 1), fades = (tone: string, a: number): CanvasGradient => { const c = g.createLinearGradient(0, low(mid), 0, low(mid) + deep); c.addColorStop(0, `rgba(${tone},${a * light})`); c.addColorStop(1, `rgba(${tone},0)`); return c; };
+    const lies = (a: number, b: number): void => { const l = at(a), r = at(b), from = up ? 0 : -2; g.beginPath(); g.moveTo(l, low(l) + from); g.lineTo(r, low(r) + from); g.lineTo(r, low(r) + deep); g.lineTo(l, low(l) + deep); g.fill(); };
+    g.fillStyle = fades("12,8,24", 0.5); lies((who - 9) / w + 0.5, (who + 9) / w + 0.5); g.fillStyle = fades(LIGHT, up ? 0.7 : 0.62); for (const [a, b] of SLITS) lies(a, b);
   }
   /** Its rams: what comes out of an open one along its light, a post of the same stone. Over the wall and her armour. */
   rams(g: CanvasRenderingContext2D, page: Page, all: readonly (Doing & { readonly id: string })[]): void {
