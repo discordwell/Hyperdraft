@@ -17,11 +17,11 @@ export const panes = (hull: number): readonly number[] => { const gone = PANES -
  * a turn is one pane. Whoever wants more than that throws, and it brings what there is to throw: whoever lives in a glass house throws its planters, one
  * more each turn. One alone breaks no pane, two in the same turn do, or one and a few hands. A hand that takes one out of the air has it to throw in the next
  * turn, unless it stops a blade with it, for that breaks it; and held still, the ship throws none.
- * A pane of 18 asked nothing: the first hands alone lost 3 of 43 fights. At 27, with three bays cut a turn, they lose 20 (Hard, 2026-12-24).
+ * Counted on Hard, 2026-12-24: a pane of 18 asks nothing, the first hands alone lost 3 of 43 fights; and with three bays cut a turn, 20 of 51 who go by looks were ended.
  */
 export const glasshouse = foe({
   act: 2, hull: PANES * PANE, tally: true, pull: 20, wreck: 18, parts: CARRIES.glasshouse, frees: "obuya",
-  n: { of: PANES, pane: PANE, pot: 9, pots: 1, most: 5, cut: 9, bays: 3 },
+  n: { of: PANES, pane: PANE, pot: 9, pots: 1, most: 5, cut: 9, bays: 2 },
   text: /* asked for so, 2026-12-23: after it one knows what happens in a turn */ "Its {of:word} panes break one by one, each when it's hit for {pane} in one turn. If a pane only cracks, it's whole again next turn, caught or not. Every turn it throws one more planter, up to {most:word}: grab them, and throw them back.", lobs: "Planter",
   plan: (_f, turn, roll, n): readonly Act[] => {
     const pots = strewn(roll, Math.min(n.most, n.pots - 1 + turn), n.pot, "lob").map((a): Act => ({ ...a, blunt: true }));
