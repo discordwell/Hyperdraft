@@ -58,7 +58,7 @@ export const RULED_PARTS: Readonly<Record<string, Ruled>> = {
   politeCough: { as: ["If the ship breaks before the last of them, the rest are lost. A wound it squeezes once, like any hand. A hand that holds a hand on a ship holds no ship."], metal: ["If a ship breaks, the rest go on to the next one to the right."] },
   sundayBest: { as: ["If whoever struck is gone, the blow is stopped all the same and hurts nobody."], metal: ["It need not hold anything itself, but it must not have let go this turn. Two of them do not send back a second blow."] },
   goodSilver: { as: ["Each Flaying Edge on the ship adds its own."], own: ["From the moment it holds the ship."] },
-  fishSlice: { as: ["A second Breaker's Saw on the same wreck costs no second day and pays nothing more."], own: ["It has to hold a wreck itself."], metal: ["Never more than the hull the ship had."] },
+  fishSlice: { as: ["A half is not cut again, not by a second Breaker's Saw either. A wreck that a Locking Tendon keeps for the next fight does not pay as two."], own: ["It need not hold a wreck itself, but it must not have let go this turn."], metal: ["Never more than the hull the ship had."] },
   afterYou: { as: ["Not a ship, a wound or a hand. The ship keeps the gift even when it is caught, and one that is caught already can be given one too."], metal: ["A ship that is caught or kept still does not act, so the gift waits."] },
   wisdomTooth: { as: ["It is gone even if you take none of the three. In the last fight nothing grows."] },
   churchOrgan: { as: ["Thrown at a wound, nothing follows. Wrecks in her bays do not fly."], own: ["Its wrecks do not come back, if it has grown both ways."] },
@@ -107,7 +107,7 @@ export const RULED_PEOPLE: Readonly<Record<string, readonly string[]>> = {
   junho: ["He catches the same container, wreck or missile only once a turn, on a Lap twice. If it would drift again after that, it does.", "What slips as the turn ends is caught too, while there is an empty hand with grip.", "It grows each time he catches it, and keeps that number for the fight."],
   wiebke: ["Three hands on it, still two wrecks.", "A ship we throw is in no hand any more when it breaks: one wreck."],
   bernadette: ["A ship that is caught as it is grabbed without her is the first one too.", "A ship that nothing can catch is not the first.", "If another hand takes it over, she no longer holds it."],
-  usher: ["Whatever the reason. A hand that holds something again by the end of the turn just holds it."],
+  usher: ["A hand that is let go of, or thrown from, is not one that slips. If nothing slips in a turn, nothing comes back."],
   wilf: ["Not a ship. If the first container, wreck or missile thrown comes back by itself, that was the one. One with the number 1 does not come back."],
   ifeoma: ["A missile that is on its way already still lands.", "On a Cradle she keeps one turn more."],
 };

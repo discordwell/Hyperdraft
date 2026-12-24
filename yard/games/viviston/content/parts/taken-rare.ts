@@ -292,23 +292,54 @@ export const goodSilver = part({
 
 /** Never Let Go keeps this, and it does not pay. */
 const kept = (c: C, x: SeenThing): boolean => c.holders(x.id).some((h) => has(h, "neverLetGo") && !has(h, "neverLetGo", "metal"));
-/** These wrecks pay so often, for a day; none that another Slice has done already. */
-const slices = (c: C, ids: readonly string[], times: number, days: number): void => {
-  const wrecks = ids.flatMap((id) => { const x = c.thing(id); return x?.kind === "wreck" && x.memo["sliced"] !== 1 && !kept(c, x) ? [x] : []; });
-  if (wrecks.length === 0 || isLast(c)) return;
-  for (const x of wrecks) {
-    c.memo(x, "sliced", 1);
-    c.pays(x, times);
-  }
-  c.earn({ v: "days", n: days });
+/** Cuts this wreck in two halves: one stays where it is, the other goes to a cubicle, or drifts if none is free. */
+const saws = (c: C, x: SeenThing): void => {
+  if (x.of === null || x.memo["sawn"] === 1) return;
+  const half = c.wreck(x.of, x.n / 2);
+  if (x.n > 1) c.grow(x, -half.n);
+  for (const y of [x, half]) c.memo(y, "sawn", 1);
+  if (x.memo["pays"] !== undefined) c.memo(half, "pays", x.memo["pays"]);
+  c.stow(half);
 };
+/** The one wreck a fight that is its own to cut. As the turn ends, instead of its squeeze: answers whether it did. */
+const sawsOwn = (c: C, a: Hand, id: string): boolean => {
+  const x = c.thing(id);
+  if (x?.kind !== "wreck" || x.memo["sawn"] === 1 || a.ever["sawed"] === 1) return false;
+  c.ever(a, "sawed", 1);
+  saws(c, x);
+  return true;
+};
+/** Wrecks in her hands that are whole as the fight ends: there is no turn left to cut them in, so each pays as its two halves would. */
+const sawsLast = (c: C, ids: readonly string[]): void => {
+  for (const id of ids) {
+    const x = c.thing(id);
+    if (x?.kind !== "wreck" || x.memo["sawn"] === 1 || kept(c, x)) continue;
+    c.memo(x, "sawn", 1);
+    c.pays(x, 2 * Number(x.memo["pays"] ?? 1));
+  }
+};
+const inOthers = (c: C, a: Hand): readonly string[] => [...new Set(c.s.arms.filter((b) => b.id !== a.id && !b.limp).flatMap((b) => c.held(b)))];
 export const fishSlice = part({
-  id: "fishSlice", name: "Breaker's Saw", family: "taken", rarity: "uncommon", looks: "claw", grip: 6, places: 2, n: { x: 2, days: 1 },
-  text: "The wreck it holds when the fight ends pays {x:times}, and costs her a day.",
-  job: "sells days for parts",
-  on: { fightEnd: (c, a, n) => slices(c, c.held(a), n.x, n.days) },
-  own: { name: "Full Strip", grip: 7, text: "All other wrecks she holds pay {x:times}, too, for the same day.", on: { fightEnd: (c, a, n) => { if (c.held(a).some((id) => c.thing(id)?.kind === "wreck")) slices(c, [...new Set(c.s.arms.flatMap((h) => c.held(h)))], n.x, n.days); } } },
-  metal: { name: "Loose Plate", grip: 7, text: "The hull it squeezes off a ship drifts as a missile of that size. A hand can grab it next turn.", on: { work: (c, _a, _n, id, g) => { const f = c.foe(id); if (f && g > 0) c.shell(Math.min(g, f.hull)); } } },
+  // The day it cost is gone, and it cuts in the fight (asked for so, 2026-12-24).
+  id: "fishSlice", name: "Breaker's Saw", family: "taken", rarity: "uncommon", looks: "claw", grip: 6, places: 2, n: {},
+  text: "Once a fight, as a turn or the fight ends, it cuts a wreck it holds in half. Both halves pay.",
+  job: "makes two wrecks of one",
+  now: { text: "Not again in this fight.", n: (_c, a) => (a.ever["sawed"] === 1 ? {} : null) },
+  on: {
+    work: (c, a, _n, id) => (sawsOwn(c, a, id) ? 0 : undefined),
+    fightEnd: (c, a) => { if (a.ever["sawed"] !== 1) sawsLast(c, c.held(a).slice(0, 1)); },
+  },
+  own: {
+    name: "Full Strip", grip: 7, text: "It cuts each wreck that another hand holds, too.",
+    on: {
+      after: (c, a) => { if (!a.limp) for (const id of inOthers(c, a)) { const x = c.thing(id); if (x?.kind === "wreck") saws(c, x); } },
+      fightEnd: (c, a) => sawsLast(c, [...(a.ever["sawed"] === 1 ? [] : c.held(a).slice(0, 1)), ...inOthers(c, a)]),
+    },
+  },
+  metal: {
+    name: "Loose Plate", grip: 7, text: "The hull it squeezes off a ship drifts as a missile of that size. A hand can grab it next turn.",
+    on: { work: (c, a, _n, id, g) => { if (sawsOwn(c, a, id)) return 0; const f = c.foe(id); if (f && g > 0) c.shell(Math.min(g, f.hull)); return undefined; } },
+  },
 });
 
 export const afterYou = part({

@@ -28,7 +28,7 @@ export const SHORTS: Readonly<Record<string, Short>> = {
   everybodyPull: { as: "+{each} grip per hand without a place", own: "+{same} grip for each other hand there", metal: "+{stock} grip per {crates:word} containers aboard" },
   fatLip: "Blows make what it holds larger",
   finger: { as: "Takes no place, grabs only once", own: "Adds every other Finger's grip" },
-  fishSlice: { as: "Its wreck pays {x:times}, costs a day", own: "All wrecks pay {x:times}, for a day" },
+  fishSlice: { as: "Cuts a wreck in two, both pay", own: "Cuts all wrecks in two, all pay" },
   frontDoor: { as: "Its first blow a turn costs {cost} grip", own: "Its first blow a turn costs little" },
   giveAHand: "Throws a hand at {x:times} grip",
   goodBoots: { as: "On a hand: {acts:word} acts a turn", own: "On a hand: squeezes it dry", metal: "On a hand: acts or squeezes {acts:times}" },

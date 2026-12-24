@@ -259,8 +259,8 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "For the rest of the fight. A pull never falls under 1.",
   },
   fishSlice: {
-    as: "Only if it holds a wreck. The day is over when the fight is, and a light goes out. In the last fight nothing happens.",
-    own: "It is still one day.",
+    as: "It does this instead of squeezing the wreck. The other half goes to a free cubicle, and drifts if there is none. If the fight ends with a whole wreck in it, that one pays as two halves.",
+    own: "At the end of every turn, and when the fight ends. A half is not cut again.",
     metal: "One missile each turn, as large as what this hand took off the ship.",
   },
   afterYou: {
