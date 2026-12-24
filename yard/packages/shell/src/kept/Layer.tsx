@@ -12,7 +12,7 @@ export const KEPT = later(() => import("./Kept.tsx"));
 
 const WORDS = { title: "A run you kept", coming: "Loading the run", lost: "The page did not load.", again: "Try again" } as const;
 
-/** What of a desk's page stays in sight round it; a phone's it takes whole. No page it opens on has the game's corner (app/corner.ts). */
+/** What of a desk's page stays in sight round it; a phone's it takes whole. It lies over the game's corner too, where an ending has one (ui/Corner.tsx). */
 const ROUND = 28;
 /** Its padding and its edge. */
 const PAD = 14, EDGE = 2;

@@ -12,6 +12,7 @@ import type { CardFace, GameShape } from "../game.ts";
 import type { MapFacts } from "../page.ts";
 import { askingOf } from "../lookback/asking.ts";
 import type { FightKept } from "../lookback/kept.ts";
+import { ASK, ASKS, FAILED, LOOKING, Looking } from "../lookback/WhyLost.tsx";
 import { DIFFICULTIES, DIFFICULTY_NAME, whenOf } from "../session/past.ts";
 import { PHONE } from "../theme/css.ts";
 import { QUIET } from "../ui/Again.tsx";
@@ -78,9 +79,9 @@ function Run({ run, runs, room, phone }: { readonly run: KeptRun; readonly runs:
     <>
       <Head run={run} runs={runs} phone={phone} h={head} />
       {told === undefined ? (
-        <p role="status" style={{ margin: "auto" }}>
-          {COMING}
-        </p>
+        <div role="status" style={{ margin: "auto" }}>
+          <Looking>{COMING}</Looking>
+        </div>
       ) : story === null || (acts.length === 0 && story.end === null) ? (
         <p data-kept-note="" style={{ margin: "auto", maxWidth: "34em", textAlign: "center", textWrap: "balance" }}>
           {note}
@@ -183,10 +184,16 @@ function Act(props: { readonly story: KeptStory; readonly act: number; readonly 
   const list = useRef<HTMLDivElement>(null);
   const map = story.acts.find((a) => a.act === act)?.map ?? null, stops = story.stops.filter((s) => s.act === act);
   const w = map === null ? 0 : Math.round(room.w * (phone ? 0.46 : 0.44)), under = phone ? PHONE.tap + 6 : 42;
-  // A lost run is read from its end.
+  // A lost run is read from its end, which is its end too once the strip under the list has taken its room.
   useLayoutEffect(() => {
-    const el = list.current;
-    if (el !== null) el.scrollTop = props.ends && act === story.stops.at(-1)?.act ? el.scrollHeight : 0;
+    const el = list.current, last = props.ends && act === story.stops.at(-1)?.act;
+    if (el === null) return;
+    el.scrollTop = last ? el.scrollHeight : 0;
+    if (!last) return;
+    const stays = new ResizeObserver(() => void (el.scrollTop = el.scrollHeight)), over = (): void => stays.disconnect();
+    stays.observe(el);
+    for (const by of ["wheel", "pointerdown", "keydown"]) el.addEventListener(by, over, { once: true, passive: true });
+    return over;
   }, [act]);
   const goTo = (e: MouseEvent): void => {
     const id = pressedStop(e, new Set(stops.flatMap((s) => (s.at === null ? [] : [s.at]))));
@@ -388,6 +395,7 @@ function Deck({ story, room, phone, tabs }: { readonly story: KeptStory; readonl
   const { end } = story, { glyphs } = useStore().game;
   // The list tells its cards apart by their uid, and none may pass for one of the page beneath.
   const cards = (end?.deck ?? []).flatMap(({ card, n }, i) => ((face) => (face === undefined ? [] : [{ face: { ...face, uid: -1 - i }, n }]))(story.faces[card]));
+  const relics = end?.relics.map((r) => <Relic key={r} id={r} story={story} size={phone ? 32 : 36} />);
   const held = (of: "health" | "gold", says: string) => (
     <span style={CHIP}>
       {glyphs[of] === undefined ? <small>{of === "health" ? "Health" : "Gold"}</small> : <Glyph name={of} size={18} />}
@@ -396,24 +404,22 @@ function Deck({ story, room, phone, tabs }: { readonly story: KeptStory; readonl
   );
   return (
     <div className="col" style={{ flex: 1, minHeight: 0, gap: 8, width: room.w }}>
-      <div style={{ ...ROW, flex: "none" }}>
+      {/* A phone's height is the cards': there it is one line, and more relics than it holds go on to its right. */}
+      <div style={{ ...ROW, flex: "none", ...(phone ? { flexWrap: "nowrap" } : {}) }}>
         {tabs}
         {end !== null && held("health", `${end.hp} / ${end.most}`)}
         {end !== null && held("gold", String(end.gold))}
-        {end?.relics.map((r) => <Relic key={r} id={r} story={story} size={phone ? 32 : 36} />)}
+        {phone ? <div data-region="kept-relics" style={{ flex: "1 1 0", minWidth: 0, display: "flex", gap: 4, overflowX: "auto", scrollbarWidth: "none" }}>{relics}</div> : relics}
       </div>
       <CardsBeside zone="kept" cards={cards} />
     </div>
   );
 }
 
-const WHY = { title: "Why did I lose?", line: "The game plays the last fight again many times and tells you which turn lost it. That takes a minute or two." } as const;
-const WHY_FAILED = "That did not work this time. You can ask again.";
-
 /** "Why did I lose?" of a kept run: its answer as it lies beside the run, or asked now, in the build that played it. */
 function WhyKept({ run, story, lost, phone }: { readonly run: KeptRun; readonly story: KeptStory; readonly lost: FightKept | null; readonly phone: boolean }) {
   const store = useShell(), asking = askingOf(store);
-  const [fight, setFight] = useState<FightKept | null>(lost), [none, setNone] = useState(false);
+  const [fight, setFight] = useState<FightKept | null>(lost), [asked, setAsked] = useState<"read" | "none" | null>(null);
   const [, drawn] = useReducer((n: number) => n + 1, 0);
   const answer = fight === null || asking === null ? null : asking.of(fight);
   useEffect(() => (fight === null ? undefined : asking?.read(drawn)), [asking, fight]);
@@ -425,32 +431,33 @@ function WhyKept({ run, story, lost, phone }: { readonly run: KeptRun; readonly 
     const log = asking === null ? null : logOf(store, run.runId);
     return log !== null && sameBuild(store.game, log.header);
   });
-  if (none || (lines.length === 0 && !can)) return null;
+  // Its lines come under what the list shows.
+  const says = useRef<HTMLElement>(null);
+  useLayoutEffect(() => void (asked !== null && says.current?.scrollIntoView({ block: "nearest" })), [asked, lines.length]);
+  if (asked === "none" || (lines.length === 0 && !can)) return null;
   const ask = async (): Promise<void> => {
+    // The run is stepped to that fight first, which takes a moment too.
+    setAsked("read");
     const of = fight ?? (await tellKept(store, run.runId, run.endedAt))?.lost ?? null;
-    if (of === null) return setNone(true);
+    if (of === null) return setAsked("none");
     setFight(of);
     asking!.ask(of);
   };
   const button = (
-    <TipButton words={WHY} data-control="why-lost" style={{ alignSelf: "flex-start", fontSize: "var(--fs-md)", ...(phone ? { minHeight: PHONE.tap } : {}) }} onClick={() => void ask()}>
-      WHY DID I LOSE?
+    <TipButton words={ASK} data-control="why-lost" style={{ alignSelf: "flex-start", fontSize: "var(--fs-md)", ...(phone ? { minHeight: PHONE.tap } : {}) }} onClick={() => void ask()}>
+      {ASKS}
     </TipButton>
   );
-  if (lines.length === 0 && thinking === null && answer?.failed !== true) return button;
+  const looks = story.why === undefined && (thinking !== null || (asked === "read" && answer?.failed !== true && lines.length === 0));
+  if (lines.length === 0 && !looks && answer?.failed !== true) return button;
   return (
-    <section data-region="why-lost" data-form={phone ? "phone" : "desk"} aria-label={WHY.title} style={{ minHeight: 0, width: "100%" }}>
+    <section ref={says} data-region="why-lost" data-form={phone ? "phone" : "desk"} aria-label={ASK.title} style={{ minHeight: 0, width: "100%" }}>
       <div aria-live="polite">
-        {(answer?.failed === true ? [WHY_FAILED] : lines).map((line) => (
+        {(answer?.failed === true ? [FAILED] : lines).map((line) => (
           <p key={line}>{line}</p>
         ))}
       </div>
-      {thinking !== null && story.why === undefined && (
-        <p data-why-lost="thinking">
-          <span>{thinking.of === 0 ? `${thinking.doing} ...` : `${thinking.doing}, ${Math.min(thinking.n + 1, thinking.of)} of ${thinking.of}`}</span>
-          <progress max={Math.max(1, thinking.of)} value={thinking.n} aria-hidden="true" />
-        </p>
-      )}
+      {looks && <Looking>{lines.length === 0 ? LOOKING.first : LOOKING.more}</Looking>}
       {answer?.failed === true && button}
     </section>
   );
