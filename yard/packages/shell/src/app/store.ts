@@ -34,6 +34,7 @@ import type { PressAt } from "../ui/again.ts";
 import type { Settling } from "../ui/settle.ts";
 import { CORNER_DRAWERS } from "./corner.ts";
 import { pageHeld } from "./held.ts";
+import type { Later } from "./later.ts";
 import { onLook } from "./looks.ts";
 import type { NextRun } from "./newest.ts";
 import { standsAt } from "./stands.ts";
@@ -290,6 +291,8 @@ export class Store<G extends GameShape> {
   private resumed = false;
   /** Whether a stage draws the fights (the app's parts): with none, every figure stands. */
   hasStage = false;
+  /** What its fights are drawn with and the title is not (stage/Stage.tsx `stagePart`), as the app draws them; null where the page has it all. */
+  stagePart: Later<unknown> | null = null;
   /** When each control came into the open, of a game whose controls settle before they take a press (ui/settle.ts); else null. */
   settling: Settling | null = null;
 

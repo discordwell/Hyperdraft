@@ -635,6 +635,7 @@ export function App() {
   // goes on to the run. A fight he comes to first says it is on its way, in place of a page with nobody on it; a page of the
   // introduction or a panel over the fight is something to read meanwhile, and is drawn as it is.
   const part = useMemo(() => (Stage === null ? null : stagePart(store.game.stage)), [Stage, store]);
+  store.stagePart = part;
   const partComing = useComingPart(part);
   const alone = useAlone(store, intro, s.screen === "game", f?.form);
   useEffect(() => {

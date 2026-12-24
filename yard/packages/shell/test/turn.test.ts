@@ -629,7 +629,7 @@ describe("a fight whose stage is on its way", () => {
     const stage = owed();
     const part = later(() => stage.promise.then(() => ({ Theatre: () => null })), []);
     const t = turning({ stage: { ...tiny.stage, drawsFlat: true, renderer: laterTheatre(part, (m) => m.Theatre) }, ...game });
-    t.store.hasStage = true;
+    t.store.stagePart = part;
     return { ...t, begins: () => t.store.newRun("regular", { seed: 1 }), come: (lost = false) => (lost ? stage.fail() : stage.keep(), settled()) };
   }
   const stands = (t: ReturnType<typeof staged>) => [t.on(), t.store.turning, t.store.waits, t.begun.length];

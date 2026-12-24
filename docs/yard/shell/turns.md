@@ -45,13 +45,15 @@ drawing that stands in for it. A game writes nothing for this. Where nothing is 
   card in it does not fill, nor does a control that is over a quarter of the page.
 - Until it is seen nothing on it moves, plays or sounds, and no press does anything. `data-waits` stands on `<html>` meanwhile.
 - **The title before the script fills his button.** A press there waits longest: for the script, and then for the page it leads to.
-  The button is pale and grows bright from left to right as the files come (`src/ui/press-fill.ts`), whatever the game draws it as,
-  and the line at the page's foot goes. A control the game itself masks (`mask`) does not fill, and there the line stays. The pale
+  The button is pale, a first piece of it bright, and it grows bright from left to right as the files come
+  (`src/ui/press-fill.ts`), whatever the game draws it as, and the line at the page's foot goes. A control the game itself masks (`mask`) does not fill, and there the line stays. The pale
   part lets 40 hundredths of the ground behind it through. Where that is black and the button's words are dark, give the button's
   parent a paler one: `div:has(> [data-press-fills]) { background: … }`.
 - That title is no picture. It stays as it is over the page that comes, in a `<body>` of its own after the page's, until that page
   is whole; then it gives way as any page does. So a rule that begins with `body` or `html` reaches both, one that asks what stands
-  on the page (`body:has(.story) .shore`) asks each for itself, and `html[data-waits]` dresses the title as well.
+  on the page (`body:has(.story) .shore`) asks each for itself, and `html[data-waits]` dresses the title as well. A title that
+  hands something it has drawn on to the next page (a canvas, a layer) hands on a copy: taken off the title it is gone from the
+  one that still stands there, and on a slow line that stood empty for three seconds.
 - `GameClient.needs(page, obs)` names what cannot be read off a page: what is painted into a canvas, or what an opening plays with.
   It is a list of addresses, the most important first, fetched in that order and before anything else. A promise may stand in the
   list for what the game fetches in a way of its own. `null`: nothing. The names are those below, `intro` and `over:<panel>` too.

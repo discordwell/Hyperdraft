@@ -40,7 +40,6 @@ import type { GameClient, GameShape, Speed, Views } from "../game.ts";
 import { introScreens, pageName } from "../game.ts";
 import { ATTR } from "../page.ts";
 import { levelOf } from "../stage/level.ts";
-import { stagePart } from "../stage/Stage.tsx";
 import { speedFactor } from "../stage/timing.ts";
 import { lastPress } from "../ui/click.ts";
 import { byHand } from "../ui/kept-press.ts";
@@ -402,7 +401,7 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
 
   /** The stage of the page that comes, where nothing stands there before that is here. One given up on is no longer waited for: the page draws the fight itself. */
   function stageOf(next: Drawn): Needed | null {
-    const part = store.hasStage && isNew(shown.stands, next.stands) && needsStage(store, next.snap) ? stagePart(store.game.stage) : null;
+    const part = isNew(shown.stands, next.stands) && needsStage(store, next.snap) ? store.stagePart : null;
     return part === null || part.now().it !== null || part.now().lost ? null : needed(part.want(), STAGE_KB, looks.now);
   }
 
