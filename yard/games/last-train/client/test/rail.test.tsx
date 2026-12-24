@@ -106,6 +106,16 @@ describe("how fast the train goes", () => {
     expect(travel.way).toBeGreaterThan(was);
   });
 
+  it("goes on in the fight she died in when UNDO brings it back, with nobody run on ahead of her", () => {
+    const travel = new Travel();
+    travel.fire(false, false, false);
+    for (let t = 0; t < 4000; t += 16) travel.step(16);
+    expect(travel.stands).toBe(true);
+    expect(travel.ahead).toBeGreaterThan(1000);
+    travel.fire(true, false, true);
+    expect([travel.dying, travel.ahead, travel.pace]).toEqual([false, 0, 1]);
+  });
+
   it("comes to a stand where a page has her stand, all of her still, and runs on from it", () => {
     const travel = new Travel();
     travel.stand(true, false);
