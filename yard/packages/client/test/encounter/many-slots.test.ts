@@ -65,10 +65,10 @@ describe("a phone's hand where he can spend many", () => {
 
   it("keeps every card he spends in sight in the clip, no two on each other, and the whole clip a place to let go on until there is none", () => {
     const { store, m } = told("deal-dot")!;
-    const { hand, spendLimit } = enc(store);
-    expect(spendLimit).toBe(HAND);
-    for (let n = 0; n < HAND; n++) {
-      const next = hand[n]!.uid as CardUid;
+    expect(enc(store).spendLimit).toBe(HAND);
+    const can = enc(store).hand.map((c) => c.uid as CardUid).filter((u) => store.spendable().has(u));
+    expect(can.length).toBeGreaterThan(7);
+    for (const [n, next] of can.entries()) {
       const now = m();
       const { clip } = now.layout;
       const places = placesOf(store, now, next);

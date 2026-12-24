@@ -38,9 +38,9 @@ const STRAND_CPS = 35;
 /** The painting's panel, in its own px; it is scaled to cover the page. */
 const PANEL = { w: 960, h: 540 } as const;
 
-/** Where he speaks from in his painting, and where his words stand from there. */
+/** Where he speaks from in his painting, and where his words stand from there, how wide at the most, and at the least where somebody reaches out before them. */
 const MOUTH = { x: 772 / 1728, y: 350 / 972 } as const;
-const SAYS = { right: 62, up: 300 } as const;
+const SAYS = { right: 62, up: 300, w: 430, least: 320 } as const;
 /** How much nearer than the page's width his painting is taken, and the pen's, whose hand comes from behind the leaf. */
 const NEAR = { his: 1.1, pen: 1.5 } as const;
 
@@ -120,11 +120,12 @@ export function Room9() {
   const others = run === undefined || snap.fromStart ? null : othersFor(store.pageGame, snap, run);
   const size = useEndSize();
   const { w, h } = size;
-  const fallen = useFallen(size);
   // The painting covers the page and goes left of the leaf: his face and his hands stand clear of it.
   const cover = Math.max(w / PANEL.w, h / PANEL.h) * (pen ? NEAR.pen : NEAR.his);
   const at = { left: w - PANEL.w * cover, top: pen ? h - PANEL.h * cover : 0 };
   const mouth = { x: at.left + MOUTH.x * PANEL.w * cover, y: at.top + MOUTH.y * PANEL.h * cover };
+  const saysAt = mouth.x + SAYS.right;
+  const { people: fallen, free } = useFallen(size, pen ? 0 : saysAt + SAYS.w);
   // It is dark, the bulb comes on, and then he speaks: what he says is typed, and a press on the room shows all of it.
   const pace = usePace();
   useHold(pace === 0 ? null : BULB.catches * pace, () => sound("bulb"));
@@ -132,7 +133,7 @@ export function Room9() {
   const typing = useTyping(typedLength(said), scene, pace === 0, { cps: STRAND_CPS / (pace === 0 ? 1 : pace), from: BULB.holds * pace, on: (nth) => said.join(" ")[nth] !== " " && sound("key") });
   const teller = witnessOf(run?.tuning?.name);
   const leaf = leafAt(size);
-  const says: CSSProperties = pen ? { left: 40, top: 40 } : { left: mouth.x + SAYS.right, top: under === null ? Math.max(16, mouth.y - SAYS.up) : 20 };
+  const says: CSSProperties = pen ? { left: 40, top: 40 } : { left: saysAt, top: under === null ? Math.max(16, mouth.y - SAYS.up) : 20 };
   const other = run?.difficulty === "hard" ? "regular" : "hard";
   return (
     <EndPage region="room9" size={size} onClick={typing.finish} behind={pace !== 0 && <div className="dark bulb-on" aria-hidden="true" />}>
@@ -146,7 +147,7 @@ export function Room9() {
         You lost.
       </span>
       {line !== null && (
-        <div data-room9-line={scene?.id ?? "read-back"} className="end-says" data-long={under !== null || undefined} style={{ ...says, maxWidth: pen ? 620 : 430 }}>
+        <div data-room9-line={scene?.id ?? "read-back"} className="end-says" data-long={under !== null || undefined} style={{ ...says, maxWidth: pen ? 620 : Math.max(SAYS.least, Math.min(SAYS.w, free - saysAt)) }}>
           {pen ? (
             <PersonFace person="strand" act={NO_SPOT_ACT} size={92} />
           ) : (

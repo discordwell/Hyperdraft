@@ -4,6 +4,7 @@
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { sound } from "../../audio/door.ts";
 import type { RunView } from "@yard/core";
+import { reachOf } from "../../shared/assets/shapes.ts";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { CasePicture } from "../LeadCard.tsx";
 import { EndCount } from "../Streak.tsx";
@@ -25,8 +26,15 @@ export function leafAt(size: EndSize): { readonly x: number; readonly y: number;
   return { x: size.w - LEAF.right - LEAF.w, y: size.phone ? LEAF.phoneTop : LEAF.top, w: LEAF.w, h: LEAF.h };
 }
 
-/** Whoever felled him, and him before them. */
-export function useFallen(size: EndSize): readonly OnPage[] {
+/** How far what Strand says stays from whoever felled him, who may point or swing at it, and how far in from the leaf's edge their reach stays on the other side. */
+const CLEAR = { words: 14, edge: 24 } as const;
+
+/**
+ * Whoever felled him, and him before them. `words`: how far to the right what Strand says goes. Whoever would reach under it
+ * stands further to the right, as far as the leaf has room. Regression (a player whom Royce beat, 2026-12-24): the words
+ * lay over the hand he points with.
+ */
+export function useFallen(size: EndSize, words: number): { readonly people: readonly OnPage[]; /** How far to the right the page is free of whoever felled him. */ readonly free: number } {
   const store = useStore();
   const { profile, obs } = useSnap();
   const by = felledBy(store.game.content, profile.beatenBy);
@@ -34,8 +42,11 @@ export function useFallen(size: EndSize): readonly OnPage[] {
   const floor = at.y + at.h - LEAF.foot - 26;
   const his = Math.min(TALL.his, by === null ? TALL.his : (size.phone ? TALL.phone : TALL.most) / by.share);
   const him: OnPage = { file: AUGIE.file, rest: AUGIE.file, faces: AUGIE.faces, then: { file: AUGIE.down, at: KNEE_MS }, x: at.x + (by === null ? 400 : 186), y: floor + 14, tall: his, name: "Augie Sloane", act: obs?.run.act ?? 1 };
-  if (by === null) return [him];
-  return [{ file: by.file, faces: by.faces, x: at.x + 446, y: floor, tall: Math.max(TALL.least, his * by.share), name: by.name }, him];
+  if (by === null) return { people: [him], free: words };
+  const tall = Math.max(TALL.least, his * by.share);
+  const reach = reachOf(by.file, tall);
+  const x = Math.max(at.x + 446, Math.min(words + CLEAR.words + reach.left, at.x + at.w - CLEAR.edge - reach.right));
+  return { people: [{ file: by.file, faces: by.faces, x, y: floor, tall, name: by.name }, him], free: x - reach.left - CLEAR.words };
 }
 
 export function Leaf(props: { readonly run: RunView; readonly size: EndSize }) {
