@@ -14,7 +14,7 @@ import type { Credits } from "../../protocol/src/credits.ts";
 import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe, AheadFacts } from "./page.ts";
 import type { Stills } from "./cinema/use-still.ts";
 import type { DesignBox, Form } from "./layout/screens.ts";
-import type { AskPage, GameTerms } from "../../wiki/src/registry.ts";
+import type { AskPage, GameTerms, Meant } from "../../wiki/src/registry.ts";
 import type { Later } from "./app/later.ts";
 import type { Lesson } from "./lesson/play.ts";
 import type { SentTable } from "./art/sent.ts";
@@ -2213,6 +2213,12 @@ export type WikiParts<G extends GameShape = GameShape> = {
    * ("Swing: 6 damage."). Absent, or none for a move, the line is words alone. `hard`: the numbers are Hard's.
    */
   foeSigns?(id: string, hard?: boolean): readonly { readonly of: string; readonly signs: readonly { readonly glyph: string; readonly n: string }[] }[];
+  /**
+   * The signs the fight draws over a foe now for what it does next, by its uid, each with its sentence; null for none. The
+   * wiki's file is made of them as every fight is played (packages/wiki/src/made/turns.ts), so a row of its table of turns
+   * says what stands over the foe's head. Asked in Node, never by a page.
+   */
+  meant?(obs: ObsOf<G>, foe: number): readonly Meant[] | null;
   /**
    * A line at the head of the panel's own page that asks something of the game, on the title too: a press sends `msg` to its
    * slice and shuts the panel (a lesson shown again).
