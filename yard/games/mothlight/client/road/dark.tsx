@@ -77,7 +77,7 @@ function AnswerRow({ n, answer, given, ask }: { readonly n: number; readonly ans
   </span>;
   const board = <Plank n={n} off={answer.not !== null} />;
   if (answer.burns !== null && answer.not === null) return <button type="button" className="road-answer planked" data-control={`ask-${answer.id}`} data-given={given ? "" : undefined} onClick={ask}>{board}{body}</button>;
-  return <ActionButton actionKey={answer.not === null ? answerKey(answer.id) : null} className="road-answer planked" control={`answer-${answer.id}`} short={answer.not} tip={null} moveOn="answer" attrs={given ? { "data-given": "" } : undefined}>{board}{body}</ActionButton>;
+  return <ActionButton actionKey={answer.not === null ? answerKey(answer.id) : null} className="road-answer planked" control={`answer-${answer.id}`} short={answer.not} tip={null} label={`${says}: ${answer.lines.map((l) => l.text).join(". ")}.`} moveOn="answer" attrs={given ? { "data-given": "" } : undefined}>{board}{body}</ActionButton>;
 }
 
 /** What it is that an answer gives or takes, over its words. */

@@ -158,6 +158,8 @@ function useLeft(ref: RefObject<HTMLElement | null>, i: number, sold: boolean, p
       moved(`pegs ${i}`, ref.current?.animate?.(null, SWINGS * pace));
       ref.current?.querySelectorAll<HTMLElement>(".trader-peg").forEach((peg, j) => peg.animate?.([26, -19, 13, -9, 5, -2, 0].map((k) => ({ rotate: `${j === 0 ? k : -0.8 * k}deg`, easing: "ease-in-out" })), { duration: SWINGS * pace }));
     }
+    // Given back while its cloth is still on the wind.
+    if (!sold && was.current) for (const it of [ref.current?.querySelector(".trader-hangs"), ...(ref.current?.querySelectorAll(".trader-peg") ?? [])]) for (const a of it?.getAnimations?.() ?? []) if (!(a instanceof CSSAnimation)) a.cancel();
     was.current = sold;
   }, [sold]);
 }
@@ -208,8 +210,9 @@ export function Trader(props: Berth & { readonly act: number; /** Which of the r
 export function Hung(props: { readonly i: number; readonly form: Form; readonly act: number; /** Too dear: its lamp is out. */ readonly out: boolean; readonly sold: boolean; readonly price: ReactNode; /** Its price is a tag on its picture: the window ends above the foot of the cloth. */ readonly tag?: boolean; readonly children: ReactNode }) {
   const { i, out, sold } = props, { x, y, lean } = PEGS[i]!, { w, hem, card, foot } = CLOTHS[props.form], h = hem + card.h + foot;
   const slot = useRef<HTMLDivElement>(null), pace = paceOf(useStore().getSnapshot()), lamp = out ? undefined : i;
-  /** Whether it hung here as the page came: only then is there a cloth to go off on the wind. */
-  const [hung] = useState(!sold);
+  /** Whether it has hung here since the page came: only then is there a cloth to go off on the wind. One given back hangs again (regression, 2026-12-24: its cloth came back bare). */
+  const [hung, setHung] = useState(!sold);
+  if (!hung && !sold) setHung(true);
   useLeft(slot, i, sold, pace);
   return (
     <div ref={slot} className="trader-slot" data-ware={`card ${i}`} data-out={out && !sold ? "" : undefined} data-sold={sold ? "" : undefined} style={{ left: x, top: y }}>
