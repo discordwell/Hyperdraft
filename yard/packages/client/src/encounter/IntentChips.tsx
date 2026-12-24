@@ -163,8 +163,8 @@ function Then(props: { readonly size: number }) {
   );
 }
 
-/** A chip of a move he is stopped from: its words are the filled slot's (AnswerSlot.tsx `Stopped`), not what it would have done (a player, 2026-12-24). */
-const strike = (who: string, later: boolean) => (c: Chip): Chip => ({ ...c, family: "none", nothing: true, tip: stoppedTip(who, later) });
+/** A chip of a move he is stopped from: its words are the filled slot's (AnswerSlot.tsx `Stopped`), not what it would have done (a player, 2026-12-24). The pause of one who would have done nothing stands: struck, it said he would. */
+const strike = (who: string, later: boolean) => (c: Chip): Chip => ({ ...c, ...(c.sym === "hesitate" ? {} : { family: "none" as const, nothing: true }), tip: stoppedTip(who, later) });
 
 /** What stops the move he shows for the turn after: the slot it goes in now, the same filled once he has it, or for one who is not here yet, what it will be. */
 function Later(props: { readonly m: EncounterModel; readonly uid: number | null; readonly move: IntentView; readonly u: number; readonly reduced: boolean }) {
