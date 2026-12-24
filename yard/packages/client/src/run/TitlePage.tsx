@@ -115,7 +115,7 @@ export function TitleBlock(props: { readonly size?: number | undefined }) {
   );
 }
 
-/** A row of the page's choices at a desk: `first`, the yellow bar; any other, bare letters a yellow bar slides in behind under the pointer. */
+/** A row of the page's choices at a desk: `first`, the yellow bar; any other, a dark one the yellow slides over under the pointer; `small`, bare letters. */
 export const frontChoice = (first: boolean, small = false) => ({ className: "front-choice", "data-first": first ? "" : undefined, "data-small": small ? "" : undefined });
 
 function MenuButton(props: { readonly control: Press; readonly pressed: boolean; readonly onClick: (e: MouseEvent) => void; readonly primary?: boolean; readonly tip?: TipWords | undefined; /** The question it has turned into. */ readonly asks?: GivesUp | null; readonly onOver?: (over: boolean) => void; readonly children: ReactNode; readonly after?: ReactNode }) {
@@ -265,7 +265,7 @@ export function TitleMenu(props: TitleFacts) {
   });
   const tip = (d: Difficulty, line: string): TipWords | undefined => {
     const row = streakWords(past.streaks[d], d);
-    return line === "" && row === null ? undefined : { page: d === "hard" ? "t:hard" : null, title: DIFFICULTY_NAME[d], line: line === "" ? row! : line, math: line === "" ? null : row, side: "[data-region=title] .front-choice" };
+    return line === "" && row === null ? undefined : { page: d === "hard" ? "t:hard" : null, title: DIFFICULTY_NAME[d], line: line === "" ? row! : line, math: line === "" ? null : row, large: true, width: 400, side: "[data-region=title] .front-choice" };
   };
   return (
     <nav aria-label="Title menu" {...(phone ? { className: "col", style: { gap: TITLE_PHONE.gap, marginTop: "auto", maxWidth: 400, paddingTop: TITLE_PHONE.gap, flex: "none" } } : { className: "front-menu" })}>

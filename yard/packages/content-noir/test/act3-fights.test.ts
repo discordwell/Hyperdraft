@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardDef, FlagId, Game, GameEvent, GameState, RelicId } from "@yard/core";
 import { buildExampleState, cardId, caseId, endTurnPlan, legalAction, legalActions, observe, relicId, step } from "@yard/core";
-import { PAY_BOOK, STRAND_DOWN } from "../src/act3/flags.ts";
+import { LEAGUE_KNOWS, PAY_BOOK, STRAND_DOWN, TENANTS_OUT } from "../src/act3/flags.ts";
 import { LT_STRAND, MRS_SABO } from "../src/favors.ts";
 import { noir } from "../src/index.ts";
 
@@ -949,6 +949,22 @@ describe("the Reading Room", () => {
     expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
     expect(s.run.gold).toBe(40);
     expect(size(s)).toBeLessThan(before);
+  });
+
+  it("whoever comes in later only comes in, on Hard too: every blow takes what is printed on him, and nothing in the room makes all of them heavier", () => {
+    // The Lamplighter who came as turn 1 ended left you 2 Exposed: late in the act the room hit for 166 on turn 2, and it hits for 111.
+    const days: readonly (readonly [readonly FlagId[], number])[] = [[[], 71], [[LEAGUE_KNOWS], 93], [[LEAGUE_KNOWS, TENANTS_OUT], 111]];
+    for (const [flags, onTurn2] of days) {
+      let s = start("the_reading_room", NOTHING, flags, 900, [], "hard");
+      const takes: number[] = [];
+      for (let turn = 2; turn <= 5; turn++) {
+        expect(seen(s).scene.tell?.text ?? "").not.toContain("then");
+        s = act(s, "endTurn:");
+        expect([seen(s).statuses.exposed ?? 0, seen(s).statuses.shaken ?? 0]).toEqual([0, 0]);
+        takes.push(seen(s).incoming.total);
+      }
+      expect(takes[0]).toBe(onTurn2);
+    }
   });
 });
 
