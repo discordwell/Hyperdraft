@@ -1902,6 +1902,23 @@ export const PROOFS: Proofs = {
       { setup: underMoon(c("Head", "headbutt")), script: [end("{Head}@1,{Spare1}@2:hb"), now(foeHp("Devil", MOONS - BUTT))] },
     ],
   },
+  "moon-out": {
+    says: "fact",
+    shows: "Under the full moon a Headbutt takes him to half and no further, and the one after it takes nothing. His hit that turn is the full moon's. The next turn a Headbutt deals nothing, the one after its number, and the third twice that.",
+    run: () => {
+      const half = Math.floor(MOONS / 2);
+      const dark = buildExampleState(game, underMoon(...many("Head", "headbutt", 5)));
+      const full = edit(take(take(dark, "endTurn:").state, "endTurn:").state, (es) => void (es.enc.enemies[0]!.hp = half + HEADBUTT), game);
+      const him = (s: GameState): number => (s.screen.screen === "encounter" ? s.screen.enc.enemies[0]!.hp : 0);
+      /** One Headbutt after another on him, as many as are said: what each takes. */
+      const butts = (from: GameState, n: number): { readonly state: GameState; readonly takes: readonly number[] } =>
+        Object.values(from.run.deck).slice(0, 5).filter((x) => from.screen.screen === "encounter" && from.screen.enc.piles.hand.some((h) => h.uid === x.uid)).slice(0, n).reduce<{ state: GameState; takes: readonly number[] }>((a, x) => { const next = take(a.state, `play:${x.uid}:e1`).state; return { state: next, takes: [...a.takes, him(a.state) - him(next)] }; }, { state: from, takes: [] });
+      const out = butts(full, 2);
+      const turns = [1, 2, 3].reduce<GameState[]>((xs) => [...xs, take(butts(xs.at(-1)!, xs.length === 1 ? 0 : 1).state, "endTurn:").state], [out.state]);
+      expect([out.takes, turns.slice(1).flatMap((s) => butts(s, 1).takes)]).toEqual([[HEADBUTT, 0], [0, HEADBUTT, 2 * HEADBUTT]]);
+      expect(out.state.run.hp - turns[1]!.run.hp).toBeGreaterThan(blow("devil_moon", 3));
+    },
+  },
   "moon-marks": {
     says: "yes",
     shows: "Semaphore flags him in the dark, and he keeps it.",

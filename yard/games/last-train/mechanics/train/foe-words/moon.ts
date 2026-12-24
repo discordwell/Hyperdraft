@@ -22,12 +22,13 @@ import type { FoeTrait, FoeTraitRow } from "./rows.ts";
 
 /** What `turn.used` calls it that a foe has put its light out in this turn. */
 const OUT = (foe: number): string => `lampOut:${foe}`;
-const isOut = (ctx: TrainCtx, foe: number): boolean => ctx.s.turn.used[OUT(foe)] !== undefined;
+/** Whether it has: nothing hurts it until the turn is over, whatever move it shows. */
+export const isOut = (s: TrainCtx["s"], foe: number): boolean => s.turn.used[OUT(foe)] !== undefined;
 
 /** How many times a hit on this foe counts now, by what it has of its own: 1 on one with no moon behind it. */
 export function lightOn(ctx: TrainCtx, foe: number, own: FoeData | null): number {
   const moon = own?.moon;
-  if (moon !== undefined && isOut(ctx, foe)) return 0;
+  if (moon !== undefined && isOut(ctx.s, foe)) return 0;
   const shown = moon === undefined ? null : ctx.port.shown(foe);
   return shown === null ? 1 : moon!.counts[shown % moon!.counts.length]!;
 }
@@ -76,7 +77,7 @@ export const AT_HALF = "At half his health he puts the moon out. Nothing more ca
 export const MOON_TRAITS: Readonly<Record<Extract<FoeTrait, "moon">, FoeTraitRow>> = {
   moon: {
     now: (ctx, own, foe) => {
-      const cord = isOut(ctx, foe) ? "pulled" : toHalf(ctx, foe, own) === undefined ? null : "held";
+      const cord = isOut(ctx.s, foe) ? "pulled" : toHalf(ctx, foe, own) === undefined ? null : "held";
       return { ...own, moon: { ...own.moon!, now: lightOn(ctx, foe, own), ...(cord === null ? {} : { cord }) } };
     },
     says: ({ moon }) => {

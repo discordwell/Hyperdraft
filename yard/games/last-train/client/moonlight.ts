@@ -1,5 +1,6 @@
 // The light of the moon behind a foe (mechanics/train/foe-words/moon.ts), read off the move it shows, for the replay: the
-// page's moon changes as the foe is told to show its next move, and not when the whole turn is over.
+// page's moon changes as the foe is told to show its next move, and not when the whole turn is over. At half its health the
+// foe puts it out (`lampOut`), and dark it is until the move after that.
 
 import { game } from "../content/index.ts";
 import type { FoeData } from "../mechanics/types.ts";
@@ -20,8 +21,8 @@ export function moonOf(kind: string, action: string | undefined): number | null 
 /** How often that moon has come round by a turn of the fight, this one's round with it: 1 for the first. */
 export const roundOf = (kind: string, turn: number): number => 1 + Math.floor((Math.max(1, turn) - 1) / (countsOf(kind)?.length ?? 1));
 
-/** The moon of the fight by who stands before it, or null. */
-export function moonBy(foes: readonly { readonly uid: unknown; readonly enemy: string; readonly intent?: { readonly action: string } | null }[]): LtView["moon"] {
+/** The moon of the fight by who stands before it, or null; `out`: whether that foe has put it out this turn. */
+export function moonBy(foes: readonly { readonly uid: unknown; readonly enemy: string; readonly intent?: { readonly action: string } | null }[], out: (foe: number) => boolean = () => false): LtView["moon"] {
   const by = foes.find((f) => countsOf(f.enemy) !== undefined);
-  return by === undefined ? null : { foe: by.uid as number, kind: by.enemy, light: moonOf(by.enemy, by.intent?.action) };
+  return by === undefined ? null : { foe: by.uid as number, kind: by.enemy, light: out(by.uid as number) ? 0 : moonOf(by.enemy, by.intent?.action) };
 }

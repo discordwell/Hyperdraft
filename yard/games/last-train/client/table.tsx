@@ -30,6 +30,7 @@ import { trainTuning } from "../mechanics/train/tuning.ts";
 import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
 import type { Meant } from "../../../packages/wiki/src/registry.ts";
 import { hasOwnCar } from "./art.tsx";
+import type { MoonGlyph } from "./foe-signs.ts";
 import { BET_SIGNS, TRAIT_SIGNS, foeSign, signNumber, traitNumber, traitSign } from "./foe-signs.ts";
 import { RIDER_TALL, trainInFight } from "./road.tsx";
 import { trainLayout } from "./layout.tsx";
@@ -306,8 +307,12 @@ export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick
   return traits.length === 0 ? null : { signs: traits.map((t) => ({ ...traitSign(t, own), n: traitNumber(t, own), ...(t === "beside" ? then : {}) })), rules: then.then === undefined ? says : [...says, `As the lever stands: ${then.then}.`] };
 }
 
-/** A foe's own things where the replay has got to: the places beside it change as the turn plays (shape.tsx `LtView.beside`). */
-export const foeNow = (data: FoeData | null | undefined, view: Pick<LtView, "beside"> | null): FoeData | null => (data == null ? null : data.beside === undefined || view?.beside == null ? data : { ...data, beside: { ...data.beside, n: view.beside } });
+/** A foe's own things where the replay has got to: the places beside it and the light of the moon behind it change as the turn plays (shape.tsx `LtView`). */
+export function foeNow(data: FoeData | null | undefined, view: Pick<LtView, "beside" | "moon"> | null): FoeData | null {
+  if (data == null) return null;
+  if (data.beside !== undefined && view?.beside != null) return { ...data, beside: { ...data.beside, n: view.beside } };
+  return data.moon !== undefined && view?.moon?.light != null ? { ...data, moon: { ...data.moon, now: view.moon.light } } : data;
+}
 
 /** Whether a foe was thrown and is not down on the line yet: nobody stands there, and nothing can hit it. */
 export const isUp = (view: Pick<LtView, "thrown"> | null, uid: number): boolean => view?.thrown?.up === true && view.thrown.foe === uid;
@@ -330,12 +335,15 @@ const herPlace = ({ turns, missed }: Bet): string =>
 const herGame = (bet: Bet): string => (bet.on === "block" ? "Each turn she bets on your Block." : `Each turn she bets on your damage. ${herPlace(bet)}`);
 /** And the one on the Devil's, at his table, until his train has come back along hers. */
 export const HIS_HALF = "At half his health";
+/** And on his in the moon, until he has put it out. */
+export const LAMP_OUT = "At half his health the moon goes out";
 /** What a foe does once it is down to a part of its health: where on its bar that is, its sign, its number where it has one (the health of what is thrown), and its words. */
 export type BarMark = { readonly hp: number; readonly glyph: string; readonly n: number | null; readonly title: string; readonly line: string };
 /** The same of this foe, `bet` the bet of hers that stands; null for one that does nothing then, or has. */
 export function barMarkOf(data: FoeData | null | undefined, maxHp: number, view: Pick<LtView, "thrown"> | null, bet: Bet | undefined): BarMark | null {
   if (bet?.on === "damage") return { hp: changesAt(maxHp), glyph: BET_SIGNS.block, n: null, title: HER_CHANGE, line: "A bet you haven't met by then is off. From then on she bets on your Block instead of your damage." };
   if (data?.beside !== undefined && data.beside.back === undefined) return { hp: halfOf(maxHp), ...TRAIT_SIGNS.beside, n: null, title: HIS_HALF, line: "He doesn't attack that turn. He drops back along your whole train, and all your carriages are beside him.\nHis next dinner is three turns later." };
+  if (data?.moon?.cord === "held") return { hp: halfOf(maxHp), glyph: "moon-dark" satisfies MoonGlyph, n: null, title: LAMP_OUT, line: "A hit that takes him there takes no more than that. Nothing more can hurt him that turn, and the next turn is a dark one." };
   if (data?.throws === undefined || (view?.thrown != null && view.thrown.foe !== null)) return null;
   // Each sentence on a line of its own.
   return { hp: Math.floor(maxHp / 2), ...TRAIT_SIGNS.throws, n: data.throws.hp, line: foeTraitsSay({ at: data.at, throws: data.throws }, String).join(" ").replaceAll(". ", ".\n") };

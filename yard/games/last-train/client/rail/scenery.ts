@@ -408,6 +408,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       case "hangs":
         lamp.catches(t);
         return true;
+      case "lampOut":
+        lamp.goesOut(t, dur);
+        return true;
       case "next":
         pass.next(t, who, FIG.engine);
         return true;

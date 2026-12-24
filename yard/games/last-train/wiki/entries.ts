@@ -255,7 +255,7 @@ const FOES: OwnEntries["foes"] = {
     looks: "devil satan dinner table fork napkin dining train kitchen boss final act 3",
   },
   devil_moon: {
-    rule: "The moon behind him is dark on turns 1 and 4, and nothing can hurt him then. On turns 3 and 6 it is full: he takes double damage, and hits you hardest. The energy and the cards you don't use stay yours for the next turn, but he hits harder for each card you keep.",
+    rule: "The moon behind him goes dark, half and full, a turn each. In the dark nothing can hurt him. At full moon he takes double damage, and hits you hardest. At half his health he puts the moon out, and the next turn is a dark one too. The energy and the cards you don't use stay yours for the next turn, but he hits harder for each card you keep.",
     looks: "devil satan moon night cord shadow eyes boss final act 3",
   },
 };
