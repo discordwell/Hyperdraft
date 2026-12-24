@@ -96,7 +96,7 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
     ...now,
     ...lineOf(act),
     ...(met === null ? [] : [...met.flatMap(foePoses), ...move, ...ours]),
-    ...(way === null ? [] : filesOf(art, waitingAt(act).art)),
+    ...(way === null ? [] : filesOf(art, waitingAt(act, o?.bosses).art)),
     ...(way === null ? first.map((foe) => figureUrl(ART.foe(foe), "idle")) : way.near),
     ...landOf(act),
     ...move,
