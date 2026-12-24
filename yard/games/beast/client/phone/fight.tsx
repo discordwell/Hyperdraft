@@ -35,7 +35,7 @@ import { HERO, thingFigure } from "../shape.tsx";
 import { TAG_ABOVE } from "../skin.tsx";
 import { SIDE_DOOR_HALF, atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
-import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, gapStand, lastRoom, lineUp, rowRoom, sharesOf, cellReach } from "../shares.ts";
+import { CAGE_BODY, HUDDLE, backToFront, cagedLines, gapStand, lastRoom, lineUp, rowRoom, sharesOf, cellReach } from "../shares.ts";
 import { rightCorner } from "./bar.tsx";
 import { nameIn, nameSize } from "../reads.ts";
 import type { NameSet } from "../reads.ts";
@@ -146,7 +146,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   const { w: W, h: H } = i.box.size;
   const fx = phoneFx(i.box.size);
   const fy = phoneFy(i.box.size);
-  const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H };
+  const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H }, { first, health } = rightCorner(W);
   // The picture goes to the top edge, behind what stands in its corners (corners.ts).
   const win: Rect = { x: 0, y: 0, w: W, h: H };
 
@@ -319,14 +319,15 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   const tall = (uid: number): number => Math.min(styled(uid), cageMost - 2 * CAGE_PAD);
   // Each as wide as the box it stands in (`boxOf`: at least BOX_HALF of its height each side), so a figure drawn narrower
   // than that (the Director) is not huddled past the bars.
-  const { inCage, fit, x: middle } = cagedSpots(i, cageRoom, (uid) => 2 * Math.max(BOX_HALF, size(uid).reach) * tall(uid));
+  const caged = cagedLines(i, cageRoom, (uid) => 2 * Math.max(BOX_HALF, size(uid).reach) * tall(uid), (uid) => size(uid).small === true);
+  const inCage = caged.map((x) => x.uid);
   let high = Math.min(cageMost, heroH * CAGE_LEAST);
-  inCage.forEach((uid) => {
-    const at = cageFrom + CAGE_PAD + middle.get(uid)!;
+  caged.forEach(({ uid, fit, x, up }) => {
+    const at = cageFrom + CAGE_PAD + x;
     const home = homeStands.get(uid)!;
     const height = tall(uid) * fit;
-    const s: Stand = { id: thingFigure(uid), feet: { x: at, y: ground }, height, intent: crowded ? home.intent : { x: at, y: ground - height * (1 + (size(uid).air ?? 0)) - 4 } };
-    high = Math.max(high, Math.min(cageMost, s.height + 2 * CAGE_PAD));
+    const s: Stand = { id: thingFigure(uid), feet: { x: at, y: ground - up * height }, height, intent: crowded ? home.intent : { x: at, y: ground - height * (1 + (size(uid).air ?? 0)) - 4 } };
+    high = Math.max(high, Math.min(cageMost, height * (1 + up) + 2 * CAGE_PAD));
     stands.set(s.id, s);
     things.push({ figure: s.id, box: boxOf(s, size(uid).reach), uid, stand: "cage" });
   });
@@ -403,13 +404,13 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     notes: dares,
     hand,
     ends,
-    undo: rightCorner(W).first,
+    undo: first,
     // A choice's prompt ("ON TOP 2", what it does, how to pick) stands where the captions stand, the whole width, while
     // the hand is its choices; DONE stands over the ends' place, never on it (table.tsx `done`: the click that ended a turn).
     choice: caption,
     done: { x: endsX, y: plateTop - GAP - TAP, w: endsW, h: TAP },
     exhausted: discard,
-    battery: rightCorner(W).health,
+    after: { x: health.x + health.w - 70, y: BAR_H + 2, w: 70, h: 48 },
     piles: { draw, discard, played: discard },
     camera,
     slots: (count) => equalTabs(count, hand),

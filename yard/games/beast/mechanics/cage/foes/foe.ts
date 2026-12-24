@@ -77,6 +77,8 @@ export type Foe = {
   readonly onlySlips?: true;
   /** What it does today, by the move it shows, a sentence its hover adds to `says`; null for a move that says no more. */
   readonly today?: (move: string) => string | null;
+  /** What its hover says in place of `says` as it stands now, by the move it shows (null: it has lost it); null for `says`. */
+  readonly stands?: (me: FoeSelf["me"], move: string | null) => string | null;
   /** What its hover says in place of `says` once its rule is done for the fight (`me.spent`). */
   readonly spent?: string;
   /** The rest of its rule, for its wiki page alone, a sentence a line. */
@@ -171,6 +173,8 @@ export type Foe = {
    * where `says` is of more than this.
    */
   readonly puts?: { readonly move: string; readonly says?: string; readonly when: (x: FoeCtx) => boolean };
+  /** The move it shows each turn, by name, where its own rule and no order picks it. */
+  readonly picks?: (x: FoeCtx) => string;
   /** Its attack as it lands now, on its sign and as it lands. */
   readonly blow?: (x: FoeCtx, as: FoeAttack) => SizedAttack;
   /** Before its move; true when this is in its move's place. */

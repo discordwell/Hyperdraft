@@ -1,6 +1,6 @@
 // The number a count makes now, on a card's face (the cards round, 2026-12-22; mechanics/cage/now.ts): what the card in
 // the hand says is what playing it then gives, for every card of the pack at both faces; it says no number off the hand,
-// or where the count adds none to the amount printed.
+// or where the count adds none to the amount printed. A card's Fright is held to its play in lands.test.ts.
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardUid, EnemyUid, GameState, Op } from "../../../packages/core/src/index.ts";
@@ -8,6 +8,7 @@ import { cardTextAt, observe, partsNow } from "../../../packages/core/src/index.
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
+import { FRIGHTENS } from "../mechanics/cage/now.ts";
 import { cagePort } from "../mechanics/cage/port.ts";
 import { applyCardEv, frightOf, kitOf } from "../mechanics/cage/rules.ts";
 import { ruleCtx } from "../mechanics/cage/data.ts";
@@ -134,7 +135,8 @@ describe("every card's number is what playing it gives", () => {
         const s = rich([k, tier], trophies);
         const uid = inHand(s, k)[0]!;
         const def = fixture.content.cards[kindId(k)]!;
-        const amounts = cageAmounts(read(s), uid);
+        const counts = ({ op, was }: AmountNow): boolean => was === undefined && !((o) => o?.op === "mech" && FRIGHTENS.has(o.ev))(faceOps(def, tier)[op]);
+        const amounts = cageAmounts(read(s), uid).filter(counts);
         for (const a of amounts) {
           said.add(k);
           it(`${def.name}${tier > 0 ? "+" : ""}${trophies.length > 0 ? ` under ${trophies.join(" and ")}` : ""}: ${a.n}`, () => {
@@ -149,7 +151,7 @@ describe("every card's number is what playing it gives", () => {
           });
         }
       }
-  it("the cards that read Hype, noise, heads, panic, bars, used-up cards, Creeped Out, this turn and this hand all say one", () => {
-    expect([...said]).toEqual(expect.arrayContaining(["found_you", "previously_on", "lean_on_it", "wait_for_it", "cold_spot", "unboxing", "air_horn", "wall_of_sound", "head_count", "reaction_shot", "go_viral", "turn_it_up"]));
+  it("the cards that read Hype, noise, heads, panic and this turn all say one", () => {
+    expect([...said]).toEqual(expect.arrayContaining(["lean_on_it", "wait_for_it", "cold_spot", "wall_of_sound", "head_count", "reaction_shot", "go_viral", "turn_it_up"]));
   });
 });

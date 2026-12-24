@@ -757,6 +757,9 @@ describe("the draw and discard piles", () => {
       const control = pile === "draw" ? CONTROL.draw : CONTROL.discard;
       expect(r.markup, pile).toMatch(new RegExp(`<button[^>]*data-zone="${pile}"[^>]*data-control="${control}"`));
       expect(r.markup, pile).toContain(PILE_OPENS);
+      // Regression (seen 2026-12-24): the key was as wide as its count, so "19" ran in under the cards played beside it.
+      const key = r.markup.slice(r.markup.indexOf(`data-control="${control}"`)), wide = /data-pile-count="" style="[^"]*[^-]width:(\d+)px/.exec(key);
+      expect(Number(wide?.[1]), `${pile}'s key`).toBeLessThanOrEqual(r.layout.piles[pile].w);
       const cards = pileCards(r.model, pile);
       expect(cards.length, pile).toBe(n);
       const d = withDrawer(state, DRAWER[pile]);
@@ -1132,7 +1135,7 @@ describe("a card's face on the cage", () => {
     expect(cardNumbers(o, face("duck")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["block", "5", null], ["calm", "½×", "push"]]);
     expect(cardNumbers(o, face("hold_still")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["calm", "", null], ["bars", "4", null], ["bars", "½×", "push"]]);
     expect(cardNumbers(o, face("mic_drop")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["calm", "", null], ["draw", "1/8", "push"]]);
-    expect(cardNumbers(o, face("surprise"))).toEqual([{ glyph: "scare", n: 5 }]);
+    expect(cardNumbers(o, face("surprise"))).toEqual([{ glyph: "scare", n: 6 }]);
   });
 
   // Regression (G2 r2 p0, the first-timer 2 and 6, 2026-12-17): Peer Pressure's face read "50 × push", fifty times the
@@ -1162,7 +1165,7 @@ describe("a card's face on the cage", () => {
   });
 
   it("shows the number a count makes now in place of its rule, the floor's in it, on a card of the hand alone", () => {
-    const at = { ...o, turn: null, screen: { ...o.screen, mech: { cage: { now: { 7: [{ op: 2, floor: 1, n: 18 }] } } } } } as unknown as BeastObs;
+    const at = { ...o, turn: null, numbers: { 7: [{ op: 2, floor: 1, n: 18 }] } } as unknown as BeastObs;
     expect(handNumbers(at, { ...face("unboxing"), uid: 7 })).toEqual([{ glyph: "scare", n: 18, now: true }]);
     expect(handNumbers(at, { ...face("unboxing"), uid: 8 })).toEqual(cardNumbers(o, face("unboxing")));
   });
