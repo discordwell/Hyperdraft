@@ -92,7 +92,10 @@ export async function followSeam(page: Page): Promise<void> {
 /** A day with a case of its own (the boss's, an act's late case) has its morning first: home to the office, and out of its door to the case. */
 export async function followMorning(page: Page): Promise<void> {
   const door = "[data-region=office]:not(:has([data-region=case-file])) [data-control=day-case]";
-  for (let i = 0; i < 3 && !(await visible(page, door)); i++) await goBack(page);
+  for (let i = 0; i < 8 && !(await visible(page, door)); i++) {
+    await goBack(page);
+    await waitIdle(page);
+  }
   await press(page, page.locator(door));
   await expect(page.locator("body[data-morning]")).toHaveCount(0);
   await waitIdle(page);

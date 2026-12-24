@@ -44,7 +44,8 @@ export function playOn(from: GameState, most: number): readonly ActionKey[] {
   const game = gameOf(from);
   const player = new Player(game, PLAN);
   const keys: ActionKey[] = [];
-  for (let state = from; keys.length < most; ) {
+  // Never ends on a look at a day off's place: the first thing done there takes the day.
+  for (let state = from; keys.length < most || keys.at(-1)?.startsWith("offDuty:"); ) {
     const obs = observe(game, state);
     if (obs.screen.view === "over") break;
     const { key, action } = player.next(state, obs);
