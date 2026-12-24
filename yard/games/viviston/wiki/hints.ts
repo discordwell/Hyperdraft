@@ -59,7 +59,7 @@ const HELPS: Readonly<Record<string, string>> = {
   blockship: "Put {hands:word} hands on it in your first turn, and it's gone as that turn ends. Until then you can only hit the others or throw at them.",
   ram: "Go at the others first. It strikes only every {turns:nth} turn: have it caught as that turn ends, and spend no hands on catching it before.",
   duellist: "Go at the others first. It lets one hand near it a turn, so use a strong one, and once only its own kind are left, they leave.",
-  lighter: "Don't leave it for last, for it lifts a container every turn. Break it, and you get them all back.",
+  lighter: "Don't leave it for last, for it lifts a container every turn. Broken, it drops them all, and what no hand takes before the fight is over is lost.",
   relief: "Don't begin with it, for it only waits. Have it caught when another ship breaks, or it takes the wreck and does that one's work.",
   lightsOutAtNine: "Put many hands on it, and change those that have held on for long. It puts those to sleep, while a new hold is safe.",
   wipeYourFeet: "Squeeze it in one turn and throw at it in the next. The fewer hands hold when it passes over, the smaller its next blow.",
