@@ -65,6 +65,8 @@ export type TipWords = {
    * Absent, that press does nothing else.
    */
   readonly through?: boolean;
+  /** Read before a run, at leisure: larger letters, and each row of `line` stands on its own (what Hard does). */
+  readonly large?: boolean;
   /** For one of a column of choices, which this selector finds: opens level with its anchor at the side of them all, over none (HARD's lay over REGULAR, the 4d look, and over TUTORIAL, 2026-12-24). */
   readonly side?: string;
 };
