@@ -166,6 +166,8 @@ ${WORDS_CSS}
 .lead-shut { font-family: var(--font-body); font-size: ${asText(15)}; line-height: 1.25; }
 .lead-foot { flex: none; display: flex; align-items: center; gap: 8px; }
 .lead-foot:empty { display: none; }
+/* The one that was pressed takes no second press while the card goes, and keeps its paint. */
+.lead .lead-go:not([data-split]) button:disabled { background: var(--ink); color: var(--paper); border-style: solid; }
 .lead-go { flex: 1; min-width: 0; display: flex; gap: 6px; }
 .lead-go button { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--fs-xl); }
 .lead[data-must="true"] .lead-body { box-shadow: 0 0 0 var(--stroke-heavy) var(--spot); }

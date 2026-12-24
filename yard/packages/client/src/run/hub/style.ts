@@ -13,6 +13,8 @@ export const HUB_CSS = `
 .hot { position: absolute; background: transparent; border: 2px solid transparent; border-radius: 6px; padding: 0; cursor: pointer; color: inherit; }
 .hot:hover, .hot:focus-visible { border-color: var(--spot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 35%, transparent), inset 0 0 24px color-mix(in srgb, var(--spot) 25%, transparent); outline: none; }
 .hot[disabled], .hot[data-closed="true"] { cursor: default; }
+/* A painted thing keeps its paint as it is pressed, though the page takes no second press while it goes on. */
+:is(.hot, .day-place):disabled { background: none; border-style: solid; color: inherit; }
 /* Each thing's name shows on a small plaque under it only under the pointer or the keyboard's focus (first-run.new.md 18:
    "nothing carries a plaque"; it stood at rest since the hub look's defect 1); hover lights its outline. The plaque is
    part of its button, so pressing it presses the thing (tidy, 2026-12-06: the plaques hung below their boxes and let
