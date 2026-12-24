@@ -1,5 +1,5 @@
-// The page "Plan a run", drawn from a game's `RunPlan` and nothing else: the way with where every kind of stop may
-// stand, what each stop gives, and every card and artifact with its upgrades beside it and its chance along the way he
+// The page "Plan a run", drawn from a game's `RunPlan` and nothing else: the decks its hints tell of, the way with where
+// every kind of stop may stand, what each stop gives, and every card and artifact with its upgrades beside it and its chance along the way he
 // sets. The build writes it whole, with the usual way's chances in it; browser.ts with odds.ts, met.ts and strip.ts, written
 // into the page as they stand, make it follow the way he presses.
 //
@@ -17,11 +17,11 @@ import { metBy, metSays, onAverage, paidAlong, paidSays, said } from "./met.ts";
 import type { Met } from "./met.ts";
 import { Odds, alike, isWare, laidAt } from "./odds.ts";
 import type { Point } from "./odds.ts";
-import type { Act, Draw, Form, Hidden, Kind, Offer, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
+import type { Act, Aim, Draw, Form, Hidden, Kind, Offer, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
 import { usualRoute } from "./plan.ts";
 import { esc, firstPick, passedSays, sent, stripHtml } from "./strip.ts";
 import type { Usual } from "./strip.ts";
-import { PLAN_WORDS as W, actWord, actsWord, besideLike, cap, count, foesSaid, luckSays, offerCount, partsOf, percent, span } from "./words.ts";
+import { PLAN_WORDS as W, actWord, actsWord, besideLike, cap, count, foesSaid, ledeOf, luckSays, offerCount, partsOf, percent, span } from "./words.ts";
 
 /** What the page round it brings. */
 export type PlanFrame = {
@@ -71,6 +71,23 @@ function whoList(plan: RunPlan, who: readonly Who[], frame: PlanFrame, rich: (s:
     return `<li><span>${linked(w)}${who.length === 1 ? "" : ` <b>${percent(w.chance)}</b>`}</span>${more.length === 0 ? "" : `<span class="pl-foes">${more.join(" ")}</span>`}</li>`;
   });
   return `<ul class="pl-crowd${who.some((w) => w.foes !== undefined || w.says !== undefined) ? " pl-with" : ""}">${all.join("")}</ul>`;
+}
+
+// ---------------------------------------------------------------------------
+// The decks
+
+/**
+ * The decks the game's hints tell of, in the hints' words, and by name what each is built on. The script opens the one he
+ * presses: it alone is there then, with those things' own rows out of the lists (browser.ts `paintAims`).
+ */
+function aimsView(plan: RunPlan, aims: readonly Aim[], rich: (s: string) => string): string {
+  const built = (a: Aim): string =>
+    plan.kinds.map((k) => {
+      const its = a.things.flatMap((id) => plan.things.filter((t) => t.id === id && t.kind === k.id && t.hidden !== true));
+      return its.length === 0 ? "" : `<div class="pl-built"><h3>${esc(cap(k.many))}</h3><p>${its.map((t) => `<a href="#${esc(encodeURIComponent(t.id))}" data-go="${esc(t.id)}">${esc(t.name)}</a>`).join(", ")}</p><ul class="pl-list"></ul></div>`;
+    }).join("");
+  const press = (a: Aim, i: number, more: string): string => `<button type="button"${more} data-aim="${i}" aria-pressed="false">${esc(a.name)}</button>`;
+  return `<div class="pl-aims"><div class="pl-row-of">${aims.map((a, i) => press(a, i, ' class="pl-press"')).join("")}</div>${aims.map((a, i) => `<article class="pl-aim"><h2>${press(a, i, "")}</h2>${a.lines.map((l) => `<p>${rich(l)}</p>`).join("")}${built(a)}</article>`).join("")}</div>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -342,6 +359,7 @@ function dataOf(plan: RunPlan): string {
   const bare = {
     ...rest,
     usual,
+    ...(plan.aims === undefined ? {} : { aims: plan.aims.map((a) => ({ ...a, lines: [] })) }),
     things: plan.things.map(({ id, kind, name, rarity, hidden }) => ({ id, kind, name: hidden === true ? "" : name, ...(rarity === undefined ? {} : { rarity }), ...(hidden === undefined ? {} : { hidden }), forms: [] })),
     stops: plan.stops.map(({ hidden: _, gives: __, sign: ___, ...s }, i) => ({ ...s, offers: laidAt(plan.stops[i]!) })),
     acts: plan.acts.map(({ hidden: _, where: __, who, ...a }) => ({ ...a, ...(who === undefined ? {} : { who: Object.fromEntries(Object.entries(who).map(([k, all]) => [k, all.map(({ foes: _f, page: _p, says: _s, ...w }) => w)])) }) })),
@@ -357,18 +375,21 @@ function dataOf(plan: RunPlan): string {
 export function planBody(plan: RunPlan, frame: PlanFrame = {}): string {
   const rich = frame.rich ?? esc;
   const lists = plan.kinds.filter((k) => plan.things.some((t) => t.kind === k.id));
+  const aims = plan.aims ?? [];
+  const first = [...(aims.length === 0 ? [] : [{ id: "aims", name: W.aims, body: aimsView(plan, aims, rich) }]), { id: "way", name: W.way, body: wayView(plan, frame, rich) }];
   const views = [
-    { id: "way", name: W.way, body: wayView(plan, frame, rich) },
+    ...first,
     { id: "gives", name: W.gives, body: givesView(plan, frame, rich) },
     ...lists.map((k) => ({ id: k.id, name: `${cap(k.many)} ${plan.things.filter((t) => t.kind === k.id && t.hidden !== true).length}`, body: listView(plan, k, frame, rich) })),
   ];
   // What every number below hangs on stands over them, on each of the page's parts.
   const taken = `<p class="pl-taken">${[esc(W.taken), ...(plan.taken === undefined ? [] : [esc(plan.taken)]), ...((plan.hard ?? []).length === 0 ? [] : [`${esc(W.hard)} <a href="#${ON_HARD}">What Hard changes</a>`])].join(" ")}</p>`;
   const names = plan.things.filter((t) => t.hidden !== true && Object.values(plan.pools).some((p) => p.holds.some((h) => h.id === t.id)));
-  const pick = firstPick(plan, (id) => chances(plan).has(id));
+  // Where there are decks to go for, nothing is picked till he picks it.
+  const pick = aims.length > 0 ? undefined : firstPick(plan, (id) => chances(plan).has(id));
   const its = pick === undefined ? undefined : chances(plan).get(pick.id)!;
   const part = (v: (typeof views)[number]): string => `<section class="pl-view" data-view="${esc(v.id)}">${v.body}</section>`;
-  return `<div class="pl${hasSigns(plan) ? " pl-signs" : ""}" id="plan" data-on="way">
+  return `<div class="pl${hasSigns(plan) ? " pl-signs" : ""}" id="plan" data-on="${views[0]!.id}" data-picked="${pick === undefined ? 0 : 1}">
 ${sprite(plan)}
 <div class="pl-top">
 <div class="pl-tabs" role="tablist">${views.map((v, i) => `<button type="button" role="tab" data-tab="${esc(v.id)}" aria-selected="${i === 0}">${esc(v.name)}</button>`).join("")}</div>
@@ -378,11 +399,11 @@ ${sprite(plan)}
 </section>
 </div>
 ${taken}
-${part(views[0]!)}
+${first.map(part).join("\n")}
 <div class="pl-tip" role="tooltip" hidden></div>
 <script type="application/json" id="pl-data">${dataOf(plan)}</script>
 <script>${planScript()}</script>
-${views.slice(1).map(part).join("\n")}
+${views.slice(first.length).map(part).join("\n")}
 </div>`;
 }
 
@@ -395,7 +416,7 @@ export function planPage(plan: RunPlan, frame: PlanFrame & { readonly look?: Pla
 <style>${PLAN_CSS}\n:root{${look}}\n${frame.css ?? ""}</style>
 <script>if (new URLSearchParams(location.search).has("in")) document.documentElement.classList.add("pl-in");</script></head>
 <body class="pl-page"><main class="pl-main">
-<header class="pl-head">${frame.back === undefined ? "" : `<a href="${esc(frame.back.href)}">${esc(frame.back.name)}</a>`}<h1>${W.title}</h1><p>${esc(W.lede)}</p></header>
+<header class="pl-head">${frame.back === undefined ? "" : `<a href="${esc(frame.back.href)}">${esc(frame.back.name)}</a>`}<h1>${W.title}</h1><p>${esc(ledeOf(plan))}</p></header>
 ${planBody(plan, frame)}
 </main></body>
 </html>

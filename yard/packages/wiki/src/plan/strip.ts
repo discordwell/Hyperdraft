@@ -3,7 +3,7 @@
 // writes both into the page and the script (browser.ts) writes the strip again as he presses, so this file too takes in
 // nothing but types, the odds and how a chance is said.
 
-import { said } from "./met.ts";
+import { onAverage, said } from "./met.ts";
 import { standsAt } from "./odds.ts";
 import type { Point } from "./odds.ts";
 import type { Route, RunPlan, Thing } from "./plan.ts";
@@ -37,6 +37,9 @@ export function firstPick(plan: Pick<RunPlan, "things">, offered: (id: string) =
   return open.find((t) => t.rarity === "rare") ?? open[0];
 }
 
+/** How much of what he picked: the chance of one thing, or how many of `n`, of whose chances `p` is the mean. */
+const much = (p: number, n: number): string => (n === 1 ? said(p) : `${onAverage(p * n)} of ${n}`);
+
 type Chart = Pick<RunPlan, "acts" | "stops">;
 /** The stops of a way, how many of each kind: "Fight 8 · Shop 3". */
 export function passedSays(plan: Chart, way: Route): string {
@@ -44,21 +47,22 @@ export function passedSays(plan: Chart, way: Route): string {
   return plan.stops.flatMap((s) => ((n) => (n === 0 ? [] : [`${s.name} ${n}`]))(kinds.filter((k) => k === s.id).length)).join(" · ");
 }
 
-/** What a bar says when it is pointed at, line by line. The first of the shares is what the run opens with. */
-export function barSays(plan: Chart, way: Route, shares: readonly Share[], act: number, stop: number): readonly string[] {
+/** What a bar says when it is pointed at, line by line. The first of the shares is what the run opens with; `n`: how many things they are the mean of. */
+export function barSays(plan: Chart, way: Route, shares: readonly Share[], act: number, stop: number, n = 1): readonly string[] {
   const at = 1 + way.slice(0, act).reduce((n, w) => n + w.length, 0) + stop;
   const [was, now] = [shares[at - 1]!, shares[at]!];
   const { kind, who } = standsAt(way[act]![stop]!);
-  const here = now.free - was.free > 0.0005 ? `, ${said(now.free - was.free)} of it here` : "";
+  const here = now.free - was.free > 0.0005 ? `, ${n === 1 ? `${said(now.free - was.free)} of it` : `${onAverage((now.free - was.free) * n)} of them`} here` : "";
+  const by = n === 1 ? "" : "On average ";
   return [
     `${plan.acts[act]!.name}, stop ${stop + 1}: ${who ?? plan.stops.find((s) => s.id === kind)?.name ?? kind}`,
-    `${said(now.free)} yours to take by now${here}`,
-    ...(now.seen - now.free > 0.0005 ? [`${said(now.seen)} seen, shops counted`] : []),
+    `${by}${much(now.free, n)} yours to take by now${here}`,
+    ...(now.seen - now.free > 0.0005 ? [`${much(now.seen, n)} seen, shops counted`] : []),
   ];
 }
 
-/** The strip along a way. `by`: which of the two an act's number is. */
-export function stripHtml(plan: Chart, way: Route, shares: readonly Share[], by: "free" | "seen"): string {
+/** The strip along a way. `by`: which of the two an act's number is; `n`: how many things the shares are the mean of. */
+export function stripHtml(plan: Chart, way: Route, shares: readonly Share[], by: "free" | "seen", n = 1): string {
   let at = 1;
   return way
     .map((w, act) => {
@@ -68,13 +72,13 @@ export function stripHtml(plan: Chart, way: Route, shares: readonly Share[], by:
         const { free, seen } = shares[at + i]!;
         const { kind } = standsAt(s);
         const as = plan.stops.find((x) => x.id === kind)?.as ?? "other";
-        return `<li tabindex="0" data-act="${act}" data-stop="${i}" data-as="${as}" aria-label="${esc(barSays(plan, way, shares, act, i).join(". "))}"><span class="pl-col"><i style="height: ${share(seen - free)}%"></i><i style="height: ${share(free)}%"></i></span><svg viewBox="0 0 16 16"><use href="#pl-m-${esc(kind)}"/></svg></li>`;
+        return `<li tabindex="0" data-act="${act}" data-stop="${i}" data-as="${as}" aria-label="${esc(barSays(plan, way, shares, act, i, n).join(". "))}"><span class="pl-col"><i style="height: ${share(seen - free)}%"></i><i style="height: ${share(free)}%"></i></span><svg viewBox="0 0 16 16"><use href="#pl-m-${esc(kind)}"/></svg></li>`;
       });
       at += w.length;
       // "Act 1", then its own name where the line has room for all of it, never a part (look.ts `.pl-bar-head`). Regression
       // (2026-12-22): on a phone each act read "Act 1: T…".
       const [first, ...rest] = name.split(/(?=: )/);
-      return `<div class="pl-bar-act" style="flex-grow: ${Math.max(w.length, 1)}"><p class="pl-bar-head" title="${esc(name)}"><span><i>${esc(first!)}</i><i>${esc(rest.join(""))}</i></span><b>${esc(said(end[by]))}</b></p><ol>${bars.join("")}</ol></div>`;
+      return `<div class="pl-bar-act" style="flex-grow: ${Math.max(w.length, 1)}"><p class="pl-bar-head" title="${esc(name)}"><span><i>${esc(first!)}</i><i>${esc(rest.join(""))}</i></span><b>${esc(much(end[by], n))}</b></p><ol>${bars.join("")}</ol></div>`;
     })
     .join("");
 }

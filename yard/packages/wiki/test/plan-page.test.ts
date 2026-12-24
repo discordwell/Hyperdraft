@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Manifest } from "@yard/core";
 import { chances } from "../src/plan/chance.ts";
 import { changed } from "../src/plan/changed.ts";
-import { writePlanPage } from "../src/plan/load.ts";
+import { loadPlan, writePlanPage } from "../src/plan/load.ts";
 import type { PlanLook } from "../src/plan/look.ts";
 import { DEEP, PLAN_CSS, contrast, lookOf } from "../src/plan/look.ts";
 import { paidAlong, paidSays, said } from "../src/plan/met.ts";
@@ -304,6 +304,42 @@ describe("the page a run is planned from", () => {
   });
 });
 
+describe("the decks a game's hints tell of", () => {
+  const aims = [
+    { name: "Shove, with Heave", lines: ["Push first, <then> Heave."], things: ["c:heave", "c:hand", "r:bell", "r:crown"] },
+    { name: "Noise", lines: ["Ring it."], things: ["r:bell"] },
+  ];
+  const page = planPage({ ...plan, aims });
+
+  it("stand first on the page, in the hints' words and with what each is built on, and nothing is picked before he does", () => {
+    expect(planFaults({ ...plan, aims })).toEqual([]);
+    expect([...page.matchAll(/data-tab="(\w+)" aria-selected="(\w+)"/g)].map((m) => [m[1], m[2]])).toEqual([["aims", "true"], ["way", "false"], ["gives", "false"], ["card", "false"], ["relic", "false"]]);
+    expect(page).toContain('id="plan" data-on="aims" data-picked="0"');
+    expect(page).toMatch(/<b class="pl-picked"><\/b>[\s\S]*<div class="pl-bars"><\/div>/);
+    const decks = [...page.matchAll(/<article class="pl-aim">([\s\S]*?)<\/article>/g)].map((m) => words(m[1]!).trim());
+    // The crown is a surprise of the story's, and no deck gives it away.
+    expect(decks).toEqual(["Shove, with Heave Push first, &lt;then&gt; Heave. Cards Heave , Bare Hands Charms Bell", "Noise Ring it. Charms Bell"]);
+    expect(page.indexOf('data-view="aims"')).toBeLessThan(page.indexOf("function start("));
+    expect(words(page)).not.toContain("No advice");
+  });
+
+  it("are absent for a game whose hints tell of none, whose page starts on the map as it did", () => {
+    expect(html).toContain('id="plan" data-on="way" data-picked="1"');
+    expect(html).not.toMatch(/data-tab="aims"|<article class="pl-aim"/);
+    expect(words(html)).toContain("No advice");
+  });
+
+  it("are said to be wrong where one names what the plan does not have", () => {
+    expect(planFaults({ ...plan, aims: [{ ...aims[1]!, things: ["r:bell", "r:gong"] }] })).toEqual(['the deck "Noise" is built on r:gong, which is no thing of the plan']);
+  });
+
+  it("are counted together by a bar: how many of them he has met on average, and how many of those here", () => {
+    const way = usualRoute(plan), says = (n: number): readonly string[] => barSays(plan, way, [{ free: 0, seen: 0 }, { free: 0.1, seen: 0.1 }, { free: 0.3, seen: 0.5 }], 0, 1, n);
+    expect(says(1).slice(1)).toEqual(["30% yours to take by now, 20% of it here", "50% seen, shops counted"]);
+    expect(says(4).slice(1)).toEqual(["On average 1.2 of 4 yours to take by now, 0.8 of them here", "2 of 4 seen, shops counted"]);
+  });
+});
+
 describe("the chances worked out beside the page", () => {
   type Told = { onmessage: ((e: { data: unknown }) => void) | null };
 
@@ -463,6 +499,19 @@ describe("the page beside a built game", () => {
       expect(html).toContain(".toy{}");
       expect(await written("<html></html>")).not.toContain("@font-face");
       expect(said).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("has the decks of the game's hints on it, by the ids the hints name them by", async () => {
+    const root = mkdtempSync(join(tmpdir(), "plan-"));
+    try {
+      mkdirSync(join(root, "yard/games/toy/wiki"), { recursive: true });
+      writeFileSync(join(root, "yard/games/toy/wiki/plan.ts"), `export const plan = ${JSON.stringify(plan)};\n`);
+      writeFileSync(join(root, "yard/games/toy/wiki/hints.ts"), `export const hints = ${JSON.stringify({ play: [], ways: [{ name: "Shove", lines: ["Look for [Heave]."], cards: ["heave"], relics: ["bell"] }], mistakes: [], helps: {} })};\n`);
+      const { plan: got } = (await loadPlan({ root, id: "toy" } as unknown as Manifest))!;
+      expect(got.aims).toEqual([{ name: "Shove", lines: ["Look for Heave."], things: ["c:heave", "r:bell"] }]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

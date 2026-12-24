@@ -6,7 +6,8 @@ import type { Draw, Foe, Foes, Kind, Luck, Offer, RunPlan, Stop } from "./plan.t
 
 export const PLAN_WORDS = {
   title: "Plan a run",
-  lede: "What a run gives you and how often, from the game's own numbers. No advice, and a surprise stays shut until you press it.",
+  lede: { told: "What a run gives you and how often, from the game's own numbers. A surprise stays shut until you press it.", bare: "What a run gives you and how often, from the game's own numbers. No advice, and a surprise stays shut until you press it." },
+  aims: "Decks",
   way: "The map",
   gives: "What each stop gives",
   shut: "Surprises",
@@ -25,6 +26,9 @@ export const PLAN_WORDS = {
   /** Over what a stop gives beside the one it is like: nothing of that one's again. */
   like: (stop: string, more: boolean) => `What any ${stop} gives${more ? ", and this:" : "."}`,
 } as const;
+
+/** What the page says of itself; it gives no advice where the game's hints tell of no deck to go for. */
+export const ledeOf = (plan: Pick<RunPlan, "aims">): string => ((plan.aims ?? []).length === 0 ? PLAN_WORDS.lede.bare : PLAN_WORDS.lede.told);
 
 export const percent = (p: number): string => {
   const n = 100 * p;

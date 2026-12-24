@@ -13,7 +13,8 @@ import { barSays, firstPick, got, passedSays, stripHtml } from "./strip.ts";
 import type { Share, Usual } from "./strip.ts";
 
 type Way = string[][];
-type Kept = { way?: Way; pick?: string; seen?: boolean };
+/** `aim`: the deck he had open, by name. `pick`: what a page before 2026-12-24 kept, though he had picked nothing. */
+type Kept = { way?: Way; picks?: string[]; aim?: string; pick?: string; seen?: boolean };
 
 function start(root: HTMLElement, script: string): void {
   const written = root.querySelector("#pl-data")!.textContent!;
@@ -30,7 +31,7 @@ function start(root: HTMLElement, script: string): void {
   })();
   const keep = (): void => {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ way, pick, seen }));
+      localStorage.setItem(KEY, JSON.stringify({ way, picks, aim: aims[aim]?.name, seen }));
     } catch {
       // A browser that keeps nothing starts from the usual way each time.
     }
@@ -47,9 +48,15 @@ function start(root: HTMLElement, script: string): void {
   };
   let way: Way = goes(kept.way) ? kept.way : usual();
   let seen = kept.seen === true;
-  // The strip starts on the thing he picked last, else where the build left it.
   const offered = plan.things.filter((t) => t.hidden !== true && group(t.id) !== undefined);
-  let pick = offered.some((t) => t.id === kept.pick) ? kept.pick! : (firstPick(plan, (id) => group(id) !== undefined)?.id ?? "");
+  const onOffer = (ids: readonly string[]): string[] => ids.filter((id) => offered.some((t) => t.id === id));
+  // What the strip counts: the things of the deck he has open, or the one he picked. It starts on what he picked last, else
+  // where the build left it, which is on nothing where there are decks to go for.
+  const aims = plan.aims ?? [];
+  const aimed = new Set(aims.flatMap((a) => a.things));
+  let aim = aims.findIndex((a) => a.name === kept.aim);
+  let picks = onOffer(aims[aim]?.things ?? (kept.aim === undefined ? kept.picks : undefined) ?? []);
+  if (aims.length === 0 && picks.length === 0) picks = onOffer([kept.pick ?? "", firstPick(plan, (id) => group(id) !== undefined)?.id ?? ""]).slice(0, 1);
 
   // Things no draw tells apart have one chance, worked out once for each way.
   function groups(): Map<string, readonly string[]> {
@@ -76,34 +83,47 @@ function start(root: HTMLElement, script: string): void {
     ({ of, way: along }, shares) => {
       if (along !== way) return;
       worked.set(together(of), shares);
-      if (group(pick)?.[0] === of[0]) paintStrip();
+      if (strip?.dataset["old"] !== undefined) paintStrip();
       paintLists();
     },
   );
-  /** What is still to be worked out of what he looks at: the picked thing, then what he has found in the list he has open, then all of those as one. A list he has not open waits until he opens it. */
+  /**
+   * What is still to be worked out of what he looks at: what he picked, then what he has found in the list he has open, the
+   * things of a deck to go for before the others, then all of those as one. A list he has not open waits until he opens it.
+   */
   function wanting(): readonly Job[] {
     const form = openList(), found = form === null ? [] : foundIn(form);
-    const each = [...(strip === null ? [] : [pick]), ...found.map((r) => r.dataset["id"]!)].flatMap((id) => group(id)?.slice(0, 1) ?? []);
-    return [...[...new Set(each)].map((id) => [id]), ...(found.length < 2 ? [] : [found.map((r) => r.dataset["id"]!)])].filter((of) => !worked.has(together(of))).map((of) => ({ of, way }));
+    const ids = found.map((r) => r.dataset["id"]!);
+    const each = [...(strip === null ? [] : picks), ...ids.filter((id) => aimed.has(id)), ...ids].flatMap((id) => group(id)?.slice(0, 1) ?? []);
+    return [...[...new Set(each)].map((id) => [id]), ...(ids.length < 2 ? [] : [ids])].filter((of) => !worked.has(together(of))).map((of) => ({ of, way }));
   }
 
-  // The strip: the picked thing's chance after each stop of the way.
+  // The strip: the chance of what he picked after each stop of the way, and of several things how many of them he meets.
   const strip = one(".pl-bars");
   const tip = one(".pl-tip")!;
-  const rowOf = (id: string): HTMLElement | null => root.querySelector<HTMLElement>(`.pl-row[data-id="${CSS.escape(id)}"]`);
+  /** A thing's row in its list; a deck shows another of it, which has no address. */
+  const rowOf = (id: string): HTMLElement | null => root.querySelector<HTMLElement>(`.pl-row[id][data-id="${CSS.escape(id)}"]`);
   /** One that is only sold is never his to take, so its number is how often he sees it, and the strip says so. */
   const sold = (id: string): boolean => plan.usual.sold.includes(group(id)?.[0] ?? "");
-  function paintStrip(): void {
-    const p = points(pick);
-    if (strip === null || p === undefined) return;
-    delete strip.dataset["old"];
-    // A name the page keeps shut stands in its row alone.
-    one(".pl-picked")!.textContent = plan.things.find((t) => t.id === pick)!.name || rowOf(pick)!.dataset["name"]!;
-    one(".pl-only")!.hidden = !sold(pick);
-    markRow();
-    strip.innerHTML = stripHtml(plan, way, p, seen || sold(pick) ? "seen" : "free");
+  /** The shares of what he picked, of several their mean; none till each of them is worked out. */
+  function shares(): readonly Share[] | undefined {
+    const each = picks.map(points);
+    const mean = (at: number, by: keyof Share): number => each.reduce((n, p) => n + p![at]![by], 0) / each.length;
+    return each.length === 0 || each.some((p) => p === undefined) ? undefined : each[0]!.map((_, i) => ({ free: mean(i, "free"), seen: mean(i, "seen") }));
   }
-  /** Puts the picked thing on the strip, or says that what stands there is of the one before till it is worked out. */
+  function paintStrip(): void {
+    const p = shares(), [first = ""] = picks;
+    if (strip === null || (picks.length > 0 && p === undefined)) return;
+    delete strip.dataset["old"];
+    root.dataset["picked"] = String(picks.length);
+    // Of a deck's name what stands before its colon or comma. A name the page keeps shut stands in its row alone.
+    one(".pl-picked")!.textContent = aims[aim]?.name.split(/[:,]/)[0] ?? (first === "" ? "" : plan.things.find((t) => t.id === first)!.name || rowOf(first)!.dataset["name"]!);
+    const ware = picks.length === 1 && sold(first);
+    one(".pl-only")!.hidden = !ware;
+    markRow();
+    strip.innerHTML = p === undefined ? "" : stripHtml(plan, way, p, seen || ware ? "seen" : "free", picks.length);
+  }
+  /** Puts what he picked on the strip, or says that what stands there is of the one before till it is worked out. */
   function paintPick(): void {
     if (strip !== null) strip.dataset["old"] = "";
     paintStrip();
@@ -111,13 +131,13 @@ function start(root: HTMLElement, script: string): void {
   }
   function markRow(): void {
     root.querySelectorAll(".pl-row[aria-current]").forEach((r) => r.removeAttribute("aria-current"));
-    rowOf(pick)?.setAttribute("aria-current", "true");
+    for (const id of picks) rowOf(id)?.setAttribute("aria-current", "true");
   }
   function point(e: Event): void {
     const bar = (e.target as Element).closest<HTMLElement>("li");
-    const p = points(pick);
+    const p = shares();
     if (bar === null || p === undefined || strip!.dataset["old"] !== undefined) return;
-    tip.replaceChildren(...barSays(plan, way, p, Number(bar.dataset["act"]), Number(bar.dataset["stop"])).map((line) => Object.assign(document.createElement("span"), { textContent: line })));
+    tip.replaceChildren(...barSays(plan, way, p, Number(bar.dataset["act"]), Number(bar.dataset["stop"]), picks.length).map((line) => Object.assign(document.createElement("span"), { textContent: line })));
     tip.hidden = false;
     const r = bar.getBoundingClientRect();
     const wide = tip.offsetWidth;
@@ -133,8 +153,9 @@ function start(root: HTMLElement, script: string): void {
   const openList = (): HTMLFormElement | null => (whole ? one<HTMLFormElement>(".pl-view:not([hidden]) .pl-find") : null);
   const rowsIn = (form: HTMLFormElement): HTMLElement[] => all<HTMLElement>(`#${form.dataset["for"]!} > .pl-row`).filter((r) => group(r.dataset["id"]!) !== undefined);
   const foundIn = (form: HTMLFormElement): HTMLElement[] => rowsIn(form).filter((r) => !r.hidden);
-  /** Writes the list he has open as far as it is worked out; what is of the way before says so till then. */
+  /** Writes the list or the deck he has open as far as it is worked out; what is of the way before says so till then. */
   function paintLists(): void {
+    all<HTMLElement>(".pl-aim[data-open] .pl-row").filter((r) => group(r.dataset["id"]!) !== undefined).forEach(paintRow);
     const form = openList();
     if (form === null) return;
     rowsIn(form).forEach(paintRow);
@@ -171,6 +192,32 @@ function start(root: HTMLElement, script: string): void {
     table.querySelector("[data-met=mean] th")!.textContent = metSays(by);
     table.querySelectorAll("[data-met=mean] td").forEach((td, i) => (td.textContent = onAverage(met[i]!.n)));
     table.querySelectorAll("[data-met=any] td").forEach((td, i) => (td.textContent = said(met[i]!.any)));
+  }
+
+  // The decks: the one he has open with its things, each a second of its row in the lists.
+  function paintAims(): void {
+    one(".pl-aims")?.toggleAttribute("data-open", aim >= 0);
+    all("[data-aim]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset["aim"]) === aim)));
+    all(".pl-aim").forEach((a, i) => a.toggleAttribute("data-open", i === aim));
+    for (const built of whole ? all(".pl-aim[data-open] .pl-built") : []) {
+      const list = built.querySelector(".pl-list")!;
+      if (list.childElementCount > 0) continue;
+      const rows = [...built.querySelectorAll<HTMLElement>("[data-go]")].flatMap((a) => rowOf(a.dataset["go"]!) ?? []).map((r) => r.cloneNode(true) as HTMLElement);
+      for (const r of rows) for (const its of ["id", "aria-current", "data-open", "hidden"]) r.removeAttribute(its);
+      list.append(...rows);
+    }
+  }
+  /** Opens a deck, and the strip counts its things; pressed again it shuts, and nothing is picked. */
+  function goFor(at: number): void {
+    aim = at === aim ? -1 : at;
+    picks = onOffer(aims[aim]?.things ?? []);
+    keep();
+    paintAims();
+    paintPick();
+    paintLists();
+    // Pressed far down among the decks, it opens at its head.
+    const box = one(".pl-aims")!;
+    if (box.getBoundingClientRect().top < Math.max(0, one(".pl-top")!.getBoundingClientRect().bottom)) bring(box);
   }
 
   // The map: the way's stops ringed, and how many of each kind it passes.
@@ -222,8 +269,13 @@ function start(root: HTMLElement, script: string): void {
       seen = count.dataset["count"] === "seen";
       return paint();
     }
-    const row = at.closest<HTMLElement>(".pl-row[data-id]");
-    if (row !== null && at.closest("a, input, select, summary") === null && getSelection()?.isCollapsed !== false) choose(row.dataset["id"]!);
+    const deck = at.closest<HTMLElement>("[data-aim]");
+    if (deck !== null) return goFor(Number(deck.dataset["aim"]));
+    if (at.closest("a, input, select, summary") !== null || getSelection()?.isCollapsed === false) return;
+    const row = at.closest<HTMLElement>(".pl-row[data-id]"), tile = at.closest<HTMLElement>(".pl-aim");
+    if (row !== null && tile !== null) row.toggleAttribute("data-open");
+    else if (row !== null) choose(row.dataset["id"]!);
+    else if (tile !== null && aim < 0) goFor(all(".pl-aim").indexOf(tile));
   });
 
   /**
@@ -235,8 +287,9 @@ function start(root: HTMLElement, script: string): void {
     const row = rowOf(id);
     const shut = row?.dataset["open"] === undefined;
     if (group(id) !== undefined) {
-      pick = id;
+      [aim, picks] = [-1, [id]];
       keep();
+      paintAims();
       paintPick();
     }
     all<HTMLElement>(".pl-row[data-open]").forEach((r) => r.removeAttribute("data-open"));
@@ -301,6 +354,7 @@ function start(root: HTMLElement, script: string): void {
     root.dataset["seen"] = String(seen);
     keep();
     paintMap();
+    paintAims();
     paintPick();
     showLists();
   }
@@ -355,6 +409,7 @@ function start(root: HTMLElement, script: string): void {
     coming.disconnect();
     all<HTMLFormElement>(".pl-find").forEach(find);
     markRow();
+    paintAims();
     open(wanted);
   };
   if (whole) settle();
