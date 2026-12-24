@@ -16,7 +16,7 @@
 // effects fly between elements React placed. In Node there is no page, and
 // every effect that needs one is skipped.
 
-import type { CardFaceView, CardId, CardSymbol, CardUid, EncounterView, GameEvent, StepKey, UnitRef } from "@yard/core";
+import type { CardFaceView, CardId, CardSymbol, CardUid, EncounterView, GameEvent, StepKey, UnitRef, View } from "@yard/core";
 import type { Store } from "../../shared/app/store.ts";
 import { leaves } from "../../shared/app/air.ts";
 import { sound } from "../../audio/door.ts";
@@ -278,6 +278,17 @@ export class EncounterFx {
       if (!this.still) this.boss = null;
       dragOf(store).caught(null);
       this.letGo();
+    });
+    // He went back: the page is another turn's or case's, and nothing told of the one he left is on it. Regression (seen,
+    // 2026-12-24): out of a lost run or a reward back into the fight, its table stayed cleared, with no hand and no UNDO.
+    store.timeline.onDrop(() => {
+      this.letGo();
+      this.items = [];
+      this.deeds.clear();
+      this.ending = null;
+      this.boss = null;
+      this.holds(store.timeline.view());
+      this.bump();
     });
   }
 
@@ -541,6 +552,12 @@ export class EncounterFx {
     });
   }
 
+  /** The tray as `view` has it. */
+  private holds(view: View): void {
+    const held = view.encounter?.held;
+    this.tray = held === undefined ? { symbols: [], wilds: 0 } : { symbols: [...held.symbols], wilds: held.wilds };
+  }
+
   private onCue(d: Delivered): void {
     if (d.replay !== this.replay) {
       this.replay = d.replay;
@@ -548,8 +565,7 @@ export class EncounterFx {
       this.deeds.clear();
       this.awaitBoss();
       // A replay starts on a block or its first event, before any `held` has folded: the tray as it stood.
-      const held = d.view.encounter?.held;
-      this.tray = held === undefined ? { symbols: [], wilds: 0 } : { symbols: [...held.symbols], wilds: held.wilds };
+      this.holds(d.view);
       this.letGo();
     }
     const c = d.cue;
