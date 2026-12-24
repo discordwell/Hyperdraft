@@ -175,7 +175,7 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // a mason's yard: cut stone lying about)"): client/skin/land.ts stands the stone there (`cutStone`), and the scene says it.
   { key: "a2.boss", id: kept(14), slot: "boss", foes: ["maren"], sends: "crawler", seam: { metal: 3, ore: 10 } },
   // The Gas Toad (mechanics/course/foes/toad.ts), alone.
-  { key: "a2.boss.air", id: own("air"), slot: "boss", undrawn: true, foes: ["toad"], sends: "crawler" },
+  { key: "a2.boss.air", id: own("air"), slot: "boss", foes: ["toad"], sends: "crawler" },
 ];
 
 /** A fight's tier, by its slot. */
