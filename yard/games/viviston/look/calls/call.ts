@@ -26,7 +26,10 @@ export type Room = {
   /** The container it is about, where it is about one: its place behind her ribs, and its picture. */
   readonly box: { readonly id: string; readonly picture: string };
   /** The picture of the piece of a ship that she would give back, where there is one: the last she took. */ readonly piece: string;
+  /** The place of the cubicle that she would lose. */ readonly rack: string;
 };
+/** What of hers a scene is about. */
+export type About = Pick<Room, 'box' | 'piece' | 'rack'>;
 /** Where a thing hangs from a hand, the middle of its upper edge. */
 export type Web = Spot & { readonly turn: number };
 /** A hand that does something: the one whose arm grows out of her nearest to `near`. `lies` is how it would lie folded. */

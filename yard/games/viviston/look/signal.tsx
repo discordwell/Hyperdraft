@@ -3,6 +3,7 @@ import type { CSSProperties, RefObject } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Backs } from '../client/back.tsx';
 import { Does, Grip } from '../client/card.tsx';
+import { nextOf } from '../rules/cubicles.ts';
 import type { Observation } from '../rules/observe.ts';
 import { faceOf, named } from '../client/face.ts';
 import { boxPart } from '../client/her.ts';
@@ -38,13 +39,13 @@ const idOf = (b: HTMLButtonElement): string => b.dataset['control']!.replace('ch
 function useCalling(root: RefObject<HTMLElement | null>, { box }: Props, open: Open | null, scene: Fitted | null) {
   const host = useRef<HTMLDivElement>(null), calling = useRef<Calling | null>(null), [out, setOut] = useState<readonly number[]>([]), { el } = usePoint();
   const id = open?.page.id ?? '', call = CALLS[id], obs = open?.obs ?? null, racks = obs?.racks.all ?? 0, last = (obs?.containers ?? 0) - 1, when = `${obs?.act} ${obs?.day} ${id}`, lay = call?.[isPhone(box) ? 'phone' : 'desk'];
-  const paint = (i: number): string => `box-${paintNumber(boxPaint(i, racks))}`, about = { box: { id: boxPart(Math.max(0, last)), picture: paint(Math.max(0, last)) }, piece: pieceOf(obs?.deck ?? []) };
+  const paint = (i: number): string => `box-${paintNumber(boxPaint(i, racks))}`, about = { box: { id: boxPart(Math.max(0, last)), picture: paint(Math.max(0, last)) }, piece: pieceOf(obs?.deck ?? []), rack: `cubicle:${nextOf(racks, racks - 1) ?? 0}` };
   useEffect(() => {
     if (host.current === null || call === undefined) return; const told = toldAt(id); let waits: ReturnType<typeof setTimeout>[] = [];
     const mine = (calling.current = new Calling(host.current, whale.arms, call, about, { calm: calm(), pace, told: wasTold(when), begins: () => { if (told !== null) waits = says([...cues(told), ...(call.hears ?? [])], when); }, paint, there: (answer) => sound.there(`${id}.${answer}` as Parameters<typeof sound.there>[0]), out: (boxes) => setOut((was) => (was.join() === boxes.join() ? was : boxes)) }));
     return () => { waits.forEach(clearTimeout); mine.dispose(); calling.current = null; };
   }, [when]);
-  useEffect(() => { if (lay !== undefined && scene !== null) calling.current?.lies(obs?.arms.length ?? 0, scene.box, scene.inside, lay, about); }, [when, obs?.arms.length, box, about.box.id]);
+  useEffect(() => { if (lay !== undefined && scene !== null) calling.current?.lies(obs?.arms.length ?? 0, scene.box, scene.inside, lay, about); }, [when, obs?.arms.length, box, about.box.id, about.rack]);
   const pointed = el?.querySelector<HTMLButtonElement>('.lk-answer') ?? null; useEffect(() => calling.current?.points(pointed === null || pointed.disabled ? null : idOf(pointed)), [pointed]);
 
   useEffect(() => {

@@ -30,6 +30,11 @@ export const shadow: Call = {
         hung(g, at, 0.04 * flees, SHIP.k * unit, SHIP.mid, () => { if (flees > 0) for (const y of [80, 125]) g.drawImage(fire, 1162, y - 34, 260, 68); for (const name of ['ship-2', 'beak-2', 'jaw-2']) g.drawImage(art(name), 0, 0); }); g.globalAlpha = 1;
         ['box-0', 'box-4', 'box-2', 'box-1'].forEach((name, i) => hung(g, on(CLOUD.ship[0] - 84 + 68 * i, CLOUD.ship[1] + 34 + 10 * flees * (i % 2 === 0 ? 1 : -1)), 0.12 * flees * (i - 1.5), unit, [0, 0], () => g.drawImage(art(name), -BOX.wide / 2, -BOX.high / 2, BOX.wide, BOX.high))); g.filter = 'none';
       },
+      // For whoever lies in it, the same light comes down on to her back.
+      draw(g, _art, _web, near) {
+        const lies_ = near('bask'); if (lies_ < 0.02) return; const at = on(-210, 430), wide = 620 * unit;
+        g.save(); g.globalCompositeOperation = 'lighter'; g.translate(at.x, at.y); g.scale(1, 0.36); const warm = g.createRadialGradient(0, 0, 0, 0, 0, wide); warm.addColorStop(0, `rgba(255,214,150,${(0.34 * lies_).toFixed(3)})`); warm.addColorStop(1, 'rgba(255,190,120,0)'); g.fillStyle = warm; g.beginPath(); g.arc(0, 0, wide, 0, 2 * Math.PI); g.fill(); g.restore();
+      },
     };
   },
 };
