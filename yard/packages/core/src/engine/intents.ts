@@ -12,7 +12,7 @@ import type { ActiveSwap, EnemyState, PatternCursor, ShownIntent } from "../stat
 import { rollPick } from "../rng.ts";
 import { caseDef, enemyByUid, enemyDef } from "./lookup.ts";
 import { caseHere } from "../run/jobs.ts";
-import { fixTold, tossCoins } from "./waves.ts";
+import { fixTold, sitOut, tossCoins } from "./waves.ts";
 import { opsIn, progressSteps } from "../query.ts";
 import { hasStatic } from "./in-force.ts";
 import { mechFoeMove, mechHidesIntent } from "../mechanic.ts";
@@ -175,7 +175,7 @@ export function showIntents(es: EncSim, turn: number, atIt: ReadonlySet<string> 
   // but for one who is at something already (PatternDef.atIt, or `atIt` here: EnemySlot.hardAtIt, by its origin).
   const wait = turn === 1 && es.game.content.tuning.firstInWait === true;
   for (const e of es.enc.enemies) {
-    if (wait && enemyDef(es.game.content, e.enemy).pattern.atIt !== true && !atIt.has(e.origin)) {
+    if ((wait && enemyDef(es.game.content, e.enemy).pattern.atIt !== true && !atIt.has(e.origin)) || (!e.justIn && sitOut(es, e, turn))) {
       e.justIn = true;
       showEnemyIntent(es, e.uid, turn + 1);
       continue;
