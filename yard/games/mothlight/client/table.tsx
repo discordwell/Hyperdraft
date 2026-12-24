@@ -212,7 +212,6 @@ const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.i
 
 function chipOf(p: PartView, i: IntentView, page: string | undefined): IntentChip {
   const said = (line: string) => {
-    if (i.nothing === "falls") return `This enemy is gone before it can use ${i.name}.`;
     if (i.nothing === "closes") return `The fight ends before ${i.name}.`;
     if (i.nothing === "noEffect") return `${i.name} has no effect.`;
     return `${i.name}: ${line}.`;
@@ -261,6 +260,11 @@ export function intentOf(i: IntentView | null, hidden: boolean, page?: string, m
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
   if (i.hesitate) return { chips: [{ glyph: "hesitate", n: null, times: 1, tip: statusHelp.Hesitate }], unread: false };
+  // Over one who goes under before it acts stands that, and no move with noughts: "0 and 0 over his head. I thought he rests" (a stranger, 2026-12-24).
+  if (i.nothing === "falls") {
+    const up = marks.find((m) => m.id === "rights")?.n ?? null;
+    return { chips: [up === null ? { glyph: "goes-under", n: null, times: 1, tip: "It falls before it can act." } : { glyph: "foe-rights", n: up, times: 1, tip: `It falls before it can act, and gets up again with ${up} health.` }], unread: false };
+  }
   const arms = marks.find((m) => m.id === "arms");
   return { chips: missed(i.parts.map((p) => chipOf(p, i, page)).map((c) => (arms !== undefined && c.glyph === "hit" ? { ...c, tip: `${c.tip} ${arms.says}` } : c)), misses), unread: false };
 }

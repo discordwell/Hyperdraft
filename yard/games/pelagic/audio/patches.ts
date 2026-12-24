@@ -234,7 +234,8 @@ const fx = (ms: number, level: number, draw: Draw, variants: 1 | 2 | 3 = 3, wet 
 /** A ladder: `draw` at each rung's pitch, from `base` up. */
 const RUNG: Readonly<Record<Ladder, { readonly ms: number; readonly level: number; readonly base: number; readonly draw: (s: Sea, f: number) => void }>> = {
   // A card comes to hand: a flick of a fin and a drop.
-  draw: { ms: 260, level: -13, base: D5, draw: (s, f) => { s.rush(0, 0.1, 3400, 1500, 1, 0.25, 1.4); s.drop(0.045, f, 0.09, 0.5, 1.2); } },
+  // A card swishes in and goes into the sand, as long as client/dealt.tsx `DRAWN.flies` carries it.
+  draw: { ms: 520, level: -13, base: D5, draw: (s, f) => { s.rush(0, 0.27, 1100, 3200, 0.55, 0.8, 1.2); s.rush(0.28, 0.1, 1900, 520, 1, 0.08, 1); s.drop(0.285, f, 0.09, 0.5, 1.2); } },
   // A little one slips in: two quick drops, a fifth apart.
   "join.small": { ms: 320, level: -8.5, base: D5, draw: (s, f) => { s.drop(0, f, 0.11); s.drop(0.052, f * 1.5, 0.07, 0.5); s.rush(0, 0.08, 1800, 3000, 0.25); } },
   // A grown fish: a rounder drop with a body, and the water closing after it.

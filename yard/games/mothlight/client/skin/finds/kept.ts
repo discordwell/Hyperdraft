@@ -1,4 +1,4 @@
-// The better finds of the shore and the shop: the bodies of ../../relic-art/, those somebody made or kept.
+// The better finds of the shore and the shop: those somebody made or kept.
 
 import * as THREE from "three";
 import type { Build, Finish, P2, P3, Paint } from "../foes/kit.ts";
