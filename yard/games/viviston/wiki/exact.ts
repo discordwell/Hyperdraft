@@ -127,7 +127,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "On and on, as long as something is left over. Each ship once, and one out of reach is passed over. Whether the hit is harder is asked of the first ship only.",
   },
   letterbox: {
-    as: "A blow of a ship that is not caught. That ship then does not strike it. The missile can stand in front of a bay. A missile that is on its way already can be taken by any hand, and that does not use up the one time. Each Blow Catcher has its own.",
+    as: "A blow of a ship that is not caught. That ship then does not strike it. The missile can stand in front of a bay. A missile that is on its way already can be taken by any hand, and that does not use up the one time. Each Shutter Trap has its own.",
     own: "Their numbers are added. Missiles that it lets go, and all else it does, still come.",
     metal: "Only a missile. At any ship.",
   },
