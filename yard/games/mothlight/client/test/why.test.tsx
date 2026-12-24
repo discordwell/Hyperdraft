@@ -23,7 +23,7 @@ it("tells whoever only ended turns which card would have won the fight", async (
   expect(fight).not.toBeNull();
   const r = { engine: client.engine, game }, turns = turnsOf(r, fight!)!, told: Told[] = [];
   let ms = 0;
-  await lookBack(r, fight!, {}, { now: () => ms, tell: (t) => told.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => ((ms += job.t === "play" ? 900 : 0), answer(r, turns, job))) });
+  await lookBack(r, fight!, { now: () => ms, tell: (t) => told.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => ((ms += job.t === "play" ? 900 : 0), answer(r, turns, job))) });
   const last = told.at(-1)!;
   expect(last.end).toBe("found");
   expect(last.lines[0]).toMatch(/^Turn \d+\. /);

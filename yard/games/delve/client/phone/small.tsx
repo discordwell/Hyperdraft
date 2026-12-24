@@ -9,53 +9,58 @@ import type { CSSProperties } from "react";
 import type { CardFace, Rect } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { FirstSaid, RestSaid } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { plusesOf } from "../../../../packages/shell/src/ui/card/name.ts";
+import { Pluses } from "../card.tsx";
 import { HERO } from "../shape.tsx";
 import { cardFrame } from "../skin.tsx";
 import type { FightLayout } from "../table.tsx";
-import { GAP, capsW, nameLines, tabTrack } from "./fight.tsx";
-import { textW, wrap } from "./rect.tsx";
+import { firstEms, nameEms } from "../type.ts";
+import { GAP } from "./fight.tsx";
+import { wrap } from "./rect.tsx";
 
 /** Its sizes: its words, the first thing it does, its name and the least of that; a line of its words; its frame, what it keeps round them, and the least it is wide in the air. `beside`: what stands between its name and the first thing on one line. */
 export const SMALL = { words: 15, first: 18, name: 16, nameLeast: 12, line: 1.1, frame: 3, pad: { x: 7, y: 4 }, gap: 3, held: 140, beside: 8 } as const;
 
-type Said = Pick<CardFace, "title" | "first" | "text">;
+type Said = Pick<CardFace, "title" | "upgraded" | "plus" | "first" | "text">;
 const roomIn = (w: number): number => w - 2 * (SMALL.frame + SMALL.pad.x);
+/** The room its pluses take, as large as a short name's letters however long its own is. */
+const plusW = (face: Pick<Said, "upgraded" | "plus">): number => nameEms(plusesOf(face)) * SMALL.name;
 
-/** The size its name stands at: the largest that keeps each of its words whole. */
-export function smallName(title: string, w: number): number {
-  for (let px = SMALL.name; px > SMALL.nameLeast; px--) if (nameLines(title, roomIn(w), px) < Infinity) return px;
-  return SMALL.nameLeast;
+/** The size its name stands at, on one line with its pluses behind it: the largest that fits. */
+export function smallName(face: Pick<Said, "title" | "upgraded" | "plus">, w: number): number {
+  return Math.max(SMALL.nameLeast, Math.min(SMALL.name, Math.floor(((2 * (roomIn(w) - plusW(face))) / nameEms(face.title)) - 0.1) / 2));
 }
 
 /** Its words, on a low page one thing after another. */
 const runOn = (text: string, low: boolean): string => (low ? text.replaceAll("\n", " ") : text);
 
 /**
- * How tall a card stands as a small one `w` wide, reckoned with the generous letters of rect.tsx. `low`: on a page too low
+ * How tall a card stands as a small one `w` wide, reckoned as rect.tsx reckons a line. `low`: on a page too low
  * for it, the first thing it does stands on its name's line where both fit, its words run on in one paragraph, and it
  * keeps less round them.
  */
 export function smallTall(face: Said, w: number, low = false): number {
-  const room = roomIn(w), px = smallName(face.title, w), first = face.first ?? "";
+  const room = roomIn(w), px = smallName(face, w), first = face.first ?? "";
   const lines = face.text === "" ? 0 : runOn(face.text, low).split("\n").reduce((n, s) => n + wrap(s, SMALL.words, room).lines, 0);
   // A number in the first thing is 1.62 times its letters.
-  const top = first === "" ? 0 : first.split("\n").reduce((n, s) => n + wrap(s, SMALL.first * 1.15, room).lines * SMALL.first * (/\d/.test(s) ? 1.5 : 1.05), 0);
-  const name = nameLines(face.title, room, px) * px * 1.1, words = lines * SMALL.words * SMALL.line;
+  const wide = firstEms(first, 1.62) * SMALL.first, top = first === "" ? 0 : Math.ceil(wide / room) * SMALL.first * (/\d/.test(first) ? 1.5 : 1.05);
+  const name = px * 1.1, words = lines * SMALL.words * SMALL.line;
   if (!low) return Math.ceil(2 * (SMALL.frame + SMALL.pad.y) + name + SMALL.gap + top + words);
-  const one = first !== "" && capsW(face.title, px) + SMALL.beside + textW(first.length, SMALL.first * 1.15) <= room;
+  const one = first !== "" && nameEms(face.title) * px + plusW(face) + SMALL.beside + wide <= room;
   return Math.ceil(2 * SMALL.frame + SMALL.pad.y + (one ? Math.max(name, top) : name + top) + words);
 }
 
 export function SmallCard(props: { readonly face: CardFace; readonly w: number; readonly low?: boolean; readonly style?: CSSProperties }) {
-  const { face, w, low = false } = props, px = smallName(face.title, w), notches = useStore().skin.card?.pinned;
+  const { face, w, low = false } = props, px = smallName(face, w), notches = useStore().skin.card?.pinned;
   const name = (
-    <div className="display" data-small-name="" style={{ fontSize: px, lineHeight: 1.1, letterSpacing: tabTrack(px), overflowWrap: "normal", wordBreak: "normal", hyphens: "manual" }}>
+    <div className="display" data-small-name="" style={{ fontSize: px, lineHeight: 1.1, whiteSpace: "nowrap" }}>
       {face.title}
+      <Pluses of={face} px={SMALL.name} />
     </div>
   );
   const first = (face.first ?? "") !== "" && <FirstSaid words={face.first!} was={face.was?.first} stopped={face.stopped === true} size={SMALL.words} tips={false} />;
   return (
-    <div data-small-card={face.uid} aria-hidden="true" style={{ position: "relative", boxSizing: "border-box", width: w, flex: "none", padding: `${low ? SMALL.pad.y / 2 : SMALL.pad.y}px ${SMALL.pad.x}px`, border: `${SMALL.frame}px solid var(--card-frame)`, borderRadius: "var(--radius-card)", background: "var(--card)", color: "var(--on-card)", boxShadow: "0 4px 0 var(--ink)", ...cardFrame(face.tier ?? 0), ...props.style }}>
+    <div data-small-card={face.uid} data-tier={face.tier} aria-hidden="true" style={{ position: "relative", boxSizing: "border-box", width: w, flex: "none", padding: `${low ? SMALL.pad.y / 2 : SMALL.pad.y}px ${SMALL.pad.x}px`, border: `${SMALL.frame}px solid var(--card-frame)`, borderRadius: "var(--radius-card)", background: "var(--card)", color: "var(--on-card)", boxShadow: "0 4px 0 var(--ink)", ...cardFrame(face.tier ?? 0), ...props.style }}>
       {!low && name}
       <div className="card-text" data-words="rules" data-worded="" data-broken="" style={{ marginTop: low ? 0 : SMALL.gap, fontSize: SMALL.words, lineHeight: SMALL.line, "--first": `${SMALL.first}px` } as CSSProperties}>
         <div>

@@ -6,7 +6,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useRef, useState } from "react";
-import type { ActionKey, Size } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Legal, Size } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { EventChoiceView, EventPage } from "./event.ts";
@@ -18,7 +18,7 @@ import { Named, heldBy, namedIn, readsFirst } from "./named.tsx";
 import { Digging } from "./place-moves.tsx";
 import { COSTS, type Dug } from "./place-times.ts";
 import { Wound } from "./numbers.tsx";
-import type { DelveObs, PaidNow } from "./shape.tsx";
+import type { DelveObs, PaidNow, Shape } from "./shape.tsx";
 import { TAP, lineH, wrap } from "./phone/rect.tsx";
 import { ROWS } from "./skin/digs.ts";
 import type { Rooms } from "./skin/bunkhouse.ts";
@@ -44,14 +44,24 @@ export type Free = { readonly from: number; readonly to: number };
 export type Spots = { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly words: number; readonly pitch: number };
 export function spotsOn(page: Size, free: Free, choices: readonly EventChoiceView[], form: Form): Spots {
   const f = LOOK[form], room = free.to - free.from, w = Math.min(f.w, Math.floor((room - 2 * f.gap) / 3));
-  const lines = (text: string, px: number, wide = 1): number => wrap(text, px * wide, w - 2 * f.pad).lines * lineH(px);
-  // A name stands in capitals, which are a fifth wider.
-  const words = Math.max(TAP, ...choices.map((c) => 12 + lines(c.label, f.title, 1.2) + (saysOf(c) === null ? 0 : 4 + lines(saysOf(c)!, f.line))));
+  const lines = (text: string, px: number, face?: "display"): number => wrap(text, px, w - 2 * f.pad, face).lines * lineH(px);
+  const words = Math.max(TAP, ...choices.map((c) => 12 + lines(c.label, f.title, "display") + (saysOf(c) === null ? 0 : 4 + lines(saysOf(c)!, f.line))));
   const pitch = w + f.gap, x = Math.round(free.from + (room - 2 * pitch - w) / 2);
   const texel = page.h / ROWS, high = topOf(ROWS, { left: x / texel, pitch: pitch / texel, foot: (f.under + words + 4) / texel });
   const y = Math.max(0, Math.round(page.h - high * texel));
   return { x, y, w, h: page.h - y - f.under, words, pitch };
 }
+
+/** The same as its painter takes it, in shares of the page (skin/wayside.ts). */
+export const roomsAt = (page: Size, at: Spots, form: Form): Rooms => ({ left: at.x / page.w, pitch: at.pitch / page.w, foot: (LOOK[form].under + at.words + 4) / page.h });
+
+/** The action a choice of an event is, by its payload; null for one that can't be had now. */
+export function keysOn(legal: readonly Legal<Shape>[]): (payload: string) => ActionKey | null {
+  const mech = legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "mech" ? [{ key: l.key, payload: l.action.action.payload }] : []));
+  return (payload) => mech.find((x) => x.payload === payload)?.key ?? null;
+}
+/** Those, by their number. */
+export const shutOf = (ev: EventPage, keyOf: (payload: string) => ActionKey | null): readonly number[] => ev.choices.flatMap((c, i) => (keyOf(c.payload) === null ? [i] : []));
 
 /** An event's place on a page `page` large, its choices or what came of the one taken. `keyOf`: a choice's action, by its payload; `on`: Go on's. */
 export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage; readonly o: DelveObs; readonly healed: number; readonly dug: Dug | null; readonly paid: PaidNow | null; readonly page: Size; readonly free: Free; readonly form: Form; readonly keyOf: (payload: string) => ActionKey | null; readonly on: ActionKey | null; readonly children?: ReactNode }) {
@@ -66,21 +76,22 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
   const [up, setUp] = useState<number | null>(null);
   const goTip = useTip({ title: "Go on", line: "Back to the map." });
   const chosen = ev.chose;
-  const out = chosen === null ? ev.choices.flatMap((c, i) => (keyOf(c.payload) === null ? [i] : [])) : [];
+  const out = chosen === null ? shutOf(ev, keyOf) : [];
   const spot = (i: number): CSSProperties => ({ position: "absolute", left: at.x + i * at.pitch, top: at.y, width: at.w, height: at.h });
   // Only what rests on a spot lights it, a mouse or the keys, as at the bunk.
   const lights = (i: number) => ({ onPointerEnter: (e: { readonly pointerType: string }) => e.pointerType === "mouse" && setUp(i), onPointerLeave: () => setUp(null), onFocus: (e: { readonly target: Element }) => e.target.matches(":focus-visible") && setUp(i), onBlur: () => setUp(null) });
   const line = chosen === null ? ev.opening : null;
   const road = ev.choices.findIndex((c) => c.walk);
-  const place = placeOfAct(o.inner.run.act), rooms: Rooms = { left: at.x / page.w, pitch: at.pitch / page.w, foot: (f.under + at.words + 4) / page.h };
-  useStopAhead(stop, place, rooms, page.w, page.h, WAYS[stop]);
+  const place = placeOfAct(o.inner.run.act), rooms = roomsAt(page, at, form);
+  const how = ev.said === null ? "well" : "ill";
+  useStopAhead({ stop, place, rooms, out, took: chosen, how }, page.w, page.h, WAYS[stop]);
   // What is dug out there is seen before the page says what it came to: the choices make room for it.
   const digs = props.dug !== null && chosen === null;
   const card = ev.gave.some((g) => g.k === "card"), held = heldBy(o);
   return (
     <>
       <div role="img" aria-label={ev.name} data-event-art={ev.id} style={{ position: "absolute", inset: 0, zIndex: -1 }}>
-        <Wayside stop={stop} place={place} rooms={rooms} out={out} up={up !== null && (out.includes(up) || digs || (chosen !== null && up !== road)) ? null : up} took={chosen} how={ev.said === null ? "well" : "ill"} />
+        <Wayside stop={stop} place={place} rooms={rooms} out={out} up={up !== null && (out.includes(up) || digs || (chosen !== null && up !== road)) ? null : up} took={chosen} how={how} />
         {props.dug === "tin" && chosen !== null && <span data-tin="" style={{ position: "absolute", ...tinAt(page, rooms) }} />}
         {props.dug !== null && <Digging dug={props.dug} past={chosen !== null} place={place} page={page} rooms={rooms} />}
       </div>

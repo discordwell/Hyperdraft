@@ -537,7 +537,9 @@ pieces over her head went back up as well, so the landing that felled him was fr
 first life outlasted a strong deck's second turn and the second fell to one fresh line before he had done anything. So the
 small one comes first now: he is down and up again by her second or third turn, and the larger one wants a line that needs his
 pieces again. With 20 a piece still, thirteen other decks paid 9.1 in 3.0 turns, and it ended one that came in with 24 health; so a
-piece hits for 25, which every deck feels, and he stays so.
+piece hits for 25, which every deck feels. That is what stands: the same thirteen paid 21.7 in 3.2 turns, and it ended none. By
+mouse on the page, on Hard, a deck of 20 cards that came in with 40 health needed eight turns and won with 4 left: 39 as he got up
+on turn 4, and 6 after the next one, when two pieces fell with his own blow.
 
 That player rides on under two and three pieces at once, on a turn that brings little Block, so lighter pieces save it little.
 They would make him free for a deck that takes them one or two at a time behind Block. Of the same decks, played by

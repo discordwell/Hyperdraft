@@ -42,10 +42,10 @@ describe("looker-first-timer F1: after a forge, a row typed as the actions name 
     const s = fold([["drive", 2], ["pick", 1], ["pick", 1], ["wall", 1]], "regular");
     const drive = held(s, "drive");
     const obs = observe(game, s);
-    expect(actionNames(obs).some((n) => n.name.includes(`Drive Home (level 2) #${drive}`))).toBe(true);
+    expect(actionNames(obs).some((n) => n.name.includes(`Drive Home+ #${drive}`))).toBe(true);
     // Two cards, so the list (one-card rows) does not hold the row as a name of its own: the looker's row.
     const pick = held(s, "pick");
-    const r = parseCommand(`Work: Pick (level 1) #${pick} on 1, Drive Home (level 2) #${drive} on 2`, actionNames(obs), obs, game);
+    const r = parseCommand(`Work: Pick #${pick} on 1, Drive Home+ #${drive} on 2`, actionNames(obs), obs, game);
     expect(r.ok ? r.legal.key : r.error).toBe(`endTurn:${pick}@0,${drive}@1`);
     // The "+" forms the list used before still read the same row.
     const old = parseCommand(`Work: Pick+ #${pick} on 1, Drive Home++ #${drive} on 2`, actionNames(obs), obs, game);
@@ -91,10 +91,10 @@ describe("looker-screen S24, S25, S26; looker-rules R3, R4; looker-first-timer F
 
 describe("looker-rules R1, R2: a run can build the plan's archetypes, and a card it finds is no weaker than the starter's", () => {
   // Regression (R1): the starter's ten kinds were rarity "starter", which no reward offers: no run could take a second
-  // wall, a Swing Through or a Read the Grain, or any Brace, and the forks' meadow decks hold them.
+  // wall, a Once More or a Staircase, or any Brace, and the forks' meadow decks hold them.
   // A3 r1 (LN77, 2026-12-12, the owner's row: "the starter's cards are weak basic attacks and blocks that any deck could
   // hold, so a card taken is better than the cards it sits among"): the pool's starter is six kinds a run starts with
-  // and never takes again, rarity "starter"; Swing Through and Read the Grain are rewards, and a second wall or Lampstone
+  // and never takes again, rarity "starter"; Once More and Staircase are rewards, and a second wall or Lampstone
   // is Keld's bench's. So every kind is either offered or the starter's, never both, and every card of an archetype's
   // deck that is no starter kind is one a reward can offer. The forks' place decks keep the extra Picks, Braces,
   // Chisels and Mattocks they were measured with (bible/forks.json: settled controls, not a run's build).
@@ -121,10 +121,10 @@ describe("looker-rules R1, R2: a run can build the plan's archetypes, and a card
 
 describe("looker-screen S27; looker-first-timer F9 (c): a Work says what does nothing and what does not fire", () => {
   // Regression (S27): a card that changes the cards to its right, with none there, fired and no line said it did nothing.
-  it("S27: a Read the Grain with nothing to its right, and a Temper with no edge to its right, say so", () => {
+  it("S27: a Staircase with nothing to its right, and a Temper with no edge to its right, say so", () => {
     const s = fightOf("tor", ["grain", "brace", "brace", "brace", "brace", "brace"]);
     const { state, events } = work(s, `${inHand(s, "grain")[0]}@3`);
-    expect(narrate(events, observe(fixture, s), observe(fixture, state))).toContain("Read the Grain on block 4: nothing is to its right for it to change.");
+    expect(narrate(events, observe(fixture, s), observe(fixture, state))).toContain("Staircase on block 4: nothing is to its right for it to change.");
     // Temper is set on its block for one Work (round 5): laid on the last block, it has no edge to its right to lift.
     const t = fightOf("tor", ["temper", "brace", "brace", "brace", "brace", "brace", "brace"]);
     const w = work(t, `${inHand(t, "temper")[0]}@3`);

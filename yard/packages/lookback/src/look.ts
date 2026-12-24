@@ -19,7 +19,7 @@ import type { Rules, Turn } from "./fight.ts";
 import { keysOf, startOf, turnsOf } from "./fight.ts";
 import type { Came } from "./play.ts";
 import { ownTurn, playFrom, shortOf, taken, turnOut } from "./play.ts";
-import type { Count, Words } from "./words.ts";
+import type { Count } from "./words.ts";
 import { cameTo, leftOf, lines } from "./words.ts";
 
 /** One thing to be worked out, by whoever is free: a part of a turn played with these keys and the fight then played on (`steps`: how far the player thinks, play.ts), or only looked at where the keys lead. */
@@ -99,8 +99,8 @@ function playedOut<G extends GameShape>(r: Rules<G>, turn: Turn<G>, change: Chan
   return { keys: [...keys, ...rest.keys], end: rest.end };
 }
 
-export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKept<G>, words: Words, { ask, tell, now }: Asks): Promise<void> {
-  const say = lines(r, words);
+export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKept<G>, { ask, tell, now }: Asks): Promise<void> {
+  const say = lines(r);
   const turns = turnsOf(r, fight), last = turns?.at(-1);
   if (turns === null || last === undefined || !leftOf(r, last.after).lost) return tell({ lines: [say.cannot], end: "cannot" });
 

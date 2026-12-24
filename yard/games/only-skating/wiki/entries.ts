@@ -4,18 +4,20 @@
 // words with their rules in terms.ts, and every number here is read from the game.
 
 import type { CardDef } from "../../../packages/core/src/index.ts";
-import { cardTextAt, goldRange } from "../../../packages/core/src/index.ts";
+import { cardTextAt, enemyId, goldRange } from "../../../packages/core/src/index.ts";
 import { moduleRules } from "../../../packages/wiki/src/ask.ts";
 import type { EventEntry, EventKind, SignEntry, StopEntry } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
 import { gods } from "../bible/story.ts";
 import { game } from "../content/index.ts";
+import { wayOf } from "../content/keys.ts";
 import { MAP } from "../content/map.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
-import { caseLineOf, cardLineOf, symbolsAt } from "../mechanics/line/data.ts";
-import { keepsBonus } from "../mechanics/line/spots.ts";
+import { caseLineOf, cardLineOf, foeLineOf, symbolsAt } from "../mechanics/line/data.ts";
+import { DEEP } from "../mechanics/line/deep-pool.ts";
+import { keepsBonus, spotSays } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
 import type { Kind } from "../mechanics/types.ts";
@@ -58,7 +60,7 @@ const PLAIN: OwnEntries["plain"] = {
   land: "You hit a foe with everything you have built up. That ends your turn.",
   ride: "You end your turn and hit nobody. What you have built stays, and you go on with it next turn.",
   decay: "Go a turn without hitting, and you lose one symbol of each kind.",
-  stale: "The same card, played again before you hit, does half. The next time a quarter, then nothing.",
+  stale: "The same card, played again before you hit, does half. The next time a quarter, then nothing. Another card of the same name counts in full.",
   style: "A card that stays on the table and helps you for the whole fight.",
   spin: "One of the four symbols. It makes your hit bigger than the others do.",
   grind: "One of the four symbols. Most cards that have it also guard you.",
@@ -151,8 +153,16 @@ const PAIRS: OwnEntries["pairsBy"] = {
 
 // ---- the foes -------------------------------------------------------------------------------------------------------
 
-/** What makes a foe another than the rest, where its own first rule does not say it. */
+/** What makes a foe another than the rest, where its own first rule does not say it; of a boss and of whoever a fight turns on, how he wants to be fought. */
 const RULES: Readonly<Record<string, string>> = {
+  marshal: "His Pistol hits harder each time he fires it. It comes the turn after his Whistle, when you can't ride on.",
+  knight_captain: "His Great Hammer hits harder each time he swings it.",
+  inspector: `A landing under ${foeLineOf(game, enemyId("inspector"))!.habit!.n} does nothing to him.`,
+  old_no: "He gets up again for as long as one of his signs stands. Each sign costs you health for one kind of trick.",
+  pay_wagon: "You reach it only through its men. Stop a man with your Block and he tears a plate off it, but then its guns hit harder.",
+  town_clock: "Each trick you play moves its hand one hour on, and after twelve comes one. As your turn ends it strikes: the later the hour, the more health you lose, and Block doesn't stop it.",
+  cook: "You can't land on him while a pot hangs before him. Bring your line up to the pot's heat, and land on that: it tips over him.",
+  prizefighter: "The more you have landed on him, or have waiting to land, the harder he hits. Block stops it.",
   provost: "He blows his Whistle, and you can't ride on next turn. That is the turn he fires his Pistol.",
   sister: "Her Penance hits you once for every trick you played that turn.",
   wright: "Takes a trick out of your discard pile. You get it back when this foe falls.",
@@ -166,7 +176,9 @@ const RULES: Readonly<Record<string, string>> = {
   privateer: "He charges you coin if you ride on, and takes a card out of your next hand.",
   mummer: "Your Cue hits twice as hard if you ride on.",
   framer: "Ride on while he shows Frame It, and your best trick counts only if you land on him.",
-  lord: "Nobody can land on him until there are marks on his floor. Every trick you play makes one.",
+  lord: "You can't land on him until your tricks have left marks on his floor. Each turn every mark costs him a lot of health, and you a little.",
+  lord_collection: "A piece of the park hangs over you for each kind of trick. Your first trick of a kind brings its piece down on you, and from then on that kind counts double.",
+  lord_deep: `Each ride takes you a step deeper into the pool. There your landing counts two, three, four times over, and so does his blow. He stays down only if you fell him from step ${DEEP.bottom} or deeper.`,
   no_grind: "Each grind you play costs you health while this sign stands.",
   no_hands: "Each hand trick you play costs you health while this sign stands.",
   no_flip: "Each flip you play costs you health while this sign stands.",
@@ -176,31 +188,46 @@ const RULES: Readonly<Record<string, string>> = {
   bailiff_hands: "He comes for a debt you owe the Catch. If he hurts you it costs you a Grip, and he hits twice as hard every turn.",
   bailiff_flip: "He comes for a debt you owe the Kick. If he hurts you, your flips save nothing that turn, and he hits twice as hard every turn.",
 };
-const SKELETON = "skeleton spear black coat", BAILIFF = "devil demon horns hook whip", SOLDIER = "soldier helmet rifle bayonet coat", SIGN = "round red road sign";
+const SWEEPER = "bald man bowed long coat wide broom name tag cleaner", BAILIFF = "goat legs ram horns beard hook brown coat devil", SOLDIER = "soldier helmet long coat rifle bayonet", SIGN = "round red road sign", ALABASTER = "skeleton white hat white suit striped towel";
 const LOOKS: Readonly<Record<string, string>> = {
-  trooper: SOLDIER, front_trooper: SOLDIER, deep_trooper: `${SOLDIER} marching`, sergeant: "soldier officer moustache peaked cap pistol sword", provost: "policeman black coat peaked cap pistol whistle", marshal: "policeman cape black coat peaked cap pistol",
-  sister: "nun white hood sword bell door shield", wright: "hood mechanic wrench censer robe", attendant: SKELETON, crater_attendant: SKELETON, deep_attendant: `${SKELETON} cap`, knight: "knight armour hammer bell helmet", knight_captain: "knight armour cape hammer bell helmet", oathless: "knight armour black sword purple",
-  shrine_walker: "church house on legs organ pipes", pay_wagon: "tank cannon chest wagon tracks", unpaid: SOLDIER, many: "monk brown robe hands", handful: "pink fingers hand spider", bedtime: "grandfather clock nightcap candle legs", inspector: "eyes hard hat orange vest clipboard", quiet: "librarian grey robe pink face glasses", lost: "treasure chest arms legs", old_no: "green blob no entry sign eyes",
-  no_spin: `${SIGN} arrow`, no_grind: `${SIGN} rail`, no_hands: `${SIGN} hand`, no_flip: `${SIGN} arrow`, brute: "orc ogre green big cleaver bib", cook: "orc ogre green big cleaver apron", crawler: "maggots grubs worms heap", swarm_mother: "big heap of maggots grubs worms", bought: "skater purple eyes long fingers blue cap", privateer: "pirate hat cutlass paper", huntsman: "hood green cloak rifle wheels",
-  mummer: "jester clown bells daggers", seer: "long white mask spear", critic: "top hat long nose giant pencil", framer: "skeleton gold picture frame", lord: "skeleton white gloves waistcoat", velvet: "woman black hair black coat skateboard", receiver: "black shadow devil horns axe", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
+  trooper: SOLDIER, front_trooper: SOLDIER, deep_trooper: SOLDIER, unpaid: SOLDIER, sergeant: SOLDIER,
+  provost: "policeman officer black coat peaked cap pistol", marshal: "policeman officer cape black coat peaked cap pistol",
+  sister: "nun pointed white hood beard sword bell door shield", wright: "hood one glowing eye mechanic wrench censer smoke robe",
+  attendant: SWEEPER, crater_attendant: SWEEPER, deep_attendant: SWEEPER, knight: "knight armour hammer bell", knight_captain: "knight armour cape hammer bell", oathless: "old man armour book sword paper",
+  shrine_walker: "church house on legs", pay_wagon: "tank cannon tracks cage chest", many: "monk hood brown robe worms fingers", handful: "pink fingers hand spider", bedtime: "grandfather clock nightcap candle eye", inspector: "many eyes hard hat orange vest clipboard", quiet: "pink face green grey robe librarian", lost: "treasure chest arms legs eyes", old_no: "black sack heap eyes red no entry signs",
+  no_spin: `${SIGN} arrow`, no_grind: `${SIGN} rail`, no_hands: `${SIGN} hand`, no_flip: `${SIGN} arrow`, brute: "orc ogre big crate armour bib", cook: "orc ogre big red apron cleaver pot lid", crawler: "grub worm maggot woodlouse teeth armour", swarm_mother: "big grub worm maggot woodlouse teeth armour", bought: "blue skater claws long fingers cap board", privateer: "pirate hat cutlass paper", huntsman: "green hood cloak rifle wheels belt",
+  mummer: "straw man scarecrow thatch roof planks", seer: "long white mask spear cape", critic: "top hat long nose red coat giant feather quill pen", framer: "skeleton cap black coat gold picture frame", lord: ALABASTER, lord_collection: ALABASTER, lord_deep: `${ALABASTER} pool cart`, velvet: "woman purple coat horns collar skateboard", receiver: "black shadow devil horns scythe", town_clock: "tower clock face iron man hat hammer", prizefighter: "huge old man boxer white moustache taped fists", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
 };
-const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.keys(content.enemies).map((id): [string, OwnFoe] => [id, { ...(RULES[id] === undefined ? {} : { rule: RULES[id] }), ...(LOOKS[id] === undefined ? {} : { looks: LOOKS[id] }) }]));
+/** Whose blow is another with every trick she plays or every ride: a list of their turns would say a number that is not so. */
+const BY_WHAT_SHE_DOES: readonly string[] = ["town_clock", "prizefighter", "lord_deep"];
+const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.keys(content.enemies).map((id): [string, OwnFoe] => [id, { ...(RULES[id] === undefined ? {} : { rule: RULES[id] }), ...(LOOKS[id] === undefined ? {} : { looks: LOOKS[id] }), ...(BY_WHAT_SHE_DOES.includes(id) ? { turns: false as const } : {}) }]));
+/** Lord Alabaster fights in three ways and has one name: each way by its own, as the map and the fight say it. */
+const WAYS: OwnEntries["beside"] = { ...Object.fromEntries((["lord", "lord_collection", "lord_deep"] as const).map((id) => [`e:${id}`, wayOf(Object.values(content.cases).find((c) => c.enemies.some((e) => e.enemy === id))!.id)!])), "e:velvet": content.cases.a4_park.name };
 
 const ruleOf = new Map(moduleRules(game).map((r) => [r.id, r.text]));
-const NUMBER = /\d+/g;
-/** What Hard changes in a rule: only the numbers, where nothing else is another. */
-function onHard(plain: string, hard: string): string {
-  const numbers = (x: string): readonly string[] => x.match(NUMBER) ?? [], [was, is] = [numbers(plain), numbers(hard)];
-  if (plain.replace(NUMBER, "#") !== hard.replace(NUMBER, "#")) return `On Hard: ${hard}`;
-  return `On Hard it is ${[...new Set(was.flatMap((n, i) => (n === is[i] ? [] : [`${is[i]}, not ${n}`])))].join(", and ")}.`;
+const NUMBER = /\d+|\b(?:one|two|three|four|five|six)\b/g;
+const sentences = (x: string): readonly string[] => x.split(/(?<=\.) /);
+/** A rule with what Hard changes in it: a number beside the one it takes the place of, and a sentence that is another after them all. */
+function withHard(plain: string, hard: string): string {
+  const [was, is] = [sentences(plain), sentences(hard)];
+  if (was.length !== is.length) return `${plain} On Hard: ${hard}`;
+  const others = is.filter((h, i) => h.replace(NUMBER, "#") !== was[i]!.replace(NUMBER, "#"));
+  const said = was.map((s, i) => {
+    if (others.includes(is[i]!)) return s;
+    const numbers = is[i]!.match(NUMBER) ?? [];
+    let n = 0;
+    return s.replace(NUMBER, (x) => ((y) => (y === x ? x : `${x} (${y} on Hard)`))(numbers[n++]!));
+  });
+  return [...said, ...(others.length === 0 ? [] : [`On Hard: ${others.join(" ")}`])].join(" ");
 }
 /** What a fight's place does: its own trick as the wiki has it (index.ts), and what it gives for the kinds it favours. */
 function fightLines(id: string): readonly string[] {
   const its = caseLineOf(game, id as never), own = caseParts(id, game).flatMap((p) => p.lines);
-  const said = own.map((x) => (x.startsWith("On Hard: ") ? onHard(own.find((y) => y.length > 40 && y.replace(NUMBER, "#") === x.slice(9).replace(NUMBER, "#")) ?? "", x.slice(9)) : x));
+  const key = its?.trick, [rule, hard] = key === undefined ? [undefined, undefined] : [spotSays(key, false)?.rule, spotSays(key, true)?.rule];
+  const said = own.flatMap((x) => (x.startsWith("On Hard: ") ? [] : [x === rule && hard !== undefined ? withHard(x, hard) : x]));
   if (its === null || !keepsBonus(its.trick)) return said;
   if (its.bare === true) return [...said, "Bare floor. The place does nothing here."];
-  return [...said, ...its.kinds.map((k) => ruleOf.get(`line.spot-${k}`)!.replace(/^At an? (.+?) spot, (.)/, (_, kind: string, first: string) => `This is a ${kind === "Hands" ? "hand trick" : kind} spot. ${first.toUpperCase()}`))];
+  return [...said, ...its.kinds.map((k) => sentences(ruleOf.get(`line.spot-${k}`)!)[0]!.replace(/^At an? (.+?) spot, (.)/, (_, kind: string, first: string) => `This is a ${kind === "Hands" ? "hand trick" : kind} spot. ${first.toUpperCase()}`))];
 }
 
 // ---- the gods and the road ------------------------------------------------------------------------------------------
@@ -245,7 +272,8 @@ const signs: readonly SignEntry[] = [
   { sign: "arrive", name: "Comes in", line: "That many more foes come in. Each waits a turn before it does anything." },
   { sign: "flee", name: "Leaves", line: "It walks out of the fight." },
   { sign: "spares", name: "Doesn't hit you", line: "It does nothing when you end your turn. A number says for how many turns." },
-  { sign: "seized", name: "Takes a trick", line: "It takes a trick of yours. Its own words say which one, and whether you get it back." },
+  { sign: "seized", name: "Takes a trick", line: "Ride on, and it takes the last trick off your line. A number says how many." },
+  { sign: "kept", name: "Keeps a card", line: "It takes the top trick of your discard pile. You get it back when it falls." },
   { sign: "whistle", name: "Whistle", line: "You can't ride on next turn.", to: "t:whistled" },
   { sign: "roped", name: "Rope", line: "You can't play grinds next turn. On somebody who stands at the back: no landing reaches him yet.", to: "t:roped" },
   { sign: "grabbed", name: "Grabs you", line: "You can land only on him until he falls. To ride on you have to tear loose.", to: "t:grabbed" },
@@ -262,6 +290,7 @@ const signs: readonly SignEntry[] = [
   { sign: "letter", name: "Bad news", line: "He says you'll get hurt. Ride on without losing any health, and he leaves." },
   { sign: "first", name: "At the front", line: "Only the one at the front hits you. The rest wait behind him." },
   ...KINDS.map((k): SignEntry => ({ sign: `no-${k}`, name: `No ${KIND_WORD[k].many}`, line: `Every ${KIND_WORD[k].one} you play costs you that much health while it stands there.`, to: `e:no_${k}` })),
+  ...KINDS.map((k): SignEntry => ({ sign: k, name: capital(KIND_WORD[k].one), line: `Over a Bailiff: play no ${KIND_WORD[k].many} this turn, and he does nothing. Over a Bought Skater: end your turn on a ${KIND_WORD[k].one}, and he does nothing.`, to: `t:${k}` })),
   { sign: "god-spin", name: capital(godName("spin")), line: "A debt to the Carver, or his Bailiff.", to: "t:the-carver" },
   { sign: "god-grind", name: capital(godName("grind")), line: "A debt to the Scab, or his Bailiff.", to: "t:the-scab" },
   { sign: "god-hands", name: capital(godName("hands")), line: "A debt to the Catch, or his Bailiff.", to: "t:the-catch" },
@@ -276,6 +305,33 @@ const SHOWS: OwnEntries["shows"] = {
   "c:when_in_rome", stale: "c:primo", "draw-pile": "c:sticky_feet", fight: "s:fight", "hard-fight": "s:hard", boss: "s:boss", rest: "s:rest", shop: "s:shop", stash: "s:stash",
 };
 
+/** Whom she meets and does not fight, or not yet: who they are, and what they do for her. */
+const MEET = "Who you meet";
+const PEOPLE: OwnEntries["pages"] = [
+  {
+    id: "scuff", name: "Scuff", under: MEET, pic: "person/player", looks: "skater woman board", asks: ["who am I", "my character", "the player"],
+    text: ["The skater you play.", "Lord Alabaster has the Deep End, the oldest pool there is. She is on her way to skate it.", "What she takes from the dark gods shows on her body for the rest of the run."],
+  },
+  {
+    id: "wheels", name: "Wheels", under: MEET, pic: "person/mentor", looks: "woman wooden legs wheels cart", asks: ["shopkeeper", "seller", "who runs the shop", "the cart"],
+    text: ["She runs the cart. Every shop on the map is hers, and she sells you cards and board parts for coin.", "After your first fight you choose one of three board parts from it, for nothing.", "Win a run on Hard, and she has three boards for the next one."],
+  },
+  {
+    id: "velvet", name: "Velvet", under: MEET, pic: "e:velvet", looks: "woman purple coat floating skateboard", asks: ["who sells the gifts", "the saleswoman"],
+    text: ["She sells for the dark gods. You see two of their gifts at each Rest, and you can take them or walk on.", "A gift is yours for the run, and you owe the god it comes from. His Bailiff comes to your fights until you have paid.", "She sells to everybody who stands in your way, too."],
+  },
+  {
+    id: "nibs", name: "Nibs", under: MEET, waits: { act: 2 }, pic: "scene/a2-open", looks: "young ogre orc big", asks: ["the ogre who comes along"],
+    text: ["A young brute who comes along with you from Act 2 on. Lord Alabaster took the crater he lived in.", "He doesn't fight, and he won't eat you."],
+  },
+  {
+    id: "alabaster", name: "Lord Alabaster", under: MEET, pic: "e:lord", looks: ALABASTER, asks: ["the villain", "the bad guy", "the last boss", "who is the lord"],
+    text: ["He takes the best places to skate out of the world and keeps them in his dome, so that nobody ever touches them. The Deep End is in there.", "You fight him at the end of Act 3, in one of three ways: [[e:lord|The Clean Floor]], [[e:lord_collection|The Collection]] or [[e:lord_deep|The Deep Pool]]. The map shows which."],
+  },
+];
+/** The sign a word has on the game's pages, where the word does not name it itself. */
+const WORD_SIGNS: OwnEntries["wordSigns"] = { bar: "times", block: "guard", coin: "gold", "draw-pile": "draw", "discard-pile": "discard", "hard-fight": "hard", "the-crowd": "crowd", spot: "stairs" };
+
 export const entries: OwnEntries = {
   say: {
     relic: ["board part", "board parts"], upgraded: "Fixed", money: "coin",
@@ -283,15 +339,17 @@ export const entries: OwnEntries = {
     rarities: { fence: "shop" },
     relicHow: { common: "After your first fight, after a hard fight, and in shops.", uncommon: "After your first fight, after a hard fight, and in shops.", rare: "The same places, less often.", fence: "Only in shops.", boss: "Only a boss leaves them. Most take something, too." },
     helper: { name: "Wheels", pic: "person/mentor" },
-    examples: ["why did my line do nothing", "when should I land", "skeleton with a spear", "how do I stop wiping out", "720", "how do I get more coin"],
+    examples: ["why did my line do nothing", "when should I land", "man with a broom", "how do I stop wiping out", "720", "how do I get more coin"],
   },
   sections: {
-    how: { pic: "char/player/idle" }, cards: { pic: "c:three_sixty" }, foes: { pic: "e:knight" }, relics: { pic: "r:gods_wheels" }, events: { name: "Blessings and stops", short: "Blessings", pic: "relic/gift" }, words: { pic: "glyph:spin" },
-    hints: { line: "Decks that win often mix two of these.", pic: "person/mentor" }, plan: { pic: "glyph:map" },
+    how: { pic: "thing/kerb_help" }, cards: { pic: "c:three_sixty" }, foes: { pic: "e:knight" }, relics: { pic: "r:gods_wheels" }, events: { name: "Blessings and stops", short: "Blessings", pic: "relic/gift" }, words: { pic: "glyph:spin" },
+    hints: { line: "Decks that win often mix two of these.", pic: "person/mentor" }, plan: { pic: "thing/kerb_book" },
   },
   how: HOW,
   plain: PLAIN,
   shows: SHOWS,
+  wordSigns: WORD_SIGNS,
+  pages: PEOPLE,
   first: ["line", "land", "ride", "bar", "grip", "closing-in", "block"],
   wordGroups: [
     { id: "line", name: "Your line", words: ["line", "trick", "bar", "land", "ride", "decay", "stale", "style"] },
@@ -312,6 +370,7 @@ export const entries: OwnEntries = {
     "t:closing-in": ["extra hit", "2 4 8 16"], "t:blessing": ["gift", "dark gods"], "t:coin": ["money", "gold"],
   },
   foes: FOES,
+  beside: WAYS,
   unsaid: ["receiver"],
   everyday: ["v:more", "v:again"],
   fightLines,
