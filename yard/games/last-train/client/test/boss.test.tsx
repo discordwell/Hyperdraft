@@ -176,6 +176,8 @@ describe("the house the Company Town throws", () => {
     };
   };
   const left = isPainted("company_town_two") ? "company_town_two" : "company_town";
+  /** The still moment after a turn over, too: a press in it is none. */
+  const still = (f: ReturnType<typeof fought>) => f.until(() => !f.model().shell.busy && !f.model().shell.inert);
 
   it("is on its way until the next turn's pass has run, stands where its shadow lay, and is gone as the train has run into it", async () => {
     const f = fought("a2_town", { foeHp: 284 });
@@ -186,21 +188,23 @@ describe("the house the Company Town throws", () => {
     await f.until(() => f.model().view?.thrown != null);
     expect(f.model().view!.thrown).toEqual({ foe: null, up: true });
     expect(seen(f.model())).toEqual(before);
-    await f.until(() => !f.model().shell.busy);
+    await still(f);
     const thrown = seen(f.model());
-    expect(thrown.foes).toEqual({ [left]: before.foes["company_town"] });
+    expect(Object.keys(thrown.foes)).toEqual([left]);
+    // The Town stands where it stood, but for the few px a line of a house and a model is shorter than one of two models.
+    expect(Math.abs(thrown.foes[left]! - before.foes["company_town"]!)).toBeLessThan(8);
     expect(thrown.up).toBeLessThan(thrown.engine);
     expect(thrown.engine).toBe(before.engine);
     f.press("endTurn:");
     await f.until(() => f.model().view?.thrown?.up === false);
     const down = { ...thrown, up: null, foes: { ...thrown.foes, company_house: thrown.up } };
     expect(seen(f.model())).toEqual(down);
-    await f.until(() => !f.model().shell.busy);
+    await still(f);
     expect(seen(f.model())).toEqual(down);
     // The page counts what it is told, and it comes to what the engine has.
     const health = f.model().view!.inner.hp;
     f.press("endTurn:");
-    await f.until(() => !f.model().shell.busy);
+    await still(f);
     expect(seen(f.model()).foes).toEqual(thrown.foes);
     expect(f.model().view!.inner.hp).toBeLessThan(health - 40);
   });
@@ -208,15 +212,15 @@ describe("the house the Company Town throws", () => {
   it("comes though the blow that set it off fells the Town, and the fight goes on until it is gone", async () => {
     const f = fought("a2_town", { foeHp: 3 });
     f.press("play:");
-    await f.until(() => !f.model().shell.busy);
+    await still(f);
     const thrown = seen(f.model());
     expect(thrown.foes).toEqual({});
     expect(thrown.up).not.toBeNull();
     f.press("endTurn:");
-    await f.until(() => !f.model().shell.busy);
+    await still(f);
     expect(seen(f.model()).foes).toEqual({ company_house: thrown.up });
     f.press("endTurn:");
-    await f.until(() => !f.model().shell.busy);
+    await still(f);
     expect(f.model().obs!.inner.screen.view).toBe("reward");
   });
 });

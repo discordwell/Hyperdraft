@@ -173,6 +173,7 @@
     "chair": {"attack": 346, "hit": 347, "idle": 346},
     "cold_front": {"idle": 497},
     "committee_man": {"attack": 282, "hit": 286, "idle": 286},
+    "company_house": {"attack": 250, "hit": 243, "idle": 260},
     "company_town": {"attack": 637, "hit": 637, "idle": 638},
     "company_town_two": {"attack": 637, "hit": 637, "idle": 638},
     "cow_tipper": {"attack": 653, "hit": 654, "idle": 653},

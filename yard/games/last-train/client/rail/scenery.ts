@@ -343,7 +343,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         const e = figure(FIG.engine);
         striker = who;
         // Her cowcatcher goes in at its near wall.
-        if (at !== null && e !== null) falls.start(who, at.art, "run", t, railNow(), e.x - e.w / 2 - (at.x + 0.3 * at.w));
+        if (at !== null && e !== null) falls.start(who, at.art, "run", t, railNow(), e.x - e.w / 2 - (at.x + 0.32 * at.w));
         return true;
       }
       case "couple": {

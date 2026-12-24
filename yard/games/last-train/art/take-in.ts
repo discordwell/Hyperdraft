@@ -405,7 +405,7 @@ const AT = {
  * that flies on its own, which the game draws, or one that would stand by itself on the page. A change here is taken in by naming the foe: `take-in.ts char.<id>`.
  */
 export type Foe = {
-  readonly gait: string;
+  readonly gait?: string;
   readonly rails?: true;
   readonly round?: true;
   readonly rig?: string;
@@ -413,6 +413,7 @@ export type Foe = {
   readonly burst?: true;
   readonly star?: true;
   readonly foot?: number;
+  readonly lies?: Readonly<Record<string, number>>;
   readonly throws?: string;
   readonly stretch?: number;
   readonly wheels?: Readonly<Record<string, unknown>>;
@@ -441,11 +442,11 @@ const KEEPS_UP: Readonly<Record<Like, Foe>> = {
  */
 export function rowAfter(row: Foe | undefined, like: Like, other: boolean, poses: readonly string[]): Foe {
   if (row === undefined) return KEEPS_UP[like];
-  if (other) return { ...(like === "train" ? KEEPS_UP.train : { gait: row.gait, ...(row.rails === true ? { rails: true } : {}) }), ...(row.round === true ? { round: true } : {}), ...(row.throws !== undefined ? { throws: row.throws } : {}) };
+  if (other) return { ...(like === "train" ? KEEPS_UP.train : { ...(row.gait === undefined ? {} : { gait: row.gait }), ...(row.rails === true ? { rails: true } : {}) }), ...(row.round === true ? { round: true } : {}), ...(row.throws !== undefined ? { throws: row.throws } : {}) };
   const gone = (pose: string): boolean => poses.includes("idle") || poses.includes(pose);
   const left = Object.entries(row).flatMap(([part, v]) => {
     if (part === "stretch" || part === "strikes" || part === "burst" || part === "star" || part === "foot") return gone("attack") ? [] : [[part, v]];
-    if (part !== "drawn" && part !== "level" && part !== "wheels" && part !== "cut") return [[part, v]];
+    if (part !== "drawn" && part !== "level" && part !== "lies" && part !== "wheels" && part !== "cut") return [[part, v]];
     const stay = Object.entries(v as object).filter(([pose]) => !gone(pose));
     return stay.length === 0 ? [] : [[part, Object.fromEntries(stay)]];
   });

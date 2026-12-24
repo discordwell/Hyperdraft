@@ -231,8 +231,11 @@ const enemies = game.content.enemies as Readonly<Record<string, { readonly mech?
 const foeData = (kind: string): FoeData | undefined => enemies[kind]?.mech?.[TRAIN] as FoeData | undefined;
 /** Whether a foe kind is the Devil riding: its train data's role is the Devil's (content foes.ts). */
 export const isRider = (kind: string): boolean => foeData(kind)?.role === "devil";
-/** The house the Company Town throws: half as large again as it stood on it (its picture's height against the Town's). */
-const HOUSE = 0.676;
+/**
+ * The house the Company Town throws: more than half as large again as it stood on it (its picture's height against the
+ * Town's), and as tall as the least a figure of a fight may stand (layout.test.tsx `STRUCK_LEAST`).
+ */
+const HOUSE = 0.74;
 /** How many times the one height a foe on the ground stands. */
 export const stature = (kind: string): number => standsOf(kind)?.tall ?? (isRider(kind) ? RIDER : foeData(kind)?.role === "house" ? HOUSE : kind === "hound" ? HOUND : 1);
 /** The most models the Company Town has standing (the train's tuning). */

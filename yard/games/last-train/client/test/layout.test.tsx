@@ -455,7 +455,8 @@ function struckInputs(): readonly { readonly name: string; readonly input: Layou
     input: { flatcars: 3, cars, foes: c.enemies.map((e, i) => ({ uid: i + 1, kind: String(e.enemy), place: place(String(e.enemy)) })) },
   }));
   const places: readonly FoePlace[] = [{ at: "ahead" }, { at: "alongside" }, { at: "aboard", flatcar: 2 }];
-  const alone = Object.keys(game.content.enemies).flatMap((kind) => places.map((p) => ({ name: `${kind} ${p.at}`, input: { flatcars: 3, cars, foes: [{ uid: 1, kind, place: p }] } })));
+  // The house the Company Town throws stands nowhere but before the train.
+  const alone = Object.keys(game.content.enemies).flatMap((kind) => places.filter((p) => kind !== "company_house" || p.at === "ahead").map((p) => ({ name: `${kind} ${p.at}`, input: { flatcars: 3, cars, foes: [{ uid: 1, kind, place: p }] } })));
   return [...cases, ...alone];
 }
 

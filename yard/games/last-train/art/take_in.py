@@ -340,9 +340,13 @@ def stand(job):
 
 
 def footing(job):
-    """(id, {pose: where the stage takes its feet to be, across})."""
-    finals, id = job
-    return id, {f.name.split(".")[2]: round(stance(picture(f))["feet"]) for f in sorted(finals.glob(f"char.{id}.*.webp"))}
+    """(id, {pose: where the stage takes its feet to be, across}); by hand, a share of the width, where foes.json says how it `lies`."""
+    finals, id, lies = job
+    at = {}
+    for f in sorted(finals.glob(f"char.{id}.*.webp")):
+        pose, px = f.name.split(".")[2], picture(f)
+        at[pose] = round(lies[pose] * px.shape[1] if pose in lies else stance(px)["feet"])
+    return id, at
 
 
 def load(job):
@@ -379,7 +383,7 @@ def stands(finals, foes, out, only):
     decks = {id: at for id, at in found.pop("decks").items() if id in cars and only is not None and id not in only}
     decks |= dict(each(deck, [(finals, id) for id in cars if id not in decks], 4))
     feet = {id: at for id, at in found.pop("feet").items() if id in ways and only is not None and id not in only}
-    feet |= dict(each(footing, [(finals, id) for id in ways if id not in feet and (finals / f"char.{id}.idle.webp").exists()], 4))
+    feet |= dict(each(footing, [(finals, id, way.get("lies", {})) for id, way in ways.items() if id not in feet and (finals / f"char.{id}.idle.webp").exists()], 4))
     jobs = []
     for file in sorted(finals.glob("char.*.idle.webp")):
         id = file.name.split(".")[1]

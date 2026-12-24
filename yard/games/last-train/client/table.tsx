@@ -317,7 +317,8 @@ export const isUp = (view: Pick<LtView, "thrown"> | null, uid: number): boolean 
 /** What a foe throws once it is down to half its health, where on its bar that is, and its words; null for one that throws nothing, or has. */
 export function halfOf(data: FoeData | null | undefined, maxHp: number, view: Pick<LtView, "thrown"> | null): { readonly hp: number; readonly glyph: string; readonly title: string; readonly line: string } | null {
   if (data?.throws === undefined || (view?.thrown != null && view.thrown.foe !== null)) return null;
-  return { hp: Math.floor(maxHp / 2), ...TRAIT_SIGNS.throws, line: foeTraitsSay({ at: data.at, throws: data.throws }, String).join(" ") };
+  // Each sentence on a line of its own.
+  return { hp: Math.floor(maxHp / 2), ...TRAIT_SIGNS.throws, line: foeTraitsSay({ at: data.at, throws: data.throws }, String).join(" ").replaceAll(". ", ".\n") };
 }
 
 /** A sentence's first word with its capital. */

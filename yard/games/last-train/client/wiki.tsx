@@ -25,7 +25,7 @@ import { game } from "../content/index.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { terms } from "../wiki/terms.ts";
 import type { SignName } from "./foe-signs.ts";
-import { SIGN_SAYS, moveSigns } from "./foe-signs.ts";
+import { SIGN_SAYS, TRAIT_SIGNS, moveSigns } from "./foe-signs.ts";
 import { pressed } from "./phone/rect.tsx";
 import type { FoePlace, Model, TrainLayout, Trouble } from "./shape.tsx";
 import { faceOf, pageObs } from "./shape.tsx";
@@ -159,6 +159,8 @@ const TITLED: Readonly<Record<string, string>> = {
   "Your carriages hit this one first": "t:aim",
   Acts: "t:intent",
   "Left behind": "t:intent",
+  // The mark at half on the Company Town's bar (table.tsx `halfOf`): the house it is about.
+  [TRAIT_SIGNS.throws.title]: "e:company_house",
   "This turn too": "t:intent",
   "After that": "t:intent",
   Junk: "t:intent",

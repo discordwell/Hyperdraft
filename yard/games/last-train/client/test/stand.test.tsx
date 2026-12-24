@@ -33,6 +33,8 @@ const STANDS = JSON.parse(readFileSync(join(import.meta.dirname, "../rail/stands
 
 const placeOf = (kind: string): string | undefined => ((game.content.enemies as Readonly<Record<string, { readonly mech?: Readonly<Record<string, unknown>> }>>)[kind]!.mech?.[TRAIN] as FoeData | undefined)?.at;
 const AHEAD = [...new Set(Object.keys(game.content.enemies).filter((k) => placeOf(k) === "ahead"))];
+/** The house the Company Town throws: it lies as it fell, on no wheels, and faces nobody. */
+const HOUSE = "company_house";
 const SIZES_SEEN = [[1728, 934], [1024, 768], [1440, 900]] as const;
 
 /** A fight of these foes, in this order on the line ahead. */
@@ -66,7 +68,7 @@ describe("a foe on the line ahead", () => {
   const RUNS: ReadonlySet<string> = new Set(["night_rider", "night_herd"]);
 
   it("is known by its pictures, every kind", () => {
-    expect(AHEAD.map(drawnAs).sort()).toEqual(Object.keys(SEEN).sort());
+    expect(AHEAD.map(drawnAs).sort()).toEqual([...Object.keys(SEEN), HOUSE].sort());
   });
 
   it("faces Daisy on either side of her, at rest and as it strikes", () => {
@@ -78,6 +80,10 @@ describe("a foe on the line ahead", () => {
       expect(both.map((f) => f.feet.x < hero), `${kind}: one on each side of her`).toEqual([true, false]);
       for (const f of both)
         for (const pose of ["idle", "attack", "hit"]) {
+          if (id === HOUSE) {
+            expect(turnsAbout(art, f.art, pose, f.faces), `the house, ${pose}`).toBe(false);
+            continue;
+          }
           const painted = SEEN[id]![pose === "attack" ? 1 : 0];
           const drawn = turnsAbout(art, f.art, pose, f.faces) ? (painted === "left" ? "right" : "left") : painted;
           const want = RUNS.has(id) && pose !== "attack" ? "left" : f.feet.x < hero ? "right" : "left";
@@ -429,7 +435,7 @@ describe("a man on a handcar, striking", () => {
 });
 
 describe("a machine on its rail", () => {
-  const MACHINES = AHEAD.filter((k) => stage.looks(`enemy/${drawnAs(k)}`).rigid === true);
+  const MACHINES = AHEAD.filter((k) => k !== HOUSE && stage.looks(`enemy/${drawnAs(k)}`).rigid === true);
 
   it("is a Milk Train, a Rail Gang's car, a Slag Ladle, a Turntable or a Town's model", () => {
     expect(MACHINES.map(drawnAs).sort()).toEqual(["milk_train", "rail_gang", "slag_ladle", "town_model", "turntable"]);

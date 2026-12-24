@@ -624,13 +624,13 @@ export class Falls {
     }
   }
 
-  /** It lies under him from the blow until the land has taken him, as wide as the shell has it (its actors.ts); under one thrown from her train it comes up as he comes down to it. */
+  /** It lies under him from the blow until the land has taken him, as wide as the shell has it (its actors.ts); under one thrown from her train it comes up as he comes down to it, and under one run into it goes as the pieces fly. */
   private shadow(u: Under, now: number, dy: number): void {
     if (u.way === THROWN) return;
     // What is left of him once the rest is cut away is what stands on the ground.
     const first = u.way.parts.find((p) => p.cut === undefined) ?? u.way.parts[0]!;
     const { art: a } = this.cuts.get(Falls.key(u.way, first))!;
-    const down = u.drop > 0 ? over(now, u.way.drops![0], u.way.drops![1] - u.way.drops![0]) : 1;
+    const down = u.way.how === "run" ? 1 - over(now, RAMS_MS, 300) : u.drop > 0 ? over(now, u.way.drops![0], u.way.drops![1] - u.way.drops![0]) : 1;
     const wide = 0.42 * (a.right - a.left) * u.base.k * (u.way === LAST ? 1 + 0.6 * down : 1);
     const x = u.base.x + u.ran + (u.far.get(first.name) ?? 0) + valueAt(first.x, now) * this.unit(u);
     if (down > 0) this.back.ellipse(x, u.base.y + u.drop + dy, wide * down, Math.max(3, 0.12 * wide) * down).fill({ color: INK.plumDeep, alpha: 0.55 });
