@@ -75,6 +75,7 @@ function one(op: Op, w: Ways): void {
     case "topdeck": w.notes.push("puts cards back"); break;
     case "exhaustFromHand": w.notes.push("thins"); break;
     case "changeIntent": w.deny += to(op); break;
+    case "pin": w.give += Math.floor(32 / op.per); w.notes.push("once he is beaten"); break;
     case "call": w.pays += 0.5; w.notes.push("the next wave now"); break;
     case "goad": w.deny += usually({ count: "goaded" }) * 0.5; w.notes.push("they swing at you"); break;
     case "turnAround": w.deny += 1; w.size += (FOES - 1) * usually({ count: "blow", target: { sel: "chosen" } }) / 6; break;

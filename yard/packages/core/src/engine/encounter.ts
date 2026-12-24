@@ -36,6 +36,7 @@ import { checkCleared, initWaves, nobodyToCall, wayOf } from "./waves.ts";
 import { progressSteps, slotComes } from "../query.ts";
 import { layDown, lying, staysDown, takeAway } from "./down.ts";
 import { giveBack, handOn, heldBy } from "./taken.ts";
+import { comesDue, pinnable } from "./pins.ts";
 import { sentTo, withMore } from "../run/jobs.ts";
 import { ruleCited, wordsOf } from "../text/words.ts";
 import { kitHolds } from "../run/kit.ts";
@@ -299,6 +300,7 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
     if (enc.enemies.length === 0) return `it targets an enemy and none is on the board${cite(71)}`;
     if (favor) return "there is nobody here he can take";
     // The game's own reason first: "No foe has any Block." says more than that nobody can be aimed at (mothlight's Moth-Eaten, 2026-12-24).
+    if (face.effect.some((op) => op.op === "pin") && aimable(es, uid).length > 0) return "nobody here has enough health to pin it on";
     return mechRefusal(es, uid, face) ?? "it needs a target, and none can be aimed at now";
   }
   if (nobodyToCall(es, face.effect)) return "nobody is left to come in";
@@ -581,12 +583,13 @@ function fleeWithBoss(es: EncSim): EnemyUid[] {
 
 /**
  * Rule 58: removes the enemy now; fleeing and a module's cage count as defeated (ask T3-caged). Emits `defeated`. Does
- * not settle. Nothing for an enemy no longer on the board.
+ * not settle. Nothing for an enemy no longer on the board. `yours`: he fell, or something of yours sent him off.
  */
-export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow): void {
+export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow, yours = how === "killed"): void {
   const at = es.enc.enemies.findIndex((e) => e.uid === uid);
   if (at === -1) return;
   const [gone] = es.enc.enemies.splice(at, 1);
+  if (yours) comesDue(es, gone!);
   const heir = heldBy(es, uid).length === 0 ? null : mechHeir(es, uid);
   if (heir === null) giveBack(es, uid);
   else handOn(es, uid, heir);
@@ -656,9 +659,9 @@ export function aimable(es: EncSim, card: CardUid): EnemyState[] {
   return staysAtZero(es.game) ? open.filter((e) => e.hp > 0) : open;
 }
 
-/** The people this card can be thrown at now: whoever it may take away (engine/favors.ts), or anyone a card can aim at. */
+/** The people this card can be thrown at now: whoever it may take away (engine/favors.ts) or is worth pinning it on (engine/pins.ts), or anyone a card can aim at. */
 export function targetsOf(es: EncSim, card: CardUid, face: CardFace): readonly EnemyUid[] {
-  return takeAwayTargets(es, face.effect) ?? aimable(es, card).map((e) => e.uid);
+  return takeAwayTargets(es, face.effect) ?? pinnable(aimable(es, card), face.effect) ?? aimable(es, card).map((e) => e.uid);
 }
 
 /**

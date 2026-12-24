@@ -59,7 +59,7 @@ type Entry = string | { card: string; upgraded: boolean };
 function begin(kase: string, first: Entry[], opts: { relics?: string[] } = {}): GameState {
   return start(G, { case: kase, deck: [...first, ...FILLER], relics: opts.relics ?? [] });
 }
-const at = (card: string, upgraded: boolean): Entry => ({ card, upgraded });
+const at = (card: string, upgraded = false): Entry => ({ card, upgraded });
 
 const hp = (s: GameState, uid: number) => enc(s).enemies.find((e) => e.uid === uid)?.hp;
 const status = (s: GameState, uid: number, st: "exposed" | "shaken" | "bleeding" | "grit") => enc(s).enemies.find((e) => e.uid === uid)!.statuses[st];
@@ -265,7 +265,7 @@ describe("Bruiser", () => {
         enc(c).progress.beats[0]!.steps[0]!.placed = 4;
       });
       const hit = play(G, s, 1, 1);
-      expect(hp(hit, 2) - hp(choose(hit, 2), 2)).toBe(14);
+      expect(hp(hit, 2)! - hp(choose(hit, 2), 2)!).toBe(14);
     });
   });
 
