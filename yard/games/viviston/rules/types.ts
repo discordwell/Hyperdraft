@@ -130,6 +130,8 @@ export type Group = {
   readonly soft?: boolean;
   /** So many fights at least lie before it on every way there. */
   readonly late?: number;
+  /** The ship in it that asks for something the first hands do not have: two groups with the same one ask for the same (asked for so, 2026-12-24). */
+  readonly asks?: string;
   /** Foe ids. */
   readonly foes: readonly string[];
   /** These are not there as the fight begins: each comes in with its turn (asked for so, 2026-12-23: not all of them at once, in about every third fight). */
