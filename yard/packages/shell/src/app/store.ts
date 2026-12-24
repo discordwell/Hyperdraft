@@ -1024,9 +1024,9 @@ export class Store<G extends GameShape> {
     return this.session?.undoName() ?? null;
   }
 
-  /** Where one press of UNDO leads, and the step it stands before, for the button's words; null with nothing to take back. */
+  /** Where one press of UNDO leads, and what the player did from there, for the button's words; null with nothing to take back. */
   undoLeads(): Leads | null {
-    const obs = this.session?.undoTo() ?? null, before = this.undoName();
+    const obs = this.session?.undoTo() ?? null, before = this.session?.undoDone() ?? null;
     return obs === null || before === null ? null : { to: stoodAt(this.game, obs), before };
   }
 
@@ -1077,7 +1077,7 @@ export class Store<G extends GameShape> {
     const { moments, at } = s.whole();
     const regular = s.difficulty === "regular";
     // On Hard what goes back is a few steps of one place: each has its line.
-    const lines = regular ? linesOf(moments.map((o) => stoodAt(this.game, o)), at) : stepLines(s.stepNames(), at);
+    const lines = regular ? linesOf(moments.map((o) => stoodAt(this.game, o)), at) : stepLines(s.stepsDone(), at);
     return { lines, at, ends: endsWith(s.begins(), s.difficulty) };
   }
 

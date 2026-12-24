@@ -64,8 +64,8 @@ export function linesOf(stood: readonly (Stood | null)[], at: number): readonly 
   return marks.map((m, i): Line => ({ ...m, where: i > here ? "ahead" : i === here ? "here" : "behind" })).reverse();
 }
 
-/** A line a step, for a way of a few steps: each leads to before it was taken. `names`: the steps', the oldest first. */
-export function stepLines(names: readonly string[], at: number): readonly Line[] {
+/** A line a step, for a way of a few steps: each leads to before it was taken. `done`: what the player did by each ("you played Brace"), the oldest first. */
+export function stepLines(done: readonly string[], at: number): readonly Line[] {
   const where = (i: number): Line["where"] => (i > at ? "ahead" : i === at ? "here" : "behind");
-  return [...names.map((name, i): Line => ({ at: i, says: `Before ${name}`, sign: null, where: where(i) })), { at: names.length, says: at === names.length ? "Now" : "Where you were", sign: null, where: where(names.length) }].reverse();
+  return [...done.map((did, i): Line => ({ at: i, says: `Before ${did}`, sign: null, where: where(i) })), { at: done.length, says: at === done.length ? "Now" : "Where you were", sign: null, where: where(done.length) }].reverse();
 }

@@ -11,7 +11,7 @@ boss! It should also let you undo shopping decisions and choices when you haven'
 | It stops at | the act's start: the moment after the last act's boss fell | the first step that showed something nobody could have known |
 | The button | stands on every page of a run, grey only at the act's start, where its words say why | is there while something can go back |
 
-- **One press is one step.** The button's words say where it leads: "Back to turn 3: before Brace."
+- **One press is one step.** The button's words say where it leads: "Back to turn 3: before you played Brace."
 - **Held for a third of a second, right-clicked, or pressed on its small arrow, it opens the way back**: on Regular a line for each turn of this
   fight, and for each fight and stop before it. Pointing at a line shows the page as it stood there. A press goes there, and the list stays, so he can look and go on, back or forward again. On Hard it has a line for each step. Under the last line stands why it ends there.
 - **Forward again** by the same list, Ctrl+Shift+Z, Command+Shift+Z or Ctrl+Y, until he does something else.
@@ -41,6 +41,10 @@ Most of it needs nothing. Look at these five:
 `GameClient.stood(obs)` names a moment in the game's own words, with one of its `glyphs` as the sign. A game on `packages/core` needs none: the shell reads the turn, the fight's
 name, the stop's name and its kind from the observation. `GameClient.stopGlyphs()` gives the glyph of each kind of stop, as on the game's map: a fight's or a stop's line
 stands behind it. Without it a line has the glyph named as the kind is, or none.
+
+**The words.** What stands after "before" is a step told as what was done. The shell turns the engine's name into it (`session/did.ts`): "Play Brace" is "you played Brace",
+"The Tinker: Walk on" is "you walked on", and a name that begins with no verb is quoted ("you chose "A warm bed""). A game that names its steps otherwise gives `Engine.did(obs, key)`,
+the step in three forms, and null for every other: Last Train's lever, Pelagic's followers, a stop on Delve!'s map. "Why did I lose?" has its words from the same place.
 
 ## What the save holds
 

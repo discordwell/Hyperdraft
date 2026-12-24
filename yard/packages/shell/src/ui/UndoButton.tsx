@@ -21,8 +21,8 @@ import type { TipOpts } from "./Tip.tsx";
 import { tips, useTip } from "./Tip.tsx";
 
 /**
- * What the button's tooltip says (docs/yard/harness/WORDS.md): where one press leads (the owner, 2026-12-24: "Back to
- * turn 3: before Brace"), or why there is none, in words a player would be told. Regression (ask T7-undo-start, the second
+ * What the button's tooltip says (docs/yard/harness/WORDS.md): where one press leads ("Back to turn 3: before you played
+ * Brace"), or why there is none, in words a player would be told. Regression (ask T7-undo-start, the second
  * game's slice, 2026-12-09): at every fight's start it read "Nothing to take back: the last step showed something new.",
  * where nothing had been played, and the reason was the engine's.
  */

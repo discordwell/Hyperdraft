@@ -11,7 +11,7 @@ import { chassisOf } from "../ui/sort.ts";
  */
 export type Stood = ({ readonly turn: number; readonly fight: string } | { readonly stop: string; readonly before?: string; readonly chart?: true }) & { readonly sign?: string };
 
-/** Where one press of UNDO leads: the place, where the game can say it, and the name of the step it stands before. */
+/** Where one press of UNDO leads: the place, where the game can say it, and what the player did from there ("you played Brace"). */
 export type Leads = { readonly to: Stood | null; readonly before: string };
 
 /** The part of the chassis's observation this reads (packages/core `Observation`), whatever a game adds to it. */

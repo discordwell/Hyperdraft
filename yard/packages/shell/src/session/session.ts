@@ -23,6 +23,7 @@ import { readSlot, setAside, writeSlot } from "./save.ts";
 import type { Delta } from "./delta.ts";
 import { deltaOf, patched } from "./delta.ts";
 import type { Begins, Taken, Way } from "./way.ts";
+import { didBy } from "./did.ts";
 import { beginsAt, floorOf, holding, isAgain, keysOf, settles, stepped, wayFrom } from "./way.ts";
 
 /** SPEC §3.2 rule 2. */
@@ -364,10 +365,11 @@ export class Session<G extends GameShape> {
     return now === null ? null : this.way.steps[now.named]!.key;
   }
 
-  /** A step's name, read on the page it was taken on; a stretch's by its first, where this build still has that one there. */
-  private stepName(i: number): string {
+  /** A step's name, or with `done` what a player did by it ("you played Brace"), read on the page it was taken on; a stretch's by its first, where this build still has that one there. */
+  private stepName(i: number, done = false): string {
     const { obs } = this.way.moments[i]!, { key, over } = this.way.steps[i]!;
-    return over !== undefined && !this.engine.legal(obs).some((l) => l.key === key) ? "what you did there" : this.engine.name(obs, key);
+    if (over !== undefined && !this.engine.legal(obs).some((l) => l.key === key)) return "what you did there";
+    return done ? `you ${didBy(this.engine, obs, key).did}` : this.engine.name(obs, key);
   }
 
   /**
@@ -377,6 +379,12 @@ export class Session<G extends GameShape> {
   undoName(): string | null {
     const now = this.undoNow();
     return now === null ? null : this.stepName(now.named);
+  }
+
+  /** What the player did by it, as it stands after "before": "you played Brace"; or null. */
+  undoDone(): string | null {
+    const now = this.undoNow();
+    return now === null ? null : this.stepName(now.named, true);
   }
 
   /** The observation of the moment one press of UNDO goes back to, or null. */
@@ -415,9 +423,9 @@ export class Session<G extends GameShape> {
     return { moments: this.way.moments.slice(floor).map((m) => m.obs), at: this.way.at - floor };
   }
 
-  /** The names of the steps between those moments. */
-  stepNames(): readonly string[] {
-    return this.way.steps.slice(floorOf(this.way, this.difficulty)).map((_, i) => this.stepName(i + floorOf(this.way, this.difficulty)));
+  /** What the player did by each of the steps between those moments: "you played Brace". */
+  stepsDone(): readonly string[] {
+    return this.way.steps.slice(floorOf(this.way, this.difficulty)).map((_, i) => this.stepName(i + floorOf(this.way, this.difficulty), true));
   }
 
   /** What a player sees at one of them, without going there. */

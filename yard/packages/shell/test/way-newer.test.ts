@@ -11,6 +11,7 @@ import { storageKey } from "../src/game.ts";
 import { deltaOf, patched } from "../src/session/delta.ts";
 import type { KeyValueStore } from "../src/session/save.ts";
 import { memoryStore } from "../src/session/save.ts";
+import { didBy } from "../src/session/did.ts";
 import { undoLine } from "../src/ui/UndoButton.tsx";
 import type { TinyObs, TinyShape, TinyState } from "./fixture/engine.ts";
 import { engine } from "./fixture/engine.ts";
@@ -135,7 +136,7 @@ describe("a run carried into a newer build", () => {
     const { storage, seen, saved } = begun(), p = pageOf(build("two", { fight: 0 }), storage);
     expect(p.continueRun()).toBe(true);
     while (p.obs()!.page !== "reward" || p.obs()!.fights !== 0) expect(p.undo()).toBe(true);
-    expect(undoLine(p.undoLeads(), p.nothingToUndo())).toBe(`Back to turn 1: before ${engine.name(seen[0]!, saved.undo.keys[0] as never)}.`);
+    expect(undoLine(p.undoLeads(), p.nothingToUndo())).toBe(`Back to turn 1: before you ${didBy(engine, seen[0]!, saved.undo.keys[0] as never).did}.`);
   });
 
   it("goes back into a lost run it plays otherwise, and forgets the end it can't lead to", () => {
