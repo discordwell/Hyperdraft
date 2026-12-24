@@ -1,14 +1,14 @@
 {
- "commit": "8576fb139e9025d4e8e49a032e3ee178eb716b3c",
+ "commit": "92b39ccf82ee15c25b605529dc6c09c821d8d532",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-24T11:47:46Z",
+ "moved": "2026-12-24T11:54:34Z",
  "news": {
-  "said": "The page works after a reload",
-  "at": "2026-12-24T11:47:46Z"
+  "said": "Smoke hides a move from cards",
+  "at": "2026-12-24T11:54:34Z"
  }
 }
