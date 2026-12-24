@@ -112,7 +112,7 @@ export class FxLayer {
   private readonly ink: number;
   private readonly paper: number;
   private readonly dust: number;
-  private readonly heart: number;
+  private readonly heart: number | null;
   /**
    * A blow's mark struck with a contact pose stands where its weapon ended when first drawn, while the striker recoils.
    */
@@ -123,7 +123,7 @@ export class FxLayer {
     this.ink = pixiColor(tokens.dark);
     this.paper = pixiColor(tokens.flash);
     this.dust = pixiColor(tokens.shade);
-    this.heart = pixiColor(tokens.heart ?? tokens.dark);
+    this.heart = tokens.heart === undefined ? null : pixiColor(tokens.heart);
   }
 
   /** Draws this frame's passing marks. `reduced` draws no moving mark. At rest it draws nothing. */
@@ -165,7 +165,9 @@ export class FxLayer {
           const r = f.starred === true ? 0 : size * k * grow;
           if (r > 0.5) {
             L.poly(star(x, y, r, 0.42, 7, e * 0.002)).fill({ color: PAPER }).stroke({ color: INK, width: Math.max(2.5, 4 * k), join: "miter" });
-            L.poly(star(x, y, r * 0.42, 0.5, 7, e * 0.002 + 0.2)).fill({ color: this.heart });
+            // A heart of a game's own fills it but for its rim: what is left of paper on a small one is under the ink.
+            if (this.heart === null) L.poly(star(x, y, r * 0.42, 0.5, 7, e * 0.002 + 0.2)).fill({ color: INK });
+            else L.poly(star(x, y, r * 0.68, 0.46, 7, e * 0.002)).fill({ color: this.heart });
           }
           const fly = Math.min(1, e / 140);
           if (fly < 1) {
