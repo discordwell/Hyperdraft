@@ -22,10 +22,13 @@ import { MEANS, ONE_MORE, PRICE } from "../worth.ts";
 /** How much less a card in the hand costs to play now. */
 export const costsLess = (ctx: TrainCtx, card: number): number => holding(ctx, "cheaper", 0) + (ctx.s.turn.less[String(card)] ?? 0);
 
+/** What playing a card in the hand costs now. */
+export const playCost = (ctx: TrainCtx, card: number): number => Math.max(0, ctx.port.cost(card) - costsLess(ctx, card));
+
 /** A card's play begins: it has been paid for, and left the hand. */
 export function startsPlay(ctx: TrainCtx, card: number): void {
   const { turn } = ctx.s;
-  const paid = Math.max(0, ctx.port.cost(card) - costsLess(ctx, card));
+  const paid = playCost(ctx, card);
   useUp(ctx, "cheaper");
   turn.back = null;
   isPlayed(ctx, card);
