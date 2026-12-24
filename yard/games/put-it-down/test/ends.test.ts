@@ -1,44 +1,50 @@
-// How the last fight of the act ends, both ways (../fight/moves.ts): it can be seen, within the moment there is for it, and it stays as it is until the next page.
+// What is done at an end of the piano is seen at that end: he who hangs from it, and the end that comes down when a run is lost.
 
 import { expect, test } from "vitest";
-import type { Ev, Fight, Shown } from "../fight/beam.ts";
-import { TRIPS } from "../fight/foes.ts";
-import { cabinIn, isStuck, layIn, movesOf } from "../fight/moves.ts";
-import { JAMS, ROLLS, setsDown, when } from "../fight/times.ts";
-import { engine } from "../client/engine.ts";
+import type { FightAct } from "../../../packages/run/src/index.ts";
+import { type Fight, type Shown } from "../fight/beam.ts";
+import { door } from "../fight/door.ts";
+import { type Two, layIn, movesOf, onLid, yOf } from "../fight/moves.ts";
+import { scenes } from "../fight/scenes.ts";
+import { when } from "../fight/times.ts";
+import { act, landing } from "./landing.ts";
 
-const l = layIn({ x: 16, y: 56, w: 1408, h: 450 });
-const begun = (group: string): Fight => {
-  const s = engine.starts![group]!(1), r = engine.step(s, engine.legal(engine.observe(s))[0]!.key);
-  if (!r.ok) throw new Error(r.reason);
-  const { page } = engine.observe(r.state);
-  if (page.at !== "fight") throw new Error(page.at);
-  return page.fight as Fight;
+const l = layIn({ x: 0, y: 0, w: 1440, h: 520 } as never);
+/** The moments of an act, each with the fight as it was before it. */
+function moments(f: Fight, key: string): readonly { readonly was: Fight; readonly m: Shown }[] {
+  const all = door.step(f, door.read(f, key) as FightAct).events as unknown as readonly Shown[];
+  return all.map((m, i) => ({ was: i === 0 ? f : all[i - 1]!.fight, m }));
+}
+const poses = (was: Fight, m: Shown, uid: string): ((t: number) => { readonly x: number; readonly y: number }) => {
+  const moves = movesOf(l, was, was.h as Two, m);
+  return (t) => moves.body(m.fight.who.find((w) => w.uid === uid)!, t);
 };
-const plays = (was: Fight, fight: Fight, ev: Ev) => movesOf(l, was, was.h, { fight, ev, ms: when(ev).ms } as Shown, () => null, new Map());
 
-test("the lift goes down with its last load, jams a little under the landing, and hangs there crooked and dark", () => {
-  const was = begun("lift"), goes = (gone: number) => plays(was, { ...was, who: [], lift: { ...was.lift!, gone, here: false } }, { t: "lift", does: "goes", uids: [], ...(gone >= TRIPS.length ? { last: true as const } : {}) });
-  const last = goes(TRIPS.length), end = last.cabin(when({ t: "lift", does: "goes", uids: [], last: true }).ms);
-  expect(end).toMatchObject({ shut: 1, dark: 1 });
-  expect([end.down > 0.05 && end.down < 0.35, end.lean > 2]).toEqual([true, true]);
-  expect(last.cabin(JAMS.at - 60).dark).toBe(0);
-  // Every trip before that one it is out of sight, and hangs straight.
-  expect(goes(1).cabin(1560)).toEqual({ down: 1, shut: 1, lean: 0, dark: 0 });
-  // Whoever was still up here goes home after it has jammed, and it hangs there all the while.
-  const after = { ...was, who: [], lift: { ...was.lift!, gone: TRIPS.length, here: false } };
-  expect(isStuck(after)).toBe(true);
-  expect(plays(after, after, { t: "go", uids: [], last: true }).cabin(500)).toEqual(end);
+test("whoever hangs from an end is at that end in every moment, and goes nowhere else to pull at it", () => {
+  const f = act(landing([7, 7], [["keeper", 1, 90], ["sitter", 6, 100]]), "end"), who = f.who.find((w) => w.id === "keeper")!;
+  expect([who.hung, who.side]).toEqual([true, 0]);
+  const all = moments(f, "end");
+  expect(all.length).toBeGreaterThan(1);
+  for (const { was, m } of all) {
+    const at = poses(was, m, who.uid), then = m.fight.who.find((w) => w.uid === who.uid)!;
+    for (const t of [0, m.ms / 2, m.ms]) expect(Math.abs(at(t).x - l.x[0]), `${m.ev?.t} ${t}`).toBeLessThan(120);
+    expect(scenes(then, m.ev, was.who.find((w) => w.uid === who.uid)).every((s) => s.ways[0] === "hangs")).toBe(true);
+  }
 });
 
-test("with the last square lit the piano is rolled into the cage, both go in with it, the gates shut and the lamps go out before the page changes", () => {
-  const was = begun("step"), ev: Ev = { t: "go", uids: [], last: true }, m = plays(was, { ...was, who: [] }, ev), down = setsDown(ev)!.to, c = cabinIn(l);
-  expect(m.rolls(down).by).toEqual([0, 0]);
-  const { by } = m.rolls(down + ROLLS.to);
-  for (const x of [l.x[0] + by[0], l.x[1] + by[1]]) expect([x > c.x, x < c.x + c.w]).toEqual([true, true]);
-  expect(m.rolls(down + ROLLS.to).dark).toBe(0);
-  expect(m.rolls(when(ev).ms - 400)).toMatchObject({ shut: 1, dark: 1 });
-  // On any other landing it stays where it was put down.
-  const other = begun("lunch");
-  expect(plays(other, { ...other, who: [] }, ev).rolls(3000)).toEqual({ by: [0, 0], shut: 0, dark: 0 });
+test("the other end pulled down, he is seen to get on before anybody slides", () => {
+  const f = act(landing([7, 7], [["keeper", 1, 90], ["sitter", 6, 100]]), "end"), who = f.who.find((w) => w.id === "keeper")!;
+  const all = moments(f, "lift:1=3"), on = all.findIndex(({ m }) => m.ev?.t === "act" && m.ev.uid === who.uid && m.ev.does === "on");
+  expect(on).toBeGreaterThanOrEqual(0);
+  expect(all.findIndex(({ m }) => m.ev?.t === "slide")).toBeGreaterThan(on);
+  const { was, m } = all[on]!, at = poses(was, m, who.uid), now = m.fight.who.find((w) => w.uid === who.uid)!;
+  expect(Math.abs(at(m.ms).y - onLid(l, m.fight.h, now.place).y)).toBeLessThan(8);
+  expect(at(0).y).toBeGreaterThan(at(m.ms).y);
+});
+
+test("a run that is lost ends with that end on the floor", () => {
+  const f = { ...landing([7, 7], [["sitter", 6, 100], ["night", 7, 100]]), reach: [0, 1] as [number, number] };
+  const { was, m } = moments(f, "end").at(-1)!, moves = movesOf(l, was, was.h as Two, m);
+  expect([m.fight.down, m.fight.h[1]]).toEqual([1, 0]);
+  expect(yOf(l, moves.h(m.ms)[1])).toBeGreaterThan(yOf(l, moves.h(0)[1]) + 100);
 });
