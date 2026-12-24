@@ -166,7 +166,7 @@ function nothingLine(i: IntentView): string {
 const junkGoes = (p: Extract<PartView, { part: "junk" }>): string => (p.to === "discard" ? "into your discard pile" : "on top of your draw pile");
 
 /** Parts that are cards of yours in his hands (core parts.ts `card`). */
-type His = Extract<PartView, { part: "hit" }> | (Extract<PartView, { part: "block" }> & { readonly card?: string });
+type His = Extract<PartView, { part: "hit" }> | (Extract<PartView, { part: "block" }> & { readonly card?: string; readonly uid?: number });
 const asHis = (p: PartView | undefined): His | null => ((p?.part === "hit" && (p.card !== undefined || p.more?.unseen === true)) || (p?.part === "block" && "card" in p && p.card !== undefined) ? p : null);
 
 /**
@@ -178,8 +178,8 @@ function hisChips(name: string, parts: readonly His[], ctx: IntentContext, none:
   const sum = hits.reduce((n, p) => n + p.perHit * p.hits, 0);
   const covers = parts.reduce((n, p) => n + (p.part === "block" ? p.amount : 0), 0);
   const unseen = hits.some((p) => p.more !== undefined);
-  const each = [...new Set(parts.map((p) => p.card))].map((card) =>
-    card === undefined ? "a card you have not seen" : `${card} (${parts.flatMap((p) => (p.card !== card ? [] : [p.part === "block" ? `${p.amount} Block` : p.hits > 1 ? `${p.hits}\u00d7${p.perHit}` : `${p.perHit}`])).join(", ")})`,
+  const each = parts.filter((p, i) => parts.findIndex((x) => x.uid === p.uid) === i).map(({ card, uid }) =>
+    card === undefined ? "a card you have not seen" : `${card} (${parts.flatMap((p) => (p.uid !== uid ? [] : [p.part === "block" ? `${p.amount} Block` : p.hits > 1 ? `${p.hits}\u00d7${p.perHit}` : `${p.perHit}`])).join(", ")})`,
   );
   const line = `He plays ${and(each)}.`;
   const math = hits.map((p) => hitMath(p, ctx)).find((x) => x !== null) ?? null;
