@@ -8,11 +8,13 @@ import { afterEach, describe, expect, it } from "vitest";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { Model } from "../shape.tsx";
 import { DROP, pageObs } from "../shape.tsx";
-import { stageDrop } from "../held.ts";
+import { carDrop, stageDrop } from "../held.ts";
 import type { Then } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { aimedOver, dropCard, spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
+import { heldAt, middleOf } from "../../../../packages/shell/src/ui/drag.ts";
 import { aspectOf } from "../art.tsx";
 import { needsFoe } from "../fight.tsx";
+import { tabGhost } from "../phone/band.tsx";
 import { flatcarCards, laysOf, layoutOfModel, placesOf, playsOf, presentedHand, waysOf } from "../table.tsx";
 import { PHONES, drawnAt, onPhone, redraw, scripted, tagsWith } from "./page-at.tsx";
 
@@ -59,6 +61,30 @@ describe("a hand card let go", () => {
     expect(plain).toBeGreaterThan(0);
   });
 
+  // The owner, 2026-12-24: "let go anywhere else, it goes home". The shell lays a card that nearly reaches a place there, by half
+  // the card, where the open ground is no place for it: over the train it would have been laid from the sky.
+  it("lies on no carriage it is let go beside, though it could go nowhere else", () => {
+    let beside = 0;
+    for (const [size, form, slip] of [[PHONES[1]!, "phone", 16], [{ w: 1440, h: 900 }, "desk", 10]] as const)
+      for (const id of FIGHTS) {
+        const { model, box } = drawnAt(id, size, form);
+        const l = layoutOfModel(model, box, aspectOf);
+        if (l === null) continue;
+        for (const h of presentedHand(model)?.hand ?? []) {
+          const uid = h.uid as unknown as number, lays = laysOf(model.legal, uid);
+          if (lays.length === 0) continue;
+          const spots = spotsOf({ ways: lays.map((x) => ({ key: x.key, at: DROP.flatcar(x.flatcar) })) }, placesOf(l, { name: "", lays }, new Map(), () => ""));
+          for (const { flatcar } of l.cars) {
+            if (!lays.some((x) => x.flatcar === flatcar)) continue;
+            const { x, y, w } = carDrop(l, flatcar, true), over = (up: number): string | null => spotUnder(spots, l.hand, stageDrop(l), x + w / 2, y - up, null, 75);
+            expect([over(slip - 1), over(slip + 1)], `${id} on a ${form}, card ${uid}, carriage ${flatcar}`).toEqual([DROP.flatcar(flatcar), DROP.stage]);
+            beside++;
+          }
+        }
+      }
+    expect(beside).toBeGreaterThan(0);
+  });
+
   it("is played at the foe or laid on the carriage it is let go over, and goes back over the hand", () => {
     for (const { id, model, uid, letGo } of cards()) {
       for (const p of playsOf(model.legal, uid)) if (p.target !== null) expect(letGo(DROP.foe(p.target)), id).toEqual({ t: "play", key: p.key });
@@ -68,10 +94,18 @@ describe("a hand card let go", () => {
   });
 });
 
-// The owner, 2026-12-24: the middle of what is held decides where it is, and on a phone a card hangs over the finger, so one
-// slid up a little is before the train.
+// The owner, 2026-12-24: the middle of what is held decides where it is, and let go anywhere else it goes home. On a phone a
+// card hangs over the finger (`tabGhost`), its middle in the sky while the finger is on a carriage, which takes it then too.
 describe("a card slid up before the train by a finger", () => {
-  it("lies on a carriage that takes it, from the sky over it down, and is played over one that is full", () => {
+  it("hangs straight over the finger that took it, wherever along its name that pressed, and clear of it", () => {
+    for (const x of [12, 90, 171]) {
+      const card = tabGhost({ x, y: 340 });
+      expect(middleOf(card).x).toBe(x);
+      expect(card.y + card.h).toBeLessThan(340);
+    }
+  });
+
+  it("lies on a carriage that takes it while its middle or the finger is on that, and is played over one that is full", () => {
     let [free, full] = [0, 0];
     for (const id of FIGHTS) {
       const { model, box } = drawnAt(id, PHONES[1]!, "phone");
@@ -86,7 +120,9 @@ describe("a card slid up before the train by a finger", () => {
         for (const c of l.cars) {
           const takes = lays.some((x) => x.flatcar === c.flatcar), x = c.drop.x + c.drop.w / 2;
           if (l.foes.some((f) => f.box.x < x && x < f.box.x + f.box.w)) continue;
-          for (const y of [table.y + 2, c.chip.y, c.chip.y + c.chip.h]) expect(spotUnder(spots, l.hand, table, x, y), `${id}, card ${uid}, carriage ${c.flatcar}, ${y}`).toBe(takes ? DROP.flatcar(c.flatcar) : DROP.stage);
+          /** Where the card is with the finger at this height (drag.ts `startDrag`). */
+          const over = (y: number): string | null => spotUnder(spots, l.hand, table, x, middleOf(heldAt({ x, y, grab: { x: 0, y: y - tabGhost({ x, y }).y }, w: 88, h: 128 })).y, y, 44);
+          for (const y of [c.chip.y, c.chip.y + c.chip.h, c.drop.y + c.drop.h + 20]) expect(over(y), `${id}, card ${uid}, carriage ${c.flatcar}, the finger at ${y}`).toBe(takes ? DROP.flatcar(c.flatcar) : DROP.stage);
           if (takes) free++;
           else full++;
         }

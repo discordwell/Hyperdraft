@@ -61,6 +61,7 @@ import { aspectOf, hasOwnCar, risesAtWork } from "./art.tsx";
 import { useAtWork } from "./at-work.ts";
 import { Purse } from "./clopper.tsx";
 import { BAR_LAYER, DAYS, FittingsHeld } from "./chart.tsx";
+import { CopySaid, casterOf, copyRect } from "./copied.tsx";
 import { CLAIMED_GREY, ClaimedBy, ClaimedCar, claimsOf, hatRect } from "./claimed.tsx";
 import { StruckSigns, TORN, movedOff, struckOf } from "./struck.tsx";
 import { over as sceneOver } from "./pages.tsx";
@@ -70,7 +71,7 @@ import { punched } from "./lesson.ts";
 import type { LessonSees, Taken } from "./lesson.tsx";
 import { LessonOn } from "./lesson.tsx";
 import { LeaveTutorial, useTutorialEnds } from "./tutorial.tsx";
-import { markOf, stageDrop } from "./held.ts";
+import { carDrop, markOf, stageDrop } from "./held.ts";
 import { PlusAlone } from "./plus.tsx";
 import type { LaidPlace } from "./laid.tsx";
 import { LumpGhost, LumpPlaces, liftLump, lumpKey, lumpOf, useLumpDragged } from "./fling.tsx";
@@ -86,7 +87,7 @@ import { CanCouple, HandRests, PlaysNow, firstWide } from "./ticket.tsx";
 import { Bodies } from "./numbers.tsx";
 import { PlaceMark } from "./place-mark.tsx";
 import { usePlacesWorth } from "./worth.ts";
-import { GroundCount, HandTab, PhoneBandGround, PhoneChoice, PhoneDetails, PhoneDone, PhoneNotch, PhoneSheet, TAB_GHOST, tabSpots } from "./phone/band.tsx";
+import { GroundCount, HandTab, PhoneBandGround, PhoneChoice, PhoneDetails, PhoneDone, PhoneNotch, PhoneSheet, tabGhost, tabSpots } from "./phone/band.tsx";
 import { BAR_PARTS, INTENT as PHONE_INTENT, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, PLATE_ROW, TAB_SIGN, phoneHandTabs, wordsBy } from "./phone/fight.tsx";
 import { CHOOSE_LINE, TAKE_BACK, freeFlatcarLine, heldTabLine, touchHandLine } from "./phone/words.tsx";
 import { pressed } from "./phone/rect.tsx";
@@ -875,7 +876,10 @@ export function Fight(props: Props) {
   const throws = choice === null && onNewestTurn(m) ? m.legal : [];
   const lump = lumpOf(throws, placesOf(l, { name: "a Cinder", lays: [] }, new Map(), (uid) => foeNames.get(uid) ?? "a foe"));
   const heldKey = heldUid === PAN_LUMP ? lumpKey(lump, lumpDragged === undefined ? lumpRests : lumpDragged, lumpDragged !== undefined) : handKey;
-  const laidPlaces = l.cars.map((c): LaidPlace => ({ flatcar: c.flatcar, rect: c.drop, free: cars[c.flatcar - 1]?.coupled == null && cars[c.flatcar - 1]?.marked == null }));
+  const laidPlaces = l.cars.map(({ flatcar }): LaidPlace => {
+    const free = cars[flatcar - 1]?.coupled == null && cars[flatcar - 1]?.marked == null;
+    return { flatcar, rect: carDrop(l, flatcar, free), free };
+  });
   const coupledNow = cars.filter((f) => f.coupled !== null).length;
   const heldLay = heldUid === null ? undefined : laysOf(m.legal, heldUid).find((x) => x.key === heldKey);
   const heldAt = heldLay?.flatcar ?? null;
@@ -886,6 +890,9 @@ export function Fight(props: Props) {
   // A sight moved is the turn as it stands: the foe rested on is one like another again.
   const rests: Rest | null = rest?.on === "foe" && rest.sight === true && !aims.has(rest.uid) ? { on: "foe", uid: rest.uid } : rest;
   const turn = shownAhead(m, rests, heldOver);
+  /** Who goes under her train with copies of it, and what each copy adds to its hit this turn; null on a turn they don't hit. */
+  const caster = casterOf(l, (uid) => String(foes.get(uid)?.enemy));
+  const copiesGive = turn?.acts.find((a) => a.foe === caster?.uid && Object.keys(a.gives).length > 0)?.gives ?? null;
   /** What the card held does at once, where it is held over a foe or the ground. */
   const now = heldPlay !== null && turn !== null && "now" in turn ? (turn as PlayAhead).now : null;
   const newest = onNewestTurn(m);
@@ -1107,7 +1114,7 @@ export function Fight(props: Props) {
           <>
             <LeaveTutorial />
             {/* One fight by itself (start.tsx, the tutorial) is on no chart and has no shop after it. */}
-            {!alone && <Purse money={run.gold} line="Spent at the Cash Cow between fights." />}
+            {!alone && <Purse money={run.gold} line="Spent at a shop between fights." />}
             {!sheetUp && !alone && !(onBar && phone !== null && captionAt.x < BAR_PARTS.left) && <BarItem glyph="on" n={`${run.day}/${DAYS}`} valueOf={undefined} label={`Day ${run.day} of ${DAYS}`} tip={whereTip(run.act, run.day, enc.case.name)} />}
           </>
         }
@@ -1125,6 +1132,7 @@ export function Fight(props: Props) {
       <div data-aim="stage" aria-hidden="true" style={{ ...at(stageAim(l)), pointerEvents: "none" }} />
       {aim === null && choice === null && <StageWords l={l} foe={(uid) => foes.get(uid)} plateOf={plateOf} aimed={phone === null && aims.size > 0 ? sighted : null} count={o.count} riding={ridersOn(trainInFight(o, []).seated, { engine: l.engine, cars: [], caboose: l.caboose })} aboard={o.aboard ?? []} />}
       {aim === null && choice === null && cars.map((f) => (f.coupled === null || f.marked !== null ? null : <CarriageSaid key={f.flatcar} flatcar={f.flatcar} rect={drawnCar(l.cars[f.flatcar - 1]!.box, f.coupled)} words={coupled.get(f.flatcar)!} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />))}
+      {caster !== null && aim === null && choice === null && cars.map((f) => (f.coupled === null || m.view?.riding.copies?.[String(f.coupled.uid)] === undefined ? null : <CopySaid key={f.flatcar} flatcar={f.flatcar} name={cardName(f.coupled.uid)} rect={copyRect(l.cars[f.flatcar - 1]!.box, caster)} gives={copiesGive === null ? null : (copiesGive[String(f.coupled.uid)] ?? 0)} dealt={m.obs?.fight?.train.flatcars.find((x) => x.card?.uid === f.coupled!.uid)?.copied ?? 0} u={phone === null ? 1 : PHONE.u} />))}
       {[...claims].map(([n, { works }]) => (works || l.cars[n - 1] === undefined ? null : <ClaimedCar key={n} flatcar={n} car={l.cars[n - 1]!} />))}
       {l.foes.map((f) => {
         const [e, key] = [foes.get(f.uid), aims.get(f.uid)];
@@ -1353,7 +1361,6 @@ export function Fight(props: Props) {
           table={{ rect: stageDrop(l), says: "the open ground" }}
           places={places}
           mark={(place, lit) => markFor(place, lit)}
-          byMiddle
           // Over a carriage it lies there already, small, and hangs nowhere else (the owner, 2026-12-24).
           heldOver={(place) => (heldUid !== null && laysOf(m.legal, heldUid).some((x) => DROP.flatcar(x.flatcar) === place) ? null : undefined)}
           arrow={{ ink: "var(--game-ink-bone)", on: "var(--game-ring)", in: arrowIn }}
@@ -1362,7 +1369,7 @@ export function Fight(props: Props) {
             ? { spots, cantInk: "var(--game-devil)", look: READ }
             : {
                 spots,
-                ghost: TAB_GHOST,
+                ghost: (_, press) => tabGhost(press),
                 draw: (c, s, on) => <HandTab card={c} spot={s} written={tabs} {...on} />,
                 look: (c, on, close) => <PhoneSheet room={phone!.phone.sheet} card={held.hand.find((h) => h.uid === c.uid)!} held={on.up} idle={heldIdle} why={on.playable ? null : refusal(m, held.hand.find((h) => h.uid === c.uid)!)} close={close} />,
               })}

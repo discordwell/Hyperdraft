@@ -30,6 +30,7 @@ export const SIGN_SAYS = {
   turn: { title: "Turns your train round", line: "Your back carriage becomes your front one, and the rest follow." },
   rob: { title: "Takes money", line: "It takes the number beside it from your money, if any of its damage reaches you." },
   halve: { title: "Halves your Heat", line: "You lose half of your Heat." },
+  cast: { title: "Copies your carriages", line: "It casts a copy of each of your carriages. On its next turn each copy hits you for half the damage its carriage deals." },
   ash: { title: "Drops Cinders", line: "It drops the number beside it in Cinders into your ash pan." },
   tip: { title: "Destroys the carriage under it", line: "It destroys the carriage it stands on." },
   cut: { title: "Destroys your back carriage", line: "It destroys your back carriage, unless you Highball this turn." },
@@ -58,6 +59,8 @@ const SIGNS: Readonly<Record<FoeWord, FoeSign>> = {
   rob: { glyph: "rob", number: true },
   halve: { glyph: "halve", number: false },
   ash: { glyph: "ash", number: true },
+  cast: { glyph: "cast", number: true },
+  copies: { glyph: "hit", number: true },
   tip: { glyph: "tip", number: false },
   cut: { glyph: "cut", number: false },
   kick: { glyph: "kick", number: false },
@@ -78,7 +81,7 @@ export const signNumber = (ev: string, n: number): number | null => (n > 0 && (f
 export const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guard" };
 
 /** What follows the number of a word that hits once for that much of each thing it counts. */
-const FOR_EACH: Readonly<Record<string, string>> = { bill: " a carriage", pack: " each" };
+const FOR_EACH: Readonly<Record<string, string>> = { bill: " a carriage", pack: " each", copies: " and the copies" };
 
 /** The chips the wiki draws for a foe's word to the train: the fight's sign and its number. */
 export const mechChips: MechChips = (op) => {

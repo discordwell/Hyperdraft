@@ -24,7 +24,7 @@ import type { DesignBox, Point, Rect } from "../../../../packages/shell/src/game
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
 import { CORNER_ROW } from "../../../../packages/shell/src/ui/Corner.tsx";
 import type { LeverPlace } from "../layout.tsx";
-import { CAR, COUPLING, DECK, DROP_UNDER, FLATCARS_MOST, LEVER, RIDER, crateRect, isRider, leverPress, leverRows, spread, stature, withComing, standsOn } from "../layout.tsx";
+import { CAR, COUPLING, DECK, DROP_UNDER, FLATCARS_MOST, LEVER, RIDER, crateRect, goesUnder, isRider, leverPress, leverRows, spread, stature, underEngine, withComing, standsOn } from "../layout.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout } from "../shape.tsx";
 import { SIGHT } from "../ahead.tsx";
 import { PURSE_SIGN } from "../clopper.tsx";
@@ -193,7 +193,10 @@ export function phoneLeverPlace(size: { readonly w: number; readonly h: number }
  */
 export function phoneTrainLayout(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspect): PhoneTrainLayout {
   // Two as wide as the Hangman and the Hook Car on the lowest phone leave no room for two rows of chips: joined, they have it.
-  const lowBox = ([false, true] as const).flatMap((joins) => LOW_WAYS.map((x) => ({ ...x, joins })));
+  // One who goes under her train stands under its engine, so the counts leave that corner to it where they can.
+  const [lone, ...others] = input.foes;
+  const low = lone !== undefined && others.length === 0 && goesUnder(lone.kind) ? LOW_WAYS.toSorted((x, y) => Number(y.gaugeAt === "rail") - Number(x.gaugeAt === "rail")) : LOW_WAYS;
+  const lowBox = ([false, true] as const).flatMap((joins) => low.map((x) => ({ ...x, joins })));
   const ways: readonly Way[] = [...(phoneRows(box.size.w, box.size.h).clear ? COLUMNS : []), ...lowBox];
   let best: ReturnType<typeof arrange> | null = null;
   for (const which of ways) {
@@ -381,6 +384,12 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const carCentre = (n: number): number => carSpots[n - 1]!.spot.feet.x;
   const rowFoes = foes.filter((f) => f.place.at === "aboard" || past.includes(f));
   const to = leverAt.x - GAP;
+  const groundFrom = countsUp ? SIDE : pilesEnd + GAP;
+  // One who goes under her train is no wider than the room before its first wagon: under a long train, whose carriages are
+  // small, so is it. Its picture ends a little inside its box.
+  const [lone] = ground, [first] = carSpots;
+  const under = ground.length === 1 && goesUnder(lone!.kind);
+  if (under && first !== undefined) lone!.h = Math.min(lone!.h, (first.spot.box.x + 0.1 * Cl - groundFrom) / wide(lone!.art));
   const groundW = ground.map((f) => f.h * wide(f.art));
   const alongWant = groundW.reduce((n, w, i) => n + (i === 0 ? w : w * ALONG_SEEN), 0);
   const groundEnd = countsFrom - PLATE_GAP;
@@ -419,7 +428,6 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   );
 
   // ---- foes alongside: side by side over the ground's right part, each plate under its feet; never over the piles
-  const groundFrom = countsUp ? SIDE : pilesEnd + GAP;
   /** Where the last of several stands: clear of the counts, where they are over that end of the ground. */
   const standTo = countsUp ? groundEnd : to;
   const n = ground.length;
@@ -428,8 +436,11 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const intentW = beside && nAlong === 1 ? INTENT.w + PLATE_GAP : 0;
   const alongPlateW = Math.max(FOE_PLATE.least, Math.min(column ? FOE_PLATE.column : FOE_PLATE.most, (to - (intentW > 0 ? groundFrom : from) - intentW - PLATE_GAP * (nAlong - 1)) / nAlong));
   const inRow = [heroPlate, ...rowPlate.values(), ...rowChip.values()];
+  // One who goes under her train stands clear of its first wagon, what it means to do beside her plate where that is over its
+  // head. Regression (a stranger's look, 2026-12-24): at 844 by 390 it stood right of that plate, over the first copy.
+  const beneath = under ? [underEngine(engine.box, groundW[0]!, groundFrom)] : null;
   /** Beside the column: spread evenly from the lever back, the open ground left at the counts' side; a lone one where one alongside stands on every phone. */
-  const stood = !column || n === 0 ? null : (() => {
+  const stood = !column || n === 0 ? null : beneath ?? (() => {
     const room = groundW.map((w) => Math.max(w, meantW));
     const past = heroPlate.x + heroPlate.w + PLATE_GAP;
     const gap = (to - past - room.reduce((a, b) => a + b, 0)) / n;
@@ -437,7 +448,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     const wish = n === 1 ? [(ALONG_FROM * W + to) / 2] : room.map((w) => ((x += w + gap), x - gap - w / 2));
     return standRow({ wish, wide: groundW, meant: meantW, whole: way.column !== undefined && way.whole, taken: inRow, step: FOE_PLATE.least + PLATE_GAP, lo: groundFrom, hi: to });
   })();
-  const alongCentres: readonly number[] = stood ?? (() => {
+  const alongCentres: readonly number[] = stood ?? beneath ?? (() => {
     if (n < 2) return [clearOf(inRow, from + (to - from) / 2, groundW[0] ?? 0, SIDE, to)];
     const first = from + groundW[0]! / 2;
     const last = standTo - groundW.at(-1)! / 2;

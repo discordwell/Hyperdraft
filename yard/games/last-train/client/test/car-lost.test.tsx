@@ -155,7 +155,7 @@ describe("a foe's hover", () => {
     };
     const each = "Timber: destroys your back carriage, unless you Highball this turn.";
     expect(tips("")).toEqual([each, `${each} Another foe takes carriage 2 first, so it takes none.`]);
-    const none = `${each} Nothing comes of it this turn.`;
+    const none = `${each}\nNothing comes of it this turn.`;
     expect(tips(":hb")).toEqual([none, none]);
   });
 });
@@ -347,8 +347,8 @@ describe("a foe's word to the train", () => {
     }));
     expect([...drawn.values()].filter((d) => d.glyph === "act")).toEqual([]);
     expect([drawn.get("kick"), drawn.get("call")]).toEqual([{ glyph: "kick", n: null }, { glyph: "arrive", n: null }]);
-    // Those two deal the same thing: a hit for each of something.
-    const apart = [...drawn].filter(([w]) => w !== "bill" && w !== "pack").map(([, d]) => d.glyph);
+    // Those three deal the same thing: a hit, for each of something or for what the carriages dealt.
+    const apart = [...drawn].filter(([w]) => w !== "bill" && w !== "pack" && w !== "copies").map(([, d]) => d.glyph);
     expect(new Set(apart).size).toBe(apart.length);
   });
 });

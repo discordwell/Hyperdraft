@@ -22,7 +22,7 @@ import { game } from "../../content/index.ts";
 import { chipsAt } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { sightOver } from "./sight.ts";
-import { CAR, COUPLING, leverPress, leverRows } from "../layout.tsx";
+import { CAR, COUPLING, goesUnder, leverPress, leverRows } from "../layout.tsx";
 import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
@@ -125,6 +125,8 @@ describe("the fight on a phone", () => {
 
   // Regression (looked at, 2026-12-23): at 844 by 390 what a foe meant to do stood on its legs or wheels, half of it
   // beside them, and in a fight with foes ahead the energy and the piles stood at the other end of the page.
+  // One who goes under her train stands clear of its first copy under her engine, where her own plate is over its head: what
+  // it means to do stands beside that plate, at its shoulder (a stranger's look, 2026-12-24).
   it("has what each foe on the ground means to do over its own head, and the energy and the piles in one place in every fight", () => {
     const faults: string[] = [];
     for (const size of PHONE_SIZES) {
@@ -135,7 +137,9 @@ describe("the fight on a phone", () => {
         for (const f of l.foes) {
           if (f.place.at === "aboard") continue;
           const middle = f.box.x + f.box.w / 2;
-          if (f.intent.y > f.box.y + EPS || Math.abs(f.intent.x - middle) > f.box.w / 2 + EPS) faults.push(`${size.w}x${size.h} ${name}: ${f.id}'s is off its head`);
+          const past = intentPress(f.intent).x - l.hero.plate.x - l.hero.plate.w;
+          const under = goesUnder(input.foes.find((x) => x.uid === f.uid)!.kind);
+          if (f.intent.y > f.box.y + EPS || (under ? Math.abs(past) > TAP / 2 : Math.abs(f.intent.x - middle) > f.box.w / 2 + EPS)) faults.push(`${size.w}x${size.h} ${name}: ${f.id}'s is off its head`);
         }
       }
       expect(places.size, `${size.w}x${size.h}`).toBe(1);

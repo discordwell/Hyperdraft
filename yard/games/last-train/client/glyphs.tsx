@@ -107,6 +107,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   halve: { svg: `${line("M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.4-5.2C9.6 10 10.6 11 11.6 11 11.2 8 11 5 12 2Z", 1.6)}${fill("M7 13h10a5 5 0 0 1-10 0Z")}${line("M2.5 13H21.5", 1.8)}`, title: SIGN_SAYS.halve.title },
   // Drops Cinders into the ash pan: one falling into it.
   ash: { svg: `${line("M3 14.5v6h18v-6", 2.6)}${fill("M8.5 10l1-3.8 3-1.7 3.5 1.2 1 3.7-2.3 2.6H10.6Z")}${line("M7 1.5v3M12.5.8v2M18 1.5v3", 1.8)}`, title: SIGN_SAYS.ash.title },
+  // Casts a copy of your carriages: one of them, and under it the same again in iron.
+  cast: { svg: `${line("M2.2 3.2h11.6v6H2.2Z", 1.9)}${dot(5, 11.6, 1.5)}${dot(11, 11.6, 1.5)}${fill("M9 12.8h13.6v7H9Z")}${dot(12.4, 21.4, 1.7)}${dot(19.2, 21.4, 1.7)}`, title: SIGN_SAYS.cast.title },
   // Destroys the carriage it stands on: one leaning off the rail it stood on.
   tip: { svg: `${line("M2 21.5h20", 2.2)}<g transform="rotate(30 6 18) translate(0 -2.5)">${FLATCAR}${line("M4 15V9.5h16V15", 1.8)}</g>`, title: SIGN_SAYS.tip.title },
   // Destroys the back carriage: two carriages, and the stroke between them.
@@ -157,7 +159,7 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   // The engine shed: a gabled shed with its arched door.
   shed: { svg: line("M3 11l9-7 9 7M5 9.5V21h14V9.5M9 21v-5a3 3 0 0 1 6 0v5"), title: "Engine shed" },
   // The Cash Cow's shop: a cowbell, the till's own.
-  shop: { svg: `${fill("M8 6h8l2.5 12H5.5Z")}${line("M10 6V3.5h4V6", 1.8)}${dot(12, 20, 1.8)}`, title: "Cash Cow" },
+  shop: { svg: `${fill("M8 6h8l2.5 12H5.5Z")}${line("M10 6V3.5h4V6", 1.8)}${dot(12, 20, 1.8)}`, title: "Shop" },
   // Roll on: a semaphore arm raised, the way clear.
   on: { svg: `${line("M6 22V3M3 22h6")}${fill("M7 6.5l12-4v3.6l-12 4Z")}`, title: "Roll on" },
   // A Berth: a bunk in the sleeping car.

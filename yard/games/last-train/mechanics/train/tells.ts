@@ -40,6 +40,8 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  *   `halve`: Heat a foe let out (`n`). `turned`: the train is turned round. `off`: a foe thrown off a carriage. `prick`,
  *   `stampede`: what costs her health next. `spared`: the cows that ride with her from now on (`n`).
  *   `bursts`: a foe bursts in place of its move (`n` the health, which the chassis's line says).
+ * - `casts`: a foe casts copies of so many carriages (`n`), and then `cast` for each of them, which is the screen's mark.
+ *   `gives`: what a copy adds to the hit that comes next (`n`). `melts`: one is gone with its carriage.
  * - `betMet`, `betMissed`: a foe's bet (`n`) is settled; what it costs either side is the chassis's next line. `newGame`: at
  *   half her health she bets on Block instead (`n` what she bets).
  * - `standsUp`: her health would have reached 0 and is `n`. `answered`: Mabel answers for Daisy, and the Devil's pull takes
@@ -125,6 +127,10 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   billed: (_ev, _w, card) => `He nails a bill of sale to ${card ?? "a card of yours"}.`,
   // The health it loses is the chassis's next line.
   bursts: () => "It bursts instead of attacking.",
+  casts: (ev) => `It casts ${ev.n === 1 ? "an iron copy of 1 carriage" : `iron copies of ${ev.n} carriages`}.`,
+  cast: () => "",
+  gives: (ev, _w, card) => `The copy of ${named(ev, card) ? card : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} adds ${ev.n} damage to its next hit.`,
+  melts: (ev, _w, card) => `The copy of ${named(ev, card) ? card : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} goes with it.`,
   betMet: (ev) => `You met her bet of ${ev.n}.`,
   betMissed: (ev) => `You didn't meet her bet of ${ev.n}.`,
   newGame: (ev) => `She calls her bet off, and bets ${ev.n} on your Block instead.`,

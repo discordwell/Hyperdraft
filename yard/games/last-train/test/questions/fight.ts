@@ -156,6 +156,11 @@ const hers = (s: GameState) => {
 /** Her fight with this much health taken off her, as damage does, in each turn that ends. */
 const river = (...dealt: readonly number[]): GameState => dealt.reduce((s, n) => take(edit(s, (es) => void (es.enc.enemies[0]!.hp -= n), game), "endTurn:").state, buildExampleState(game, fightOf("a1_queen", QUEEN, spare(30))));
 const LUMPS = FOES.bessemer.cycle[0]!.does.flatMap((d) => ("train" in d && d.train === "ash" ? [d.n ?? 0] : []))[0]!;
+const WORKS = { Works: 1 };
+/** What the Copy Works hits for as it casts, and what its copies' own hit begins at. */
+const [CASTS, COPIES] = [blow("copy_works", 1), FOES.copy_works.cycle[1]!.does.flatMap((d) => ("train" in d ? [d.n ?? 0] : []))[0]!];
+/** Slag Shot as a carriage: the damage it deals each time it activates. */
+const SLAG = actOf("slag_shot", "coupled", "hit").n;
 const INSPECTOR = { Inspector: 1 };
 const BULL = { Bull: 1 };
 const GANG = { Gang: 1 };
@@ -1326,6 +1331,35 @@ export const PROOFS: Proofs = {
       s = take(fed(s, at + step), "endTurn:").state;
       expect(foeOn(s)).toBe(healthOf("bessemer") - at * per - (at + step) * per);
     },
+  },
+  "copies-hit": {
+    says: "fact",
+    shows: "A Slag Shot coupled on turn 1 is copied. On turn 2 it activates once, and half its damage comes back beside the foe's own number and Strength. A Headbutt played that turn adds nothing, and a train of Braces gives nothing back.",
+    plays: [
+      { setup: fightOf("a2_copies", WORKS, [c("Slag", "slag_shot"), ...spare(4), c("Head", "headbutt"), ...spare(24, 5)]), script: [end("{Slag}@1"), now(hp(HP - CASTS), seen("flatcars.0.copied", true)), play("Head", "Works"), end(), now(hp(HP - CASTS - COPIES - 1 - SLAG / 2))] },
+      { setup: fightOf("a2_copies", WORKS, spare(30)), script: [end("{Spare1}@1"), now(hp(HP - CASTS + BRACE_CAR)), end(), now(hp(HP - CASTS + BRACE_CAR - (COPIES + 1 - BRACE_CAR)))] },
+    ],
+  },
+  "copies-highball": {
+    says: "fact",
+    shows: "A Highball on turn 1, when it casts, costs no health more than a plain end. One on turn 2 brings half of what it dealt back.",
+    plays: [
+      { setup: fightOf("a2_copies", WORKS, [c("Slag", "slag_shot"), ...spare(29)]), script: [end("{Slag}@1:hb"), now(hp(HP - CASTS)), end(), now(hp(HP - CASTS - COPIES - 1 - SLAG / 2))] },
+      { setup: fightOf("a2_copies", WORKS, [c("Slag", "slag_shot"), ...spare(29)]), script: [end("{Slag}@1"), end(":hb"), now(hp(HP - CASTS - COPIES - 1 - (2 * SLAG) / 2))] },
+    ],
+  },
+  "copies-gone": {
+    says: "fact",
+    shows: "Loose Coupling destroys the copied carriage, and nothing comes back. Wide open on turn 3 burns the train up as turn 4 ends, and the hit after it has nothing of the copies in it.",
+    plays: [
+      { setup: fightOf("a2_copies", WORKS, [c("Slag", "slag_shot"), ...spare(4), c("Loose", "loose_coupling"), ...spare(24, 5)]), script: [end("{Slag}@1"), play("Loose"), end(), now(hp(HP - CASTS - Math.max(0, COPIES + 1 - actOf("loose_coupling", "played", "block").n)))] },
+      { setup: fightOf("a2_copies", WORKS, [c("Slag", "slag_shot"), ...spare(29)]), script: [end("{Slag}@1"), end(), end(":wo"), now(hp(HP - 2 * CASTS - 2 - COPIES - 1 - SLAG / 2)), end(), now(hp(HP - 2 * CASTS - 2 - 2 * COPIES - 1 - 3 - SLAG / 2))] },
+    ],
+  },
+  "copies-new": {
+    says: "fact",
+    shows: "A Headbutt coupled on turn 2 has no copy as turn 3 starts, and has one as turn 4 does.",
+    plays: [{ setup: fightOf("a2_copies", WORKS, [c("Slag", "slag_shot"), ...spare(4), c("Head", "headbutt"), ...spare(24, 5)]), script: [end("{Slag}@1"), end("{Head}@2"), now(seen("flatcars.0.copied", true), seen("flatcars.1.copied", null)), end(), now(seen("flatcars.1.copied", true))] }],
   },
   "vulture-bag": {
     says: "fact",
