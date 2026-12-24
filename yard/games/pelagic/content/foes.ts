@@ -345,7 +345,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // brings it just under the mark and has all of it before it again.
   "boss-2d": { name: "The Fire Body", health: 120, how: "reach",
     own: { word: "splits", at: 60, kin: kinKey("kin-half", 2), says: "At half its health it breaks in two. Each half has all that is left." },
-    turns: [[grow(1)], [light(10), light(8), light(5)], [heavy(15), light(9), light(7)], [light(12), light(10), light(8)], [heavy(17), light(10), light(8)], [light(13), light(11), light(9)], [heavy(19), light(11), light(9)]],
+    turns: [[grow(1)], [light(10), light(8), light(6)], [heavy(15), light(9), light(7)], [light(13), light(10), light(8)], [heavy(18), light(11), light(8)], [light(14), light(12), light(9)], [heavy(20), light(12), light(9)]],
     frenzy: [[light(14), heavy(18), light(10)]],
     turned: { turns: [[light(13), light(10)], [heavy(18), light(10)]], frenzy: true } },
   // ---- Act 3, the Bottom
