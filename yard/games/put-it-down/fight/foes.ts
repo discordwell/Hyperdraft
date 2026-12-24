@@ -3,10 +3,11 @@
 import type { Group } from "../../../packages/run/src/index.ts";
 
 /**
- * What one does at the end of a turn, each on the lid as it begins. `settle`: sits, and is heavier each turn. `put`: a crate comes on at the other end,
- * also when she gets on again. `play`: plays, and everybody else wants it more. `jump`: runs to the other end, and jumps there; fallen off he runs round, and
- * gets on at the other end. `tug`: hangs from the end he is nearer to, on the floor, and pulls. `tie`: ties the end he is nearer to. `sleep`: goes to the middle
- * and sleeps there, a wall: whoever runs into him takes from him and does not wake him. `lift`: it is no body on the board, it stands at her end (beam.ts `Lift`).
+ * What one does at the end of a turn, each on the lid as it begins. `settle`: sits, and is heavier each turn, twice. `put`: a crate comes on at the other end,
+ * also when she gets on again. `play`: plays, and everybody else wants it more. `jump`: runs to the other end in one turn and jumps there in the next; fallen
+ * off he runs round, and gets on at the other end. `tug`: hangs from the end he is nearer to, his heels on the floor, and pulls. `tie`: ties the end he is
+ * nearer to. `sleep`: goes to the middle and sleeps there, a wall: whoever runs into him takes from him and does not wake him. `lift`: it is no body on the
+ * board, it stands at her end (beam.ts `Lift`).
  */
 export type Way = "settle" | "put" | "play" | "jump" | "tug" | "tie" | "sleep" | "lift" | "none";
 export type Kind = {
@@ -32,29 +33,25 @@ export const KINDS: Readonly<Record<string, Kind>> = {
 };
 
 /**
- * Where somebody stands when a fight begins: one at her end, the next at his, and so on, so their order says who stands with whom. Behind them:
- * what the opening every stranger found (one end down in the first turn, the other up) costs a good player in rungs of 16, on Hard and on Regular,
- * with the first ten keys (`node games/put-it-down/players/opening.ts 120 hard all plain 301`, 12-23). Where that is nothing, a floor asks nothing that the one
- * before it has not asked: only the first stop of an act may (`soft`, and ../content/index.ts keeps those off every later one). The aim is 2 and 1.
- * The girl who plays one song and holds down keys of
- * the hand is left out: to let an end down costs nothing and takes no key, so with her fingers and without them every floor went alike.
+ * Where somebody stands when a fight begins: one at her end, the next at his, and so on, so their order says who stands with whom. Behind each, what it costs
+ * in rungs of 16 on the third floor and on the eleventh, on Hard, with the first ten keys, played by one who thinks each turn through and no further:
+ * `node games/put-it-down/players/fights.ts 60 plain near all 3`, and 11 (12-24). All of them were won. The lift's people want as much on every floor.
+ * `soft`: they may stand at the first stop of an act, and at no later one (../content/index.ts).
  */
 export const GROUPS: Readonly<Record<string, Group>> = {
-  lunch: { act: 1, rank: "fight", soft: true, foes: ["sitter", "aunt"] },
-  moving: { act: 1, rank: "fight", soft: true, foes: ["aunt", "boy"] },
-  rules: { act: 1, rank: "fight", foes: ["keeper", "sitter"] }, // 3.1, 2.2
-  hours: { act: 1, rank: "fight", foes: ["keeper", "widow"] }, // 3.6, 1.3
-  running: { act: 1, rank: "fight", foes: ["keeper", "boy"] }, // 1.9, 1.5
-  noon: { act: 1, rank: "fight", foes: ["boy", "night", "widow"] }, // 4.2, 0.8
-  recital: { act: 1, rank: "fight", foes: ["sitter", "widow", "boy"] }, // 7.1, 0.9
-  // Never the sailor with the caretaker: both stay on the floor, and nobody is there to be thrown. Of the companies tried with
-  // him this one alone held on both difficulties; why, nobody has looked.
-  shore: { act: 1, rank: "fight", foes: ["sailor", "widow", "night"] }, // 2.1, 0.9
-  // The man who sleeps needs somebody who pulls: with the boy alone he is a rest (3 turns, 0.3 rungs).
-  night: { act: 1, rank: "hard", foes: ["boy", "night", "keeper"] }, // 5.0, 2.1
-  party: { act: 1, rank: "hard", foes: ["sitter", "widow", "aunt"] }, // 3.9, 0.7
-  meeting: { act: 1, rank: "hard", foes: ["boy", "boy", "keeper"] }, // 5.2, 2.4
-  lift: { act: 1, rank: "boss", foes: ["lift", "sitter", "boy"] }, // 5.6, 3.0
+  lunch: { act: 1, rank: "fight", soft: true, foes: ["sitter", "aunt"] }, // 3.4, 5.7
+  moving: { act: 1, rank: "fight", soft: true, foes: ["aunt", "boy"] }, // 0.3, 0.9
+  rules: { act: 1, rank: "fight", foes: ["keeper", "sitter"] }, // 2.0, 5.7
+  hours: { act: 1, rank: "fight", foes: ["keeper", "widow"] }, // 1.9, 5.6
+  running: { act: 1, rank: "fight", foes: ["keeper", "boy"] }, // 1.2, 2.6
+  noon: { act: 1, rank: "fight", foes: ["boy", "night", "widow"] }, // 1.8, 6.9
+  recital: { act: 1, rank: "fight", foes: ["sitter", "widow", "boy"] }, // 1.9, 6.4
+  // Never the sailor with the caretaker: he would hang from one end while the other is tied, and no hand could have him up.
+  shore: { act: 1, rank: "fight", foes: ["sailor", "widow", "night"] }, // 2.5, 8.9
+  night: { act: 1, rank: "hard", foes: ["boy", "night", "keeper"] }, // 1.1, 5.9
+  party: { act: 1, rank: "hard", foes: ["sitter", "widow", "aunt"] }, // 3.7, 10.0
+  meeting: { act: 1, rank: "hard", foes: ["boy", "boy", "keeper"] }, // 1.2, 4.1
+  lift: { act: 1, rank: "boss", foes: ["lift", "sitter", "boy"] }, // 1.9
 };
 
 /** One trip of the lift: how many squares its sign has, one for each weight, who comes with it, and who gets out of it later, one after the other. */
