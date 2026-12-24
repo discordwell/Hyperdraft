@@ -1091,7 +1091,7 @@ const pageOf = (enemy: string): { readonly thing?: string } => {
  */
 export const OVER_IT_ATTRS = { [TIP_OVER]: "" } as const;
 
-export function FigureTip(props: { readonly box: Rect; /** A card is held (`OVER_IT_ATTRS`). */ readonly held?: boolean; readonly id: string; readonly title: string; readonly line: string; readonly actionKey?: ActionKey | null; readonly onOver?: (over: boolean) => void; readonly thing?: string; /** A card is picked that can't go to it. */ readonly wrong?: boolean }) {
+export function FigureTip(props: { readonly box: Rect; /** A card is held (`OVER_IT_ATTRS`). */ readonly held?: boolean; readonly id: string; readonly title: string; readonly line: string; readonly actionKey?: ActionKey | null; readonly onOver?: (over: boolean) => void; readonly thing?: string; /** A card is picked that can't go to it. */ readonly wrong?: boolean; /** It stands in the open cage, and is read there: over the cage's own box, where no card is held. */ readonly caged?: boolean }) {
   const arrived = useArrived(props.id);
   const words = useSaid({ title: props.title, line: props.line }, { focusable: false });
   const over = props.onOver;
@@ -1118,7 +1118,7 @@ export function FigureTip(props: { readonly box: Rect; /** A card is held (`OVER
             over(false);
           },
         };
-  const box = { ...at(props.box), ...arrivedStyle(arrived) } as const;
+  const box = { ...at(props.box), ...arrivedStyle(arrived), ...(props.caged === true ? { zIndex: 2 } : {}) } as const;
   const held = props.held === true ? OVER_IT_ATTRS : {};
   if (props.actionKey !== undefined && props.actionKey !== null)
     return (
@@ -2201,7 +2201,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         // ten lines hold (table.tsx `hoverSays`).
         const also = key === null ? "" : aimSays(shownTurn, nowTurn?.previews[key] ?? null, t.uid, (c) => cardNamed(o, c)).line;
         const line = hoverSays({ enemy: e.enemy as string, also, stands: figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v))), asks: asksOf(x) !== "", next: e, caught: t.stand === "cage" }, played);
-        return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, enemyOf(t.uid), played)} held={lifted !== null} id={t.figure} {...pageOf(e.enemy as string)} actionKey={key} onOver={over(t.uid)} wrong={aims} title={e.name} line={line} />;
+        return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, enemyOf(t.uid), played)} held={lifted !== null} id={t.figure} {...pageOf(e.enemy as string)} actionKey={key} onOver={over(t.uid)} wrong={aims} caged={t.stand === "cage" && lifted === null} title={e.name} line={line} />;
       })}
       {comers.map((c) => {
         const s = l.stands.get(thingFigure(c.into ?? c.uid));

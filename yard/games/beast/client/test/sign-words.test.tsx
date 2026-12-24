@@ -117,6 +117,23 @@ describe("the words of a sign", () => {
     expect([...new Set(long.map((x) => `${x.frame} :: ${x.title} :: ${x.said}`))]).toEqual([]);
   });
 
+  // About 30 words, and never over 45: End turn on a cage that bursts was 50 (2026-12-23).
+  it("are 45 words at the most behind the pointer", () => {
+    const long = behind.filter((x) => !OWN.has(x.title) && unnamed(x.title) !== "" && !givesTrophy(x.said) && x.said.replace(PRESS, "").split(" ").length > 45);
+    expect([...new Set(long.map((x) => `${x.frame} :: ${x.title} :: ${x.said}`))]).toEqual([]);
+  });
+
+  // Regression (2026-12-23): on a desk a thing in the cage could not be pointed at: the cage, over it, answered for it.
+  it("are a caged thing's own on a desk, over the cage's", () => {
+    const f = script().frames.find((x) => x.id === "caged")!;
+    const markup = pageOf(f, "desk");
+    const inside = [...markup.matchAll(/data-line-in-cage="([^"]+)"/g)].map((m) => m[1]!);
+    expect(inside.length).toBeGreaterThan(0);
+    const box = (tag: string): number => Number(/z-index:\s*(\d+)/.exec(tag)?.[1] ?? 0);
+    const cage = box(/<[^>]*data-open-cage=[^>]*>/.exec(markup)![0]);
+    for (const fig of inside) expect(box(new RegExp(`<[^>]*data-figure-tip="${fig}"[^>]*>`).exec(markup)![0]), fig).toBeGreaterThan(cage);
+  });
+
   // A thing says what it does and what it does next. Until 2026-12-23 every one of them said its Fright too, which its bar
   // says, and that the door shuts on it, which its sign says: 50 words where 25 are its own.
   it("are not said again by the thing they stand on", () => {
