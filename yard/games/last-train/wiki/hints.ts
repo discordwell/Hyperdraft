@@ -9,7 +9,7 @@
 // - A pair is written once, under one of its two things: the wiki sets it on the pages of both. Written under both, a card
 //   with several partners would show the same pair twice.
 
-import type { Hints } from "../../../packages/wiki/src/hints.ts";
+import type { Hints, Way } from "../../../packages/wiki/src/hints.ts";
 import { FITTINGS } from "../content/fittings.ts";
 import { FOES } from "../content/foes.ts";
 import { game } from "../content/index.ts";
@@ -36,10 +36,12 @@ function eachTime(k: CardKey, kind: "hit" | "block" | "energy"): number {
   return a.n;
 }
 
-/** A pair of cards or fittings: what the first is written under, what goes well with it, and why. */
-type Two = { readonly cards?: readonly CardKey[]; readonly relics?: readonly FittingKey[]; readonly line: string };
-/** Ids are held by their types; that no foe is without a line is the test's to say, so a new one does not stop the build. */
-type Told = Hints & { readonly helps: Readonly<Partial<Record<FoeKey, string>>>; readonly pairs: Readonly<Partial<Record<CardKey | FittingKey, Two>>>; readonly ways: readonly { readonly cards: readonly CardKey[]; readonly relics: readonly FittingKey[] }[] };
+/** The form with our own ids in it, which their types hold. That no foe is without a line is the test's to say, so a new one does not stop the build. */
+type Told = Omit<Hints, "ways" | "helps" | "pairs"> & {
+  readonly ways: readonly (Way & { readonly cards: readonly CardKey[]; readonly relics: readonly FittingKey[] })[];
+  readonly helps: Readonly<Partial<Record<FoeKey, string>>>;
+  readonly pairs: Readonly<Partial<Record<CardKey | FittingKey, { readonly cards?: readonly CardKey[]; readonly relics?: readonly FittingKey[]; readonly line: string }>>>;
+};
 
 /** Said of both of two that are one kind to a player. */
 const BRAND_HANDS = "One climbs onto your front carriage and one onto the back. Put your best card between two you can spare, and fell them one at a time.";
@@ -204,7 +206,7 @@ export const hints = {
     hangmans_widow: "The two hooks take your back carriage by turns, and she hits harder for each one they hold. Keep two spares at the back. Your carriages go for the hooks by themselves: let them, for the fight is not over until the hooks have fallen too.",
     her_hook: "The two hooks take your back carriage by turns, so keep two spares there. Your carriages go for them by themselves: let them. Each drops the cards it holds as it falls, and the Strength they gave the Widow is gone.",
     devil: "He makes two moves a turn. On odd turns he hits you and adds Drag, on even turns he destroys your hardest hitter and hits you again. Highball on the even turns to clear the Drag, and fill every carriage.",
-    devil_aboard: `He climbs on at the back and kicks off one carriage after another on his way to the cab. Every carriage between you and him is time, so spares count here, and don't go Wide open early. A ${c("cowlossus")} belongs at the very back: there it takes two kicks. If it stands further forward, that is where he comes aboard, past every carriage behind it.`,
+    devil_aboard: `He climbs on at the back and kicks off one carriage after another on his way to the cab. Every carriage between you and him is time, so lay spares and don't go Wide open early. A ${c("cowlossus")} belongs at the very back: there it takes two kicks. Stand it further forward and he comes aboard there, past every carriage behind it.`,
   },
   pairs: {
     buckshot: { cards: ["cattle_car"], line: `Lay ${c("cattle_car")} behind ${c("buckshot")}: a cow climbs onto it every pass, and each cow counts for all ${SHOTS} of its shots.` },
