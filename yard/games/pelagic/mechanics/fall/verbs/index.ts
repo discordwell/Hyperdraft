@@ -122,7 +122,6 @@ export const NAMES: Readonly<Record<string, Name>> = {
   newest: now((c) => c.s.followers.reduce<Follower | null>((a, f) => (a === null || f.joined > a.joined ? f : a), null)),
   hunter: now((c) => hunterOf(c.es)),
   /** The health Maren has lost and not had back. */
-  lacks: now((c) => c.es.run.maxHp - c.es.run.hp),
   /** The hunter's hardest strike of this round; 0 where it shows none. */
   hardest: now((c) => hardestStrike(c.es, c.s)?.amount ?? 0),
   /** 1 while the hunter has half its health or less, 0 before. */

@@ -31,15 +31,11 @@ export const KIT_CARDS: Readonly<Record<KitPiece, NamedCard>> = {
   "kit-pigs": piece("The Sea Pigs", "sea pigs", [1, 2], ""),
 };
 
-/** The arm Maren gives (It Grows Back), as big as the trick makes it: who practised that has the practised one. */
-const armSide = (bigger: string, rule: readonly string[]): { readonly text: string; readonly rule: readonly string[] } => ({
-  text: `Quick. ${bigger}What hits Maren hits it too. Win while it stands, and she has it back.`,
-  rule: [...rule, "reached: hurt(me,n)", "won: armback()"],
-});
+/** The arm Maren gives (It Grows Back): who practised that has one that is not hit with her. */
 export const ARM_CARD: NamedCard = follower({
   name: "Maren's Arm", animal: "octopus", rarity: "special", cost: cost(0), body: [6, 6], keywords: ["Quick"],
-  plain: armSide("", []),
-  practised: armSide("2 bigger for each 10 health Maren lacks. ", ["static size: 2*(lacks//10)"]),
+  plain: { text: "Quick. What hits Maren hits it too. Win while it stands, and she has it back.", rule: ["reached: hurt(me,n)", "won: armback()"] },
+  practised: { text: "Quick. Win while it stands, and she has it back.", rule: ["won: armback()"] },
 });
 
 /** One of these is the same at both tiers, so there is nothing to practise. */

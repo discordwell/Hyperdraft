@@ -1393,7 +1393,7 @@ const CARDS: Readonly<Record<string, Rows>> = {
       // A Dazzle on it finds another strike, or takes nothing more off the one that is cut.
       [{ floor: ["fry"], hand: ["trade-teeth", "krill"], hunt: "twice" }, (w) => { w.end().ink("krill"); expect(shownStrikes(w.es).map((x) => x.amount)).toEqual([2, 4]); w.cast("trade-teeth", { name: ["fry"] }); expect(shownStrikes(w.es).map((x) => x.amount)).toEqual([1, 2]); w.end([["fry", "s"]]); }, { dealt: 4, hurt: 4 + 3 }],
     ],
-    // This round a weaker follower trades power with the hunter's hardest strike. Its other strikes are cut to that number too.
+    // This round a weaker follower trades power with the hunter's hardest strike. Its other strikes are cut to match.
     practised: [
       [{ floor: ["fry"], hand: ["trade-teeth+"], hunt: "twice" }, (w) => { w.end().cast("trade-teeth+", { name: ["fry"] }); expect(shownStrikes(w.es).map((x) => x.amount)).toEqual([1, 1]); w.end([["fry", "s"]]); }, { hurt: 4 + 2, dealt: 4 }],
       // Beside a Stargazer three strikes let through would cost 3 health: here two cost 2.
@@ -1420,12 +1420,12 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ hand: ["same-again", "it-grows-back"] }, (w) => { w.state.run.hp = 15; w.cast("same-again").cast("it-grows-back"); }, { hurt: 75, floor: ["arm 6/6"] }],
       [{ hand: ["it-grows-back"] }, (w) => { w.state.run.hp = 10; expect(whyNot(w)).toBe("an arm costs Maren 10 health, and she has 10"); }, { floor: [] }],
     ],
-    // Maren gives an arm, 10 health: a Quick 6/6, 2 bigger for each 10 she lacks, hit whenever she is. Win while it stands, and she has it back.
+    // Maren gives an arm, 10 health: a Quick 6/6. Win while it stands, and she has it back.
     practised: [
-      [{ hand: ["it-grows-back+"] }, (w) => w.cast("it-grows-back+"), { hurt: 10, floor: ["arm 8/8"] }],
-      [{ hand: ["it-grows-back+"] }, (w) => { w.state.run.hp = 26; w.cast("it-grows-back+"); }, { floor: ["arm 18/18"] }],
-      // The 8 that hit it make it no smaller, and she lacks 22 by then.
-      [{ hand: ["it-grows-back+"] }, (w) => w.cast("it-grows-back+").end().end(), { hurt: 22, floor: ["arm 10/10"] }],
+      [{ hand: ["it-grows-back+"] }, (w) => w.cast("it-grows-back+"), { hurt: 10, paid: 3, floor: ["arm 6/6"] }],
+      // The 8 that sink the plain one go by it.
+      [{ hand: ["it-grows-back+"] }, (w) => w.cast("it-grows-back+").end().end(), { hurt: 10 + 4 + 8, floor: ["arm 6/6"] }],
+      [{ hand: ["it-grows-back+"], health: 12 }, (w) => w.cast("it-grows-back+").end([["arm", "s"]]).end([["arm", "s"]]), { hurt: 4 }],
     ],
   },
   "the-shoal-turns": {

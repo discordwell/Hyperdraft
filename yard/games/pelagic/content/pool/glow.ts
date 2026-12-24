@@ -436,7 +436,7 @@ export const GLOW: Cards = {
       ask: one("mine", "pw(it)<hardest"),
     },
     practised: {
-      text: "This round a weaker follower trades power with the hunter's hardest strike. Its other strikes are cut to that number too.",
+      text: "This round a weaker follower trades power with the hunter's hardest strike. Its other strikes are cut to match.",
       rule: ["cast: trade(aim,all=1)"],
       ask: one("mine", "pw(it)<hardest"),
     },
