@@ -16,7 +16,7 @@ import { landFiles } from "../rail/land.ts";
 import type { Going, Standing } from "../rail/parts.ts";
 import { HARD, RUN, SHOVED } from "../rail/parts.ts";
 import { Plates } from "../rail/plates.ts";
-import { gaitOf, Ride } from "../rail/ride.ts";
+import { gaitOf, Ride, starred } from "../rail/ride.ts";
 import { inPainting } from "../rail/scenery.ts";
 import { Signs } from "../rail/signs.ts";
 import { Travel } from "../rail/travel.ts";
@@ -317,6 +317,16 @@ describe("a foe that is struck", () => {
       expect(back, kind).toBeLessThan(0.09);
       expect(forward, kind).toBeLessThan(0.001);
     }
+  });
+});
+
+// Regression (2026-12-24, seen in stills): the Bronc Rider, the Night Rider and the Ramrod strike from their own ground, so
+// with only the star of their pictures the blow burst out on the grass and nothing marked the train.
+describe("a foe whose picture has its star painted", () => {
+  it("goes up to the train with it, or throws what it strikes with", () => {
+    const rows = Object.keys(FOES).filter((k) => starred(`enemy/${k}`));
+    expect(rows.length).toBeGreaterThan(15);
+    for (const k of rows) expect(gaitOf(`enemy/${k}`), k).not.toBe("hooves");
   });
 });
 
