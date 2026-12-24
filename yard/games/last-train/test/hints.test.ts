@@ -95,7 +95,6 @@ const TURN_CLAIMS: Readonly<Partial<Record<FoeKey, readonly (readonly number[] |
   drover: [after(when("drover", word("drag")))],
   trestle_foreman: [when("sawyer", word("cut"))],
   sawyer: [when("sawyer", word("cut"))],
-  devil_table: [when("devil_table", word("serve"))],
   medicine_show: [TURNS.filter((t) => bottlesOn(t) === 2), TURNS.filter((t) => bottlesOn(t) === 3)],
 };
 

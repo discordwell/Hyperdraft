@@ -110,9 +110,10 @@ export const TOOLS_CARDS = {
       [{ do: "while", what: "bothLines", n: 1, till: "turnEnd", uses: 2 }],
     ],
     coupled: [
-      [{ do: "while", what: "bothLines", n: 1, first: 1 }],
-      [{ do: "while", what: "bothLines", n: 1, first: 2 }],
+      [{ do: "while", what: "bothLines", n: 1 }],
+      [{ do: "while", what: "bothLines", n: 1 }],
     ],
+    lays: [null, 0],
   },
   // Milk It has its place in the offers since 24 December 2026.
   axle_grease: {

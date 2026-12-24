@@ -30,6 +30,7 @@ import { eventPage } from "../wiki/pages.ts";
 import { HAPPENINGS } from "../wiki/road.ts";
 import { terms } from "../wiki/terms.ts";
 import type { SignName } from "./foe-signs.ts";
+import { layPrice } from "./gives.ts";
 import { SIGN_SAYS, TRAIT_SIGNS, moveSigns } from "./foe-signs.ts";
 import { TAP, pressed } from "./phone/rect.tsx";
 import { riderPage } from "../wiki/pages.ts";
@@ -38,7 +39,7 @@ import { aspectDrawn } from "./staged.tsx";
 import type { Aboard, FoePlace, Model, TrainLayout, Trouble } from "./shape.tsx";
 import { faceOf, pageObs } from "./shape.tsx";
 import type { HandCard, TrainCard } from "./table.tsx";
-import { HER_CHANGE, encounterOf, flatcarCards, laysOf, placeOf, playsOf, presentedHand, viewAt } from "./table.tsx";
+import { HER_CHANGE, HIS_HALF, encounterOf, flatcarCards, laysOf, placeOf, playsOf, presentedHand, viewAt } from "./table.tsx";
 
 // ---- cards ---------------------------------------------------------------------------------------------------------
 
@@ -189,9 +190,10 @@ const TITLED: Readonly<Record<string, string>> = {
   "Your carriages hit this one first": "t:aim",
   Acts: "t:intent",
   "Left behind": "t:intent",
-  // The mark on a boss's bar (table.tsx `barMarkOf`): the house the Company Town's is about, and her own page for the Queen's.
+  // The mark on a boss's bar (table.tsx `barMarkOf`): the house the Company Town's is about, and their own pages for the Queen's and the Devil's.
   [TRAIT_SIGNS.throws.title]: "e:company_house",
   [HER_CHANGE]: "e:riverboat_queen",
+  [HIS_HALF]: "e:devil_table",
   "This turn too": "t:intent",
   "After that": "t:intent",
   Junk: "t:intent",
@@ -305,10 +307,10 @@ export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid:
 const LAY_LEAST = trainTuning(game).layFloor;
 
 /** Why a hand card can be neither played nor laid now, as a person would say it: what it lacks, read off the page. */
-export function refusal(m: Pick<Model, "obs" | "shown" | "view" | "legal">, card: Pick<HandCard, "name" | "type" | "cost" | "tierMark">): string {
+export function refusal(m: Pick<Model, "obs" | "shown" | "view" | "legal">, card: Pick<HandCard, "name" | "type" | "cost" | "tierMark" | "text">): string {
   const name = cardLabel(card);
   const energy = pageObs(m)?.fight?.energy ?? 0;
-  const lay = Math.max(LAY_LEAST, card.cost ?? 0);
+  const lay = Number(layPrice(card.text) ?? Math.max(LAY_LEAST, card.cost ?? 0));
   const free = flatcarCards(m).some((f) => f.coupled === null && f.marked === null);
   const left = `you have ${energy === 0 ? "none" : energy} left`;
   if (card.type === "junk") return `${name} can't be played. ${energy < lay ? `Coupling it costs ${lay} energy, and ${left}.` : free ? "It can't be coupled now." : "It can be coupled, but you have no empty carriage."}`;

@@ -45,7 +45,7 @@ import { GOES, gaveBy, liesFor } from "./going.ts";
 import type { LtEvent, Shape, TakenEvent } from "./shape.tsx";
 import { RUN } from "./sheet/layout.ts";
 import { COAL, COAL_MS, fedFor, poursFor } from "./thrown.tsx";
-import { BOARDS, DRIVES_MS, DROPS_MS, GIVES, HATCH_MS, HOOKED_MS, HOUSE_MS, NEW_GAME_MS, RAMS_MS, SHOT_MS, TOWN_DROPS_MS, sizeOf, sizeTold, weightOf } from "./blow.ts";
+import { BOARDS, DRIVES_MS, DROPS_BACK_MS, DROPS_MS, GIVES, HATCH_MS, HOOKED_MS, HOUSE_MS, NEW_GAME_MS, RAMS_MS, SHOT_MS, TOWN_DROPS_MS, sizeOf, sizeTold, weightOf } from "./blow.ts";
 import { UP_AGAIN_MS } from "./arrival.ts";
 import { BOSSES, saysFalling } from "./said.ts";
 import type { Fling } from "./rail/drives.ts";
@@ -858,6 +858,15 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     // The two trains slide a place against each other.
     case "beside":
       return [{ beat: "hold", ms: at.level === "off" ? 0 : SLIDES_MS }, heard("train.chuff", { rate: 0.8, gain: -2 })];
+    // At half his health he points his fork at the lot of them and brakes: her train goes by him, the hatches of his kitchens
+    // fly up along it, and they slam as he stands beside her last carriage (rail/diner.ts).
+    case "comesBack": {
+      const foe = e.about?.foe as number | undefined;
+      if (foe === undefined) return [];
+      const who = FIG.foe(foe), { points, drops } = DROPS_BACK_MS, ms = points + drops, n = Math.min(e.n, 6);
+      if (at.level === "off") return [heard("train.brake"), { beat: "hold", ms: PAYS_MS.seen }];
+      return [STEADY, { beat: "scenery", cue: "comesBack", who, n: e.n, ms }, { beat: "pose", who, pose: "attack", ms }, heard("train.brake", { after: points - 60, gain: 2, dip: 9 }), ...Array.from({ length: n }, (_, i) => heard("train.clatter", { after: Math.round(points + ((i + 0.6) * drops) / (n + 1)), rate: 1.1 + 0.05 * i, gain: -6 })), heard("train.couple", { after: ms - 40 }), { beat: "hold", ms: ms + 220 }];
+    }
     case "swap":
     case "build":
     case "boiler":

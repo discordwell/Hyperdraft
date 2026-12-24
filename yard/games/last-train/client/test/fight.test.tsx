@@ -117,7 +117,7 @@ function look(s: LtState): LtObs {
       highball: ahead(HIGHBALL),
       wide: null,
       pulls: { highball: { energy: highballCost(ctx), cinders: 0, why: legal.some((l) => l.key === HIGHBALL) ? null : "Not now.", would: null }, wide: { energy: 3, cinders: 0, why: "Not now.", would: null } },
-      makes: { passes: 1, alight: 2, turns: 1 }, unreached: {},
+      makes: { passes: 1, alight: 2, turns: 1 }, unreached: {}, coming: {},
       fewerCinders: 0,
       aim: aimOf(ctx),
       foes: Object.fromEntries(enc.enemies.map((e) => [String(e.enemy), foeDataOf(game, e.enemy, o.run.difficulty)])),

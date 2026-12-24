@@ -35,8 +35,10 @@
 // - The energy and the cards the runs bring at the plays they add to the hand (`extraPlays`), whose damage is the
 //   train's and whose Block counts with the train's: those a pass gives, and those kept as a turn ended (`next`), which
 //   are there as the next one starts.
-// - The Play line a train has the first card laid each turn do (Milk It), at one more of the hand's plays a turn while a
-//   flatcar is free; and the card a lay over a loaded carriage gives back to play for less (All Change!), at one more too.
+// - The Play lines a train has the cards laid do (Milk It), at one more of the hand's plays a turn while a flatcar is free:
+//   the runs lay one card a turn; and the card a lay over a loaded carriage gives back to play for less (All Change!), at one
+//   more too.
+// - The carriages a train has activate as they are moved (Moove Over), the best of them each turn, where they stand.
 // - A Flagged foe takes the game's more of every hit while the Flag lasts.
 // - Block at the share of the foes' hits the train's Block meets (`blockShare`: the next turn's against the shown hits
 //   and a later turn's against their hits on average, alike), of the price the leaf charges for what the runs leave of
@@ -73,7 +75,7 @@ import { aimOf, foesThere } from "./aim.ts";
 import { happens, listens } from "./hear.ts";
 import { noteBlockLeft } from "./hits.ts";
 import { held, holding } from "./holds.ts";
-import { laysCost, openFlatcars } from "./lays.ts";
+import { laysCost, moveCarriage, openFlatcars, wouldActivate } from "./lays.ts";
 import { emptyPlaces } from "./places.ts";
 import { ctxOf } from "./port.ts";
 import { newChain } from "./run.ts";
@@ -230,6 +232,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
       const now = real.shown(uid);
       return now === null ? null : now + Math.max(0, at.turns - 1);
     },
+    hits: () => ({}),
     hand: () => at.hand,
     room: () => Infinity,
     energy: () => leaf.energy + at.ran.energy,
@@ -353,6 +356,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
       if (ev === "held") at.ran.hpLost += n * burn;
     },
     foeHit: () => 0,
+    goesOnFrom: () => {},
     // A foe that joins has its hits on average for its blow: what its move is as it falls, nobody knows here.
     hire: () => FIRST_HIRED - at.hired++,
     blow: (uid) => Math.round(leaf.blows[uid] ?? 0),
@@ -397,21 +401,37 @@ function passOf(c: Copy, leaf: Leaf, k: number): { readonly turn: Ran; readonly 
   at.ran.block = 0;
   const back = promised.filter((uid) => s.turn.returned?.includes(uid) === true);
   handDrawn(ctx, [], { n: (hand === leaf.hand ? leaf.hand.draw : 0) + ctx.port.draw(s.next.draw).n, cinders: at.hand.length });
+  movesFirst(ctx);
   return { turn: { ...at.ran }, hand, back };
+}
+
+const coupledActs = (ctx: TrainCtx, uid: number): readonly Act[] => {
+  const { key, tier } = ctx.port.card(uid);
+  return ctx.data(key)?.coupled[tier > 0 ? 1 : 0] ?? [];
+};
+
+/** The carriages a turn moves for what they do by it (language.ts `moves`), the best first; each is left where it stands. */
+function movesFirst(ctx: TrainCtx): void {
+  if (!held(ctx, "moves").some((h) => h.rule.activate !== undefined)) return;
+  // What it does as it activates: a rule it holds, or what it answers to, does nothing then.
+  const does = (uid: number): number => actsWorth(coupledActs(ctx, uid).filter((a) => a.do !== "while" && a.do !== "on"));
+  for (;;) {
+    const [best] = Object.entries(ctx.s.cars).filter(([, card]) => wouldActivate(ctx, card)).sort(([, a], [, b]) => does(b) - does(a));
+    if (best === undefined) return;
+    const did = ctx.s.turn.movers?.length ?? 0;
+    moveCarriage(ctx, { card: best[1], flatcar: Number(best[0]) });
+    if ((ctx.s.turn.movers?.length ?? 0) === did) return;
+  }
 }
 
 /** The cards that came back and cost nothing to lay, laid again: every one with a Knuckle Coupler, the best carriage of them with a Flying Switch; each in the order they stood in. */
 function laysForNothing(c: Copy, back: readonly number[]): readonly Lay[] {
   const { ctx } = c;
   if (back.length === 0) return [];
-  const worth = (uid: number): number => {
-    const { key, tier } = ctx.port.card(uid);
-    return actsWorth(ctx.data(key)?.coupled[tier > 0 ? 1 : 0] ?? []);
-  };
   const open = openFlatcars(ctx).filter((f) => ctx.s.cars[at(f)] === undefined);
   const laid = (uids: readonly number[]): Lay[] => back.filter((uid) => uids.includes(uid)).map((card, i) => ({ card, flatcar: open[i]! }));
   let lays: readonly Lay[] = [];
-  for (const uid of [...back].sort((a, b) => worth(b) - worth(a))) {
+  for (const uid of [...back].sort((a, b) => actsWorth(coupledActs(ctx, b)) - actsWorth(coupledActs(ctx, a)))) {
     const more = laid([...lays.map((l) => l.card), uid]);
     if (more.length <= open.length && laysCost(ctx, more) === 0) lays = more;
   }
@@ -429,8 +449,8 @@ function endOf(c: Copy, leaf: Leaf, { turn, hand, back }: ReturnType<typeof pass
 }
 
 /**
- * The plays a train adds by what it makes of the cards laid each turn. By doing the Play lines of the first of them
- * (language.ts `bothLines`): one of the hand's on average for each, while a flatcar is free for the one that turn lays. And
+ * The plays a train adds by what it makes of the cards laid each turn. By doing the Play lines of them
+ * (language.ts `bothLines`): one of the hand's on average for each time over, while a flatcar is free for the one that turn lays. And
  * by giving back the card one is laid over, to play for less (`swingLay`): one a turn, while another carriage is loaded.
  */
 const linesAdd = (c: Copy, hand: HandRates, k: number): number =>

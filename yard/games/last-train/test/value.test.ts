@@ -319,9 +319,15 @@ describe("the train's value on a fake fight: each part priced by the train's own
     expect(playRuns(trainOn(["semaphore", "rivet_gun"], { hp: 100 }).ctx, leafWith()).runs.slice(0, 2).map((r) => r.dmg)).toEqual([4, 4]);
   });
 
-  it("the Play line of the first card laid each turn is one more of the hand's plays, while a flatcar is free", () => {
+  it("the Play line of a card laid is one more of the hand's plays, while a flatcar is free", () => {
     const dealt = (flatcars: number): number => playRuns(trainOn(["milk_it"], { flatcars }).ctx, leafWith({ hand: STARTER_HAND })).dealt;
     expect([dealt(1), dealt(2), dealt(4)]).toEqual([0, STARTER_HAND.dmg, 3 * STARTER_HAND.dmg]);
+  });
+
+  // Regression (2026-12-24): no player ever coupled Moove Over; the turns ahead were read without the carriage it has activate.
+  it("the best carriage a train moves in a turn activates once more", () => {
+    const dealt = (cars: readonly CardKey[]): number => playRuns(trainOn(cars, { hp: 100 }).ctx, leafWith()).runs[1]!.dmg;
+    expect([dealt(["brace", "headbutt"]), dealt(["brace", "headbutt", "moove_over"])]).toEqual([2, 4]);
   });
 
   it("a card the hand plays is heard by the train: a Kitchen Car's 4 for each", () => {

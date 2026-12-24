@@ -10,6 +10,9 @@ import { ART } from "./shape.tsx";
 /** One of his bills of sale: its picture's name. */
 export const BILL = "bill";
 
+/** The luggage label on a carriage that starts the next fight coupled (Carry On): its picture's name, the sign it has in a fight and on the card (glyphs.tsx `label`). */
+export const LABEL = "label";
+
 /** Where a rider sits: on the cowcatcher, the tender or the caboose for those whose own lines say so, else on a carriage's roof. */
 const SEATS: Readonly<Partial<Record<RiderKey, "front" | "tender" | "back">>> = { cow_on_the_line: "front", old_milkers: "tender", ezra: "back" };
 export type Seat = "front" | "tender" | "back" | number;
@@ -24,9 +27,11 @@ export const OFF_CARS: Readonly<Record<"front" | "tender", { readonly x: number;
 export const SUNK = 0.1;
 /** Where a bill is nailed on a carriage: how far left of its middle, as a share of its length, and how high its foot and how tall it is, as shares of the engine's height. */
 export const NAILED = { left: 0.1, up: 0.2, tall: 0.36 } as const;
+/** Where a label hangs, in the same shares: over the carriage's back end, clear of a bill and of the most of the load. */
+export const HUNG = { left: -0.34, up: 0.13, tall: 0.24 } as const;
 
-/** The train a page draws: a car's art for each carriage, the carriages (from 1) with a bill on them, and who sits where. */
-export type DrawnTrain = { readonly cars: readonly string[]; readonly bills: readonly number[]; readonly seated: readonly Seated[] };
+/** The train a page draws: a car's art for each carriage, the carriages (from 1) with a bill on them and those with a label, and who sits where. */
+export type DrawnTrain = { readonly cars: readonly string[]; readonly bills: readonly number[]; readonly labels: readonly number[]; readonly seated: readonly Seated[] };
 
 export function drawnTrain(t: RunTrain): DrawnTrain {
   const n = Math.max(1, t.cars.length);
@@ -34,6 +39,7 @@ export function drawnTrain(t: RunTrain): DrawnTrain {
   return {
     cars: t.cars.map(({ kind }) => (kind === null || !hasOwnCar(kind) ? ART.empty : ART.car(kind))),
     bills: t.cars.flatMap((c, i) => (c.billed ? [i + 1] : [])),
+    labels: t.cars.flatMap((c, i) => (c.stays === true ? [i + 1] : [])),
     seated: t.riders.map((key) => ({ key, seat: SEATS[key] ?? (next++ % n) + 1 })),
   };
 }
@@ -41,10 +47,12 @@ export function drawnTrain(t: RunTrain): DrawnTrain {
 /**
  * The same train while it fights: its carriages stand bare until a card is coupled on, so a bill is nailed to the ones
  * whose card has one (`coupled`: each carriage's card, by its uid), and whoever sat on a carriage's roof sits on the
- * caboose's, since the roofs are where the cards stand and the foes climb aboard.
+ * caboose's, since the roofs are where the cards stand and the foes climb aboard. What starts the next fight coupled has its
+ * label on its small card there (ahead.tsx `StaysMark`).
  */
-export function trainInFight(o: LtObs, coupled: readonly { readonly flatcar: number; readonly card: number | null }[]): Pick<DrawnTrain, "bills" | "seated"> {
+export function trainInFight(o: LtObs, coupled: readonly { readonly flatcar: number; readonly card: number | null }[]): Pick<DrawnTrain, "bills" | "labels" | "seated"> {
   return {
+    labels: [],
     bills: coupled.flatMap((c) => (c.card !== null && o.billed?.includes(c.card) === true ? [c.flatcar] : [])),
     seated: trainNow(o).seated.map((s) => (typeof s.seat === "number" ? { ...s, seat: "back" } : s)),
   };
@@ -67,7 +75,7 @@ export function ridersOn(seated: readonly Seated[], l: { readonly engine: Spot; 
 
 /** The run's train as it stands now; three bare carriages where the page knows of none. */
 export function trainNow(o: LtObs | null): DrawnTrain {
-  return o?.road === undefined ? { cars: [ART.empty, ART.empty, ART.empty], bills: [], seated: [] } : drawnTrain(o.road.train);
+  return o?.road === undefined ? { cars: [ART.empty, ART.empty, ART.empty], bills: [], labels: [], seated: [] } : drawnTrain(o.road.train);
 }
 
 /**

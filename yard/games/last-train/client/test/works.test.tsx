@@ -1,0 +1,118 @@
+// The numbers over the carriages as the fight's page draws them (client/ahead.tsx `CarriageWork`): full for the next time
+// a carriage works, hollow behind it for the turn after where that is another number. From yard/:
+//   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/works.test.tsx --maxWorkers 2
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import type { CardKey, FightKey } from "../../content/keys.ts";
+import { card, fight } from "../../content/keys.ts";
+import { game } from "../../content/index.ts";
+import { fightStart } from "../../players/record.ts";
+import { edit } from "../../test/helpers/train-fixture.ts";
+import { layPayload } from "../../mechanics/train/lays.ts";
+import { aheadWith, workOf } from "../ahead.tsx";
+import { Fight } from "../fight.tsx";
+import { client } from "../index.tsx";
+import type { LtState, Shape } from "../shape.tsx";
+
+const boxes = (["desk", "phone"] as const).map((form) => {
+  const r = boxFor(form === "desk" ? { w: 1728, h: 934 } : { w: 844, h: 390 }, form, true);
+  if (!r.ok) throw new Error(`no ${form}`);
+  return { form, box: r.box };
+});
+
+/** The fight's page with its details shown. */
+function drawn(s: LtState, box = boxes[0]!.box): string {
+  const store = new Store<Shape>({ game: client, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1, replayer: fakeReplayer });
+  store.loadFixture(s);
+  void store.send({ kind: "local", msg: { t: "details", on: true } } as never);
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model: store.getSnapshot().model, send: sendOf(store) } as never)));
+}
+/** The numbers over the carriages, by carriage: "hit 2", and "hit 2 then 3" with a hollow one behind. */
+function over(s: LtState, box = boxes[0]!.box): Record<string, string[]> {
+  const works = [...drawn(s, box).matchAll(/data-work="(\d+)"(.*?)(?=data-work="|$)/gs)];
+  return Object.fromEntries(works.map(([, at, rest]) => {
+    const chips = [...rest!.matchAll(/data-work-kind="(\w+)"(.*?)(?=data-work-kind="|$)/gs)].map(([, kind, chip]) => {
+      const now = /data-now="[^"]*"[^>]*>([^<]*)/.exec(chip!)?.[1];
+      const then = /data-then="[^"]*"[^>]*>([^<]*)/.exec(chip!)?.[1];
+      return [kind, now ?? "-", ...(then === undefined ? [] : [`then ${then}`])].join(" ");
+    });
+    return [at, chips];
+  }));
+}
+
+const started = (key: FightKey, deck: readonly CardKey[], flatcars = 5): GameState => fightStart(game, { caseId: fight(key), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: [], hp: 60, maxHp: 80, flatcars, seed: 11 });
+/** These cards coupled from the front, out of wherever they are, and the cows on each. */
+function coupled(s: GameState, cars: readonly CardKey[], cows: readonly number[] = []): LtState {
+  const inner = edit(s, (es, t) => {
+    const { piles } = es.enc;
+    for (const [i, k] of cars.entries()) {
+      const { uid } = Object.values(es.run.deck).find((c) => c.card === card(k) && !Object.values(t.cars).includes(c.uid))!;
+      for (const p of ["hand", "unseen", "window", "discard"] as const) (piles[p] as unknown[]).splice(0, piles[p].length, ...(piles[p] as readonly unknown[]).filter((x) => (typeof x === "object" ? (x as { uid: number }).uid : x) !== uid));
+      piles.exhausted.push(uid);
+      t.cars[String(i + 1) as never] = uid;
+      t.order.push(uid);
+      if ((cows[i] ?? 0) > 0) t.cows[String(uid)] = cows[i]!;
+    }
+  }, game);
+  return { inner, seam: [] };
+}
+const uidOf = (s: LtState, k: CardKey): number => Object.values(s.inner.run.deck).find((c) => c.card === card(k))!.uid;
+
+describe("the number over a carriage on the page", () => {
+  // Regression (a stranger's run, 2026-12-24): "5 over a Headbutt that hits for 2, 2 over a Cowhand that hits for 10": this
+  // turn's work and the next's stood there in one sum, less what Block and the last of a foe's health took of it.
+  it("says what each hits for, whatever Block and health the foes have", () => {
+    const s = coupled(started("a1_paint", ["headbutt", "cowhand", "brace", "headbutt", "headbutt", "brace", "brace", "brace"]), ["headbutt", "cowhand", "brace"], [0, 3]);
+    const thin: LtState = { ...s, inner: edit(s.inner, (es) => {
+      for (const e of es.enc.enemies) [e.hp, e.block] = [2, 3];
+    }, game) };
+    for (const { form, box } of boxes) for (const x of [s, thin]) expect(over(x, box), form).toEqual({ "1": ["hit 2"], "2": ["hit 5"], "3": ["guard +2"] });
+  });
+
+  it("puts the number of the turn after behind it, hollow, only where that is another", () => {
+    const s = coupled(started("a1_paint", ["headbutt", "cowhand", "overtime", "headbutt", "headbutt", "brace", "brace", "brace"]), ["headbutt", "cowhand", "overtime"]);
+    expect(over(s)).toEqual({ "1": ["hit 2"], "2": ["hit 2 then 3"] });
+  });
+
+  it("speaks the same of the card held over a carriage as once it lies there", () => {
+    const s = coupled(started("a1_paint", ["headbutt", "cowhand", "brace", "headbutt", "headbutt", "brace", "brace", "brace"]), ["headbutt"]);
+    const uid = uidOf(s, "cowhand");
+    const inHand: LtState = { ...s, inner: edit(s.inner, (es) => {
+      const { piles } = es.enc;
+      if (!piles.hand.some((h) => h.uid === uid)) piles.hand.push({ uid, paired: false } as never);
+      for (const p of ["unseen", "window"] as const) piles[p] = piles[p].filter((x) => x !== uid);
+    }, game) };
+    const lay = { card: uid, flatcar: 2 };
+    const held = aheadWith(client.engine.observe(inHand).fight!, { lever: "end", lay })!;
+    expect(workOf(held, uid)).toEqual([{ glyph: "hit", text: "2", then: "3" }]);
+    const r = client.engine.step(inHand, `mech:train:${layPayload(lay)}` as never);
+    if (!r.ok) throw new Error(r.reason);
+    expect(over(r.state)).toEqual({ "1": ["hit 2"], "2": ["hit 2 then 3"] });
+  });
+
+  // Regression (a look at a phone, 2026-12-24): the foe who goes for the largest number had the sign of its blow under that
+  // very number, for both stand at the carriage's foot there.
+  it("stands beside the sign of the blow that comes at the carriage, on a phone, and never on it", () => {
+    const s = coupled(started("a1_heelers", ["headbutt", "brace", "headbutt", "brace", "headbutt", "brace", "brace", "brace"]), ["brace", "headbutt"]);
+    const nips = edit(s.inner, (es) => {
+      const e = es.enc.enemies[1]!;
+      e.intent = { action: game.content.enemies[e.enemy]!.pattern.actions.find((x) => x.name === "Nip the Heels")!.id, hesitate: false };
+    }, game);
+    const html = drawn({ ...s, inner: nips }, boxes[1]!.box);
+    const placed = (name: string): { readonly left: number; readonly by: string } => {
+      const style = new RegExp(`${name}="2"[^>]*style="([^"]*)"`).exec(html)![1]!;
+      return { left: Number(/left:([\d.]+)px/.exec(style)![1]), by: /translate\((-?\d+)(?:%|,)/.exec(style)![1]! };
+    };
+    const [work, blow] = [placed("data-work"), placed("data-struck")];
+    expect([work.by, blow.by]).toEqual(["-100", "0"]);
+    expect(blow.left - work.left).toBeGreaterThanOrEqual(3);
+  });
+});
