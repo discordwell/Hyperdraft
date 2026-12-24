@@ -21,6 +21,7 @@ import { artPaths, artPlan, loadGame, packetFile } from "../../../../tools/art/c
 import { parsePosePlan } from "../../../../tools/art/check/game.ts";
 import { art } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
+import { looksLike } from "../../content/keys.ts";
 import { POOL } from "../../mechanics/line/cards.ts";
 import { rowOf } from "../../mechanics/line/spots.ts";
 import { whoseBody } from "../bodies.ts";
@@ -91,7 +92,8 @@ describe("the kept look, vigil", () => {
 
   it("answers every foe of the pack who has no body with a built figure or the plain stand-in, and never throws", () => {
     const named = (id: string): string => aliases[id] ?? id;
-    const drawn = ENEMIES.filter((id) => whoseBody(id) === null);
+    // One who is another under a second name is drawn as him (content/keys.ts `looks`).
+    const drawn = [...new Set(ENEMIES.map(looksLike))].filter((id) => whoseBody(id) === null);
     for (const id of drawn) expect(BUILT.includes(named(id)) || STAND_INS.includes(id), id).toBe(true);
     // A stand-in is told from a built figure, so a party that is built stops being listed here.
     for (const id of STAND_INS) expect(BUILT.includes(named(id)), id).toBe(false);
@@ -475,11 +477,11 @@ describe("the composed screens as the lookers of T6 r4 read them", () => {
     expect(names.filter((n) => /bow|ribbon/i.test(n))).toEqual([]);
   });
 
-  it("puts a cue of the far future in every act's place and on the Levy, the knights and the metal dead (LN258, LN519)", () => {
+  it("puts a cue of the far future in every act's place and on the Levy and the knights (LN258, LN519)", () => {
     for (const place of places.slice(0, 3)) {
       expect(named(makeWorld(place).root).filter((n) => n.startsWith("future:")), place).not.toEqual([]);
     }
-    for (const key of ["grimshaw", "knight", "framer"]) {
+    for (const key of ["grimshaw", "knight"]) {
       expect(named(makeCast(key).root).filter((n) => n.startsWith("future:")), key).not.toEqual([]);
     }
   });
@@ -1157,7 +1159,8 @@ describe("the look in the played game (T7 r5)", () => {
       // A spot whose set is not drawn yet stands in its act's place, at its act's levels.
       if (place in SPOTS && setHere(place as SpotId) === null && SET[place].floor === SET[countryOf(place)].floor && SET[place].hero === SET[countryOf(place)].hero) continue;
       const s = SET[place];
-      const floorXs = [0.45, 0.6, 0.75, 0.9].filter((x) => s.perches.every((p) => Math.abs(p.x - x) > 0.13));
+      const painted = place in SPOTS && spotOf(place as SpotId).painted === true;
+      const floorXs = (painted ? [] : [0.45, 0.6, 0.75, 0.9]).filter((x) => s.perches.every((p) => Math.abs(p.x - x) > 0.13));
       const worldAt = worldFor(PLATE[place]);
       for (const aspect of ASPECTS) {
         // A spot's floors all stand on its deck (skin/spot.ts), so only that is looked at.

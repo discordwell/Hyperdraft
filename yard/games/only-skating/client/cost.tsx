@@ -87,7 +87,7 @@ const WITH_PLASTER = 28;
 /**
  * What an end of the turn, or a place, takes of her health: the splash on her plaster, `h` px high. Nothing: a pale 0.
  * Health gained is a whole plaster and `+7`. Where it is all she has, whoever goes down lies there in the plaster's place;
- * where Bail Money pays, the health she stands up with.
+ * where Bail Money pays she gets up again, and the number is the health she has then.
  */
 export function Price(props: Star & { readonly comes: Comes; readonly h: number; /** How large it is written, where not by its height. */ readonly f?: number; /** It lies on paper. */ readonly paper?: boolean; readonly attrs?: object }) {
   const { comes, h, attrs, paper = false, ...star } = props, f = props.f ?? h * 0.68;
@@ -97,13 +97,19 @@ export function Price(props: Star & { readonly comes: Comes; readonly h: number;
         <Plaster h={h * 0.94} />+{comes.gains}
       </span>
     );
-  const bail = comes !== "hidden" && "stands" in comes, n = comes === "hidden" ? null : bail ? null : (comes as { readonly n: N }).n;
-  const says = bail ? `0 → ${(comes as { readonly stands: number }).stands}` : n === 0 ? "0" : `−${figureOf(n)}`, none = n === 0, fatal = bail || (comes !== "hidden" && "fatal" in comes && comes.fatal);
+  if (comes !== "hidden" && "stands" in comes)
+    return (
+      <span {...attrs} data-price={`0 → ${comes.stands}`} style={{ display: "inline-flex", alignItems: "center", flex: "none", gap: u(h * 0.12), boxSizing: "border-box", height: u(h), fontFamily: "var(--font-display)", fontSize: u(f), lineHeight: 1, color: COSTS.hers, whiteSpace: "nowrap", ...(paper ? { margin: `0 ${u(h * 0.3)} 0 ${u(h * 0.1)}`, padding: `0 ${u(h * 0.18)}`, background: COSTS.ink, clipPath: CROOKED } : {}) }}>
+        <Glyph name="gets_up" style={{ width: u(f * 0.9), height: u(f * 0.9), color: COSTS.bone }} />
+        {comes.stands}
+      </span>
+    );
+  const n = comes === "hidden" ? null : comes.n, says = n === 0 ? "0" : `−${figureOf(n)}`, none = n === 0, fatal = comes !== "hidden" && comes.fatal;
   const long = says.length > 5 ? says.length / 5 : 1;
   const before: CSSProperties = { margin: `0 ${u(h * -0.16)} 0 ${u(h * 0.16)}`, position: "relative", zIndex: -1 };
   return (
     <span {...attrs} data-price={says} style={{ display: "inline-flex", alignItems: "center", flex: "none", isolation: "isolate" }}>
-      {h >= WITH_PLASTER && (fatal ? <Glyph name={bail ? "gets_up" : "falls"} style={{ width: u(h * 0.52), height: u(h * 0.52), color: paper ? COSTS.ink : COSTS.bone, ...before, marginRight: u(h * (paper ? 0.02 : -0.06)) }} /> : <Plaster h={h * 1.12} style={{ rotate: "34deg", width: u(h * 0.44), ...before }} />)}
+      {h >= WITH_PLASTER && (fatal ? <Glyph name="falls" style={{ width: u(h * 0.52), height: u(h * 0.52), color: paper ? COSTS.ink : COSTS.bone, ...before, marginRight: u(h * (paper ? 0.02 : -0.06)) }} /> : <Plaster h={h * 1.12} style={{ rotate: "34deg", width: u(h * 0.44), ...before }} />)}
       <Splash {...star} pale={none || star.pale === true} w={h * (says.length > 2 ? 1.3 : 1.12) * long} h={h} f={f}>
         {says}
       </Splash>
@@ -113,12 +119,12 @@ export function Price(props: Star & { readonly comes: Comes; readonly h: number;
 
 /** Its four slightly crooked corners, and the same one rim wider. */
 const CROOKED = "polygon(0 6%,97% 0,100% 93%,3% 100%)";
-/** What else somebody does, or has done to her: its sign and its number in bone on ink, 42 px high, or 34. `gods`: it is the dark gods'. */
-export function Deed(props: { readonly children: ReactNode; readonly h?: number; readonly gods?: boolean; readonly would?: boolean; readonly style?: CSSProperties; readonly attrs?: object }) {
-  const h = props.h ?? 42, rim = props.gods === true ? COSTS.gods : COSTS.bone;
+/** What else somebody does, or has done to her: its sign and its number in bone on ink, 42 px high, or 34. `gods`: it is the dark gods'. `on`: another ground than ink, `rim`: another edge and writing than bone. */
+export function Deed(props: { readonly children: ReactNode; readonly h?: number; readonly gods?: boolean; readonly on?: string; readonly rim?: string; readonly would?: boolean; readonly style?: CSSProperties; readonly attrs?: object }) {
+  const h = props.h ?? 42, rim = props.rim ?? (props.gods === true ? COSTS.gods : COSTS.bone);
   return (
     <span data-deed="" {...props.attrs} style={{ display: "inline-flex", flex: "none", boxSizing: "border-box", padding: u(1.5), background: rim, clipPath: CROOKED, ...props.style }}>
-      <span style={{ display: "inline-flex", alignItems: "center", gap: u(5), boxSizing: "border-box", height: u(h), padding: `0 ${u(h < 40 ? 7 : 9)}`, background: COSTS.ink, color: rim, clipPath: CROOKED, fontFamily: "var(--font-display)", fontSize: u((h * 30) / 42), lineHeight: 1, whiteSpace: "nowrap" }}>{props.children}</span>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: u(5), boxSizing: "border-box", height: u(h), padding: `0 ${u(h < 40 ? 7 : 9)}`, background: props.on ?? COSTS.ink, color: rim, clipPath: CROOKED, fontFamily: "var(--font-display)", fontSize: u((h * 30) / 42), lineHeight: 1, whiteSpace: "nowrap" }}>{props.children}</span>
     </span>
   );
 }
@@ -166,7 +172,7 @@ function Shield(props: { readonly h: number; readonly says: string; readonly giv
 const SIGN: { readonly [K in BillPart["why"]]?: string } = { closes: "closing", falls: "wipeout", grip: "grip", hangs: "held", strikes: "hit", asks: "relic" };
 const TITLE: { readonly [K in BillPart["why"]]: string } = { closes: "They close in", falls: "You wipe out", grip: "A Grip", hangs: "What hangs over you", place: "This place", strikes: "Hits back", asks: "It asks", mends: "Health back", block: "Block", bares: "Block gone" };
 /** A part of a bill in words, for whoever hears the page. */
-export const partSaid = (p: SeenPart): string => `${p.part.name ?? TITLE[p.part.why]} ${figureOf(p.n)}`;
+const partSaid = (p: SeenPart): string => `${p.part.name ?? TITLE[p.part.why]} ${figureOf(p.n)}`;
 
 /** One part of a price: what it comes of and how much. `h`: the splash's height; the sign beside it is a little lower. `thing`: the place's own. `all`: it is the whole price, which has its number (costs.ts `isAll`). */
 export function PartSign(props: { readonly part: SeenPart; readonly h: number; readonly thing: string | null; readonly star?: number; readonly all?: boolean }) {

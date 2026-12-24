@@ -16,6 +16,7 @@ import { debtOf, featsInput } from "../state.ts";
 import { settle } from "../feats.ts";
 import { arrives } from "./arrives.ts";
 import { barLanded, withFirst } from "./bar.ts";
+import { evenShare } from "./data.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import type { CaseLine, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotDone, SpotFigure, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
@@ -206,7 +207,7 @@ function finish(at: SpotAt & { readonly row: SpotRow }, end: SpotEnd | SpotMomen
 export function spotLands(at: ReturnType<typeof spotNow>, end: Extract<SpotEnd, { readonly landing: Landing }>): void {
   if (at === null) return;
   underWay.delete(at.now);
-  if (end.landing.trick?.later === true) return;
+  if (end.landing.trick?.later !== undefined) return;
   if (end.landing.trick !== undefined) finish(at, end, end.landing.trick);
   else if (at.now.state === "open" && at.es.enc.outcome === null) at.row.ended?.(at, end);
 }
@@ -217,7 +218,7 @@ export const spotNow = (es: EncSim, s: LineState): (SpotAt & { readonly row: Spo
 /** She has ridden on, her cards and parts have said their piece, and nobody has acted: the trick, where this ride does it (`did`, asked before the ride). */
 export function spotRides(es: EncSim, s: LineState, did: SpotDid | null): void {
   const at = openAt(es, s);
-  if (at === null || did?.later === true) return;
+  if (at === null || did?.later !== undefined) return;
   if (did !== null) {
     if (at.row.alone === true) callOff(es);
     finish(at, { t: "ride" }, did);
@@ -250,6 +251,7 @@ export function fallsFor(es: EncSim, s: LineState): SpotDid | null {
   return at?.row.falls?.(at) ?? null;
 }
 /** Whether LAND too says what the foes' moves bring on here (`hearsLandings`). */
+export const spotAsksAfter = (es: EncSim, s: LineState): boolean => openAt(es, s)?.row.asksAfter === true;
 export const spotHearsLandings = (es: EncSim, s: LineState): boolean => openAt(es, s)?.row.hearsLandings === true;
 /** What Ride on says of the spot, or a LAND, from what the copy of it heard: the place's own doing as her next turn starts, or a foe's move that brings the trick on. */
 export function spotHears(es: EncSim, s: LineState, heard: readonly SpotHeard[], landing?: Landing): SpotDid | null {
@@ -386,8 +388,10 @@ export const spotShows = (es: EncSim, s: LineState, uid: EnemyUid, picked: Actio
   return at?.row.shows?.(at, uid as number, picked) ?? picked;
 };
 export const spotAttack = (es: EncSim, s: LineState, uid: EnemyUid, as: FoeAttack): SizedAttack | null => {
-  const at = openAt(es, s);
-  return at?.row.attack?.(at, uid as number, as) ?? null;
+  const at = openAt(es, s), e = enemyByUid(es, uid);
+  const share = e === null || e.intent === null ? 1 : evenShare(es.game, es.enc.caseId, e.enemy, e.intent.action);
+  const his = share === 1 ? as : { ...as, amount: Math.round(as.amount * share) };
+  return at?.row.attack?.(at, uid as number, his) ?? (share === 1 ? null : his);
 };
 
 /** The men she sent home (Pressed Men) who have been at the act's boss, as his fight opens. */

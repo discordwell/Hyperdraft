@@ -5,8 +5,8 @@
 import * as THREE from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import type { Crawl, Hangs } from "./joints.ts";
-import { crawlIn, crouchIn, hangsIn, hingeIn, joined } from "./joints.ts";
+import type { Apart, Crawl, Hangs } from "./joints.ts";
+import { apartIn, bearsIn, crawlIn, crouchIn, hangsIn, hingeIn, joined, piecesIn } from "./joints.ts";
 import type { Legs } from "./legs.ts";
 import { giveLegs } from "./legs.ts";
 
@@ -34,6 +34,10 @@ export type Figure = {
   readonly crawl: Crawl | null;
   /** What of it is on a hinge (hinge.ts). */
   readonly hinge: ReturnType<typeof hingeIn>;
+  /** The joint of the thing he bears in his other hand (joints.ts `bearsIn`), the pieces it is made of, and how each goes its own way as he falls. */
+  readonly bears: string | null;
+  readonly loose: ReturnType<typeof piecesIn>;
+  readonly apart: Readonly<Record<string, Apart>>;
 };
 /** `leg`: the leg it is part of, by its name (legs.ts), or null. */
 export type Point = { readonly mesh: string; readonly at: number; readonly leg: string | null };
@@ -77,6 +81,23 @@ export function holderOf(mesh: THREE.Mesh, at: number): string {
 /** How many corners of a body are asked where they are while it falls. */
 const ASKED = 260;
 
+/** Every way out of the middle of a thing: along its sides, its edges and its corners. */
+const WAYS = [-1, 0, 1].flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z) => new THREE.Vector3(x, y, z)))).filter((way) => way.lengthSq() > 0);
+/** Those corners of its legs that stand out furthest, each way, by the bone they hang on: a boot is laid on its side or its toe, and few corners of one are among those asked of all of him. */
+function furthest(meshes: readonly THREE.Mesh[]): readonly { readonly mesh: string; readonly at: number; readonly on: string }[] {
+  const by = new Map<string, { far: number; at: number }>(), at = new THREE.Vector3();
+  for (const mesh of meshes) for (let i = 0; i < mesh.geometry.getAttribute("position").count; i += 3) {
+    const on = holderOf(mesh, i);
+    if (!LEG.test(on)) continue;
+    cornerOf(mesh, i, at);
+    WAYS.forEach((way, k) => {
+      const key = `${mesh.name} ${on} ${k}`, far = at.dot(way), most = by.get(key);
+      if (most === undefined || far > most.far) by.set(key, { far, at: i });
+    });
+  }
+  return [...by].map(([key, { at: i }]) => ({ mesh: key.split(" ")[0]!, on: key.split(" ")[1]!, at: i }));
+}
+
 /** Its file is a megabyte and more, asked for ahead of the fight that wants it: whatever the page draws now goes before it on the line. */
 export async function readFigure(url: string): Promise<Figure> {
   const loader = new GLTFLoader();
@@ -102,7 +123,7 @@ export function figureOf(scene: THREE.Group, animations: readonly THREE.Animatio
     mixer.uncacheRoot(scene);
   }
   scene.updateMatrixWorld(true);
-  const meshes = meshesOf(scene), at = new THREE.Vector3();
+  const meshes = meshesOf(scene), at = new THREE.Vector3(), bears = bearsIn(scene);
   let low = Number.POSITIVE_INFINITY, high = Number.NEGATIVE_INFINITY, corners = 0;
   for (const mesh of meshes) {
     // Its bones carry it past the box its shape was measured in.
@@ -111,14 +132,16 @@ export function figureOf(scene: THREE.Group, animations: readonly THREE.Animatio
     const { count } = mesh.geometry.getAttribute("position");
     corners += count;
     for (let i = 0; i < count; i++) {
+      // The frame he stands in is over his head, and is not how tall he is.
+      if (bears !== null && holderOf(mesh, i).startsWith(bears)) continue;
       const { y } = cornerOf(mesh, i, at);
       low = Math.min(low, y);
       high = Math.max(high, y);
     }
   }
   const crawl = crawlIn(scene), legs: Legs = crawl === null ? giveLegs(scene, low, high - low) : { hip: low, apart: [] }, every = Math.max(1, Math.floor(corners / ASKED));
-  const all = meshes.filter((m) => !isWeapon(m) && !isHung(m)).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / every) }, (_, i) => ({ mesh: m.name, at: i * every, on: holderOf(m, i * every) })));
-  const points = all.filter(({ on }) => !HANGS.test(on)).map(({ mesh, at, on }) => ({ mesh, at, leg: LEG.test(on) ? on.replace(LEG, "leg") : null })), hangs = hangsIn(scene);
+  const own = meshes.filter((m) => !isWeapon(m) && !isHung(m)), all = own.flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / every) }, (_, i) => ({ mesh: m.name, at: i * every, on: holderOf(m, i * every) })));
+  const points = [...all, ...furthest(own)].filter(({ on }) => !HANGS.test(on)).map(({ mesh, at, on }) => ({ mesh, at, leg: LEG.test(on) ? on.replace(LEG, "leg") : null })), hangs = hangsIn(scene);
   const sides = all.filter(({ on }) => hangs[on]?.door !== undefined).map(({ mesh, at }) => ({ mesh, at, leg: null }));
-  return { scene, clips, tall: high - low, low, legs, points, sides, hangs, crouch: crouchIn(scene), crawl, hinge: hingeIn(scene) };
+  return { scene, clips, tall: high - low, low, legs, points, sides, hangs, crouch: crouchIn(scene), crawl, hinge: hingeIn(scene), bears, loose: piecesIn(scene), apart: apartIn(scene) };
 }

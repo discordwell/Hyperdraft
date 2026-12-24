@@ -1,7 +1,7 @@
 // The decks the dud census reads a route's cards in (harness unit HY-b; packages/discover/bin/census.ts reads
 // `censusRoutes`): each kind's engines and each other route, as its deck adds cards to the starter. The census reads a card a route
 // holds in that route's deck beside the bare starter, so a reader is read where what it counts is fed (Carve among
-// spins, Hold Tight among Hands she holds Grip for, Owe It where blessings are held), and is a dud only where it fails
+// spins, Hold Tight among Hands she holds Grip for, Count Your Blessings where blessings are held), and is a dud only where it fails
 // in both. Every reader of the pack is in some route (test/probes-t5-r4.test.ts).
 
 import type { CensusRoute } from "../../../packages/discover/src/census-read.ts";
@@ -26,7 +26,7 @@ export const ROUTE_CARDS: Readonly<Record<string, readonly CardKey[]>> = {
   ride: ["long_way_round", "long_way_round", "stalefish", "hang_on", "handrail", "handrail", "not_a_scratch"],
   // Block into points: Lean On It beside cards that give Block.
   block: ["lean_on_it", "lean_on_it", "handrail", "not_a_scratch", "long_rail", "powerslide"],
-  // The gods' road: Owe It reading blessings held, Pay Them Back reading debts let go, beside spins for Act 1's feat.
+  // The gods' road: Count Your Blessings reading blessings held, Pay Them Back reading debts let go, beside spins for Act 1's feat.
   gods: ["owe_it", "owe_it", "pay_them_back", "pay_them_back", "three_sixty", "three_sixty", "frontside_180", "wind_up"],
   // The joins: two-kind tricks.
   mix: ["smith", "feeble", "japan", "nosebone", "body_varial", "kitchen_sink"],

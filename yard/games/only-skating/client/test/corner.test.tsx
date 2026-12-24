@@ -5,19 +5,21 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import { DrawerLayer, Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import type { KeyPress } from "../../../../packages/shell/src/app/keys.ts";
+import { hasCorner } from "../../../../packages/shell/src/app/corner.ts";
 import { routeKey } from "../../../../packages/shell/src/app/keys.ts";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { CornerLayer } from "../../../../packages/shell/src/ui/Corner.tsx";
+import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { cornerKeys } from "../corner.tsx";
 import { escapes } from "../escape.ts";
 import client from "../index.tsx";
 import { route } from "../laid.tsx";
@@ -41,10 +43,17 @@ function opened(save: unknown): Store<Shape> {
   store.settleNow();
   return store;
 }
-function drawn(store: Store<Shape>, box: DesignBox): { readonly page: string; readonly over: string; readonly drawer: string } {
-  const { shell, model } = store.getSnapshot(), over = client.views.over(model);
-  const html = (el: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, el)));
-  return { page: html(createElement(Page, { box })), over: over === null ? "" : html(createElement(over.view, { box, model, send: sendOf(store) })), drawer: shell.drawer === null ? "" : html(createElement(DrawerLayer, { box, name: shell.drawer })) };
+type Drawn = { readonly page: string; readonly corner: string; readonly over: string; readonly drawer: string };
+const within = (store: Store<Shape>, box: DesignBox, el: ReturnType<typeof createElement>) => createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, el));
+/** The corner as the shell lays it over the page she is on (app/App.tsx); null where it lays none. */
+function cornerOn(store: Store<Shape>, box: DesignBox) {
+  const snap = store.getSnapshot(), over = client.views.over(snap.model);
+  return hasCorner(client.views, snap) ? within(store, box, createElement(CornerLayer, { box, panel: over === null ? null : over.bar === true ? "bar" : "covers", inert: false })) : null;
+}
+function drawn(store: Store<Shape>, box: DesignBox): Drawn {
+  const { shell, model } = store.getSnapshot(), over = client.views.over(model), corner = cornerOn(store, box);
+  const html = (el: ReturnType<typeof createElement>) => renderToStaticMarkup(within(store, box, el));
+  return { page: html(createElement(Page, { box })), corner: corner === null ? "" : renderToStaticMarkup(corner), over: over === null ? "" : html(createElement(over.view, { box, model, send: sendOf(store) })), drawer: shell.drawer === null ? "" : html(createElement(DrawerLayer, { box, name: shell.drawer })) };
 }
 const press = (key: string): KeyPress => ({ key, repeat: false, metaKey: false, altKey: false, ctrlKey: false, shiftKey: false, target: null, preventDefault: () => {} }) as KeyPress;
 const controls = (html: string): string[] => [...html.matchAll(/data-control="([^"]*)"/g)].map((m) => m[1]!);
@@ -55,13 +64,23 @@ const stops = (html: string): Map<string, string> => new Map([...html.matchAll(n
 const inScene = (m: ReturnType<Store<Shape>["getSnapshot"]>["model"]): boolean => m.scene < overPictures(m).length;
 /** Whether the page she is on is the map itself. */
 const isMap = (store: Store<Shape>): boolean => { const { model: m } = store.getSnapshot(); return route(m).view === "run" && !inScene(m); };
-/** One key as the page hears it: the signs first, then the shell. */
-function hit(store: Store<Shape>, key: string): void {
-  let heard = false;
-  cornerKeys(store, isMap(store))({ ...press(key), stopImmediatePropagation: () => (heard = true) });
-  if (!heard) routeKey(store, press(key));
+const DESK = boxAt(SIZES[0]);
+/** One key as the page hears it: D and M press the sign that stands live there (the shell's app/corner.ts). */
+function hit(store: Store<Shape>, key: string, more: Partial<KeyPress> = {}): void {
+  const { corner } = drawn(store, DESK);
+  vi.stubGlobal("document", {
+    querySelector: (what: string) => {
+      const name = /data-control="(\w+)"/.exec(what)![1]!, sign = new RegExp(`<button[^>]*data-control="${name}"[^>]*>`).exec(corner)?.[0];
+      if (sign === undefined || /<div data-region="corner"[^>]*\binert/.test(corner)) return null;
+      return { closest: () => null, click: () => void (sign.includes("aria-pressed") || store.send({ kind: "drawer", open: name })) };
+    },
+  });
+  try {
+    routeKey(store, { ...press(key), ...more });
+  } finally {
+    vi.unstubAllGlobals();
+  }
 }
-
 /** What a page of a run is: its view, what lies over it and what is chosen on it. */
 const kindOf = (store: Store<Shape>): string => {
   const { model: m, obs } = store.getSnapshot(), r = route(m), s = obs!.screen as { readonly choice?: { readonly choice?: string } };
@@ -86,28 +105,26 @@ it("the pages looked at are every kind there is", () => {
 describe.each(SIZES)("at %i by %i", (w, h) => {
   const box = boxAt([w, h]);
 
-  it.each(PAGES)("%s (%s) has the four in their order, in one place, and none of them twice", (_kind, _id, save) => {
-    const { page, over } = drawn(opened(save), box), corner = /<div data-region="corner"[^>]*>/.exec(page)?.[0] ?? "", at = cornerSizes(box.size.w, box.form === "phone");
-    expect(controls(page.slice(page.indexOf(corner)))).toEqual(FOUR);
-    for (const name of FOUR) expect(controls(page + over).filter((c) => c === name), name).toHaveLength(1);
-    expect(corner).toMatch(new RegExp(`left:${at.x}px;top:${at.y}(px)?;`));
-    expect(at.x + at.w).toBeLessThanOrEqual(box.size.w);
+  it.each(PAGES)("%s (%s) has the four in their order, in one place, live, and none of them twice", (_kind, _id, save) => {
+    const { page, corner, over } = drawn(opened(save), box), at = cornerSizes(box.size.w, box.form === "phone");
+    expect(controls(corner)).toEqual(FOUR);
+    for (const name of FOUR) expect(controls(page + over), name).not.toContain(name);
+    expect(corner).toMatch(/<div data-region="corner"(?![^>]*\binert)[^>]*top:0(px)?;right:0(px)?;/);
+    // The row ends on the page's margin, so with the size it is it begins where the page's own things end.
+    expect(corner).toMatch(new RegExp(`padding:${at.y}px ${at.edge}px 0 0`));
+    expect(at.x + at.w + at.edge).toBeCloseTo(box.size.w);
   });
 
   it.each(PAGES)("%s (%s) has the map over it, whole, and stands as it was after", (_kind, _id, save) => {
     const store = opened(save), send = sendOf(store), before = drawn(store, box), { obs, legal, model } = store.getSnapshot(), now = () => store.getSnapshot().shell.drawer;
     const sign = (html: string): string => new RegExp(`<button[^>]*data-control="${CONTROL.map}"[^>]*>`).exec(html)![0];
     if (isMap(store)) {
-      // This page is the map: its sign stands there pressed, and neither lays another over it. Out of the deck its key is back on it.
-      expect(sign(before.page)).toContain('aria-pressed="true"');
-      hit(store, "m");
-      expect(now()).toBeNull();
-      hit(store, "d");
-      expect(now()).toBe(DRAWER.deck);
+      // This page is the map: its sign stands there pressed, and neither lays another over it.
+      expect(sign(before.corner)).toContain('aria-pressed="true"');
       hit(store, "m");
       return expect(now()).toBeNull();
     }
-    expect(sign(before.page)).toContain('aria-pressed="false"');
+    expect(sign(before.corner)).toContain('aria-expanded="false"');
     const map = pageObs(model)!.run.map!;
     const by = (key: string) => () => hit(store, key), bySign = () => void send({ kind: "drawer", open: DRAWER.map });
     // Its key, its sign, Escape, and a press beside it (ui/Drawer.tsx).
@@ -115,8 +132,10 @@ describe.each(SIZES)("at %i by %i", (w, h) => {
     for (const [open, shut] of ways) {
       open();
       expect(now()).toBe(DRAWER.map);
-      const { drawer, page } = drawn(store, box), seen = stops(drawer);
-      expect(sign(page), "its sign is lit, and live over it").toContain('aria-pressed="true"');
+      const { drawer, corner } = drawn(store, box), seen = stops(drawer);
+      expect(sign(corner), "its sign is lit, and live over it").toContain('aria-expanded="true"');
+      expect(corner).not.toMatch(/<div data-region="corner"[^>]*\binert/);
+      expect(drawer, "the whole page").toMatch(new RegExp(`data-region="drawer-map"[^>]*left:0(px)?;top:0(px)?;width:${box.size.w}px`));
       expect([...seen.keys()].sort()).toEqual(map.stops.map((s) => s.id as string).sort());
       if (map.at != null) expect(seen.get(map.at)).toContain('aria-current="location"');
       for (const id of map.next) expect(seen.get(id), "a way still open").toContain('data-stop-been="next"');
@@ -162,13 +181,39 @@ it("Escape shuts the map and leaves up the card it was opened for", () => {
   expect(downs).toBe(1);
 });
 
-it("the keys do nothing under the settings, held down, or with Ctrl", () => {
-  const store = opened(byKind.get("fight")!.save), key = cornerKeys(store, false);
+it("the deck's key on the map's page opens the deck, and the map's gives that page again", async () => {
+  const store = opened(PAGES.find(([, , save]) => isMap(opened(save)))![2]), now = () => store.getSnapshot().shell.drawer;
+  hit(store, "d");
+  expect(now()).toBe(DRAWER.deck);
+  hit(store, "m");
+  const { model } = store.getSnapshot(), Up = client.views.drawers[DRAWER.map]!;
+  await mounted(within(store, DESK, createElement(Up, { box: DESK, model, send: sendOf(store) })));
+  expect(now()).toBeNull();
+});
+
+it("a press on a sign opens what it says, and the same press shuts it", async () => {
+  const store = opened(byKind.get("fight")!.save), page = await mounted(cornerOn(store, DESK)), now = () => store.getSnapshot().shell.drawer;
+  for (const name of [DRAWER.deck, DRAWER.map]) {
+    await page.point("data-control", name);
+    await page.click();
+    expect(now()).toBe(name);
+    await page.click();
+    expect(now()).toBeNull();
+  }
+});
+
+it("the first lesson's page has none, and its keys open nothing", () => {
+  const store = opened(byKind.get("fight")!.save);
+  vi.spyOn(store, "lesson").mockReturnValue({} as ReturnType<typeof store.lesson>);
+  expect(controls(drawn(store, DESK).corner)).toEqual([]);
+  hit(store, "m");
+  expect(store.getSnapshot().shell.drawer).toBeNull();
+});
+
+it("the keys do nothing held down, or with Ctrl", () => {
+  const store = opened(byKind.get("fight")!.save);
   for (const more of [{ repeat: true }, { ctrlKey: true }, { metaKey: true }]) {
-    key({ ...press("m"), stopImmediatePropagation: () => {}, ...more });
+    hit(store, "m", more);
     expect(store.getSnapshot().shell.drawer).toBeNull();
   }
-  store.openDrawer("settings");
-  hit(store, "m");
-  expect(store.getSnapshot().shell.drawer).toBe("settings");
 });

@@ -8,6 +8,7 @@ import type { BlowBy } from "../../src/cinema/figure/blows.ts";
 import { BLOWS } from "../../src/cinema/figure/blows.ts";
 import type { Falls } from "../../src/cinema/figure/falls.ts";
 import { FALLS } from "../../src/cinema/figure/falls.ts";
+import type { HurtBy } from "../../src/cinema/figure/index.ts";
 import { stand } from "../../src/cinema/figure/index.ts";
 import { cornerOf, figureOf, meshesOf, settle } from "../../src/cinema/figure/read.ts";
 
@@ -51,7 +52,7 @@ function file(): THREE.Group {
 }
 
 /** He is 1 high here, and strikes to the left. */
-const striker = (by: BlowBy) => stand(figureOf(file(), []), { height: 1, ground: 0, turn: -33, falls: "fold", goes: "runs", strikes: { blow: by } });
+const striker = (by: BlowBy, more: { readonly hurt?: HurtBy } = {}) => stand(figureOf(file(), []), { height: 1, ground: 0, turn: -33, falls: "fold", goes: "runs", strikes: { blow: by }, ...more });
 type Swing = NonNullable<Told["swing"]>;
 /** Every corner of him at a moment of a blow, `carried` that far to the left by the stage. */
 const seen = (cast: ReturnType<typeof striker>, swing: Swing | null, carried = 0) => told(cast, swing === null ? {} : { swing }, 0, carried);
@@ -128,7 +129,7 @@ describe("a body strikes from the hip", () => {
 });
 
 describe("a body takes a blow", () => {
-  const struck = (big: number): NonNullable<Told["struck"]> => ({ ms: 0, toward: 1, hard: big, big, flash: false });
+  const struck = (big: number, ms = 200): NonNullable<Told["struck"]> => ({ ms, toward: 1, hard: big, big, flash: false });
 
   it("bends back from a heavy one further than from a light one, and stands on the floor in both", () => {
     const cast = striker("chop"), rests = seen(cast, null), [light, heavy] = [0.1, 1].map((big) => told(cast, { struck: struck(big) }, 1));
@@ -141,7 +142,31 @@ describe("a body takes a blow", () => {
   // Seen on film, 2026-12-23: struck for a third of his health, an Attendant stood like a post. The stage's bend is small for a small blow, and it was made smaller here twice more.
   it("is seen to take the smallest blow, as little as the stage bends him by it", () => {
     const cast = striker("chop"), rests = seen(cast, null), all = told(cast, { struck: struck(0.375) }, 0.35);
-    expect(across(all["head"]!)[1] - across(rests["head"]!)[1]).toBeGreaterThan(0.05);
+    expect(across(all["head"]!)[1] - across(rests["head"]!)[1]).toBeGreaterThan(0.08);
+  });
+
+  it("takes it as a movement: his chest goes first and his head after it, and the next blow finds him where that one has him", () => {
+    const cast = striker("chop"), rests = seen(cast, null), back = (all: Seen, name: string): number => across(all[name]!)[1] - across(rests[name]!)[1];
+    const [lands, soon, whole] = [0, 32, 130].map((ms) => told(cast, { struck: struck(0.5, ms) }, 1)) as [Seen, Seen, Seen];
+    expect(back(lands, "trunk")).toBeGreaterThan(0);
+    expect(back(soon, "trunk") / back(whole, "trunk")).toBeGreaterThan(0.7);
+    expect(far(lands, soon)).toBeGreaterThan(0.02);
+    expect(far(whole, told(cast, { struck: struck(0.5, 0) }, 1))).toBeLessThan(0.03);
+  });
+
+  it("folds over it where that is his way: his middle goes back, and his head comes on and down", () => {
+    const cast = striker("chop", { hurt: "folds" }), rests = seen(cast, null), bent = told(cast, { struck: struck(0.5) }, 1), top = (all: Seen): number => Math.max(...all["head"]!.map((c) => c[1]!));
+    expect(top(bent)).toBeLessThan(top(rests) - 0.03);
+    expect(across(bent["head"]!)[0] - across(bent["trunk"]!)[0]).toBeLessThan(across(rests["head"]!)[0] - across(rests["trunk"]!)[0] - 0.05);
+    expect(Math.abs(low(bent))).toBeLessThan(0.03);
+  });
+
+  it("is bent out of how he stood ready for his own, stands so again after it, and goes down from there", () => {
+    const cast = striker("frames"), rests = seen(cast, null), stood = told(cast, { ready: "raise" }), lands = told(cast, { ready: "raise", struck: struck(0.5, 0) }, 1);
+    expect(far(rests, stood)).toBeGreaterThan(0.1);
+    expect(far(stood, lands)).toBeLessThan(0.06);
+    expect(far(lands, told(cast, { ready: "raise", struck: struck(0.5) }, 1))).toBeGreaterThan(0.05);
+    expect(far(stood, told(cast, { ready: "raise" }))).toBeLessThan(0.02);
   });
 
   it("goes down from where the blow has bent him, and lies there with his legs on the floor too", () => {

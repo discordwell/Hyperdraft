@@ -17,8 +17,8 @@ export function hurts(lost: number): { readonly force: number; readonly jolt: nu
   return { force: part(HURT.light), jolt: lost < HURT.jolts ? 0 : HURT.from + (HURT.most - HURT.from) * part(HURT.jolts) };
 }
 
-/** Moves whose name says more of how they are done than their `how` does: two of one foe with the same thing that are not the same blow (content/act3.ts), and those who take hold of her. */
-const NAMED: Readonly<Record<string, string>> = { "Great Swing": "great", Backswing: "back", Shakedown: "grab", "Grab at the Wheels": "grab", "Warm Embrace": "grab" };
+/** Moves whose name says more of how they are done than their `how` does: two of one foe with the same thing that are not the same blow (content/act3.ts: the Oathless Knight, the Picture Framer), and those who take hold of her. */
+const NAMED: Readonly<Record<string, string>> = { "Great Swing": "great", Backswing: "back", Shakedown: "grab", "Grab at the Wheels": "grab", "Warm Embrace": "grab", "Straighten It": "straighten", "Hang It Up": "nail", "Frame It": "frames" };
 /** What has hold of her as it lands, and pulls her to whoever has it (the shell's game.ts Beat "attack" `pulls`): a hand, a wrench, a hook. */
 export const pullsHer = (using: string | undefined): boolean => using === "grab" || using === "hook";
 /**
@@ -35,6 +35,17 @@ export function withOf(act: ActionDef): string | undefined {
     if ("flags" in e && e.flags?.includes("cue") === true) return "cue";
   }
   return NAMED[act.name] ?? act.how ?? (act.effect.some((e) => e.op === "gainBlock") ? "guard" : undefined);
+}
+
+/** What goes over to her from one who strikes her from where he stands (skin/crosses.ts), in the colour of his trade; `stones` are the floor's own. */
+export type Sent = "stones" | "frame" | "net" | "ink" | "paper" | "cord";
+/** By what it does to her as it lands. */
+const SENDS: Readonly<Record<string, Sent>> = { frame: "frame", net: "net", lift: "ink", sign: "paper", collect: "cord", pocket: "cord" };
+/** What a reach sends over, or undefined for a blow that is no reach. */
+export function sentBy(act: ActionDef): Sent | undefined {
+  if (act.how !== "reach") return undefined;
+  for (const e of act.effect) if (e.op === "mech" && SENDS[e.ev] !== undefined) return SENDS[e.ev];
+  return "stones";
 }
 
 /** How long a shot is on its way, ms: a cannon's shell is seen coming, a pistol's is a streak. */

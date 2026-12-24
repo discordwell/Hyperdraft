@@ -44,7 +44,7 @@ const ON_ITS_SIDE = ["primo", "casper"];
 describe("Scuff in the body out of her file", () => {
   it("has every bone the game's own figure has a joint for, her fingers and what swings on her", () => {
     const { bones } = her(), both = (names: readonly string[]): string[] => names.flatMap((n) => [`${n}1`, `${n}-1`]);
-    expect([...bones.keys()]).toEqual(expect.arrayContaining(["body", "hips", "crown", "board", "hang-bag", "hang-tail-1", "skirtb", ...both(["sleeve", "fore", "fist", "leg", "shin", "shoe", "curl0", "curl1", "thumb", "skirt"])]));
+    expect([...bones.keys()]).toEqual(expect.arrayContaining(["body", "hips", "crown", "board", "hang-bag", "skirtb", ...both(["sleeve", "fore", "fist", "leg", "shin", "shoe", "curl0a", "curl0b", "curl3a", "curl3b", "thumb", "thumbb", "hang-tail", "skirt"])]));
   });
 
   it("keeps her soles where they stand on the board and her hand where it holds it, in every trick, as long as the trick does", () => {
@@ -56,16 +56,18 @@ describe("Scuff in the body out of her file", () => {
       draw(stance);
       if (!ON_ITS_SIDE.includes(slug)) for (const [shoe, was] of Object.entries(stood)) if (onBoard(theirs, shoe).distanceTo(was.theirs) < 0.02 && onBoard(bones, shoe).distanceTo(was.hers) > 0.02) off.push(`${slug} ${i}/8 ${shoe}`);
       for (const [hand, hold] of [["fist-1", stance.left], ["fist1", stance.right]] as const) {
-        const apart = at(theirs, hand).sub(at(theirs, "board")).distanceTo(at(bones, hand).sub(at(bones, "board")));
-        if (hold && hold.w > 0.98 && apart > 0.02) off.push(`${slug} ${i}/8 ${hand} by ${apart.toFixed(3)}`);
+        // It is the palm of her hand that is there: as it was at the wrist, her arm went through the wood.
+        const palm = at(bones, hand).lerp(at(bones, hand.replace("fist", "curl1a")), 0.42), apart = at(theirs, hand).sub(at(theirs, "board")).distanceTo(palm.sub(at(bones, "board")));
+        if (hold && hold.w > 0.98 && apart > 0.05) off.push(`${slug} ${i}/8 ${hand} by ${apart.toFixed(3)}`);
       }
     }
     expect(off).toEqual([]);
   });
 
   // Seen 2026-12-23: her fingers were a hand's length deep in the ledge, and her other hand as far short of the board over her.
-  it("stands on her hand in a handplant, with her fingers on the ground and not in it", () => {
-    const { root, draw } = her(), p = new T.Vector3(), low: number[] = [];
+  // Seen 2026-12-24: she stood on her fingertips, her wrist a seventh of her height over the ground, for her arms are shorter than the drawn ones.
+  it("stands on her hand in a handplant, flat on the ground and not in it", () => {
+    const { root, bones, draw, at } = her(), p = new T.Vector3(), low: number[] = [];
     for (const slug of ON_ONE_HAND) for (const u of [0.3, 0.38, 0.44]) {
       draw(stanceOf(trickFor(slug), u));
       root.traverse((node) => {
@@ -74,6 +76,9 @@ describe("Scuff in the body out of her file", () => {
         for (let i = 0; i < node.geometry.getAttribute("position").count; i += 3) y = Math.min(y, cornerOf(node, i, p).y);
         low.push(y);
       });
+      const hand = ["fist-1", "fist1"].toSorted((a, b) => at(bones, a).y - at(bones, b).y)[0]!, wrist = at(bones, hand).y + 0.5, tips = [0, 1, 2, 3].map((n) => at(bones, hand.replace("fist", `curl${n}b`)).y + 0.5);
+      expect(wrist, `${slug} ${u}`).toBeLessThan(0.06);
+      for (const tip of tips) expect(tip, `${slug} ${u}`).toBeLessThan(0.08);
     }
     for (const y of low) expect(Math.abs(y + 0.5)).toBeLessThan(0.02);
   });
@@ -189,6 +194,6 @@ describe("Scuff in the body out of her file", () => {
       const from = bones.get(finger)!.getWorldPosition(new T.Vector3()), p = new T.Vector3();
       return Math.max(...Array.from({ length: skin.geometry.getAttribute("position").count }, (_, i) => (holderOf(skin, i) === finger ? cornerOf(skin, i, p).distanceTo(from) : 0)));
     };
-    for (const finger of ["curl01", "curl11", "thumb1", "curl0-1", "curl1-1", "thumb-1"]) expect(reach(black, finger) / reach(hers, finger), finger).toBeGreaterThan(1.15);
+    for (const finger of ["curl0b1", "curl1b1", "thumbb1", "curl0b-1", "curl1b-1", "thumbb-1"]) expect(reach(black, finger) / reach(hers, finger), finger).toBeGreaterThan(1.15);
   });
 });

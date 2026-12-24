@@ -175,7 +175,7 @@ test.describe("a phone held landscape at 844 by 390, during the foe's turn", () 
     await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
     const end = await moveOn(page);
     test.skip(end === null, "no control moves the fight on here");
-    const rules = await centre(page, '[data-region=run-bar] [data-control="rules"]');
+    const rules = await centre(page, ':is([data-region=run-bar], [data-region=corner]) [data-control="rules"]');
     const away = await page.evaluate(() => {
       const a = document.querySelector("[data-region=app]")!.getBoundingClientRect();
       return { x: a.left + a.width * 0.3, y: a.top + a.height * 0.45 };

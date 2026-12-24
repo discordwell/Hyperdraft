@@ -3,9 +3,11 @@
 // skin's stylesheet, so the title that stands before the script has it too. Colours are the skin's, by name.
 
 import { LIT, WAY } from "../../../packages/shell/src/app/begins.ts";
+import { CORNER_KEY } from "../../../packages/shell/src/app/corner.ts";
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { DESK_EDGE, UNDER_SIGN, marginOf } from "./margins.ts";
 import { CURVE } from "./pace.ts";
+import { DRAWER } from "./shape.tsx";
 import { STICKERS } from "./stickers.ts";
 import { WEAR } from "./worn.ts";
 import { TURNS } from "./turns.ts";
@@ -137,12 +139,15 @@ const leaves = `
 @keyframes skate-plate-goes { to { opacity: 0; } }
 `;
 
-/** The signs at the page's corner (corner.tsx): each lies on whatever the page has there, the one whose page is open is lit, and the first lesson's page has none. */
+/** The signs at the page's corner (corner.tsx): each lies on whatever the page has there, and the one whose page is open is lit. */
 const CORNER = '[data-region="corner"]';
 const corner = `
 ${CORNER} :is(img, button > svg, [data-board], [data-value-of]) { filter: drop-shadow(0 1px 1px var(--game-night)) drop-shadow(0 0 5px var(--game-night)); }
-${CORNER} [aria-pressed="true"] > :is(svg, [data-board]) { filter: drop-shadow(0 0 1px var(--game-bone)) drop-shadow(0 0 6px var(--game-bone)); }
-body:has([data-region="lesson"]) ${CORNER} { visibility: hidden; }
+${CORNER} :is([aria-pressed="true"], [aria-expanded="true"]) > :is(svg, [data-board]) { filter: drop-shadow(0 0 1px var(--game-bone)) drop-shadow(0 0 6px var(--game-bone)); }
+/* What pointing at the two says has their keys in words (corner.tsx): no keycap after them. */
+.keycap:is([data-tip-key="${CORNER_KEY.deck}"], [data-tip-key="${CORNER_KEY.map}"]) { display: none; }
+/* The map ends on the kerb, which is read under it as on every page. */
+[data-drawer-beside]:has(+ [data-region="drawer-${DRAWER.map}"]) { background: none !important; }
 `;
 /** The kerb (kerb.tsx, kerb-bar.tsx). The way on is the whole of its tail. */
 const ON = '[data-region="tail"] > button';

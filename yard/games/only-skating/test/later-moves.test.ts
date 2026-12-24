@@ -1,0 +1,63 @@
+// Act 3's plain fights (content/level.ts `later`): a man's first move hits as lightly as ever and the ones after it hard,
+// so that whom she leaves standing costs her. In a hard fight and at the act's boss the same men hit alike with every move.
+import { expect, it } from "vitest";
+import type { CaseDef, EnemySlot, GameState } from "../../../packages/core/src/index.ts";
+import { observe, opsIn } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import { FIGHTS, fight } from "../content/keys.ts";
+import { LEVEL, REGULAR } from "../content/level.ts";
+import { evenShare, foeLineOf } from "../mechanics/line/data.ts";
+import { edit, endTurn, fightOf } from "./helpers/fight.ts";
+import { hitsOn } from "./helpers/proof.ts";
+
+const of = (key: string): CaseDef => game.content.cases[fight(key)]!;
+const plain = Object.keys(FIGHTS).filter((k) => FIGHTS[k]!.act === 3 && FIGHTS[k]!.tier === "normal");
+const slots = (c: CaseDef): readonly EnemySlot[] => [c.enemies, ...c.waves.map((w) => w.enemies)].flat();
+const moves = (x: EnemySlot) => game.content.enemies[x.enemy]!.pattern;
+const hard = (x: EnemySlot, name: string): number => {
+  const a = moves(x).actions.find((m) => m.name === name)!;
+  return [...opsIn(a.hardEffect ?? a.effect)].reduce((n, op) => n + (op.op === "attack" && typeof op.amount === "number" ? op.amount : 0), 0);
+};
+/** The fight with nobody able to fall and nothing of hers in the way. */
+const bare = (key: string, difficulty: "regular" | "hard") => edit(game, fightOf(game, fight(key), Array.from({ length: 12 }, () => "ollie"), { act: 3, difficulty }), (es) => void (es.run.hp = es.run.maxHp = 9000));
+
+it("has nobody open on a hard one in any plain fight, on her first turn or as he steps in", () => {
+  expect(plain.length).toBe(15);
+  let later = 0;
+  for (const key of plain)
+    for (const x of slots(of(key))) {
+      const { opener, then } = moves(x);
+      const first = x.opensOn ?? x.opensWith?.[0] ?? opener[0] ?? (then.kind === "cycle" ? then.order[0] : undefined);
+      const his = foeLineOf(game, x.enemy)?.later ?? [];
+      expect(his, `${key}: ${x.enemy}`).not.toContain(first);
+      later += his.length;
+    }
+  expect(later).toBeGreaterThan(plain.length);
+});
+
+type Shown = { readonly intent: { readonly name: string; readonly parts: readonly { readonly part: string; readonly perHit?: number }[] } | null };
+/** What the first of them shows over his head: his move and what it hits for. */
+const shown = (s: GameState): readonly [string, number] => {
+  const { name, parts } = (observe(game, s).screen as unknown as { readonly enemies: readonly Shown[] }).enemies[0]!.intent!;
+  return [name, parts.find((p) => p.part === "hit")?.perHit ?? 0];
+};
+
+it.each([["hard", 1], ["regular", REGULAR.hit]] as const)("on %s, a Mummer she leaves standing shows what he will hit for, the light one first, and hits for that", (difficulty, share) => {
+  const { hit, later } = LEVEL[3].plain;
+  let s = bare("a3-first-play", difficulty);
+  for (const [name, n] of [["Your Cue", 7 * hit], ["Take a Bow", 0], ["Slapstick", 9 * later!]] as const) {
+    const says = Math.round(n * share);
+    expect(shown(s)).toEqual([name, says]);
+    if (says > 0) expect(hitsOn(s)).toContain(says);
+    s = endTurn(game, s, "ride").state;
+  }
+});
+
+it("leaves the same men in Private View and before the lord hitting as they did with all their moves", () => {
+  for (const [key, name, was] of [["a3-private", "Slapstick", 14], ["a3-private", "Hang It Up", 20], ["a3-boss", "Rope It Off", 11], ["a3-boss", "Sweep", 14]] as const) {
+    const x = slots(of(key)).find((e) => moves(e).actions.some((a) => a.name === name))!;
+    const move = moves(x).actions.find((a) => a.name === name)!.id;
+    expect(Math.round(hard(x, name) * evenShare(game, fight(key), x.enemy, move)), `${key}: ${name}`).toBe(was);
+  }
+  for (const key of plain) for (const x of slots(of(key))) for (const a of moves(x).actions) expect(evenShare(game, fight(key), x.enemy, a.id)).toBe(1);
+});

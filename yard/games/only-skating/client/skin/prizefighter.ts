@@ -2,7 +2,7 @@ import * as T from 'three';
 import { asked } from '../spot-play.ts';
 import { upAt } from '../stands.ts';
 import { batches } from './batches.ts';
-import { both, box, egg, group, loft, plate, ring, rod, v, weather, type Pt } from './materials.ts';
+import { both, box, egg, group, loft, ring, rod, v, weather, type Pt } from './materials.ts';
 import { blend, bent, mix, treads, type Move, type Steps } from './poses.ts';
 import { P } from './palette.ts';
 
@@ -10,13 +10,14 @@ import { P } from './palette.ts';
  * The Prizefighter, whom she fights in Act 2 in his runs: a bare-knuckle pugilist of the old kind, half as high again as
  * anybody, in long tights and a belt with one round plate. Whole, he stands bent over with his taped fists hanging at his
  * knees. With every third of his health he stands up straighter and lifts them, and he hits another way: a jab, a hook,
- * then both fists at once. He is near black, and his fists and the belt's plate are the light things on him, so that is
- * what is read of him at any size. 100 units is a tall person's height; he faces the skater, to the left.
+ * then both fists at once. His fists, his hair and the belt's plate are the light things on him, so that is what is read
+ * of him at any size. 100 units is a tall person's height; he faces the skater, to the left.
  */
 const TALL = 149;
 /** How long the parts of an arm and of a leg are. */
 const ARM = 29, LEG = 31;
-const DYE = { skin: 0x39424e, tights: 0x15181e, sash: 0x4a2026, hair: P.aged, tape: P.vellum, worn: P.linen, plate: P.bone } as const;
+/** Off his painting (art-runs/yard-only-skating/final/vigil/char.prizefighter.*). */
+const DYE = { skin: 0x7a6252, tights: 0x2b2728, sash: 0x7a2c29, hair: 0xd8cfc0, tape: 0xb3a48e, worn: 0x8d7c67, plate: 0x99948c, boot: 0x4b3a2c, sole: 0x2a211a } as const;
 
 /** One way he stands: his hips, how far his back and then his chest are bent over them and turned, his head on them, and where his fists are, the near one first. */
 type Stand = { readonly hips: Pt; readonly back: number; readonly chest: number; readonly turn: number; readonly head: number; readonly fists: readonly [Pt, Pt]; readonly feet: readonly [number, number] };
@@ -67,11 +68,9 @@ function torso(p: T.Group): T.Group {
   loft(p, DYE.tights, [[-13, 15, 13], [-6, 21, 17], [2, 22, 18], [12, 22, 19], [20, 23, 19]], .92, .01);
   const belt = group(p, 0, 13, 0);
   loft(belt, DYE.sash, [[-6, 23, 19.6], [-5, 24, 20.6], [5, 24.4, 21], [6, 23.4, 20]], .92, .012);
-  // A round plate as big as his face, and two small ones: what he has been given for never going down.
+  // A round plate as big as his face, with nothing on it but dents.
   const front = group(belt, 0, 0, 19.6);
-  rod(front, P.brass, [0, 0, 0], [0, 0, 3.4], 11.4, 11.4, 22); rod(front, DYE.plate, [0, 0, 1], [0, 0, 4.6], 9.8, 9.4, 22);
-  plate(front, P.tomb, [[-4.6, -1.8], [-4.6, 2.6], [-2.8, 4.2], [3.4, 4.2], [4.8, 2.2], [4.8, -1], [3, -4.4], [-3, -4.4]], 4.6, .5, .1);
-  for (const s of both) { const small = group(belt, s*17.4, 0, 13.6); small.rotation.y = s*.86; rod(small, P.brass, [0, 0, 0], [0, 0, 3], 5.6, 5.6, 14); rod(small, DYE.plate, [0, 0, 1], [0, 0, 3.6], 4.4, 4.4, 14); }
+  rod(front, P.tomb, [0, 0, 0], [0, 0, 3.4], 11.2, 11.2, 22); rod(front, DYE.plate, [0, 0, 1], [0, 0, 4.6], 10.2, 9.8, 22);
   // The end of the sash hangs down his near hip.
   loft(belt, DYE.sash, [[-32, 5.4, 1.2, -2, 1], [-20, 4.6, 1.6], [-4, 3.4, 2]], .7, .06, 1.6, 12).position.set(-16, 0, 15);
 
@@ -131,7 +130,7 @@ export function prizefighter(key: string) {
     loft(thigh, DYE.tights, [[-3, 13, 13], [5, 15.4, 15], [15, 14, 13.6], [25, 11, 11.4], [LEG, 10, 10.6]], .9, .012);
     egg(shin, DYE.tights, 0, 0, 1, 10.4, 9.4, 10.6);
     loft(shin, DYE.tights, [[0, 9.6, 10], [8, 11.6, 11.4], [18, 9, 9], [LEG-3, 6.6, 6.8]], .9, .012);
-    loft(shoe, P.shadow, [[0, 8, 8], [7, 8, 8.4], [14, 8.6, 8.8], [16, 8, 8.2]], .84); box(shoe, P.shadow, 0, -1, 5.6, 15, 8, 25, 3.4); box(shoe, P.tomb, 0, -5, 5.6, 15.6, 2.6, 26, .9);
+    loft(shoe, DYE.boot, [[0, 8, 8], [7, 8, 8.4], [14, 8.6, 8.8], [16, 8, 8.2]], .84); box(shoe, DYE.boot, 0, -1, 5.6, 15, 8, 25, 3.4); box(shoe, DYE.sole, 0, -5, 5.6, 15.6, 2.6, 26, .9);
     for (let i = 0; i<4; i++) rod(shoe, DYE.worn, [-3.8, 3.2+i*3.2, 9.4-i*.3], [3.8, 4+i*3.2, 9.4-i*.3], .6, .6, 5);
     return { thigh, shin, shoe };
   });

@@ -139,7 +139,7 @@ const CAPTAIN: Position = { foes: [{ foe: "knight_captain", shows: 1, hp: 45 }, 
 /** One of this much health who falls to the right card, and a knight behind him who hits hard. */
 const front = (hp: number): Position => ({ foes: [{ foe: "sergeant", shows: 1, hp }, { foe: "knight", shows: 2 }], line: ["ollie_flip", "ollie_180"], hand: ["ollie", "boneless", "brace"], energy: 1 });
 /** The fight whose own foes stand there and whose place has a trick. */
-const TRICK: Position & { readonly at: string } = { at: "a1-first-boots", line: ["ollie_flip"], energy: 0 };
+const TRICK: Position & { readonly at: string } = { at: "a1-first-boots", line: ["ollie_flip"], next: ["ollie_180", "boneless", "brace"], energy: 0 };
 /** The fights whose places they are, and everybody named for one of them, both in the order they come: first.ts has the places and the bodies fetched. */
 export const LESSON_FIGHTS: readonly string[] = [NEWCOMER, TRICK.at];
 export const LESSON_FOES: readonly string[] = [FIRST, TWO, CAPTAIN, front(1)].flatMap((p) => p.foes ?? []).map((f) => foe(f.foe));
@@ -180,7 +180,7 @@ export function steps(): readonly Step<At>[] {
       asks: (now) => `He has ${enc(now).enemies[0]!.hp} left, and this only hits for ${once}. ${RIDE}: the line stays.`,
       then: [],
       good: (now) => onLine(now) > 0,
-      answer: "They knocked me off, so I've one energy less. The line's still up.",
+      answer: "The line's up. The flip's gone: it saved my spin. They knocked me off, so I've one energy less.",
       wrong: "He's still up, and my line's gone.",
     },
     {

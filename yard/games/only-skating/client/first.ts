@@ -69,8 +69,10 @@ comesFirst(
 
 /** The fight that was waited for last: it is waited for once, as it begins. */
 let waited: string | null = null;
+/** The fight whose cards were asked for last. */
+let dealt: string | null = null;
 
-/** The shell's `GameClient.needs`: a page comes with what draws it (laid.tsx), and a fight with its place and who is in it. Its cards are dealt a second later, so their pictures and the heads of who comes are asked for as it comes, and nothing waits for them. */
+/** The shell's `GameClient.needs`: a page comes with what draws it (laid.tsx), and a fight with its place and who is in it. Its cards are dealt a second after it comes: their pictures and the heads of who comes are asked for beside all that, and nothing waits for them. */
 export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
   const drawn = pageNeeds(page);
   const enc = page.split(":")[0] === "fight" ? encounterOf(obs) : null;
@@ -78,8 +80,9 @@ export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
   const place = placeIn(enc, obs.run.act);
   const fight = `${obs.run.act}:${obs.run.map?.at ?? ""}:${enc.case.id}`;
   const parts = waited === fight ? null : fightNeeds(SPOT_IDS.find((id) => id === place) ?? null, enc.enemies.map((e) => e.enemy as string));
-  if (parts === null) {
-    waited = fight;
+  if (parts === null) waited = fight;
+  if (dealt !== fight) {
+    dealt = fight;
     const foes = [enc.enemies, ...(caseAt({ case: String(enc.case.id) })?.waves ?? []).map((w) => w.enemies)].flat().map((e) => String(e.enemy));
     if (!sparing()) void preloadArt([...headsOf(foes), ...picturesOf(enc.hand)].filter((url) => !hasCome(url)));
   }
