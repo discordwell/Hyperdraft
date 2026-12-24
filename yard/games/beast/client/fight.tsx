@@ -21,7 +21,7 @@ import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
-import type { ActionKey, CardFace, FigureId, Intent, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, FigureId, Intent, Legal, PlateModel, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -66,7 +66,7 @@ import { CardArrow } from "./arrow.tsx";
 import { DareNoWin, noWinOf } from "./dare-no-win.tsx";
 import { behindCount, behindHisDoors, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { lensGrown, look } from "./art.tsx";
-import { CageCounts, CagePairs, CagePlate, Count, DareChips, ForfeitFlies, DoorWay, Ends, daresLost, NextUp, ThingLine, STAMPS, aimSays, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, shutInSays, signMarks, WARN, barsMore } from "./cage.tsx";
+import { CageCounts, CagePairs, CagePlate, Count, DareChips, ForfeitFlies, DoorWay, Ends, daresLost, endShown, leftBy, NextUp, ThingLine, STAMPS, aimSays, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, shutInSays, signMarks, WARN, barsMore } from "./cage.tsx";
 import { OfferFan } from "./offer.tsx";
 import type { Door, HisCell, Inside } from "./door.tsx";
 import { CageBars, CellGoes, CellLeft, Slammed, useCounted } from "./door.tsx";
@@ -92,7 +92,7 @@ import type { Raised } from "./raised.tsx";
 import { Fingers, Rot, behindAt } from "./behind.tsx";
 import { FitsMark, fitsSlip } from "./slip.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
-import type { CageTold, BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, Over, PlayPreview, Shape, ThingAfter, ThingStand, WithNone } from "./shape.tsx";
+import type { CageTold, BeastObs, CageThing, CageView, CageTurn, EndOffer, GlyphName, Healed, Healer, Keys, Model, Over, PlayPreview, Shape, ThingAfter, ThingStand, WithNone } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, lostBy, thingFigure, rodsOf } from "./shape.tsx";
 import { BarOff, StripEnd } from "./black-bar.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
@@ -2123,8 +2123,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const keeper = keeperOf(o);
   const keeps = (preview ?? shownTurn)?.kept ?? [];
   const landed = forfeitLanded(o, dare, v?.turn ?? enc.turn);
-  const ends = !dealt || shownTurn === null || choice !== null || m.told?.gate === "leaves" ? [] : endsNow(shownTurn, m.legal);
-  const heroModel: PlateModel = { ...heroPlate(o, enc, v, hp), after: priceWaits ? undefined : leftBy(endShown(ends, hp, onEnd), hp) };
+  const offers = !dealt || shownTurn === null || choice !== null || m.told?.gate === "leaves" ? [] : endsNow(shownTurn, m.legal);
+  const left = priceWaits ? undefined : leftBy(endShown(offers, hp, onEnd), hp);
+  const heroModel: PlateModel = { ...heroPlate(o, enc, v, hp), ...(left === undefined ? {} : { after: left }) };
   const owed = owedStill(o, v?.turn ?? enc.turn);
   const dareChips = !dealt || dare === null ? 0 : dare.open.length + dare.due.length + owed.length;
   const grown = lensOn(o, played);
@@ -2536,10 +2537,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           )}
         </>
       ) : (
-        aim === null && <DoorWay ends={ends} box={openDoorBox(things, l, played)} />
+        aim === null && <DoorWay ends={offers} box={openDoorBox(things, l, played)} />
       )}
       {choice === null && (
-        <Ends ends={ends} hp={hp} point={setOnEnd} then={daresLost(heldPlays)} waits={endWaits} free={one ? 0 : freeNow(held.hand, toPlay)} lit={nothingLeft(held.hand, m.shell.replayKind === "other", ends)} box={l.ends} send={send} disabled={false} />
+        <Ends ends={offers} hp={hp} point={setOnEnd} then={daresLost(heldPlays)} waits={endWaits} free={one ? 0 : freeNow(held.hand, toPlay)} lit={nothingLeft(held.hand, m.shell.replayKind === "other", offers)} box={l.ends} send={send} disabled={false} />
       )}
       {/* At END TURN's right hand (asked 2026-12-23: "UNDO beside it"; it stood far off in the corner, small and grey). */}
       <UndoButton style={{ ...at(l.undo), ...unlessCome(come, "undo"), fontSize: READ, letterSpacing: 0, padding: 0, minHeight: 0, minWidth: 0 }} />
