@@ -197,6 +197,11 @@
 .fi .fi-half::after { display: none; }
 .fi-half-word { position: absolute; left: 50%; z-index: 26; padding: calc(4 * var(--u)) calc(26 * var(--u)) calc(7 * var(--u)); border-radius: 99px; background: var(--ink-dark); color: var(--cream); font: 800 calc(26 * var(--u)) / 1.1 var(--t-display); pointer-events: none; transform: translateX(-50%); animation: t-in .15s; transition: scale .12s, background-color .12s, color .12s; }
 .fi-half-word[data-on] { background: var(--gold); color: var(--ink-dark); scale: 1.18; box-shadow: 0 0 calc(26 * var(--u)) rgb(255 226 120 / .8); } /* let go now, it is done */
+/* Over his head, where no number is and the finger hides nothing of it. */
+.fi-again { position: absolute; z-index: 15; left: 50%; bottom: calc(100% + 2px); translate: -50% 0; padding: 2px 7px; font: 700 max(13px, calc(14 * var(--u))) / 1.3 var(--t-font); white-space: nowrap; pointer-events: none; animation: t-in .15s; }
+.fi-slip-button > .t-again-word { position: absolute; z-index: 15; left: 50%; top: calc(100% + 1px); translate: -50% 0; font: 700 max(13px, calc(14 * var(--u))) / 1.3 var(--t-font); padding: 2px 7px; white-space: nowrap; } .fi-slip-button:has(.t-again-word) { position: relative; z-index: 2; } .fi-trader:has(.fi-slip-button > .t-again-word) > .fi-name { opacity: 0; }
+.fi-half-word > .fi-again { top: calc(100% + 5px); bottom: auto; } .fi-banner > .fi-again { top: 45%; bottom: auto; }
+:is(.fi-banner[data-who=you], .fi-side[data-who=you] .fi-kept) > .fi-again { left: 0; translate: none; } :is(.fi-banner[data-who=foe], .fi-side[data-who=foe] .fi-kept) > .fi-again { left: auto; right: 0; translate: none; }
 .fi-half::before { content: ''; position: absolute; inset: -12% 0; opacity: 0; background: radial-gradient(48% 50% at 50% 50%, rgb(255 238 180 / .55), transparent); transition: opacity .15s; pointer-events: none; }
 .fi-half[data-can=spot]::before { opacity: .5; }
 .fi-half[data-can=spot][data-aimed]::before { opacity: 1; }
@@ -593,6 +598,8 @@ button.fi-pin { cursor: pointer; }
   .fi-torn { font-size: calc(16 * var(--u)); } .fi-shade { height: calc(16 * var(--u)); }
   .fi-homeward { --slip: calc(20 * var(--u)); } .fi-dues { --slip: calc(22 * var(--u)); } .fi-dues .fi-star { width: calc(90 * var(--u)); height: calc(90 * var(--u)); }
   .fi-slip-button { pointer-events: none; } /* too small for a finger: the Trader itself is brought to the pump or the coin */
+  /* One that can be paid back takes the finger, 41 px by 48, down to below its name and not up into the balloon, which is pulled: 15 px of red looked like something to touch and were not (2026-12-24). */
+  .fi-slip-button[data-move*=repay]:not([aria-disabled=true]) { position: relative; z-index: 1; pointer-events: auto; } .fi-slip-button[data-move*=repay]:not([aria-disabled=true])::before { content: ''; position: absolute; inset: -2px -13px -14px; }
   .fi-force { bottom: calc(17 * var(--u)); font-size: calc(18 * var(--u)); }
   .fi-opening { gap: 12px; align-content: start; padding-top: 84px; } .fi-opening h2 { font-size: 19px; } .fi .fi-first { width: calc(31vw - 8px); } .fi-opening > div { gap: 14px 12px; }
   .fi[data-phase=deal] .fi-controls { bottom: 24px; }

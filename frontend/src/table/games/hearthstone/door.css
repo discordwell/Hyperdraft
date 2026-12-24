@@ -1,0 +1,108 @@
+/* The door is the room of the match by night (Burning.tsx): its name stands in glass over the windows of the two who will play, as large as the wall has room for,
+   what there is to choose lies in two niches beside them, and the words and the buttons on the table. The stone is cut after what stands here: `--niche` cuts one for a seat,
+   `.hs-door-table` is where the wall ends. A low window keeps the page of the frame, with this wall behind it. */
+.hs-door { position: absolute; inset: 0; overflow: hidden; background: #413b39; }
+.hs-door > canvas { position: absolute; }
+.hs-door > .hs-door-wall { inset: 0; width: 100%; height: 100%; opacity: 0; }
+.hs-door[data-ready] > .hs-door-wall { opacity: 1; }
+.hs-door[data-late] > .hs-door-wall { transition: opacity .5s; } /* the page was seen without it */
+.hs-door-table { position: absolute; left: 0; right: 0; top: 86%; height: 1px; }
+.hs-door-name { display: none; position: absolute; --day: .92; }
+.hs-door[data-going] > .hs-door-name { --day: 1; }
+
+.t-table[data-game=hearthstone] .t-door-picture { position: absolute; }
+.t-table[data-game=hearthstone] :is(.t-seat-face, .t-seat-deck) { aspect-ratio: 190 / 283; overflow: visible; background: none; box-shadow: none; border-radius: 0; }
+.t-table[data-game=hearthstone] .t-seat-face { position: relative; }
+.hs-deck-window { position: relative; display: block; width: 100%; height: 100%; }
+/* The glass as it stands in the dark, lit a little from this side; the fire behind it lights it from below. */
+.hs-door-glass, .hs-door-glass > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hs-door-glass > .hs-on { opacity: .56; }
+.t-seat-face[data-burns] > .hs-deck-window { visibility: hidden; }
+.t-table[data-game=hearthstone] .t-seat-decks { grid-template-columns: repeat(9, 1fr); gap: 9px; }
+.t-table[data-game=hearthstone] .t-seat-deck { --day: .5; }
+.t-table[data-game=hearthstone] .t-seat-deck .hs-deck-window { --day: .42; }
+.t-table[data-game=hearthstone] .t-seat-deck:is(:hover, [aria-checked=true]) .hs-deck-window { --day: 1; }
+.t-table[data-game=hearthstone] .t-seat-deck[aria-checked=true] { box-shadow: none; }
+.t-table[data-game=hearthstone] .t-seat-deck[aria-checked=true] .hs-glass { filter: drop-shadow(0 0 3px #ffe7a6) drop-shadow(0 0 12px #ffce5e); }
+.t-table[data-game=hearthstone] .t-seat-deck > span:last-child { inset: auto 4% 3%; padding: 3px 2px 4px; background: rgb(43 38 48 / .86); border-radius: 3px; }
+
+@media (max-aspect-ratio: 1/1), (min-height: 560px) {
+  .hs-door-name { display: block; }
+  .t-table[data-game=hearthstone]:has(.hs-door-name > [data-ready]) .t-door-head h1 { color: transparent; text-shadow: none; }
+  .t-table[data-game=hearthstone] .t-door-head h1 { text-align: center; pointer-events: none; }
+  .t-table[data-game=hearthstone] .t-door-v { display: none; }
+  .t-table[data-game=hearthstone] .t-seat-decks { grid-template-columns: repeat(3, 1fr); }
+  .t-table[data-game=hearthstone] .t-door-record .t-record-told { left: auto; right: 0; }
+}
+@media (min-aspect-ratio: 1/1) and (min-height: 560px) {
+  .t-table[data-game=hearthstone] .t-door {
+    --u: calc(100dvh / 934); --side: calc(48 * var(--u)); --panel: clamp(208px, 18.4vw, calc(318 * var(--u))); --gap: calc(76 * var(--u)); --top: calc(206 * var(--u));
+    --tall: min(calc(584 * var(--u)), calc((100vw - 2 * var(--side) - 2 * var(--panel) - 2.6 * var(--gap)) / 2 * 283 / 190)); --wide: calc(var(--tall) * 190 / 283);
+    display: block; max-width: none; height: 100%; min-height: 0; padding: 0; overflow: clip;
+  }
+  .hs-door-name { left: 50%; top: calc(22 * var(--u)); width: calc(490 * var(--u)); height: calc(132 * var(--u)); translate: -50% 0; }
+  .hs-door-table { top: calc(836 * var(--u)); }
+  .t-table[data-game=hearthstone] .t-door-nav { position: absolute; z-index: 2; left: var(--side); top: calc(22 * var(--u)); }
+  .t-table[data-game=hearthstone] .t-door-head { position: static; display: block; }
+  .t-table[data-game=hearthstone] .t-door-head h1 { position: absolute; left: 0; right: 0; top: calc(48 * var(--u)); font-size: calc(92 * var(--u)); }
+  .t-table[data-game=hearthstone] .t-door-head > p { position: absolute; left: var(--side); bottom: calc(44 * var(--u)); width: calc(100vw - 2 * var(--side) - 830px); max-width: 560px; margin: 0; font-size: clamp(14px, calc(19 * var(--u)), 24px); line-height: 1.3; text-wrap: balance; }
+  .t-table[data-game=hearthstone] .t-door-head > small { position: absolute; left: var(--side); bottom: calc(20 * var(--u)); margin: 0; }
+  .t-table[data-game=hearthstone] .t-door-head > .t-door-record { position: absolute; right: var(--side); top: calc(22 * var(--u)); }
+
+  .t-table[data-game=hearthstone] .t-door-seats { display: block; }
+  .t-table[data-game=hearthstone] .t-seat { --niche: 1; box-sizing: border-box; position: absolute; left: var(--side); top: var(--top); width: var(--panel); height: calc(584 * var(--u)); display: flex; flex-direction: column; justify-content: space-between; gap: 0; padding: calc(16 * var(--u)) calc(17 * var(--u)) calc(17 * var(--u)); background: rgb(30 23 26 / .74); box-shadow: inset 0 calc(10 * var(--u)) calc(26 * var(--u)) rgb(8 4 8 / .6); }
+  .t-table[data-game=hearthstone] .t-seat ~ .t-seat { left: auto; right: var(--side); }
+  .t-table[data-game=hearthstone] .t-seat-now { display: block; }
+  .t-table[data-game=hearthstone] .t-seat-face { position: absolute; bottom: 0; left: calc(50vw - var(--side) - var(--gap) / 2 - var(--wide)); width: var(--wide); height: var(--tall); }
+  .t-table[data-game=hearthstone] .t-seat ~ .t-seat .t-seat-face { left: auto; right: calc(50vw - var(--side) - var(--gap) / 2 - var(--wide)); }
+  .t-table[data-game=hearthstone] .t-seat-words small { font-size: max(13px, calc(16 * var(--u))); }
+  .t-table[data-game=hearthstone] .t-seat-words strong { font-size: calc(46 * var(--u)); }
+  .t-table[data-game=hearthstone] .t-seat-words p { margin-top: calc(6 * var(--u)); max-width: none; font-size: max(13px, calc(16.5 * var(--u))); line-height: 1.3; }
+  .t-table[data-game=hearthstone] .t-seat-decks { justify-self: stretch; gap: calc(9 * var(--u)) calc(13 * var(--u)); }
+  .t-table[data-game=hearthstone] .t-seat-deck { justify-self: center; width: min(100%, calc(124 * var(--u) * 190 / 283)); }
+  .t-table[data-game=hearthstone] .t-seat-deck > span:last-child { inset: auto -5% 0; padding: 2px 1px 3px; font-size: max(11px, calc(13 * var(--u))); }
+
+  .t-table[data-game=hearthstone] .t-door-foot { position: absolute; left: auto; right: 0; bottom: calc(20 * var(--u)); margin: 0; padding: 0 var(--side); background: none; }
+}
+/* Upright: both windows side by side, their names and decks on the table under them. */
+@media (max-aspect-ratio: 1/1) {
+  .t-table[data-game=hearthstone] .t-door { --tall: clamp(132px, calc(100dvh - 656px), 42vw * 283 / 190); --name: 19vw; display: flex; flex-direction: column; gap: 0; padding-top: 8px; }
+  .hs-door-name { left: 24px; right: 24px; top: 60px; height: var(--name); margin-inline: auto; max-width: 560px; }
+  .t-table[data-game=hearthstone] .t-door-nav { height: 44px; }
+  .t-table[data-game=hearthstone] .t-door-head { display: block; text-align: center; }
+  .t-table[data-game=hearthstone] .t-door-head h1 { height: var(--name); margin: 8px 0 11px; font-size: 15vw; line-height: 1; }
+  .t-table[data-game=hearthstone] .t-door-head > p { margin: 0 auto; max-width: 370px; font-size: 14px; line-height: 1.25; text-wrap: balance; }
+  .t-table[data-game=hearthstone] .t-door-head > small { margin: 1px 0 0; line-height: 1.2; }
+  .t-table[data-game=hearthstone] .t-door-head > .t-door-record { position: absolute; right: 16px; top: 21px; margin: 0; justify-items: end; font-size: 13px; }
+  .t-table[data-game=hearthstone] .t-door-record .t-record { --sign: 18px; gap: 4px 9px; }
+  .t-table[data-game=hearthstone] .t-door-seats { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; align-self: stretch; gap: 0 22px; padding: 26px 0 6px; }
+  .t-table[data-game=hearthstone] .t-seat { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+  .t-table[data-game=hearthstone] .t-seat-now { display: block; }
+  .t-table[data-game=hearthstone] .t-seat-face { width: auto; height: var(--tall); margin: 0 auto 22px; }
+  .t-table[data-game=hearthstone] .t-seat-words :is(small, strong) { display: inline; }
+  .t-table[data-game=hearthstone] .t-seat-words small { margin-right: 6px; font-size: 13px; }
+  .t-table[data-game=hearthstone] .t-seat-words strong { font-size: 27px; line-height: 1; }
+  .t-table[data-game=hearthstone] .t-seat-words p { margin-top: 3px; font-size: 13px; line-height: 1.22; }
+  .t-table[data-game=hearthstone] .t-door-foot { padding: 8px 16px max(8px, env(safe-area-inset-bottom)); gap: 8px; }
+  .t-table[data-game=hearthstone] .t-seat-decks { display: grid; gap: 6px 7px; margin: 0; padding: 0; overflow: visible; }
+  .t-table[data-game=hearthstone] .t-seat-deck { justify-self: center; width: auto; height: 57px; }
+  .t-table[data-game=hearthstone] .t-seat-deck > span:last-child { inset: auto -8px 0; padding: 1px 0 2px; font-size: 11px; letter-spacing: 0; }
+}
+@media (max-aspect-ratio: 1/1) and (min-width: 701px) {
+  .t-table[data-game=hearthstone] .t-door { --name: 130px; --tall: clamp(200px, calc(100dvh - 740px), 42vw * 283 / 190); }
+  .t-table[data-game=hearthstone] .t-door-head h1 { font-size: 100px; }
+  .t-table[data-game=hearthstone] .t-door-head > .t-door-record { right: 48px; }
+}
+/* What is on the page fits: the ways to begin lie on the table of the room itself. */
+@media (max-aspect-ratio: 1/1) { .t-table[data-game=hearthstone] .t-door:has(.hs-door[data-fits]) .t-door-foot { background: none; } }
+@media (max-width: 380px) { .t-table[data-game=hearthstone] .t-door-record .t-record { --sign: 14px; gap: 4px 7px; } }
+/* A phone on its side: all nine lie there whole, and where the game comes from stands on the line of the way out. */
+@media (min-aspect-ratio: 1/1) and (max-height: 559px) and (min-width: 701px) {
+  .t-table[data-game=hearthstone] .t-door-head > small { position: absolute; left: 254px; top: 21px; margin: 0; }
+  .t-table[data-game=hearthstone] .t-door .t-door-seats .t-seat-decks { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin: 0; padding: 4px 0 6px; overflow: visible; }
+  .t-table[data-game=hearthstone] .t-door .t-door-seats .t-seat-deck { width: auto; height: auto; aspect-ratio: 190 / 283; }
+}
+/* At the press the little windows go out and what is written goes; the two fires roar up, and the match takes their windows from here. */
+.t-table[data-game=hearthstone] .t-door:has(.hs-door[data-going]) :is(.t-door-nav, .t-door-head > :not(h1), .t-seat-words, .t-door-foot, .t-seat-deck > span:last-child) { opacity: 0; transition: opacity .3s; pointer-events: none; }
+.t-table[data-game=hearthstone] .t-door:has(.hs-door[data-going]) .t-seat-deck .hs-deck-window { --day: 0; opacity: .3; transition: opacity .4s; }
+.t-table[data-game=hearthstone] .t-door:has(.hs-door[data-going]) .t-seat-deck .hs-glass { filter: none; }
