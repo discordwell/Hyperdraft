@@ -22,6 +22,7 @@ import { eyeOn } from './eye.ts';
 import { eyesOn } from './eyes.ts';
 import { FOOT, machineIn, machineOf, painted, type Piece, piece, pieceOf, type Twin } from './pieces.ts';
 import { crossed } from './plus.ts';
+import { opening } from '../client/move/pace.ts';
 import { sound } from '../client/sound/mouth.ts';
 import { hideOf, stow, type Stowed } from './stow.ts';
 import { FLANK as F, lies as laid, onBox } from './flank.ts';
@@ -182,7 +183,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const closed = (id: string): Pick<Piece, 'in' | 'shut'> => { const how = sinks[id]; if (how !== undefined) return { in: how > 0 ? 1 : 0, shut: how }; const t = joined.get(id); if (t === undefined) return { in: 1, shut: 1 }; const u = performance.now() / 1000 - t - COMES, back = clamp((u - 0.16) / 0.62); return { in: 1 - (1 - clamp(u / 0.2)) ** 2, shut: 1 - (1 - back) ** 3 + 0.35 * Math.sin(Math.PI * back) * back * (1 - back) * 2 }; };
   const close = (): void => { const t = performance.now() / 1000; for (const [id, at] of joined) if (t > at + COMES + 0.85) joined.delete(id); for (const [n, at] of lifting) if (t > at + LIFTS) lifting.delete(n); closes = 0; paint(); if (joined.size + lifting.size > 0 && closes === 0) closes = requestAnimationFrame(close); };
   /** A find has opened some: their plates go. More than one find opens at once is another run. */
-  const opens = (was: number | null, is: number): void => { if (still || was === null || is <= was || is > was + 2 || !seen()) return; const before = cubiclesOf(was, seated().length), after = cubiclesOf(is, seated().length), t = performance.now() / 1000; for (const n of plates.keys()) if (before[n]!.is === 'shut' && after[n]!.is !== 'shut') lifting.set(n, t); if (lifting.size > 0) { sound.sits(); if (closes === 0) closes = requestAnimationFrame(close); } };
+  const opens = (was: number | null, is: number): void => { if (still || opening() === 0 || was === null || is <= was || is > was + 2 || !seen()) return; const before = cubiclesOf(was, seated().length), after = cubiclesOf(is, seated().length), t = performance.now() / 1000; for (const n of plates.keys()) if (before[n]!.is === 'shut' && after[n]!.is !== 'shut') lifting.set(n, t); if (lifting.size > 0) { sound.sits(); if (closes === 0) closes = requestAnimationFrame(close); } };
   /** Her hide where a piece goes into it. */
   const gum = hideOf(F.strip ?? F.skin), rose = hideOf(F.tones?.pale ?? F.skin);
   /** The parts that were set in just now; and the half bays that became machines by one of them, and since when: such a one wakes, warm at first, when its last piece is in (asked for so, 2026-12-23). */
@@ -374,7 +375,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
       if (what.sees !== undefined) { eye?.sees(what.sees?.all ?? what.sees?.near ?? what.sees?.ships?.[0]?.at ?? null); eyes?.sees(what.sees); if (still) eye?.step(performance.now() / 1000); if (Object.keys(what).length === 1) return; }
       if (what.view !== undefined) { if (dead === 'goes' && view !== null) { const o = shift(), [mx, my] = middle(); left = { x: mx + o.x, y: my + o.y, long: F.w * k * o.s, t: performance.now() / 1000 }; } view = what.view; }
       if (what.parts !== undefined) { const had = new Set(parts.map((q) => q.id)), /* one that an arm carries over is out of sight until it is set in, and has no movement of its own */ news = F.bays === undefined || had.size === 0 || !seen() ? [] : what.parts.filter((q) => q.seat !== undefined && q.id !== MAYBE && !away(q) && !had.has(q.id));
-        if (/* when many have come, it is another page or another run */ news.length <= SEATS) for (const { id } of news) { if (!still) joined.set(id, performance.now() / 1000); fresh.add(id); unheard.add(id); }
+        if (/* when many have come, it is another page or another run */ news.length <= SEATS && opening() > 0) for (const { id } of news) { if (!still) joined.set(id, performance.now() / 1000); fresh.add(id); unheard.add(id); }
         parts = what.parts; if (joined.size > 0 && closes === 0) closes = requestAnimationFrame(close); } if (what.golden !== undefined) golden = what.golden; if (what.dented !== undefined) dented = what.dented; if (what.sinks !== undefined) sinks = what.sinks; if (what.racks !== undefined) empties = what.racks;
       for (const [rib, open] of Object.entries(what.wounds ?? {})) wounds[Number(rib)] = open;
       if (what.gapes !== undefined || what.lamps !== undefined) { gapes = what.gapes ?? gapes; lamps = what.lamps ?? lamps; if (view !== null && eases === 0) eases = requestAnimationFrame(ease); if (Object.keys(what).every((q) => q === 'gapes' || q === 'lamps')) return; }

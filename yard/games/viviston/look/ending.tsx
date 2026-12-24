@@ -20,11 +20,12 @@ import { bear, calm, under } from '../client/her-layer.tsx';
 import type { Spot } from '../client/fight/arms-types.ts';
 import { keepLook } from '../client/last.ts';
 import { Face, Mark } from '../client/marks.tsx';
-import { pace } from '../client/move/pace.ts';
+import { opening, pace } from '../client/move/pace.ts';
 import { reach } from '../client/berths.ts';
 import { Node } from '../client/node.tsx';
 import type { Props } from '../client/parts.tsx';
-import { Page, Tile, isPhone } from '../client/parts.tsx';
+import { Page, Tile, Undo, isPhone } from '../client/parts.tsx';
+import { undoStands } from '../../../packages/shell/src/ui/UndoButton.tsx';
 import { passed } from '../client/road.ts';
 import { bledOf } from '../client/say.ts';
 import { Signed } from '../client/signed.tsx';
@@ -50,8 +51,8 @@ const LOST: Readonly<Record<'desk' | 'phone', Drifts>> = {
   desk: { her: { x: 0.545, y: 0.24, w: 0.60 }, trail: [[0.31, 0.62], [0.22, 0.68], [0.115, 0.6], [0.075, 0.36]], wide: 0.05, long: 96, low: 0.685, cargo: [0.034, 0.74], road: [[0.034, 0.888], [0.85, 0.852]], bow: 0.03, stop: 31, city: { x: 0.905, y: 0.725, w: 0.135 }, lights: [0.905, 0.80] },
   phone: { her: { x: 0.56, y: 0.198, w: 0.56 }, trail: [[0.42, 0.58], [0.3, 0.62], [0.2, 0.55], [0.17, 0.42]], wide: 0.05, long: 44, low: 0.64, cargo: [0.03, 0.665], road: [[0.03, 0.838], [0.83, 0.812]], bow: 0.02, stop: 17, city: { x: 0.91, y: 0.70, w: 0.12 }, lights: [0.91, 0.785] },
 }, WON: Readonly<Record<'desk' | 'phone', Stands>> = {
-  desk: { her: { x: 0.285, y: 0.528, w: 0.45 }, pile: [0.53, 0.782], long: 76, across: 6, cargo: [0.495, 0.755], road: [[0.034, 0.885], [0.85, 0.855]], bow: 0.014, stop: 29, city: { x: 0.59, y: 0.425, w: 0.82 }, lights: [0.925, 0.755] },
-  phone: { her: { x: 0.30, y: 0.485, w: 0.42 }, pile: [0.53, 0.735], long: 34, across: 6, cargo: [0.495, 0.705], road: [[0.03, 0.835], [0.85, 0.805]], bow: 0.012, stop: 15, city: { x: 0.60, y: 0.40, w: 0.76 }, lights: [0.925, 0.70] },
+  desk: { her: { x: 0.285, y: 0.528, w: 0.45 }, pile: [0.53, 0.782], long: 76, across: 6, cargo: [0.495, 0.755], road: [[0.034, 0.885], [0.85, 0.855]], bow: 0.014, stop: 29, city: { x: 0.62, y: 0.44, w: 0.72 }, lights: [0.925, 0.77] },
+  phone: { her: { x: 0.30, y: 0.485, w: 0.42 }, pile: [0.53, 0.735], long: 34, across: 6, cargo: [0.495, 0.705], road: [[0.03, 0.835], [0.85, 0.805]], bow: 0.012, stop: 15, city: { x: 0.64, y: 0.42, w: 0.60 }, lights: [0.925, 0.70] },
 };
 const layOf = (box: DesignBox, won: boolean): Lay => (won ? WON : LOST)[isPhone(box) ? 'phone' : 'desk'];
 const along = ([a, b, c, d]: readonly [At, At, At, At], t: number): At => { const u = 1 - t, of = (i: 0 | 1): number => u * u * u * a[i] + 3 * u * u * t * b[i] + 3 * u * t * t * c[i] + t * t * t * d[i]; return [of(0), of(1)]; };
@@ -172,8 +173,8 @@ function Ended(props: Props & { readonly obs: Observation; readonly won: boolean
   useEffect(() => {
     const host = Object.assign(document.createElement('div'), { className: 'lk-adrift' }); under().front.append(host);
     // Each is heard as it is set down.
-    const leaves = (n: number): void => { setOut(n); if (won && n > 0 && pace() > 0 && !calm()) sound.rack({ after: LANDED * pace(), gain: -2 - (n % 3), rate: 1 + 0.05 * (n % 3) }); };
-    const it = (told.current = adrift(host, { calm: calm(), pace: pace(), out: leaves })), own = (limbs.current = limbsNow(won)); go.current?.focus({ preventScroll: true });
+    const leaves = (n: number): void => { setOut(n); if (won && n > 0 && opening() > 0 && !calm()) sound.rack({ after: LANDED * pace(), gain: -2 - (n % 3), rate: 1 + 0.05 * (n % 3) }); };
+    const it = (told.current = adrift(host, { calm: calm(), pace: opening(), out: leaves })), own = (limbs.current = limbsNow(won)); go.current?.focus({ preventScroll: true });
     return () => { it.dispose(); own.dispose(); host.remove(); told.current = limbs.current = null; };
   }, [won, phone]);
   useEffect(() => told.current?.tell({ boxes: many, racks: obs.racks.all, ends: won ? piled(many, box) : berths(many, box, obs.people.length), lands: won }), [many, obs.racks.all, obs.people.length, box, won]);
@@ -182,7 +183,7 @@ function Ended(props: Props & { readonly obs: Observation; readonly won: boolean
   const how = (won ? [] : [obs.tally.lostTo === null ? '' : END.lostLine(groupSaid(obs.tally.lostTo), model.local.played?.step.near ?? null), bledOf(model.local.played?.step.events ?? [])]).filter((line) => line !== ''), { city, lights, cargo } = lay, wide = city.w * w, hard = obs.difficulty === 'hard';
   const tilt = won || calm() ? 0 : (TILT * Math.PI) / 180, tall = phone ? 13 : 19, seats = apart(aside(arms.map(({ float, pile }) => { const hand = hands.get(float.part); return pile !== null && hand !== undefined ? seatOf(float, hand, pile, stand, tilt, phone) : null; }), tall, phone), tall);
   return (
-    <Page {...props} at="end" dead={!won} place="end" last stand={stand} preview={false} hidden={hidden} foot={<><button type="button" className="hf-plain lk-quiet" data-control="to-title" onClick={() => send({ kind: 'title' })}>{END.title}</button><button ref={go} type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: 'newRun', difficulty: obs.difficulty, variant: null, again: true })}>{won ? END.again(hard) : END.fresh(hard)}<Mark name="go" size={18} /></button></>}>
+    <Page {...props} at="end" dead={!won} place="end" last stand={stand} preview={false} hidden={hidden} foot={<>{/* a lost run can be gone back into on Regular, and the shell puts a button of its own over the settings where the game has none (2026-12-24) */ undoStands(model) && <Undo />}<button type="button" className="hf-plain lk-quiet" data-control="to-title" onClick={() => send({ kind: 'title' })}>{END.title}</button><button ref={go} type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: 'newRun', difficulty: obs.difficulty, variant: null, again: true })}>{won ? END.again(hard) : END.fresh(hard)}<Mark name="go" size={18} /></button></>}>
       {won && <Arrived obs={obs} box={box} at={city} />}
       <div className="lk-end" data-won={won}>
         <div className="lk-words"><h1>{won ? END.won : END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1><Guests people={obs.people} phone={phone} most={won ? 6 : 3} rows={won ? 1 : 2} wide={phone ? 66 : won ? 138 : 104} /></div>

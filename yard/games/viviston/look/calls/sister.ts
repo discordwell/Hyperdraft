@@ -11,7 +11,7 @@ const TAG = { hole: [42, 42], k: 0.36 } as const;
 export const sister: Call = {
   pictures: () => ['hire-tag'],
   desk: { mid: onThem(SHE.desk, IN), side: onThem(SHE.desk, HERS), unit: 1, who: SHE.desk, her: standsOf, words: 460, answers: { look: { at: [1372, 190, 280], thing: [1060, 62, 210, 400, 0] }, wilf: { at: [54, 262, 372], thing: [560, 290, 230, 210, 0] }, own: { at: [556, 104, 294], thing: [866, 200, 190, 220, 0], right: true } } },
-  phone: { mid: onThem(SHE.phone, IN), side: onThem(SHE.phone, HERS), unit: 0.44, who: SHE.phone, her: standsOf, words: 200, answers: { look: { at: [642, 110, 186], thing: [508, 34, 80, 160, 0] }, wilf: { at: [14, 141, 196], thing: [290, 130, 100, 80, 0] }, own: { at: [214, 44, 206], thing: [432, 90, 74, 80, 0], right: true } } },
+  phone: { mid: onThem(SHE.phone, IN), side: onThem(SHE.phone, HERS), unit: 0.44, who: SHE.phone, her: (box) => ({ ...standsOf(box), x: box.size.w * 0.53 }), words: 200, answers: { look: { at: [642, 110, 186], thing: [508, 34, 80, 160, 0] }, wilf: { at: [14, 141, 196], thing: [290, 130, 100, 80, 0] }, own: { at: [214, 44, 206], thing: [432, 90, 74, 80, 0], right: true } } },
   at({ mid, side, unit, now }, t, moved) {
     const gives = moved?.id === 'wilf' ? moved : null, k = (HIGH / 1000) * unit, held = { x: mid.x - 330 * unit, y: mid.y + 10 * unit };
     return {

@@ -5,9 +5,10 @@ import { createPortal } from 'react-dom';
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import { NUMBERS } from '../content/numbers.ts';
 import { Quarters } from '../client/city.tsx';
+import { CITY } from './city/draw.ts';
 import { staysOf } from './city/order.ts';
 import { calm, under } from '../client/her-layer.tsx';
-import { pace } from '../client/move/pace.ts';
+import { opening, pace } from '../client/move/pace.ts';
 import { placeOf } from '../client/pages.tsx';
 import type { Props } from '../client/parts.tsx';
 import { Go, Page, barOf, isPhone } from '../client/parts.tsx';
@@ -77,7 +78,7 @@ function Wreck({ src, wide, turn, plate, k }: Piece & { readonly k: number }) {
 
 export function CrossingPage(props: Props) {
   const { box: shown, model } = props, { obs, purse } = model, page = placeOf(props, 'seam'), [host, setHost] = useState<HTMLElement | null>(null), crew = useRef<Crew | null>(null), act = obs?.act === 1 ? 1 : 2, /** A phone shows the same page, as small as it is; only its words are larger there. */ phone = isPhone(shown), { form: _, ...desk } = shown, scene = fitted(desk, { her: () => FLIES[act] }), { k, box: laid } = scene, arms = obs?.arms.length ?? 0;
-  /** A press anywhere, and all of it is there. */ const [past, setPast] = useState(calm), [on, setOn] = useState(calm), /** Her blood has gone up. */ [healed, setHealed] = useState(calm);
+  /** A press anywhere, and all of it is there. */ const stands = (): boolean => calm() || opening() === 0, [past, setPast] = useState(stands), [on, setOn] = useState(stands), /** Her blood has gone up. */ [healed, setHealed] = useState(stands);
   useEffect(() => { setOn(true); const press = (): void => { setPast(true); setHealed(true); }, heals = setTimeout(() => setHealed(true), HEALS * pace()); addEventListener('pointerdown', press); addEventListener('keydown', press); return () => { clearTimeout(heals); removeEventListener('pointerdown', press); removeEventListener('keydown', press); }; }, []);
   // Her hands lie as everywhere: from one place for all pages.
   useEffect(() => { if (host === null) return; const it = (crew.current = new Crew(host, whale.arms, { calm: calm(), pace })); return () => { it.dispose(); crew.current = null; }; }, [host]);
@@ -91,7 +92,7 @@ export function CrossingPage(props: Props) {
         <div className="lk-cross" data-past={past} data-ends={act}>
           <div className="lk-cross-page" style={lies}>
             {act === 1 ? <Plain box={laid} on={on} of={lightsMax} drawn={obs.city} lit={lights} comes={lights + more} past={past} /> : <div className="lk-ahead"><Night box={laid} />
-              <Quarters s={city.w / 1000} shown={laid.scale} near="middle" of={lightsMax} drawn={obs.city} quarter={(q) => ({ 'data-lit': on && q < lights, 'data-comes': q >= lights && q < lights + more, style: { transitionDelay: past ? '0s' : `calc(${1100 + q * LIGHTS}ms * var(--pace, 1))` } })} style={{ left: city.x - city.w / 2, top: city.y - city.w * 0.287 }} />
+              <Quarters s={city.w / 1000} shown={laid.scale} near="middle" of={lightsMax} drawn={obs.city} quarter={(q) => ({ 'data-lit': on && q < lights, 'data-comes': q >= lights && q < lights + more, style: { transitionDelay: past ? '0s' : `calc(${1100 + q * LIGHTS}ms * var(--pace, 1))` } })} style={{ left: city.x - city.w / 2, top: city.y - (city.w * CITY) / 2 }} />
             </div>}
             {(BEHIND[lastBoss(obs) ?? ''] ?? []).map((p, i) => <i key={i} className="lk-piece" style={{ left: p.at[0], top: p.at[1], '--turn': `${p.turn}deg`, '--by': `${p.by}deg` } as CSSProperties}><Wreck {...p} k={laid.scale} /></i>)}
           </div>
