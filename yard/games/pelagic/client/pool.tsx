@@ -93,7 +93,7 @@ function ManaCup(props: { readonly fall: FallView; readonly then: Left | null; r
   // The disc of the one kind there is, what she has, and what a play leaves of it, in the cup's width: "20 → 15" ran into itself there (2026-12-24).
   const row = (only === null ? 0 : 1) + 0.64 * (then === null ? String(fall.manaNow).length : 0.8 * String(fall.manaNow).length + 1.6 + String(then).length);
   // On a phone all of it stands in one row, as large as the cup is wide: the beads three quarters of the number, a count at each past a few.
-  const wide = 0.75 * (beads + (only === null && !few ? 0.7 * kinds : 0)) + 0.64 * String(fall.manaNow).length + (then === null ? 0 : 1 + 0.64 * String(then).length);
+  const wide = 0.75 * (beads + (only === null && !few ? 0.7 * kinds : 0)) + 0.64 * String(fall.manaNow).length + (then === null ? 0 : 1.4 + 0.64 * String(then).length);
   const big = props.quiet ? Math.max(PHONE.text, Math.floor(Math.min(props.h * 0.68, 20, (props.w * 0.84 - 2 * beads) / wide))) : Math.round(Math.min(Math.min(props.h * (only === null ? 0.36 : 0.44), only === null ? 30 : 36) * (then === null ? 1 : 0.8), (props.w * 0.8 - 6) / row));
   const tight = !props.quiet && kinds > 3;
   const bead = props.quiet ? Math.round(big * 0.75) : Math.max(PHONE.text, Math.round(props.h * 0.2));
@@ -115,7 +115,7 @@ function ManaCup(props: { readonly fall: FallView; readonly then: Left | null; r
           </span>
         )}
         {props.quiet && kindsIn}
-        <Count n={fall.manaNow} title="Mana" line={manaLine(fall)} field={VALUE.manaNow} thing={THING.term(TERM.mana)} size={big} quiet={props.quiet} style={{ minWidth: 0, minHeight: 0, ...(then === null ? {} : { color: "var(--paper)", fontSize: props.quiet ? big : Math.round(big * 0.8) }) }} />
+        <Count n={fall.manaNow} title="Mana" line={manaLine(fall)} field={VALUE.manaNow} thing={THING.term(TERM.mana)} size={big} quiet={props.quiet} style={{ minWidth: 0, minHeight: 0, flex: "none", ...(then === null ? {} : { color: "var(--paper)", fontSize: props.quiet ? big : Math.round(big * 0.8) }) }} />
         {then !== null && <span className="display" data-mana-then={then} style={{ whiteSpace: "nowrap", marginLeft: ".08em", wordSpacing: "-.1em" }}>→ {then}</span>}
       </span>
       {!props.quiet && kindsIn !== null && <div style={{ position: "absolute", display: "flex", left: "4%", right: "4%", top: "57%", gap: few || kinds > 3 ? 3 : 6, justifyContent: "center", alignItems: "center", lineHeight: 1 }}>{kindsIn}</div>}
