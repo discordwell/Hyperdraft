@@ -109,3 +109,6 @@ One bead a turn up to the frenzy, full behind us, this turn's white, then the th
 - Places: `cornerRoom` in client/frame.ts, one for every page. The hunter lies lower for it by `low` (client/board/measure.ts), a boss more; those that strike at the front are lowered with him, the first most.
 - Cards that may stay home come out of the sign at the top right now, for that is where her cards are.
 - Tests: client/test/corner.test.tsx (each kind of page, desk and phone), client/test/corner.browser.ts (the same by hand in a browser, and the browser's word on a name found twice).
+- The map is whole on a phone too: `MapDrawer` (client/map-over.tsx) draws it smaller, by the page's height over the map's.
+- `tallOf(hunter)` (client/board/size.ts) says how tall the board must take him: a hunter, a boss, or one who holds his head up (`UPRIGHT`: the Bull Sea Lion, whose face was under the signs on a phone). On a phone the back or the fin of the highest boss still goes under them.
+- Left: a boss's own rule told whole; lists that a player reads line by line; six all held on a phone.

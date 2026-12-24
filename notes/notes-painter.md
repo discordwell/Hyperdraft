@@ -12,3 +12,7 @@
 - Tests of 02:11 (looms end look sparks works raised saved, audio): green.
 - Codex's four are all finished and weaker than mine; sheets ~/play/painter/sheet-{sea-lion,flasher,man-o-war,fire-body}-codex-above-mine-below.png. Man o' War: only round 1 is Codex's own (it later copied my file).
 - bosses has my places (stand.ts) in its page already; carmine wires boss-3b/3c's way in and end itself.
+
+## 03:16, done
+- Landed: f64ecf258e (01:22), e584dfc005 (02:00), b4a348819a (02:28), 163d793a30 (03:10: Carmine's feet at the whale and in his ink drawn anew). Nothing of mine is unlanded. My browsers and the page on 5374 are closed.
+- Not seen yet: the Flasher and the Fire Body in their real fights (they had none by 03:15; seen in fights I made up, ~/wt/painter-codex branch painter-try). Look once when bosses lands boss-2c and boss-2d.
