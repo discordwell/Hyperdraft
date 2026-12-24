@@ -739,7 +739,7 @@ function Then(props: { readonly text: string }) {
 export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; readonly press: number; readonly page: string | null; readonly over?: Point; readonly tail?: "left" | "right"; readonly worded?: boolean }) {
   const { signs, rules } = props.badge;
   const { plate, press, over } = props;
-  const said = signs.map((s) => `${s.title}${s.n === null ? "" : s.glyph === "beside" ? `: ${s.n}` : ` at ${s.n} Cinders`}`).join(", ");
+  const said = signs.map((s) => `${s.title}${s.n === null ? "" : typeof s.n === "string" ? ` ${s.n}` : s.glyph === "beside" ? `: ${s.n}` : ` at ${s.n} Cinders`}`).join(", ");
   const tip = useTip({ title: said, line: rules.join("\n") }, { focusable: false, ...(props.page === null ? {} : { page: props.page }) });
   const w = badgeWide(signs);
   const room = Math.max(press, w);

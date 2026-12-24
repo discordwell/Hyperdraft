@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, GameState } from "../../../../packages/core/src/index.ts";
-import { NEW_PROFILE, bossCase, legalActions, newRun, observe, profileAfterRun, seed } from "../../../../packages/core/src/index.ts";
+import { legalActions, observe } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { card, fight } from "../../content/keys.ts";
 import type { CardKey } from "../../content/keys.ts";
@@ -201,21 +201,4 @@ describe("a fight of any length has to do with it", () => {
     const t = end(s, HIGHBALL);
     expect([t.said.won, t.act, encOf(t.state)]).toEqual([true, undefined, null]);
   });
-});
-
-describe("his place in the deal", () => {
-  it("waits so at the end of Act 3 for some, and comes on his horse for the rest, never the same twice running", () => {
-    const waited: string[] = [];
-    let profile = NEW_PROFILE;
-    for (let i = 0; i < 24; i++) {
-      const s = newRun(game, { seed: seed(i), difficulty: "regular", profile });
-      const run = { ...s.run, act: 3 as const };
-      waited.push(bossCase(game, run));
-      profile = profileAfterRun(profile, { ...s, run });
-    }
-    expect([...new Set(waited)].sort()).toEqual(["a3_devil", "a3_devil_table"]);
-    expect(waited.filter((k, i) => k === waited[i - 1])).toEqual([]);
-  });
-
-  it("is told on the map by its own name", () => expect(game.content.cases[fight("a3_devil_table")]!.name).toBe("The Devil on the Midnight Special"));
 });

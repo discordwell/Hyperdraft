@@ -87,6 +87,7 @@ const TURN_CLAIMS: Readonly<Partial<Record<FoeKey, readonly (readonly number[] |
   hound: [when("hound", (d) => word("pack")(d) && "n" in d && d.n === Math.max(...FOES.hound.cycle.flatMap((m) => m.does).map((x) => ("n" in x ? (x.n ?? 0) : 0))))],
   night_rider: [when("night_rider", (d) => "block" in d), big("night_rider")],
   mail_engine: [big("mail_engine")],
+  devil_moon: [when("devil_moon", onCar("rear")), big("devil_moon")],
   drover: [after(when("drover", word("drag")))],
   trestle_foreman: [when("sawyer", word("cut"))],
   sawyer: [when("sawyer", word("cut"))],

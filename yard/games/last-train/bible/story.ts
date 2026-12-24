@@ -130,7 +130,7 @@ const facts: Bible["facts"] = [
   { id: "turn.mask", says: "In the last act the Devil drops the cattleman: no joke, no offer and no \"ma'am\". He rides beside the train without a word, as tall as the engine, until he comes for the cab." },
   { id: "world.rim", says: "At the rim the cows who walked all the way up stand at the cattle guard, and not one will step on it." },
   { id: "villain.herd", says: "He wants the herd aboard back as well as the engine." },
-  { id: "end.guard", says: "The train rolls out over the cattle guard, and the Devil's horse will not cross it." },
+  { id: "end.guard", says: "The train rolls out over the cattle guard, and the Devil can't cross it, on his horse or on foot." },
 ];
 
 // ---- 7.1 Act 1, the Low Country -------------------------------------------------------------------------------------
@@ -410,6 +410,13 @@ const act3: Scene[] = [
     lines: [say("villain", "Daisy. Stop the train.", { when: "as his own train leaves without him and he falls back past the caboose" })],
     close: shown("the rim ahead"),
   },
+  // The same man in the moon over her train, putting it out and lighting it by its cord. He says the same two things.
+  {
+    key: "a3-night", act: 3, day: 12, slot: "boss", group: "boss-3", title: "The Devil in the Moon", fight: true,
+    opening: say("villain", "End of the line, nine hundred and four.", { when: "as he stands in the full moon, before he puts it out" }),
+    lines: [say("villain", "Daisy. Stop the train.", { when: "as he hangs from its cord before her engine, one hand held out flat" })],
+    close: shown("the rim ahead"),
+  },
   // 8.4: five pictures, no fight. The owner's line is paid back clause by clause, and a phrase of his first message is the Devil's
   // last word. Two of the five say nothing.
   {
@@ -465,6 +472,7 @@ export const story: Bible = {
       // The last boss is the villain himself (LN220).
       { act: 3, boss: "villain", scene: "a3-boss", why: ["villain.bought", "villain.herd"] },
       { act: 3, boss: "villain", scene: "a3-table", why: [] },
+      { act: 3, boss: "villain", scene: "a3-night", why: [] },
     ],
     must: ["hook.died", "hook.stole", "hook.road", "villain.bought", "world.guard", "world.rim", "turn.mask", "end.guard"],
     // 7.4: one turn, of tone. The courteous cattleman of two acts stops joking, and what rides beside her is the

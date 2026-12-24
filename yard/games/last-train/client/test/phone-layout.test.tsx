@@ -134,9 +134,10 @@ describe("the fight on a phone", () => {
       const places = new Set<string>();
       for (const { name, input } of fights()) {
         const l = phoneTrainLayout(box(size), input, aspectOf);
-        places.add(JSON.stringify([l.phone.gauge, l.phone.piles]));
+        // Under the moon the train runs lower, and where the energy and the piles stand in other fights is its engine.
+        if (l.moon === undefined) places.add(JSON.stringify([l.phone.gauge, l.phone.piles]));
         for (const f of l.foes) {
-          if (f.place.at === "aboard") continue;
+          if (f.place.at === "aboard" || l.moon !== undefined) continue;
           const middle = f.box.x + f.box.w / 2;
           const past = intentPress(f.intent).x - l.hero.plate.x - l.hero.plate.w;
           const { kind } = input.foes.find((x) => x.uid === f.uid)!;

@@ -1020,6 +1020,19 @@
     "fall": "the carriage has come loose and is rolling to a stop by itself: at its screen-left end the short coupling bar hangs down with nothing before it, and its kitchen window is dark. He stands at the railing, at his full height, far taller than the roof, the napkin still in his collar, one long arm stretched out toward screen-left with the hand open, as one calls after a train; the fork lies forgotten on the table beside the empty plate. For the first time he does not smile"
    }
   },
+  "devil_moon": {
+   "name": "The Devil Himself",
+   "like": "devil",
+   "who": "The Devil Himself, the Devil, who stands in the moon over her train and turns its light on and off by a cord, like a lamp's",
+   "look": "A very tall, lean old gentleman, long-legged and narrow. Pale ash-grey skin, a long narrow face, a neat white moustache, a thin, polite smile; two short curved bone horns come up through the crown of his wide flat-brimmed hat. Over his waistcoat and his string tie he wears a long frock coat of deep charcoal slate, open, with a broad turned-down collar, small round pale steel buttons at its cuffs and a deep plum lining, and with two long tails; narrow slate trousers, tall riding boots. He is no monster: only the horns tell. The game shows him mostly as one plain dark shadow before a bright round moon, so his outline alone must tell what he does: the horns and the hat, the nose and the moustache in profile, the arms and the two coat tails stand clear against empty ground. Shirt bone white, hat charcoal; his waistcoat and hatband are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "poses": {
+    "idle": "he stands upright and quite at his ease, his legs a little apart. One arm is raised straight up beside his hat at its full length, the hand closed round one small round pale steel knob, as one takes hold of the pull of a lamp on the ceiling; above the hand there is nothing. His other hand rests on his hip with the elbow well out, so that empty ground shows between arm and body. His two coat tails hang out behind him toward screen-right. He looks down toward screen-left",
+    "attack": "he makes a dog's head with his two hands, as one does before a lamp to throw its shadow. He leans forward from the hips, both arms stretched out at their full length toward screen-left at the height of his chest, the hands laid palm to palm: the upper fingers close together and pointing toward screen-left are the dog's muzzle, both thumbs stand up as its two ears, the lower fingers are dropped well away from the upper ones as its open mouth. His coat tails stand out behind him toward screen-right. He looks along his arms, still smiling",
+    "hit": "struck from screen-left: he is knocked back onto one heel, the other boot off the ground and kicked out toward screen-left, his back bent toward screen-right, one hand clapped on the crown of his hat between the horns, the other arm flung out with all its fingers spread. The coat tails fly forward toward screen-left under his arm. His eyes are wide open and for once he does not smile",
+    "hangs": "he hangs by one hand. That arm is stretched straight up at its full length, the hand closed round one small round pale steel knob; above the hand there is nothing. His long legs hang close together, the toes of his boots pointing down, and swing a little toward screen-right; the two coat tails hang down behind them. His feet touch nothing. The other arm is held out level toward screen-left at its full length, the hand raised flat, palm forward, the fingers together, as one stops a cab. He looks along that arm toward screen-left, his eyebrows raised, as polite as ever",
+    "sits": "he sits where he has dropped, on nothing that is painted, his long legs stretched out before him toward screen-left with the boots apart, his back a little bent, one hand set down flat behind him, the coat tails spread out on that side. His hat is tipped forward over one eye. In his other hand, in his lap, lies the small round pale steel knob, and from it a long slack length of thin pale cord trails over his knees and down beside his boots. He looks after something that has gone away toward screen-left, more puzzled than hurt, and does not smile"
+   }
+  },
   "drover": {
    "name": "The Drovers",
    "like": "animal",
@@ -1458,6 +1471,16 @@
    "look": "A long low engine and its tender, side-on, of the same bone-white enamel, raspberry pink stripe and pale steel as the kitchens it draws. In front it has a great two-pronged carving fork laid flat for a cowcatcher, and over its chimney a cook's tall white hat stands for the smoke. Six wheels in a row, raspberry pink, with one long rod; a cab with a raspberry pink roof and lit windows; coal heaped on the tender.",
    "poses": {
     "idle": "running level toward screen-left"
+   }
+  },
+  "devil_hands": {
+   "name": "The Devil's hands",
+   "like": "devil",
+   "wide": true,
+   "who": "The Devil's hands, which make a dog's head before a light",
+   "look": "Two long thin old man's hands, pale ash grey, in bone-white cuffs and the ends of two dark slate sleeves with small round pale steel buttons.",
+   "poses": {
+    "idle": "the two hands are laid palm to palm and make a dog's head in profile that opens its mouth toward screen-left. The upper fingers, close together and a little bent, are the forehead and the long muzzle; both thumbs stand up behind them as two pricked ears, one a little before the other; the lower fingers are dropped well away from the upper ones as the lower jaw, and empty ground shows in the open mouth. The wrists run level toward screen-right and end in the cuffs and a short straight piece of the sleeves."
    }
   },
   "ezra": {
@@ -2291,6 +2314,12 @@
    "char.coyote.attack": "933defa1e9e3",
    "char.coyote.hit": "e206c0b85e29",
    "char.coyote.idle": "52050dc62941",
+   "char.devil_hands.idle": "80649c026416",
+   "char.devil_moon.attack": "c231e7e0bd3d",
+   "char.devil_moon.hangs": "07f1f9b3ff3b",
+   "char.devil_moon.hit": "8012508807d1",
+   "char.devil_moon.idle": "9c460cd61888",
+   "char.devil_moon.sits": "98d875593b1e",
    "char.drover.attack": "970c3d1d300a",
    "char.drover.hit": "7ce96902fa1a",
    "char.drover.idle": "19b26c43c665",

@@ -34,6 +34,8 @@ export const RAIL = 0.39;
 export const ENGINE_MOST = 0.2;
 /** A car's length, coupler to coupler, as a share of the engine and tender's (packet, "The train's fit"). */
 export const CAR = 0.42;
+/** The tallest carriage's height, as a share of the engine's (the Powder Car's). */
+export const CAR_MOST = 0.735;
 /**
  * A flatcar with nothing on it, as a share of a loaded car's length: short and low, so it reads as room for a card and
  * the rest of the train is drawn as large as the window lets it (the designer's play, 2026-12-21: at nine flatcars the
@@ -268,6 +270,20 @@ export function byTrain(kind: string, w: number, lo: number, engine: Rect, place
   const right = runsBeside(kind) && last !== undefined ? last.x + last.w : Math.min(engine.x + (engine.w + w) / 2, engine.x + engine.w);
   return Math.max(lo + w / 2, right - w / 2);
 }
+/** Whether a foe kind stands in the moon over the train, and not beside it (foe-words/moon.ts). */
+export const inMoon = (kind: string): boolean => foeData(kind)?.moon !== undefined;
+/**
+ * The moon behind the train with the Devil in it, over the carriages, as on the title: `x`: its middle, a share of the
+ * width; `r`: at most, a share of the height. In shares of `r`: how far under its middle his feet are, and how tall he
+ * stands. `top`: how far it hangs under the run bar. The track lies as low there as the row of plates under it lets it, and
+ * every carriage's chip stands in that row: over their roofs is the moon, and his plate at its foot.
+ */
+export const MOON = { x: 0.605, r: 0.2533, feet: 0.71, tall: 1.447, top: 2 } as const;
+/** The moon under `top` with his feet on `feet`, its radius at `most`. */
+export function moonOver(x: number, top: number, feet: number, most: number): Point & { readonly r: number } {
+  const r = Math.min(most, (feet - top) / (1 + MOON.feet));
+  return { x, y: feet - MOON.feet * r, r };
+}
 /** The most models the Company Town has standing (the train's tuning). */
 const MODELS = trainTuning(game).townModels;
 
@@ -465,10 +481,13 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const ways = near ? NEAR.tall.filter((k) => k === 1 || !beside.some(isRider)).map((tall) => nearLine({ H, line: kindsAt("ahead"), throws: beside.map((k) => foeData(k)?.throws?.foe).find((k) => k !== undefined), beside, aboard: kindsAt("aboard").length > 0, bandTop, LO, HI, engine: { x: bareX, w: bareEl, h: bareEl / engineAspect }, tall, wide })) : [];
   const ahead = ways.find((x) => x.fits) ?? ways.at(-1) ?? null;
   const usual = groundOf(H);
-  const rail = ahead?.rail ?? usual.rail;
-  const foes = placed.map((f) => ({ ...f, h: (f.place.at === "aboard" ? usual.foe : (ahead?.tall ?? usual.foe)) * stature(f.kind) }));
+  const night = placed.some((f) => inMoon(f.kind));
+  const rail = night ? bandTop - RACK.up - PLATE.h - PLATE.rail : (ahead?.rail ?? usual.rail);
+  // His plate's row is clear of the highest load.
+  const moon = night ? moonOver(MOON.x * W, bar.h + MOON.top, rail - CAR_MOST * (bareEl / engineAspect) - PLATE.row - 2 * PLATE.gap, MOON.r * H) : null;
+  const foes = placed.map((f) => ({ ...f, h: moon !== null && inMoon(f.kind) ? MOON.tall * moon.r : (f.place.at === "aboard" ? usual.foe : (ahead?.tall ?? usual.foe)) * stature(f.kind) }));
   const inLine = foes.filter((f) => f.place.at === "ahead");
-  const alongside = foes.filter((f) => f.place.at === "alongside");
+  const alongside = foes.filter((f) => f.place.at === "alongside" && !inMoon(f.kind));
   /** Every foe on the ground this side of the track, left to right. */
   const ground = [...inLine, ...alongside];
   const groundW = ground.map((f) => f.h * wide(f.art));
@@ -500,8 +519,8 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   // ---- a car's chip: a small face of its card, as wide as a share of the car's length
   const chipW = Math.max(CHIP.least, Math.min(CHIP.most, Cl * CHIP.share));
   const chipH = Math.round(chipW * CHIP.ratio);
-  /** The flatcars a foe stands on: their chips stand under the rail, beside the boarder's plate, not over its legs. */
-  const boardedCars = [...new Set(foes.flatMap((f) => (f.place.at === "aboard" ? [f.place.flatcar] : [])))].sort((a, b) => a - b);
+  /** The flatcars a foe stands on: their chips stand under the rail, beside the boarder's plate, not over its legs; and every carriage's does under the moon. */
+  const boardedCars = night ? carSpots.map((c) => c.n) : [...new Set(foes.flatMap((f) => (f.place.at === "aboard" ? [f.place.flatcar] : [])))].sort((a, b) => a - b);
 
   // ---- the row under the rail: Daisy's plate, each foe aboard's, and each boarded car's chip
   const rowY = rail + PLATE.rail;
@@ -537,7 +556,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
         // A boarder's plate beside its car's chip, the two together under the car.
         return { centre: carCentre(p.at === "aboard" ? p.flatcar : 1) + (chipW + PLATE_GAP) / 2, w: boarderW };
       }),
-      ...boardedCars.map((n) => ({ centre: carCentre(n) - (boarderW + PLATE_GAP) / 2, w: chipW })),
+      ...boardedCars.map((n) => ({ centre: carCentre(n) - (night ? 0 : (boarderW + PLATE_GAP) / 2), w: chipW })),
     ],
     LO,
     HI,
@@ -609,6 +628,12 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const rowPlates = [heroPlate, ...rowPlate.values(), ...[...rowChip.values()].map(chipBox)];
   const foeSpots: FoeSpot[] = foes.map((f) => {
     const p = f.place;
+    if (moon !== null && inMoon(f.kind)) {
+      const w = f.h * wide(f.art);
+      const feet = { x: moon.x, y: moon.y + MOON.feet * moon.r };
+      const reach = reachOf(f.art, "left");
+      return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box: { x: feet.x - reach.left * w, y: feet.y - f.h, w, h: f.h }, uid: f.uid, place: p, plate: { x: feet.x - PLATE.w / 2, y: feet.y + PLATE.gap, w: PLATE.w, h: PLATE.h }, intent: { x: feet.x, y: Math.max(bar.h + 4 + INTENT.h, feet.y - f.h - INTENT.gap) } };
+    }
     if (p.at === "aboard") {
       // On its car's load, over the car's middle, held whole inside the box.
       const car = carSpots[p.flatcar - 1]!.spot;
@@ -703,6 +728,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     caboose,
     hero: { id: FIG.hero, art: ART.hero, feet: heroFeet, height: heroH, box: heroBox, plate: heroPlate },
     foes: gone.size === 0 ? foeSpots : foeSpots.filter((f) => !gone.has(f.uid)),
+    ...(moon === null ? {} : { moon }),
     heat: { x: heatAt.x - COUNT.w / 2, y: heatAt.y - COUNT.h / 2, w: COUNT.w, h: COUNT.h },
     drag: { x: Math.min(HI - COUNT.w, dragAt.x - COUNT.w / 2), y: dragAt.y - COUNT.h / 2, w: COUNT.w, h: COUNT.h },
     hand,

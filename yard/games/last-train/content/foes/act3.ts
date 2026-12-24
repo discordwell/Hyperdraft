@@ -163,4 +163,13 @@ export const ACT3_FOES = {
     name: "The Devil Himself", role: "boss", hp: 1000, data: { at: "alongside", beside: { n: 2 } }, stands: { tall: 1.3, on: "rails" },
     cycle: [move("Dinner Is Served", null, [word("serve", 16)], 3), move("I'll Have That One", "hook", [onCar(40, "car:beside")], 3), move("Spill the Gravy", "club", [hit(30)], 3)],
   },
+  // Another way he fights: in the moon over the train, whose light he turns down and up by a cord. In the dark nothing hurts
+  // him, at half moon a hit counts once, at full moon twice, and what she does not use she keeps
+  // (mechanics/train/foe-words/moon.ts). His hits grow with the light, and the first takes the back carriage: so a turn in
+  // the dark is for coupling and for saving, and part of what is saved has to be Block. drawn: 1100; 22, 34, 46,
+  // and a good train took it all in the first full moon
+  devil_moon: {
+    name: "The Devil Himself", role: "boss", hp: 1600, data: { at: "alongside", moon: { counts: [0, 1, 2] } }, stands: { tall: 1.5, on: "sky" },
+    cycle: [move("Sleep Tight", "bite", [onCar(22, "car:rear")], 3), move("Shadow Play", "bite", [hit(40)], 3), move("High Moon", "bite", [hit(54)], 3)],
+  },
 } as const satisfies FoeRows;

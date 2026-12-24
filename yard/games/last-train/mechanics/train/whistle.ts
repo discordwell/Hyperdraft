@@ -17,7 +17,8 @@
 //    be destroyed or never burns up stays, and its fire goes out.
 // 7. The Cinders in the hand burn, each heard by the train, and `held` says how many: the ash bills them. The foes are
 //    settled.
-// 8. What waits for the next turn is told: `later`, `laterEnergy` and `laterBlock`.
+// 8. What waits for the next turn is told: `later`, `laterEnergy` and `laterBlock`; with the moon behind a foe, the energy
+//    she has left is part of it (foe-words/moon.ts).
 // 9. The train as the foes' turn begins is kept (`turn.lineup`), which their words read, and what cards played left for
 //    this turn is over, but for what keeps the hand, which core asks for next.
 //
@@ -30,6 +31,7 @@ import { foesThere } from "./aim.ts";
 import { settleIn, stand } from "./couple.ts";
 import { burnCinder } from "./family/load.ts";
 import { besideAtEnd } from "./foe-words/beside.ts";
+import { keepsEnergy } from "./foe-words/moon.ts";
 import { settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { holding, reaches, stays } from "./holds.ts";
@@ -63,6 +65,7 @@ export function whistle(ctx: TrainCtx, w: Whistle): void {
   if (!port.over()) burnBoiler(ctx);
   if (!port.over()) burnCars(ctx);
   if (!port.over()) burnHand(ctx);
+  if (!port.over()) keepsEnergy(ctx);
   if (!port.over() && s.next.draw > 0) port.emit("later", s.next.draw);
   if (!port.over() && s.next.energy > 0) port.emit("laterEnergy", s.next.energy);
   if (!port.over() && s.next.block > 0) port.emit("laterBlock", s.next.block);

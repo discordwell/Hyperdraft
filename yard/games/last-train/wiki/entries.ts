@@ -254,6 +254,10 @@ const FOES: OwnEntries["foes"] = {
     rule: "Only the carriages beside his table can hit him, and each Highball brings up one more. On turns 1, 4 and 7 his dinner hits you for each of your places beside him.",
     looks: "devil satan dinner table fork napkin dining train kitchen boss final act 3",
   },
+  devil_moon: {
+    rule: "The moon behind him is dark on turns 1 and 4, and nothing can hurt him then. On turns 3 and 6 it is full: he takes double damage, and hits you hardest. The energy and the cards you don't use stay yours for the next turn.",
+    looks: "devil satan moon night cord shadow eyes boss final act 3",
+  },
 };
 
 const PLAIN: Readonly<Record<TermId, string>> = {

@@ -3,10 +3,10 @@
 
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { standsOf } from "../content/keys.ts";
 import type { BedAt, PageKind } from "../../../packages/shell/src/game.ts";
 import type { BedName } from "../audio/beds.ts";
 import { TRACK } from "../audio/track.ts";
+import { standsOf } from "../content/keys.ts";
 import type { LtObs } from "./shape.tsx";
 
 /** What the page's music follows, as bits of `BedAt.part`. */
@@ -33,8 +33,8 @@ export function bedAt(o: LtObs): BedAt {
     (ahead ? PART.bossNext : 0) |
     (screen.view === "over" && screen.result === "lost" ? PART.lost : 0) |
     (nearEnd(o) ? PART.low : 0) |
-    // He draws up on the first turn, and by the second he has long been there.
-    (screen.view === "encounter" && boss !== undefined && screen.turn === 1 ? PART.comes : 0) |
+    // He draws up on the first turn, and by the second he has long been there. One in the sky has no wheels to be heard.
+    (screen.view === "encounter" && boss !== undefined && screen.turn === 1 && standsOf(boss.enemy)?.on !== "sky" ? PART.comes : 0) |
     (boss?.enemy.startsWith("devil") === true && standsOf(boss.enemy)?.on !== "rails" ? PART.rides : 0);
   return { act: run.act, boss: boss !== undefined, part };
 }

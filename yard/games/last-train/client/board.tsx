@@ -99,6 +99,8 @@ const VOICE_MS = 700;
 const CASTS = { n: 5, from: 0.05, each: 0.055 } as const;
 const FLAPS_HEARD = { name: { sound: "board.flap" satisfies TrainSound }, small: { sound: "board.flap" satisfies TrainSound, gain: -9, rate: 1.2 } } as const satisfies Readonly<Record<string, SoundAsk>>;
 
+/** Under a moon her train runs low (layout.tsx), and the board has only the row of its plates to stand in: it goes by before them. */
+const OVER_PLATES: CSSProperties = { zIndex: 1 };
 /** How wide a flap is: a boss's name as large as the page has room for, a hard fight's foe smaller. */
 const FLAP_AT = { desk: { boss: 46, hard: 27 }, phone: { boss: 24, hard: 16 } } as const;
 
@@ -163,6 +165,8 @@ export function NameBoard(props: { readonly m: Parameters<typeof comingIn>[0]; r
       sounds(voiceOf(String(boss.enemy), { dip: 6 }));
       // Her first bet is set down as she draws level (rail/pot.ts).
       if (by.how === "boat") sounds({ sound: "scrip.in", after: pressed ? 0 : VOICE_MS, gain: -2 });
+      // A low bell as he stands in the moon.
+      if (by.how === "rises") sounds({ sound: "goes.bell", after: pressed ? 0 : VOICE_MS, rate: 0.5, dip: 6 });
     }, pressed ? 0 : Math.max(0, by.beside - VOICE_MS));
     return () => clearTimeout(at);
   }, [pressed]);
@@ -175,12 +179,16 @@ export function NameBoard(props: { readonly m: Parameters<typeof comingIn>[0]; r
     }, 0.5 * by.beside);
     return () => clearTimeout(at);
   }, [pressed]);
+  // The moon comes up behind her with a cold breath.
+  useEffect(() => {
+    if (by?.how === "rises" && by.beside > 0) sounds({ sound: "voice.cold", rate: 0.7, dip: 4 });
+  }, []);
   useEffect(() => {
     if (pressed && !gone) over();
   }, [pressed]);
   if (by === null || board === null || gone || pressed || boss === undefined) return null;
   return (
-    <div style={{ position: "absolute", left: props.at.left, width: props.at.right - props.at.left, top: 0, height: props.at.foot, overflow: "hidden", pointerEvents: "none" }}>
+    <div style={{ position: "absolute", left: props.at.left, width: props.at.right - props.at.left, top: 0, height: props.at.foot, overflow: "hidden", pointerEvents: "none", ...(by.how === "rises" ? OVER_PLATES : {}) }}>
       <FlapsCss />
       <Passing name={boss.name} how={by.how} board={board} at={{ ...props.at, left: 0, right: props.at.right - props.at.left, clear: props.at.clear - props.at.left }} phone={props.phone} onGone={over} />
     </div>
