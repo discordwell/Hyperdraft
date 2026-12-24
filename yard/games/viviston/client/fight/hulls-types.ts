@@ -122,6 +122,8 @@ export type Hulls = {
   great?(kind: string): boolean;
   /** How long its picture is, in radii of the ship. Without this, as long as the plain one. */
   long?(kind: string): number;
+  /** Whether it lies level whatever happens, and never hurries (asked for so, 2026-12-24). */
+  level?(kind: string): boolean;
   size(w: number, h: number, dpr: number): void;
   dispose(): void;
 };

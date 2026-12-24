@@ -102,7 +102,7 @@ const PANES: readonly Pane[] = [[774, 171, 358, 107], [1149, 171, 371, 107], [15
 const CUT: readonly Pane[] = [[768, 154, 370, 128], [1143, 154, 383, 128], [1529, 160, 367, 123], [678, 290, 413, 128], [1092, 289, 392, 129], [1487, 289, 449, 129], [638, 425, 430, 125], [1083, 425, 385, 115], [1482, 425, 426, 104]];
 const HUB: readonly P[] = [[988, 226], [1297, 226], [1748, 226], [844, 356], [1325, 355], [1667, 355], [894, 471], [1238, 471], [1736, 471]];
 /** Rank and the four before it: the same stone, one hollow and one slab after the other, all of one size, so that one sees in which order they have to go (asked for so, 2026-12-24). `x`: where its slabs hang and how wide each is, from the middle on. */
-const ROW_LONG = 5.2, ROW_WIDE = 1213;
+const ROW_LONG = 4.7, ROW_WIDE = 1213;
 const ranked = (name: string, w: number, x: readonly P[], more: Partial<Ship> = {}): Ship => ({
   made: { t: 'weights', rest: name, over: `${name}-over`, dark: `${name}-dark`, at: [0, 380], weights: x, foot: 361.6, rim: 394.4, deep: 138 }, way: SEALS, stiff: true, level: true, turn: 0, w, mid: [w / 2, 252], bow: [w / 2, 502], fires: [], thick: 500, long: { far: (ROW_LONG * w) / ROW_WIDE, held: (ROW_LONG * w) / ROW_WIDE },
   left: { x: w / 2, hulls: [], kept: 1, painted: { bow: ['rank-slab', x[0]![0] - 1.6, 1.6, 129, 362], stern: [name, 0, 0, w, 505] } }, ...more,
@@ -168,7 +168,7 @@ const OWN: Readonly<Record<string, Ship>> = {
   everythingInItsPlace: { made: { t: 'whole', rest: 'absolute-page', strikes: null }, far: 'absolute-far', way: { ...POSTS, /* its last light goes out, and its last piece with it */ ends: 3.5 }, stiff: true, turn: 0, w: 1200, mid: [600, 283], bow: [600, 400], fires: [], thick: 354, left: 'absolute-left', long: { far: 3.9, held: 3.9 } },
   station: { made: { t: 'whole', rest: 'absolute-gate', strikes: null }, way: POSTS, stiff: true, turn: 0, w: 398, mid: [199, 115], bow: [199, 190], fires: [], thick: 154, left: 'absolute-slab', long: { far: 2.68, held: 2.68 } },
   // The Adjutant: one block over one hollow. It strikes nobody: its block comes down with every blow that the others owe to it (tools: cut.py; asked for so, 2026-12-24).
-  bosun: { made: { t: 'weights', rest: 'adjutant', over: 'adjutant-over', dark: 'adjutant-dark', at: [377.3, 360], weights: [[385.2, 295.9]], foot: 314.6, rim: 405, deep: 250, side: [35.3, 34.5] }, way: STAYS, stiff: true, level: true, turn: 0, w: 1068, mid: [534, 311], bow: [534, 619], fires: [], thick: 600, left: { x: 534, hulls: [], kept: 0.8, painted: { bow: ['adjutant-block', 383.8, 0.7, 334, 316], stern: ['adjutant', 0, 0, 1068, 622] } }, long: { far: 3.7, held: 3.7 } },
+  bosun: { made: { t: 'weights', rest: 'adjutant', over: 'adjutant-over', dark: 'adjutant-dark', at: [377.3, 360], weights: [[385.2, 295.9]], foot: 314.6, rim: 405, deep: 250, side: [35.3, 34.5] }, way: { ...STAYS, still: true }, stiff: true, level: true, turn: 0, w: 1068, mid: [534, 311], bow: [534, 619], fires: [], thick: 600, left: { x: 534, hulls: [], kept: 0.8, painted: { bow: ['adjutant-block', 383.8, 0.7, 334, 316], stern: ['adjutant', 0, 0, 1068, 622] } }, long: { far: 3.7, held: 3.7 } },
   // Rank: eight slabs over eight slots; the more its blow has grown, the more of them come down with it.
   knowYourStation: ranked('rank', ROW_WIDE, [[476.8, 115.2], [620.8, 115.2], [328.8, 120], [764, 119.2], [180, 125.6], [908.8, 124.8], [32, 128], [1053.6, 128]]),
   turretA: ranked('first', 193, [[38.4, 115.2]]),
