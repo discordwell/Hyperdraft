@@ -298,7 +298,7 @@ const signs: readonly SignEntry[] = [
   { sign: "hit_coin", name: "Hit, and takes coin", line: "It hits you for that much. Whatever your Block doesn't stop costs you as much coin, too." },
   { sign: "cue", name: "Hit, twice if you ride", line: "It hits you for that much, or twice as much if you ride on this turn." },
   { sign: "penance", name: "Hit for each trick", line: "It hits you that much for every trick this turn.", to: "t:trick" },
-  { sign: "grows", name: "Next time", line: "How hard the hit beside it will be the next time." },
+  { sign: "grows", name: "Next turn", line: "How hard the hit beside it will be next turn." },
   { sign: "aim", name: "Aim", line: "The hit beside it misses if you take that much health off him first." },
   { sign: "armour", name: "Block", line: "It guards itself, or the one beside it. Your landing has to go through that first.", to: "t:block" },
   { sign: "mend", name: "Heals", line: "It heals that much, itself or its friends." },

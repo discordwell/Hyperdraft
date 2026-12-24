@@ -564,7 +564,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     sign: (h, at) => {
       const [wants, on] = [lords(LORD.wants, h), at?.now.n ?? 0];
       const n = at === null ? 1 : marksLeft(at);
-      return figure(on < wants ? `${on}/${wants}` : on, n === 0 ? [] : [strikes(n * lords(LORD.him, h)), costs(n * (at === null ? lords<readonly number[]>(LORD.her, h)[0]! : offHer(at)))]);
+      // Marks that are all rubbed out first cost her nothing, and it says so: there are marks there, and a mark costs her.
+      return figure(on < wants ? `${on}/${wants}` : on, n === 0 ? (on === 0 ? [] : [costs(0)]) : [strikes(n * lords(LORD.him, h)), costs(n * (at === null ? lords<readonly number[]>(LORD.her, h)[0]! : offHer(at)))]);
     },
     pays: [],
     place: true,
@@ -609,9 +610,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     things: (at) => ({ sand1: filled(at) > 0 ? 1 : 0, sand2: filled(at) > 1 ? 1 : 0 }),
     chalked: ({ now }) => [now.n],
     note: (at) => {
-      if (wanting(at) > 0) return `${wanting(at)} more and you can land on him`;
-      const rubbed = at.now.n - marksLeft(at);
-      return rubbed === 0 ? null : `the cloths rub out ${rubbed}`;
+      const rubbed = at.now.n - marksLeft(at), says = [...(wanting(at) > 0 ? [`${wanting(at)} more and you can land on him`] : []), ...(rubbed === 0 ? [] : [`his Attendants rub ${rubbed} out first`])];
+      return says.length === 0 ? null : says.join("; ");
     },
     stands: (at, uid) => {
       const left = FILLS - filled(at);

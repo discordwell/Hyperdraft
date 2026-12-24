@@ -233,6 +233,15 @@ describe("Lord Alabaster", () => {
     const after = ride(s);
     expect([s.run.hp - after.run.hp, lord(after).hp, marks(after)]).toEqual([4, FLOOR[0] - 320, 4]);
   });
+  // Regression (2026-12-24, somebody who added up nineteen turns): one mark lay there, a mark costs her 1 each turn, and nothing was taken, since each
+  // Attendant rubs one out first: the sign says what is left to pay for, and that is what the turn then takes.
+  it("has its sign say what the marks will cost her once they have been rubbed out, nothing among it", () => {
+    for (let n = 0; n <= 5; n++) {
+      const s = marked(having(start("a3-boss"), 500), n), trick = viewOf(s).spot.trick!, cost = trick.sign.marks.find((m) => m.does === "costs")?.n, takes = s.run.hp - ride(s).run.hp;
+      expect(cost, `${n} marks`).toBe(n === 0 ? undefined : takes === 0 ? "0" : `\u2212${takes}`);
+      expect(trick.note?.includes("rub") ?? false, `${n} marks`).toBe(n > 0);
+    }
+  });
   // Regression (2026-12-24, a player): "Call an Attendant: no Gallery Attendants arrive and 7 damage."
   it("says nothing of a call that nobody answers, while both of them stand, and says who comes once one is down", () => {
     const s = start("a3-boss"), says = (x: GameState) => (observe(game, x).screen as Extract<ReturnType<typeof observe>["screen"], { view: "encounter" }>).enemies.find((e) => e.enemy === foe("lord"))!.intent!.text;
