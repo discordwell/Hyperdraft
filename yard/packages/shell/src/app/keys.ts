@@ -1,5 +1,5 @@
 // Where a key goes (SPEC §6.10; game.ts `Views.keys`): the shell's own keys first (Space skips, Escape cancels, Ctrl+Z
-// and Command+Z undo), then the game's, then the hand's (ui/hand/now.ts: the numbers, Enter, the arrows). Nothing reaches the game, and nothing is undone, while a layer that takes the page
+// and Command+Z undo, D and M call up the deck and the map: app/corner.ts), then the game's, then the hand's (ui/hand/now.ts: the numbers, Enter, the arrows). Nothing reaches the game, and nothing is undone, while a layer that takes the page
 // is drawn over it: the run's introduction, a drawer, a panel over the page (ask T7-intro-keys: on the second game, W
 // under the introduction worked the first turn before the player had seen it, and Undo could not take it back). The
 // player acts on the page only once they can see it.
@@ -8,6 +8,7 @@ import type { GameShape } from "../game.ts";
 import { ATTR } from "../page.ts";
 import { drags } from "../ui/drag.ts";
 import { handKey } from "../ui/hand/now.ts";
+import { cornerKey, pressSign } from "./corner.ts";
 import { pageHeld } from "./held.ts";
 import { leftByPointer } from "./input.ts";
 import type { Store } from "./store.ts";
@@ -23,7 +24,7 @@ type Corner = keyof typeof CORNER_KEYS;
 const CORNER = Object.keys(CORNER_KEYS) as readonly Corner[];
 
 /** The part of a key press the router reads; a browser's KeyboardEvent is one. */
-export type KeyPress = Pick<KeyboardEvent, "key" | "repeat" | "metaKey" | "altKey" | "ctrlKey" | "shiftKey" | "target" | "preventDefault">;
+export type KeyPress = Pick<KeyboardEvent, "key" | "repeat" | "metaKey" | "altKey" | "ctrlKey" | "shiftKey" | "target" | "preventDefault"> & Partial<Pick<KeyboardEvent, "defaultPrevented">>;
 
 /** Whether a key press is typing into a field, which no key of the page takes; a slider is no field, and Escape shuts the page it is on. */
 function typing(target: EventTarget | null): boolean {
@@ -79,6 +80,13 @@ function cornerOf<G extends GameShape>(store: Store<G>, e: KeyPress): Corner | n
   return name === "map" && store.game.views.route(model, shell).view === "run" ? null : name;
 }
 
+/** A replay the player did not start stands at its end under what a press opens over it. */
+function endReplay<G extends GameShape>(store: Store<G>): void {
+  if (!store.interceptsInput()) return;
+  store.skipToEnd();
+  store.goOn();
+}
+
 /** Routes one key press. True when the page took it. */
 export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boolean {
   // The button is not pressed again; the key goes on to the game and the hand, as from anywhere on the page.
@@ -94,6 +102,12 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
   }
   if (e.key === "Escape") {
     store.cancel();
+    return true;
+  }
+  // D and M are presses of the corner's two signs (app/corner.ts), wherever a press on the sign would do something: over a
+  // drawer they open, and at the end of a replay the player did not start. A card in the air is the pointer's.
+  if (store.game.views.corner !== undefined && !e.ctrlKey && !e.metaKey && e.defaultPrevented !== true && (drags.get() === null || drags.get()!.carried === true) && pressSign(cornerKey(e.key), () => endReplay(store))) {
+    e.preventDefault();
     return true;
   }
   // §6.10: during a replay the player did not start, keys only skip.
