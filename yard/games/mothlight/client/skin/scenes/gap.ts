@@ -217,7 +217,7 @@ export const gap = (): Scene => ({
   over: "#5f93d8", under: "#122038", dim: 0.8,
   skies: { cloud: [0.5, 0.86], swell: 0.035 },
   lamp: { power: 0.62, spill: [3.6, 0.5] },
-  pip: { at: [-1.13, 0.41, 1.2], tall: 0.72, as: RAISED, look: [40, 8] },
+  pip: { at: [-0.98, 0.41, 1.16], tall: 0.72, as: RAISED, look: [40, 8] },
   marks: { gives: [-0.3, 0.05, 1.5], from: [0.1, 0.3, 0.6] },
   answers: {
     stand: [{ from: 0, ms: 460, to: { at: [-0.04, 0.16, -0.1], look: [212, 6], as: HELD }, over: 0.35 }],
