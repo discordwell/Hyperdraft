@@ -57,3 +57,4 @@ char.prizefighter.*.webp -filter -diff -merge
 *.town_clock.webp -filter -diff -merge
 char.town_clock.*.webp -filter -diff -merge
 pieces/*.webp -filter -diff -merge
+char.villain.*.webp -filter -diff -merge

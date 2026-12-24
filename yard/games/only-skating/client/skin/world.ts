@@ -919,7 +919,7 @@ function buildWorld(backdrop: string, title: boolean, step: Step, aspect:number)
     const root=new T.Group();
     const width=playing?2200:1000*aspect;
     if(room) pump(root,width);
-    const reflect=room ? undefined : park(root,width,beyond,playing);
+    else park(root,width,beyond,playing);
     batches(root);
     if(playing) {
       const spans=new Set<T.IUniform>();
@@ -932,7 +932,7 @@ function buildWorld(backdrop: string, title: boolean, step: Step, aspect:number)
         for(const span of spans) span.value=1000*a;
       });
     }
-    return {root,reflect,animate(_time:number){}};
+    return {root,animate(_time:number){}};
   }
   if(backdrop==='undercity'||backdrop==='bg.city.drain'){
     const scene=new T.Group(), {drain,clock,wide}=undercity(scene), apron=own ? null : fightTerraces(scene,fight ?? 'undercity');

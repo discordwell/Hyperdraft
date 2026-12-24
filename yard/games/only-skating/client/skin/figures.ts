@@ -84,9 +84,9 @@ const standing = (id: BodyId, { figure, kit }: Filed): Made => (as, key, drawn) 
   if (body.posed) return kit.follow(drawn(), figure, follows(body, as));
   // On the same ground as a figure drawn in code (theatre.tsx `fightCast`).
   const at = { height: as.tall/DRAWN_SHARE, ground: FEET_DROP-.53/DRAWN_SHARE, tint: body.tint };
-  const way = wayOf(key);
+  const way = wayOf(key), sound = as.foot ?? body.foot;
   // The time of his way to her is what it is for the one drawn in code (goes.ts).
-  const his = kit.stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: as.goes ?? body.goes, breaks: body.breaks, without: as.without, swells: as.swells, looks: body.looks, hurt: body.hurt, away: body.away, copies: body.copies && copyOf, idles: body.idles, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: as.foot ?? body.foot, gain: home ? HOME : 0 }]) });
+  const his = kit.stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: as.goes ?? body.goes, breaks: body.breaks, without: as.without, swells: as.swells, looks: body.looks, hurt: body.hurt, away: body.away, copies: body.copies && copyOf, idles: body.idles, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: sound === null ? undefined : home => heardNow([{ sound, gain: home ? HOME : 0 }]) });
   return { ...leaving(body.strikes?.[GONG] === undefined ? his : calls(his)), trails: false };
 };
 

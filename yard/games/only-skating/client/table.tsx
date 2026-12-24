@@ -21,13 +21,14 @@ import { andList, cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, CardMark, DesignBox, Ground, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { castName } from "../content/act2.ts";
 import { game } from "../content/index.ts";
-import { FOES, looksLike } from "../content/keys.ts";
+import { FOES, foe, looksLike } from "../content/keys.ts";
 import { debtHitWords } from "../mechanics/debt/observe.ts";
 import { DEBT, GOD_TRICK_OF, type ManagementView } from "../mechanics/types.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
 import { THIRD } from "../mechanics/line/cardop.ts";
 import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
+import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { Take } from "../mechanics/line/glance.ts";
 import { glanceOf, pointsSaid } from "../mechanics/line/glance.ts";
 import { deedMarks } from "./deeds.ts";
@@ -46,7 +47,7 @@ import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, God
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, art, look } from "./art.tsx";
 import { type SmallCard, faceTitle, smallCard } from "./card-plus.tsx";
-import { withOf } from "./blows.ts";
+import { HELD, withOf } from "./blows.ts";
 import { topOf, whoseBody } from "./bodies.ts";
 import { MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
 import { thingGlyph } from "./place-marks.ts";
@@ -741,8 +742,8 @@ export const sceneOf: SceneOf = (m, box) => {
       ...foes.map((e): StageFigure => {
         const f = placeOf(l, e.uid as number);
         const figure = look.figureArt(e.enemy as string);
-        const ready = readyWith(e, enc), shows = framedBy(m, f.uid), block = m.view?.encounter?.enemies.find((x) => x.uid === e.uid)?.block ?? e.block;
-        const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}) };
+        const ready = heldNow(e, m.view) ? HELD : readyWith(e, enc), shows = framedBy(m, f.uid), block = m.view?.encounter?.enemies.find((x) => x.uid === e.uid)?.block ?? e.block;
+        const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...lifts(figure) };
       }),
     ],
@@ -1235,6 +1236,12 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
 function sparesOnce(chips: readonly IntentChip[]): IntentChip[] {
   const says = chips.filter((c) => c.glyph === "spares"), kept = says.find((c) => c.n === null) ?? says[0];
   return chips.filter((c) => c.glyph !== "spares" || c === kept);
+}
+
+/** Velvet stopped at 1, from the blow that does it on: she hangs there whatever the badge over her still says. */
+function heldNow(e: EnemyView, v: View | null): boolean {
+  const hp = v?.encounter?.enemies.find((x) => x.uid === e.uid)?.hp ?? e.hp;
+  return e.enemy === foe("velvet") && hp > 0 && hp <= lineTuning(game).velvetFloor;
 }
 
 /** The Cook has no pot before him and none on its way: he knows it, and it is in his face (the shell's cinema/figure/features.ts). */
