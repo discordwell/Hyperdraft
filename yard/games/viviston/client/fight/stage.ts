@@ -7,7 +7,7 @@ import type { People } from "../peoples.ts";
 import { peopleOf as knownOf } from "../peoples.ts";
 import { Aura } from "./aura.ts";
 import { IN_BAY, TURNS, bayAt } from "../../rules/cubicles.ts";
-import { deep, HAULS } from "../../look/hauled.ts";
+import { deep, HAULS, TEARS } from "../../look/hauled.ts";
 import { dims } from "../../ship/dead.ts";
 import { weighs } from "../../ship/struck.ts";
 import { quiet } from "../../../../packages/shell/src/art/coming.ts";
@@ -53,7 +53,7 @@ import { KNOCKS, Quills } from "./quill.ts";
 import type { Longer, Playing } from "./play.ts";
 import { play } from "./play.ts";
 import type { Leaves } from "./ends.ts";
-import { DARK, GOLD, STOWS, golden, letsGo, noted, trails, wide } from "./ends.ts";
+import { after, DARK, GOLD, STOWS, golden, letsGo, noted, trails, wide } from "./ends.ts";
 import { gold } from "./gold.ts";
 import { Past } from "./past.ts";
 import { Seats } from "./seats.ts";
@@ -2011,7 +2011,7 @@ export class Stage {
     if (this.playing !== null) this.fx = this.fx.filter((e) => e.k !== "say" || e.stays === true);
     if (s.see.over === null) this.host.style.opacity = "";
     this.shaken?.cancel(); this.o.her.tell({ struck: null });
-    /* cut short: everything stands where it belongs */ if (undone || (this.playing !== null && this.clocked !== null && this.clocked < this.playing.ms - 1000 * Math.max(0.05, 2 * this.passed))) this.bringing.clear();
+    /* cut short: everything stands where it belongs */ if (undone || (this.playing !== null && this.clocked !== null && this.clocked < this.playing.ms - 1000 * Math.max(0.05, 2 * this.passed))) { this.bringing.clear(); for (const id of this.quarried.keys()) this.quarried.set(id, 0); }
     this.playing = null; this.sets.clear(); this.going = null; this.idle = null; this.view = clone(s.see); if (undone) { this.finale = null; this.past.clear(); } this.flights.clear(); this.poised = null; this.locked.clear();
   }
   /** Another moment of this fight is looked at on the way back, or the fight itself again: it stands there whole, no act is played or heard for it, and no hand of hers goes from the one to the other (asked for so, 2026-12-24). */
@@ -2536,7 +2536,7 @@ export class Stage {
   /** The fight a playing turn is on its way to. */
   get next(): Fight { const s = this.shown as Shown; return s.next ?? s.see; }
   /** The fight is won. */
-  homeward(room = STOWS): void { const v = this.view as Fight; /* it is won: the doors of her back rise, before her hands come up on the next page (asked for so, 2026-12-23) */ this.won = true; this.stoneTill = 0; this.o.her.tell({ open: true }); /* The last ship of the run is broken: her hands rise, and go on rising as the page changes (asked for so, 2026-12-23). */ if (this.o.rules.over(v) === "in" && this.o.her.loosens !== undefined) { this.hushed = true; this.host.dataset["over"] = "won"; this.floating = this.o.her.loosens(true); this.letsLoose(); this.doubled = true; } const ids = this.o.rules.keeps(v); const own = ids.filter((id) => (thingOf(v, id)?.home ?? null) !== null).sort((a, b) => this.p(a).x - this.p(b).x); this.going = { from: this.now, ids: new Set(ids), out: new Set(ids), gold: new Map(own.map((id, i) => [id, golden(i, own.length)])), into: this.setsHome(v, ids, room) }; takes(ids.flatMap((id) => { const q = thingOf(v, id); return q?.kind === "wreck" ? [{ id, kind: q.of ?? "picket" }] : []; })); }
+  homeward(room = STOWS): void { const v = this.view as Fight; /* it is won: the doors of her back rise, before her hands come up on the next page (asked for so, 2026-12-23) */ this.won = true; this.stoneTill = 0; this.o.her.tell({ open: true }); /* The last ship of the run is broken: her hands rise, and go on rising as the page changes (asked for so, 2026-12-23). */ if (this.o.rules.over(v) === "in" && this.o.her.loosens !== undefined) { this.hushed = true; this.host.dataset["over"] = "won"; this.floating = this.o.her.loosens(true); this.letsLoose(); this.doubled = true; } const ids = this.o.rules.keeps(v); const own = ids.filter((id) => (thingOf(v, id)?.home ?? null) !== null).sort((a, b) => this.p(a).x - this.p(b).x), into = this.setsHome(v, ids, room), lands = into === null ? null : this.bringing.last(this.now); /* what comes down into her is looked at until it lies there: only then do her containers turn gold, the nearest to it first (asked for so, 2026-12-24) */ if (lands !== null) { const at = this.rackAt(into?.get(lands.id)) ?? this.p(lands.id); own.sort((a, b) => Math.abs(this.p(a).x - at.x) - Math.abs(this.p(b).x - at.x)); } this.going = { from: this.now, ids: new Set(ids), out: new Set(ids), gold: new Map(own.map((id, i) => [id, lands === null ? golden(i, own.length) : after(i, own.length, lands.in, room)])), into }; takes(ids.flatMap((id) => { const q = thingOf(v, id); return q?.kind === "wreck" ? [{ id, kind: q.of ?? "picket" }] : []; })); }
   /** The paint of a container, the same in her hand as on her back. */
   private paint(id: string): string | null {
     const at = this.berths.get(id), now = at === undefined ? null : this.o.her.paint(at);
@@ -2894,8 +2894,10 @@ export class Stage {
       this.puts(t, { id: over === a.id && this.hot !== null ? this.hot : a.id }, [{ icon: "back", says: over === a.id ? "Press the hand, and what it did is taken back. The other hands stay. Pull it elsewhere, and it does that instead." : "What it did goes back too." }], { x: p.x + away, y: p.y - away }, "center", 1.2 * this.iconPx());
     }
   }
-  /** What is left of a wall is seen once that has come down (`niches.ts`). */
-  private rubble(id: string): number { const p = this.pieces.get(id); return p === undefined || this.o.calm || this.view === null || ![HAS_WALL, HAS_GATES].includes(thingOf(this.view, id)?.of ?? "") ? 1 : Math.max(0, Math.min(1, (this.now - p.from - (thingOf(this.view, id)?.of === HAS_GATES ? 3.1 : 1.6)) / 1)); }
+  /** The pieces that a hand pulled out of a wall as it broke, and since when each is seen (asked for so, 2026-12-24). */
+  private readonly quarried = new Map<string, number>();
+  /** What else is left of a wall is seen once that has come down (`niches.ts`). */
+  private rubble(id: string): number { const p = this.pieces.get(id), out = this.quarried.get(id); return p === undefined || this.o.calm || this.view === null ? 1 : out !== undefined ? Math.max(0, Math.min(1, (this.now - out) / 0.05)) : ![HAS_WALL, HAS_GATES].includes(thingOf(this.view, id)?.of ?? "") ? 1 : Math.max(0, Math.min(1, (this.now - p.from - (thingOf(this.view, id)?.of === HAS_GATES ? 3.1 : 1.6)) / 1)); }
   /** What has to do with the thing pointed at; null: nothing is pointed at, or it concerns only itself. */
   private about(v: Fight, id: string | null): ReadonlySet<string> | null {
     if (id === null || id === "blood") return null;
@@ -3272,7 +3274,7 @@ export class Stage {
     /* with the wall go its shutters, and the hands on them */ const all = (this.view as Fight).arms.filter((a) => a.on === id || (slab?.kind === HAS_GATES && foeOf(this.view as Fight, a.on)?.kind === GATE));
     const gone = gives?.tears ?? 0, /* it stands still first and makes that good afterwards (`halts`) */ wall = gone === 0 ? undefined : Math.round((1000 * (gone < 2.5 * HALT ? HALT + (gone - 0.1 * HALT) / 1.6 : gone)) / this.rate);
     if (into !== null) { const n = this.takesIn(this.view as Fight, [[into, p.x]]).get(into); if (n === undefined) this.racked.delete(into); else this.racked.set(into, n); }
-    /* on trial it hangs bent in all of them until it tears, and then in the one that has it (asked for so, 2026-12-24) */ if (this.trial) { const { tears, hauls, off } = gives ?? { tears: 0, hauls: HAULS, off: { x: 0, y: 0 } }; this.bringing.breaks(into ?? id, { x: p.x + off.x, y: p.y + off.y }, this.now, { tears, hauls }, by === null ? null : { id: by, at: this.p(by) }, new Map(all.flatMap((a) => (a.id === by ? [] : [[a.id, { ...this.p(a.id) }]])))); for (const a of all) { const q = this.pos.get(a.id); this.fists.set(a.id, this.now + tears + (a.id === by ? hauls + 0.05 : 0)); if (q !== undefined) q.shake = 1; } return wall; }
+    /* on trial it hangs bent in all of them until it tears, and then in the one that has it (asked for so, 2026-12-24) */ if (this.trial) { const has = by === null ? null : this.p(by), /* a wall cracks, and the piece comes out of it where her hand is; the rest falls after it (asked for so, 2026-12-24) */ quarried = stone && has !== null && into !== null, { tears, hauls, off } = gives ?? { tears: quarried ? TEARS.held : 0, hauls: HAULS, off: quarried ? { x: has.x - p.x, y: has.y - p.y } : { x: 0, y: 0 } }; if (quarried) this.quarried.set(into, this.now + tears); if (quarried) this.add({ k: "bits", x: has.x, y: has.y, n: 22, color: "#c9c3b4", from: this.now + tears, life: 0.9, seed: this.now * 13 + has.x }); this.bringing.breaks(into ?? id, { x: p.x + off.x, y: p.y + off.y }, this.now, { tears, hauls }, by === null ? null : { id: by, at: this.p(by) }, new Map(all.flatMap((a) => (a.id === by ? [] : [[a.id, { ...this.p(a.id) }]])))); for (const a of all) { const q = this.pos.get(a.id); this.fists.set(a.id, this.now + tears + (a.id === by ? hauls + 0.05 : 0)); if (q !== undefined) q.shake = 1; } return wall; }
     for (const a of all) { const q = this.pos.get(a.id), at = this.p(a.id), long = Math.hypot(at.x - p.x, at.y - p.y) || 1; this.opens(a.id); if (q !== undefined) { q.vx += ((at.x - p.x) / long) * 620 * this.z; q.vy += ((at.y - p.y) / long) * 620 * this.z; } }
     return wall;
   }

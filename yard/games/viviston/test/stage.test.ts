@@ -2645,11 +2645,11 @@ test("what is left of a ship is seen in the hand that has it from the moment it 
 });
 
 /** A turn that breaks a ship, on a page with her open bays: every cubicle where it is, and all that she and the sound are told. */
-async function breaking(before: State, key: string): Promise<{ readonly stage: Stage; readonly wreck: string; readonly told: { readonly dips: number[]; readonly down: number[] }; readonly at: (n: number) => Spot; readonly p: (id: string) => Spot; readonly home: (id: string) => Spot; /** Draws until so many ms of the turn. */ readonly until: (ms: number) => void; readonly done: () => void; readonly broke: () => boolean }> {
+async function breaking(before: State, key: string): Promise<{ readonly stage: Stage; readonly wreck: string; readonly told: { readonly dips: number[]; readonly down: number[]; /** For each container that turns gold: how many pieces had landed by then. */ readonly gold: number[] }; readonly at: (n: number) => Spot; readonly p: (id: string) => Spot; readonly home: (id: string) => Spot; /** Draws until so many ms of the turn. */ readonly until: (ms: number) => void; readonly done: () => void; readonly broke: () => boolean }> {
   rests = whole = stacks = true; const { bays } = FLANK; cargo = new Map(Array.from({ length: 20 }, (_, n) => [`cubicle:${n}`, standsAt(bays!, n)] as const));
-  const see = (q: State): Fight => q as unknown as Fight, after = step(K, before, key), events = after.events as readonly Ev[], stage = up(1728, 934, false, false), told = { dips: [] as number[], down: [] as number[] };
+  const see = (q: State): Fight => q as unknown as Fight, after = step(K, before, key), events = after.events as readonly Ev[], stage = up(1728, 934, false, false), told = { dips: [] as number[], down: [] as number[], gold: [] as number[] };
   const seen = stage as unknown as { p(id: string): Spot; home: ReadonlyMap<string, Spot>; o: { say: (e: Ev) => void; her: { tell: (what: { readonly dips?: number }) => void } } };
-  seen.o.say = (e) => { if (e.t === "down") told.down.push((e as { readonly in?: number }).in ?? -1); }; seen.o.her.tell = (what) => { if (what.dips !== undefined) told.dips.push(what.dips); };
+  seen.o.say = (e) => { if (e.t === "down") told.down.push((e as { readonly in?: number }).in ?? -1); if (e.t === "gold") told.gold.push(told.dips.length); }; seen.o.her.tell = (what) => { if (what.dips !== undefined) told.dips.push(what.dips); };
   stage.show({ see: see(before), next: see(before), played: null, clock: () => null, legal: new Set(keys(K, before, true)) }); await opens(stage);
   let now = 1000, t = 0; for (let i = 0; i < 120; i++) frame?.((now += 16)); const wreck = events.find((e) => e.t === "break")?.wreck as string;
   stage.show({ see: see(before), next: see(after.state), played: { n: 1, key, events }, clock: () => t, legal: new Set() });
@@ -2680,7 +2680,8 @@ test("as the fight is won what is left of the last ship goes into the nearest fr
     const near = free.filter((n) => n % 4 < 2).toSorted((a, b) => Math.abs(it.at(a).x - x) - Math.abs(it.at(b).x - x))[0], lies = it.p(it.wreck);
     if (near !== undefined) expect(far(lies, it.at(near)), "in its cubicle").toBeLessThan(6);
     else { expect(Array.from({ length: 20 }, (_, n) => far(lies, it.at(n))).every((d) => d > 40), "in none").toBe(true); expect(far(it.p("a0"), lies)).toBeLessThan(170); }
-    expect(it.told.dips.length).toBe(1); it.stage.dispose();
+    // Her containers turned gold while it came down, and the eye went there (2026-12-24).
+    expect(it.told.dips.length).toBe(1); expect(it.told.gold.length, "all of them, and in the same time").toBe(crates); expect(Math.min(...it.told.gold), "none before it lies there").toBe(1); it.stage.dispose();
   }
 });
 

@@ -37,5 +37,7 @@ export class Bringing {
     }
     return { opens, nears, lands };
   }
+  /** The one that lands last, and in how many seconds. Null: none is brought anywhere. */
+  last(now: number): { readonly id: string; readonly in: number } | null { let it: { readonly id: string; readonly in: number } | null = null; for (const [id, one] of this.all) { const left = one.since + one.takes - now; if (one.by !== null && (it === null || left > it.in)) it = { id, in: left }; } return it; }
   clear(): void { this.all.clear(); }
 }
