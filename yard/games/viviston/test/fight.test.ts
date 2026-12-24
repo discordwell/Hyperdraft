@@ -125,7 +125,6 @@ const printed = (t: string): string[] => [...t.matchAll(/\{(\w+)/g)].map((m) => 
 const SAID: Readonly<Record<string, string>> = {
   "greenThumb second": "x times `times`, worked out beside them", "greenThumb third": "the same once more",
   "lap x": "the engine calls a held person's hooks once more for each hand that holds them", "milkTeeth one": "the grip of a finger, which is a part of its own",
-  "goodBoots acts": "one act, and one to spare",
 };
 /** What of this part, dealt this way, has not come up yet: hooks that have not run, printed numbers that nothing has read. */
 const unseen = (p: Part, way: "own" | "metal" | null): string[] => {
