@@ -37,14 +37,16 @@ export function makeRoad(table, toy, words) {
   let s = null, on = false, begins = false, shut = false /* a saved run could not be opened */, over = null /* what the pointer is on: 'at.lane' */, view = null /* a page over the chart: 'deck' */, sailing = null, draws = false /* the act begins: the eye has still to draw back from her */, fought = false /* a fight is still on the stage, and the map comes out of it */, side = 'stop' /* on a phone: the stop, or the chart */
 
   // ------------------------------------------------ kept in the browser
-  const keep = () => { if (!host) try { localStorage.setItem(KEY, JSON.stringify({ s, on })) } catch {} }
+  /** The ship of the run that was lost last: The Other One may have her deck and her parts in the next. (Hosted, the shell keeps it: ../../../client/engine.ts, profiles.) */
+  const LOST = `${KEY}.lost`, wreck = () => { try { const q = JSON.parse(localStorage.getItem(LOST)); return Array.isArray(q?.deck) && Array.isArray(q.parts) ? q : null } catch { return null } }
+  const keep = () => { if (!host) try { localStorage.setItem(KEY, JSON.stringify({ s, on })); if (s?.end === 'lost') localStorage.setItem(LOST, JSON.stringify({ deck: s.deck, parts: s.parts })) } catch {} }
   const held = () => { s = host.run(); on = true; draws = s.at === 0 && !Object.keys(s.want).length }; if (host) held()
   else try { const was = JSON.parse(localStorage.getItem(KEY)); if (was?.s) { s = R.migrate(was.s); shut = !s; on = !!s && !!was.on && !s.end } } catch {}
 
   /** What each captain has cost her when they met last, in any run on this machine: { id: { cost, beaten } }. */
   const MET = `${KEY}.met`; let costs = null
   const met = () => { if (!costs) try { costs = JSON.parse(localStorage.getItem(MET)) ?? {} } catch { costs = {} } return { ...costs, ...Object.fromEntries((s?.log ?? []).filter((q) => q.id && q.kind !== 'fight').map((q) => [q.id, { cost: Math.max(0, q.before - q.left), beaten: !q.left }])) } }
-  const meets = () => { costs = met(); try { localStorage.setItem(MET, JSON.stringify(costs)) } catch {} }
+  const trial = !!host?.trial?.() /* one boss opened by itself: what this browser remembers of the player's own runs stays as it is */, meets = () => { costs = met(); if (!trial) try { localStorage.setItem(MET, JSON.stringify(costs)) } catch {} }
 
   // ------------------------------------------------ words
   /** The words of a card. parts: of whoever has it, for with some a ship goes further. */
@@ -52,10 +54,10 @@ export function makeRoad(table, toy, words) {
   const plainOf = Object.fromEntries(Object.entries(R.REFITTED).map(([a, b]) => [b, a]))
   const actOf = (n) => `Act ${n + 1}, ${ACTS[n].name}`
   const partFace = (id, bay) => cardFace(id, { tone: 'var(--bay)', lies: ['part'], ...part(id, bay) }, { cls: ' part' }) // bay: where it hangs, if that is known by now
-  /** A captain as he is in this run: the last one has what she left lying, and more of it with every stop. */
-  const who = (id) => R.captain(id, s.left), LAST = { kind: 'end', id: T.acts.at(-1).end[0], last: 1 }
+  /** A captain as he is in this run: the last one has what she left lying, and more of it with every stop, or the ship she lost last. */
+  const who = (id) => R.captain(id, s.left, s.lost), last = () => ({ kind: 'end', id: R.holds(s, ACTS.length - 1), last: 1 })
   /** What a stop of the map is, by the key it has there. */
-  const stopOn = (key) => (key === 'last' ? LAST : R.stopAt(s, ...key.split('.').map(Number)))
+  const stopOn = (key) => (key === 'last' ? last() : R.stopAt(s, ...key.split('.').map(Number)))
   /** Whoever holds the end of the act she is in. */
   const endName = (q) => who(q.chart.end).name
   const nameOf = (q) => ({ fight: () => `the fight, ${T.trades[q.trade].toLowerCase()}`, captain: () => who(q.id).name, signal: () => 'the signal', wreck: () => 'the wreck', quiet: () => 'cover', yard: () => 'the foundry' })[q.kind]().replaceAll(' ', '\u00a0').replace('\u00a0', ' ')
@@ -70,7 +72,7 @@ export function makeRoad(table, toy, words) {
     /** A captain before he is met: his hull, what he has cost her when they met last in whichever run on this machine, his parts, his deck, which a press opens, and what he leaves. What he will cost is not said: that was what a player of ours loses, and whoever plays loses more. (The lead, 2026-12-23: "it must not be said as if it were theirs".) */
     const him = (id, { steel: pays, crew, parts: holds, mends }, end = '') => {
       const c = who(id), was = met()[id], p = pays && R.partOf(hence(), id), helps = hard || !crew ? crew : REGULAR.crew
-      return name(esc(c.name), `${icon('captain', null, { his: true, ...(end && { name: 'Holds the way out', says: end }), more: c.carries ? 'He has what she left behind.' : '' })}${icon('hull', c.hull, { his: true })}${was ? was.beaten ? icon('breaks', null, { harm: true, name: 'Last time', says: 'He has broken her up.' }) : icon('hull', was.cost ? minus(was.cost) : 0, { harm: !!was.cost, name: 'Last time', says: 'What the last match with him has cost her.' }) : ''}`, c.does ?? c.about)
+      return name(esc(c.name), `${icon('captain', null, { his: true, ...(end && { name: 'Holds the way out', says: end }), more: c.heir ? 'He has the deck and the parts of the last ship you lost.' : c.carries ? 'He has what she left behind.' : '' })}${icon('hull', c.hull, { his: true })}${was ? was.beaten ? icon('breaks', null, { harm: true, name: 'Last time', says: 'He has broken her up.' }) : icon('hull', was.cost ? minus(was.cost) : 0, { harm: !!was.cost, name: 'Last time', says: 'What the last match with him has cost her.' }) : ''}`, c.does ?? c.about)
         + box('has', c.parts.length && box('row', c.parts.map((p) => G.pic(p, { is: true, cls: 'part' })).join('')), foes(id), `<button class="tp-row" data-road="view:him.${esc(id)}" aria-label="His cards">${counted(c.deck).map(([id, n]) => G.pic(id, { n })).join('')}</button>`)
         + (pays ? box('gets', steel(plus(pays)), three('Three cards of his: uncommon, rare or refitted. She takes one, or none.'), or(p && G.pic(p, { is: true, cls: 'part', more: 'He leaves it when he is beaten.' }), holds > 1 && unseen(`\u00d7${p ? holds - 1 : holds}`, `Parts she does not have. She takes one of the ${holds}, or none.`), crew && icon('mend', share(helps), { says: `His yard crew mends ${helps < 1 ? 'half of what' : 'all that'} the match with him took.` })), mends && icon('mend', `${s.of}/${s.of}`, { says: 'When he is beaten, her hull is whole again.' })) : '')
     }
@@ -88,7 +90,7 @@ export function makeRoad(table, toy, words) {
   // ------------------------------------------------ the chart
   /** Where each captain was struck when he broke up, by his stop: so he lies there, also when the page is opened again. The rules do not know it, so it is kept beside the run and not in it, on this machine and of the last run only. (The lead, 2026-12-23: "the wreck on the map broken as it broke in the fight".) */
   const STRUCK = `${KEY}.struck`; let struck = {}; try { struck = JSON.parse(localStorage.getItem(STRUCK)) ?? {} } catch {}
-  const lain = ({ act, at }, end) => { const run = `${s.seed}.`; struck = { ...Object.fromEntries(Object.entries(struck).filter(([k]) => k.startsWith(run))), [`${run}${act}.${at}`]: end }; try { localStorage.setItem(STRUCK, JSON.stringify(struck)) } catch {} }
+  const lain = ({ act, at }, end) => { const run = `${s.seed}.`; struck = { ...Object.fromEntries(Object.entries(struck).filter(([k]) => k.startsWith(run))), [`${run}${act}.${at}`]: end }; if (!trial) try { localStorage.setItem(STRUCK, JSON.stringify(struck)) } catch {} }
   let W = null, of = null // the space of the map, while it has the stage, and whose it is
   const rows = () => R.rows(s), abreast = () => s.chart.rows[0].length, lanes = () => [...Array(abreast()).keys()]
   /** The part of the page the chart has: left, top, right, bottom. */
@@ -137,7 +139,7 @@ export function makeRoad(table, toy, words) {
     const [x, y] = spot(n + 1); stops.push(`<button class="stop end" data-stop="${n + 1}.0" style="left:${x}px;top:${y}px">${mark({ kind: 'end', id: s.chart.end })}<span>${esc(who(s.chart.end).name)}${phone ? ` <i>${icon('hull', who(s.chart.end).hull, { on: true, his: true })}</i>` : ''}</span><em>${phone ? '' : icon('hull', who(s.chart.end).hull, { on: true, his: true })}</em>${hit}</button>`)
     const lies = (act, at) => s.log.some((q) => q.act === act && q.at === at && q.broke) && (struck[`${s.seed}.${act}.${at}`] ??= { x: [55, -70, -10][(act + at) % 3], z: at % 2 ? 30 : -30 }) // whom she has broken lies at his stop, and at the beginning of an act he who held the end of the last one
     const old = s.act && lies(s.act - 1, R.rows({ ...s, act: s.act - 1 }) + 1)
-    if (s.act + 1 < ACTS.length) { const [x, y, long] = W.last; stops.push(`<button class="stop last" data-stop="last" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;--long:${long.toFixed(0)}px" aria-label="${esc(who(LAST.id).name)}"></button>`) } // whoever is the last lies far off from the first map on. Nothing is written there: pointed at he is told as every captain is, with what she has left him so far (the owner, 2026-12-24)
+    if (s.act + 1 < ACTS.length) { const [x, y, long] = W.last; stops.push(`<button class="stop last" data-stop="last" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;--long:${long.toFixed(0)}px" aria-label="${esc(who(last().id).name)}"></button>`) } // whoever is the last lies far off from the first map on. Nothing is written there: pointed at he is told as every captain is, with what she has left him so far (the owner, 2026-12-24)
     W.paint(courses, [[-8, null], ...Array.from({ length: s.at + 1 }, (_, at) => [at, laneOf(at)])], [...s.chart.rows.flatMap((row, r) => row.map((q, l) => q.kind === 'captain' && (!(r + 1 === s.at && s.way[r] === l) || lies(s.act, r + 1)) && { at: r + 1, lane: l, ship: who(q.id).great, end: s.way[r] === l && lies(s.act, r + 1) || undefined, plain: r + 1 > s.at ? (can.has(`${r + 1}.${l}`) || (r === s.at && c.nexts.includes(l)) ? 1 : 0.4) : s.way[r] === l ? 0.5 : 0.22 })).filter(Boolean), ...(old ? [{ at: 0, lane: null, ship: who(s.log.findLast((q) => q.act === s.act - 1 && q.kind === 'end').id).great, end: old, plain: 0.5 }] : []), { at: n + 1, lane: null, ship: who(s.chart.end).great, plain: 1, last: 1 }], { ...hauls(), laid: ACTS.slice(0, s.act).reduce((n, a) => n + a.rows, Math.min(s.at, rows())) }); W.lies(...here)
     return `<div class="chart" style="--him:${Math.round(W.him)}px"><svg>${lines}</svg>${stops.join('')}<div class="tip" hidden></div></div>`
   }
@@ -568,12 +570,12 @@ export function makeRoad(table, toy, words) {
     { after: s.end, opens: lay, stage: (stage, leaves) => after(stage, { wounds: all, missing: s.of - s.hull, lost, leaves: () => { holes = null; leaves() }, tells: (...at) => { holes = at; lay() } }) })
   }
   const where = (q) => `${actOf(q.act)}, ${q.at > ACTS[q.act].rows ? endName(q) : q.at ? `stop ${q.at} of ${ACTS[q.act].rows}` : 'before the first stop'}`
-  /** hard: as the menu has it. seed: null for a new one. */
-  function start(hard, seed = null) { if (host) return host.again(); table.skip(); if (root.matches('.last')) table.passes(); s = R.start(seed ?? 1 + Math.floor(Math.random() * 1e6), hard); shut = false; on = true; draws = true; keep(); root.querySelector('.tb-panel').hidden = true; if (W && !W.gone) table.scene.home(); enter() }
+  /** hard: as the menu has it. seed: null for a new one; the same run again has the same last captain, and so the ship it was begun with. */
+  function start(hard, seed = null) { if (host) return host.again(); table.skip(); if (root.matches('.last')) table.passes(); s = R.start(seed ?? 1 + Math.floor(Math.random() * 1e6), hard, seed === null ? wreck() : s?.lost); shut = false; on = true; draws = true; keep(); root.querySelector('.tb-panel').hidden = true; if (W && !W.gone) table.scene.home(); enter() }
 
   // For as long as a finger lies on a part one sees where it would stand, and nothing is taken by that.
   let sinks = 0, spoke = false // this press has shown that, and is no other press besides
-  sheet.addEventListener('pointerdown', (e) => { spoke = false; const part = e.pointerType !== 'mouse' && !sailing && e.target.closest('.hang[data-part]:not(:disabled,.on)'); if (part) sinks = setTimeout(() => { spoke = true; dives?.(); hangs(part) }, HOLD) })
+  sheet.addEventListener('pointerdown', (e) => { spoke = false; const part = e.pointerType !== 'mouse' && !sailing && !e.target.closest('.hang [data-icon]') /* a sign is told, and its plate stays */ && e.target.closest('.hang[data-part]:not(:disabled,.on)'); if (part) sinks = setTimeout(() => { spoke = true; dives?.(); hangs(part) }, HOLD) })
   for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { if (!sinks) return; clearTimeout(sinks); sinks = 0; if (sheet.querySelector('.hangs.seats') && would) { would = null; draw() } })
   sheet.addEventListener('contextmenu', (e) => { if (sinks) e.preventDefault() })
   for (const k of ['click', 'keydown']) addEventListener(k, (e) => (pressed = e), true)

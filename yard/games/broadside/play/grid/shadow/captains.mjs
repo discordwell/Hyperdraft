@@ -21,7 +21,7 @@ export const CAPTAINS = [[
     does: 'He comes straight at you, to ram, and comes round again.',
     asks: 'Get out of the way late, so that he goes past and shows his back; then he comes round. Or hit his bow every turn as he comes: it wears, and then your hits go through.',
     deck: [...n(3, 'gun'), ...n(2, 'corvette2', 'grapple', 'fighters', 'boat'), 'corvette'], // no Ahead and no Tug, and less set on the ram: with the Ram's bow whole he cost 3.5 of 12 where he cost 1.8 (23 December). Two of his Corvettes are bettered since a Grapple holds from the next turn only (letter 40 of the lead: what he loses by it he gets back in something else): 3.7 before, 2.1 with that, 2.8 with them, 40 matches each
-    again: { now: 'Now a Throttle makes him faster.', parts: ['ram', 'telegraph'], deck: [...n(2, 'grapple', 'tug', 'gun2', 'fighters'), ...n(1, 'corvette', 'corvette2', 'ahead2', 'boat')] } },
+    again: { now: 'Now a Throttle makes him faster.', parts: ['ram', 'telegraph'], deck: [...n(2, 'grapple', 'tug', 'gun2', 'fighters'), ...n(1, 'corvette', 'corvette2', 'ahead', 'boat')] /* a plain Full Burn: with the bettered one a ram went on through four spaces, 2 hull each past any armor, in the turn he laid it. Of 100 matches 9 had a turn of 8 or more and one of them no answer the turn before; now 2, and none; he costs 2.3 as before (letter 43 of the lead, 24 December 2026) */ } },
   { id: 'fuse', name: 'Long Fuse', hull: 9, parts: ['magazine'], temper: like('salvo', { nerve: 0.3, wish: { beyond: 16 } }), far: 2, at: [8, -8, 0], rubble: [...rock(1, -5), ...rock(11, -5)],
     ...comes(5, like('salvo', { near: 5, pull: 3, care: 7, bite: 13, salvo: 10, alone: 2, ram: 30, wish: { meet: 14 } })),
     does: 'He sends torpedoes from the start, the slow ones first, and after a few turns he comes for you.',
@@ -111,7 +111,7 @@ export const CAPTAINS = [[
     ...comes(5, like('wall', { near: 5, pull: 3, care: 9, guns: 4, bow: 0, stern: 14, ram: 20, wish: { along: 18, fast: 6 } })),
     does: 'He goes past you once, close and fast, and his guns go off as he does.',
     asks: 'He goes past you once, close and fast, and his guns go off as he does. Hit him as he goes by: he does not come back.',
-    deck: [...n(3, 'torpedo2', 'corvette2', 'guard2'), ...n(2, 'gun2'), ...n(1, 'destroyer', 'ahead2', 'slow2')] },
+    deck: [...n(3, 'torpedo2', 'corvette2', 'guard2'), ...n(2, 'gun2'), ...n(1, 'destroyer', 'ahead', 'slow2')] /* a plain Full Burn, as with Headlong in act 2: 8 at once from a ram with no answer the turn before, twice in 100 matches. Turns of 8 or more 9 and now 5, he costs 3.3 and not 3.8 (letter 43 of the lead, 24 December 2026) */ },
   { id: 'closing', name: 'Closing In', hull: 9, parts: ['bowTugs', 'rack', 'rail', 'deck2'], temper: like('hunter', { near: 4, pull: 3, hunt: 2, ships: 1.4, guns: 2, stern: 14, wish: { along: 18, mined: 8, closed: 6 } }), far: 3, at: [17, -11, 2], mass: [8, -6], brings: ['frigate2', 'frigate2', 'corvette2'], foes: [[0, 'minelayer', 12, 4, 2]],
     ...comes(5, like('hunter', { near: 4, pull: 5, hunt: 2, ships: 1.4, guns: 2, stern: 14, wish: { along: 18, mined: 8, closed: 6 } })), // nobody who is as fast never lets her get away: from turn five he is faster. 3.5 of 12 with the Frigates and the Minelayer, 2.1 before (23 December). A Corvette+ is out with them since his Grapples hold from the next turn only (letter 40 of the lead, 23 December): 2.9 before, 2.2 with that, 2.8 with it, on the decks of the later runs; on decks without a Magazine and half as many better cards he costs 7
     does: 'He never lets you get further away, and takes your ways one after the other: a Minelayer and his Frigates are out as he begins.',
@@ -124,6 +124,10 @@ export const CAPTAINS = [[
     asks: 'A ship like yours, a Frigate and Fighters already out, with the newest cards and every part you left lying in this run. On turn five his Bulkheads close, and from then on he is the faster one: hurt him before that, or have the ships for a long match.',
     deck: [...n(3, 'corvette2'), ...n(2, 'gun2', 'bombers2', 'frigate2'), ...n(1, 'destroyer', 'fighters2', 'lead2', 'grapple2', 'ahead2', 'over2', 'slow2', 'long2')] },
 ]]
+/** The Other One with the ship she lost last: the same body and the same mind, and his cards and parts are hers (left.mjs). He stands at the end only in a run that was begun with a lost ship. What he has, in the lead's words. (Letters 46 and 47 of the lead, 24 December 2026.) */
+CAPTAINS[2].push({ ...CAPTAINS[2].find(({ id }) => id === 'other'), id: 'otherLost', heir: 1,
+  does: 'A ship like yours, with the deck and the parts of the last ship you lost, two ships already out. On turn five his Bulkheads close, and he is the faster one.',
+  asks: 'A ship like yours, a Frigate and Fighters already out, with the deck and the parts of the last ship you lost. On turn five his Bulkheads close, and from then on he is the faster one: hurt him before that, or have the ships for a long match.' })
 /** Whoever is met an act later than his own has grown, as she has: `again` of him, { now, parts, deck } and what else is different. He is the same captain with the same trick, and `now` says in a sentence what he has that he had not. His id is his own and a 2, with a hull of its own in tuning.mjs. (Letter 24, 23 December 2026: with the deck and the hull of act 1 four of the seven cost her under 1 of 12 in act 2.) */
 export const AGAIN = CAPTAINS.flat().filter((c) => c.again).map(({ again: { now, ...more }, ...c }) => ({ ...c, ...more, id: `${c.id}2`, first: c.id, now, does: `${c.does} ${now}`, asks: `${c.asks} ${now}` }))
 for (const c of [...CAPTAINS.flat(), ...AGAIN]) c.hull = HULL[c.id] ?? c.hull

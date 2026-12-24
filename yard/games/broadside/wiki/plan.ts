@@ -140,7 +140,9 @@ export const shipOf = (id: string): readonly [string, string] => {
 export const captainId = (id: string): string => `w:${id}`;
 const matches = (ids: readonly string[], act: number, offer: Lies | null, end = false): readonly Who[] => ids.map((id) => ({ name: run.captain(id).name, page: captainId(id), chance: 1 / ids.length, foes: foesOf(id), says: shipOf(id), ...(offer === null ? {} : { offers: leaves(id, act, offer, end) }) }));
 const captainsOf = (act: number): readonly Who[] => matches(run.act(act).captains, act, CAPTAIN);
-const endsOf = (act: number): readonly Who[] => matches(run.act(act).end, act, act === ACTS.length - 1 ? null : END, true);
+/** Who can hold the end of an act in a run that no lost ship came before. */
+const holders = (act: number): readonly string[] => run.act(act).end.filter((id) => !ROAD.heirs.includes(id));
+const endsOf = (act: number): readonly Who[] => matches(holders(act), act, act === ACTS.length - 1 ? null : END, true);
 
 type Signal = (typeof SIGNALS)[string];
 /** What a signal says, a line for each thing one can do there, and what it lays there for a price. */
@@ -192,7 +194,7 @@ function actOf(act: number): Act {
       ...(A.first === "fight" ? ["Every first stop is a fight."] : []),
       ...(A.captains.from > 1 ? [`No captain before stop ${A.captains.from}.`] : []),
       `Every way meets ${A.captains.least} or ${A.captains.most} captains, and at most ${many(A.fights, "short fight")}.`,
-      `Then ${listed(run.act(act).end.map((id) => run.captain(id).name))}${run.act(act).end.length > 1 ? ", one of them," : ""} at the end.`,
+      `Then ${listed(holders(act).map((id) => run.captain(id).name))}${holders(act).length > 1 ? ", one of them," : ""} at the end.`,
     ],
     ways: [{ name: "The usual way", stops: usual }, ...(count(hardest, "captain") > count(usual, "captain") ? [{ name: "Most captains", stops: hardest }] : [])],
     pays: { fight: steel(FIGHT.steel), captain: steel(CAPTAIN.steel), ...(last ? {} : { [END_STOP]: steel(END.steel) }) },

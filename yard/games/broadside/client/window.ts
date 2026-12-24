@@ -26,6 +26,8 @@ export type Host = {
   saved(): Run | null;
   /** Whether the title stands: no run is open. */
   front(): boolean;
+  /** Whether one boss was opened by itself (engine.ts, `starts`): no run of the player's, and nothing of it is kept. */
+  trial(): boolean;
   /** The first page is drawn, and the picture of it may go. */
   stands(): void;
 };
