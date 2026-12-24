@@ -19,7 +19,7 @@ const timed = (over: Partial<Timed> = {}): Timed => ({ code: 0, out: "", err: ""
 const outOf = (args: readonly string[]): string => args[args.indexOf("--out") + 1]!;
 const json = (args: readonly string[], v: unknown, code = 0): Timed => (writeFileSync(outOf(args), JSON.stringify(v)), timed({ code }));
 
-type Part = "types" | "walk" | "carry" | "build" | "pages" | "run" | "touch" | "sound" | "hand" | "slow";
+type Part = "types" | "walk" | "carry" | "build" | "pages" | "run" | "touch" | "sound" | "hand" | "slow" | "listen";
 type Script = Partial<Record<Part, (args: readonly string[], nth: number) => Timed>>;
 
 let calls: string[] = [];
@@ -36,10 +36,11 @@ const good: Required<Script> = {
   sound: () => timed({ out: "45 s of play: -18 LUFS" }),
   hand: () => timed({ out: "hand stub: hands of 5, 10 cards, and 1 list (deck), looked at in 1728x934: 9 s\n  covered: hand of 10: the neighbours stand over a raised card\n  pictures: /tmp/sheet.jpg" }),
   slow: () => timed({ out: "stub, a first visit, 1728x934, new-regular pressed\n  On a slow line (130 KB a second, 350 ms): the title after 0.9 s (goal 3), the first whole page 6.1 s after the press (goal 5).\n  The first whole page waited for page.js 335 KB\n  title: 35 KB in 1 files" }),
+  listen: () => timed({ out: "stub: silent 11 of 14 s on the title: sea has not begun\n  on the title: - - -30 dB each 0.7 s" }),
 };
 
 /** Asks the question of the stub with these parts' answers in place of the good ones. */
-function ask(script: Script, changed: readonly string[] = [], manifest = stub, asked: Pick<PlayableInput, "sound" | "hand" | "slow"> = {}): Promise<Playable> {
+function ask(script: Script, changed: readonly string[] = [], manifest = stub, asked: Pick<PlayableInput, "sound" | "hand" | "slow" | "listen"> = {}): Promise<Playable> {
   const nth = new Map<string, number>();
   return playable({
     cards: true,
@@ -82,6 +83,11 @@ describe("whether a game can be played through", () => {
     expect(p).toMatchObject({ findings: [], machine: null });
     expect(p.advice.map((a) => a.message)).toEqual(["On a slow line (130 KB a second, 350 ms): the title after 0.9 s (goal 3), the first whole page 6.1 s after the press (goal 5).", "The first whole page waited for page.js 335 KB"]);
     expect(await ask({ slow: () => timed({ code: 75, err: "no browser could be started" }) }, [], stub, { slow: true })).toMatchObject({ findings: [], machine: null, advice: [{ message: "how long it takes on a slow line was not measured: no browser could be started" }] });
+  });
+
+  it("says how much of its title and first fight is silent where asked, in one line, and holds nothing for it", async () => {
+    expect(await ask({}, [], stub, { listen: true })).toMatchObject({ findings: [], machine: null, advice: [{ message: "Listened to: silent 11 of 14 s on the title: sea has not begun" }] });
+    expect(await ask({ listen: () => timed({ code: 75, err: "no browser could be started" }) }, [], stub, { listen: true })).toMatchObject({ findings: [], machine: null, advice: [{ message: "whether it is heard was not measured: no browser could be started" }] });
   });
 
   it("says how the hand and the lists of cards behave where asked, without the way to the pictures, and holds nothing for it", async () => {
