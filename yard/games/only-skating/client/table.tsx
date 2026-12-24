@@ -809,6 +809,8 @@ export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?:
     title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,
     // Its own points are the number on its name's strip (signs.tsx), and its rule is the rest of its words.
     text: own?.rest ?? c.text,
+    // Under the pointer it is all there: the number is explained with the rest.
+    ...(own === null ? {} : { said: c.text }),
     kind: faceKind(c),
     rarity: c.rarity,
     art: look.cardArt(c.card as string),
