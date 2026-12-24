@@ -48,7 +48,7 @@ import { game } from "../content/index.ts";
 import { BOXCAR, CINDER, fight } from "../content/keys.ts";
 import { RIDERS, isRider } from "../content/riders.ts";
 import type { StartId } from "../content/starts.ts";
-import { STARTS, openFight, startRun } from "../content/starts.ts";
+import { STARTS, openFight, startRun, startState } from "../content/starts.ts";
 import { asKeptNow, laidAgain } from "./carried.ts";
 import { roadOf, trainRunOf } from "../mechanics/road/state.ts";
 import { stopNow, stopsAhead } from "../mechanics/road/stops.ts";
@@ -672,8 +672,11 @@ function stepOf(g: Game, s: LtState, a: LtAction): Stepped<Shape> | { readonly o
   return { ok: true, state: { inner: r.state, seam: seamOf(r.events), ...(did === null ? {} : { did }), ...(went === undefined ? {} : { went }) }, action: a, log: r.events as unknown as Log<LtEvent> };
 }
 
-/** Each start as it waits at its fight. */
-const starts = Object.fromEntries((Object.keys(STARTS) as StartId[]).map((id) => [id, (n: number): LtState => ({ inner: startRun(game, id, n), seam: [], start: { id, opened: false } })]));
+/** The start with a page of its own, as it waits at its fight. */
+const starts = { slag: (n: number): LtState => ({ inner: startRun(game, "slag", n), seam: [], start: { id: "slag", opened: false } }) };
+
+/** The tutorial's fight on its first turn, on a seed: the same for everybody where the shell lays it over what stands (index.tsx `guided`). */
+export const tutorialBegins = (n = 1): LtState => ({ inner: startState(game, "tutorial", n), seam: [], start: { id: "tutorial", opened: true } });
 
 /**
  * A run another build saved, as this one goes on with it: written as this build keeps one (carried.ts), the pack's state

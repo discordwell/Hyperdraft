@@ -10,7 +10,7 @@ export default {
   /** The folder of the finals, from here. */
   from: "../../../../art-runs/yard-last-train/final/night-line",
   /** Those beside them: the shed's inside, and what the night of the title and of a run's end is painted from (night.tsx). */
-  also: ["page/shed", "page/moon", "page/menu_car", "land/1-sky", "land/1-far", "land/1-near", "land/1-floor", "land/1-track"].map((name) => `${name}.webp`),
+  also: ["page/shed", "page/moon", "page/menu_car", "page/menu_car_hard", "page/menu_car_small", "land/1-sky", "land/1-far", "land/1-near", "land/1-floor", "land/1-track"].map((name) => `${name}.webp`),
   /** The names of the first sheet's. */
   first: new RegExp(`^(?:page/\\w+|land/1-\\w+|panel\\.(?:home_cab|a1_\\w+)|bg\\.low_country\\.\\w+|char\\.(?:${FOLK})\\.idle|card\\.(?:${CARDS})|char\\.car_(?:${CARDS})\\.idle)$`),
 };

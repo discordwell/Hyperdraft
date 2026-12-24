@@ -187,6 +187,18 @@ export const NUMBER = { over: 6, share: 0.42, least: 14, most: 20 } as const;
 export function chipBox(chip: Rect): Rect {
   return { x: chip.x - NUMBER.over, y: chip.y, w: chip.w + NUMBER.over, h: chip.h + NUMBER.over };
 }
+/** How high a car hops as it goes to work, px (packages/shell/src/stage/director.ts `showPose`). */
+const HOPS = 8;
+/**
+ * How far a chip goes up while its car is seen at work, clear of a picture that stands `rises` of the car's height taller
+ * than the one at rest, at the top of its hop; no higher than the bar. None for one that is out of its way, as under the rail.
+ * Regression (a look at films, 2026-12-24): the bowl of Handful of Coal tipped, and its fire was behind its own card.
+ */
+export function chipClears(chip: Rect, car: Rect, rises: number, barH: number): number {
+  if (rises === 0 || chip.y >= car.y) return 0;
+  return Math.max(0, chip.y - Math.max(barH + 2, car.y - rises * car.h - HOPS - CHIP.gap - chip.h));
+}
+
 /**
  * A card's crate on a bare flatcar's deck (fight.tsx `CarLoad`), while its car has no picture: its width a share of the
  * car's length, its height a share of its width, its foot this share of the car's height down from the car's top.
