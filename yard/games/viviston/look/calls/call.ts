@@ -29,9 +29,10 @@ export type Room = {
   /** The picture of the piece of a ship that she would give back, where there is one: the last she took. */ readonly piece: string;
   /** The place of the cubicle that she would lose. */ readonly rack: string;
   /** Whoever came aboard first, where they are painted: the picture, and the round window over their face, in widths of it. */ readonly first: { readonly picture: string; readonly head: Round } | null;
+  /** The lights of the city: how many are lit of how many, and which those are in this run (`staysOf`). */ readonly lights: { readonly lit: number; readonly of: number; readonly drawn: number };
 };
-/** What of hers a scene is about. */
-export type About = Pick<Room, 'box' | 'piece' | 'rack' | 'first'>;
+/** What of hers, and of the city, a scene is about. */
+export type About = Pick<Room, 'box' | 'piece' | 'rack' | 'first' | 'lights'>;
 /** Where a thing hangs from a hand, the middle of its upper edge. */
 export type Web = Spot & { readonly turn: number };
 /** A hand that does something: the one whose arm grows out of her nearest to `near`. `lies` is how it would lie folded. */
@@ -50,6 +51,7 @@ export type Moment = {
   /** Null: none of the arms along her back is seen; the page draws those that do something, large, behind her. */ readonly hands: readonly Doing[] | null;
   /** Draws what is behind her. */ readonly behind?: (g: G, art: Art, near: (id: string) => number) => void; /** That goes on as far down as it goes: it stands beside her. */ readonly beside?: true;
   /** How wide her wound (`Call.wound`) is open by now, if not as wide as it was. */ readonly wound?: number;
+  /** How many lights the city has by now, where a deed lights them: the bar counts along, and the map does not light them again. */ readonly lit?: number;
   /** By the answer they are. An answer without one is only pressed. */ readonly deeds: Readonly<Record<string, Deed>>;
   /** Draws what is there, after her hands; `web`: where a thing hangs from each of `hands`, `wrist`: where one is tied round its arm; `near`: how plainly each answer is pointed at, 0 to 1. */ readonly draw?: (g: G, art: Art, web: (hand: number) => Web | null, near: (id: string) => number, wrist: (hand: number) => Web | null) => void;
 };

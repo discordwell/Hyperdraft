@@ -34,7 +34,7 @@ function arm(g: G, art: Art, { foot, over, wrist, turned }: Arm, hand: (typeof H
 export const before: Call = {
   pictures: () => ['bays-sperm-bare', 'box-1', HAND.hold.picture, HAND.hang.picture],
   desk: { mid: [1096, 214], unit: 1, her: lies, answers: { arm: { at: [96, 230, 400], thing: [1190, 70, 130, 130, 0] }, drink: { at: [96, 342, 400], thing: [1010, 246, 200, 80, 0] }, open: { at: [96, 436, 400], thing: [880, 126, 170, 90, 0] } } },
-  phone: { mid: [566, 108], unit: 0.44, answers: { arm: { at: [16, 110, 200], thing: [607, 45, 58, 58, 0] }, drink: { at: [16, 166, 200], thing: [528, 122, 90, 36, 0] }, open: { at: [16, 222, 200], thing: [471, 70, 76, 40, 0] } } },
+  phone: { mid: [566, 108], unit: 0.44, answers: { arm: { at: [16, 110, 200], thing: [607, 45, 58, 58, 0] }, drink: { at: [16, 172, 200], thing: [528, 122, 90, 36, 0] }, open: { at: [16, 226, 200], thing: [471, 70, 76, 40, 0] } } },
   at({ mid, unit, now }, t, moved) {
     const q = comes(0, AT.there, t), k = DEAD.k * unit, at: Spot = { x: mid.x + 120 * (1 - q) * unit, y: mid.y + (5 * Math.sin(now * 0.23) - 30 * (1 - q)) * unit }, turn = DEAD.turn + 0.012 * Math.sin(now * 0.17) - 0.05 * (1 - q);
     const there = placed(at, turn, k, DEAD.mid), on = (x: number, y: number): Spot => there(DEAD.w - x, y), [bx, by, bw, bh] = DEAD.box, [first] = HANGS as readonly [Arm, ...Arm[]], bend = on(first.over[0], first.over[1]), off = moved?.id === 'arm' ? { x: moved.at.x - bend.x, y: moved.at.y - bend.y } : null, box = on(bx + bw / 2, by + bh), cut = on(...DEAD.cut);

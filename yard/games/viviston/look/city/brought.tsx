@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { CityHangs, Lying } from '../../client/berths.ts';
 import { burns } from './burns.ts';
 import { CITY, flies, lampOf } from './draw.ts';
-import { HIGH, OVER, WIDE } from './picture.tsx';
+import { HIGH, OVER, WIDE } from './canvas.ts';
 import { staysOf } from './order.ts';
 
 /** From where to where along her they start, and how high over her middle, for her length. */

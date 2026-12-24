@@ -21,7 +21,7 @@ export const bet: Call = {
         const go = soft(AT.there - 420, AT.there, t), size = own.size * mix(1, 1.4, go), there = { x: hold.x - 6 * unit, y: hold.y + thick + 0.5 * size };
         return { ...own, size, palm: bowed(rest.palm, there, go, 30 * unit), on: go > 0.94 ? { ...hold, r: thick, is: 'ship', hull: 'over' } : null, lit: go > 0.02 ? 1 : 0, tremble: 0.35 * strains };
       } }],
-      deeds: { hold: { takes: 'hand', to: { x: hold.x - 6 * unit, y: hold.y + thick + 28 * unit }, on: { ...hold, r: thick, is: 'ship', hull: 'over' }, by: 0, ms: 260, rests: 420 }, lose: { takes: 'box', to: on(...RAIDER.deck), turn, wide: 116 * unit, ms: 520, rests: 480 } },
+      deeds: { hold: { takes: 'hand', to: { x: hold.x - 6 * unit, y: hold.y + thick + 28 * unit }, on: { ...hold, r: thick, is: 'ship', hull: 'over' }, by: 0, ms: 260, rests: 420 }, lose: { takes: 'box', to: on(...RAIDER.deck), turn, wide: 116 * unit, bare: true, ms: 520, rests: 480 } },
       draw(g, art, _web, near) {
         const dark = mix(0.14, 1, soft(0, AT.there * 0.8, t)), more = 0.2 * Math.max(near('hold'), near('lose'));
         hung(g, at, turn, k, middle, () => {
