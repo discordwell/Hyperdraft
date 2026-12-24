@@ -95,7 +95,11 @@ for (const size of SIZES)
       await page.waitForTimeout(QUIET_MS);
       expect(await open(page), `a tooltip open over ${spot.title} with the pointer still since the run page`).toBeNull();
       // The pointer moves on the anchor: its tooltip opens.
-      const under = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-tip]")?.getAttribute("data-tip") ?? null, spot);
+      // A card of a hand comes up large instead, and its words say themselves there (explain.spec.ts).
+      const under = await page.evaluate(({ x, y }) => {
+        const thing = document.elementFromPoint(x, y)?.closest("[data-tip]") ?? null;
+        return thing === null || thing.closest('[data-zone="hand"], [data-raised]') !== null ? null : thing.getAttribute("data-tip");
+      }, spot);
       if (under === null) continue;
       await page.mouse.move(spot.x + 2, spot.y + 1, { steps: 2 });
       await expect.poll(() => open(page), { message: `${under}'s tooltip once the pointer moves on it` }).toBe(under);

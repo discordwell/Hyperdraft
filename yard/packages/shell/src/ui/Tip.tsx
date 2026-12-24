@@ -103,7 +103,7 @@ type WikiOpener = (page: string) => void;
 export type Hover = { readonly id: number; readonly el: HTMLElement; readonly words: () => TipWords; readonly anchor: () => HTMLElement; readonly reduced: boolean; readonly rests?: number };
 
 /** A pointer event as the tooltips read it. */
-type PointerAt = { readonly pointerType: string; readonly clientX: number; readonly clientY: number };
+type PointerAt = { readonly pointerType: string; readonly clientX: number; readonly clientY: number; readonly target?: EventTarget | null };
 
 /**
  * A finger's pointer event as the tooltips read it: which finger, where, and when it happened (the event's own
@@ -655,6 +655,7 @@ export class Tips {
     if (this.last !== null && this.last.x === e.clientX && this.last.y === e.clientY) return;
     this.last = { x: e.clientX, y: e.clientY };
     this.dropOrphan();
+    this.dropLeft(elementOf(e.target ?? null));
     const h = this.waiting === null ? undefined : this.hovered.find((x) => x.id === this.waiting && x.el.isConnected);
     this.waiting = null;
     if (h !== undefined) this.arm(h);
@@ -712,9 +713,14 @@ export class Tips {
    * pointerenter while the pointer stays inside it. A pointer leaving both leaves the outer next, which stops it.
    */
   unhover(id: number): void {
+    const was = this.hovered.some((x) => x.id === id);
     this.hovered = this.hovered.filter((x) => x.id !== id && x.el.isConnected);
-    this.disarm();
     if (this.open?.pinned !== true) this.hide(id);
+    // One that never counted as pointed at leaves the wait of another alone. Regression (a lead's look at a hand,
+    // 2026-12-24): the mouse went straight onto a card and stood; the card's face went from under it as the card came up,
+    // and what that left took the wait of the card's own words, which stayed shut until the mouse moved again.
+    if (!was) return;
+    this.disarm();
     const outer = this.hovered.at(-1);
     this.waiting = this.open === null && outer !== undefined ? outer.id : null;
   }
@@ -742,6 +748,30 @@ export class Tips {
   private dropOrphan(): void {
     const o = this.open;
     if (o !== null && (!o.el.isConnected || (o.from !== undefined && !o.from.isConnected))) this.clear();
+  }
+  /**
+   * The mouse moves on `on`: an anchor that holds it neither in itself nor in what it stands its words by (a hand's raised
+   * card, drawn elsewhere on the page) has been left, whether or not its leave was heard. The browser sends none where the
+   * part of the anchor under the mouse was taken from the page and the mouse then went straight off it. Regression (a lead's
+   * look at a hand, 2026-12-23): such an anchor counted as pointed at for good, and its tooltip opened later, when the mouse
+   * left another anchor far from it.
+   */
+  private dropLeft(on: Element | null): void {
+    if (on === null) return;
+    const holds = (h: Hover): boolean => {
+      if (h.el.contains(on)) return true;
+      const by = h.anchor();
+      return !by.contains(h.el) && by.contains(on);
+    };
+    const left = this.hovered.filter((h) => h.el.isConnected && !holds(h)).map((h) => h.id);
+    if (left.length === 0) return;
+    this.hovered = this.hovered.filter((h) => h.el.isConnected && !left.includes(h.id));
+    const gone = (id: number | null | undefined): boolean => id != null && left.includes(id);
+    if (!gone(this.waiting) && !gone(this.armed?.id) && (this.open?.pinned === true || !gone(this.open?.id))) return;
+    // As a leave that was heard (`unhover`): what it opened closes, and an outer one the mouse is still over opens again.
+    this.disarm();
+    if (this.open?.pinned !== true && gone(this.open?.id)) this.clear();
+    this.waiting = this.open === null ? (this.innermost()?.id ?? null) : null;
   }
   /**
    * An anchor has left the page for good (its component unmounted): it is under the mouse no longer, waits no longer,
@@ -1759,6 +1789,17 @@ function Explanation(props: {
 }
 
 /**
+ * What moves `els` now, on them or on what they stand in up to `host`, and comes to an end. Regression (a lead's look at a
+ * hand, 2026-12-23): on a page whose frames came late a card's words were placed by it while it still grew out of its row,
+ * and stood up to 17 px from where they belong, on the cards beside it.
+ */
+function underWay(els: readonly Element[], host: Element): ReadonlySet<Animation> {
+  const on = new Set<Element>();
+  for (const el of els) for (let up: Element | null = el; up !== null && up !== host && !on.has(up); up = up.parentElement) on.add(up);
+  return new Set([...on].flatMap((el) => el.getAnimations?.() ?? []).filter((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime)));
+}
+
+/**
  * Draws the open explanation in its container's design pixels (the container is the screen's box, scaled as a whole):
  * above its anchor when there is room, else below, never past the box's edges; and those opened inside a held one,
  * each beside the one before (`placeBeside`), or on the phone form in its place with a way back (the kit's GRAMMAR.md
@@ -1784,6 +1825,8 @@ export function TipLayer() {
   // An explanation whose size changes after it is placed (a font come in, an upgrade's face fitted) is placed again.
   const [, resized] = useState(0);
   const watched = useRef<{ readonly ro: ResizeObserver; readonly els: Set<Element> } | null>(null);
+  // And one whose anchor was on its way as it was placed (`underWay`), once that stands.
+  const awaited = useRef(new WeakSet<Animation>());
   useEffect(() => () => watched.current?.ro.disconnect(), []);
   // A scroll that moves the anchor (`Tips.scrolled`). A scroll elsewhere (a log running on, an explanation's own) leaves it.
   useEffect(() => {
@@ -1873,6 +1916,12 @@ export function TipLayer() {
     }
     const moved = out.length !== at.length || out.some((p, i) => at[i]?.id !== p.id || Math.abs(at[i]!.x - p.x) > 0.5 || Math.abs(at[i]!.y - p.y) > 0.5);
     if (moved) setAt(out.map((p) => ({ id: p.id, x: p.x, y: p.y })));
+    for (const a of underWay([root.el, ...seen.querySelectorAll("[data-tip-clear]")], host)) {
+      if (awaited.current.has(a)) continue;
+      awaited.current.add(a);
+      const stands = (): void => resized((n) => n + 1);
+      a.finished.then(stands, stands);
+    }
     if (typeof ResizeObserver === "function") {
       watched.current ??= { ro: new ResizeObserver(() => resized((n) => n + 1)), els: new Set() };
       const w = watched.current;
