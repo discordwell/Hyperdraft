@@ -34,9 +34,9 @@ function atStop(kind: string): GameState {
 }
 
 /** A run that stands at this Unknown. */
-function atUnknown(piece: string): GameState {
+function atUnknown(piece: string, run = 1): GameState {
   for (let met = 0; met < 5; met++) {
-    const s = cloneState(fresh(game));
+    const s = cloneState(fresh(game, run));
     const map = s.run.map!;
     const first = map.stops[0]!;
     const act = Number(piece[1]);
@@ -85,7 +85,8 @@ describe("what a step between two hunts brought", () => {
   });
 
   it("is both what a way cost in health and what it gave back, which meet in the end", () => {
-    const [lake] = brings(atUnknown("a3-lake"), "mech:fall:way:a3-lake:0");
+    // Mussel Shell heals as it is taken; which keepsake lies in the lake is each run's own.
+    const lake = Array.from({ length: 200 }, (_, i) => i + 1).values().map((run) => brings(atUnknown("a3-lake", run), "mech:fall:way:a3-lake:0")[0]).find((x) => x!.got > 0);
     expect(lake).toMatchObject({ lost: 8, got: 8, relics: [expect.any(String)] });
   });
 

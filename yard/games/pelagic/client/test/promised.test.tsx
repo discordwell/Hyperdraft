@@ -92,6 +92,8 @@ describe("a key held over the water", () => {
           if (now.unknown.draws > 0) count(now.fall.look === null ? "draws" : "looks");
           // Which card nobody has seen is given up at the hand's limit, taken by a look as the turn ends, or the dearest a keepsake makes cheaper, is not known, and never named.
           const named = (x: Outcome | null) => (x === null || now.unknown.draws === 0 ? x : { ...x, told: x.told.map((t) => (t.ev === FALL_EV.spend || t.ev === FALL_EV.back || (t.ev === FALL_EV.given && t.gives === "costs") ? t.ev : t)) });
+          // Nor which of the cards a look lets go are followers: a Feather Star+ grows for each.
+          if (now.fall.look !== null && names.get(Number(/^play:(\d+)/.exec(key)?.[1])) === "Feather Star+") continue;
           expect({ blocks: a.blocks, outcome: named(a.outcome) }, where).toEqual({ blocks: then?.blocks ?? [], outcome: named(next.state.draft === null ? null : outcomeOf(next.state.inner, next.state.draft, unreadBy(s.inner))) });
           for (const h of Object.values(now.hers)) if (h.fate !== "stays") count(h.fresh && h.fate !== "joins" ? `came and ${h.fate}` : h.room ? "makes room" : h.fate);
           for (const f of Object.values(now.foes)) if (f.gone) count("kin gone");

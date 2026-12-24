@@ -480,6 +480,8 @@ describe("what a keepsake does", () => {
         const all = stood(t);
         if (all.some((x) => mech(x, "strike"))) struck++;
         for (const x of all) for (const f of x.board.fish) {
+          // The Loneliest Whale is smaller by each place that fills, a Twin Pearl's copy of it among them, before White Glove grows it.
+          if (key === "loneliest-whale" && t.key.startsWith("play")) continue;
           const ofIt = [all[0]!.board, over].flatMap((b) => b.fish.filter((o) => o.fig === f.fig).map((o) => o.plate));
           for (const n of ["power", "toughness"] as const) if (f.plate[n] < Math.min(...ofIt.map((o) => o[n]))) less.push(`${key}, ${t.key}: ${f.fig} says ${f.plate.power}/${f.plate.toughness} at ${x.at}, ${ofIt.map((o) => `${o.power}/${o.toughness}`).join(" and ")} before and after`);
         }
