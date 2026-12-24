@@ -30,7 +30,7 @@ import { edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stay, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
-import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, moveIdOf, movesNow, putsOf, questionOf, saysNow, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
+import { FOE_RULES, asItStrikes, askOf, countsRow, foeLit, foesCount, foesEnter, foesReady, hasOf, hearsCracks, keptOff, moveIdOf, movesNow, putsOf, questionOf, saysNow, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
 import { blocksRun, shockWords } from "./foes/eel.ts";
 import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
 import { trodden } from "./foes/steps.ts";
@@ -126,11 +126,6 @@ function lightStands(es: EncSim, c: CourseState): boolean {
   return isLit(c, dataFn(es.game));
 }
 
-/** Whether a foe is lit now (2.11): every foe is, while a light stands or the fight is lit; on the meadow (`fell`) whoever stands in the light of Wren's lamp is. */
-function foeLit(es: EncSim, c: CourseState, foe: EnemyUid): boolean {
-  return lit(c, dataFn(es.game)) || (c.place === "fell" && inLamplight(es, foe));
-}
-
 /**
  * The meadow's light (2.11, sim.ts `shy`): a set-down light falls on each foe once. A night thing behind the front then
  * shies and loses its next move; the front foe and the King's people do not, and none shies again. So a second light shies
@@ -168,8 +163,9 @@ function ravenous(es: EncSim, c: CourseState, t: CourseTuning): void {
 const foeAttack: NonNullable<FoeRules["attack"]> = (es, s, foe, as) => {
   const c = st(s);
   const own = FOE_RULES.attack!(es, s, foe, as);
+  if (own?.landed === true) return own;
   const { amount } = own ?? as;
-  const left = atPoint("foeSize", { es, c, n: amount, unlit: !foeLit(es, c, foe), past: as.flags.includes("reach") && !behindWalls(c) });
+  const left = keptOff(es, asItStrikes(es, c, foe), foe, amount, as.flags);
   return left === amount ? own : { ...(own ?? as), amount: left };
 };
 

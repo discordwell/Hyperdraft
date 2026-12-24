@@ -1295,12 +1295,17 @@ function paidBeats(beats: readonly Beat[], at: At): readonly Beat[] {
   return from === null || before === null || obs == null || ("level" in at && at.level === "off") ? [] : paySounds(payOf(gainedOf({ before, after: obs }, {}), obs.paid ?? null, from, lessonOf(obs.inner.run) !== null));
 }
 
+/** The signs of a blow a foe strikes beside its move, past her walls (course/foes `beside`). */
+const BESIDE: ReadonlySet<FoeSign["kind"]> = new Set(["spear", "jumps", "treads"]);
 /** What the keepsakes ask of an event's place in the log (keeps.tsx `partBeats`). */
 function withinOf(cue: EventCue, at: At): Within {
-  const k = cue.within.findIndex((x) => x.block === "enemyAct");
-  if (k < 0) return { theirs: false, again: before(cue).filter((e) => isMech(e, COURSE, "fired") && e.e === "mech" && e.about?.block === 0).length === 1 };
-  const uid = actorOf(cue.within[k]!, cue.within.slice(0, k), at), move = uid === null ? undefined : asShown(uid, at)?.intent;
-  return { theirs: true, past: at.before != null && !reachHeld(at.before) && move?.parts.some((p) => p.part === "hit" && p.flags?.includes("reach") === true) === true };
+  const k = cue.within.findIndex((x) => x.block === "enemyAct"), theirs = k >= 0, told = before(cue);
+  // What the course said of a foe right before this, with no hit on her between: a snap, or a blow beside its move.
+  const last = told.find((e) => isHeroHit(e) || isMech(e, COURSE, "sign") || isMech(e, COURSE, "snapped")), said = last?.e === "mech" ? (signIn(last)?.kind ?? "snaps") : undefined;
+  const uid = theirs ? actorOf(cue.within[k]!, cue.within.slice(0, k), at) : (told.flatMap((e) => (e.e === "mech" ? (signIn(e) ?? []) : []))[0]?.foe ?? null);
+  const past = (said !== undefined && BESIDE.has(said)) || (uid === null ? undefined : asShown(uid, at)?.intent)?.parts.some((p) => p.part === "hit" && p.flags?.includes("reach") === true) === true;
+  const blow = said === "snaps" ? null : { past: past && at.before != null && !reachHeld(at.before) };
+  return theirs ? { theirs, blow } : { theirs, blow, again: told.filter((e) => isMech(e, COURSE, "fired") && e.e === "mech" && e.about?.block === 0).length === 1 };
 }
 
 /** What is seen of a cue. */

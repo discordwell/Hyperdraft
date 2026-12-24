@@ -13,7 +13,6 @@ import { BREATH } from "../content/act2/foes.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { SHOCK, SHOCK_HARDER } from "../mechanics/course/foes/eel.ts";
 import { SPLITS } from "../mechanics/course/foes/stone.ts";
-import { SPEAR } from "../mechanics/course/foes/watch.ts";
 import { NOISE_TUNING, noiseNumber } from "../mechanics/noise/tuning.ts";
 import type { CourseView, GlyphName } from "./shape.tsx";
 import type { Mark } from "./table.tsx";
@@ -93,7 +92,7 @@ const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | u
   // What waiting costs her a turn. What the blast does stands at the two flames (gas.tsx), and how far the gas has come on her blocks.
   toad: (_f, at) => ((n) => ({ glyph: "gas" as const, n, title: `Breath, ${n} a block` }))(BREATH[at.hard ? 1 : 0]),
   toll: () => ({ glyph: "tolls", title: "Takes from your hand" }),
-  watch: (_f, at) => ((n) => ({ glyph: "spear" as const, n, title: `Spear ${n}` }))(SPEAR[at.hard ? 1 : 0]),
+  watch: ({ beside }) => (beside === undefined ? null : { glyph: "spear", n: beside, title: `Spear ${beside}` }),
 };
 
 /** The foes whose rule has no sign, and why: what each does is seen on something else, or changes nothing she lays. */

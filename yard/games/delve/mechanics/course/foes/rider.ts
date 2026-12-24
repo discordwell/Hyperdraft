@@ -24,7 +24,7 @@ const knows = (x: FoeCtx, more: Own): void => void (x.me.own = { ...own(x), ...m
 
 export const rider: Foe = {
   says: (hard, n = jump(hard)) => `It rides the Shell-Beast and only Scratches. Fell the Shell-Beast under it, and it jumps at you for ${n}, past your walls, unless something of yours has hit it this Work.`,
-  strikesFor: true,
+  beside: { n: JUMP, flags: ["reach"] },
   brief: (hard, n = jump(hard)) => `Fell the Shell-Beast under it, and it jumps at you for ${n}, past your walls, unless something of yours has hit it this Work.`,
   more: [
     `It makes ${MOUNTS} as the fight opens, and strikes nobody that turn.`,
@@ -32,16 +32,13 @@ export const rider: Foe = {
     "It doesn't jump when it has lost its move, or when the Shell-Beast falls outside your Work.",
     "From your next turn on, it Grabs and Scratches as it does in any other room.",
   ],
-  enters: (x) => void (x.me.n = jump(x.hard)),
   readies: (x) => {
     if (!x.es.enc.enemies.some((e) => e.enemy === MOUNT)) {
       // It is down, and asks its own kind's question from here on.
       delete x.me.as;
-      delete x.me.n;
       climber.readies!(x);
       return;
     }
-    x.me.n = jump(x.hard);
     if (x.move !== null && x.move !== MOUNTS) x.show("Scratch");
   },
   starts: (x) => knows(x, { work: x.es.enc.turn }),
@@ -56,7 +53,6 @@ export const rider: Foe = {
     const { by = -1, hit, work } = own(x), { turn } = x.es.enc;
     // What strikes as her next turn starts (Get Behind the Wall) is no Work of that turn yet, and what strikes back in the foes' is none at all.
     if (was.enemy !== MOUNT || !inHerWork(x) || work !== turn || hit === turn) return;
-    x.sign("jumps", by < 0 ? { foe: x.foe } : { card: by }, x.lands(jump(x.hard)));
-    x.strike(jump(x.hard), ["reach"]);
+    x.strike("jumps", by < 0 ? { foe: x.foe } : { card: by });
   },
 };
