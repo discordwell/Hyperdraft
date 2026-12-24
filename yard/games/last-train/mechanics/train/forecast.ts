@@ -172,6 +172,8 @@ export type TurnAhead = {
   readonly cars: readonly CarWork[];
   readonly acts: readonly FoeWork[];
   readonly cows: readonly CowsClimb[];
+  /** The cards of the carriages her own cards destroy as the turn ends and in the pass after it: those a foe does are its act's (`FoeWork.loses`), and a fire's in `fire`. */
+  readonly loses: readonly number[];
   /** Foes that come in by then (the Company Town's next model, the one a felled foe becomes), each with the health it comes with (`came`), what the next pass leaves it (`hp`) and the flatcar it stands on (`on`), null for none. */
   readonly arrives: readonly { readonly foe: number; readonly key: string; readonly came: number; readonly hp: number; readonly on: number | null }[];
   /** A carriage a foe stands on activates all the same then (language.ts `worksBoarded`). */
@@ -273,6 +275,7 @@ type Read = {
   readonly cars: readonly CarWork[];
   readonly acts: readonly FoeWork[];
   readonly cows: readonly CowsClimb[];
+  readonly loses: readonly number[];
   readonly arrives: readonly { readonly foe: number; readonly key: string; readonly came: number; readonly on: number | null }[];
   readonly worksBoarded: boolean;
   readonly beforeActs: Moment;
@@ -331,6 +334,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   const cars: Write<CarWork>[] = [];
   const acts: Write<FoeWork>[] = [];
   const cows: CowsClimb[] = [];
+  const wrecks: number[] = [];
   const arrives: { readonly foe: number; readonly key: string; readonly came: number }[] = [];
   const gone: Write<Omit<Gone, "sure">>[] = [];
   const rests: number[] = [];
@@ -472,7 +476,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         break;
       case "loose":
       case "saved":
-        act?.loses.push(card!);
+        (act?.loses ?? wrecks).push(card!);
         break;
       case "uncouple":
         break;
@@ -690,6 +694,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     cars,
     acts,
     cows,
+    loses: wrecks,
     arrives: arrives.map((x) => ({ ...x, on: standsOn(s, x.foe) })),
     worksBoarded: holdsNow(ctxOf(es, s), "worksBoarded"),
     beforeActs: beforeActs ?? moment(),
@@ -883,6 +888,7 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     cars: r.cars,
     acts: r.acts,
     cows: r.cows,
+    loses: r.loses,
     arrives: r.arrives.map((x) => ({ ...x, hp: r.hp.get(x.foe)! })),
     worksBoarded: r.worksBoarded,
     // Where some draw wins the fight and some other does not, the fires are told off one that goes on.
@@ -1047,6 +1053,7 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
     cars: [],
     acts: [],
     cows: [],
+    loses: [],
     arrives: [],
     worksBoarded: false,
     fire: null,

@@ -3,27 +3,29 @@
 //
 // As in marks.ts, nothing here knows a card or counts by itself. What makes a carriage do its Play line is done on a public
 // copy, by the functions that do it, and what the line's own acts then give and take is written down: a card played, a card
-// laid that does both its lines, and each carriage a foe is going for, or a fire burns up as this turn ends, destroyed.
+// laid that does both its lines, the turn's own end, and each carriage a foe is going for after it, destroyed.
 
 import type { CardUid, EncSim, EnemyUid, Game, GameState } from "../../../../packages/core/src/index.ts";
 import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, redrawPiles, startCardPlay } from "../../../../packages/core/src/index.ts";
 import type { TrainCtx, TrainState } from "../types.ts";
-import { at, flatActs } from "../types.ts";
+import { at, carsNamed, flatActs } from "../types.ts";
 import { playCard } from "./acts.ts";
 import { actAhead } from "./forecast.ts";
 import { doesBothLines } from "./lays.ts";
 import type { Does } from "./plays-now.ts";
 import { doesNow } from "./plays-now.ts";
-import { carsAimed, ctxOf, trainIn } from "./port.ts";
+import { ctxOf, trainIn } from "./port.ts";
 import { leave } from "./run.ts";
+import { whistle } from "./whistle.ts";
 import { dataOfCard } from "./side.ts";
 
 /**
  * A carriage's Play line as it would be done: where the carriage stands, its card, how many times over, what it gives (as
  * plays-now.ts gives a card's of the hand), and what it takes of hers: money, Block, and carriages set alight.
- * `when`: `now`, as the card held is played; `laid`, as the turn ends and it couples; `lost`, if it is destroyed.
+ * `when`: `now`, as the card held is played; `laid`, as the turn ends and it couples; `ends`, as the turn ends and her own
+ * cards or a fire destroy it; `lost`, if a foe destroys it.
  */
-export type LineNow = { readonly flatcar: number; readonly card: number; readonly when: "now" | "laid" | "lost"; readonly times: number; readonly does: readonly Does[]; readonly takes: { readonly money: number; readonly block: number; readonly alight: number } };
+export type LineNow = { readonly flatcar: number; readonly card: number; readonly when: "now" | "laid" | "ends" | "lost"; readonly times: number; readonly does: readonly Does[]; readonly takes: { readonly money: number; readonly block: number; readonly alight: number } };
 
 /** A reading's own copy of a fight, no foe of which falls to it, or null off a fight. `first`: what core does on it before the train is read. */
 function copyOf(game: Game, state: GameState, first?: (es: EncSim) => void): TrainCtx | null {
@@ -82,19 +84,21 @@ function linesIn(ctx: TrainCtx, when: LineNow["when"], run: () => void): readonl
   return [...by].map(([card, { flatcar, times, does, takes }]) => ({ flatcar, card, when, times, does: [...does].map(([kind, ns]) => ({ do: kind, ns })), takes }));
 }
 
-/** The laid cards coupled, with nothing of theirs done: the train the foes' turn finds. */
-function coupledUp({ s }: TrainCtx): void {
-  for (const l of s.laid) {
-    s.cars[at(l.flatcar)] = l.card;
-    s.order.push(l.card);
-  }
-  s.laid = [];
+/** Her turn ended, as far as the foes' turn: what the train does as it ends, and the train the foes find. */
+function endsHers(ctx: TrainCtx): void {
+  ctx.s.blind ??= [];
+  whistle(ctx, { lays: [], lever: "end" });
 }
 
 /** Whether anything on this train has a carriage do its Play line when it is destroyed. */
 const answersLoss = (ctx: TrainCtx, cars: TrainState["cars"]): boolean => Object.values(cars).some((card) => flatActs((dataOfCard(ctx, card)?.data.coupled ?? []).flat()).some((a) => a.do === "playLine"));
 
-/** Every Play line a carriage does, or would, before the player's next turn: of the cards laid, and of each carriage a foe is going for or a fire burns up. */
+/**
+ * Every Play line a carriage does, or would, before the player's next turn: of the cards laid, of each carriage her turn's
+ * own end destroys, and of each one a foe is going for then. Regression (a stranger's look, 2026-12-24): only what a foe or a
+ * fire would destroy was marked, and with Go Down Swinging laid to do both its lines the back carriage, which that
+ * destroys, stood unmarked and whole.
+ */
 function linesStanding(game: Game, state: GameState): readonly LineNow[] {
   const es = state.screen.screen === "encounter" ? encSim({ game, state, log: createLog(false) }) : null;
   const s = es === null ? null : trainIn(es);
@@ -103,18 +107,18 @@ function linesStanding(game: Game, state: GameState): readonly LineNow[] {
     const ctx = copyOf(game, state)!;
     return linesIn(ctx, "laid", () => doesBothLines(ctx, l)).filter((x) => x.card === l.card);
   });
-  const then = { ...s, cars: { ...s.cars, ...Object.fromEntries(s.laid.map((l) => [at(l.flatcar), l.card])) } };
-  if (!answersLoss(ctxOf(es, s), then.cars)) return laid;
-  const burning = Object.entries(then.cars).flatMap(([f, card]) => ((s.alight[String(card)] ?? 2) <= 1 ? [Number(f)] : []));
-  const lost = [...new Set([...carsAimed(es, then), ...burning])].sort((a, b) => a - b).flatMap((flatcar) => {
+  const lying = Object.fromEntries(s.laid.map((l) => [at(l.flatcar), l.card]));
+  if (!answersLoss(ctxOf(es, s), { ...s.cars, ...lying })) return laid;
+  const ended = copyOf(game, state)!;
+  const ends = linesIn(ended, "ends", () => endsHers(ended)).filter((x) => !laid.some((l) => l.card === x.card));
+  const lost = carsNamed(ended.port).flatMap((flatcar) => {
     const ctx = copyOf(game, state)!;
-    coupledUp(ctx);
-    ctx.s.turn.lineup = Object.keys(ctx.s.cars).map((f) => ctx.s.cars[f as never]!);
+    endsHers(ctx);
     ctx.s.turn.ending = "hand";
     const card = ctx.s.cars[at(flatcar)];
     return linesIn(ctx, "lost", () => void leave(ctx, flatcar, "discard")).filter((x) => x.card === card);
   });
-  return [...laid, ...lost];
+  return [...laid, ...ends, ...lost.filter((x) => !laid.some((l) => l.card === x.card && l.when === x.when))];
 }
 
 /**
