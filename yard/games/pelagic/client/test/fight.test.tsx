@@ -39,7 +39,7 @@ import { Fight } from "../fight.tsx";
 import { phonePeek, playsIn } from "../hand.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
-import type { Model, PgObs, Shape } from "../shape.tsx";
+import type { InkCard, Model, PgObs, Shape } from "../shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, readKey } from "../shape.tsx";
 import { foeIntent, foesInOrder, isHunter, layoutFor } from "../table.tsx";
 import { NO_DRAFT } from "../turn.tsx";
@@ -616,5 +616,20 @@ describe("what the page says of a card it will not play, and of the page's own w
       expect(count(html)).toBe("1/2");
       expect(region(html)).toMatch(/data-ink="waits"[^>]*role="button"[^>]*Ink: 1 of 2 cards/);
     }
+  });
+
+  it("shows on each card in her arms what that one gives, and asks only one that has no colour", () => {
+    const s: State = { ...start, inner: new Water({ hunt: "a1-shark", hand: ["krill", "nip", "moray"], fight: { inks: 1 } }).state };
+    const hand = mechOf(engine.observe(s))!.fall.hand;
+    const [krill, nip] = ["Krill", "Nip"].map((name) => hand.find((c) => c.name === name)!.card);
+    const shown = (arms: readonly InkCard[]): readonly (readonly string[])[] => {
+      const store = storeOf(s);
+      store.send({ kind: "local", msg: { t: "arms", arms } });
+      const html = drawnWith(store, boxOf(1728, 934, "desk"));
+      return [/data-gives="([^"]*)"/g, /data-control="(pearl:[^"]*)"/g].map((what) => [...html.matchAll(what)].map((m) => m[1]!));
+    };
+    expect(shown([{ card: krill! }])).toEqual([[`${krill}:glow`], []]);
+    expect(shown([{ card: nip! }])).toEqual([[], ["glow", "drift", "heat"].map((c) => `pearl:${c}:${nip}`)]);
+    expect(shown([{ card: nip!, colour: "heat" }])).toEqual([[`${nip}:heat`], []]);
   });
 });

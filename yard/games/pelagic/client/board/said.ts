@@ -17,7 +17,7 @@ import { marksOf } from "./pins.ts";
 import { byHunter } from "./stand.ts";
 
 type Names = (id: number) => string;
-const capital = (s: string): string => s.replace(/^./, (c) => c.toUpperCase());
+export const capital = (s: string): string => s.replace(/^./, (c) => c.toUpperCase());
 /** One or two sentences; what is over that goes unsaid, so the first are what matters most. */
 const said = (...lines: readonly (string | null)[]): string => lines.filter((x): x is string => x !== null && x !== "").slice(0, 2).join(" ");
 const afterOf = (b: Board): After | null => b.outcome?.after ?? null;
@@ -34,7 +34,7 @@ const strikeOf = (b: Board, ref: StrikeRef): { readonly lane: Lane; readonly lan
  * Regression (the player of 2026-12-22): on the floor its tooltip had its numbers and its strike, and never what it does.
  */
 function cardSaid(f: Pick<FollowerView, "text" | "young" | "counts" | "holds">): string {
-  if (f.young !== null) return `It is young: its card's words count once it has eaten ${f.young} more food.`;
+  if (f.young !== null) return `It is young: it does nothing its card says until it has eaten ${f.young} more food.`;
   if (f.text === "") return "";
   const text = `${/[.!?)]$/.test(f.text) ? f.text : `${f.text}.`}${f.holds.length === 0 ? "" : ` It holds ${andList(f.holds)}.`}`;
   return f.counts.length === 0 ? text : `${text} (${f.counts.map((c) => `${c.n} ${c.says}`).join(", ")})`;

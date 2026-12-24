@@ -79,6 +79,10 @@ export const FIGHTS: readonly { readonly key: string; readonly act: 1 | 2 | 3; r
   { key: "boss-2b", act: 2, tier: "boss", family: "eye" },
   { key: "boss-3", act: 3, tier: "boss", family: "flashes" },
 ];
+/** Those a run can meet. */
+export const MET = FIGHTS.filter((f) => f.undrawn !== true);
+/** The act that ends a run, always with the same villain (the owner, 2026-12-24). */
+export const LAST_ACT = Math.max(...FIGHTS.map((f) => f.act));
 
 /** A fight's hunter's key. */
 export const hunterOf = (fight: string): string => `hunter-${fight}`;
