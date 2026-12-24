@@ -310,6 +310,8 @@ export const rounds = (s) => (s.again || s.ships.some((p) => p.twice) ? 1 : 0)
 /** Is there something for it to do twice, where it lies now? */
 export const busy = (s, p) => { const K = CARDS[p.card]; if (K.robs) return !!robbed(s, p); if (K.sends && p.age % K.sends === 0) return true; if (!(K.hits && (!K.loads || p.load > 1 || (p.load && byItself(s, p)))) && !K.boards && !K.shoves) return false; if (!s.him) { const f = target(s, p); return !!f && !(K.boards && sizeOf(f) > K.upto) && !(K.shoves && FOES[f.kind].fixed) }
   const m = mark(s, p); return !!m && !(K.boards && (m.f ? sizeOf(m.f) > K.upto : m.id === 'him' && (typeof m.at !== 'number' || s.him.shut[m.at] === 'taken' || s.him.parts.includes('rail')))) && !(K.shoves && m.f && FOES[m.f.kind].fixed) }
+/** Is there something for it to do once? Bombers have one load, and do nothing twice with it. */
+const would = (s, p) => busy(s, p.load ? { ...p, load: 2 } : p)
 /** The foe it works on: the one it stays with, or else the biggest that lies beside it. */
 export const target = (s, p) => { const f = p.on !== null && s.foes.find((q) => q.id === p.on); return f && touches(f, p.x, p.y) ? f : s.foes.filter((q) => touches(q, p.x, p.y)).sort(biggest)[0] ?? null }
 /** The small ship of the other side beside x, y that lets nobody there hit anybody else, unless that is the one meant. */
@@ -343,7 +345,7 @@ export function fights(s, i, alone = false) {
   doIt(both(() => {
     const out = [], cut = new Set(), take = (p, q, how) => { cut.add(q.id); out.push(() => { const torp = s.torps.includes(q); if (!torp && !s.him.ships.includes(q)) return; say({ t: 'work', id: sid(p), to: sid(q), n: 1, how }); if (torp) sunk(s, q); else them(s, () => { say({ t: 'hit', by: sid(p), to: sid(q), dmg: q.hull, stopped: 0, cell: [q.x, q.y], lost: true, card: q.gun ?? q.card, his: 1 }); lose(s, q, 'destroyed') }) }) }
     for (const p of mine()) { if (p.prey !== null) { const q = s.torps.find((t) => t.id === p.prey); p.prey = null; if (q) { take(p, q, 'clear'); continue } } const m = CARDS[p.card].clears && mark(s, p); if (m?.q && flight(m.q) && !m.q.away) take(p, m.q, 'clear') }
-    for (const q of watches(s) && (!alone || idle()) ? s.him.ships.filter((r) => !cut.has(r.id) && works(s.him, i)(r) && them(s, () => busy(s, r) || (!!r.gun && bringsOf(s, r) > 0))) : []) { // who strikes at a side of hers, under Hold Fire or where a Close Gun lies
+    for (const q of watches(s) && (!alone || idle()) ? s.him.ships.filter((r) => !cut.has(r.id) && works(s.him, i)(r) && them(s, () => would(s, r) || (!!r.gun && bringsOf(s, r) > 0))) : []) { // who strikes at a side of hers, under Hold Fire or where a Close Gun lies
       const m = them(s, () => mark(s, q)), c = m?.id === 'him' && typeof m.at === 'number' ? parry(s, m.at, [[q.x, q.y]]) : -1; if (c < 0) continue
       cut.add(q.id); halted.add(q.id); const n = count(s, c), { card } = s.bays[c]; out.push(() => { if (!s.him.ships.includes(q)) return; parries(s, c, [q.x, q.y]); if (CARDS[card].hold) q.held = Math.max(q.held ?? 0, 2); them(s, () => hurt(s, q, n, card)) })
     }
@@ -379,7 +381,7 @@ export function fights(s, i, alone = false) {
   doIt(both(() => idle() ? [] : [() => leavesBehind(s, i)]))
 }
 /** Has ship p anything to do where it lies now? */
-export const strikes = (s, p) => works(s, 0)(p) && (p.prey !== null || (busy(s, p.load ? { ...p, load: 2 } : p) && !(p.gun && !bringsOf(s, p))))
+export const strikes = (s, p) => works(s, 0)(p) && (p.prey !== null || (would(s, p) && !(p.gun && !bringsOf(s, p))))
 /** Hit and Run: her ships work now and not when the turn ends, and then each can go its whole way from where it is. Whoever had nothing to do has its work before it still. */
 export function raid(s) {
   const all = s.ships.filter((p) => strikes(s, p))

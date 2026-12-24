@@ -768,7 +768,7 @@ test('a Close Gun hits whoever strikes within three spaces of its bay before the
     const s = begin(), own = mine ? s.him : s; own.bays[bay] = close(); torp(s, own, mine, bay === 4 ? 0 : 3); torp(s, own, mine, bay === 4 ? 3 : -3)
     const r = rules.step(press(s, 'his:'), 'end'); assert.deepEqual(hits(r, who), left, `${who} ${bay}`); assert.equal((mine ? r.state.him : r.state).bays[bay]?.card, 'close')
   }
-  for (const [card, id, hull] of [['fighters', 'close', null], ['frigate', 'close', CARDS.frigate.hull - 3], ['frigate', 'close2', CARDS.frigate.hull - 3]]) {
+  for (const [card, id, hull] of [['fighters', 'close', null], ['bombers', 'close', null] /* with their one load they went by it (24 December) */, ['frigate', 'close', CARDS.frigate.hull - 3], ['frigate', 'close2', CARDS.frigate.hull - 3]]) {
     const s = begin(); s.bays[1] = close(id); them(s, () => shipIn(s, card, cell(s.him, 0, -2))); const now = press(s, 'his:'), bare = structuredClone(now); bare.bays[1] = null; assert.equal(hits(rules.step(bare, 'end'), 'me').length, 1, `${card} strikes`)
     const r = rules.step(now, 'end'); assert.deepEqual(hits(r, 'me'), [], `${card} does not strike`); assert.equal(r.state.him.ships[0]?.hull ?? null, hull); if (id === 'close2') assert.ok(r.state.him.ships[0].held, 'held')
   }
