@@ -182,6 +182,8 @@ export type Kit = {
   hand(parent: Piece, at: Point, size: number, color: number, side: number, count?: number, dust?: boolean): Piece;
   /** Runs `motion` every frame with the time in seconds, the attack (0 to 1) and the hit (0 to 1). */
   move(motion: Motion): void;
+  /** How far to its side of the middle its blow ends as it lands, in the figure's own units, for one that reaches far out of its place: the stage has it stop that far short of him. */
+  reaches(across: number): void;
   /** Where it goes from its place by itself, every frame, from the time in seconds (0 on a stage held still). */
   goes(way: Goes): void;
   /** How far into standing so its rule has it be, 0 to 1, and back to 0 as it leaves off (foe-acts.ts `STANCES`): for a limb of its own that the stance moves. */

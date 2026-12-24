@@ -68,10 +68,11 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
 export const CAST_FEET: Readonly<Record<string, number>> = { "enemy/beast_guard": 0.2 };
 
 /**
- * One that lies in the cage with its ears out over the top (SCP-939, 2026-12-24): how far to either side of its place its
- * body lies between the bars, its snout out through them, and how high it is there under its ears, in its own heights.
+ * One that is in the cage with a part of it out over the top (2026-12-24): how far to either side of its place its body
+ * is between the bars, and how high it is there, in its own heights. SCP-939 lies there, its snout out through the bars
+ * and its ears over them; SCP-3199 stands with its hands on the rim and its neck out.
  */
-export const CAST_LIES: Readonly<Record<string, { readonly reach: number; readonly low: number }>> = { "enemy/beast_scp_939": { reach: 0.5, low: 0.42 } };
+export const CAST_LIES: Readonly<Record<string, { readonly reach: number; readonly low: number }>> = { "enemy/beast_scp_939": { reach: 0.5, low: 0.42 }, "enemy/beast_a2_scp_3199": { reach: 0.25, low: 0.52 } };
 
 /**
  * How far right of its place in the row each is drawn at the most, in its own heights, however its rule or its next move has

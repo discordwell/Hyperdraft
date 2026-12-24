@@ -127,6 +127,8 @@ export type Figure = {
   readonly becomes?: (key: string) => boolean;
   /** Looks into the lens (the shell's cinema/sight.ts): only he does. */
   readonly sees?: (at: Sight) => void;
+  /** How far before its middle its blow ends, in its own heights, for one whose blow reaches far out of its place (the shell's cinema/scene.tsx `Cast`). */
+  readonly reach?: () => number;
   /** How far it looks into the lens, 0 to 1 (the shell's cinema/scene.tsx `Cast`). */
   readonly lens?: (held: number) => void;
   /** Stands the Beast in a stance of a picture's own (hero.ts `poses`): only he does. */
@@ -203,6 +205,8 @@ export function makeCast(key: string, close = false): Figure {
   let hero: Hero | null = null;
   let ended: Act | null = null, won: Won | null = null;
   let goes: Goes | null = null;
+  // How far to its side of the middle its blow ends, in the rig's units, where it has said so.
+  let strikes: number | null = null;
   // An arm that keeps its place in the room however its body turns, and how far off what it holds is, in its own heights.
   let still: THREE.Group | null = null, reach = heldAt(key) ?? 0, reached = reach;
   // Shut while it sleeps (asked for 2026-12-22; `STANCES.sleeps`). The card that wakes it snaps them open on the frame it
@@ -290,7 +294,7 @@ export function makeCast(key: string, close = false): Figure {
   const build = FIGURES[kind];
   if (build !== undefined) {
     const face: Kit['face'] = (head, aside = 0) => { faces.push({ head, own: head.quaternion.clone(), to: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), aside) }); };
-    const kit: Kit = { body, joint, eyes, face, lids, line, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stands, wears, mood, turn: value => { turn = value; }, facing };
+    const kit: Kit = { body, joint, eyes, face, lids, line, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, reaches: across => { strikes = across; }, stands, wears, mood, turn: value => { turn = value; }, facing };
     build(kit);
   } else if (kind === 'hero') {
     turn = .35;
@@ -772,7 +776,7 @@ export function makeCast(key: string, close = false): Figure {
   const fears = (is: boolean) => { feared = is ? 1 : 0; };
   if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, watches: (is) => { if (gazes !== is) left = is || last === 0 ? null : last; gazes = is; }, poses: hero.poses };
   const looks = (held: number): void => { lens = ways.get('sleeps')?.on === true || mood.down > 0 ? 0 : held; };
-  return { root, animate, becomes, lens: looks, plays: foePlays, fears };
+  return { root, animate, becomes, lens: looks, plays: foePlays, fears, ...(strikes === null ? {} : { reach: () => Math.abs(strikes! * rig.scale.x + middle.x) }) };
 }
 
 // ---- the fallen (the T7 unit "look", round 10, 2026-12-15) --------------------------------------------------------------

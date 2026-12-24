@@ -102,6 +102,12 @@ const PEERS: Stand = {
   arms: [[[-13, 21, 23], [-22, 17, 18], 0], [[-13, 21, -23], [-22, 17, -18], 0]],
   legs: [[[0, 16, 9], [-9, 13, 13], [-5, 7.4, 14], [-13, 3, 15], 0], [[0, 16, -9], [-6, 12, -13], [4, 7, -13], [-1, 3, -13.4], 0]],
 };
+/** The others in there with it: one with its neck straight up, and one with its neck bent out over the other side. */
+const PEERING: readonly Stand[] = [
+  PEERS,
+  { ...PEERS, turned: [1.1, 1], neck: [[2, 13], [3, 24], [3.4, 35], [2, 45], [-1.6, 53], [-7, 56]], head: [-11, 56.4, .02, .05, 1.12] },
+  { ...PEERS, turned: [1.2, 2.7], neck: [[2, 13], [3, 24], [0, 34.6], [-7.4, 42], [-17, 43], [-24.6, 38.4]], head: [-27.6, 35, .72, .1, 1.12] },
+];
 /** In its egg (5): all of it inside the shell. */
 const EGG: Stand = {
   shell: [0, 25.8, 0], gap: 0, turned: [1.2, .72],
@@ -120,14 +126,16 @@ const LITTLE: Stand = {
   arms: [[[-7, 20.4, 26.5], [-14, 17.4, 28], 0], [[-7, 20.4, -26.5], [-14, 17.4, -28], 0]],
   legs: [[[0, 11, 7], [-5, 8.6, 9.4], [2, 5.4, 9.4], [-3, 3, 9.8], 0], [[0, 11, -7], [-5, 8.6, -9.4], [2, 5.4, -9.4], [-3, 3, -9.8], 0]],
 };
-/** The same as the smallest does it. */
-const little = (so: Stand): Stand => ({
+/** The same as the smallest does it, its neck `long` of a large one's. */
+const little = (so: Stand, long = .7): Stand => ({
   ...so, shell: [so.shell[0], so.shell[1] - 11, so.shell[2]], gap: max(0, so.gap - 1),
-  neck: so.neck.map(([x, y]): Two => [x * .7, 13 + (y - 13) * .7]), head: [so.head[0] * .7, 13 + (so.head[1] - 13) * .7 + 2, so.head[2], so.head[3], 1.3 * so.head[4]],
+  neck: so.neck.map(([x, y]): Two => [x * long, 13 + (y - 13) * long]), head: [so.head[0] * long, 13 + (so.head[1] - 13) * long + 2, so.head[2], so.head[3], 1.3 * so.head[4]],
   legs: so.legs.map(([hip, knee, hock, foot, toes]) => [...[hip, knee, hock, foot].map(([x, y, z]): Three => [x, 3 + (y - 3) * (y > 3 ? .5 : 1), z * .75]), toes] as unknown as Stand['legs'][number]),
 });
 /** Every way of the large ones, and of the smallest. */
-const WAYS = [{ rests: RESTS, cranes: CRANES, pecks: PECKS, starts: STARTS, ducks: DUCKS, peers: PEERS }, { rests: LITTLE, cranes: little(CRANES), pecks: little(PECKS), starts: little(STARTS), ducks: little(DUCKS), peers: little(PEERS) }] as const;
+const WAYS = [{ rests: RESTS, cranes: CRANES, pecks: PECKS, starts: STARTS, ducks: DUCKS, peers: PEERING }, { rests: LITTLE, cranes: little(CRANES), pecks: little(PECKS), starts: little(STARTS), ducks: little(DUCKS), peers: [PEERS, PEERING[1]!, { ...PEERS, turned: [1.2, 2.5] as const }].map((so) => little(so, .95)) }] as const;
+/** Where the point of its beak is as its peck lands: a large one's, and the smallest's. */
+const PECKS_TO = -106, LITTLE_TO = -90;
 
 /** What it does as it lays and as it hatches, in shares of the act (foe-acts.ts `lays`, `hatches`): what its rule does lands at a third of the first. */
 const LAYS = { squats: .13, bends: .2, gives: .31, drops: .38, sees: .5, rises: .74 } as const;
@@ -370,7 +378,7 @@ const layer: Build = kit => {
   });
 
   // No two of a brood do the same at once.
-  const own = 1.7 * brood++;
+  const mate = brood++, own = 1.7 * mate;
   const beads: Bead[] = [], bead = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   move((time, attack, hit) => {
     const at = time === 0 ? 0 : time + own, tiny = kit.wears('tiny', time), hatch = mood.hatches, lay = mood.lays;
@@ -378,7 +386,7 @@ const layer: Build = kit => {
     const shutIn = hatch === null ? kit.wears('egg', time) : 1 - ease(hatch, COMES.out, COMES.stands), inside = shutIn > .62;
     const cranes = kit.stands('cranes', time), peers = kit.stands('peers', time), blow = min(1, max(0, attack)), fright = min(1, 1.7 * hit), ducks = max(min(1, mood.flees), mood.down);
     const goes = (ways: (typeof WAYS)[number]): Stand => {
-      let so = between(between(ways.rests, ways.peers, peers), ways.cranes, cranes);
+      let so = between(between(ways.rests, ways.peers[mate % PEERING.length]!, peers), ways.cranes, cranes);
       so = between(so, ways.pecks, blow);
       return between(between(so, ways.starts, fright), ways.ducks, ducks);
     };
@@ -389,13 +397,14 @@ const layer: Build = kit => {
       so = between(so, SEES, ease(lay, LAYS.drops, LAYS.sees));
       so = between(so, goes(WAYS[0]), ease(lay, LAYS.rises, 1));
     }
+    kit.reaches(tiny < .5 ? PECKS_TO : LITTLE_TO);
     if (shutIn > 0) so = between(so, hatch === null ? EGG : between(between(EGG, HATCHES, ease(hatch, 0, COMES.steps)), HATCHES, ease(hatch, COMES.cracks, COMES.steps)), shutIn);
     const idle = (1 - shutIn) * (1 - blow) * (1 - fright) * (lay === null ? 1 : 0) * (1 - ducks), breath = sin(at * 1.9);
 
     // Its head goes round as a bird's does, all at once, and is still.
     const beat = at * .62, n = floor(beat), snap = 1 - exp(-(beat - n) * 16), look = (k: number): number => mix(rough(n - 1 + k), rough(n + k), snap);
     whole.rotation.y = so.turned[0];
-        stalk.rotation.y = so.turned[1];
+    stalk.rotation.y = so.turned[1];
     const [sx, sy, tip] = so.shell, jerks = shutIn * .09 * sin(at * 9) * max(0, sin(at * 1.3)) ** 6;
     egg.position.set(sx, sy + .5 * breath * idle, 0);
     egg.rotation.z = tip + jerks;
@@ -415,7 +424,12 @@ const layer: Build = kit => {
     for (const [k, { one, turn, high }] of pieces.entries()) {
       const flies = hatch === null ? 0 : (hatch - COMES.out + .06) / (1 - COMES.out + .06);
       one.visible = flies > 0 && flies < 1;
-      if (!one.visible) continue;
+      if (!one.visible) {
+        // Out of sight it is still measured with the rest of it (cast.ts), so it waits as good as nothing inside the shell.
+        one.position.set(0, sy, 0);
+        one.scale.setScalar(.001);
+        continue;
+      }
       const [x, y, z] = on(turn, high, 1 + 34 * flies * (1 + .2 * k));
       one.position.set(x, sy + y + 26 * flies * (1.3 - 1.9 * flies), z);
       one.rotation.set(flies * (3 + k), PI / 2 * -1 + turn + 2 * flies, flies * (4 - k));
