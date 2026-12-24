@@ -1,0 +1,42 @@
+// The chain of the Capstan (asked for so, 2026-12-23): one great link for each length that is out, so that they are counted at a glance, from the hook in her back to the mouth of the
+// press. The links stay where they are and the ship comes along them. Loose, the one that goes in next is lit; held, all of it is drawn straight and trembles; when the ship breaks it falls off her.
+import type { Spot } from '../client/fight/arms-types.ts';
+import type { Hull } from '../client/fight/hulls-types.ts';
+import { clamp, hash, herBack } from './art.ts';
+
+const STEEL = ['#130c14', '#5f565a', '#8f8482', '#b9ada6'] as const, NEXT = '#ff9a72', /** Seconds in which it falls. */ FALLS = 1.1;
+type Laid = { rope: NonNullable<Hull['rope']>; mouth: Spot; alpha: number; /** How straight it is drawn, 0 to 1. */ taut: number; /** How far it has fallen, 0 to 1. */ gone: number };
+
+export function chains(): { draw(g: CanvasRenderingContext2D, d: number, hulls: readonly Hull[], mouth: (ship: string) => Spot | null, now: number, calm: boolean, dt: number): void } {
+  const all = new Map<string, Laid>();
+  /** One link seen from the front, or the one between two of them seen from its edge, about its middle and along x. */
+  const link = (g: CanvasRenderingContext2D, long: number, edge: boolean, lit: number): void => {
+    const high = edge ? 0 : 0.27 * long, thick = 0.15 * long, half = long / 2 - thick / 2, way = (): void => { g.beginPath(); if (edge) { g.moveTo(-half, 0); g.lineTo(half, 0); } else g.roundRect(-half, -high, 2 * half, 2 * high, high); };
+    g.lineCap = 'round'; for (const [wide, tone, up] of [[thick * 1.42, STEEL[0], 0], [thick, STEEL[1], 0], [thick * 0.62, STEEL[2], -0.12 * thick], [thick * 0.2, STEEL[3], -0.28 * thick]] as const) { g.save(); g.translate(0, up); g.lineWidth = wide; g.strokeStyle = tone; way(); g.stroke(); g.restore(); }
+    if (lit > 0.02) { g.save(); g.globalAlpha *= lit; g.lineWidth = thick * 0.5; g.strokeStyle = NEXT; way(); g.stroke(); g.restore(); }
+  };
+  return {
+    draw(g, d, hulls, mouth, now, calm, dt) {
+      const here = new Set<string>();
+      for (const { id, rope, alpha } of hulls) {
+        const from = rope?.one === undefined || rope.from === null ? null : mouth(rope.from); if (rope === undefined || from === null) continue; here.add(id);
+        const had = all.get(id), to = rope.held === true ? 1 : 0; all.set(id, { rope, mouth: from, alpha, taut: had === undefined || calm ? to : had.taut + (to - had.taut) * (1 - Math.exp(-dt * 7)), gone: 0 });
+      }
+      for (const [id, it] of all) {
+        if (!here.has(id)) { it.gone += dt / FALLS; if (calm || it.gone >= 1) { all.delete(id); continue; } }
+        const { rope, mouth: m, taut, gone } = it, one = rope.one!, x = m.x - rope.to.x, y = m.y - rope.to.y, far = Math.hypot(x, y); if (far < 4) continue;
+        const a = Math.atan2(y, x), foot = { x: rope.to.x, y: Math.max(rope.to.y, (herBack.at(rope.to.x) ?? rope.to.y) + 0.05 * one) }, sag = (1 - taut) * 0.05 * far * (calm ? 1 : 1 + 0.12 * Math.sin(now * 1.7)), shakes = calm ? 0 : taut * 1.6 * Math.sin(now * 43);
+        const at = (n: number): Spot => { const u = clamp((n * one) / far); return { x: foot.x + (m.x - foot.x) * u - Math.sin(a) * (shakes * Math.sin(Math.PI * u)), y: foot.y + (m.y - foot.y) * u + sag * 4 * u * (1 - u) + Math.cos(a) * shakes * Math.sin(Math.PI * u) }; };
+        // As many as are out, and while the ship is still on its way those that go in.
+        const count = Math.max(rope.left, Math.ceil(far / one - 0.4)), lit = rope.goes === true ? (calm ? 0.75 : 0.55 + 0.4 * Math.sin(now * 3.4)) : 0;
+        const put = (p: Spot, q: Spot, n: number, draw: () => void): void => { const r = hash(`${id}${n}`) - 0.5, falls = gone * gone; g.save(); g.setTransform(d, 0, 0, d, ((p.x + q.x) / 2 + 160 * r * gone) * d, ((p.y + q.y) / 2 + 420 * falls) * d); g.rotate(Math.atan2(q.y - p.y, q.x - p.x) + 3 * r * gone); g.globalAlpha = it.alpha * (1 - falls); draw(); g.restore(); };
+        g.filter = 'none';
+        // Where it is in her: a wound with a rim, and a barbed plate on it.
+        g.save(); g.setTransform(d, 0, 0, d, foot.x * d, foot.y * d); g.globalAlpha = it.alpha * (1 - gone); g.fillStyle = '#1d0a14'; g.strokeStyle = '#a8334f'; g.lineWidth = 0.05 * one; g.beginPath(); g.ellipse(0, 0, 0.36 * one, 0.12 * one, 0, 0, 7); g.fill(); g.stroke(); g.restore();
+        for (let n = 0; n < count; n++) put(at(n), at(n + 1), n, () => link(g, 0.94 * one, false, n === rope.left - 1 ? lit : 0));
+        for (let n = 0; n < count; n++) put(at(n - 0.24), at(n + 0.24), n + 50, () => link(g, 0.46 * one, true, 0));
+      }
+      g.globalAlpha = 1;
+    },
+  };
+}

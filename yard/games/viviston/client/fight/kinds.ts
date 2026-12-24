@@ -2,15 +2,16 @@
 // painting. The cable is hauled in length by length; the last ship is as long as she is, with one warm cell that moves.
 
 import type { Spot } from "./arms-types.ts";
+import { ROPES } from "./chains.ts";
 import { fine } from "./finger.ts";
 import { C, fold, font, grounded, write } from "./ink.ts";
 import type { Mark } from "./marks.ts";
 import type { Fight, Foe } from "./seam.ts";
 
 /** Where the board has things, and how large. */
-export type Eye = { readonly z: number; readonly now: number; readonly calm: boolean; p(id: string): Spot; /** Where it stands what it burns. */ burns(f: Foe): Spot; /** How far under its ring a ship has its name, on a plate of its own; left out, well under it. */ readonly under?: number; /** Where stands what it takes to catch it. */ top(f: Foe): Spot; r(id: string): number; rib(n: number): Spot; /** Where something stands that is in front of a rib. */ front(n: number): Spot };
+export type Eye = { readonly z: number; readonly now: number; readonly calm: boolean; p(id: string): Spot; /** Where it stands what it burns. */ burns(f: Foe): Spot; /** Where a chain has its hook in her. */ hook(f: Foe): Spot; /** How far under its ring a ship has its name, on a plate of its own; left out, well under it. */ readonly under?: number; /** Where stands what it takes to catch it. */ top(f: Foe): Spot; r(id: string): number; rib(n: number): Spot; /** Where something stands that is in front of a rib. */ front(n: number): Spot };
 /** Drawn here, and not by the painted ships. */
-export const DRAWN: ReadonlySet<string> = new Set(["cable", "station", "everythingInItsPlace"]);
+export const DRAWN: ReadonlySet<string> = new Set(["cable", "chain", "station", "everythingInItsPlace"]);
 
 /** The long ship is as long as she is: put in front of a rib it stays where it is, and one slab of it hangs down there. */
 export const moved = (f: Foe): boolean => f.rib !== null && f.kind !== "everythingInItsPlace";
@@ -24,16 +25,16 @@ export const near = (v: Fight): number => { const c = v.foes.find((f) => f.kind 
 
 /** Under the ships: the cable, and the long hull with its windows. */
 export function behind(g: CanvasRenderingContext2D, v: Fight, e: Eye, alpha: (id: string) => number, painted: boolean, shutters: boolean): void {
-  const rope = v.foes.find((f) => f.kind === "cable"), far = v.foes.find((f) => f.kind === "properDistance"), long = v.foes.find((f) => f.kind === "everythingInItsPlace"), windows = v.foes.filter((f) => f.kind === "station");
-  if (rope !== undefined && !painted) { g.save(); g.globalAlpha = alpha(rope.id); cable(g, rope, far === undefined ? null : e.p(far.id), e); g.restore(); }
+  const rope = v.foes.find((f) => ROPES[f.kind] !== undefined), far = v.foes.find((f) => f.kind === ROPES[rope?.kind ?? ""]), long = v.foes.find((f) => f.kind === "everythingInItsPlace"), windows = v.foes.filter((f) => f.kind === "station");
+  if (rope !== undefined && !painted) { g.save(); g.globalAlpha = alpha(rope.id); cable(g, rope, far === undefined ? null : e.p(far.id), e, rope.kind === "chain" ? e.hook(rope) : hooked(e)); g.restore(); }
   if (long !== undefined) hull(g, long, windows, e, painted);
   for (const w of windows) { g.save(); g.globalAlpha = alpha(w.id); port(g, w, e, painted && shutters); g.restore(); }
 }
 
 /** Where the cable has its hook in her: on her back, over the second rib. */
 export const hooked = (e: Pick<Eye, "z" | "rib">): Spot => { const her = e.rib(1); return { x: her.x + 60 * e.z, y: her.y - 166 * e.z }; };
-function cable(g: CanvasRenderingContext2D, f: Foe, ship: Spot | null, e: Eye): void {
-  const { z } = e, p = e.p(f.id), r = e.r(f.id), end = hooked(e);
+function cable(g: CanvasRenderingContext2D, f: Foe, ship: Spot | null, e: Eye, end: Spot): void {
+  const { z } = e, p = e.p(f.id), r = e.r(f.id) * (f.kind === "chain" ? 0.5 : 1);
   const at = (a: Spot, b: Spot, sag: number, q: number): Spot => ({ x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q + sag * 4 * q * (1 - q) });
   const way: Spot[] = [];
   if (ship !== null) for (let i = 0; i < 24; i++) way.push(at(ship, p, 34 * z, i / 24));
@@ -112,6 +113,8 @@ export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: strin
   if (far !== null && f.kind !== "station") { const size = fine(phone, z), top = name === ""; grounded(t, phone ? far.replace(/ (gets there|this turn)$/, "") : far, p.x, phone ? e.top(f).y : top ? Math.max(76 * z, p.y - r - 15 * z) : p.y - up + r + (by === null ? 51 * z : 71 * z), size, C.bone); }
   // On a phone only what is no ship says what it is; a hand has the room under a ship it holds.
   if (held || (phone && !DRAWN.has(f.kind))) return;
+  // Its links are counted, and its number stands on them.
+  if (f.kind === "chain") return;
   const says = f.kind === "station" ? (lit(f) ? `${name}, open` : next(f) ? `${name}, open next` : name) : name;
   const y = p.y - up + (f.kind === "everythingInItsPlace" ? 96 * z : r + (e.under ?? 31) * z), px = fine(phone, z);
   if (name === "") return;

@@ -4,6 +4,7 @@ import type { Hull, Hulls } from '../client/fight/hulls-types.ts';
 import type { Landing } from '../client/fight/strikes.ts';
 import { reaches } from '../client/fight/quill.ts';
 import { clamp, hash, herBack, picture, url } from './art.ts';
+import { chains } from './chain.ts';
 import { drinks, rubs } from './feeds.ts';
 import { lights } from './light.ts';
 import { fitsIn, leftOf, paintFront, paintShip, paintWreck, QUIET, type Stands, turnedBy } from './hull.ts';
@@ -26,7 +27,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
   };
   const painted = first.filter(isPainted); await Promise.all(painted.map(brings)); void (async () => { for (const kind of painted.slice(0, 1).flatMap(kinOf)) await brings(kind); })();
   const room = new Map<string, number>(), born = new Map<string, Parting>(), seen = new Map<string, Hull>(), which = new Map<string, number>(), near = new Map<string, number>(), jaws = new Map<string, number>(), stowed = new Map<string, number>(), since = new Map<string, { readonly t: number; readonly from: Spot | null }>(); /** The perches under a ship: who sits there, who has flown, one after the other from the bow, and where each of them is. */ const roosts = new Map<string, { readonly lets: string; readonly flown: string[]; at: readonly Spot[] }>(); /** How far one has come to lie level that blocks for her, 0 to 1: a great one across all of her, any other small in its row; and how large each is by now. */ const sizes = new Map<string, number>(), level = new Map<string, number>(), wide = new Map<string, number>(); /** Whether one that can lose half of itself has. */ const halved = new Map<string, boolean>(); let parting: Parting[] = [], d = 1, shown = false, last = 0, clock = 0;
-  const glow = lights(), mine = (q: Hull): boolean => isPainted(q.kind) && q.ghost !== true;
+  const links = chains(), glow = lights(), mine = (q: Hull): boolean => isPainted(q.kind) && q.ghost !== true;
   // No two beside one another are the same.
   const ship = (q: Hull): Ship => { let n = which.get(q.id); /* as it comes it is still the one its outline was */ if (n === undefined) which.set(q.id, (n = (q.late === undefined ? undefined : which.get(q.late.as)) ?? which.size)); const s = shipOf(q.kind, n)!; return s.half !== undefined && (q.wreck || q.hurt >= 0.5) ? s.half : s; };
   /** How large a flame is behind its engine, for how high the engine is. A ship is a little smaller where the next one stands close: its fires end before the numbers of that one (asked for so, 2026-12-23). */
@@ -184,7 +185,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     draw(hulls, now, calm) {
       clock = now;
       // What cannot be seen at all is not reckoned with there: it stays as good as gone.
-      all.draw(hulls.flatMap((q) => (mine(q) ? (q.late?.dark === 1 ? [] : [{ ...q, alpha: 0.005 }]) : held(q) ? [{ ...q, alpha: 0.005 }] : /* nor is it said beforehand where one of these will stand */ isPainted(q.kind) ? [] : [q])), now, calm); const already = seen.size > 0; seen.clear(); const dt = clamp(now - last, 0, 0.1); last = now;
+      all.draw(hulls.flatMap((q) => (mine(q) ? (q.late?.dark === 1 ? [] : [{ ...q, alpha: 0.005 }]) : held(q) || q.rope?.one !== undefined ? [{ ...q, alpha: 0.005 }] : /* nor is it said beforehand where one of these will stand */ isPainted(q.kind) ? [] : [q])), now, calm); const already = seen.size > 0; seen.clear(); const dt = clamp(now - last, 0, 0.1); last = now;
       for (const q of hulls) if (mine(q) && !q.wreck) { const { made } = ship(q); if (made.t === 'perches') { const at = made.at.slice(1).map((x, i) => put(q, [(x + made.at[i]!) / 2, made.sits])), had = roosts.get(q.id); if (had === undefined) roosts.set(q.id, { lets: made.lets, flown: [], at }); else had.at = at; } }
       const heat = Math.max(0, ...hulls.flatMap((q) => (mine(q) && !q.wreck && ship(q).made.t === 'reel' ? [q.blow?.p.open ?? 0] : [])));
       for (const q of hulls) if (mine(q)) {
@@ -201,13 +202,13 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
         // Held before a rib it lies across all of her.
         if (ship(q).great !== undefined) { const to = q.spans === undefined ? 0 : 1, had = level.get(q.id) ?? to, l = calm ? to : had + (to - had) * (1 - Math.exp(-dt * 4)), at = q.spans ?? wide.get(q.id) ?? q.at.x; level.set(q.id, l); wide.set(q.id, at); const p = seen.get(q.id)!; if (l > 0.002) seen.set(q.id, { ...p, at: { x: p.at.x + (at - p.at.x) * l, y: p.at.y } }); }
         // Whoever strikes this turn has its bow a little open. What it does as it strikes is said to the moment; what it has it has shut on.
-        const s = ship(q), opens = s.made.t === 'reel' ? heat : (q.blow?.p.open ?? q.rears?.open), want = s.tanks !== undefined ? /* nearer by the turn, and it is seen to breathe */ 0.75 * (q.how ?? 0) * (calm ? 1 : 0.86 + 0.14 * Math.sin(now * (3 + 6 * (q.how ?? 0)))) : s.made.t === 'noose' ? (q.takes != null ? 1 - q.takes.p.open : hasHand(q) ? 1 : 0) : s.hangs !== undefined ? /* it shuts on what it takes, and is pushed open again by that */ (q.load != null && (stowed.get(q.id) ?? 1) < 0.8 ? 1 : 0) : s.great !== undefined && (q.gapes ?? 0) > 0 ? /* it stands open along its whole length, and breathes */ 0.8 + (calm ? 0 : 0.07 * Math.sin(now * 2.1)) : q.has === true ? 1 : s.made.t !== 'jaws' || s.way.blunt === true || q.aims === null ? 0 : 0.35, jaw = jaws.get(q.id) ?? want;
+        const s = ship(q), opens = s.made.t === 'reel' ? heat : (q.blow?.p.open ?? q.rears?.open), want = s.tanks !== undefined ? /* nearer by the turn, and it is seen to breathe */ 0.75 * (q.how ?? 0) * (calm ? 1 : 0.86 + 0.14 * Math.sin(now * (3 + 6 * (q.how ?? 0)))) : s.hauls !== undefined ? 0.35 + 0.95 * (q.how ?? 0) : s.made.t === 'noose' ? (q.takes != null ? 1 - q.takes.p.open : hasHand(q) ? 1 : 0) : s.hangs !== undefined ? /* it shuts on what it takes, and is pushed open again by that */ (q.load != null && (stowed.get(q.id) ?? 1) < 0.8 ? 1 : 0) : s.great !== undefined && (q.gapes ?? 0) > 0 ? /* it stands open along its whole length, and breathes */ 0.8 + (calm ? 0 : 0.07 * Math.sin(now * 2.1)) : q.has === true ? 1 : s.made.t !== 'jaws' || s.way.blunt === true || q.aims === null ? 0 : 0.35, jaw = jaws.get(q.id) ?? want;
         if (q.load == null) stowed.set(q.id, 0); else { const to = q.takes != null && q.takes.t >= 0 && s.made.t === 'tool' ? 1 - q.takes.p.out : 1, had = stowed.get(q.id); stowed.set(q.id, had === undefined || calm ? to : had + (to - had) * (1 - Math.exp(-dt * 9))); }
         if (s.made.t === 'drinks') { const to = clamp((q.how ?? 0) + (q.blow != null && q.blow.t > 0 ? 0.06 * soft(0, 0.5, q.blow.t) : 0)), had = drunk.get(q.id) ?? to; drunk.set(q.id, calm ? to : had + (to - had) * (1 - Math.exp(-dt * 2.6))); }
         jaws.set(q.id, opens !== undefined ? (s.tanks !== undefined ? Math.max(opens, jaw) : s.made.t === 'noose' && hasHand(q) ? 1 : opens) : (calm ? want : jaw + (want - jaw) * (1 - Math.exp(-dt * 12))));
       }
       glow.sweeps(); parting = parting.filter((p) => now - p.t < p.lasts); if (seen.size === 0 && parting.length === 0 && !shown) return; shown = seen.size > 0 || parting.length > 0; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, over.width, over.height); g.imageSmoothingQuality = 'high';
-      tethers(hulls, now, calm, dt); lines(now, calm, heat); feeds(now, calm, dt);
+      tethers(hulls, now, calm, dt); links.draw(g, d, hulls, (id) => { const by = seen.get(id), at = by === undefined || by.wreck ? undefined : ship(by).hauls; return by === undefined || at === undefined ? null : put(by, at); }, now, calm, dt); lines(now, calm, heat); feeds(now, calm, dt);
       // The great one is behind all others, but when it comes down over her.
       for (const q of [...seen.values()].toSorted((a, b) => rank(a) - rank(b))) {
         if (!q.wreck) { draw(q, now, calm); continue; }

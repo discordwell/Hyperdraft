@@ -1651,7 +1651,7 @@ export class Fight implements C {
     return a && this.ready(a) ? this.defs(a).flatMap((d) => d.on.uses?.(this, a, d.n) ?? NONE) : NONE;
   }
   private canPut(x: Thing | Foe | undefined): boolean {
-    return x !== undefined && this.isHeld(x.id) && (!("hull" in x) || this.standing(x));
+    return x !== undefined && this.isHeld(x.id) && (!("hull" in x) || (this.standing(x) && this.kind(x).rooted !== true));
   }
   private canSit(a: Arm, p: number): boolean {
     const free = (b: Arm): boolean => b.on === null && this.ready(b);

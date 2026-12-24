@@ -17,11 +17,14 @@ const SPENT = 3.7, GIVES = 3, OVER = PUSHES + Math.PI / GIVES;
 /** The shutters: how many, one after the other by so much, each down in so long; and when the last one is. */
 const STRIPS = 7, APIECE = 0.25, DROPS = 0.2, SHUT = FALLS + (STRIPS - 1) * APIECE + DROPS;
 /** What becomes of the light, when the ship sets out, and when its one sound and its music begin. `stiff`: her hands don't draw in, they stop. */
-type Way = { readonly light: "shadow" | "cold" | "strips"; readonly comes: number; readonly heard: number; readonly stiff: boolean; /** When it rests. */ readonly over: number };
+type Way = { readonly light: "shadow" | "cold" | "strips" | "none"; readonly comes: number; readonly heard: number; readonly stiff: boolean; /** When it rests. */ readonly over: number };
 /** The Harrow (asked for so, 2026-12-23): its shadow lies on her after so long; it sets out, and is above its place; it leans down over her, its rake opens, and shuts; it goes back up, and rests. */
 const HARROW = { lies: 1.5, sets: 1.2, there: 2.5, leans: [1.8, 3.0], opens: [2.1, 2.95], shuts: 3.12, back: [3.55, 4.6] } as const;
 const SHADOW: Way = { light: "shadow", comes: HARROW.sets, heard: HARROW.shuts, stiff: false, over: HARROW.back[1] };
+/** The Capstan throws its hook first (asked for so, 2026-12-23): that is in her after so long, and jerks her; then the ship comes in along its chain. */
+const CASTS = { flies: 0.35, bites: 0.62 } as const;
 const WAYS: Readonly<Record<string, Way>> = {
+  capstan: { light: "none", comes: 1.15, heard: 1.15, stiff: false, over: 1.15 + Math.PI / GIVES },
   usualChannels: SHADOW,
   properDistance: { light: "cold", comes: PUSHES, heard: OVER - 0.1, stiff: true, over: OVER },
   everythingInItsPlace: { light: "strips", comes: SHUT, heard: SHUT, stiff: false, over: OVER },
@@ -62,6 +65,8 @@ export class Entry {
       .filter(([at, e]) => !this.told.has(e.t) && (e.t !== "shadows" || this.way.light === "shadow") && (cut ? e.t === "pushes" : t >= at)).map(([, e]) => e);
     for (const e of all) this.told.add(e.t); return all;
   }
+  /** How far a hook that is thrown ahead of its ship is on its way into her, 0 to 1. */
+  casts(now: number): number { return this.kind === "capstan" ? share((this.t(now) - CASTS.flies) / (CASTS.bites - CASTS.flies)) ** 1.6 : 1; }
   /** Her hands stand still: the cold is at them. */
   stiff(now: number): boolean { return this.way.stiff && this.t(now) >= FALLS + 0.8 * PASSES; }
   /** How far a ship still is from its place, 1 out of the picture to 0; null: it goes there by itself. `rides`: it is a part of the great one, or hangs on it. */
@@ -87,7 +92,7 @@ export class Entry {
   private lit: CanvasRenderingContext2D | null = null; private asked = false; private cast: HTMLCanvasElement | null = null; private laid: CanvasRenderingContext2D | null = null;
   /** Looks at her for as long as that lasts, for she moves. What she has drawn is there to be read only until the page shows it: after her own drawing, in the same frame. */
   looks(w: number, h: number, now: number, seen: () => readonly (HTMLCanvasElement | null)[]): void {
-    const t = this.t(now) - FALLS; if (this.asked || this.way.light === "strips" || t < -0.1 || t > this.way.over - FALLS || seen()[0] == null) return;
+    const t = this.t(now) - FALLS; if (this.asked || this.way.light === "strips" || this.way.light === "none" || t < -0.1 || t > this.way.over - FALLS || seen()[0] == null) return;
     this.asked = true;
     setTimeout(() => requestAnimationFrame(() => {
       this.asked = false; this.lit ??= paper(w / 4, h / 4);
@@ -105,6 +110,7 @@ export class Entry {
     b.imageSmoothingQuality = "high"; b.drawImage(a.canvas, 0, 0, b.canvas.width, b.canvas.height);
     return (this.cast = b.canvas);
   }
+  private none(): void {}
   /** What becomes of the light. */
   light(g: CanvasRenderingContext2D, w: number, h: number, now: number): void { this[this.way.light](g, w, h, now); }
   /** Over her and nothing else, `lays` drawn at a quarter of the page. */

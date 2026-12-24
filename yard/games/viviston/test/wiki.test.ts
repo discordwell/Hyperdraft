@@ -555,7 +555,7 @@ const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number
   },
   "city-fires": () => {
     const { relights, acts } = book.numbers, s = start({ containers: CITY.containers }), id = s.chart.stops.find((x) => x.kind === "boss")?.id as string;
-    const near = (lights: number): RunState => ({ ...s, lights, act: acts, been: s.chart.stops.filter((x) => x.id !== id).map((x) => x.id) }), days = run.observe(near(30)).chart.stops.find((x) => x.id === id)?.days ?? 0;
+    const near = (lights: number): RunState => ({ ...s, chart: { ...s.chart, stops: s.chart.stops.map((x) => (x.id === id ? { ...x, group: "usualChannels" } : x)) }, lights, act: acts, been: s.chart.stops.filter((x) => x.id !== id).map((x) => x.id) }), days = run.observe(near(30)).chart.stops.find((x) => x.id === id)?.days ?? 0;
     const there = go(near(CITY.lights + days), `go:${id}`), hulls = (x: RunState): number[] => (x.place.at === "fight" ? (x.place.fight as ReturnType<typeof board>).foes.map((f) => f.hull) : []);
     const [was, now] = [hulls(there), hulls(go(there, "f:end"))], most = Math.max(...was);
     expect(was.map((n, i) => n - (now[i] ?? 0))).toEqual(was.map((n) => (n === most ? CITY.turn(relights) : 0)));
@@ -743,6 +743,16 @@ const NAMED: Readonly<Record<string, () => void>> = {
     const t = board({ hand: ["palm:60"], foes: ["loft"], on: { a0: "f1" } });
     expect(ask(t).caught(t.foes[0]!)).toBe(true);
     expect(end(t).foes.map((f) => f.kind)).toEqual(Array.from({ length: numberOf("loft", "rest") }, () => "pigeon"));
+  },
+  capstan: () => {
+    let s = board({ hand: ["palm"], foes: ["capstan", "chain"], blood: 200 }); const out = (): number => s.foes[1]!.hull, all = out(), press = (): boolean => s.foes[0]!.acts.some((a) => a.t === "shot" && a.if === "f2");
+    expect(all).toBe(5); for (let left = all; left > 1; left--) { expect([out(), press()]).toEqual([left, false]); s = end(s); }
+    expect([out(), press()]).toEqual([1, true]); s = end(s); expect(out()).toBe(all);
+  },
+  chain: () => {
+    const s = board({ hand: ["palm:9", "palm:4", "sling:9"], foes: ["capstan", "chain"], crates: 1, on: { a0: "f2", a1: "f2", a2: "c0" } }), most = ask(s).pullOf(s.foes[1]!);
+    expect(end(s).foes.map((f) => f.hull)).toEqual([s.foes[0]!.hull - (13 - most), s.foes[1]!.hull]);
+    expect([allowed(s, "throw:c0:f1"), allowed(s, "throw:c0:f2")]).toEqual([true, false]);
   },
   usualChannels: () => {
     const s = board({ hand: ["palm:4", "palm:4", "palm:4", "palm:4"], foes: ["usualChannels"], crates: 3, on: { a0: "c0", a1: "c1" }, turn: 3 }), of = (t: ReturnType<typeof board>, id: string) => t.arms.find((a) => a.id === id);

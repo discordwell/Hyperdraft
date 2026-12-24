@@ -24,6 +24,8 @@ const SHOWS: Readonly<Record<string, (f: Foe, v: Fight) => Shows>> = {
   bosun: () => ({ how: 1 }),
   // Its great blow is a thicker spar.
   properDistance: (f) => ({ how: clamp((Math.max(0, ...shots(f).map((a) => a.n ?? 0)) - 11) / 11) }),
+  // Its press stands the wider open the fewer lengths of its chain are out.
+  capstan: (_f, v) => { const it = v.foes.find((q) => q.kind === "chain"); return { how: it === undefined ? 0 : clamp(1 - (it.hull - 1) / Math.max(1, it.max - 1)) }; },
   // It has a hand of hers, which hangs in its loop.
   pressBoat: (f) => ({ how: typeof f.memo?.["card"] === "string" && f.memo["card"] !== "" ? 1 : 0 }),
   // Six places that fill: it drinks what our open wounds bleed. And it burns her every turn it is there, held or not: its four tanks are fuller by half a one each time (asked for so, 2026-12-23).

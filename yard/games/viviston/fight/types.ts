@@ -557,6 +557,8 @@ export type FoeOf<N> = {
   readonly blunt?: boolean;
   /** Caught, it can be thrown the same turn. */
   readonly light?: boolean;
+  /** It is made fast at both ends: however many hands have it, nobody sets it before a bay. */
+  readonly rooted?: boolean;
   /** What it will do this turn. `roll(k)`: 0 to k-1. */
   plan(f: SeenFoe, turn: number, roll: (k: number) => number, n: N, c: C): readonly Act[];
   /** What is said of its `call`, with `{x}` from `n`; without it "Calls a Clerk." */

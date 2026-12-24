@@ -1,0 +1,44 @@
+// The Capstan and its chain: what holding it does, what letting go costs, and what waits at its end.
+import { describe, expect, it } from "vitest";
+import type { State } from "../fight/types.ts";
+import { allowed, ask, board, end, K } from "./board.ts";
+
+const at = (grips: readonly number[], more: Partial<Parameters<typeof board>[0]> = {}): State => board({ hand: grips.map((n) => `palm:${n}`), foes: ["capstan", "chain"], blood: 200, ...more });
+const ship = (s: State) => s.foes.find((f) => f.kind === "capstan")!, chain = (s: State) => s.foes.find((f) => f.kind === "chain")!, pull = (s: State): number => ask(s).pullOf(chain(s));
+const letGo = (turns: number): State => { let s = at([9, 9]); for (let i = 0; i < turns; i++) s = end(s); return s; };
+/** What strikes the bay with the hook as this turn ends. */
+const press = (s: State): readonly number[] => ship(s).acts.filter((a) => a.t === "shot" && a.if !== undefined && a.rib === chain(s).memo["rib"]).map((a) => a.n ?? 0);
+
+describe("the Capstan", () => {
+  it("is out of reach itself, and its chain is not", () => {
+    const s = at([9]);
+    expect([allowed(s, "grab:a0:f1"), allowed(s, "grab:a0:f2")]).toEqual([false, true]);
+  });
+  it("held, its chain hauls nothing in, what is over tears at the ship, and it pulls harder next turn", () => {
+    const s = at([9, 5], { on: { a0: "f2", a1: "f2" } }), least = pull(s), after = end(s);
+    expect(chain(after).hull).toBe(chain(s).hull);
+    expect(ship(after).hull).toBe(ship(s).hull - (14 - least));
+    expect(pull(after)).toBe(least + K.foes.get("chain")!.n["more"]!);
+  });
+  it("let go, it hauls her in one length and pulls as at first", () => {
+    const s = end(at([9, 5], { on: { a0: "f2", a1: "f2" } })), first = pull(at([9]));
+    const after = end({ ...s, arms: s.arms.map((a) => ({ ...a, on: null })) });
+    expect([chain(after).hull, pull(after)]).toEqual([chain(s).hull - 1, first]);
+  });
+  it("says from the first turn on how many lengths are left before the press", () => {
+    const loads = (s: State) => ship(s).acts.filter((a) => a.t === "load").map((a) => a.in);
+    expect(loads(letGo(0))).toContain(4); expect(loads(letGo(2))).toContain(2);
+  });
+  it("with the last length in, its press shuts on the bay with the hook, and the chain runs out again", () => {
+    const s = letGo(4); expect(chain(s).hull).toBe(1); expect(press(s)).toHaveLength(1);
+    const was = s.blood, after = end(s); expect(was - after.blood).toBeGreaterThanOrEqual(press(s)[0]!); expect(chain(after).hull).toBe(chain(after).max);
+  });
+  it("held at the last length, the press does not come", () => {
+    const s = letGo(4), held = { ...s, arms: s.arms.map((a, i) => ({ ...a, on: i < 2 ? "f2" : a.on })) };
+    expect(s.blood - end(held).blood).toBeLessThan(press(s)[0]!); expect(chain(end(held)).hull).toBe(1);
+  });
+  it("is won with the ship gone, whatever is left of the chain", () => {
+    const s = at([9, 9], { foes: [{ kind: "capstan", hull: 5 }, "chain"], on: { a0: "f2", a1: "f2" } });
+    expect(end(s).over).toBe("won");
+  });
+});
