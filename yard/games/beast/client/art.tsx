@@ -49,10 +49,17 @@ import { CAST_AIR, CAST_FEET, CAST_REACH, CAST_RIGHT, FIRST_REACH } from "./skin
 import { outlined } from "./skin/outline.ts";
 import { Theatre } from "./skin/site.tsx";
 import hisFace from "./skin/face.jpg?inline";
-import titleHall from "./skin/title-hall.jpg?url";
-import { titleSoft } from "./skin/title-soft.ts";
+import titleBagSmall from "./skin/title/bag-small.webp?url";
+import titleBag from "./skin/title/bag.webp?url";
+import titleBeastSmall from "./skin/title/beast-small.webp?url";
+import titleBeast from "./skin/title/beast.webp?url";
+import titleCageSmall from "./skin/title/cage-small.webp?url";
+import titleCage from "./skin/title/cage.webp?url";
 import titleGoing from "./skin/title/going.jpg?url";
+import titleHall from "./skin/title/hall.webp?url";
 import titleHard from "./skin/title/hard.jpg?url";
+import titleHostSmall from "./skin/title/host-small.webp?url";
+import titleHost from "./skin/title/host.webp?url";
 import titleRegular from "./skin/title/regular.jpg?url";
 import titleTutorial from "./skin/title/tutorial.jpg?url";
 import { BOSSES_LATER } from "./acts.ts";
@@ -927,7 +934,9 @@ function actPlateOf(caseId: string): string | null {
 
 /** The flat plate a fight stands before where the 3D cannot be: its room's, or its act's hall for a room that has none (the Old Wing, the later acts' rooms). */
 const plateOf = (key: string): string => (FINALS[key.replaceAll("/", ".")] !== undefined || roomNamed(key) === null ? key : (actPlateOf(Object.keys(ROOMS).find((c) => roomOf(c) === key) ?? "") ?? ART.hall));
-const drawnBackdrop = (key: string): Drawn => (key === ART.title ? titleSoft : key === CONTAINMENT ? drawnRoom : hall(key.replace(/\W/g, "-")));
+/** The title's hall by its lamps alone, where a page has neither the picture nor its small copy. */
+const titleDusk: Drawn = ({ w, h }) => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}"><radialGradient id="g" cx="52%" cy="50%" r="60%"><stop offset="0" stop-color="#23456e"/><stop offset="1" stop-color="#050b16"/></radialGradient><rect width="100%" height="100%" fill="url(#g)"/></svg>`;
+const drawnBackdrop = (key: string): Drawn => (key === ART.title ? titleDusk : key === CONTAINMENT ? drawnRoom : hall(key.replace(/\W/g, "-")));
 
 /** What a card's picture stands on until it is drawn (skin/stills.ts), a scare's hot and any other's cool, as its own ground will be. */
 export const pictureGround = (card: string): Drawn => ({ w, h }) => {
@@ -935,8 +944,19 @@ export const pictureGround = (card: string): Drawn => ({ w, h }) => {
   return svg({ w, h }, flat(box(0, 0, w, h), scare ? PALETTE.lemon : PALETTE.pool) + (scare ? flat(ellipse(0.8 * w, 0.5 * h, 0.4 * h, 0.4 * h), PALETTE.creamLight) : flat(box(0, 0.76 * h, w, 0.24 * h), PALETTE.tile)));
 };
 
-/** The title's own pictures: its hall with him in it, and the stills of its ways to begin. */
-const TITLES: Readonly<Record<string, string | undefined>> = { [ART.title]: titleHall, [ART.titleGoing]: titleGoing, [ART.titleRegular]: titleRegular, [ART.titleHard]: titleHard, [ART.titleTutorial]: titleTutorial };
+/** Whoever stands on the title, cut out on its hall (title-line.tsx): where one is not here yet the hall is seen. */
+const TITLE_CUT: Readonly<Record<string, string | undefined>> = {
+  [ART.titleHost]: titleHost,
+  [ART.titleBeast]: titleBeast,
+  [ART.titleBag]: titleBag,
+  [ART.titleCage]: titleCage,
+  [ART.titleHostSmall]: titleHostSmall,
+  [ART.titleBeastSmall]: titleBeastSmall,
+  [ART.titleBagSmall]: titleBagSmall,
+  [ART.titleCageSmall]: titleCageSmall,
+};
+/** The title's own pictures: its hall, who stands in it, and the stills of its ways to begin. */
+const TITLES: Readonly<Record<string, string | undefined>> = { ...TITLE_CUT, [ART.title]: titleHall, [ART.titleGoing]: titleGoing, [ART.titleRegular]: titleRegular, [ART.titleHard]: titleHard, [ART.titleTutorial]: titleTutorial };
 
 /** The ground of each still, until it is here. */
 const TITLE_GROUND: Readonly<Record<string, string | undefined>> = { [ART.titleGoing]: PALETTE.nightLight, [ART.titleHard]: PALETTE.lemon, [ART.titleTutorial]: PALETTE.sage };
@@ -951,6 +971,7 @@ export const artWith = (wholes: Wholes): ArtTable => ({
     if (key === "hero" || key.startsWith("enemy/") || fallenRoleOf(key) !== null) return silhouette(key);
     if (key.startsWith("bg/")) return drawnBackdrop(key);
     if (key === ART.face) return face;
+    if (TITLE_CUT[key] !== undefined) return ({ w, h }) => svg({ w, h }, "");
     if (key.startsWith("title/")) return ({ w, h }) => svg({ w, h }, flat(box(0, 0, w, h), TITLE_GROUND[key] ?? PALETTE.pool));
     if (key.startsWith("panel/") || key.startsWith("scene/")) return panel(key, wholes);
     if (key.startsWith("card/")) return cardStandIn(key);

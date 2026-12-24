@@ -938,8 +938,16 @@ export const ART = {
   face: "face/host",
   hall: "bg/cells/hall",
   post: "bg/cells/post",
-  /** The title's hall with him in it, as its 3D draws them (skin/title-hall.jpg, taken by art/title-hall.ts): what stands there until that does. */
+  /** The title's hall with nobody in it, and what stands before it (title-line.tsx): the young man he was, him, his bag and his cage, each once more smaller for a phone (skin/title, painted by art/title-line.py). */
   title: "bg/title",
+  titleHost: "title/host",
+  titleBeast: "title/beast",
+  titleBag: "title/bag",
+  titleCage: "title/cage",
+  titleHostSmall: "title/host-small",
+  titleBeastSmall: "title/beast-small",
+  titleBagSmall: "title/bag-small",
+  titleCageSmall: "title/cage-small",
   /** The stills of the title's ways to begin (skin/title, taken by art/title-stills.ts). */
   titleGoing: "title/going",
   titleRegular: "title/regular",
@@ -1020,7 +1028,7 @@ export type Layout = {
 // art.tsx       `art: ArtTable`, `stage: StageTable` (renderer: skin/theatre.tsx `Theatre`, LN367), `look: Look`
 // skin.tsx      `skins: SkinSet`, `PALETTE`, `CHALK` (his pink chalk)
 // glyphs.tsx    `glyphs: Readonly<Record<GlyphName, { svg: string; title: string }>>`
-// skin/         world.ts, cast.ts, theatre.tsx (`Theatre`, `Broadcast`): the code-built 3D Site and cast, from d6710594b
+// skin/         world.ts, cast.ts, theatre.tsx (`Theatre`): the code-built 3D Site and cast, from d6710594b
 // table.tsx     `sceneOf: SceneOf`, `layoutOf: LayoutOf`, `encounterOf: EncounterOf`
 // fight.tsx     `Fight: View<Shape>` (its props add `dress`), `fightKeys: Keys`, `endTurnKey`
 // cage.tsx      `CagePlate`, `ThingLine`, `Ends`, `CageCounts`, `DareChips` (props below), drawn inside the fight
@@ -1030,7 +1038,7 @@ export type Layout = {
 // behind.ts     the template's, unchanged: what a route left behind
 // views.tsx     `viewsOf: (dress: Dress | null) => Views<Shape>`, `route`
 // dress.tsx     `DRESS: Dress`, `DiscFace` (play on the cover, next video in the fight)
-// cover.tsx     `Cover: View<Shape>` (the title page as his video's cover, on the 3D `Broadcast`)
+// cover.tsx     `Cover: View<Shape>` (the title page as his video's cover, before and after: title-line.tsx)
 // facts.tsx     `facts: FactsTable<Shape>`, `frames: FrameSource<Shape>`
 // intro.ts      `INTRO: Intro` (the pack's `content.intro` when it has one)
 // credits.ts    `CREDITS: Credits` (the bible's `credits/` strings as written; LN230, LN356)

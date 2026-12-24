@@ -43,7 +43,6 @@ import { cardFace, tipPage, upgradesFor, why } from "./wiki.tsx";
 import { T, terms } from "../wiki/terms.ts";
 import { turn } from "./turns.ts";
 import { wearTurns } from "./skin/turns.ts";
-import { wearBreath } from "./title-breath.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 // The makers' page of his body (skin/body/try.ts): in a page server or a build made with `--mode makers`, and in no player's.
@@ -198,10 +197,7 @@ export const LOOK_ASKS = "Keep or discard";
  */
 export const LOOK_LINE = (n: number): string => (n === 1 ? "If you keep it, it waits for your next hand." : "The cards you keep wait for your next hand, the left one first.");
 
-// The page's own sheets, for how one page becomes the next and for the title's breath; a test draws no page.
-if (typeof document !== "undefined") {
-  wearTurns(document);
-  wearBreath(document);
-}
+// The page's own sheet for how one page becomes the next; a test draws no page.
+if (typeof document !== "undefined") wearTurns(document);
 
 export default defineGame<Shape>(clientWith(DRESS));
