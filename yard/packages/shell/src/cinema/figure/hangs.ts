@@ -11,6 +11,8 @@ import { cornerOf, holderOf, meshesOf } from "./read.ts";
 const LEFT = 0.3;
 /** How far off his legs such a coat is ever blown, rad: his boots stay by its hem however fast he goes. How far a thing that hangs free ever swings out; and one that hangs on his trunk and lies against him, as a coil on his shoulder does, all the lengths of it: it has weight, and never stands off his back like a wing. */
 const BLOWN = 0.12, SWUNG = 0.7, LAIN = 0.3;
+/** And a hat on his head only nods: it sits there, whatever a blow does to him. */
+const HAT = /^hang-hat/, NODS = 0.1;
 const TRUNK = /^(body|chest)$/;
 /** And one that goes with his thighs, out before him: going home backwards he would show nothing but the dark inside of it. Behind him it flies as it will. */
 const FLARES = 0.12;
@@ -158,7 +160,7 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
           const far = out.length() || 1;
           out.multiplyScalar(long / far);
           goes.addScaledVector(out, -goes.dot(out) / (long * long));
-          const most = it.leg !== null ? BLOWN : it.thigh === null ? (it.lain ? LAIN : SWUNG) : from.subVectors(out, to).dot(front.set(0, 0, 1).applyQuaternion(model.getWorldQuaternion(turn))) > 0 ? FLARES : Number.POSITIVE_INFINITY, off = out.angleTo(to);
+          const most = it.leg !== null ? BLOWN : it.thigh === null ? (it.lain ? LAIN : HAT.test(bone.name) ? NODS : SWUNG) : from.subVectors(out, to).dot(front.set(0, 0, 1).applyQuaternion(model.getWorldQuaternion(turn))) > 0 ? FLARES : Number.POSITIVE_INFINITY, off = out.angleTo(to);
           if (off > most) {
             out.lerpVectors(to, out, most / off).setLength(long);
             goes.set(0, 0, 0);
