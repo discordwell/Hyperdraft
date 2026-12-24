@@ -9,6 +9,10 @@ const clamp = (x: number): number => Math.max(0, Math.min(1, x));
 export const TEARS = { held: 0.3, loose: 0.1 } as const;
 /** Seconds the hand takes to bring it down, and when it is there. */
 export const HAULS = 0.6, LANDS = TEARS.held + HAULS, /** So long before that the stage says `down`, and in how many ms it will be. */ SAID = 0.15;
+/** And for a block out of a wall: that is heavier, and the way from there to her is long. */
+export const QUARRIED = 1;
+/** How steep it stands in her cubicle, in radians: its bow down, its torn end up to the right. */
+export const STANDS = 1.08;
 /** How far bow and stern hang down by then, in radians: over a hand, and where nothing holds it. */
 const FOLDS = { held: 0.5, loose: 0.2 } as const;
 
