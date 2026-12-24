@@ -324,14 +324,17 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
     if (over === undefined) store.readLead(reading);
   }, [reading, store, over === undefined]);
   // The pins' tags and the faces of the days ahead are as wide as their words: measured as they are drawn, before anybody
-  // sees them, and the pins part by that. Regression (a player's log, 2026-12-22): a face with its case's name lay on
-  // the pay of a pin at the map's foot.
+  // sees them, and the pins part by that; so is how far down what he keeps reaches under his leaf. Regressions: a face with
+  // its case's name lay on the pay of a pin at the map's foot (a player's log, 2026-12-22); three relics take two rows in a
+  // window 1024 wide, and the second lay over a pin, which a press could not reach (2026-12-24, gfx/input/pages.spec.ts).
   const map = useRef<HTMLDivElement>(null);
-  const [drawn, setDrawn] = useState<{ readonly tags: readonly Tag[]; readonly faces: readonly { readonly x: number; readonly y: number; readonly w: number; readonly h: number }[] }>({ tags: [], faces: [] });
+  const [drawn, setDrawn] = useState<{ readonly tags: readonly Tag[]; readonly faces: readonly { readonly x: number; readonly y: number; readonly w: number; readonly h: number }[]; readonly kept: number }>({ tags: [], faces: [], kept: 0 });
   useLayoutEffect(() => {
     if (map.current === null) return;
     const all = (sel: string) => [...map.current!.querySelectorAll<HTMLElement>(sel)];
-    const now = { tags: all("[data-pin-tag]").map((e) => ({ w: e.offsetWidth, h: e.offsetHeight, loose: e.closest("[data-loose]") !== null })), faces: all("[data-ahead]").map((e) => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight })) };
+    const under = map.current.querySelector<HTMLElement>(".his-under");
+    const kept = Math.max(0, ...[...(under?.children ?? [])].map((e) => under!.offsetTop + (e as HTMLElement).offsetTop + (e as HTMLElement).offsetHeight));
+    const now = { kept, tags: all("[data-pin-tag]").map((e) => ({ w: e.offsetWidth, h: e.offsetHeight, loose: e.closest("[data-loose]") !== null })), faces: all("[data-ahead]").map((e) => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight })) };
     if (JSON.stringify(now) !== JSON.stringify(drawn)) setDrawn(now);
   });
   const his = useHis();
@@ -381,7 +384,7 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
   // phone the picture runs under them.
   // His leaf, what he keeps under it, his block and THE OFFICE beside it, and his tabs.
   const { w: screenW, h: screenH } = props.frame.size;
-  const things = over !== undefined ? [] : [{ x: 0, y: 0, w: his.column, h: his.leaf.h + 76 * his.k }, { x: 0, y: his.block.y - 8, w: his.column + 130, h: screenH - his.block.y + 8 }, { x: screenW - his.tabs, y: 0, w: his.tabs, h: his.head + 8 }];
+  const things = over !== undefined ? [] : [{ x: 0, y: 0, w: his.column, h: Math.max(his.leaf.h + 76 * his.k, drawn.kept + 8) }, { x: 0, y: his.block.y - 8, w: his.column + 130, h: screenH - his.block.y + 8 }, { x: screenW - his.tabs, y: 0, w: his.tabs, h: his.head + 8 }];
   const stripW = Math.min(360, screenW * 0.3);
   // The days off left stand beside it on any day with something to choose.
   const offs = way === null && board.noDaysOff !== true;
