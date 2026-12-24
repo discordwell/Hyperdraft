@@ -197,7 +197,7 @@
 .pk-strike-name[data-long] { font-size: calc(19 * var(--u)); }
 .pk-force { display: flex; align-items: baseline; gap: calc(4 * var(--u)); font-weight: 900; font-size: calc(49 * var(--u)); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .pk-force[data-twice] { font-size: calc(35 * var(--u)); }
-.pk-force[data-long] { font-size: calc(37 * var(--u)); } /* "180+" beside "Darkness" */
+.pk-force[data-long=""] { font-size: calc(37 * var(--u)); } /* "180+" beside "Darkness" */
 .pk-force small { position: absolute; left: 0; bottom: 88%; font-size: calc(14 * var(--u)); font-weight: 600; letter-spacing: 0; white-space: nowrap; }
 .pk-force { position: relative; }
 .pk-weak { flex: none; align-self: start; width: .46em; height: .46em; margin: 0 -.12em 0 -.02em; fill: var(--type); stroke: #fff; stroke-width: 1.8; paint-order: stroke fill; overflow: visible; }
@@ -430,9 +430,9 @@
 .pk-coin { position: relative; width: 132px; height: 132px; transform-style: preserve-3d; animation: pk-coin-tails .62s cubic-bezier(.3, .6, .4, 1) both; }
 .pk-coin[data-heads] { animation-name: pk-coin-heads; }
 /* the toss at the beginning: into the middle, and to the side it has fallen for (Toss.tsx) */
-.pk-toss { display: grid; position: absolute; left: 50%; top: calc(575 * var(--u)); z-index: 30; translate: -50% -50%; pointer-events: none; animation: pk-toss 1s both; }
-.pk-toss .pk-coin { width: calc(190 * var(--u)); height: calc(190 * var(--u)); animation-duration: .64s; }
-.pk-toss > i { position: absolute; left: 8%; right: 8%; bottom: -9%; height: 20%; border-radius: 50%; background: radial-gradient(closest-side, rgb(16 34 40 / .42), transparent); animation: pk-toss-shade .64s both; }
+.pk-toss { display: grid; position: absolute; left: 50%; top: calc(575 * var(--u)); z-index: 30; translate: -50% -50%; pointer-events: none; animation: pk-toss .9s both; }
+.pk-toss .pk-coin { width: calc(190 * var(--u)); height: calc(190 * var(--u)); animation-duration: .56s; }
+.pk-toss > i { position: absolute; left: 8%; right: 8%; bottom: -9%; height: 20%; border-radius: 50%; background: radial-gradient(closest-side, rgb(16 34 40 / .42), transparent); animation: pk-toss-shade .56s both; }
 .pk[data-toss] .pk-asked { visibility: hidden; animation: none; }
 .pk-coin-side { position: absolute; inset: 0; backface-visibility: hidden; filter: drop-shadow(0 6px 10px rgb(20 35 60 / .4)); }
 .pk-coin-side[data-side=tails] { transform: rotateX(180deg); }
@@ -471,7 +471,8 @@
 .pk-shown small { padding: 4px 18px; border-radius: 20px; background: var(--edge); color: #fff; font-size: 18px; font-weight: 700; }
 .pk-shown[data-kind=look] { animation-duration: 2.55s; } /* nothing else shows what they were: time to read them (Fx.tsx) */
 /* A first hand without a Basic is shown by whoever had it, where the new one comes: mine at the foot, theirs at the head. */
-.pk-shown[data-kind=mulligan] { --way: 1; --shown: calc(168 * var(--u)); top: auto; bottom: calc(18 * var(--u)); translate: -50% 0; animation-name: pk-shown-hand; animation-duration: .92s; }
+.pk-shown[data-kind=mulligan] { --way: 1; --shown: calc(168 * var(--u)); top: auto; bottom: calc(18 * var(--u)); translate: -50% 0; animation-name: pk-shown-hand; animation-duration: .95s; }
+.pk-shown[data-kind=mulligan][data-told] { animation: none; opacity: 0; transition: opacity .16s; } /* the new hand comes to lie there */
 .pk-shown[data-seat=foe] { --way: -1; top: calc(56px + 8 * var(--u)); bottom: auto; }
 .pk-shown[data-seat=foe] > small { order: 1; }
 .pk-shown[data-kind=mulligan] > div > * { flex: none; width: var(--shown); }
@@ -718,7 +719,7 @@
 @keyframes pk-last-floats { to { transform: translateY(-9px); } }
 @keyframes pk-last-goes { from { transform: none; opacity: 1; } to { transform: translateY(34vh) scale(.4); opacity: 0; } }
 @keyframes pk-ow { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes pk-toss { 0%, 68% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .7, .4); } 94% { opacity: 1; } 100% { transform: translateX(calc(var(--to) * 330 * var(--u))) scale(.62); opacity: 0; } }
+@keyframes pk-toss { 0%, 70% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .7, .4); } 94% { opacity: 1; } 100% { transform: translateX(calc(var(--to) * 330 * var(--u))) scale(.62); opacity: 0; } }
 @keyframes pk-toss-shade { 0% { opacity: 0; transform: scale(.4); } 55% { opacity: .35; transform: translateY(70%) scale(.6); } 100% { opacity: 1; transform: none; } }
 @keyframes pk-coin-heads { from { transform: translateY(120px) rotateX(-1440deg) scale(.5); } 55% { transform: translateY(-70px) rotateX(-500deg) scale(1.15); } to { transform: rotateX(0); } }
 @keyframes pk-coin-tails { from { transform: translateY(120px) rotateX(-1260deg) scale(.5); } 55% { transform: translateY(-70px) rotateX(-320deg) scale(1.15); } to { transform: rotateX(180deg); } }
