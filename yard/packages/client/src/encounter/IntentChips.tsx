@@ -35,7 +35,7 @@ import { tapScale } from "../shared/ui/TapPad.tsx";
 import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
 import { along } from "./Along.tsx";
 import type { Chip } from "./chips.ts";
-import { HIDDEN_CHIP, JUST_IN_TIP, intentChips, nextTurnChips, passes } from "./chips.ts";
+import { HIDDEN_CHIP, JUST_IN_TIP, countFirst, intentChips, nextTurnChips, passes } from "./chips.ts";
 import type { Deed } from "./fx/fx.ts";
 import { fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
@@ -48,7 +48,7 @@ import { boardActor, plannedIntent } from "./plan.ts";
 import { patternTip } from "./Pattern.tsx";
 import { AnswerSlot, StopLater, Stopped, stoppedTip } from "./AnswerSlot.tsx";
 import { SecondMove } from "./SecondMove.tsx";
-import { answerFor } from "./answer.ts";
+import { answerFor, keepsHim } from "./answer.ts";
 import { dragOf } from "./drag.ts";
 import { AHEAD } from "./ways.ts";
 
@@ -60,30 +60,54 @@ export const SPILLS = 0.6;
 /** What stays clear in a stretch beside a row of chips with a tail, at u = 1, so that it is not read as one with the next man's; where one line leaves less, they stand in two. */
 const APART = 24;
 
-/** A row as it is measured at its full size: what he does now, what follows it (the slot of what stops him, his other move, the turn after), and how high the two stand over one another. */
-export type RowSize = { readonly own: number; readonly tail: number; readonly high: number };
+/** A row as it is measured at its full size: what he does now, what follows it (the slot of what stops him, his other move, the turn after), how high it is in one line, and how high the two stand over one another. */
+export type RowSize = { readonly own: number; readonly tail: number; readonly line: number; readonly high: number };
 
 /**
  * How a row of chips goes into its stretch of the lane: in one line where that leaves `apart` clear, else the way it is
- * drawn largest: its tail in a line of its own over his chips, under whatever hangs over the stretch (`lids`: the case's
- * file, the buttons) or right of it, or all in one line, smaller, but no smaller than `spills`. `from`: where the stretch it
- * was given begins. It is no wider than that, so nobody's row lies on the next man's. Regressions (2026-12-24): at Dutch Albrecht's
- * Funeral four men's rows ran into one another, 3x1 in letters 11 px high; on a phone, with five men at Lindauer's, the
- * box that stops the Doorway lay under the next man's 17, and a finger there read his blow; at The Midnight Reading the
+ * drawn largest: its tail in a line of its own over his chips, or all in one line, under whatever hangs over the stretch
+ * (`lids`: the case's file, the buttons) or right of it, but no smaller than `spills`. `from`: where the stretch it was
+ * given begins. It is no wider than that, so nobody's row lies on the next man's. Regressions (2026-12-24): at Dutch
+ * Albrecht's Funeral four men's rows ran into one another, 3x1 in letters 11 px high; on a phone, with five men at Lindauer's,
+ * the box that stops the Doorway lay under the next man's 17, and a finger there read his blow; at The Midnight Reading the
  * Lamplighter's stood half under the corner's buttons.
  */
 export function rowFit(row: RowSize, gap: number, slot: { readonly x: number; readonly w: number; readonly foot: number }, apart: number, lids: readonly Rect[] = [], spills = 0): { readonly lines: 1 | 2; readonly natural: number; readonly k: number; readonly from: number } {
   const { own, tail } = row, end = slot.x + slot.w;
-  const one = tail > 0 ? own + gap + tail : own, two = Math.max(own, tail, 1);
-  const single = { lines: 1 as const, natural: one, k: Math.max(spills, slot.w / Math.max(1, one)), from: slot.x };
+  const one = tail > 0 ? own + gap + tail : own;
   const over = lids.filter((r) => r.x < end && r.x + r.w > slot.x && r.y < slot.foot);
-  const double = (from: number) => {
+  const way = (lines: 1 | 2, from: number) => {
+    const natural = Math.max(1, lines === 1 ? one : Math.max(own, tail));
     const lid = Math.max(-Infinity, ...over.filter((r) => r.x + r.w > from).map((r) => r.y + r.h));
-    return { lines: 2 as const, natural: two, k: Math.min(1, (end - from) / two, (slot.foot - lid) / row.high), from };
+    return { lines, natural, k: Math.max(lines === 1 && from === slot.x ? spills : 0, Math.min(1, (end - from) / natural, (slot.foot - lid) / (lines === 1 ? row.line : row.high))), from };
   };
-  const ways = tail === 0 || one + apart <= slot.w ? [] : [slot.x, ...over.map((r) => r.x + r.w + gap).filter((x) => x < end)].map(double);
-  const best = [...ways, single].reduce((a, b) => (Math.min(1, b.k) > Math.min(1, a.k) + 1e-6 ? b : a));
-  return { ...best, k: Math.max(MIN_FIT, Math.min(1, best.k)) };
+  const froms = [slot.x, ...over.map((r) => r.x + r.w + gap).filter((x) => x < end)];
+  const single = froms.map((x) => way(1, x)), double = tail === 0 ? [] : froms.map((x) => way(2, x));
+  const best = (one + apart <= slot.w && single[0]!.k === 1 ? single : [...double, ...single]).reduce((a, b) => (b.k > a.k + 1e-6 ? b : a));
+  return { ...best, k: Math.max(MIN_FIT, best.k) };
+}
+
+/** A row where it stands: the stretch it was given, over the man or beside his head, its lines, its scale, its left edge in the stretch and its width as drawn. */
+export type RowPlace = { readonly slot: ChipSlot; readonly lines: 1 | 2; readonly k: number; readonly left: number; readonly w: number };
+
+/**
+ * Where a row stands in its stretch: centred over `slot.over`, against the stretch's edge, or past it (`first`: the first
+ * man's, too long even at its smallest, runs out over the clear stage before him, not under the next man's). A big head's
+ * stands over the head, unless `lids` make it smaller there than it would be beside it, and nobody else's stretch
+ * (`others`) lies there. Asked anew each time. Regression (seen on a phone, 2026-12-24): at Lindauer's the Doorway's stood
+ * beside her head for the file's sake, at under half its size and on the next man's 26, with her own place free.
+ */
+export function placeRow(row: RowSize, gap: number, slot: ChipSlot, apart: number, lids: readonly Rect[], first: boolean, others: readonly ChipSlot[]): RowPlace {
+  const at = (s: ChipSlot, under: readonly Rect[]): RowPlace => {
+    const { lines, natural, k, from } = rowFit(row, gap, s, apart, under, first ? SPILLS : 0);
+    const w = natural * k;
+    return { slot: s, lines, k, left: s.align === "end" || (w > s.w && first) ? s.w - w : s.align === "start" ? from - s.x : Math.max(from - s.x, Math.min(s.w - w, s.over - s.x - w / 2)), w };
+  };
+  const over = at(slot, lids);
+  if (slot.beside === undefined || over.k >= at(slot, []).k) return over;
+  const aside = at(slot.beside, lids);
+  const free = aside.w <= slot.beside.w + 0.5 && !others.some((o) => o.x < aside.slot.x + aside.left + aside.w && aside.slot.x + aside.left < o.x + o.w);
+  return free && aside.k > over.k ? aside : over;
 }
 
 /** The intent an enemy shows now: the one the replay has presented, else the newest observation's. */
@@ -139,8 +163,8 @@ function Then(props: { readonly size: number }) {
   );
 }
 
-/** A chip of a move he is stopped from: its words are the filled slot's (AnswerSlot.tsx `Stopped`), not what it would have done (a player, 2026-12-24). */
-const strike = (who: string, later: boolean) => (c: Chip): Chip => ({ ...c, family: "none", nothing: true, tip: stoppedTip(who, later) });
+/** A chip of a move he is stopped from: its words are the filled slot's (AnswerSlot.tsx `Stopped`), not what it would have done (a player, 2026-12-24). The pause of one who would have done nothing stands: struck, it said he would. */
+const strike = (who: string, later: boolean) => (c: Chip): Chip => ({ ...c, ...(c.sym === "hesitate" ? {} : { family: "none" as const, nothing: true }), tip: stoppedTip(who, later) });
 
 /** What stops the move he shows for the turn after: the slot it goes in now, the same filled once he has it, or for one who is not here yet, what it will be. */
 function Later(props: { readonly m: EncounterModel; readonly uid: number | null; readonly move: IntentView; readonly u: number; readonly reduced: boolean }) {
@@ -159,7 +183,7 @@ export function Ahead(props: { readonly m: EncounterModel; readonly uid: number 
   const dragged = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   const struck = next.answered === true || (dragged?.zone === "ahead" && dragged.target === uid);
   return (
-    <span data-ahead-of={uid ?? undefined} data-ahead={next.action} role="group" aria-label={`Next turn: ${next.text}`} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, marginLeft: 2 * u }}>
+    <span data-ahead-of={uid ?? undefined} data-ahead={next.action} role="group" aria-label={`Next turn: ${countFirst(next.text)}`} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, marginLeft: 2 * u }}>
       <Then size={18 * u} />
       {!(uid === null && m.layout.phone === true) && nextTurnChips(intentChips(next, props.ctx)).map(struck ? strike(uid === null ? "" : m.enemyName(uid), true) : (c) => c).map((c, i) => (
         <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later presses />
@@ -180,7 +204,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
   const drag = dragOf(store);
   const dragged = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   // The card over him would stop him: his move is struck out while it hangs there.
-  const stopped = (dragged?.zone === (justIn ? "ahead" : "answer") && dragged.target === uid) || (justIn && intent?.answered === true);
+  const stopped = (dragged?.zone === (justIn ? "ahead" : "answer") && dragged.target === uid && keepsHim(m, uid, justIn)) || (justIn && intent?.answered === true);
   const steps = stepsOf(m.enc.beats);
   const ctx = { actor: statuses, you: m.pv.statuses, meter: m.enc.meter, steps };
   // Each chip's tooltip shows the enemy's pattern under its words (Pattern.tsx; the owner's late notes, 2026-12-06,
@@ -239,8 +263,7 @@ function bandRects(el: HTMLElement): Rect[] {
 
 /**
  * A row of chips standing on its slot's foot: at its natural width, centred over `slot.over` or against the slot's
- * edge, and drawn smaller (down to `MIN_FIT`) when its stretch is narrower, never taller. A big head's row stands over
- * the head, in the case band's strip, unless the band's panel or a tab is there; then beside the head (`slot.beside`).
+ * edge, and drawn smaller (down to `MIN_FIT`) when its stretch is narrower, never taller (`placeRow`).
  *
  * `justIn` (rule 54; BRIEF 5.8: those who come in "should not attack right away"): the row is the move of one who sits
  * the coming enemy turn out, so it leads with the just-in mark, each chip is drawn as the turn after's and says so,
@@ -253,37 +276,23 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
   const chips = justIn && props.stopped === undefined ? nextTurnChips(props.chips) : props.chips;
   const u = m.layout.u;
   const row = useRef<HTMLDivElement>(null);
-  const over = `${props.slot.x},${props.slot.foot},${props.slot.w}`;
-  const [aside, setAside] = useState<string | null>(null);
-  const slot = aside === over && props.slot.beside !== undefined ? props.slot.beside : props.slot;
   // A face that loads after the row was measured (fonts.ts) measures it again: the row's width is its words'.
   const fonts = useFontsIn();
-  const key = `${justIn ? "just-in|" : ""}${props.tail === undefined ? "" : `tail${props.tailKey ?? ""}|`}${chips.map((c) => `${c.sym}${c.times ?? ""}:${c.n ?? ""}:${c.riders.length}:${c.faces.length}`).join("|")}@${slot.x},${slot.w},${slot.foot},${u}|${fonts}`;
-  const [fit, setFit] = useState<{ readonly key: string; readonly left: number; readonly k: number; readonly lines: 1 | 2 } | null>(null);
+  const key = `${justIn ? "just-in|" : ""}${props.tail === undefined ? "" : `tail${props.tailKey ?? ""}|`}${chips.map((c) => `${c.sym}${c.times ?? ""}:${c.n ?? ""}:${c.riders.length}:${c.faces.length}`).join("|")}@${props.slot.x},${props.slot.w},${props.slot.foot},${u}|${fonts}`;
+  const [fit, setFit] = useState<(RowPlace & { readonly key: string }) | null>(null);
   const own = useRef<HTMLSpanElement>(null), behind = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const el = row.current;
     if (el === null) return;
     const mine = own.current, tail = behind.current;
-    const band = bandRects(el), gap = GAP * u, first = m.layout.chips[0]?.x === props.slot.x;
-    const size = { own: mine?.offsetWidth ?? el.offsetWidth, tail: tail?.offsetWidth ?? 0, high: (mine?.offsetHeight ?? 0) + gap + (tail?.offsetHeight ?? 0) };
+    const gap = GAP * u, high = mine?.offsetHeight ?? 0, over = tail?.offsetHeight ?? 0;
+    const size = { own: mine?.offsetWidth ?? el.offsetWidth, tail: tail?.offsetWidth ?? 0, line: Math.max(high, over), high: high + gap + over };
     // A row at a door is placed by its one line's height (ways.ts), whatever follows in it.
-    const { lines, natural, k, from } = rowFit(props.door === true && size.tail > 0 ? { own: size.own + gap + size.tail, tail: 0, high: size.high } : size, gap, slot, APART * u, [...band, m.layout.runBar], first ? SPILLS : 0);
-    const w = natural * k;
-    // The first man's row, too long even at its smallest, runs out over the clear stage before him, not under the next man's.
-    const spills = w > slot.w && first;
-    const left = slot.align === "end" || spills ? slot.w - w : slot.align === "start" ? from - slot.x : Math.max(from - slot.x, Math.min(slot.w - w, slot.over - slot.x - w / 2));
-    if (fit === null || fit.key !== key || fit.lines !== lines || Math.abs(fit.left - left) > 0.5 || Math.abs(fit.k - k) > 0.001) {
-      setFit({ key, left, k, lines });
-      return;
-    }
-    // Placed over a big head: beside it instead when the band's panel or a tab stands there.
-    if (props.slot.beside !== undefined && aside !== over) {
-      const at = { x: slot.x + left, y: slot.foot - el.offsetHeight * k, w, h: el.offsetHeight * k };
-      if (band.some((b) => overlaps(b, at))) setAside(over);
-    }
+    const now = placeRow(props.door === true && size.tail > 0 ? { ...size, own: size.own + gap + size.tail, tail: 0 } : size, gap, props.slot, APART * u, [...bandRects(el), m.layout.runBar], m.layout.chips[0]?.x === props.slot.x, m.layout.chips.filter((c) => c.over !== props.slot.over));
+    if (fit === null || fit.key !== key || fit.lines !== now.lines || fit.slot.x !== now.slot.x || fit.slot.foot !== now.slot.foot || Math.abs(fit.left - now.left) > 0.5 || Math.abs(fit.k - now.k) > 0.001) setFit({ ...now, key });
   });
   const placed = fit !== null && fit.key === key;
+  const slot = placed ? fit.slot : props.slot;
   const presses = props.row.onClick !== undefined;
   return (
     <div
@@ -364,6 +373,7 @@ export function IntentChip(props: { readonly chip: Chip; readonly u: number; rea
         "data-chip-sym": c.sym,
         "data-ticks": shows.changed === 0 ? undefined : shows.changed % 2 === 1 ? "odd" : "even",
         "data-chip-n": c.n ?? undefined,
+        "data-chip-now": c.now === true ? "true" : undefined,
         "data-chip-hit": c.hit?.perHit,
         "data-chip-hits": c.hit?.hits,
         "data-chip-later": props.later === true ? "true" : undefined,

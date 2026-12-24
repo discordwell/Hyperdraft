@@ -1,6 +1,7 @@
 // The hand on the water (afloat.tsx, skin/swell.ts): what can be paid for is told from what can't, and the energy is so
 // many flames, on the desk and on a phone alike.
 
+import type { ReactElement } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -8,12 +9,18 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameClient, GameShape } from "../../../../packages/shell/src/game.ts";
+import { cuesOf } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { ART_STEPS, windowGap, windowWhole } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { layHand } from "../../../../packages/shell/src/ui/hand/lay.ts";
-import { fight, withEnergy } from "../../test/table.ts";
+import { enc, fight, withEnergy } from "../../test/table.ts";
+import { SINKS } from "../afloat.tsx";
+import type { Local } from "../engine.tsx";
 import client from "../index.tsx";
+import { HandFull } from "../lantern.tsx";
+import { DEPTHS, FLOATS } from "../skin/swell.ts";
 import { HAND_WORDS, faceOf, handLay, layoutOf, presentedHand } from "../table.tsx";
 
 const boxAt = (w: number, h: number) => {
@@ -21,11 +28,11 @@ const boxAt = (w: number, h: number) => {
   if (!r.ok) throw new Error(`no box at ${w} by ${h}`);
   return r.box;
 };
-const drawn = (save: unknown, w: number, h: number): string => {
+const drawn = (save: unknown, w: number, h: number, what: ReactElement = createElement(Page, { box: boxAt(w, h) })): string => {
   const store = new Store<GameShape>({ randomSeed: () => 1, strict: false, game: client as unknown as GameClient<GameShape>, clock: new ManualClock(), storage: null, replayer: createReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(save as never);
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Page, { box: boxAt(w, h) })));
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, what));
 };
 /** First Light 1, Daybreak 2, Cocoon 1, Dead Calm 3. */
 const HAND = ["beam", "sunrise", "fold", "still"];
@@ -94,4 +101,32 @@ it("leaves the hand as it stood between a play and the choice it asks for", () =
   const lies = (page: typeof obs) => presentedHand({ obs, shown: page, view })!.hand.map((c) => [c.uid, c.playable]);
   expect(lies(shown)).toEqual([[1, true], [3, true], [4, false], [5, true]]);
   expect(low(drawn(r.state, 1728, 934)), "every card can be chosen").toEqual([]);
+});
+
+// Filmed 2026-12-24: a hand of ten that nothing could pay for, and the words of Moth Dance floated up over its name and its cost.
+it.each([[1728, 934], [1440, 900]])("has room over its words, on a card in the dark, for how far they float up, at %i by %i", (w, h) => {
+  const l = layoutOf(boxAt(w, h), []);
+  for (let n = 1; n <= 10; n++) {
+    const card = layHand(n, l.hand.w, handLay(l.window.h, n))[0]!, picture = windowWhole(card.w, card.h);
+    DEPTHS.forEach((deep, step) => {
+      const room = Math.round(picture * ART_STEPS[step]!);
+      expect.soft(SINKS.desk * deep * FLOATS, `${n} cards, ${ART_STEPS[step]} of the picture`).toBeLessThanOrEqual(room + windowGap(room) + 1);
+    });
+  }
+});
+
+// Filmed 2026-12-24: Moth Dance out of a full hand gave no Fireflies, and nothing on the page said why.
+it("says so at the hand's sign when a play makes more cards than the hand can hold", () => {
+  const before = withEnergy(fight(["dance", ...Array.from({ length: 9 }, () => "fold")]), 3), { piles } = enc(before);
+  piles.hand = Array.from({ length: 10 }, (_, i) => ({ uid: (i + 1) as never, paired: false }));
+  [piles.window, piles.unseen] = [[], []];
+  const shown = client.engine.observe(before), r = client.engine.step(before, "play:1" as never);
+  if (!r.ok) throw new Error(r.reason);
+  const obs = client.engine.observe(r.state);
+  expect(obs.screen.view === "encounter" && obs.screen.hand.length, "one Firefly found room").toBe(10);
+  const told = cuesOf(client.engine.shown(r.log, shown, obs)).reduce((local, cue) => client.slice.onCue!({ cue, beats: [], at: 0, dur: 0 } as never, local), client.slice.init());
+  expect(told.crowded).toBe(1);
+  const sign = (crowded: number): string => drawn(r.state, 1728, 934, createElement(HandFull, { hand: 10, crowded, x: 0, y: 0, pace: 1 }));
+  expect(sign(told.crowded)).toContain('data-crowded="1"');
+  expect(sign(0)).not.toContain("data-crowded");
 });

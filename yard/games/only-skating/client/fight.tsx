@@ -898,7 +898,7 @@ export function Fight(props: Props) {
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} />}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} mark={mark(DROP.chipper)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} meal={mealOf(held.hand, heldUid)} />}
       </div>
-      <PartPops pops={m.pops ?? []} relics={o.run.relics} at={popsAt(l.hero, l.stage.y)} />
+      <PartPops pops={m.pops ?? []} relics={o.run.relics} at={popsAt(l.hero)} />
       <BossName comes={m.comes ?? null} name={bossName(o)} wide={box.size.w} y={l.stage.y + l.stage.h * 0.34} size={96} />
       <FourLit {...counted} />
       <LandingCount {...counted} />
@@ -1008,7 +1008,7 @@ export function Fight(props: Props) {
                 // What one card says lies over the others only where nothing else is left (shell `placeSparing`).
                 data-tip-spare="cards"
                 style={stands({ lies, i, h: SLOT_MOST.h, up: aim === h.uid && air === null, away: air === h.uid })}
-                onFocus={() => on.focused(h.uid)}
+                onFocus={(e) => on.focused(h.uid, e)}
                 onBlur={() => on.blurred(h.uid)}
               >
                 {control}

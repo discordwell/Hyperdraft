@@ -37,7 +37,7 @@ export const fortyMen: Fight = {
     beats: [
       // Six men.
       together(step("pay_six_men", "Pay six men", [symbols(12, "key", "book")], {
-        at: 0.34, pose: "book",
+        at: 0.34, pose: "book", subject: { thing: "the bowl at the pay window", at: { x: 0.5, lift: 0.13 } },
         payroll: { enemy: MINER, each: EACH, down: DOWN },
         onFill: [setFlag(PAY_BOOK), { op: "reward", grant: { grant: "piece", find: { kind: "candle", name: "A drowned man's lamp", picture: "piece/taper" } } }],
       })),

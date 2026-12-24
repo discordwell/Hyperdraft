@@ -209,8 +209,8 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
         style={{ position: "absolute", left: middle - laid / 2, width: laid, height: "100%", cursor: "grab", visibility: dragging ? "hidden" : "visible" }}
         onPointerDown={(e) => {
           tip.onPointerDown(e);
-          if (!pressCard(store, uid as CardUid, e.currentTarget, arrival !== null, e.target) || choosing) return;
-          startPress(store, () => currentModel(store), uid as CardUid, "hand", e.nativeEvent, { ...r, w: m.layout.card.w }, big);
+          if (!pressCard(store, uid as CardUid, e.currentTarget, arrival !== null) || choosing) return;
+          startPress(store, () => currentModel(store), uid as CardUid, "hand", e.nativeEvent, big);
         }}
         onClick={() => {
           if (!drag.meant(uid as CardUid)) return;

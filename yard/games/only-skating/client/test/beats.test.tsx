@@ -27,6 +27,7 @@ import { lineFor, spotFight, standing, unhurt } from "../../test/helpers/spots.t
 import { HELD, liftsOf, volley } from "../blows.ts";
 import { BODIES, fallsFor, standsIn } from "../bodies.ts";
 import { AS, HANG_POSE, HOLD, PAID, STRUCK, WIPE_OUT_POSE, cues, endingIn } from "../beats.tsx";
+import { SAND_CART } from "../hung-at.ts";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { FIG, ZONE, mechOf } from "../shape.tsx";
 import { LET_OFF_MS } from "../let-off.tsx";
@@ -40,7 +41,7 @@ import { fallenAt, slice } from "../slice.tsx";
 import { darkAt, lastPicture, lightOf } from "../last.tsx";
 import { encounterOf, layoutFor, sceneOf } from "../table.tsx";
 import { BOOT, LEAVES } from "../skin/below/names.ts";
-import { BOSS_GOES, inLine } from "../skin/plays.ts";
+import { BOSS_GOES, inLine, trickFor } from "../skin/plays.ts";
 import { DIE, RISE, STRIKES } from "../skin/below/names.ts";
 import { claimsOf, leavesAt, tookWords, upAt } from "../line.tsx";
 import { godsOfRun, turnOf } from "../turn.tsx";
@@ -165,6 +166,20 @@ describe("a card played", () => {
       const joins = st.laid.some((c) => isMech(c, LINE, LINE_EV.trick));
       expect(only(beatsOf(st.laid, "pose"), "poses"), k).toMatchObject({ beat: "pose", who: FIG.hero, pose: k, as: joins ? AS.trick : AS.card });
       expect(only(beatsOf(st.laid, "card"), "flights"), k).toMatchObject({ from: ZONE.hand, to: joins ? ZONE.line : ZONE.discard });
+    }
+  });
+
+  // Regression (filmed, 2026-12-24): the first of them had struck her before she was past him, and no lap was to be seen.
+  it("has a lap go all the way round before it pays and before anybody closes in, once and twice", () => {
+    for (const tier of [0, 1]) {
+      const on = plays(fightOf(game, fight("a1-first-boots"), STARTER, { seed: SEED }), ["slow_grind", "lap_of_honour"], ["slow_grind"]).state;
+      const s = edit(game, on, (es) => void Object.values(es.run.deck).filter((c) => (c.card as string) === "lap_of_honour").forEach((c) => Object.assign(c, { tier })));
+      const { laid } = take(s, `play:${handUid(s, "lap_of_honour")}`), long = trickFor("lap_of_honour").ms;
+      const sets = laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "pose" && b.who === FIG.hero && b.pose === "lap_of_honour" ? [c.at] : [])));
+      const blow = laid.find((c) => c.beats.some((b) => b.beat === "attack" && b.who !== FIG.hero))!;
+      expect(sets, `tier ${tier}`).toHaveLength(tier + 1);
+      expect(blow.at - sets.at(-1)!, "they step up to her once she is back").toBeGreaterThanOrEqual(long * 0.9);
+      if (tier === 1) expect(sets[1]! - sets[0]!, "and she goes again once she is back").toBeGreaterThanOrEqual(long * 0.9);
     }
   });
 });
@@ -788,6 +803,15 @@ describe("a ride and their turn", () => {
       expect(eventOf(ends[0]!)).toMatchObject({ e: "hp" });
       expect(laid.filter((c) => posesOf(c).some((b) => b.pose === "falls"))).toHaveLength(1);
     });
+  });
+
+  // Regression (seen on film, 2026-12-24): her health went as the cart began to tip, half a second before any sand, with no number of hers.
+  it("has the sand of the Deep Pool cost her as it reaches her, a blow with its number", () => {
+    const s = plays(spotFight("a3-deep"), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]).state;
+    const { laid } = take(s, "endTurn:ride"), cart = only(laid.filter((c) => c.beats.some((b) => b.beat === "hold" && b.ms === SAND_CART.strikes)), "carts");
+    const sand = laid.find((c) => c.seq > cart.seq && c.cue.t === "event" && c.cue.event.e === "hp")!;
+    expect(beatsOf([sand], "hit")).toMatchObject([{ who: FIG.hero, amount: 8, blocked: false }]);
+    expect(sand.at - cart.at).toBe(SAND_CART.strikes);
   });
 
   it("stamps a Grip spent covering their turn", () => {

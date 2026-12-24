@@ -4,7 +4,7 @@
 // words with their rules in terms.ts, and every number here is read from the game.
 
 import type { CardDef } from "../../../packages/core/src/index.ts";
-import { cardTextAt, enemyId, goldRange } from "../../../packages/core/src/index.ts";
+import { cardTextAt, caseId, enemyId, goldRange } from "../../../packages/core/src/index.ts";
 import { moduleRules } from "../../../packages/wiki/src/ask.ts";
 import type { EventEntry, EventKind, SignEntry, StopEntry } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
@@ -23,6 +23,7 @@ import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
 import type { Kind } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { caseParts } from "./index.ts";
+import { ASKS } from "./questions.ts";
 
 const { content } = game, { economy: eco, tuning } = content;
 const t = lineTuning(game), d = debtTuning(game);
@@ -217,7 +218,7 @@ const LOOKS: Readonly<Record<string, string>> = {
 const BY_WHAT_SHE_DOES: readonly string[] = ["town_clock", "prizefighter", "lord_deep"];
 const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.keys(content.enemies).map((id): [string, OwnFoe] => [id, { ...(RULES[id] === undefined ? {} : { rule: RULES[id] }), ...(LOOKS[id] === undefined ? {} : { looks: LOOKS[id] }), ...(BY_WHAT_SHE_DOES.includes(id) ? { turns: false as const } : {}) }]));
 /** Lord Alabaster fights in three ways and has one name: each way by its own, as the map and the fight say it. */
-const WAYS: OwnEntries["beside"] = { ...Object.fromEntries((["lord", "lord_collection", "lord_deep"] as const).map((id) => [`e:${id}`, wayOf(Object.values(content.cases).find((c) => c.enemies.some((e) => e.enemy === id))!.id)!])), "e:velvet": content.cases.a4_park.name };
+const WAYS: OwnEntries["beside"] = { ...Object.fromEntries((["lord", "lord_collection", "lord_deep"] as const).map((id) => [`e:${id}`, wayOf(Object.values(content.cases).find((c) => c.enemies.some((e) => e.enemy === id))!.id)!])), "e:velvet": content.cases[caseId("a4_park")]!.name };
 
 const ruleOf = new Map(moduleRules(game).map((r) => [r.id, r.text]));
 const NUMBER = /\d+|\b(?:one|two|three|four|five|six)\b/g;
@@ -271,6 +272,16 @@ const stops: readonly StopEntry[] = [
   { id: "undercity", name: "The undercity", pic: "e:many", line: "A side road under Act 1. Nobody makes you go down.", text: ["Two fights and a Stash, then a ladder back up, or one hard fight more. The fights pay double coin.", `Win the hard one for a board part you get nowhere else: ${under!.holds!.map((h) => `[[r:${h.relic}|${content.relics[h.relic]!.name}]]`).join(", ").replace(/, ([^,]*)$/, " or $1")}.`] },
   { id: "boss", name: "Boss", word: "boss", pic: "glyph:boss", line: `The end of the act. It pays ${pays("boss")} coin, one of ${numberWord(eco.eliteRelicOffer)} board parts and a rare card, and you throw a card out of your deck.`, text: ["You heal before the next act."] },
 ];
+
+// ---- a player's own words -------------------------------------------------------------------------------------------
+
+/** Words a player looks for a thing by, beside the ones the ask box knows (questions.ts `ASKS`). */
+const ALSO_ASKED: Readonly<Record<string, readonly string[]>> = {
+  "t:block": ["defence"], "t:exhaust": ["exhaust", "one use"], "t:pocket": ["keep a card"], "t:rest": ["heal"], "t:stash": ["event"], "t:bar": ["multiplier"], "t:land": ["attack", "hit"], "t:ride": ["wait"],
+  "t:closing-in": ["extra hit", "2 4 8 16"], "t:blessing": ["dark gods"],
+};
+/** The ask box's too, but for the page the wiki has no entry of. */
+const ASKED = Object.fromEntries([...new Set([...Object.keys(ASKS), ...Object.keys(ALSO_ASKED)])].flatMap((k) => (k === "u:line.mix" ? [] : [[k, [...new Set([...(ASKS[k] ?? []), ...(ALSO_ASKED[k] ?? [])])]]])));
 
 // ---- the signs ------------------------------------------------------------------------------------------------------
 
@@ -379,10 +390,7 @@ export const entries: OwnEntries = {
   groupOf,
   does: (id) => DOES.filter(([, re]) => re.test(textOf(id))).map(([what]) => what),
   pairsBy: PAIRS,
-  asks: {
-    "t:block": ["armour", "armor", "shield", "defence"], "t:exhaust": ["exhaust", "one use"], "t:pocket": ["retain", "keep a card"], "t:rest": ["campfire", "heal"], "t:hard-fight": ["elite"], "t:stash": ["treasure", "chest", "event"], "t:energy": ["mana"], "t:bar": ["multiplier", "combo"], "t:style": ["power"], "t:land": ["attack", "hit"], "t:ride": ["end turn", "wait"],
-    "t:closing-in": ["extra hit", "2 4 8 16"], "t:blessing": ["gift", "dark gods"], "t:coin": ["money", "gold"],
-  },
+  asks: ASKED,
   foes: FOES,
   beside: WAYS,
   unsaid: ["receiver"],
