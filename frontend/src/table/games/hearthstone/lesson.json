@@ -1,7 +1,7 @@
 {
   "seed": 226,
   "before": [{ "kind": "done" }],
-  "later": "The next step comes in your next turn, so end this one.",
+  "later": "Do anything else you like, then end your turn.",
   "steps": [
     { "say": "Burn Golden Oath, and it gives 1 mana every turn.", "do": { "kind": "burn", "card": "Golden Oath" }, "or": [{ "kind": "burn" }] },
     { "say": "Spend that mana on one of the cards you kept.", "do": { "kind": "play" } },

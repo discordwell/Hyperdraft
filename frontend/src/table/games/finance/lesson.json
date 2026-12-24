@@ -1,7 +1,7 @@
 {
   "seed": 97,
   "before": [{ "kind": "keep" }],
-  "later": "The next step comes next turn, so end this one.",
+  "later": "Do anything else you like, then end your turn.",
   "steps": [
     { "say": "Hire a Trader, because you can borrow on each one.", "do": { "kind": "play", "card": ["Bull Calf", "Dove", "Groundhog"] }, "or": [{ "kind": "play" }] },
     { "say": "Borrow on it at the pump to give it 1 more Attack.", "do": { "kind": "borrow" } },

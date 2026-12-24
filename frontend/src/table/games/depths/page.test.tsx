@@ -226,3 +226,19 @@ it('says how one guards at the first shot, and never again', async () => {
   expect(shield('w1')).not.toBeNull();
   expect(document.querySelector('.dp-hint')).toBeNull();
 });
+
+// On 2026-12-24 a new player's boats lay 40 px beside their places from the moment the first lesson's strip was gone: only the window's own size was watched.
+it('the sea is laid anew when the strip of the lesson over it goes, though the window stays as it is', async () => {
+  let tell = () => {}, high = 700;
+  vi.stubGlobal('ResizeObserver', class { constructor(of: () => void) { tell = of; } observe() {} disconnect() {} });
+  const tall = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => high);
+  try {
+    open(among(), [move('end', null, 'End turn')]);
+    await screen.findByLabelText('Drone');
+    const floor = () => parseFloat(document.querySelector<HTMLElement>('[data-place=depth_4]')!.style.top);
+    const was = floor();
+    high = 764;
+    act(() => tell());
+    expect(floor()).toBeGreaterThan(was + 20);
+  } finally { tall.mockRestore(); }
+});

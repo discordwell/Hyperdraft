@@ -1,6 +1,6 @@
 {
   "seed": 34,
-  "later": "The next step comes in your next turn, so end this one.",
+  "later": "Do anything else you like, then end your turn.",
   "steps": [
     { "say": "Drag yourself to the forest, to dig there for wood.", "do": { "kind": "mine", "at": "ground0" }, "or": [{ "kind": "mine" }] },
     { "say": "Monsters need a dark place, so put one in the cave.",
