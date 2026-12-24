@@ -82,7 +82,8 @@ export const engine: Engine<Shape> = {
     ...DOORS.flatMap((doors, act) => run.act(act).end.map((id) => [id.replace("match.", ""), (seed: number) => run.meets(seed, id, doors[seed % doors.length]!, doors[(seed + 1) % doors.length]!)] as const)),
   ]),
   observe: (s) => s,
-  legal: (s) => run.legal(s).map(({ key, kind }): Legal<Shape> => ({ key: key as ActionKey, action: { key, kind } })),
+  // Without what is chosen already: the page goes on at a press on it and gives no order (road.js `act`), and whoever plays by this list pressed the same card six times.
+  legal: (s) => run.legal(s, false).map(({ key, kind }): Legal<Shape> => ({ key: key as ActionKey, action: { key, kind } })),
   step(s, key) {
     // The rules say what can be done, by refusing: the page makes some keys of what it sees (a ship sent to a place).
     let done: ReturnType<typeof run.step>;
