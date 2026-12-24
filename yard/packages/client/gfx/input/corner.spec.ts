@@ -64,7 +64,15 @@ for (const size of [
       if (size.width === 844) for (const s of now) expect(Math.min(s.w, s.h), `${kind}: ${s.sign}`).toBeGreaterThanOrEqual(40);
       // Each takes the press at its middle: nothing lies over it.
       for (const s of now) expect(await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest("[data-control]")?.getAttribute("data-control"), [s.x + s.w / 2, s.y + s.h / 2]), `${kind}: ${s.sign}`).toBe(s.sign);
-      if (kind === "morning") continue;
+      // Between cases with nobody in the room, M is the wall map itself, not a map over the page.
+      if (kind === "morning" || kind === "at the door") {
+        await page.keyboard.press("m");
+        await expect(page.locator("body"), kind).toHaveAttribute("data-hub", "map");
+        await expect(map(page), kind).toHaveCount(0);
+        await page.keyboard.press("m");
+        await expect(page.locator("body"), kind).not.toHaveAttribute("data-hub", "map");
+        continue;
+      }
       const was = await page.locator("[data-region]").first().evaluate(() => document.body.dataset["screen"]);
       await page.keyboard.press("m");
       await expect(map(page), kind).toBeVisible();
