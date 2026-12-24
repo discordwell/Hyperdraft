@@ -176,71 +176,71 @@ export const beasts3: EnemyDef[] = [
     moves: [move("ropes", "Takes up the ropes", "club", does("ropes"), aside(9)), move("drags", "Drags a leg", "club", strikes(10, 4)), move("lifts", "Lifts the arm", "fist", winds(), aside(9)), move("arm", "The arm", "club", strikes(22, 2))],
     order: { opener: ["ropes"], cycle: ["drags", "lifts", "arm"] },
     lunge: move("lunge", "Swings a leg", "club", strikes(10, 5)),
-    rules: [{ is: "wears", far: true }], grows: { drags: 2, arm: 4 },
+    rules: [{ is: "wears", far: true }, { is: "knows" }], grows: { drags: 2, arm: 4 },
   }),
   beast("loy_number_nine", "Loy in Number Nine", {
     acts, hp: 285, role: "boss",
     moves: [move("shut", "Strikes through the gap", "bite", does("behind"), aside(10)), move("comes", "Comes out", "bite", strikes(8, 4)), move("fangs", "Fangs", "bite", strikes(15, 5))],
     lunge: move("lunge", "Out at you", "bite", strikes(10, 5)),
-    rules: [{ is: "wears" }, { is: "door", on: "shut", each: 2, gap: 3 }, { is: "strikesFirst" }], grows: { comes: 2, fangs: 2 },
+    rules: [{ is: "wears" }, { is: "knows" }, { is: "door", on: "shut", each: 2, gap: 3 }, { is: "strikesFirst" }], grows: { comes: 2, fangs: 2 },
   }),
   beast("loy_robber", "Loy in the Robber", {
     acts, hp: 285, role: "boss",
     moves: [move("pinch", "Pinch", "hook", strikes(14, 4)), move("climbs", "Climbs", null, winds(), does("snatches")), move("drops", "Drops on you", "club", over(66))],
     lunge: move("lunge", "Reaches down", "hook", strikes(10, 5)),
-    rules: [{ is: "wears" }, { is: "robs", each: 2, drops: null }, { is: "strikesFirst" }], grows: { pinch: 3, drops: 10 },
+    rules: [{ is: "wears" }, { is: "knows" }, { is: "robs", each: 2, drops: null }, { is: "strikesFirst" }], grows: { pinch: 3, drops: 10 },
   }),
   beast("loy_victualler", "Loy in the Victualler", {
     acts, hp: 285, role: "boss",
     moves: [move("ladle", "Ladle", "club", strikes(14, 4)), move("rakes", "Rakes the fire", "bite", aside(9, PAST), does("rakes", 2)), move("cleaver", "Cleaver", "hatchet", strikes(24, 3))],
     put: [move("eats", "Sits down to eat", "hook", past(63))],
     lunge: move("lunge", "Prods you", "hook", strikes(10, 5)),
-    rules: [{ is: "wears" }, { is: "cooks", at: 8, per: 10, eats: 63 }, { is: "strikesFirst" }], grows: { ladle: 3, cleaver: 3 },
+    rules: [{ is: "wears" }, { is: "knows" }, { is: "cooks", at: 8, per: 10, eats: 63 }, { is: "strikesFirst" }], grows: { ladle: 3, cleaver: 3 },
   }),
   beast("loy_stag", "Loy in the Stag", {
     acts, hp: 225, role: "boss",
     moves: [move("under", "Gets its horns under you", "hook", winds(), aside(8)), move("throws", "Throws you", "hook", fall()), move("lands", "Comes down on you", "club", strikes(21, 4))],
     lunge: move("lunge", "Hooks at you", "hook", strikes(13, 5)),
-    rules: [{ is: "wears", stops: true }, { is: "throws" }, { is: "strikesFirst" }], grows: { lands: 3 },
+    rules: [{ is: "wears", stops: true }, { is: "knows" }, { is: "throws" }, { is: "strikesFirst" }], grows: { lands: 3 },
   }),
   beast("loy_wallfish", "Loy in the Wallfish", {
     acts, hp: 225, role: "boss",
     moves: [move("rasps", "Rasps", "bite", strikes(13, 4)), move("draws", "Draws back the dart", "bite", winds(), aside(8)), move("dart", "Dart", "knife", strikes(26, 3))],
     lunge: move("lunge", "Rears and drops", "club", strikes(13, 5)),
-    rules: [{ is: "wears", stops: true }, { is: "rasps", on: "rasps" }, { is: "strikesFirst" }], grows: { rasps: 2, dart: 3 },
+    rules: [{ is: "wears", stops: true }, { is: "knows" }, { is: "rasps", on: "rasps" }, { is: "strikesFirst" }], grows: { rasps: 2, dart: 3 },
   }),
   beast("loy_hornet", "Loy in the Hornet", {
     acts, hp: 225, role: "boss",
     moves: [move("bites", "Bites", "bite", strikes(15, 4)), move("circles", "Circles", "bite", winds(), aside(8)), move("sting", "Sting", "knife", strikes(22, 3))],
     put: [move("carries", "Carries you off", "reach", strikes(25), past(33))],
     lunge: move("lunge", "Darts in", "bite", strikes(13, 5)),
-    rules: [{ is: "wears", stops: true }, { is: "limbs" }, { is: "strikesFirst" }], grows: { bites: 1, sting: 3 },
+    rules: [{ is: "wears", stops: true }, { is: "knows" }, { is: "limbs" }, { is: "strikesFirst" }], grows: { bites: 1, sting: 3 },
   }),
   beast("loy_dor", "Loy in the Dor", {
     acts, hp: 225, role: "boss",
     moves: [move("butts", "Butts you, and rolls", "club", strikes(10, 4), does("rolls")), move("rolls", "Rolls the ball back", null, does("rolls"))],
     put: [move("over", "Rolls the ball over you", "club", ball()), move("butts_over", "Butts you, and rolls the ball over you", "club", strikes(10, 4), ball())],
     order: { cycle: ["butts", "rolls"] },
-    rules: [{ is: "wears", stops: true }, { is: "ball", far: 120, from: 30, back: 80, heavy: 40, more: 10, over: { rolls: "over", butts: "butts_over" } }, { is: "strikesFirst" }], grows: { butts: 2, butts_over: 2 },
+    rules: [{ is: "wears", stops: true }, { is: "knows" }, { is: "ball", far: 120, from: 30, back: 80, heavy: 40, more: 10, over: { rolls: "over", butts: "butts_over" } }, { is: "strikesFirst" }], grows: { butts: 2, butts_over: 2 },
   }),
   beast("loy_forty_legs", "Loy in Forty-legs", {
     acts, hp: 225, role: "boss",
     moves: [move("runs", "Runs over you", "hook", strikes(4)), move("turns", "Turns and runs back", "hook", strikes(5)), move("sheds", "Sheds its skin", null, does("regrows", 5))],
     order: { cycle: ["runs", "turns", "sheds"] },
     lunge: move("lunge", "Runs at you", "hook", strikes(5)),
-    rules: [{ is: "wears", stops: true }, { is: "pairs", n: 15, none: "sheds" }, { is: "strikesFirst" }], grows: { runs: 1 },
+    rules: [{ is: "wears", stops: true }, { is: "knows" }, { is: "pairs", n: 15, none: "sheds" }, { is: "strikesFirst" }], grows: { runs: 1 },
   }),
   beast("loy_upholsterer", "Loy in the Upholsterer", {
     acts, hp: 285, role: "boss",
     moves: [move("cuts", "Cuts a piece", "knife", strikes(16, 3), does("names", 18)), move("folds", "Folds it round you", "hook", strikes(13, 4), does("names", 5))],
     lunge: move("lunge", "Pins you", "bite", strikes(10, 5), does("names", 12)),
-    rules: [{ is: "wears" }, { is: "measures", who: "Loy" }, { is: "strikesFirst" }], grows: { cuts: 3, folds: 2 },
+    rules: [{ is: "wears" }, { is: "knows" }, { is: "measures", who: "Loy" }, { is: "strikesFirst" }], grows: { cuts: 3, folds: 2 },
   }),
   beast("loy_porter", "Loy in the Porter", {
     acts, hp: 285, role: "boss",
     moves: [move("nips", "Nips", "hook", strikes(13, 4)), move("sets", "Sets a trunk down on you", "club", strikes(50))],
     lunge: move("lunge", "Reaches for you", "hook", strikes(10, 5)),
-    rules: [{ is: "wears" }, { is: "carries", each: 20, who: "Loy" }, { is: "strikesFirst" }], grows: { nips: 2, sets: 8 },
+    rules: [{ is: "wears" }, { is: "knows" }, { is: "carries", each: 20, who: "Loy" }, { is: "strikesFirst" }], grows: { nips: 2, sets: 8 },
   }),
   beast("loy_her", "Loy in your old shell", {
     acts, hp: 370, role: "boss",
@@ -249,7 +249,7 @@ export const beasts3: EnemyDef[] = [
       move("crusher", "Climbs out, Crusher", "club", does("sheds"), strikes(40)), move("leaves", "Leave Him the Arm, Cut, Plate", "hook", strikes(37), strikes(20), plates(18)),
     ],
     put: COMES_DOWN,
-    rules: [{ is: "wears", last: true }, { is: "copies", on: "crusher", times: 3 }, { is: "mended" }, { is: "again" }, { is: "strikesFirst", but: ["tumbles", "tumbles_king"] }],
+    rules: [{ is: "wears", last: true }, { is: "copies", on: "crusher", times: 3 }, { is: "mended" }, { is: "knows" }, { is: "strikesFirst", but: ["tumbles", "tumbles_king"] }],
   }),
   beast("loy_cast", "Loy in your old shell", { acts, hp: 30, role: "boss", moves: [move("pokes", "Boathook", "reach", strikes(26))], rules: [{ is: "wears", light: true }], grows: { pokes: 4 } }),
   beast("loy_open", "Perkin Loy", {
@@ -264,22 +264,22 @@ export const beasts3: EnemyDef[] = [
   // Card for card: the same shell, and Loy in it from the start.
   beast("loy_you", "Loy in your old shell", {
     acts, hp: 1500, role: "boss",
-    // Two at the least: a relic that has the first hit of a turn miss (Slippery Silk) made doing nothing safe for as long as she liked.
+    // Two at the least: a relic that has the first hit of a turn miss (Oiled Silk) made doing nothing safe for as long as she liked.
     moves: [move("follows", "Card for card", "hatchet", strikes(17, 2), does("dons", 12))],
-    rules: [{ is: "follows" }, { is: "steps" }], grows: { follows: 3 },
+    rules: [{ is: "follows" }, { is: "knows" }, { is: "steps" }], grows: { follows: 3 },
   }),
   // Her squire: in the apron with the boathook till turn five, then in what she handed over, with the health that is left.
   beast("loy_squire", "Loy, your squire", {
     acts, hp: 2400, role: "boss",
     moves: [move("hook", "Boathook", "reach", strikes(20, 2))],
-    rules: [{ is: "offers", times: 3, on: 5 }, { is: "steps" }], grows: { hook: 5 },
+    rules: [{ is: "offers", times: 3, on: 5 }, { is: "knows" }, { is: "steps" }], grows: { hook: 5 },
   }),
   // Two blows, as every one of Loy's: at one of 100 a single Slip or Miss was the answer, and the best decks lost nothing to it (2026-12-24).
   beast("loy_dressed", "Loy in your Shell", {
     acts, hp: 2400, role: "boss",
     moves: [move("all", "Your old claw", "club", strikes(40, 2)), move("cuts", "Cut, Cut", "hatchet", strikes(36, 2))],
     order: { opener: ["all"], cycle: ["cuts"] },
-    rules: [{ is: "dressed", all: "all" }, { is: "steps" }], grows: { cuts: 4 },
+    rules: [{ is: "dressed", all: "all" }, { is: "knows" }, { is: "steps" }], grows: { cuts: 4 },
   }),
   beast("loy", "Perkin Loy", { acts, hp: 1, role: "boss", moves: [move("goes", "Gets up and goes", null, does("goes"))], put: [move("sits", "Sits there", null, does("sits"))], rules: [{ is: "sits" }, ...thing()] }),
 ];
@@ -308,22 +308,22 @@ export const fights3: CaseDef[] = [
   or(fight(3, "a3_coursers", "Two Coursers", "normal", "courser@runs", "courser@runs_on"), "courser", "courser"),
   or(fight(3, "a3_vinegar", "Vinegaroon and Taster", "normal", "vinegaroon", "taster"), "vinegaroon", "taster@forks"),
   // The Doorhead opens to a hit of 20 or more, and the Gentleman drinks the Might that makes it one.
-  late(fight(3, "a3_passage", "Doorhead and Vinegaroon", "normal", "doorhead@butts", "vinegaroon@claws"), SOON, { comes: ["seam_louse"], after: 1 }),
+  late(fight(3, "a3_passage", "Doorhead and Vinegaroon", "normal", "doorhead@butts", "vinegaroon@claws"), SOON, { comes: ["seam_louse"], after: 1, strikes: true }),
   // She waits for the door to open and keeps her Shell for the shot, and all that while the Barber-Surgeon takes her limbs.
-  late(or(fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead@butts", "master_gunner"), "doorhead@butts", "master_gunner@0"), SOON, { comes: ["barber_surgeon"], after: 1 }),
+  late(or(fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead@butts", "master_gunner"), "doorhead@butts", "master_gunner@0"), SOON, { comes: ["barber_surgeon"], after: 1, strikes: true }),
   // The axe wants thick Shell and the razor a quick end; a moult, or thick Shell, brings the Petitioner on to her arm.
-  late(fight(3, "a3_chair", "Barber-Surgeon and Headsman", "normal", "barber_surgeon", "headsman"), SOON, { comes: ["petitioner"], after: 1 }),
+  late(fight(3, "a3_chair", "Barber-Surgeon and Headsman", "normal", "barber_surgeon", "headsman"), SOON, { comes: ["petitioner"], after: 1, strikes: true }),
   // She may not touch the one, and has to be quick with the other: the Courser is not to be killed before it has run.
-  late(or(fight(3, "a3_corridor", "Petitioner and Headsman", "normal", "petitioner", "headsman"), "petitioner", "headsman@holds"), SOON, { comes: ["courser@runs"], after: 1 }),
+  late(or(fight(3, "a3_corridor", "Petitioner and Headsman", "normal", "petitioner", "headsman"), "petitioner", "headsman@holds"), SOON, { comes: ["courser@runs"], after: 1, strikes: true }),
   // The shot wants all her Shell kept for it, and the Courser runs at her before that, whatever is done to it.
-  late(or(fight(3, "a3_battery", "Master Gunner and two Gentlemen", "normal", "master_gunner", "seam_louse", "seam_louse"), "master_gunner@0", "seam_louse", "seam_louse"), SOON, { comes: ["courser@runs"], after: 1 }),
+  late(or(fight(3, "a3_battery", "Master Gunner and two Gentlemen", "normal", "master_gunner", "seam_louse", "seam_louse"), "master_gunner@0", "seam_louse", "seam_louse"), SOON, { comes: ["courser@runs"], after: 1, strikes: true }),
   fight(3, "a3_stall", "Barber-Surgeon and two Gentlemen", "normal", "barber_surgeon", "seam_louse", "seam_louse"),
   // Both want her thick, and thick Shell or a moult brings the Petitioner on to her arm.
-  late(or(fight(3, "a3_table", "Taster and Headsman", "normal", "taster", "headsman"), "taster@forks", "headsman"), SOON, { comes: ["petitioner"], after: 1 }),
+  late(or(fight(3, "a3_table", "Taster and Headsman", "normal", "taster", "headsman"), "taster@forks", "headsman"), SOON, { comes: ["petitioner"], after: 1, strikes: true }),
   // One great blow does for the Petitioner before it can take hold, and the Taster eats the first card of a turn.
-  late(or(fight(3, "a3_petitions", "Petitioner and Courser", "normal", "petitioner", "courser"), "petitioner", "courser@runs_on"), SOON, { comes: ["taster@fork"], after: 1 }),
+  late(or(fight(3, "a3_petitions", "Petitioner and Courser", "normal", "petitioner", "courser"), "petitioner", "courser@runs_on"), SOON, { comes: ["taster@fork"], after: 1, strikes: true }),
   // Limbs are what she answers the claws and the runs with, and the Barber-Surgeon takes them off.
-  late(or(fight(3, "a3_kennels", "Courser and Vinegaroon", "normal", "courser", "vinegaroon@claws"), "courser", "vinegaroon"), SOON, { comes: ["barber_surgeon"], after: 1 }),
+  late(or(fight(3, "a3_kennels", "Courser and Vinegaroon", "normal", "courser", "vinegaroon@claws"), "courser", "vinegaroon"), SOON, { comes: ["barber_surgeon"], after: 1, strikes: true }),
   fight(3, "a3_aubrey", "Sir Aubrey, Brooding", "elite", "sir_aubrey", "sac"),
   fight(3, "a3_boxer", "Bet Hannaway, the King's Boxer", "elite", "bet_hannaway", "stinger", "stinger"),
   fight(3, "a3_back", "The King Scratches", "elite", "lord_left", "lord_right", "lord_nape", "kings_leg@comes"),

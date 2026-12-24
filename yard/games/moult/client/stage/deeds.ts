@@ -8,7 +8,7 @@ import { storageKey } from "../../../../packages/shell/src/game.ts";
 
 /** By the name the rules tell it under: its sign (glyphs.tsx), and whether its number is one she counts on. Not here is what is seen anyway: a door that shuts, a beast on its back, young that come out, an order's own scroll, a number with its rule's sign (beats.tsx `titled`). */
 const DEEDS: Readonly<Record<string, readonly [sign: string, counts?: true]>> = {
-  springs: ["springs"], again: ["again"], takesLimb: ["limbs"], staysOn: ["stays"], shedOff: ["left"], climbs: ["pit"], trips: ["trips", true],
+  springs: ["springs"], knows: ["knows"], takesLimb: ["limbs"], staysOn: ["stays"], shedOff: ["left"], climbs: ["pit"], trips: ["trips", true],
   stops: ["waits"], disobeys: ["orders"], sham: ["shamClaw"], real: ["realClaw"], drinks: ["full", true], whirls: ["dodges"], headless: ["walks", true], roused: ["broods"], breaks: ["bangs"], cracksYou: ["exposed", true],
   ceiling: ["knocks"], robbed: ["robs"], drops: ["discard", true], cools: ["cooks"], lays: ["lays"], undoes: ["undoes"], glues: ["glues", true], blunders: ["blunders"],
   seen: ["sees"], looksAway: ["courses"], tasted: ["tastes"], trims: ["barbers"], sews: ["sews"], seam: ["mended"], goesOff: ["lit"], hair: ["hair"], bursts: ["bursts"], fastens: ["fast"], cutsOther: ["cutsOther"], tears: ["pair"], bare: ["bare"],

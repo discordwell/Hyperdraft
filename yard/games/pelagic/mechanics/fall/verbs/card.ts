@@ -81,21 +81,18 @@ export function askLooks(es: EncSim, s: FallState): void {
     const [l] = s.looks;
     deckAsOne(es);
     const { piles } = es.enc;
-    const some = piles.unseen[0] ?? piles.discard[0];
+    // What she played this turn stays spent until her next, so a look can find nothing: it is told, for the deck to show it.
+    const some = piles.unseen[0] ?? piles.discard.find((uid) => es.enc.turnState.out?.includes(uid) !== true);
     if (some === undefined) {
       s.looks.shift();
+      tell(es, s, FALL_EV.look, 0, { cause: l!.cause });
       continue;
     }
     tell(es, s, FALL_EV.look, l!.n, { cause: l!.cause });
     es.stack.push({ effect: [{ op: "mech", id: FALL, ev: LOOKED, n: 0 }], next: 0, ctx: { source: { src: "card", card: some, attack: false }, target: null, subject: null, paired: false }, done: null });
     beginScry(es, l!.n, 1);
     const choice = pendingOf(es)?.choice;
-    if (choice?.choice !== "scryPlace") {
-      // Nothing to show: the deck and the spent pile are empty.
-      es.stack.pop();
-      s.looks.shift();
-      continue;
-    }
+    if (choice?.choice !== "scryPlace") throw new Error("askLooks: a look with a card to show asked nothing");
     s.flags[SHOWN] = choice.revealed.length;
   }
 }
@@ -163,7 +160,10 @@ export function takeLooks(es: EncSim, s: FallState): boolean {
       top.push(uid);
     }
     const took = dearest(es, top);
-    if (took === null) continue;
+    if (took === null) {
+      tell(es, s, FALL_EV.look, 0, { cause: l.cause });
+      continue;
+    }
     tell(es, s, FALL_EV.look, top.length, { cause: l.cause });
     taken(es, s, l, took as CardUid, top.filter((u) => u !== took));
   }

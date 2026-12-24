@@ -121,7 +121,7 @@ export const DEEP = 7;
  * does, even if everybody is dead by then. `opens`: those of its foes who begin elsewhere than they do before, each in its place, "" for one who does not;
  * "sexton@buries", a move no order names: already at it.
  */
-export function late(room: CaseDef, from: number, { comes = [], after = 2, opens }: { readonly comes?: readonly string[]; readonly after?: 1 | 2; readonly opens?: readonly string[] }): CaseDef {
+export function late(room: CaseDef, from: number, { comes = [], after = 2, opens, strikes }: { readonly comes?: readonly string[]; readonly after?: 1 | 2; readonly opens?: readonly string[]; readonly strikes?: true }): CaseDef {
   const [first, ...others] = comes.map(slot), begins = opens?.flatMap((foe, i): (readonly [number, Begins])[] => {
     if (foe === "") return [];
     const { enemy, at } = placed(foe);
@@ -131,6 +131,6 @@ export function late(room: CaseDef, from: number, { comes = [], after = 2, opens
   return {
     ...room,
     ...(first === undefined ? {} : { hardWaves: [{ enemies: [first, ...others], turn: after + 1, onItsTurn: true }] }),
-    mech: { [MOULT]: { ...(room.mech?.[MOULT] as object | undefined), late: { from, ...(begins === undefined ? {} : { opens: Object.fromEntries(begins) }) } } as unknown as Json },
+    mech: { [MOULT]: { ...(room.mech?.[MOULT] as object | undefined), late: { from, ...(strikes === undefined ? {} : { strikes }), ...(begins === undefined ? {} : { opens: Object.fromEntries(begins) }) } } as unknown as Json },
   };
 }

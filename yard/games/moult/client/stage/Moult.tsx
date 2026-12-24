@@ -109,7 +109,7 @@ const LIMBS_W = 144;
 function Limbs(props: { readonly v: MoultView }) {
   // Five stand as large as they are; with more they get smaller, and stay in their row.
   const { limbs, lost, fewer } = props.v, wide = Math.min(22, Math.floor(LIMBS_W / (limbs + lost)) - 4);
-  const tip = useTip({ title: `Limbs ${limbs} of ${limbs + lost}`, line: `${said("moult.limb")}${fewer > 0 ? ` You draw ${fewer} fewer now.` : ""}` });
+  const tip = useTip({ title: `Limbs ${limbs} of ${limbs + lost}`, line: `${said("moult.limb")}${fewer > 0 ? ` You draw ${fewer} fewer now.` : ""}` }, { page: "t:limb" });
   return (
     <span {...tip} data-limbs={limbs} role="img" aria-label={`Limbs ${limbs} of ${limbs + lost}`} style={{ display: "flex", alignItems: "center", gap: 4 }}>
       {/* As Shell has its word (the lead: "Limbs", in the same line at the same size, 2026-12-23). */}
@@ -122,7 +122,7 @@ function Limbs(props: { readonly v: MoultView }) {
 }
 
 /** The shells that are hers and that she is not in, each with its name and its number over its empty collar: what is in the one that lies behind her, and what is left in the one that stands before her. */
-export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["cast"]; /** She has the Crab in the Old Shell: it is said what comes out of it as her turn ends. */ readonly lodger?: boolean; /** Where she stands: the shell itself says what its number says. */ readonly her: Placed; /** How far down the tags of her cards in play reach: its own sign stands clear under them. */ readonly under: number }) {
+export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["cast"]; /** She has the Lodger: it is said what comes out of it as her turn ends. */ readonly lodger?: boolean; /** Where she stands: the shell itself says what its number says. */ readonly her: Placed; /** How far down the tags of her cards in play reach: its own sign stands clear under them. */ readonly under: number }) {
   const { cast, stand } = props.v;
   const lodges = (n: number): string => (props.lodger === true ? ` As your turn ends it deals ${n} damage to every foe, and half of it is gone.` : "");
   const lost = useSyncExternalStore(castNow.subscribe, castNow.get, castNow.get);
@@ -135,7 +135,7 @@ export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["c
   );
 }
 function OneCast(props: { readonly n: number; readonly glyph: string; readonly says: { readonly title: string; readonly line: string }; readonly at: Layout["cast"]["lies"]; readonly her: Placed; readonly under: number }) {
-  const { n, glyph, says, her: { feet, height } } = props, tip = useTip(says);
+  const { n, glyph, says, her: { feet, height } } = props, tip = useTip(says, { page: "t:cast" });
   const small = props.at.w < 100, r = { ...props.at, y: Math.max(props.at.y, props.under) };
   return (
     <>
@@ -150,12 +150,14 @@ function OneCast(props: { readonly n: number; readonly glyph: string; readonly s
 
 const PAYS_CSS = `@keyframes m-pays { 30% { transform: scale(1.7); } } .m-pays { transform-origin: 0 80%; animation: m-pays calc(${PARTS.ms}ms * var(--pace, 1)) calc(${PARTS.waits + 120}ms * var(--pace, 1)) ease-out; }
 [data-control="moult"][data-why] svg { filter: grayscale(1); opacity: .6; }`;
+/** Set where what she wakes with is one of several numbers: the longest there is to write, and a phone makes room for it. */
+const ranged = (r: Range | null): "" | undefined => (r !== null && r.least !== r.most ? "" : undefined);
 /** Her Shell against what it holds: the number, and the bar as long as the shell is large, cut into what a moult makes of it. */
 export function ShellGauge(props: { readonly view: MoultView; readonly shell: number; readonly shown: number; readonly cut: Cut; readonly then: Cut | null; readonly was: Cut | null; readonly field: string; readonly peek: MoultView | null; /** `peek` is her as she wakes. */ readonly woken: boolean; /** What she wakes with, if the turn ends as the page shows her; null where that is not asked. */ readonly wakes: Range | null; /** The Shell a foe has named for the end of this turn, and what it costs her as things stand. */ readonly named: { readonly n: number; readonly off: number } | null; readonly phone: boolean; readonly wide: number }) {
   const { view: v, shell, shown } = props, { holds, boundless } = props.peek ?? v, after = props.peek === null ? null : cutOf(props.peek), high = props.phone ? 34 : 42, named = props.named?.n ?? null;
   // A stranger had 27, thought to keep 20 and woke with 9: what is left of it stands beside it, and what goes is struck on the bar (2026-12-23).
   const has = props.peek?.shell ?? shell, wakes = props.wakes !== null && !props.woken && (props.wakes.least !== has || props.wakes.most !== has) ? props.wakes : null, left = wakes?.least ?? null;
-  const tip = useTip({ title: v.boundless ? `Shell ${shell}` : `Shell ${shell} of ${v.holds}`, line: `${props.named === null ? "" : `Have ${props.named.n} on as this turn ends: ${props.named.off === 0 ? "you do, and it costs you nothing" : `the difference costs you ${props.named.off} health now`}. `}${wakes === null ? "" : `If you end the turn now you wake with ${healthLost(wakes)}. `}${v.boundless ? "Your shell holds any amount." : `What goes over ${v.holds} is lost.`} ${DOUBLE}` });
+  const tip = useTip({ title: v.boundless ? `Shell ${shell}` : `Shell ${shell} of ${v.holds}`, line: `${props.named === null ? "" : `Have ${props.named.n} on as this turn ends: ${props.named.off === 0 ? "you do, and it costs you nothing" : `the difference costs you ${props.named.off} health now`}. `}${wakes === null ? "" : `If you end the turn now you wake with ${healthLost(wakes)}. `}${v.boundless ? "Your shell holds any amount." : `What goes over ${v.holds} is lost.`} ${DOUBLE}` }, { page: "t:holds" });
   return (
     <span {...tip} data-region="shell" data-tip-clear="" role="img" aria-label={`Shell ${shell}${v.boundless ? "" : ` of ${v.holds}`}${wakes === null ? "" : `, ${healthLost(wakes)} as you wake`}`} style={{ display: "flex", flexDirection: "column", gap: 3 }}>
       <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
@@ -163,8 +165,8 @@ export function ShellGauge(props: { readonly view: MoultView; readonly shell: nu
         <span className="display" style={{ fontSize: BIG, lineHeight: 0.9, whiteSpace: "nowrap" }}>
           {props.peek === null ? null : <span style={{ opacity: 0.65, fontSize: "var(--fs-lg)" }}><span data-value-of={props.field}>{shell}</span> &rarr; </span>}
           {/* On its way it is this page's to count (`useRolled`), and the field's number when it is there: the shell would count a slow page's once more. */}
-          <span {...(props.peek !== null ? { style: { color: "var(--focus)" } } : shown === shell ? { "data-value-of": props.field } : {})}>{props.woken && props.wakes !== null ? wakesWith(props.wakes) : shown}</span>
-          {wakes !== null && <span data-wakes={wakesWith(wakes)} style={{ fontSize: props.phone ? 22 : 28 }}><span style={{ opacity: 0.65, fontSize: "var(--fs-lg)" }}> &rarr; </span>{wakesWith(wakes)}</span>}
+          <span {...(props.peek !== null ? { style: { color: "var(--focus)" }, "data-range": props.woken ? ranged(props.wakes) : undefined } : shown === shell ? { "data-value-of": props.field } : {})}>{props.woken && props.wakes !== null ? wakesWith(props.wakes) : shown}</span>
+          {wakes !== null && <span data-wakes={wakesWith(wakes)} data-range={ranged(wakes)} style={{ fontSize: props.phone ? 22 : 28 }}><span style={{ opacity: 0.65, fontSize: "var(--fs-lg)" }}> &rarr; </span>{wakesWith(wakes)}</span>}
           {/* The most of a thing is the number under a thin line, as in the margin. There is no room for it beside what is left, and the bar is as long. */}
           {!boundless && wakes === null && <span data-most="" style={{ display: "inline-block", verticalAlign: "baseline", marginLeft: 6, paddingTop: 2, borderTop: "1.5px solid currentcolor", lineHeight: 1, opacity: holds > v.holds ? 1 : 0.65, fontSize: "var(--fs-lg)", ...(holds > v.holds ? { color: "var(--focus)" } : {}) }}>{holds}</span>}
         </span>

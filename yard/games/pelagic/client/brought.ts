@@ -3,7 +3,9 @@
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Committed } from "../../../packages/shell/src/game.ts";
-import type { PgObs, Shape, Went } from "./shape.tsx";
+import { game } from "../content/index.ts";
+import { basicOf } from "../mechanics/fall/button.ts";
+import type { Colour, PgObs, Shape, Went } from "./shape.tsx";
 
 /**
  * What a step between two hunts changed of what she holds, or the catch a hunt that is over has paid (`hunt`). `cards`: each
@@ -11,6 +13,8 @@ import type { PgObs, Shape, Went } from "./shape.tsx";
  */
 export type Brought = {
   readonly cards: readonly { readonly uid: number; readonly offer: { readonly uid: number; readonly from: string } | null }[];
+  /** The plain sources that came and went by themselves, by their colours, as her deck's colours changed with it. */
+  readonly sources: { readonly come: readonly Colour[]; readonly go: readonly Colour[] };
   readonly bettered: readonly number[];
   readonly gone: readonly number[];
   readonly relics: readonly string[];
@@ -28,13 +32,15 @@ const healthIn = (log: readonly unknown[]): readonly number[] =>
 /** What a step brought, or null where it changed nothing she holds; of a hunt only what winning it paid. */
 export function broughtBy({ before, after, shown }: Pick<Committed<Shape>, "before" | "after" | "shown">): Brought | null {
   const gold = after.run.gold - before.run.gold;
-  if (before.screen.view === "encounter") return after.screen.view === "reward" && gold > 0 ? { cards: [], bettered: [], gone: [], relics: [], gold, lost: 0, got: 0, hunt: true } : null;
+  if (before.screen.view === "encounter") return after.screen.view === "reward" && gold > 0 ? { cards: [], sources: { come: [], go: [] }, bettered: [], gone: [], relics: [], gold, lost: 0, got: 0, hunt: true } : null;
   const had = new Map(before.run.deck.map((c) => [c.uid as number, c]));
   const has = new Set(after.run.deck.map((c) => c.uid as number));
   const held = new Set(before.run.relics.map((r) => r.relic as string));
   const health = healthIn(shown);
+  const sourcesOf = (deck: PgObs["run"]["deck"], other: { readonly has: (uid: number) => boolean }) => deck.flatMap((c) => (other.has(c.uid as number) ? [] : (basicOf(game, c.card) ?? [])));
   const b: Brought = {
     cards: after.run.deck.flatMap((c) => (had.has(c.uid) ? [] : [{ uid: c.uid as number, offer: offeredAs(before, c.card) }])),
+    sources: { come: sourcesOf(after.run.deck, had), go: sourcesOf(before.run.deck, has) },
     bettered: after.run.deck.flatMap((c) => ((had.get(c.uid)?.tier ?? c.tier) < c.tier ? [c.uid as number] : [])),
     gone: [...had.keys()].filter((uid) => !has.has(uid)),
     relics: after.run.relics.flatMap((r) => (held.has(r.relic) ? [] : [r.relic as string])),
