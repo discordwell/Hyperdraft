@@ -18,7 +18,11 @@ export function pageKey(e: KeyboardEvent, store: Store): void {
   if (e.repeat || e.altKey || ((e.ctrlKey || e.metaKey) && !undoes(e))) return;
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
   // W, or a question mark: the wiki, whatever page he is on and whatever plays on it.
-  if (FIGHT.got()?.dragOf(store).get() == null && wikiTakes(e)) return;
+  const carries = FIGHT.got()?.dragOf(store).get() != null;
+  if (!carries && wikiTakes(e)) return;
+  // A card in the air is the pointer's: it is let go, or Escape puts it back (encounter/drag.ts), and no key spends the turn or
+  // opens anything under it; Space still hurries what plays. Regression (2026-12-24): E ended the turn with a card held over a man.
+  if (carries && e.key !== " ") return;
   const s = store.getSnapshot();
   // The corner's signs, whatever page he is on and whatever plays on it.
   const sign = signOf(e.key, s.screen);
@@ -48,6 +52,12 @@ export function pageKey(e: KeyboardEvent, store: Store): void {
     e.preventDefault();
     return;
   }
+  // Z on every page between two cases, while a page is still telling what he takes back and over the pictures that came of it too; a fight has its own (encounter/keys.ts).
+  if (e.key.toLowerCase() === "z" && s.drawer === null && undoThere(s)) {
+    store.undo();
+    e.preventDefault();
+    return;
+  }
   // A cutscene (rule 186, the notebook's): any key goes on, Esc ends it. The seam's heal and act card: any key goes on.
   if (s.cutscene !== null && s.drawer === null) {
     store.advanceCutscene(e.key === "Escape");
@@ -56,12 +66,6 @@ export function pageKey(e: KeyboardEvent, store: Store): void {
   }
   if (s.seam !== null && s.drawer === null && (s.seam.phase === "heal" || s.seam.phase === "act")) {
     store.advanceSeam();
-    e.preventDefault();
-    return;
-  }
-  // Z on every page between two cases, while a page is still telling what he takes back too; a fight has its own (encounter/keys.ts).
-  if (e.key.toLowerCase() === "z" && s.drawer === null && undoThere(s)) {
-    store.undo();
     e.preventDefault();
     return;
   }

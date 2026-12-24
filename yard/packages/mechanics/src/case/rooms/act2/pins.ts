@@ -20,6 +20,8 @@ export const pinsRule: RoomRule<Holds | null> = {
       const box = progressSteps(es.enc.progress).find((x) => x.key === dataOf(es).step);
       const held = s?.pins ?? 0;
       if (box === undefined || box.filled || box.placed === held) return;
+      // A pin of his you took off yourself (The Murder Weapon) is one he holds no more.
+      if (box.placed < held) return keep(es, { pins: box.placed });
       const pins = held + 1;
       const dropped = box.placed - pins;
       box.placed = pins;

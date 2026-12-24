@@ -28,14 +28,27 @@ import type { EncounterModel } from "./model.ts";
 /** A plate's look by the skin: B's bare plate stands on the picture; A's is its paper panel (skin.ts `parts.plates`). */
 export const bare = skin.parts.plates === "bare";
 
-/**
- * The bar: HP filled, and a stretch at its end for what is coming off. `cutTo` (a play preview's HP after the card)
- * is drawn dashed; `loss` (Augie's heart tag, what the enemy turn takes after Block) hatched, as ui-v2 D7 draws it.
- */
 /** What a bar has just lost stands pale this long, then runs off over this long, ms at Normal. */
 const LOST = { stands: 250, runs: 200 } as const;
 
-export function HpBar(props: { readonly hp: number; readonly max: number; readonly cutTo?: number | null; readonly loss?: number; readonly height: number; readonly label: string }) {
+/** What the symbols laid on him are worth, over his health from the left, in the paper of what was laid; `then` with what is in hand, dashed. */
+function LaidPart(props: { readonly now: number; readonly then: number; readonly pc: (n: number) => string }) {
+  const { now, then, pc } = props;
+  return (
+    <>
+      {now > 0 && <span data-laid={now} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: pc(now), background: "var(--paper)", borderRight: "2px solid var(--hp-trough)", boxSizing: "border-box" }} />}
+      {then > now && <span data-laid-then={then} data-preview="true" style={{ position: "absolute", top: 1, bottom: 1, left: pc(now), width: pc(then - now), outline: "none", boxSizing: "border-box", border: "var(--stroke) dashed var(--paper)" }} />}
+    </>
+  );
+}
+
+/**
+ * The bar: HP filled, and a stretch at its end for what is coming off. `cutTo` (a play preview's HP after the card)
+ * is drawn dashed; `loss` (Augie's heart tag, what the enemy turn takes after Block) hatched, as ui-v2 D7 draws it. `laid`:
+ * what the symbols on him are worth (laid.ts), which grows from the left as his health goes from the right, and where the two
+ * meet he falls.
+ */
+export function HpBar(props: { readonly hp: number; readonly max: number; readonly cutTo?: number | null; readonly loss?: number; readonly laid?: { readonly now: number; readonly then: number }; readonly height: number; readonly label: string }) {
   const max = Math.max(1, props.max);
   const hp = Math.max(0, Math.min(props.hp, max));
   const cut = props.cutTo == null ? hp : Math.max(0, Math.min(props.cutTo, hp));
@@ -58,6 +71,7 @@ export function HpBar(props: { readonly hp: number; readonly max: number; readon
       <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: pc(left), background: "var(--hp)" }} />
       {was > hp && <span ref={lost} data-hp-lost={was - hp} style={{ position: "absolute", top: 0, bottom: 0, left: pc(hp), width: pc(was - hp), background: "var(--paper)", transformOrigin: "0 50%" }} />}
       {loss > 0 && <span data-hp-loss={loss} style={{ position: "absolute", top: 0, bottom: 0, left: pc(left), width: pc(loss), background: "repeating-linear-gradient(135deg, var(--paper) 0 3px, var(--hp) 3px 6px)" }} />}
+      {props.laid !== undefined && <LaidPart now={Math.min(props.laid.now, hp)} then={Math.min(props.laid.then, cut)} pc={pc} />}
       {cut < hp && <span data-preview="true" style={{ position: "absolute", top: 1, bottom: 1, left: pc(cut), width: pc(hp - cut), outline: "none", border: "var(--stroke-hair) dashed currentColor" }} />}
     </span>
   );

@@ -4,10 +4,11 @@
 // From yard/: node_modules/.bin/vitest run --config games/mothlight/client/vitest.config.ts test/wiki.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { CardFaceView } from "../../../../packages/core/src/index.ts";
+import type { CardFaceView, CaseId } from "../../../../packages/core/src/index.ts";
 import { cardTextAt } from "../../../../packages/core/src/index.ts";
 import { cardKey } from "../../content/cards.ts";
 import { game } from "../../content/index.ts";
+import { roomSaid } from "../../mechanics/road.ts";
 import { wikiData } from "../../wiki/index.ts";
 import { plainFace } from "../phone/face.tsx";
 import { habitLine, upgradesOf } from "../table.tsx";
@@ -60,6 +61,16 @@ describe("a thing's wiki page", () => {
       ["Undo", null],
     ] as const)
       expect(thingPage(title), title).toBe(page);
+  });
+
+  // Regression (yardkit, 2026-12-24): "Ambush: 2 Dewbells" on the map led to the page of dark water, for only one Dewbell was a name.
+  it("is a foe's for every fight the map names", () => {
+    const of = Object.entries(game.content.cases);
+    expect(of.length).toBeGreaterThan(20);
+    for (const [id, room] of of) {
+      const beacon = room!.tier === "boss", who = roomSaid(game, id as CaseId, beacon);
+      expect(thingPage(beacon ? who : `Ambush: ${who}`), who).toMatch(/^e:/);
+    }
   });
 
   it("is the dark water's for an ambush, which is told of there", () => {

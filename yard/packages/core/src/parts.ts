@@ -62,8 +62,10 @@ export type ByThen = { readonly status: StatusId; readonly on: "you" | "it"; rea
  * its face), and whether it has been defeated, before or after its beat opened.
  */
 export type GoalView =
-  | { readonly goal: "symbols"; readonly accepts: readonly Sym[]; readonly count: number }
-  | { readonly goal: "defeat"; readonly enemy: EnemyId; readonly cast: string | null; readonly done: boolean }
+  /** `worth`: on a man himself, each worth so much of his health (content SymbolsGoal). */
+  | { readonly goal: "symbols"; readonly accepts: readonly Sym[]; readonly count: number; readonly worth?: number }
+  /** `symbolWorth`: once every other step of the case is full, any symbol goes on him too, each worth so much of his health (content DefeatGoal). */
+  | { readonly goal: "defeat"; readonly enemy: EnemyId; readonly cast: string | null; readonly done: boolean; readonly symbolWorth?: number }
   /** Something done (content DeedGoal), its words and its tile's mark, whom it is about, and how often it is done of how often it must be. */
   | { readonly goal: "deed"; readonly says: string; readonly mark: string; /** Its picture, where `mark` is a word (content DeedGoal). */ readonly pic?: DeedPic; readonly enemy: EnemyId | null; readonly count: number; readonly done: number; /** It can be done no more: he is gone, or the round is over. */ readonly missed: boolean };
 
@@ -443,7 +445,7 @@ function byThen(at: PartsAt, actor: StatusStacks | null, attack: boolean): ByThe
 /** A step's ways as data (rule 37). */
 export function goalsOf(es: EncSim, def: StepDef, deeds = 0): GoalView[] {
   return def.goals.map((g): GoalView => {
-    if (g.goal === "symbols") return { goal: "symbols", accepts: g.accepts, count: g.count };
+    if (g.goal === "symbols") return { goal: "symbols", accepts: g.accepts, count: g.count, ...(g.worth === undefined ? {} : { worth: g.worth }) };
     if (g.goal === "deed") return { goal: "deed", says: g.says, mark: g.mark, ...(g.pic === undefined ? {} : { pic: g.pic }), enemy: "enemy" in g.deed ? g.deed.enemy : null, count: g.count, done: Math.min(g.count, deeds), missed: !deedOpen(es, g.deed) };
     const target = g.enemy;
     const cast = typeof target === "object" ? target.cast : null;
@@ -451,7 +453,7 @@ export function goalsOf(es: EncSim, def: StepDef, deeds = 0): GoalView[] {
     const enemy = typeof target === "object" ? (caseSlots(caseHere(es)).find((s) => s.cast?.cast === "fixed" && s.cast.name === target.cast)?.enemy ?? null) : target;
     const done = beatenHere(es, target);
     if (enemy === null) throw new Error(`no enemy is shown as ${cast}`);
-    return { goal: "defeat", enemy, cast, done };
+    return { goal: "defeat", enemy, cast, done, ...(g.symbolWorth === undefined ? {} : { symbolWorth: g.symbolWorth }) };
   });
 }
 

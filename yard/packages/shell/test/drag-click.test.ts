@@ -264,4 +264,34 @@ describe("a card taken up by a click", () => {
     cancelDrags();
     expect([other.get(), other.getBack()?.uid, lost.mock.calls.length]).toEqual([null, 7, 1]);
   });
+
+  for (const [what, take] of [
+    ["the mouse's other button", () => win.dispatchEvent(Object.assign(pointer("pointerdown", { x: 400, y: 300 }, "mouse"), { button: 2 }))],
+    ["a window that lost the focus", () => win.dispatchEvent(new Event("blur"))],
+    ["a hidden page", () => (Object.assign(document, { visibilityState: "hidden" }), document.dispatchEvent(new Event("visibilitychange")))],
+  ] as const)
+    it(`goes back to its place by ${what}, once, as one a button holds does`, () => {
+      const store = new DragStore(), lost = vi.fn();
+      taken(store, lost);
+      win.dispatchEvent(pointer("pointermove", { x: 400, y: 300 }, "mouse"));
+      take();
+      expect([store.get(), store.getBack()?.uid, lost.mock.calls.length]).toEqual([null, 7, 1]);
+      cancelDrags();
+      expect(lost).toHaveBeenCalledTimes(1);
+      // The menu that button asks for opens nothing.
+      const menu = new Event("contextmenu", { cancelable: true });
+      win.dispatchEvent(menu);
+      expect(menu.defaultPrevented).toBe(what === "the mouse's other button");
+    });
+
+  // Regression (2026-12-24): the release of the press that lays it down took it out of the air, and it was home at once.
+  it("is still in the air through a press on a card that lifts nothing, until the page answers its click", () => {
+    const store = new DragStore();
+    const stop = taken(store);
+    startDrag({ uid: 7, from: "hand", event: pointerAt(0, "pointerdown", { x: 100, y: 600 }, "mouse") as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, onDrop: () => "none", store });
+    win.dispatchEvent(pointerAt(80, "pointerup", { x: 100, y: 600 }, "mouse"));
+    expect(store.get()).toMatchObject({ uid: 7, carried: true });
+    stop(true);
+    expect(store.getBack()).toMatchObject({ uid: 7 });
+  });
 });

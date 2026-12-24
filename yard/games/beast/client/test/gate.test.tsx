@@ -53,7 +53,11 @@ describe("a start at the last fight", () => {
     expect(Object.values(s.run.deck)).toHaveLength(d.cards.length);
     const r = engine.step(s, o.legal[0]!.key as string as ActionKey);
     if (!r.ok) throw new Error(r.reason);
-    expect(r.state.screen.screen === "encounter" && r.state.screen.enc.enemies.map((e) => game.content.enemies[e.enemy]!.name)).toEqual([LAST_FIGHTS[at].title]);
+    // SCP-3199 has its first egg beside it on Hard: two of one name, and nobody else.
+    const there = r.state.screen.screen === "encounter" ? r.state.screen.enc.enemies.map((e) => game.content.enemies[e.enemy]!.name) : [];
+    expect([...new Set(there)]).toEqual([LAST_FIGHTS[at].title]);
+    // Regression (every boss beaten, 2026-12-24): the fights behind him were none, so the boss's lockers were followed by a run's first.
+    expect(s.run.closed.length).toBeGreaterThan(0);
   });
 
   it.each([["the gate", GATE_DECKS], ...Object.entries(ACT_ONE_DECKS), ...Object.entries(ACT_TWO_DECKS)] as const)("shows each deck before %s by three of its own cards", (_, decks) => {

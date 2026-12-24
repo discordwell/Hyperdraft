@@ -13,7 +13,7 @@ const CAP = 3;
 const { sin, cos, PI, hypot, min, max } = Math;
 
 /** Through the four values of a curve at `u` between the middle two. */
-export const through = (a: number, b: number, c: number, d: number, u: number): number => b + .5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a)));
+const through = (a: number, b: number, c: number, d: number, u: number): number => b + .5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a)));
 
 type Limb = { readonly from: number; readonly rings: number; readonly round: number };
 
@@ -94,4 +94,45 @@ export class Soft {
     this.at.position.needsUpdate = true;
     this.at.normal.needsUpdate = true;
   }
+}
+
+/** One place along a hard shape: where its middle is, how far it goes up and down from there, and how wide it is to either side. */
+export type Rib = readonly [x: number, y: number, up: number, down: number, wide: number];
+
+/** A hard shape along x through its `ribs`, as one curve and never thinner than nothing: a skull, a jaw, a beak, a claw. Its ends are open unless they come to nothing. */
+export function loft(ribs: readonly Rib[], many = 34, round = 20): THREE.BufferGeometry {
+  const points: number[] = [], index: number[] = [], last = ribs.length - 1;
+  const rib = (n: number): Rib => ribs[min(last, max(0, n))]!;
+  for (let i = 0; i <= many; i++) {
+    const t = i / many * last, n = min(last - 1, Math.floor(t));
+    const at = (k: 0 | 1 | 2 | 3 | 4): number => through(rib(n - 1)[k], rib(n)[k], rib(n + 1)[k], rib(n + 2)[k], t - n);
+    const x = at(0), y = at(1), up = max(0, at(2)), down = max(0, at(3)), wide = max(0, at(4));
+    for (let k = 0; k < round; k++) { const a = k / round * 2 * PI, s = cos(a); points.push(x, y + s * (s > 0 ? up : down), sin(a) * wide); }
+  }
+  for (let i = 0; i < many; i++) for (let k = 0; k < round; k++) { const a = i * round + k, b = i * round + (k + 1) % round; index.push(a, a + round, b, b, a + round, b + round); }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setIndex(index);
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** What is red in the corners of an open mouth: a wedge from the hinge at 0 out along both jaws, `near` in the middle and `far` at them, as open as half a radian to either side, from `thin` to `wide` across and hollow in front. */
+export function corners(near: number, far: number, thin: number, wide: number): THREE.BufferGeometry {
+  const points: number[] = [], index: number[] = [], out = 9, high = 8;
+  for (const side of [-1, 1]) for (let i = 0; i <= out; i++) for (let k = 0; k <= high; k++) {
+    const y = k / high * 2 - 1, long = i / out * (near + (far - near) * y * y);
+    points.push(-long * cos(y * .5), long * sin(y * .5), side * (thin + (wide - thin) * min(1, 1.6 * i / out)));
+  }
+  const row = high + 1, one = (out + 1) * row;
+  for (const n of [0, 1]) for (let i = 0; i < out; i++) for (let k = 0; k < high; k++) {
+    const a = n * one + i * row + k, b = a + 1, c = a + row, d = c + 1;
+    if (n === 0) index.push(a, b, c, b, d, c); else index.push(a, c, b, b, c, d);
+  }
+  for (let k = 0; k < high; k++) { const a = out * row + k, b = a + 1, c = a + one, d = c + 1; index.push(a, b, c, b, d, c); }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setIndex(index);
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  geometry.computeVertexNormals();
+  return geometry;
 }

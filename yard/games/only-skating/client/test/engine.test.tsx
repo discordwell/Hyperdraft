@@ -194,6 +194,17 @@ describe("the ends of the turn, priced by their own step", () => {
       expect(e.after, e.key).toBeNull();
     }
   });
+
+  it("nor tells by a ride's Grip whether she lives through a hidden move", () => {
+    const { ridden } = forewarnedAfterARide();
+    const grip = (hp: number) => endOf(edit(game, ridden, (es) => {
+      es.run.hp = hp;
+      es.enc.player.block = 0;
+      lineIn(game, es.state).grip = 1;
+    }), "endTurn:ride").bill.parts.filter((p) => p.why === "grip");
+    expect(grip(400)).toEqual([{ why: "grip", n: 1 }]);
+    expect(grip(6)).toEqual(grip(400));
+  });
 });
 
 describe("the controls the turn offers", () => {

@@ -10,11 +10,12 @@ import { encounterState } from "../../../packages/sim/src/index.ts";
 import { GATES, foeId } from "../content/act3/index.ts";
 import { ACT_THREE_THINGS } from "../content/act3/things.ts";
 import { LOOSE, HARD } from "../content/fights.ts";
+import { risenBlowOf } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
-import { CHAINS } from "../mechanics/cage/foes/scp_2317.ts";
-import { act, cageIn, edit, flat, putIn, read } from "./helpers/cage-fixture.ts";
+import { CHAINS, LOCK } from "../mechanics/cage/foes/scp_2317.ts";
+import { act, cageIn, edit, flat, frightOf, putIn, read, thingAt } from "./helpers/cage-fixture.ts";
 import { dareIn } from "./helpers/dare-fixture.ts";
 import { asShown, foeFight, lineOf, playIn, press, shown, viewOf } from "./helpers/foe-fight.ts";
 import type { FoeFight, FoeFightOpts } from "./helpers/foe-fight.ts";
@@ -23,9 +24,9 @@ const [HIM, IT] = [foeId("gate_chains") as string, foeId("scp_2317") as string];
 const { each, of } = CHAINS;
 
 /** The fight at the gate with the chains, his first form at his nerve and in the cage. */
-function gate(hand: readonly KindKey[] = [], flags: readonly string[] = [], hp = 70): GameState {
+function gate(hand: readonly KindKey[] = [], flags: readonly string[] = [], difficulty: "regular" | "hard" = "regular"): GameState {
   const deck = [...hand, ...Array.from({ length: 12 }, (): KindKey => "duck")].map((k) => ({ card: kindId(k), upgraded: false, tier: 0 }));
-  return encounterState(game, { caseId: GATES.chains, difficulty: "regular", soured: false, deck, relics: [], flags: flags as never, hp }, 1);
+  return encounterState(game, { caseId: GATES.chains, difficulty, soured: false, deck, relics: [], flags: flags as never, hp: 70 }, 1);
 }
 const ends = (s: GameState, payload = "press") => act(s, `endTurn:${payload}`, game);
 const board = (s: GameState): string[] => read(s, game).enc.enemies.map((e) => e.enemy as string);
@@ -40,7 +41,7 @@ const set = (s: GameState, to: { readonly bars?: number; readonly hp?: number; r
 const text = (s: GameState): string => renderObservation(observe(game, s));
 
 /** The fight on the first turn of his second form. */
-const second = (flags: readonly string[] = []): GameState => ends(set(gate([], flags), { him: true, bars: 90 })).state;
+const second = (flags: readonly string[] = [], difficulty?: "hard"): GameState => ends(set(gate([], flags, difficulty), { him: true, bars: 90 })).state;
 
 /** SCP-2317 in the cage beside the row given, with this many of its chains off, on his turn. */
 function chained(off: number, row: Parameters<typeof foeFight>[0] = [], hand: Parameters<typeof foeFight>[1] = [], opts: FoeFightOpts = {}): FoeFight {
@@ -69,16 +70,70 @@ describe("the Doorman at the Chains", () => {
     expect(pushes).toEqual([1, 2, 3, 4, 5, 6, 7, 7, 7].map((n) => n * each));
   });
 
-  it("hits every second turn, and says so the turn before", () => {
-    let s = second();
-    const lost: number[] = [];
-    for (let turn = 0; turn < 4; turn++) {
-      s = set(s, { bars: 90, hp: 70, block: 0 });
-      const r = ends(s);
-      lost.push(70 - r.state.run.hp);
-      s = r.state;
+  /** What each of the next turns takes with no Block, and what he shows before it: his chips' numbers, by the part's kind. */
+  const turns = (from: GameState, n: number, to: Parameters<typeof set>[1] = {}): { lost: number; shows: readonly (readonly [string, number])[] }[] => {
+    let s = from;
+    return Array.from({ length: n }, () => {
+      const o = observe(game, s);
+      const parts = o.screen.view === "encounter" ? o.screen.enemies[0]!.intent!.parts : [];
+      s = ends(set(s, { bars: 90, hp: 70, block: 0, ...to })).state;
+      return { lost: 70 - s.run.hp, shows: parts.flatMap((p) => (p.part === "hit" ? [["hit", p.perHit] as const] : p.part === "mech" && p.ev !== "swing" ? [[p.ev, p.n] as const] : [])) };
+    });
+  };
+
+  // As asked (2026-12-24): on the turns he winds up he throws the lock that has just sprung open, a small hit beside the great one to come.
+  it("throws a lock on the turns he winds up, always as hard, and his great hit is 6 harder on Hard", () => {
+    const { blow = 0 } = risenBlowOf("chains");
+    expect(blow).toBeGreaterThan(0);
+    for (const [difficulty, lock, more] of [[undefined, LOCK.regular, 0], ["hard", LOCK.hard, blow]] as const) {
+      const [a, b, c, d] = turns(second([], difficulty), 4);
+      expect([a, b, c, d]).toEqual([
+        { lost: lock, shows: [["throws", lock], ["winds", 14 + more]] },
+        { lost: 14 + more, shows: [["hit", 14 + more]] },
+        { lost: lock, shows: [["throws", lock], ["winds", 16 + more]] },
+        { lost: 16 + more, shows: [["hit", 16 + more]] },
+      ]);
     }
-    expect(lost).toEqual([0, 14, 0, 16]);
+  });
+
+  it("throws no lock on the turn he comes back, and four of the seven in all", () => {
+    const back = ends(set(gate(), { him: true, bars: 90, hp: 70 }));
+    expect(back.state.run.hp).toBe(70);
+    expect(turns(back.state, 9).map((t) => t.lost === LOCK.regular)).toEqual([true, false, true, false, true, false, true, false, false]);
+  });
+
+  it("has a lock stopped by Block, which his door does not swing back for, and hits as hard with it when nothing else does", () => {
+    const [blocked] = turns(second(), 1, { block: LOCK.regular });
+    expect(blocked!.lost).toBe(0);
+    const s = ends(set(second(), { bars: 90, block: LOCK.regular })).state;
+    expect(frightOf(s, thingAt(s, 0, game), game)).toBe(0);
+    // Out of a burst cage his great hit is harder, and a lock is not.
+    const out = ends(set(second(), { him: true, bars: 0 })).state;
+    expect(board(out)[0]).toBe(HIM);
+    const [, lock] = turns(out, 2);
+    expect(lock!.shows[0]).toEqual(["throws", LOCK.regular]);
+    expect(lock!.shows[1]![1]).toBeGreaterThan(16);
+  });
+
+  it("says it before the turn ends, and the lock is gone from the rail after it", () => {
+    const s = second();
+    const chainsOf = (x: GameState) => cageIn(x, game).foes![String(cageIn(x, game).inCage[0])]!.chains!;
+    expect(chainsOf(s)).toMatchObject({ off: 1, sprung: 0 });
+    expect(text(s)).toContain(`the First Lock: throws a lock at you for ${LOCK.regular} and winds up, and hits for 14 next turn`);
+    const after = ends(set(s, { bars: 90 })).state;
+    expect(chainsOf(after)).toMatchObject({ off: 2, sprung: 1, thrown: [0] });
+    // A prize takes the move, and the lock stays where it hangs.
+    const lost = edit(s, (es) => void (es.enc.enemies[0]!.intent = { ...es.enc.enemies[0]!.intent!, hesitate: true }), game);
+    const kept = ends(set(lost, { bars: 90, hp: 70, block: 0 })).state;
+    expect([70 - kept.run.hp, chainsOf(kept).thrown]).toEqual([0, undefined]);
+  });
+
+  it("throws the last lock that came off in a fight saved before he threw any", () => {
+    const s = edit(second(), (_es, c) => {
+      const me = c.foes![String(c.inCage[0])]!;
+      me.chains = { off: 1, of, each };
+    }, game);
+    expect(turns(s, 2).map((t) => t.lost)).toEqual([LOCK.regular, 14]);
   });
 
   it("is over with one door that holds them both: SCP-3125's room stands open and SCP-2317 is gone", () => {

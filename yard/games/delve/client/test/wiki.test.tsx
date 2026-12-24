@@ -7,18 +7,18 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
-import type { GameShape, Size, StageProps, TutorialSeen } from "../../../../packages/shell/src/game.ts";
+import type { GameShape, Size, StageProps } from "../../../../packages/shell/src/game.ts";
 import { App, ASK_WORDS, Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { PartsContext, StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { cornerKey } from "../../../../packages/shell/src/app/corner.ts";
 import type { InputKind } from "../../../../packages/shell/src/app/input.ts";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ASKS } from "../../../../packages/shell/src/lookback/WhyLost.tsx";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ExplainContext } from "../../../../packages/shell/src/ui/explain.ts";
-import { PANEL } from "../../../../packages/shell/src/wiki/Layer.tsx";
-import { stepAt } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
 import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
 import { termPages } from "../../../../packages/shell/src/wiki/pages.ts";
@@ -31,16 +31,18 @@ import { MOUNTAIN } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import MANIFEST from "../../game.json" with { type: "json" };
 import { cardText } from "../../mechanics/course/words.ts";
+import { entries } from "../../wiki/entries.ts";
 import { wikiData } from "../../wiki/index.ts";
+import { QUESTIONS } from "../../wiki/questions.ts";
 import { terms } from "../../wiki/terms.ts";
 import client from "../index.tsx";
 import { ListedRows } from "../phone/hand.tsx";
-import type { DelveState, HintId, Model, Shape } from "../shape.tsx";
+import type { DelveState, Model, Shape } from "../shape.tsx";
 import { FRAME, KEY } from "../shape.tsx";
+import { sectionThing } from "../skin/wiki-things.ts";
 import { encounterOf } from "../table.tsx";
 import { whyMore } from "../things.tsx";
 import { forgeRaises } from "../views.tsx";
-import { tutorial } from "../wiki.tsx";
 import { firstFight } from "./first-fight.tsx";
 import { script } from "./scripted.ts";
 
@@ -145,6 +147,13 @@ describe("the wiki's pages of delve's things", () => {
       for (const x of pages.flatMap((p) => p.questions ?? [])) for (const q of [x.q, ...(x.also ?? [])]) expect([q, questionAsked(q, pages, compiled)?.question.id]).toEqual([q, x.id]);
   });
 
+  it("calls a control of the page what the page calls it, where an answer sends a player to one", () => {
+    const answer = (id: string): string => Object.values(QUESTIONS).flat().find((q) => q.id === id)!.a;
+    expect(answer("why-lost")).toContain(`Press ${ASKS} `);
+    expect(cornerKey(/or (\w),/.exec(answer("see-deck"))![1]!)).toBe("deck");
+    for (const id of ["try-again", "leave-a-fight", "on-hard"]) expect(answer(id)).toContain("UNDO");
+  });
+
   it("names, on every thing it draws, a page wiki/ask.json holds", () => {
     const named = new Map<string, string>();
     for (const p of allPages()) for (const m of p.markup.matchAll(/ data-thing="([^"]+)"/g)) named.set(m[1]!, `${p.form} ${p.id}`);
@@ -155,7 +164,7 @@ describe("the wiki's pages of delve's things", () => {
 
   // Many players skip the story: none of the wiki's words spells the game's title or its mountain's, and the King's old
   // name is gone from it (the owner, 2026-12-20, LN670 and LN671: both are read from where the lane keeps them).
-  it("holds no title, no mountain and no King Below in what the wiki and its guide say", () => {
+  it("holds no title, no mountain and no King Below in what the wiki says", () => {
     const said = JSON.stringify(ask.pages);
     expect(said).not.toContain(MANIFEST.title);
     expect(said).not.toContain(MOUNTAIN);
@@ -164,12 +173,6 @@ describe("the wiki's pages of delve's things", () => {
     // What the terms say (their names list holds the things' names, matched and never said).
     expect(JSON.stringify(terms.terms)).not.toContain(MANIFEST.title);
     expect(JSON.stringify(terms.terms)).not.toContain(MOUNTAIN);
-    for (const s of tutorial) for (const input of ["mouse", "touch", "keys"] as const) {
-      const m = modelAt(firstFight(1), []);
-      const line = s.says({ model: m, obs: m.obs, page: "fight", step: null, input });
-      expect(line).not.toContain(MANIFEST.title);
-      expect(line).not.toContain(MOUNTAIN);
-    }
   });
 
   // The ask answered "how do I get more gold?" with Toll Jar's pay as a rule of the game ("each foe your noise woke pays
@@ -284,63 +287,9 @@ describe("the terms delve draws", () => {
   });
 });
 
-/** A model of a state at rest, with the hints done on this device given. */
-function modelAt(s: DelveState, hintsDone: readonly HintId[]): Model {
-  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  store.setSettings({ speed: "instant" });
-  store.loadFixture(s);
-  const m = store.getSnapshot().model as unknown as Model;
-  return { ...m, hintsDone };
-}
-
-/** What the guide reads, of a store, by `input`. */
-const seenOf = (store: Store<Shape>, input: TutorialSeen<Shape>["input"] = "mouse"): TutorialSeen<Shape> => {
-  const snap = store.getSnapshot();
-  return { model: snap.model as unknown as Model, obs: snap.obs as Shape["obs"] | null, page: "fight", step: store.lastStep(), input };
-};
-
-/** The guide's step shown now from step `at` (its index, or null where none shows), as Tutorial.tsx `Guide` reads it. */
-function shown(seen: TutorialSeen<Shape>, at = 0): number | null {
-  const i = stepAt(tutorial, at, seen);
-  const step = tutorial[i];
-  return step === undefined || (step.when !== undefined && !step.when(seen)) ? null : i;
-}
-
-describe("the first fight's guide", () => {
-  it("lays first, then Works, each moving on by the player's own act, never by a Next", () => {
-    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: createReplayer });
-    store.setSettings({ speed: "instant" });
-    store.loadFixture(firstFight(1));
-    const press = (key: string) => {
-      expect(store.press(key)).toBeNull();
-      store.settleNow();
-    };
-    expect(tutorial[shown(seenOf(store))!]!.id).toBe("lay");
-    expect(tutorial[0]!.at).toBe('[data-block="0"]');
-    // Its words follow the input: a finger taps.
-    expect(tutorial[0]!.says(seenOf(store, "mouse"))).toBe("Drag cards onto blocks.");
-    expect(tutorial[0]!.says(seenOf(store, "touch"))).toBe("Tap a card, then a block.");
-    // Work is asked for once two cards lie (hints.tsx `rowReady`), and nothing is said till then.
-    const lay = () => press(store.obs()!.legal.find((l) => l.action.t === "lay")!.key);
-    lay();
-    expect(shown(seenOf(store))).toBeNull();
-    lay();
-    expect(tutorial[shown(seenOf(store))!]!.id).toBe("work");
-    press(KEY.work);
-    const after = shown(seenOf(store), 1);
-    expect(after === null || tutorial[after]!.id === "dig").toBe(true);
-  });
-
-  // A player who Continues a hosted save has played before: the guide does not start for them unasked (the brief's item
-  // 5). Their device has done the hints, and past the first fight no step has its moment.
-  it("shows nothing to a device that has done its steps, nor in any fight but the run's first", () => {
-    const m = modelAt(firstFight(1), ["lay", "work", "dig"]);
-    expect(shown({ model: m, obs: m.obs, page: "fight", step: null, input: "mouse" })).toBeNull();
-    for (const id of ["fell-row", "salt-row", "tor", "hall-row"]) {
-      const later = modelAt(frame(id), []);
-      expect(shown({ model: later, obs: later.obs, page: "fight", step: null, input: "touch" }), id).toBeNull();
-    }
-  });
+it("has a thing for every section of the wiki, large and small", () => {
+  expect(entries.drawn).toHaveLength(8);
+  for (const pic of entries.drawn!) for (const small of [false, true]) expect(sectionThing(pic.replace("section/", ""), small), pic).not.toBeNull();
 });
 
 describe("a refused action's Why", () => {
@@ -377,15 +326,14 @@ describe("the wiki on a phone", () => {
   };
   const asks = (markup: string): string[] => [...markup.matchAll(/<[a-z]+[^>]* data-ask="[^"]*"[^>]*>/g)].map((m) => m[0]);
 
-  it("draws a term's page at 844 by 390 and 932 by 430 with no ask over it, and upright asks only to turn the phone", async () => {
-    await PANEL.want();
+  it("stands at 844 by 390 and 932 by 430 with no ask over it, and upright asks only to turn the phone", () => {
     openWiki("t:work");
     for (const [w, h] of [[844, 390], [932, 430]] as const) {
       const store = storeAt();
       const markup = appAt(store, w, h);
       expect(asks(markup), `${w}x${h}`).toEqual([]);
       expect(markup, `${w}x${h}`).toContain('data-form="phone"');
-      expect(markup, `${w}x${h}`).toContain('data-wiki-page="t:work"');
+      expect(markup, `${w}x${h}`).toContain('data-region="wiki"');
       // The same phone turned upright (as turn-ask.test.tsx turns it): the one ask is to turn it.
       const upright = appAt(store, h, w);
       expect(asks(upright), `${h}x${w}`).toEqual([expect.stringContaining('data-ask="turn"')]);

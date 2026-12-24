@@ -232,7 +232,7 @@ describe("the faces, at stone, as the game says them", () => {
     sledge: "Hit every foe for 15. Counts as two tools.",
     crowbar: "Hit 15. What is left over hits the next foe twice as hard, and so on.",
     hone: "The next card gains a level each time it activates, all fight.",
-    mark: "Each turn you lay a tool, all tools gain a level. Noise 2.",
+    mark: "Each turn you lay a tool to its right, all tools gain a level. Noise 2.",
     wedge: "Give 5 Cracks. Each hit of the next card gives 5 more.",
     scoring: "Hit 5. The next card's first hit also gives that many Cracks.",
     bar: "Give 2 Cracks each turn. Tools to its right hit +1 per Crack.",

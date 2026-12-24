@@ -18,20 +18,21 @@ const RING_MS = 420, LEAN = 7;
 const eased = (t: number): number => t * t * (3 - 2 * t);
 
 /** Puts everything on `chart` that goes with him where it is at `t` of the way, 0 to 1; null where nothing can move. */
-function underWay(chart: HTMLElement, way: string, aside: Point): ((t: number) => void) | null {
+function underWay(chart: HTMLElement, way: string, aside: Point, under: (p: Point) => void): ((t: number) => void) | null {
   const line = chart.querySelector<SVGPathElement>("[data-sailed]");
   if (line === null || typeof line.getPointAtLength !== "function") return null;
   line.setAttribute("d", way);
   const long = line.getTotalLength(), from = line.getPointAtLength(0), side = Math.sign(line.getPointAtLength(long).x - from.x) || 1, all = [...chart.querySelectorAll<HTMLElement>("[data-sails]")];
   return (t) => {
     const k = eased(t), p = line.getPointAtLength(k * long);
+    under({ x: p.x, y: p.y });
     for (const el of all) Object.assign(el.style, { translate: `${p.x - from.x + (el.dataset["sails"] === "pip" ? k * aside.x : 0)}px ${p.y - from.y + (el.dataset["sails"] === "pip" ? k * aside.y : 0)}px`, rotate: `${side * LEAN * Math.sin(Math.PI * Math.min(1, t * 1.15))}deg` });
     Object.assign(line.style, { opacity: "1", strokeDashoffset: String(1 - k) });
   };
 }
 
-/** `wayTo`: the course from where he is to a stop, as a path. `aside`: how much further to its side than here he is drawn there. `there`: the stop he has got to, its page not here yet. */
-export function useSail(moving: boolean, wayTo: (id: string) => string, aside: (id: string) => Point = () => ({ x: 0, y: 0 })) {
+/** `wayTo`: the course from where he is to a stop, as a path. `aside`: how much further to its side than here he is drawn there. `there`: the stop he has got to, its page not here yet. `under`: told where he is as he goes, null once he is there. */
+export function useSail(moving: boolean, wayTo: (id: string) => string, aside: (id: string) => Point = () => ({ x: 0, y: 0 }), under: (p: Point | null) => void = () => {}) {
   const store = useStore(), chart = useRef<HTMLDivElement>(null), sent = useRef(false);
   const [there, setThere] = useState<string | null>(null);
   // The course goes out only on a chart that stays: the copy of one that is left has it lit.
@@ -39,12 +40,13 @@ export function useSail(moving: boolean, wayTo: (id: string) => string, aside: (
   const sail = (id: string, key: ActionKey, byHand: boolean): void => {
     if (sent.current) return;
     const go = (): void => { sent.current = false; store.send({ kind: "act", key }); setThere(null); };
-    const pace = moving && byHand ? paceOf(store.getSnapshot()) : 0, put = pace === 0 || chart.current === null ? null : underWay(chart.current, wayTo(id), aside(id));
+    const pace = moving && byHand ? paceOf(store.getSnapshot()) : 0, put = pace === 0 || chart.current === null ? null : underWay(chart.current, wayTo(id), aside(id), under);
     if (put === null) { play("sail.there"); return go(); }
     sent.current = true;
     play("sail.out", { rate: 1 / Math.max(0.7, pace) });
     const arrives = (): void => {
       play("sail.there");
+      under(null);
       // The page that comes takes a copy of this one: he stands there in it, and is not only shown there.
       flushSync(() => setThere(id));
       for (const el of chart.current?.querySelectorAll<HTMLElement>("[data-sails]") ?? []) el.style.translate = el.style.rotate = "";

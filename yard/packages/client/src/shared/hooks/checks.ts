@@ -760,6 +760,8 @@ function choice(e: EncounterView, obs: Observation): string[] {
   if (e.pending.choice === "scryPlace") out.push(...scryPanel(e.pending, buttons));
   for (const l of obs.legal) {
     if (l.action.t !== "chooseCard" && l.action.t !== "doneChoosing") continue;
+    // A card that goes on the case at once is raised first, and let go on a place: its button comes with that.
+    if (l.action.t === "chooseCard" && e.pending.choice !== "scryPlace" && e.pending.cards !== undefined) continue;
     const b = buttons.find((x) => x.dataset["actionKey"] === l.key);
     if (b === undefined || !b.checkVisibility({ visibilityProperty: true })) {
       out.push(`no button shown for ${l.key}`);

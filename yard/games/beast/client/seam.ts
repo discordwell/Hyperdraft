@@ -92,6 +92,14 @@ export function chapterAct(m: { readonly seam?: Seam | null; readonly scene: num
   return seam === null || m.scene >= seam.pictures.length ? undefined : seamActAt(seam, m.scene);
 }
 
+/**
+ * `hp`, his health, as the bar has it: what the heal between the acts gives him is in it once that heal's own page comes,
+ * after the seam's pictures (2026-12-24, as asked: nothing of it "under the picture before it").
+ */
+export function chapterHp(m: { readonly seam?: Seam | null; readonly scene: number; readonly rest: { readonly heal: number; readonly by: unknown } | null; readonly obs: Pick<BeastObs, "run"> | null }, hp: number): number {
+  return chapterAct(m) === undefined || m.rest?.by !== "acts" || m.obs === null ? hp : Math.min(hp, m.obs.run.hp - m.rest.heal);
+}
+
 /** A seam's pictures, in order, each with its lines by who says them, as the page draws a scene's. */
 export function seamPictures(seam: Seam | null | undefined): readonly ScenePicture[] {
   return seam?.pictures ?? [];
@@ -100,21 +108,30 @@ export function seamPictures(seam: Seam | null | undefined): readonly ScenePictu
 /** An act's opening and closing by id, as the bible names them. */
 const opens = (act: number): string => `a${act}-open`;
 const closes = (act: number): string => `a${act}-close`;
+/**
+ * The closings of an act that shut in another boss than its first (`SHUT_IN` of its content), each by the picture it opens
+ * on, which is its id, with the flags it plays by. Regression (all nine bosses beaten one after another, 2026-12-24): all
+ * of an act's closings were seen as one, so whoever had seen one boss shut in never saw the page of another.
+ */
+const othersClose = (g: Game, act: number) =>
+  (g.content.acts.find((a) => a.act === act)?.closing?.[0] ?? []).flatMap(({ when, panel }) => (when.length === 0 ? [] : [{ id: panel.replace("scene/", ""), panel, flags: when.flatMap((c) => (c.cond === "flag" && c.set ? [c.flag] : [])) }]));
+/** The closing a seam plays, by id. */
+const closeOf = (seam: Seam): string => othersClose(game, seam.ended).find((x) => x.panel === seam.pictures[0]?.picture)?.id ?? closes(seam.ended);
 
 /** The scenes of the seam's pictures, by id. */
 const seamScenes = (seam: Seam | null): readonly string[] =>
-  seam === null ? [] : [...(seam.closing > 0 ? [closes(seam.ended)] : []), ...(seam.pictures.length > seam.closing ? [opens(seam.began)] : [])];
+  seam === null ? [] : [...(seam.closing > 0 ? [closeOf(seam)] : []), ...(seam.pictures.length > seam.closing ? [opens(seam.began)] : [])];
 
 /** A seam without the scenes `seen` holds, or null where none is left. */
 export function unseen(seam: Seam | null, seen: readonly string[] = []): Seam | null {
   if (seam === null || !seamScenes(seam).some((id) => seen.includes(id))) return seam;
-  const closing = seen.includes(closes(seam.ended)) ? [] : seam.pictures.slice(0, seam.closing);
+  const closing = seen.includes(closeOf(seam)) ? [] : seam.pictures.slice(0, seam.closing);
   const opening = seen.includes(opens(seam.began)) ? [] : seam.pictures.slice(seam.closing);
   return closing.length + opening.length === 0 ? null : { ...seam, closing: closing.length, pictures: [...closing, ...opening] };
 }
 
-/** The scenes of the row the run has come to (core `MapView.scenes`), but those `seen` holds. */
-export const rowScenes = (o: Pick<BeastObs, "run"> | null, seen: readonly string[] = []) => (o?.run.map?.scenes ?? []).filter((x) => !seen.includes(x.id));
+/** The scenes of the row the run has come to (core `MapView.scenes`), but those `seen` holds and those with nothing to show in this run. */
+export const rowScenes = (o: Pick<BeastObs, "run"> | null, seen: readonly string[] = []) => (o?.run.map?.scenes ?? []).filter((x) => x.panels.length > 0 && !seen.includes(x.id));
 
 /** What plays between acts now, `seam` first: how many pictures, and the scenes they are of. */
 export function playing(seam: Seam | null, o: BeastObs | null, seen: readonly string[] = []): { readonly pictures: number; readonly ids: readonly string[] } {
@@ -122,13 +139,15 @@ export function playing(seam: Seam | null, o: BeastObs | null, seen: readonly st
   return { pictures: seamPictures(seam).length + rows.reduce((n, x) => n + x.panels.length, 0), ids: [...seamScenes(seam), ...rows.map((x) => x.id)] };
 }
 
-/** Every scene between acts in the story's order, as a run with none of its flags set is told it: an act's opening, its rows', its closing. */
+/**
+ * Every scene between acts in the story's order, as a run with none of its flags set is told it: an act's opening, its
+ * rows', its closing, and after that its closing with each other boss shut in.
+ */
 export function between(g: Game): readonly { readonly id: string; readonly pictures: readonly ScenePicture[] }[] {
-  const run = { flags: [], kit: [] } as unknown as RunState;
-  const scene = (id: string, slots: readonly EndingSlot[] | undefined) => ({ id, pictures: panelsOf(g, run, slots ?? []).map(pictureOf) });
+  const scene = (id: string, slots: readonly EndingSlot[] | undefined, flags: readonly string[] = []) => ({ id, pictures: panelsOf(g, { flags, kit: [] } as unknown as RunState, slots ?? []).map(pictureOf) });
   const rows = g.content.map?.scenes ?? [];
   return g.content.acts
-    .flatMap((a) => [scene(opens(a.act), a.opening), ...rows.filter((r) => r.act === a.act).map((r) => scene(r.id, r.panels)), scene(closes(a.act), a.closing)])
+    .flatMap((a) => [scene(opens(a.act), a.opening), ...rows.filter((r) => r.act === a.act).map((r) => scene(r.id, r.panels)), scene(closes(a.act), a.closing), ...othersClose(g, a.act).map((x) => scene(x.id, a.closing, x.flags))])
     .filter((x) => x.pictures.length > 0);
 }
 

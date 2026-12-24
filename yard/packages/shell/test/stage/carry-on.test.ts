@@ -95,6 +95,15 @@ describe("one who goes a long way up the floor", () => {
     expect(tall(half)).toBeGreaterThan(0.55 * height);
     expect(tall(6000)).toBeCloseTo(height / 2, 3);
   });
+
+  // Regression (filmed in one game, 2026-12-24): one small in its cage and larger at its new place hung over the cage as it
+  // set out. Drawn from its middle, it was as small as before with its middle as high up as it was to be.
+  it("stands on the floor all the way for a stage that draws it from its middle", () => {
+    const d = room(), from = d.rigs.get("hero")!.height;
+    d.place(change(before(), "hero", { height: 3 * from }), 3000, true);
+    const r = d.rigs.get("hero")!;
+    for (let t = 3000; t < 5000; t += 100) expect(d.sampleOf(r, t, { now: t, reduced: false, idles: false, level: "light" }).whole * r.height, `its height at ${t} ms`).toBeCloseTo(r.height * r.grow.at(t), 6);
+  });
 });
 
 // Regression (one game's film, 2026-12-23): as three foes closed up to two after a fall, those who stayed were drawn at

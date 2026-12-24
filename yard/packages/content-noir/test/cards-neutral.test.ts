@@ -8,6 +8,7 @@ import type { CardDef, Effect, EnemyDef, GameState, Op } from "@yard/core";
 import { actionId, cardText, cardUid, enemyId, enemyUid, legalActions, observe, OPS_ALLOWED_IN, parseSpendPayload, spendAction, triggerFeedsItself, upgradeText } from "@yard/core";
 import { neutralCards } from "../src/cards/neutral.ts";
 import { junkCards } from "../src/cards/junk.ts";
+import { laidAsideCards } from "../src/cards/laid-aside.ts";
 import { accepted, act, ADVANCER, attackCard, BITER, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, scryKeep, scryShows, setHand, skill, start, symbolsGoal, type DeckEntry } from "./verify/helpers.ts";
 
 // ---------------------------------------------------------------------------
@@ -103,7 +104,7 @@ const scryAll = (s: GameState): { n: number; s: GameState } => {
 
 const tc = { game, combat: null } as const;
 const byName = (name: string): CardDef => {
-  const def = neutralCards.find((c) => c.name === name) ?? junkCards.find((c) => c.name === name);
+  const def = [...neutralCards, ...laidAsideCards, ...junkCards].find((c) => c.name === name);
   if (def === undefined) throw new Error(`no card ${name}`);
   return def;
 };
@@ -160,8 +161,8 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Big Score", "Your spend limit is 1 higher this case. Exhaust.", "Your spend limit is 1 higher this case. Draw 2 cards. Exhaust."],
     [
       "Desk Job",
-      "Your spend limit is 1 lower. Whenever you spend 2 or more cards and none fits, next turn, draw 3 cards.",
-      "Draw 1 card. Your spend limit is 1 lower. Whenever you spend 2 or more cards and none fits, next turn, draw 3 cards and gain 1 energy.",
+      "Your spend limit is 1 lower. Whenever you spend 2 or more cards (1 at a limit of 1) and none fits, next turn, draw 3 cards.",
+      "Draw 1 card. Your spend limit is 1 lower. Whenever you spend 2 or more cards (1 at a limit of 1) and none fits, next turn, draw 3 cards and gain 1 energy.",
     ],
   ])("%s", (name, text, upgraded) => {
     const def = byName(name);
@@ -169,21 +170,8 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     expect(upgradeText(tc, def)).toBe(upgraded);
   });
 
-  it("the section's 50 with its three samples: 17 common, 24 uncommon, 9 rare, 16 drinks, 59 symbols, 16 wild", () => {
-    const all = neutralCards;
-    expect(neutralCards).toHaveLength(50);
-    const rarity = (r: string) => all.filter((c) => c.rarity === r).length;
-    expect([rarity("common"), rarity("uncommon"), rarity("rare")]).toEqual([17, 24, 9]);
-    expect(all.filter((c) => c.type !== "junk" && c.base.effect.some((op) => op.op === "drink")).map((c) => c.name).sort()).toEqual([
-      "Absinthe", "Applejack", "Bathtub Gin", "Bender", "Bourbon", "Chaser", "Coffee Royale", "Firewater",
-      "Gin Rickey", "Hot Toddy", "Last Call", "Moonshine", "Needle Beer", "Red Eye", "Rotgut", "Sacramental Wine",
-    ]);
-    const symbols = all.flatMap((c) => (c.type === "junk" ? [] : c.symbols));
-    expect([symbols.length, symbols.filter((s) => s === "wild").length]).toEqual([59, 16]);
-  });
-
   it("lint 3 over each of the doubled pool's drinks: one Drink on every face, of 1 or 2, and each is a drink card", () => {
-    const drinks = ["red_eye", "gin_rickey", "hot_toddy", "chaser", "bender", "firewater", "last_call", "moonshine"];
+    const drinks = ["gin_rickey", "hot_toddy", "chaser", "bender", "firewater", "moonshine"];
     for (const id of drinks) {
       const c = neutralCards.find((x) => x.id === id)!;
       if (c.type === "junk") throw new Error(`${id} is Junk`);

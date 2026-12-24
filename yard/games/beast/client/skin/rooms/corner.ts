@@ -14,7 +14,7 @@ const EDGE = -404, LIT = { x0: -1270, x1: EDGE } as const;
 const ALARM = { x: EDGE - 40, y: 118 } as const, BEAT = 2.9;
 
 /**
- * A night guard's shadow running to the left, his feet at 0, 0: cap, coat with its tails behind him, and his own net, held
+ * A Site Security's shadow running to the left, his feet at 0, 0: cap, coat with its tails behind him, and his own net, held
  * out before him or `over` his head. `stride`: which of the two steps of his run. Regression (the coordinator, 2026-12-23):
  * they stood upright, the second a head shorter with the pole at his arm, and read as a grown-up and a child hand in hand.
  */

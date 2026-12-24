@@ -12,6 +12,7 @@ import { game } from "../content/index.ts";
 import { CUT_OUTS, FINAL_NAMES, art, cutOut, headOf, look } from "./art.tsx";
 import { INTRO } from "./intro.ts";
 import { KERB_PIECES } from "./kerb.tsx";
+import { printOf } from "./paper-map.tsx";
 import type { SkateObs } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 import { bossFoe, standsAt } from "./stop-figure.tsx";
@@ -83,8 +84,8 @@ export const picturesOf = (cards: readonly { readonly card: string }[]): readonl
 /** The heads of these foes, by which a fight says who comes next and whom a ride hurts (stop-figure.tsx `FoeSign`), each once. */
 export const headsOf = (foes: readonly string[]): readonly string[] => [...new Set(foes.map((f) => art.picture(headOf(f))))].filter((url): url is string => url !== null);
 
-/** What an act's map is drawn with: its plate, the dome, and whoever may stand on it. */
-const pageOf = (act: number, o: SkateObs | null): readonly Picture[] => [art.picture(ART.plate(act)), art.picture("thing/dome"), ...mapOf(act, o)];
+/** What an act's map is drawn with: the wall, the paper, the act's ground printed on it, the dome, and whoever may stand on it. */
+const pageOf = (act: number, o: SkateObs | null): readonly Picture[] => [...["wall", "paper", printOf(act), "dome"].map((n) => art.picture(`thing/${n}`)), ...mapOf(act, o)];
 
 /** The kerb at the foot of a fight and of every page after it, half of what a first fight brings: it came in under the cards. */
 const kerb = (): readonly Picture[] => KERB_PIECES.map((name) => art.picture(name));

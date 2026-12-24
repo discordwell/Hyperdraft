@@ -20,6 +20,7 @@ import { rowOf } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { SpotFigure, SpotMark, SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import { Or } from "./asks.tsx";
+import { fellBetween } from "../../../packages/shell/src/ui/kept-press.ts";
 import { CardPicture, type SmallCard } from "./card-plus.tsx";
 import { Plaster, Price, Strip } from "./cost.tsx";
 import type { Seen } from "./costs.ts";
@@ -57,9 +58,10 @@ const GIVES: { readonly [K in Kind]: { readonly glyph?: GlyphName; readonly n: s
 const DESK = { x: 28, y: 22, h: 50, thing: 34, n: 34, near: 9, end: [11, 13], mark: 30, markN: 30, gap: 9, pad: 12, price: 40, pay: 26, payN: 26, said: { h: 98, thing: 48, n: 44, end: [18, 20], words: 35, pad: [20, 24] } } as const;
 const TOUCH = { x: 10, y: 7, h: 36, thing: 23, n: 23, near: 6, end: [7, 8], mark: 19, markN: 19, gap: 6, pad: 7, price: 28, pay: 17, payN: 18, said: { h: 56, thing: 28, n: 26, end: [10, 10], words: 20, pad: [11, 14] } } as const;
 type Size = { readonly [K in keyof typeof DESK]: K extends "said" ? (typeof DESK | typeof TOUCH)["said"] : K extends "end" ? readonly [number, number] : number };
+const formOf = (box: Pick<DesignBox, "form">): "desk" | "phone" => (box.form === "phone" ? "phone" : "desk");
 const sizeOf = (box: Pick<DesignBox, "form">): Size => (box.form === "phone" ? TOUCH : DESK);
-/** What three or four kinds that count for more are drawn at: all of them stand clear of whoever is first in the Last Park. */
-const CLOSE = { desk: { ...DESK, mark: 25, markN: 27, gap: 6 }, phone: { ...TOUCH, mark: 16, markN: 16, gap: 4 } } as const;
+/** What the kinds that count for more are drawn at, the largest first: three or four of them never at that one, and all of them at the first that has the sign end clear of whoever stands first (`kindsAt`). */
+const KINDS_AT = { desk: [DESK, { ...DESK, mark: 25, markN: 27, gap: 6 }, { ...DESK, mark: 20, markN: 20, gap: 4 }], phone: [TOUCH, { ...TOUCH, mark: 16, markN: 16, gap: 4 }] } as const;
 /** On a phone the press reaches past the sign, up to the page's edge and under it, to a finger's 44. */
 const REACH = { up: 7, down: 4 } as const;
 
@@ -98,6 +100,48 @@ export function saidOn(trick: Rule, box: DesignBox, l: Pick<FightLayout, "hero" 
 }
 /** How far down the page the sign itself reaches. */
 export const signFoot = (box: DesignBox): number => (sizeOf(box).y + sizeOf(box).h) * unitOf(box);
+/** What of the place stands on its sign. */
+function signHas(line: LineView) {
+  const { spot } = line, trick = spot.trick, gone = trick !== null && trick.state !== "open" && !(trick.state === "done" && rowOf(trick.key)?.again === true);
+  /**
+   * Its trick is over for this fight, and how. Regression (2026-12-23, a stranger's first runs): the sign was the same with
+   * "exactly one trick" done and with it lost, and nothing said which.
+   */
+  const over = trick === null || !gone || trick.still ? null : trick.state === "done" ? ("done" as const) : ("lost" as const);
+  /** What of the place still counts: all of it, what outlives its trick, or nothing. */
+  const says = trick === null || (gone && !trick.still) ? null : trick;
+  return { gone, over, says, kinds: spot.counts || spotEaten(spot) ? spot.kinds.slice(0, 4) : [], pays: says === null || gone ? [] : says.pays };
+}
+/** How wide a figure of the sign is, of its size. */
+const FIGURE = 0.44;
+/**
+ * How far to the right the sign reaches, in px of the page as drawn: its thing with the number that counts, its price, a
+ * mark each, what it pays and the kinds that count for more. Regression (2026-12-24): on a phone who is next in hung over
+ * the coin a landing costs in the Private View.
+ */
+export function signEnd(line: LineView, price: Seen | null, box: Pick<DesignBox, "form">, kz: Size = KINDS_AT[formOf(box)][signHas(line).kinds.length > 2 ? 1 : 0]): number {
+  const z = sizeOf(box), { says, over, kinds, pays } = signHas(line), sign = says?.sign, marks = sign?.marks ?? [];
+  if (says === null && over === null && kinds.length === 0) return z.x;
+  const wide = (n: string | undefined, px: number): number => (n === undefined ? 0 : n.length * FIGURE * px);
+  const costs = price !== null || marks.some((m) => m.does === "costs") ? [z.price * 1.65] : [];
+  const does = [...costs, ...marks.filter((m) => m.does !== "costs").map((m) => z.mark + (m.n === undefined ? 0 : z.gap / 2 + wide(m.n, z.markN)))];
+  const paid = pays.map(payMark).filter((x) => x.glyphs.length > 0).map((x) => x.glyphs.length * (z.pay + z.gap / 2) + wide(`${x.n}`, z.payN));
+  const more = kinds.map((k) => kz.mark + (line.spot.bonus ? (GIVES[k].glyph === undefined ? 0 : kz.gap / 3 + kz.mark * 0.8) + kz.gap / 3 + wide(GIVES[k].n, kz.markN * 0.86) : 0));
+  const groups = [does, paid, more].filter((x) => x.length > 0), all = groups.flat();
+  const paper = all.length === 0 ? 0 : 2 * z.pad + all.reduce((a, b) => a + b, 0) + (all.length - 1) * z.gap + (groups.length - 1) * (1.5 + z.gap);
+  const thing = says === null && over === null ? 0 : z.end[0] + z.end[1] + z.thing + (sign?.n === undefined ? 0 : z.near + wide(sign.n, z.n)) + (sign?.kind === undefined ? 0 : z.near + z.n * 0.86) + (sign?.card === undefined ? 0 : z.near + z.thing * 0.8);
+  return z.x + thing + paper;
+}
+
+/**
+ * What the kinds of a place's sign are drawn at on this page. Regression (2026-12-24, the Last Park at 1440 by 900): with
+ * all four of them the sign ended under what Velvet was about to do.
+ */
+export function kindsAt(line: LineView, price: Seen | null, box: DesignBox, foes: FightLayout["foes"]): Size {
+  const z = sizeOf(box), k = unitOf(box), row = FOE_ROW[formOf(box)], all: readonly Size[] = KINDS_AT[formOf(box)].slice(signHas(line).kinds.length > 2 ? 1 : 0);
+  const to = Math.min(Infinity, ...foes.filter((f) => f.intent.y / k - row.h < z.y + z.h).map((f) => f.intent.x / k - row.half));
+  return all.find((at) => signEnd(line, price, box, at) <= to) ?? all.at(-1)!;
+}
 
 /** A sentence in so many lines of about one length: the break that leaves the longest line shortest. */
 export function linesOf(says: string, lines: number): readonly string[] {
@@ -279,7 +323,7 @@ function useFirstPress(fresh: boolean): boolean {
     if (!stands) return;
     const lies = (): boolean => store.getSnapshot().shell.drawer !== null || wiki.isOpen() || document.querySelector(OVER_THE_FIGHT) !== null;
     const pressed = (e: PointerEvent): void => {
-      if (!besideIt(e.target as Element | null)) setStands(false);
+      if (!fellBetween(e.target) && !besideIt(e.target as Element | null)) setStands(false);
     };
     const key = (e: KeyboardEvent): void => {
       if (!NO_PLAY.has(e.key) && !opens(e.key) && !lies() && !(e.key === " " && besideIt(e.target as Element | null))) setStands(false);
@@ -305,22 +349,12 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const { line, paid, box } = props, spot = line.spot, trick = spot.trick;
   const p = box.form === "phone", z = sizeOf(box), w = z.said;
   const still = levelOf(useSnap().shell.settings.motion) === "off";
-  const row = trick === null ? null : rowOf(trick.key);
-  const gone = trick !== null && trick.state !== "open" && !(trick.state === "done" && row?.again === true);
+  const row = trick === null ? null : rowOf(trick.key), { gone, over, says, kinds, pays } = signHas(line);
   const goes = paid !== null && paid.to === null && row?.again !== true;
-  /**
-   * Its trick is over for this fight, and how. Regression (2026-12-23, a stranger's first runs): the sign was the same with
-   * "exactly one trick" done and with it lost, and nothing said which.
-   */
-  const over = trick === null || !gone || trick.still ? null : trick.state === "done" ? "done" : "lost";
-  /** What of the place still counts: all of it, what outlives its trick, or nothing. */
-  const says = trick === null || (gone && !trick.still) ? null : trick;
-  const kinds = spot.counts || spotEaten(spot) ? spot.kinds.slice(0, 4) : [];
   const then = props.then ?? null;
   const first = useFirstPress(props.fresh && trick !== null);
   const asked = useSyncExternalStore(tips.subscribe, placeAsked, placeAsked);
   const whole = useRef<HTMLSpanElement>(null);
-  const pays = says === null || gone ? [] : says.pays;
   const means = says === null ? undefined : signMeans(says.sign, pays, row?.either === true);
   const tip = useTip(
     says === null ? { title: props.place, line: over === null ? spotLine(spot) : `${trick!.says} ${over === "done" ? "You did it." : "It can't be done any more."}` } : { title: props.place, line: `${says.rule}${says.note === null ? "" : ` Now: ${says.note}.`}`, extra: means },
@@ -333,8 +367,9 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const bad = then === null || then.sign === null ? says?.sign.bad === true : then.sign.bad === true;
   const ink = bad ? WORSE_INK : lit || goes ? "var(--hot)" : undefined;
   const open = (first || asked) && says !== null, text = says === null ? null : saidOn(says, box, props.l), beside = text?.beside ?? null;
-  /** The sentence stands over what the sign says after its thing: that waits until it has folded. */
-  const short = open && beside !== null;
+  const kindSize = kindsAt(line, props.price, box, props.l.foes);
+  /** The sentence stands over what the sign says after its thing, or ends before it does: that waits until it has folded. */
+  const short = open && (beside !== null || text!.end < signEnd(line, props.price, box, kindSize) * unitOf(box));
   const card = says?.sign.card === undefined ? null : props.card(says.sign.card), thing = says === null ? null : { thing: row!.thing, figure: says.sign, then: then?.sign ?? null, card };
   const marks = says?.sign.marks ?? [], costs = props.price !== null || marks.some((m) => m.does === "costs"), paying = pays.some((x) => payMark(x).glyphs.length > 0), paper = !short && (costs || marks.length > 0 || paying || kinds.length > 0);
   const end = `0 ${u(z.end[1])} 0 ${u(z.end[0])}`;
@@ -360,7 +395,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
                 {(costs || marks.length > 0) && paying && <Stroke size={z} />}
                 <Pays pays={pays} either={row?.either === true} size={z} off={goes} />
                 {(costs || marks.length > 0 || paying) && kinds.length > 0 && <Stroke size={z} />}
-                {kinds.map((k) => <Favours key={k} line={line} kind={k} size={kinds.length > 2 ? CLOSE[p ? "phone" : "desk"] : z} struck={spotEaten(spot)} />)}
+                {kinds.map((k) => <Favours key={k} line={line} kind={k} size={kindSize} struck={spotEaten(spot)} />)}
               </>
             ) : undefined}
           </Strip>

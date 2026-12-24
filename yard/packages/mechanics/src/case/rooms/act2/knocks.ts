@@ -31,11 +31,8 @@ function wants(es: EncSim, at: number, left: readonly Sym[]): Sym {
 export const knocksRule: RoomRule = {
   id: "knocks",
   // A card that fills is one knock like any other, and it is the turn's.
-  fills: (es, s, n) => {
-    if (knocked(es, s)) return 0;
-    keep(es, { wrong: wrongOf(s), filled: es.enc.turn });
-    return Math.min(1, n);
-  },
+  fills: (es, s, n) => (knocked(es, s) ? 0 : Math.min(1, n)),
+  hasFilled: (es, s) => keep(es, { wrong: wrongOf(s), filled: es.enc.turn }),
   tries: (es, s, pool) => {
     const at = progressSteps(es.enc.progress).findIndex((x) => !x.filled);
     const step = progressSteps(es.enc.progress)[at];

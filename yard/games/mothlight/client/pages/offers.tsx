@@ -13,8 +13,7 @@ import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.t
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { buttons } from "../../content/economy.ts";
 import type { Model, Shape } from "../engine.tsx";
-import { ASKS, LanternStand } from "../lantern.tsx";
-import { lanternFire } from "../relic-art/lanterns.ts";
+import { ASKS, LanternStand, lanternFire } from "../lantern.tsx";
 import { paceOf } from "../pace.ts";
 import { useSea } from "../sea.tsx";
 import type { ShoreProps } from "../shore.tsx";
@@ -23,6 +22,7 @@ import { Shore, boatOn, underLine, unitOf } from "../shore.tsx";
 import { PHONE_LEAST, plainFace } from "../phone/face.tsx";
 import { useReading } from "../phone/sheet.tsx";
 import { HERO, faceOf, upgradesOf } from "../table.tsx";
+import { gatherSpoils, spoilsLie } from "../spoils.ts";
 import type { Sum } from "../sums.ts";
 import { pour } from "../taken.ts";
 import { PHONE_SIDE, otherOf, sideOf } from "../water.ts";
@@ -202,18 +202,19 @@ let poured: Model["paid"] = null;
 
 /** What the fight just won paid, before anything is chosen: gold, and the health won back. */
 function Paid({ model }: { readonly model: Model }) {
-  const { paid } = model, ref = useRef<HTMLDivElement>(null), due = useRef(paid !== poured && model.shell.back !== true);
+  const { paid } = model, ref = useRef<HTMLDivElement>(null), due = useRef(paid !== poured && model.shell.back !== true), thrown = useRef(due.current && spoilsLie(paid));
   useLayoutEffect(() => {
     if (paid === null || !due.current) return;
     poured = paid;
     const { gold, hp } = pageObs(model)!.run;
+    if (thrown.current) return gatherSpoils(paid, { gold: gold - paid.gold, health: (model.view?.hp ?? hp) - paid.health }, valueField.hp(HERO), pageObs(model)?.lantern?.last !== "out", paceOf(model));
     for (const [value, of, now, n] of [["gold", "gold", gold, paid.gold], [valueField.hp(HERO), "health", model.view?.hp ?? hp, paid.health]] as const) {
       const row = ref.current?.querySelector<HTMLElement>(`[data-pours="${of}"]`);
       if (row != null) pour(row, value, { of, was: now - n, n }, paceOf(model), 420);
     }
   }, [paid]);
   // Paid once: a page gone back to, or drawn anew, stands as it was left, with all of it in the boat.
-  if (paid === null || !due.current) return null;
+  if (paid === null || !due.current || thrown.current) return null;
   return (
     <div ref={ref} className="stand" data-region="paid">
       <div className="paid">
@@ -279,7 +280,7 @@ function Things(props: PageProps & { readonly choice: Choice }) {
         </>
       }
     >
-      <div className="things" data-region="options" data-of={lanterns ? "lantern" : "relic"}>
+      <div className="things" data-region="options" data-of={lanterns ? "lantern" : "relic"} data-modelled={sea ? "" : undefined}>
         {choice.options.map((r, n) => (
           <Thing n={n} key={r.relic} relic={r} {...(phone ? { picked: picked === r.relic, pick: () => setPicked(picked === r.relic ? null : r.relic) } : {})} k={keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic)} asks={lanterns ? ASKS[r.relic] : undefined} />
         ))}
@@ -295,7 +296,7 @@ export function Thing(props: { readonly relic: { readonly relic: string; readonl
   const attrs = { "data-offer": `relic/${relic}`, ...(lanternFire[relic] === undefined ? {} : { "data-fire": lanternFire[relic] }) };
   const body = (
     <>
-      <span className="thing-picture" aria-hidden="true">
+      <span className="thing-picture" aria-hidden="true" data-body={`relic/${relic}`}>
         <Art artKey={`relic/${relic}`} w={300} h={300} fit="contain" />
       </span>
       <span className="thing-words">

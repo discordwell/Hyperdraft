@@ -80,6 +80,12 @@ describe("a hit that grows by itself", () => {
           }
           const next = endTurn(game, s, "ride").state;
           if (next.screen.screen !== "encounter") break;
+          // Regression (2026-12-24, somebody new at Suet the Cook): his next cleaver, three turns off, stood over him as next turn's blow.
+          // (The Receiver's is of whatever it does next turn, and has its own number of hits.)
+          for (const g of grows.filter((x) => x.times === undefined)) {
+            const [shows, then] = [moveOf(s, g.uid), foesSeen(next).some((e) => e.uid === g.uid) ? moveOf(next, g.uid) : null];
+            if (then !== null && (then === shows) !== g.soon) wrong.push(`${k}, ${difficulty}, turn ${turn}: ${shows} is said to come ${g.soon ? "next turn" : "later"}, and next turn is ${then}`);
+          }
           s = rested(next);
         }
       }

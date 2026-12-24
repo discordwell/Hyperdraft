@@ -55,7 +55,10 @@ export function leftOf(step: Step): Left | null {
     const x = hp.get(e.unit.uid as number);
     if (x !== undefined) x.hp = e.after;
   }
-  const boss = [...hp.values()].filter((x) => x.hp > 0).sort((x, y) => y.of - x.of)[0];
+  const stood = [...hp.values()].filter((x) => x.hp > 0).sort((x, y) => y.of - x.of)[0];
+  // Two of him are one boss (the Two Brothers): what both had left, of what both came with.
+  const twice = stood === undefined ? 0 : (game.content.cases[b.case.id]?.enemies.filter((e) => game.content.enemies[e.enemy]?.role === "boss" && game.content.enemies[e.enemy]?.name === stood.name).length ?? 0);
+  const boss = stood === undefined || twice < 2 ? stood : { ...stood, hp: [...hp.values()].reduce((n, x) => n + (x.name === stood.name ? Math.max(0, x.hp) : 0), 0), of: stood.of * twice };
   return boss === undefined || tierOf(String(b.case.id)) !== "boss" ? null : { ...boss, held: boss.hp === 1 && boss.of > 1 && b.enemies.some((e) => e.name === boss.name && e.hp === 1) };
 }
 

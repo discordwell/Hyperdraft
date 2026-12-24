@@ -29,6 +29,7 @@ import { titleOf } from "./card/name.ts";
 import { swallowAgain } from "./click.ts";
 import { useEscape } from "./escape.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
+import { useTextPx } from "./text-px.ts";
 import { TAP_WHOLE, against, useThing, useTip } from "./Tip.tsx";
 
 /** A card of a list. */
@@ -235,7 +236,7 @@ export function CardsBeside(props: BesideProps) {
   const first = useTip({ title: act?.title ?? "", line: "Pick a card first." });
   const deed = act !== undefined && (
     <span data-list-act="" onClickCapture={once} style={{ display: "inline-flex", flex: "none", maxWidth: "100%" }}>
-      <ActionButton actionKey={takes} {...(takes === null ? { tip: first } : {})} control={act.control ?? LISTS.act} onPressed={done} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap", ...(phone ? { minHeight: PHONE.tap, padding: "0 12px", fontSize: "var(--fs-md)" } : { minHeight: 48, minWidth: 160 }) }}>
+      <ActionButton pays actionKey={takes} {...(takes === null ? { tip: first } : {})} control={act.control ?? LISTS.act} onPressed={done} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap", ...(phone ? { minHeight: PHONE.tap, padding: "0 12px", fontSize: "var(--fs-md)" } : { minHeight: 48, minWidth: 160 }) }}>
         {(has(picked)?.word ?? act.word)}
       </ActionButton>
     </span>
@@ -250,7 +251,8 @@ export function CardsBeside(props: BesideProps) {
   const wide = beside * size.w + (beside - 1) * (phone ? HAND.between : z.between);
   // What is said there has room for the longest of it, so that the button keeps its place whatever is said.
   const said = [act?.says, ...cards.flatMap((c) => [c.says, c.why])].filter((x) => x != null && x !== "");
-  const saying = Math.max(0, ...said.map((x) => (typeof x === "string" ? Math.ceil((x.length * SAYS.letter) / wide) : 1)));
+  const px = useTextPx(), says = { line: Math.ceil(px(SAYS.line)), letter: px(SAYS.letter) };
+  const saying = Math.max(0, ...said.map((x) => (typeof x === "string" ? Math.ceil((x.length * says.letter) / wide) : 1)));
   const name = `${zone}-list`;
   const attrs = { "data-region": name, "data-beside-list": "" }, rows = { "data-zone": zone, "data-glide": "" };
   return (
@@ -262,7 +264,7 @@ export function CardsBeside(props: BesideProps) {
               <div style={{ flex: "1 1 0", minWidth: 0 }}>
                 {props.over}
                 {/* Beside a pair the lines are narrow, and the two cards say what comes of it. */}
-                {act?.says !== undefined && !pair && <span style={{ display: "block", fontSize: 13, lineHeight: 1.2, opacity: 0.85 }}>{act.says}</span>}
+                {act?.says !== undefined && !pair && <span style={{ display: "block", fontSize: px(13), lineHeight: 1.2, opacity: 0.85 }}>{act.says}</span>}
               </div>
               {deed}
               {props.under}
@@ -292,7 +294,7 @@ export function CardsBeside(props: BesideProps) {
           </div>
           {!phone && (saying > 0 || deed !== false || props.under !== undefined) && (
             <div ref={rest} className="col" data-beside-side="" style={{ flex: "none", alignSelf: "stretch", alignItems: "center", gap: GAP }}>
-              {saying > 0 && <span data-beside-says="" style={{ height: SAYS.line * saying, lineHeight: `${SAYS.line}px`, textAlign: "center", textWrap: "balance" }}>{large === null ? null : act !== undefined && large.takes == null ? large.why : (large.says ?? act?.says)}</span>}
+              {saying > 0 && <span data-beside-says="" style={{ height: says.line * saying, lineHeight: `${says.line}px`, textAlign: "center", textWrap: "balance" }}>{large === null ? null : act !== undefined && large.takes == null ? large.why : (large.says ?? act?.says)}</span>}
               {deed}
               {props.under}
             </div>

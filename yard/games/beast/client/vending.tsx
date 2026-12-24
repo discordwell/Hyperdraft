@@ -13,7 +13,7 @@ import { ease, leap, swell } from "./skin/foe-pose.ts";
 import { onRefused } from "./skin/no.ts";
 import { Painted } from "./skin/painted.tsx";
 import type { Hands, Spot } from "./stop-moves.ts";
-import { jumps, kept, useStop } from "./stop-moves.ts";
+import { deckCounted, jumps, kept, useStop } from "./stop-moves.ts";
 import { STOPS } from "./stops.ts";
 
 /** A card on its way down the chute: as it was drawn beside his deck, and where that was on the glass. */
@@ -58,7 +58,7 @@ function sells(host: HTMLElement, hands: Hands, p: Plan, tray: string, hatch: nu
     return { el: hands.takes(el), from, trophy, to: kept(hands, trophy ? "trophies" : "deck"), beside: i - (all.length - 1) / 2, lands: lands + i * next, out: opens + i * next * 0.6 };
   });
   if (stand !== null) hands.takes(stand).style.zIndex = "5";
-  const flap = host.querySelector<HTMLElement>("[data-flap]"), deck = document.querySelector<HTMLElement>('[data-region="run-bar"] [data-value-of="deck"]')?.parentElement ?? null;
+  const flap = host.querySelector<HTMLElement>("[data-flap]"), deck = deckCounted();
   for (const el of [host, flap, deck]) if (el !== null) hands.takes(el);
   return (t) => {
     if (flap !== null) flap.style.transform = `perspective(600px) rotateX(${flapAt(t)}deg)`;

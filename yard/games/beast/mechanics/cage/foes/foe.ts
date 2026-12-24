@@ -83,6 +83,8 @@ export type Foe = {
   readonly spent?: string;
   /** The rest of its rule, for its wiki page alone, a sentence a line. */
   readonly more?: readonly string[];
+  /** What is another with it on Hard beside `says`, for its own page and the run's. */
+  readonly onHard?: string;
   /** What raises its Counted, where its rule does (`x.port.count`): said on the chip and on the hit. */
   readonly raises?: string;
 

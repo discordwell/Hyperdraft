@@ -6,7 +6,7 @@
 // till it has let the hand be for a while (`KEPT_MS`), and where the row does move, a press means the card that was there as
 // the thumb set out (`SETS_OUT_MS`).
 
-import type { PointerEvent } from "react";
+import type { FocusEvent, PointerEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { startDrag } from "../../../packages/shell/src/ui/drag.ts";
@@ -213,9 +213,13 @@ export function useHandOn() {
     /** What is looked at while a finger is on it, and what no longer is. */
     see: (uid: number | null): void => setLook({ uid }),
     gone: (uid: number | null): void => setLook((now) => (now.uid === uid ? { uid: null } : now)),
-    /** The keys are on a card, or have left it. A press takes the focus to what it hit, and says nothing. */
-    focused: (uid: number): void => {
-      if (!pressed.current && uid !== look.uid) setLook({ uid });
+    /**
+     * The keys are on a card, or have left it. A press takes the focus to what it hit, and says nothing. Nor does the page,
+     * which gives the hand the focus back as a panel over it goes: to one who has the mouse no card is up then
+     * (Regression, a whole run on the page, 2026-12-24: the first stood up after a Scry, and the energy said what was left without it).
+     */
+    focused: (uid: number, e: Pick<FocusEvent, "target">): void => {
+      if (!pressed.current && uid !== look.uid && e.target.matches(":focus-visible")) setLook({ uid });
     },
     blurred: (uid: number): void => {
       if (look.uid === uid && rests.current?.uid !== uid) setLook({ uid: null });

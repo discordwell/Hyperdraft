@@ -23,7 +23,8 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { looksLike } from "../content/keys.ts";
-import { Nuts, kerbH } from "./kerb.tsx";
+import { Coins, kerbH } from "./kerb.tsx";
+import { cutOut } from "./art.tsx";
 import { Shelves, cartOf } from "./cart.tsx";
 import { KerbBar } from "./kerb-bar.tsx";
 import { MapOver, mapRoom } from "./map-over.tsx";
@@ -57,10 +58,12 @@ import { PlacePays } from "./spot-board.tsx";
 import { StashPlace, WORK } from "./stash.tsx";
 import { TurnedUp } from "./trace.tsx";
 import { faceOf } from "./table.tsx";
+import { usePageCovered } from "./over-page.ts";
 import { PAD, under } from "./over.tsx";
 import { unit, unitOf } from "./unit.ts";
 import { offTo } from "./ways.ts";
 import { OnPaper, OnTail, OverTail, Tail, tailW } from "./way-on.tsx";
+import { WRITTEN } from "./paper-map.tsx";
 import { Wall } from "./wall.tsx";
 import { WHEELS_BROAD, WheelsStands, useWheelsMood } from "./wheels-stands.tsx";
 import { marginOf } from "./margins.ts";
@@ -96,10 +99,14 @@ function OfferAtFoot(props: Props & { readonly o: SkateObs | null }) {
 /** How far from the page's edge its slips begin, in px of the page as drawn. */
 const OFFER_EDGE = 28;
 
-/** The way past the gods' offer, on the tail. */
+/**
+ * The way past the gods' offer, on the tail; gone while something is up over the page, whose own way on is there then.
+ * Regression (Act 4 played on the page, 2026-12-24): it lay over REST of a hammock brought up at any Rest where the gods
+ * offered, so that a rest could not be taken and the press on the tail turned their gift down instead.
+ */
 export function WalkTail(props: { readonly offer: Parameters<typeof offerParts>[0] }) {
-  const { walk } = offerParts(props.offer);
-  return walk === null ? null : (
+  const { walk } = offerParts(props.offer), covered = usePageCovered();
+  return walk === null || covered ? null : (
     <Tail>
       <WalkOn k={walk} />
     </Tail>
@@ -160,7 +167,7 @@ function Run(props: Props) {
       <div data-region="run" style={{ position: "absolute", left: 0, top: 0, width: r.w, height: r.h }}>
         {o !== null && map !== undefined && <ZineMap map={map} open={stopsOpen(m.legal)} w={r.w} h={r.h} act={o.run.act} reads={readsOf(o.run, m.came)} bound={offTo(m.shown, m.obs)} />}
         {o !== null && (
-          <div style={{ position: "absolute", left: 16, top: 12 }}>
+          <div style={{ position: "absolute", left: 48, top: 30, ...WRITTEN }}>
             <PartNote part="bolt_cutters" relics={o.run.relics} />
           </div>
         )}
@@ -377,11 +384,12 @@ const PRINT = { desk: { tall: 0.84, up: 0.13 }, phone: { tall: 0.86, up: 0 } } a
 /**
  * A beaten boss as he lies. A picture, never a control. One with no painting of it is the figure's standing pose, tipped
  * over, which the fight has already brought: the pose for a blow is a second large file that a slow line may still be
- * fetching here.
+ * fetching here. Whoever has no standing pose either is knocked off his feet as he is cut out for the map.
  */
 function Felled(props: { readonly enemy: string; readonly phone: boolean }) {
   // By the figure he is, whichever way he fought.
-  const who = looksLike(props.enemy), px = props.phone ? FELLED.phone : FELLED.desk, painted = useStore().game.art.picture(`felled/${who}`);
+  const who = looksLike(props.enemy), px = props.phone ? FELLED.phone : FELLED.desk, { picture } = useStore().game.art, painted = picture(`felled/${who}`);
+  const standing = `char/${who}/idle`, stands = picture(standing);
   if (painted !== null && PRINTS.has(who)) {
     const print = props.phone ? PRINT.phone : PRINT.desk, tall = Math.round(px * print.tall), over = (tall - px * 0.44) / 2, up = tall * print.up;
     return (
@@ -396,10 +404,11 @@ function Felled(props: { readonly enemy: string; readonly phone: boolean }) {
         <img src={painted} alt="" draggable={false} style={{ height: px * PAINTED, width: "auto", maxWidth: "none", margin: `${-px * (PAINTED - 0.44) / 2}px 0` }} />
       </span>
     );
+  const lies = stands === null ? { art: cutOut(who), w: Math.round(px * 0.9), h: Math.round(px * 0.6), turn: 172 } : { art: standing, w: Math.round(px * PERSON_CANVAS.aspect), h: px, turn: 82 };
   return (
     <span aria-hidden="true" data-felled={props.enemy} style={{ display: "block", position: "relative", flex: "none", width: px * 0.62, height: px * 0.44, overflow: "visible" }}>
-      <span style={{ position: "absolute", left: "50%", top: "50%", width: px * PERSON_CANVAS.aspect, height: px, transform: "translate(-50%, -50%) rotate(82deg)" }}>
-        <Art artKey={`char/${who}/idle`} w={Math.round(px * PERSON_CANVAS.aspect)} h={px} fit="contain" />
+      <span style={{ position: "absolute", left: "50%", top: "50%", width: lies.w, height: lies.h, transform: `translate(-50%, -50%) rotate(${lies.turn}deg)` }}>
+        <Art artKey={lies.art} w={lies.w} h={lies.h} fit="contain" />
       </span>
     </span>
   );
@@ -421,10 +430,10 @@ export function FightWon(props: { readonly coin: number; /** Where on the wall i
   return (
     <h2 data-region="won" className="display" style={{ display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 10, fontSize: props.phone === true ? "var(--fs-lg)" : boss === null ? "var(--fs-xl)" : 44, ...(props.phone === true ? { margin: 0, flexShrink: 0 } : {}), textShadow: "0 2px 0 var(--game-ink)", ...(large ? { position: "absolute", margin: 0, fontSize: props.phone === true ? 30 : 44, lineHeight: 1, rotate: "-5deg", ...props.at } : {}) }}>
       {boss !== null && <Felled enemy={boss.enemy} phone={props.phone === true} />}
-      {boss === null ? <span className="sr-only">Fight won</span> : `${boss.name.charAt(0).toUpperCase()}${boss.name.slice(1)} is down`}
+      {boss === null ? <span className="sr-only">Fight won</span> : `${boss.name.charAt(0).toUpperCase()}${boss.name.slice(1)} ${boss.both === true ? "are" : "is"} down`}
       {props.coin > 0 && (
         <span role="img" aria-label={`${props.coin} coin`}>
-          <Nuts n={props.coin} f={glyph * 1.3} paid />
+          <Coins n={props.coin} f={glyph * 1.3} paid />
         </span>
       )}
       {paid !== null && <PlacePays paid={paid} phone={props.phone === true} />}

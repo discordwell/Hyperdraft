@@ -123,6 +123,26 @@ describe("a drag the browser takes away", () => {
   // a card past the drag's 6 px, still inside the tooltips' 10 px slop, and rested there 400 ms opened the card's words
   // over the lifted card, pinned; once the card sprang back the words stayed, and the next tap (on END TURN) only closed
   // them. A press that has lifted its card is a drag: it holds nothing.
+  // Regression (2026-12-24): it waited for the finger's next move, and one that made none was let go with nothing held.
+  it("is in the air as a finger that read the hand leaves the row, and lands where that one move took it", () => {
+    const store = new DragStore(), drops: (string | null)[] = [];
+    const to = pointer("pointermove", { x: 300, y: 200 }) as unknown as PointerEvent;
+    startDrag({
+      uid: 7,
+      from: "hand",
+      event: pointer("pointerdown", { x: 100, y: 600 }) as unknown as PointerEvent,
+      card: { x: 80, y: 560, w: 120, h: 170 },
+      blocked: () => false,
+      over: (x, y) => (x > 250 && y < 300 ? "foe" : null),
+      onDrop: (_, target) => (drops.push(target), "taken"),
+      now: to,
+      store,
+    });
+    expect(store.get()).toMatchObject({ uid: 7, at: { x: 300, y: 200 }, over: "foe" });
+    win.dispatchEvent(pointer("pointerup", { x: 300, y: 200 }));
+    expect(drops).toEqual(["foe"]);
+  });
+
   it("holds nothing once the press has lifted its card: the card's words never open over it", () => {
     vi.useFakeTimers();
     const card = { isConnected: true } as HTMLElement;

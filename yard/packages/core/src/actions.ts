@@ -4,7 +4,7 @@
 // legalActions without going stale.
 
 import type { PieceKind } from "./content.ts";
-import type { Brand, CardId, CardUid, EnemyUid, FavorId, LeadId, RelicId } from "./ids.ts";
+import type { Brand, CardId, CardUid, EnemyUid, FavorId, LeadId, RelicId, StepKey } from "./ids.ts";
 
 export type Action =
   // Encounter (rules 15, 21, 86)
@@ -30,8 +30,10 @@ export type Action =
    * them is legal; legalActions lists a few (scry.ts scryMenu) and `step` takes the rest too.
    */
   | { readonly t: "scryPlace"; readonly window: readonly CardUid[] }
-  /** V12, V13: the card of your hand a pending topdeck or exhaustFromHand takes next. */
-  | { readonly t: "chooseCard"; readonly card: CardUid }
+  /** V12, V13: the card of your hand a pending topdeck or exhaustFromHand takes next; `on`: the step you put it on, where the choice spends it, or `to`: the enemy you give it to, whom it stops. */
+  | { readonly t: "chooseCard"; readonly card: CardUid; readonly on?: StepKey; readonly to?: EnemyUid }
+  /** One symbol off this step, where the open choice takes them off the case. */
+  | { readonly t: "chooseStep"; readonly step: StepKey }
   /** V13: Exhaust no more cards ("up to N"). */
   | { readonly t: "doneChoosing" }
   // Board (rules 108-111, 119)

@@ -25,16 +25,13 @@ const habit = (cost: number, passives: Passives, effect: Effect = []): HabitFace
 const ifWindow = (n: number, then: Effect): Effect => [{ op: "if", cond: windowHolds(n), then, else: [] }];
 /** "If your window shows 4 or more different symbols, ..." */
 const ifWindowShows = (n: number, ...then: Effect): Effect => [{ op: "if", cond: { cond: "compare", of: { count: "differentSymbols", in: "window" }, atLeast: n }, then, else: [] }];
-const nextTurn = (...effect: Effect): Effect => [{ op: "delay", effect }];
 const onScry = (...effect: Effect): Passives => ({ triggers: [{ on: "scried", when: null, effect }], statics: [] });
 const keepAnEyeOut = (each: number, ...also: Effect): Passives => ({ triggers: [{ on: "turnStart", when: null, effect: [block(perAttacker(each)), ...also] }], statics: [] });
 /** You were watching as he came for you. */
 const everyMoveHeMakes = (...effect: Effect): Passives => ({ triggers: [{ on: "enemyAttacked", when: null, effect }], statics: [] });
 const casingTheJoint: Passives = { triggers: [{ on: "turnEnd", when: null, effect: [damage({ base: 0, per: 3, of: window }, { target: allEnemies })] }], statics: [] };
 const scried: Count = { count: "scriedThisEncounter" };
-const shakenEnough: Condition = { cond: "compare", of: { count: "statusStacks", status: "shaken", target: chosen }, atLeast: 4 };
 const shakenOnTarget: Count = { count: "statusStacks", status: "shaken", target: chosen };
-const sameTimeTomorrow = { mod: "endOfTurnKeep", which: "all", to: "drawTop" } as const;
 
 export const legworkCards: readonly CardDef[] = [
   {
@@ -51,11 +48,6 @@ export const legworkCards: readonly CardDef[] = [
     id: cardId("peephole"), name: "Peephole", rarity: "common", archetype: "legwork", type: "skill", symbols: ["wild"],
     base: { ...face(0, [scry(2)], ["onceATurn"]), spent: [block(perAttacker(3))] },
     upgraded: { ...face(0, [scry(2)], ["both", "onceATurn"]), spent: [block(perAttacker(3))] },
-  },
-  {
-    id: cardId("stakeout"), name: "Stakeout", rarity: "common", archetype: "legwork", type: "skill", symbols: ["lens"],
-    base: face(1, [block({ base: 4, per: 2, of: window })]),
-    upgraded: face(1, [scry(3), block({ base: 4, per: 2, of: window })]),
   },
   {
     id: cardId("paper_trail"), name: "Paper Trail", rarity: "uncommon", archetype: "legwork", type: "attack", symbols: ["lens", "book"],
@@ -116,11 +108,6 @@ export const legworkCards: readonly CardDef[] = [
     upgraded: face(1, [scry(2), apply("exposed", 2, allEnemies), ...ifWindow(2, [apply("shaken", 2, allEnemies)])]),
   },
   {
-    id: cardId("plant_a_tail"), name: "Plant a Tail", rarity: "common", archetype: "legwork", type: "skill", symbols: ["lens", "key"],
-    base: face(1, [scry(2), ...nextTurn(draw(2))]),
-    upgraded: { ...face(1, [scry(2), ...nextTurn(draw(2))]), spent: nextTurn(draw(1)) },
-  },
-  {
     id: cardId("tail_him"), name: "Tail Him", rarity: "common", archetype: "legwork", type: "attack", symbols: ["boot", "lens"],
     base: face(1, [damage(7), ifQuiet([draw(1)])]),
     upgraded: face(1, [damage(7), ifQuiet([draw(1), fill(1)])]),
@@ -145,11 +132,6 @@ export const legworkCards: readonly CardDef[] = [
     upgraded: habit(1, { triggers: [], statics: [{ mod: "spendFromWindow" }, { mod: "scryBonus", n: 1 }] }, [scry(1)]),
   },
   {
-    id: cardId("sweat_him"), name: "Sweat Him", rarity: "uncommon", archetype: "legwork", type: "skill", symbols: ["lens"],
-    base: face(1, [apply("shaken", 2), { op: "if", cond: shakenEnough, then: [fill(2)], else: [] }]),
-    upgraded: face(1, [apply("shaken", 2), fill({ base: 0, per: 1, of: { count: "statusStacks", status: "shaken", target: chosen, every: 2 } })]),
-  },
-  {
     // Two scries, so whatever watches for a scry fires twice (T5: lint 12 counts each).
     id: cardId("second_look"), name: "Second Look", rarity: "uncommon", archetype: "legwork", type: "skill", symbols: ["lens"],
     base: face(1, [scry(2), scry(2)]),
@@ -161,20 +143,8 @@ export const legworkCards: readonly CardDef[] = [
     upgraded: { ...face(0, [{ op: "exhaustFromHand", n: ANY_NUMBER }]), spent: [damage({ base: 0, per: 3, of: { count: "exhausted" } }, { target: allEnemies })] },
   },
   {
-    // T2: a Hesitate Exhausts on both faces.
-    id: cardId("read_his_moves"), name: "Read His Moves", rarity: "uncommon", archetype: "legwork", type: "skill", symbols: ["lips", "book"],
-    base: face(1, [scry(3), ...ifWindow(3, [{ op: "changeIntent", target: chosen, to: "hesitate" }])], ["exhaust"]),
-    upgraded: face(1, [scry(3), ...ifWindow(3, [{ op: "changeIntent", target: chosen, to: "hesitate" }, apply("shaken", 3)])], ["exhaust"]),
-  },
-  {
     id: cardId("caught_red_handed"), name: "Caught Red-Handed", rarity: "rare", archetype: "legwork", type: "attack", symbols: ["boot", "lens"],
     base: face(2, [ifAttacking([{ op: "changeIntent", target: chosen, to: "hesitate" }, damage(24)], [damage(12)])], ["exhaust"]),
     upgraded: face(2, [ifAttacking([{ op: "changeIntent", target: chosen, to: "hesitate" }, damage(24), fill(2)], [damage(12)])], ["exhaust"]),
-  },
-  {
-    // V31's whole hand to the draw pile, built and unused until now.
-    id: cardId("same_time_tomorrow"), name: "Same Time Tomorrow", rarity: "rare", archetype: "legwork", type: "habit", symbols: ["lens"],
-    base: habit(2, { triggers: [], statics: [sameTimeTomorrow] }),
-    upgraded: habit(2, { triggers: [], statics: [sameTimeTomorrow, { mod: "drawPerTurn", delta: 1 }] }),
   },
 ];

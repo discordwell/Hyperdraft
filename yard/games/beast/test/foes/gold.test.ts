@@ -1,4 +1,4 @@
-// The Thing in Gold (mechanics/cage/foes/gold.ts): it hands back his first card each turn, and its hits grow as he plays
+// SCP-738 (mechanics/cage/foes/gold.ts): it hands back his first card each turn, and its hits grow as he plays
 // that card again.
 
 import { describe, expect, it } from "vitest";
@@ -14,21 +14,21 @@ const out = (f: FoeFight): readonly number[] => read(f.s, f.game).enc.turnState.
 const back = (f: FoeFight, card: number, by = 0) => ({ foe: f.things[by], kind: "handsBack", on: { card: f.hand[card] } });
 const grows = (f: FoeFight, n: number, i = 0) => ({ foe: f.things[i], kind: "harder", on: { thing: f.things[i] }, n });
 
-describe("the Thing in Gold", () => {
+describe("SCP-738", () => {
   it("has nerve 16 and push 5, and hits for 5, then 3 twice", () => {
     const f = foeFight(["gold"]);
-    expect([read(f.s, f.game).enc.enemies[0]!.maxHp, lineOf(f, 0).push, moveOf(f, 0)]).toEqual([16, 5, "Gilded Grip 5"]);
-    expect(moveOf(foeFight([{ key: "gold", move: "Golden Touch" }]), 0)).toBe("Golden Touch 3x2");
+    expect([read(f.s, f.game).enc.enemies[0]!.maxHp, lineOf(f, 0).push, moveOf(f, 0)]).toEqual([16, 5, "Small Print 5"]);
+    expect(moveOf(foeFight([{ key: "gold", move: "Sign Here, and Here" }]), 0)).toBe("Sign Here, and Here 3x2");
   });
 
   it.each([[false, 1], [true, 2]] as const)("hands back his first card, and played again it costs %s: each hit grows by %i", (hard, n) => {
-    const f = foeFight([{ key: "gold", move: "Golden Touch" }, "monitor"], ["surprise", "surprise"], { hard });
+    const f = foeFight([{ key: "gold", move: "Sign Here, and Here" }, "monitor"], ["surprise", "surprise"], { hard });
     const one = playIn(f, 0, 1);
-    expect([one.signs, one.said, inHand(one, 0), out(one)]).toEqual([[back(f, 0)], ["The Thing in Gold hands Surprise! back to you."], true, []]);
+    expect([one.signs, one.said, inHand(one, 0), out(one)]).toEqual([[back(f, 0)], ["SCP-738 hands Surprise! back to you."], true, []]);
     expect(moveOf(one, 0)).toBe(moveOf(f, 0));
     const two = playIn(one, 0, 1);
-    expect([two.signs, two.said, inHand(two, 0), out(two)]).toEqual([[grows(f, n)], [`The Thing in Gold hits ${n} harder from now on.`], false, [f.hand[0]]]);
-    expect(moveOf(two, 0)).toBe(`Golden Touch ${3 + n}x2`);
+    expect([two.signs, two.said, inHand(two, 0), out(two)]).toEqual([[grows(f, n)], [`SCP-738 hits ${n} harder from now on.`], false, [f.hand[0]]]);
+    expect(moveOf(two, 0)).toBe(`Sign Here, and Here ${3 + n}x2`);
     // Both plays landed: 5 and a noise of 1 on the Monitor, twice.
     expect(frightOf(two.s, thingAt(two.s, 1, two.game), two.game)).toBe(12);
     expect(asShown(two).lost - asShown(one).lost).toBe(2 * n);
@@ -37,18 +37,18 @@ describe("the Thing in Gold", () => {
   it("left in his hand, the card costs nothing", () => {
     const f = foeFight(["gold", "monitor"], ["duck", "duck"]);
     const g = playIn(playIn(f, 0), 1);
-    expect([g.signs, inHand(g, 0), inHand(g, 1), moveOf(g, 0)]).toEqual([[], true, false, "Gilded Grip 5"]);
+    expect([g.signs, inHand(g, 0), inHand(g, 1), moveOf(g, 0)]).toEqual([[], true, false, "Small Print 5"]);
   });
 
   it("grants one wish a turn, a new one the next, and its hits stay grown", () => {
     const f = playIn(playIn(foeFight(["gold", "monitor"], ["duck"]), 0), 0);
-    expect(moveOf(f, 0)).toBe("Gilded Grip 6");
+    expect(moveOf(f, 0)).toBe("Small Print 6");
     const next = asShown(f).after;
-    expect(moveOf(next, 0)).toBe("Golden Touch 4x2");
+    expect(moveOf(next, 0)).toBe("Sign Here, and Here 4x2");
     const g = { ...next, hand: piles(next).hand.map((h) => h.uid) };
     const one = playIn(g, 0);
-    expect([one.signs, moveOf(one, 0)]).toEqual([[back(g, 0)], "Golden Touch 4x2"]);
-    expect(moveOf(playIn(one, 0), 0)).toBe("Golden Touch 5x2");
+    expect([one.signs, moveOf(one, 0)]).toEqual([[back(g, 0)], "Sign Here, and Here 4x2"]);
+    expect(moveOf(playIn(one, 0), 0)).toBe("Sign Here, and Here 5x2");
   });
 
   it("a card handed back late in the turn is still the one it grows by", () => {
@@ -81,14 +81,14 @@ describe("the Thing in Gold", () => {
     const ends = [wished, playIn(wished, 0)].map((g) => asShown(playIn(g, 1, 0)));
     expect(ends.map((e) => e.does)).toEqual(["burst", "burst"]);
     // Cornered adds 1 to each hit of one that got out.
-    expect(ends.map((e) => moveOf(e.after, 0))).toEqual(["Golden Touch 4x2", "Golden Touch 5x2"]);
+    expect(ends.map((e) => moveOf(e.after, 0))).toEqual(["Sign Here, and Here 4x2", "Sign Here, and Here 5x2"]);
   });
 
   it("two of them hand back one card between them, and only that one's hits grow", () => {
     const f = foeFight(["gold", "gold", "monitor"], ["duck"]);
     const one = playIn(f, 0);
     const two = playIn(one, 0);
-    expect([one.signs, two.signs, moveOf(two, 0), moveOf(two, 1)]).toEqual([[back(f, 0)], [grows(f, 1)], "Gilded Grip 6", "Gilded Grip 5"]);
+    expect([one.signs, two.signs, moveOf(two, 0), moveOf(two, 1)]).toEqual([[back(f, 0)], [grows(f, 1)], "Small Print 6", "Small Print 5"]);
     // The front one run in by his first card, the other hands it back.
     const g = playIn(foeFight([{ key: "gold", fright: 12 }, "gold", "monitor"], ["surprise"]), 0, 0);
     expect(g.signs).toEqual([back(g, 0, 1)]);

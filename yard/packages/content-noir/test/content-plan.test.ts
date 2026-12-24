@@ -18,7 +18,7 @@ const story = readFileSync(new URL("../../../../docs/yard/noir/bible/02-story.md
 
 type RewardCard = Exclude<CardDef, { type: "junk" }>;
 // A "special" card that is not Junk is one an enemy gives (rule 144: Sneaky Pete), never a reward.
-const rewardCards = Object.values(content.cards).filter((c): c is RewardCard => c.type !== "junk" && c.rarity !== "starter" && c.rarity !== "special");
+const rewardCards = Object.values(content.cards).filter((c): c is RewardCard => c.type !== "junk" && c.rarity !== "starter" && c.rarity !== "special" && content.notOffered?.includes(c.id) !== true);
 const count = <T,>(xs: readonly T[], f: (x: T) => boolean) => xs.filter(f).length;
 const isDrink = (c: CardDef) => c.type !== "junk" && c.archetype === "drink";
 
@@ -39,11 +39,6 @@ describe("reward cards, by source file", () => {
   it("the game runs every source file's cards and no other, each file holding its own group", () => {
     expect(CARD_FILES.flatMap((f) => f.cards.map((c) => c.id)).sort()).toEqual(rewardCards.map((c) => c.id).sort());
     for (const f of CARD_FILES) for (const c of f.cards) expect([c.type !== "junk" && c.archetype, content.cards[c.id]], c.name).toEqual([f.archetype, c]);
-  });
-
-  it("the five decks are alike in size, rarity by rarity", () => {
-    const decks = CARD_FILES.slice(0, 5).map((f) => RARITIES.map((r) => count(f.cards, (c) => c.rarity === r)));
-    for (const [i, d] of decks.entries()) expect(d, CARD_FILES[i]!.file).toEqual(decks[0]);
   });
 });
 

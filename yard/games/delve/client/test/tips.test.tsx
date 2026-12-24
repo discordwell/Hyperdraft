@@ -77,7 +77,7 @@ function anchorsTip(e: El): boolean {
 }
 
 /** How a sentence names a control. */
-const nameOf = (e: El): string => e.attrs["data-control"] ?? e.attrs["data-action-key"] ?? e.attrs["aria-label"] ?? e.text.trim().slice(0, 30);
+const nameOf = (e: El): string => e.attrs["data-control"] ?? e.attrs["data-action-key"] ?? e.attrs["data-goods"] ?? e.attrs["aria-label"] ?? e.text.trim().slice(0, 30);
 
 /** A frame loaded as the graphics loop loads it: its save (or the title), then its tags placed. */
 function loaded(f: { readonly tags: readonly string[]; readonly save: unknown }): Store<Shape> {
@@ -136,7 +136,7 @@ beforeAll(() => {
       for (const e of controls) if (!anchorsTip(e) && !saidInAList(e)) drawn.untipped.push(`${f.id} at ${w}x${h}: ${nameOf(e)}`);
       if (w !== 1440) continue;
       drawn.controls.set(f.id, controls.length);
-      for (const e of controls) drawn.keys.add((e.attrs["data-control"] ?? (e.attrs["data-action-key"] ?? "").split(":")[0]!).replace(/^stop-\w+$/, "stop"));
+      for (const e of controls) drawn.keys.add((e.attrs["data-control"] ?? (e.attrs["data-action-key"] ?? e.attrs["data-goods"] ?? "").split(":")[0]!).replace(/^stop-\w+$/, "stop"));
       for (const e of els)
         for (const [k, v] of Object.entries(e.attrs)) if (k.startsWith("data-tip") || k === "aria-label" || k === "title") for (const x of other(v)) drawn.work.add(`${k}: ${x}`);
       for (const x of other(markup.replace(/<[^>]*>/g, " "))) drawn.work.add(`text: ${x}`);

@@ -351,11 +351,57 @@ def lock_path():
     return folder / "codex-image.lock"
 
 
+def in_line(path):
+    """The tickets of the runs that wait for the lock `path`, whoever came first in front; a ticket whose run is gone goes."""
+    tickets = []
+    for ticket in sorted(path.with_name(path.name + ".line").glob("*-*")):
+        if alive(ticket.name.rpartition("-")[2]):
+            tickets.append(ticket)
+        else:
+            ticket.unlink(missing_ok=True)
+    return tickets
+
+
+def stand_in_line(fh, path):
+    """Takes the lock on `fh` when it is this run's turn: whoever has waited longest goes next.
+
+    Regression (2026-12-24): four painters waited on the lock itself, the system woke them all when it came free, and
+    whoever was quickest had it: one waited twenty minutes while others who had come later went before it. Each run that
+    waits leaves a ticket beside the lock, named by when it came; only the first in line takes the lock."""
+    line = path.with_name(path.name + ".line")
+    line.mkdir(parents=True, exist_ok=True)
+    mine = line / f"{time.time_ns():020d}-{os.getpid()}"
+    mine.write_text(" ".join(sys.argv[1:3]))
+    try:
+        while True:
+            tickets = in_line(path)
+            if not tickets or tickets[0] == mine:
+                try:
+                    return fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    pass
+            time.sleep(0.5)
+    finally:
+        mine.unlink(missing_ok=True)
+
+
+def alive(pid):
+    try:
+        os.kill(int(pid), 0)
+    except (ProcessLookupError, ValueError):
+        return False
+    except PermissionError:
+        pass
+    return True
+
+
 def image_lock(wait=True):
     """The machine's image lock, held until the returned file is closed; None when it is busy and wait is False."""
     path = lock_path()
     fh = open(path, "a+")
     try:
+        if wait and in_line(path):  # somebody waits already: whoever comes now goes behind them, free or not
+            raise BlockingIOError
         fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         fh.seek(0)
@@ -364,7 +410,7 @@ def image_lock(wait=True):
             fh.close()
             return None
         print(f"codex_image: waiting for the image tool: {holder} holds {path}", file=sys.stderr, flush=True)
-        fcntl.flock(fh, fcntl.LOCK_EX)
+        stand_in_line(fh, path)
     fh.seek(0)
     fh.truncate()
     fh.write(f"pid {os.getpid()} ({' '.join(sys.argv[1:3])})")

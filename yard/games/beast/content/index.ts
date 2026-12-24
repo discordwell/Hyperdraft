@@ -10,6 +10,7 @@ import { DECK_KINDS } from "./deck-kinds.ts";
 import type { CardDef, Content, Economy, Game, JunkCardDef, Words } from "../../../packages/core/src/index.ts";
 import { cardId, indexById, withDeals } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
+import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, STARTER, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
 import { cage } from "../mechanics/cage/index.ts";
 import { HAND_CAP } from "../mechanics/cage/kind.ts";
@@ -46,6 +47,9 @@ const BUFFERING: JunkCardDef = {
   leaves: "never",
   says: "Does nothing but take a place in your hand.",
 };
+
+/** The cards that left the pool: nothing offers them, and a saved run that holds one keeps it and plays it. 2026-12-24: Got Your Nose!, Tug of War, Foot in the Door, Stampede, Traffic Jam, Hold It In, Just a Rehearsal and I'll Pay You to Get In came in their places, in this order. */
+const GONE: readonly KindKey[] = ["got_you", "lean_in_hard", "steel_bars", "mosh_pit", "packed_house", "quiet_set", "night_shift", "bet_cant"];
 
 const CARDS: readonly CardDef[] = [...KIND_KEYS.map(cardDefOf), BUFFERING];
 
@@ -160,6 +164,7 @@ const content: Content = {
   economy,
   tuning,
   cards: indexById(CARDS),
+  notOffered: GONE.map(kindId),
   relics: indexById(RELICS),
   // The probe's eight (content/things.ts), which Act 1 and the measured fights keep, and each act's own kinds.
   enemies: indexById([...ENEMIES, ...ACT_ENEMIES]),
@@ -242,7 +247,7 @@ const words: Partial<Words> = {
   statusCounts: { [CORNERED]: "adds", [COUNTED]: "adds", [BAG]: "adds" },
   // LN229 (ask T7-health-forms): what a thing loses to a scare, where its row's label is "Fright left to break".
   healthLost: "Fright to break",
-  // T5 r5 triage F10: a burst lets a thing out at half its nerve, which read "Hall Moth 1 mends 4, to 4." as healing.
+  // T5 r5 triage F10: a burst lets a thing out at half its nerve, which read "D-Class 1 mends 4, to 4." as healing.
   foeRecovers: "gets back",
   // Promise 14 (T5 r5, LN255): the shop never takes the last of each kept card, and its page says why.
   keptWhy: "one of each stays in every deck, because every cage needs bars, a calm and a noise",
