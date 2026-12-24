@@ -2,10 +2,10 @@
 // turn and held to what her shell can take; Might is core's Grit. The cards say what they do in the names of kinds.ts: a
 // new word is a line there and a line in DOES or COUNTS here.
 
-import type { ActionId, CardDef, CardFace, CardId, CardUid, Effect, EffectCtx, EffectSource, EncSim, EnemyDef, EnemyState, EnemyUid, Game, HitAnswer, IncomingHit, Json, Mechanic, Op, Passives, Subject, UnitRef } from "../../../packages/core/src/index.ts";
+import type { ActionId, CardDef, CardFace, CardId, CardUid, Effect, EffectCtx, EffectSource, EncSim, EnemyDef, EnemyState, EnemyUid, Game, HitAnswer, IncomingHit, Json, Mechanic, Nested, Op, Passives, Subject, Trigger, UnitRef } from "../../../packages/core/src/index.ts";
 import {
-  aboutToAttack, actionDef, activeTriggers, addBlock, applyStatus, attackNow, canPlayCard, changeEnergy, changeStacks, cloneState, computeHit, createLog, dealHit, defOf, drive, emitMech, encSim, endTurn, enemyByUid, enemyDef, evalAmount, evalCondition, evalCount, faceOf, fireHook, foeDeals, hesitate, hitFactors, isAttack, isFavor, loseBlock, loseHp, mechHitBonus,
-  needsTarget, opsIn, playCard, playCost, pushEffect, resume, runEffect, runFoeActed, runFoeActs, showMove, staticsOf, statusTableOf, targetsOf, toHandOrDiscard, touchable, 
+  aboutToAttack, actionDef, addBlock, applyStatus, attackNow, canPlayCard, changeEnergy, changeStacks, cloneState, computeHit, createLog, dealHit, defOf, drive, emitMech, encSim, endTurn, enemyByUid, enemyDef, evalAmount, evalCondition, evalCount, faceOf, fact, fireHook, foeDeals, hesitate, hitFactors, isAttack, isFavor, loseBlock, loseHp, mechHitBonus,
+  needsTarget, opsIn, playCard, playCost, pushEffect, resume, runEffect, runFoeActed, runFoeActs, showMove, staticsOf, statusTableOf, targetsOf, toHandOrDiscard, touchable, triggersOn,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
 import { ASIDE, FALL, PAST } from "./beasts/own.ts";
@@ -118,13 +118,52 @@ export type Fight = {
   queue: Event[]; reacting: boolean; now: Event | null;
 };
 
+/** Again, for a copy: a list, a list of records, a record by number. A fight an earlier build saved may lack one, and its copy does then. */
+const list = <T>(v: readonly T[]): T[] => v?.slice();
+const each = <T extends object>(v: readonly T[]): T[] => v?.map((x) => ({ ...x }));
+const byUid = <T extends object>(v: T): T => v && Object.assign({}, v);
+/**
+ * A copy of a fight that shares nothing with it that changes: whoever looks ahead takes one for every card, so what nests in it is
+ * copied by name. `Plain` is why a list added to `Fight` and not to this does not compile, but for one that may be missing.
+ */
+function copied(s: Fight): Fight {
+  type Plain = Omit<Fight, Nested<Fight>>;
+  const c: Fight = {
+    ...(s as Plain),
+    eyesHalf: list(s.eyesHalf), decoys: list(s.decoys), smelt: list(s.smelt), busy: list(s.busy), milk: list(s.milk), holding: list(s.holding), halfway: list(s.halfway), doubled: list(s.doubled),
+    grips: each(s.grips), held: each(s.held), waiters: each(s.waiters), waits: each(s.waits), counts: each(s.counts), turned: each(s.turned), shut: each(s.shut), queue: each(s.queue),
+    elbows: s.elbows?.map((e) => ({ ...e, done: e.done.slice() })),
+    raps: byUid(s.raps), met: byUid(s.met), metEver: byUid(s.metEver),
+    stand: s.stand && { ...s.stand }, most: s.most && { ...s.most }, early: s.early && { ...s.early }, front: s.front && { ...s.front }, now: s.now && { ...s.now },
+    slab: s.slab && { ...s.slab, cards: s.slab.cards.slice() },
+  };
+  if (s.ate !== undefined) c.ate = s.ate.slice();
+  if (s.broke !== undefined) c.broke = { ...s.broke };
+  return c;
+}
+
 const PLAYER: UnitRef = { unit: "player" };
 const SELF: EffectCtx = { source: { src: "module", id: MOULT }, target: null, subject: null, paired: false };
 const own = (ev: Does | "fallOn" | "fallOnAll", n = 1): Op => ({ op: "mech", id: MOULT, ev, n });
 const s0 = (s: Fight | Json): Fight => s as unknown as Fight;
 const foeUnit = (uid: EnemyUid): UnitRef => ({ unit: "enemy", uid });
 
-export const rules = (es: EncSim, of: Rule): number[] => staticsOf(es, "mech").flatMap((s) => (s.id === MOULT && s.of === of ? [s.n] : []));
+type Mods = ReturnType<typeof staticsOf<"mech">>;
+/** The rules in force by name, each with its numbers in order, as last read: core's list is the same one until something in force has changed. */
+let inForce: { readonly mods: Mods; readonly by: ReadonlyMap<string, readonly number[]> } | null = null;
+const NO_NUMBERS: readonly number[] = [];
+/** The numbers of a rule of hers in force, one for each relic and card that says it. */
+export function numbersOf(es: EncSim, of: string): readonly number[] {
+  const mods = staticsOf(es, "mech");
+  if (mods.length === 0) return NO_NUMBERS;
+  if (inForce === null || inForce.mods !== mods) {
+    const by = new Map<string, number[]>();
+    for (const m of mods) if (m.id === MOULT) by.set(m.of, [...(by.get(m.of) ?? []), m.n]);
+    inForce = { mods, by };
+  }
+  return inForce.by.get(of) ?? NO_NUMBERS;
+}
+export const rules = (es: EncSim, of: Rule): readonly number[] => numbersOf(es, of);
 export const holdsRule = (es: EncSim, of: Rule): boolean => rules(es, of).length > 0;
 const sum = (es: EncSim, of: Rule): number => rules(es, of).reduce((n, x) => n + x, 0);
 
@@ -141,7 +180,8 @@ export const ANY = 999;
 
 /** Keeps what happened for whoever answers it: after the words of the card being played, or at once where none is. */
 function later(es: EncSim, s: Fight, ev: Happened, n = 0, about: { foe?: EnemyUid; card?: CardUid } = {}): void {
-  s.queue.push({ ev, n, ...about, seen: es.enc.piles.habits.length });
+  const seen = es.enc.piles.habits.length, { foe, card } = about;
+  s.queue.push(foe !== undefined ? { ev, n, foe, seen } : card !== undefined ? { ev, n, card, seen } : { ev, n, seen });
   if (es.enc.piles.resolving === null) react(es, s);
 }
 function react(es: EncSim, s: Fight): void {
@@ -150,6 +190,8 @@ function react(es: EncSim, s: Fight): void {
   pushEffect(es, [own("react")], SELF, null);
 }
 function answer(es: EncSim, s: Fight): void {
+  // What nobody answers is passed over at once: that is most of what happens.
+  while (s.queue.length > 0 && !answered(es, s.queue[0]!.ev)) s.queue.shift();
   const next = s.queue.shift();
   s.now = next ?? null;
   if (next === undefined) {
@@ -285,7 +327,7 @@ function moult(es: EncSim, s: Fight, per: number = TUNING.per, { more = 0, keep 
   emitMech(es, MOULT, "moult", shed, () => (might > 0 ? `You climb out. ${shed} Shell off, ${might} Might.` : `You climb out. ${shed} Shell off.`));
   if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...SELF, source: { src: "case" } });
   // A moult gives it afresh, and does not add to what the last one left.
-  s.milk = rules(es, "milk");
+  s.milk = [...rules(es, "milk")];
   const after = eyesOf(s, shed);
   s.eyes = 0;
   s.eyesHalf = [];
@@ -780,7 +822,10 @@ const sideOf = (es: EncSim, card: CardUid): Side => {
 export const givesFood = (def: CardDef | undefined): boolean => { const own = (def === undefined || def.type === "junk" ? undefined : def.mech?.[MOULT] as unknown as CardData | undefined)?.sides[0]; return own?.fed === true || own?.bait === true; };
 /** A card that puts Shell on and does nothing else. */
 const onlyShell = (effect: Effect): boolean => effect.length > 0 && effect.every((op) => op.op === "block" || (op.op === "repeat" && onlyShell(op.effect)));
-const answered = (es: EncSim, ev: Happened): boolean => activeTriggers(es).some(({ trigger: t }) => t.on === "mech" && t.id === MOULT && t.ev === ev);
+const isFor = (t: Trigger, ev: string): boolean => t.on === "mech" && t.id === MOULT && t.ev === ev;
+/** What the relics and cards in play listen for: core's list of them is the same one until something in force has changed. */
+const heard = fact((of: ReturnType<typeof triggersOn>): ReadonlySet<string> => new Set(of.flatMap(({ trigger: t }) => (t.on === "mech" && t.id === MOULT ? [t.ev] : []))));
+export const answered = (es: EncSim, ev: Happened): boolean => heard(triggersOn(es, "mech")).has(ev) || es.enc.enemies.some((e) => enemyDef(es.game.content, e.enemy).triggers.some((t) => isFor(t, ev)));
 const cardCtx = (card: CardUid): EffectCtx => ({ source: { src: "card", card, attack: false }, target: null, subject: null, paired: false });
 const met = (es: EncSim, need: Need, card: CardUid): boolean => ("cond" in need.is ? [need.is] : need.is).some((is) => evalCondition(es, is, cardCtx(card)));
 
@@ -797,8 +842,10 @@ function lacks(es: EncSim, card: CardUid, face: CardFace, has: number): number {
 }
 /** The Shell a card in the hand takes in place of the energy she lacks; 0 where it takes none. */
 export function shellPrice(es: EncSim, card: CardUid): number {
-  const face = faceOf(es.game, es.run, card), each = Math.min(...rules(es, "pays"));
-  if (face === null || !Number.isFinite(each)) return 0;
+  const pays = rules(es, "pays");
+  if (pays.length === 0) return 0;
+  const face = faceOf(es.game, es.run, card), each = Math.min(...pays);
+  if (face === null) return 0;
   const price = each * lacks(es, card, face, es.enc.player.energy);
   return price <= es.enc.player.block ? price : 0;
 }
@@ -969,6 +1016,7 @@ const mechanic: Mechanic<Fight & Json> = {
       price: 0, waiting: 0, owed: 0, due: 0, dueHurts: false, putOff: null, shut: [], slab: null, slabbed: null, queue: [], reacting: false, now: null,
     } satisfies Fight as unknown as Fight & Json;
   },
+  copy: (s) => copied(s) as Fight & Json,
   acts: {
     menu: (es, s) => (whyNotMoult(es, s) === null ? [PAYLOAD] : []),
     problem: (es, s, payload) => (payload === PAYLOAD ? whyNotMoult(es, s) : "There is no such thing to do."),
@@ -987,8 +1035,8 @@ const mechanic: Mechanic<Fight & Json> = {
   costs: (_es, s, card, face) => face.cost + costMore(s, card),
   costLess: (es, s, card, face) => costLess(es, s, card, face),
   // Where no foe will do, every one is let through, so that `canPlay` can say why in the game's words and not the engine's.
-  aimable: (es, s, foe, card) => foes(es).includes(foe) && (willDo(es, s, card, foe) || !foes(es).some((f) => willDo(es, s, card, f))) && (takesIt(es, s, card, foe) || !foes(es).some((f) => takesIt(es, s, card, f))),
-  canPlay: (es, s, card) => {
+  aimable: (es, s, foe, card) => { const open = foes(es); return open.includes(foe) && (willDo(es, s, card, foe) || !open.some((f) => willDo(es, s, card, f))) && (takesIt(es, s, card, foe) || !open.some((f) => takesIt(es, s, card, f))); },
+  canPlay: (es, s, card, face) => {
     const { needs, limb, moults, holds, atBlow } = sideOf(es, card);
     if (holds !== undefined && s.holding.includes(es.run.deck[card]!.card)) return holds;
     if (s.tight > 0 && es.run.hp <= s.tight && defOf(es.game, es.run, card).type === "attack") return `An attack costs you ${s.tight} health.`;
@@ -997,7 +1045,7 @@ const mechanic: Mechanic<Fight & Json> = {
     const all = foes(es), nobody = (will: typeof takesIt): boolean => all.length > 0 && !all.some((foe) => will(es, s, card, foe));
     if (nobody(takesIt)) return all.every((foe) => sated(s, foe)) ? (all.length > 1 ? "They ate last turn." : "It ate last turn.") : "A boss wants two limbs.";
     if (nobody(willDo)) return atBlow === true ? "Nothing is about to hit you." : "First it must strike.";
-    if (onlyShell(faceOf(es.game, es.run, card)!.effect) && !answered(es, "over") && !answered(es, "skill")) {
+    if (onlyShell(face.effect) && !answered(es, "over") && !answered(es, "skill")) {
       if (holdsRule(es, "noShell")) return "You gain no more Shell.";
       if (es.enc.player.block - shellPrice(es, card) >= holdsNow(s)) return "Your shell is full.";
     }
@@ -1129,7 +1177,9 @@ const mechanic: Mechanic<Fight & Json> = {
     if (defOf(es.game, es.run, card).type !== "attack") return echo(effect, over, 1);
     const whole = over * (1 + s.again), hits = 1 + moreHits(s);
     if (soft(es)) s.softAttacks += 1;
-    Object.assign(s, { again: 0, twice: 0, swings: whole * hits });
+    s.again = 0;
+    s.twice = 0;
+    s.swings = whole * hits;
     s.milk = s.milk.map((left) => left - 1).filter((left) => left > 0);
     return echo(effect, whole, hits);
   },
@@ -1137,8 +1187,12 @@ const mechanic: Mechanic<Fight & Json> = {
   firesTurnEnd: true,
   hooks: {
     turnStart(es, s) {
-      Object.assign(s, { most: s.most == null ? null : { ...s.most, n: s.most.n + 1 }, old: es.enc.turn > 1 ? oldNext(s, es.enc.player.block) : 0, idle: 0, wet: false, shedNow: 0, moultsNow: 0, gained: 0, own: 0, smelt: [], ate: s.busy, busy: [], elbows: [], again: 0, twice: 0, anyAgain: 0, softAttacks: 0, staying: false, oil: false, dropped: 0, wedge: s.wedge === 1 ? 2 : s.wedge,
-        better: 0, chin: false, holding: [], raps: {}, met: {}, front: null, doubled: [], waiters: s.waiters.map((w) => ({ ...w, now: false })), turned: [], due: s.due + s.owed, dueHurts: s.waiting === 2, owed: 0, waiting: 0 });
+      s.most = s.most == null ? null : { ...s.most, n: s.most.n + 1 }; s.old = es.enc.turn > 1 ? oldNext(s, es.enc.player.block) : 0; s.idle = 0;
+      s.wet = false; s.shedNow = 0; s.moultsNow = 0; s.gained = 0; s.own = 0; s.smelt = []; s.ate = s.busy; s.busy = []; s.elbows = []; s.again = 0;
+      s.twice = 0; s.anyAgain = 0; s.softAttacks = 0; s.staying = false; s.oil = false; s.dropped = 0; s.wedge = s.wedge === 1 ? 2 : s.wedge;
+      s.better = 0; s.chin = false; s.holding = []; s.raps = {}; s.met = {}; s.front = null; s.doubled = [];
+      s.waiters = s.waiters.map((w) => ({ ...w, now: false })); s.turned = []; s.due = s.due + s.owed; s.dueHurts = s.waiting === 2; s.owed = 0;
+      s.waiting = 0;
       readHealth(es, s);
       for (const times of s.halfway.splice(0)) climbs(es, "halfMoult", times * s.knocked);
       if (es.enc.turn === 1) addBlock(es, PLAYER, TUNING.wears, SELF.source);
@@ -1147,7 +1201,8 @@ const mechanic: Mechanic<Fight & Json> = {
       const more = s.carry + s.early.more;
       if (more > 0) changeEnergy(es, more);
       if (s.early.times > 1) changeEnergy(es, es.enc.player.energy * (s.early.times - 1));
-      Object.assign(s, { carry: 0, early: { more: 0, times: 1 } });
+      s.carry = 0;
+      s.early = { more: 0, times: 1 };
     },
     blockComing(es, s, n) {
       if (holdsRule(es, "noShell")) return 0;
@@ -1171,7 +1226,10 @@ const mechanic: Mechanic<Fight & Json> = {
       later(es, s, "gone");
     },
     cardPlayed(es, s, card) {
-      Object.assign(s, { dropped: 0, stuffed: 0, swings: 1, lacked: s.lost });
+      s.dropped = 0;
+      s.stuffed = 0;
+      s.swings = 1;
+      s.lacked = s.lost;
       if (sideOf(es, card).holds !== undefined) s.holding.push(es.run.deck[card]!.card);
       const type = defOf(es.game, es.run, card).type;
       if (type !== "attack") return isFavor(es.run, card) ? undefined : later(es, s, "skill");
@@ -1197,7 +1255,9 @@ const mechanic: Mechanic<Fight & Json> = {
       es.log.open("play", "");
     },
     turnEnd(es, s) {
-      Object.assign(s, { knocked: 0, hurt: 0, carry: s.staying ? es.enc.player.energy : 0 });
+      s.knocked = 0;
+      s.hurt = 0;
+      s.carry = s.staying ? es.enc.player.energy : 0;
       if (hurdled(es, s)) {
         s.wedge = 1;
         emitMech(es, MOULT, "wedge", 1, () => "She gets down behind the hurdle.");

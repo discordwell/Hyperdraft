@@ -408,6 +408,15 @@ it("says in one place what 1 energy is worth, on every energy, and lights what i
   expect(said(1, 2)).toEqual([["turn, flame +2", true], ["win, flame +4", true]]);
 });
 
+// Regression (a judge of films, 2026-12-23): Double Wick's "1 or 2" pushed the corner to the right, and End turn and its signs ran off the window's edge.
+it("keeps End turn in the window with the longer count of Double Wick over it", () => {
+  const html = renderState(client, room(["beam", "fold", "fold", "beam", "dust"], { relics: ["doublewick"] }), [1728, 934]);
+  // The column stays as wide as End turn; the row over it hangs from the window's side and grows inward.
+  expect(/<div [^>]*data-region="turn-column" style="[^"]*"/.exec(html)?.[0]).toMatch(/right:20px.*grid-template-columns:100%/);
+  expect(html).toMatch(/justify-self:end;min-width:100%/);
+  expect(html).toContain("1–2</b>");
+});
+
 it("replaces the cancelled attack with a pause above its foe", () => {
   const { html, enc, obs } = fight("fight-hesitate");
   expect(enc.enemies[0]?.intent?.hesitate).toBe(true);

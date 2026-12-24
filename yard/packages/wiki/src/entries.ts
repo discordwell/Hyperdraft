@@ -266,6 +266,8 @@ export type WordEntry = Entry & {
   readonly short: Marked;
   /** The rules of it to the letter, a line each. */
   readonly exact?: readonly Marked[];
+  /** Rules of it that give away how the game ends, behind a press of their own, as a foe's (`FoeEntry.later`). */
+  readonly later?: readonly Marked[];
   /** Among which it is listed, by the id of `Entries.wordGroups`. */
   readonly group?: string;
   /** One of those that are needed first: 1 is the first of them. */
@@ -490,7 +492,7 @@ export function entryFaults(e: Entries): string[] {
   for (const k of e.eventKinds) if (k.stop !== undefined) leads(`events ${k.id}`, [`s:${k.stop}`]);
   for (const s of e.stops) { texts(`s:${s.id}`, ...(s.text ?? [])); words(`s:${s.id}`, s.word === undefined ? [] : [s.word]); }
   for (const w of e.words) {
-    texts(`t:${w.id}`, w.short, ...(w.exact ?? []));
+    texts(`t:${w.id}`, w.short, ...(w.exact ?? []), ...(w.later ?? []));
     if (w.plain !== undefined && w.plain.length > PLAIN_MOST) out.push(`t:${w.id}: its plain words take ${w.plain.length} letters, more than two sentences`);
   }
   for (const d of e.decks) { texts(`d:${d.id}`, ...(d.text ?? [])); leads(`d:${d.id}`, d.cards.map((c) => `c:${c.id}`)); }
