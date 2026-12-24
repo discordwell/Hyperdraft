@@ -500,7 +500,7 @@ export function termsFor(g: Game): GameTerms {
       kind: "term",
       forms: ["debt", "debts"],
       short: "What a blessing costs: a crack in your board, and its god's Bailiff after you in every fight until you land the feat the gods ask. Then he's gone, and the blessing is still yours.",
-      rules: only("debt.debt", "debt.bailiff", "debt.pay", "debt.feat"),
+      rules: only("debt.debt", "debt.bailiff", "debt.pay", "debt.feat", "debt.seen"),
       glyph: "debt",
     },
     {

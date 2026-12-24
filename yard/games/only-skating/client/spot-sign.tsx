@@ -1,6 +1,6 @@
 // The sign of a place on the page (docs/yard/only-skating/signs.md): the thing the place has with the number that counts,
 // what its rule does, a mark each, what it pays, and the kinds that count for more here. It lies in the top left corner, on
-// the page's margin, in every fight. The rule itself is said beside it, large, until the first press of the fight, and
+// the page's margin, in every fight. The rule itself is said in it, large, until the first press of the fight, and
 // again while the sign is pointed at or held with a finger; under it then come the rule to the letter and what each picture
 // on the sign means. What the numbers are is the rules' own (mechanics/line/spots*.ts `sign`).
 
@@ -21,7 +21,7 @@ import { KIND_NAME, LINE_LOOK, spotEaten, spotLine } from "./line.tsx";
 import { SIGN_H, TOP_LINE, marginOf } from "./margins.ts";
 import { UNSURE, WORSE_INK, wouldCome } from "./num.tsx";
 import { markGlyph, payMark, signRows, thingGlyph } from "./place-marks.ts";
-import type { GlyphName, Kind, LineView, Paid } from "./shape.tsx";
+import type { FightLayout, GlyphName, Kind, LineView, Paid } from "./shape.tsx";
 import { kindGlyph } from "./shape.tsx";
 import { PAY_STAMP, PayMark } from "./spot-board.tsx";
 import type { Numbers } from "./would.ts";
@@ -62,16 +62,38 @@ export function sentenceIn(key: string, wide: number, phone: boolean): { readonl
 const LEAD = 1.14;
 /** What is round the sentence, over it and beside it. */
 const ROUND = { desk: { y: 6, x: 14 }, phone: { y: 3, x: 8 } } as const;
+/** How high the sign's box is round the sentence, its edges with it. */
+const sentenceTall = (s: { readonly px: number; readonly lines: number }, phone: boolean): number => Math.ceil(s.px * LEAD * s.lines) + 2 * ROUND[phone ? "phone" : "desk"].y + 4;
 /** How far down the page the sentence reaches while it stands: what is said over the stage as the fight opens comes under it. */
 export const sentenceFoot = (key: string, wide: number, phone: boolean): number => {
-  const { px, lines } = sentenceIn(key, wide, phone);
-  return signAt(wide, phone).y + Math.ceil(px * LEAD * lines) + 2 * ROUND[phone ? "phone" : "desk"].y + 4;
+  return signAt(wide, phone).y + sentenceTall(sentenceIn(key, wide, phone), phone);
 };
 /** How far right it reaches there: the thing before it, and its longest line, a letter of which is at most .46 of its size. */
 export const sentenceEnd = (key: string, says: string, wide: number, phone: boolean): number => {
   const { px, lines } = sentenceIn(key, wide, phone);
   return signAt(wide, phone).x + (phone ? 50 : 90) + Math.ceil(Math.max(...linesOf(says, lines).map((x) => x.length)) * px * 0.46);
 };
+/** How wide a letter of it is, of its size, with the space after it. */
+const LETTER = 0.4;
+/** How far her hat reaches over the height a page gives her, and her head to the side of her feet, as shares of that height. */
+const HEAD = { over: 0.1, side: 0.17 } as const;
+/** How high a foe's row of signs is on a phone, and how far it reaches to a side where it holds two. */
+const FOE_SIGNS = { h: 21, half: 42 } as const;
+/**
+ * On a phone she may stand as high as the sentence reaches, and it lay over her face (2026-12-23, The First Boots at 844 by
+ * 390). There it lies in a box of its own, right of her head and short of the first foe's signs. Null where the sign's own
+ * box is clear of her.
+ */
+export function saidBeside(key: string, says: string, wide: number, l: Pick<FightLayout, "hero" | "foes">): { readonly x: number; readonly px: number } | null {
+  const { hero, foes } = l, foot = sentenceFoot(key, wide, true), { px, lines } = sentenceIn(key, wide, true);
+  if (hero.feet.y - hero.height * (1 + HEAD.over) >= foot - 4) return null;
+  const x = Math.round(hero.feet.x + hero.height * HEAD.side + ROUND.phone.x);
+  const end = Math.min(wide, ...foes.filter((f) => f.intent.y - FOE_SIGNS.h < foot).map((f) => f.intent.x - FOE_SIGNS.half));
+  const letters = Math.max(...linesOf(says, lines).map((w) => w.length));
+  return { x, px: Math.min(px, Math.floor((end - x - 2 * ROUND.phone.x - 4) / (letters * LETTER))) };
+}
+/** How wide that box is. */
+export const besideWide = (key: string, says: string, wide: number, px: number): number => Math.ceil(Math.max(...linesOf(says, sentenceIn(key, wide, true).lines).map((w) => w.length)) * px * LETTER) + 2 * ROUND.phone.x + 4;
 export const signFoot = (wide: number, phone: boolean): number => signAt(wide, phone).y + (phone ? TOUCH.h : DESK.h);
 
 /** A sentence in so many lines of about one length: the break that leaves the longest line shortest. */
@@ -104,12 +126,12 @@ function Fig(props: { readonly now: string | undefined; readonly then: string | 
 }
 
 /** The thing of the place and the number that counts. */
-function Thing(props: { readonly thing: string; readonly figure: SpotFigure; readonly size: Size; readonly then?: Would; readonly art?: string | null }) {
+function Thing(props: { readonly thing: string; readonly figure: SpotFigure; readonly size: Size; readonly then?: Would; readonly art?: string | null; /** It stands on the page already, in the sign. */ readonly again?: boolean }) {
   const { figure: f, size: z } = props;
   return (
     <>
       <Glyph name={thingGlyph(props.thing)} size={z.thing} />
-      <Fig now={f.n} then={props.then == null ? undefined : props.then.n} px={z.n} attrs={{ "data-sign-n": "" }} />
+      <Fig now={f.n} then={props.then == null ? undefined : props.then.n} px={z.n} {...(props.again === true ? {} : { attrs: { "data-sign-n": "" } })} />
       {f.kind !== undefined && <Glyph name={kindGlyph(f.kind)} size={z.mark} />}
       {props.art != null && (
         <span data-sign-card="" style={{ display: "inline-block", flex: "none", width: Math.round(z.thing * 0.76), height: z.thing - 2, overflow: "hidden", borderRadius: 3, border: "2px solid var(--game-bone)", boxSizing: "border-box" }}>
@@ -233,14 +255,14 @@ function useFirstPress(fresh: boolean): boolean {
   return stands && fresh;
 }
 
-/** How long the sentence takes to run in to its sign, ms. */
+/** How long the box of the sentence takes to close to the sign, ms. */
 const FOLD_MS = 160;
 
 /**
- * The sign, with the rule beside it as long as nothing has been done. `lit`: the line as it stands would do it. `then`: how
+ * The sign, with the rule in it as long as nothing has been done. `lit`: the line as it stands would do it. `then`: how
  * it would stand with the card looked at. `fresh`: nothing has been done in this fight. `art`: the picture of a card of hers.
  */
-export function PlaceSign(props: { readonly line: LineView; readonly place: string; readonly lit: boolean; readonly then?: Numbers["spot"] | undefined; readonly paid: Paid | null; readonly wide: number; readonly fresh: boolean; readonly phone?: boolean; readonly art: (uid: number) => string | null }) {
+export function PlaceSign(props: { readonly line: LineView; readonly place: string; readonly lit: boolean; readonly then?: Numbers["spot"] | undefined; readonly paid: Paid | null; readonly wide: number; readonly fresh: boolean; readonly phone?: boolean; /** Where the sentence lies in a box of its own (`saidBeside`). */ readonly beside?: { readonly x: number; readonly px: number } | null; readonly art: (uid: number) => string | null }) {
   const { line, paid } = props, spot = line.spot, trick = spot.trick;
   const p = props.phone === true, z = p ? TOUCH : DESK, round = ROUND[p ? "phone" : "desk"];
   const still = levelOf(useSnap().shell.settings.motion) === "off";
@@ -267,20 +289,38 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const bad = then === null || then.sign === null ? says?.sign.bad === true : then.sign.bad === true;
   const ink = bad ? WORSE_INK : lit ? "var(--hot)" : undefined;
   const at = signAt(props.wide, p), open = (first || asked) && says !== null;
-  const text = says === null ? null : sentenceIn(says.key, props.wide, p);
+  const beside = props.beside ?? null;
+  const text = says === null ? null : { ...sentenceIn(says.key, props.wide, p), ...(beside === null ? {} : { px: beside.px }) };
+  /** The sentence stands over what the sign says after its thing: that waits until it has folded. */
+  const short = open && beside !== null;
+  const frame = { borderColor: lit ? "var(--hot)" : "var(--game-iron-edge)", boxShadow: lit ? "0 0 14px var(--hot)" : undefined } as const;
+  const tall = text === null ? z.h : sentenceTall(text, p), art = says?.sign.card === undefined ? null : props.art(says.sign.card);
   const tail = says !== null && (says.sign.marks.length > 0 || pays.some((x) => payMark(x).glyphs.length > 0));
   return (
     <div data-region="place-sign" {...{ [SAYS_PLACE]: "" }} {...(trick === null ? {} : { "data-spot-trick": trick.key, "data-trick-state": trick.state })} {...(props.lit && !gone ? { "data-lit": "true" } : {})} {...(then !== null && lit !== props.lit ? { "data-would-light": String(lit) } : {})} style={{ position: "absolute", left: at.x, top: at.y, zIndex: "var(--z-live)", pointerEvents: "none", opacity: goes ? 0 : spoilt || says?.sign.rests === true ? 0.5 : 1, transition: goes ? "opacity 300ms ease-in 260ms" : "opacity var(--would-ms, 0ms)" }}>
       <div {...tip} role="note" aria-label={says === null ? `${props.place}. ${spotLine(spot)}` : `${props.place}. ${says.says}`} style={{ position: "relative", display: "inline-flex", pointerEvents: "auto", ...(p ? { margin: `-${REACH.up}px 0 0 -${at.x}px`, padding: `${REACH.up}px 0 ${REACH.down}px ${at.x}px` } : {}) }}>
-        <span data-sign="" style={{ ...LINE_LOOK, position: "relative", boxSizing: "border-box", display: "inline-flex", alignItems: "center", gap: z.gap, height: z.h, padding: `0 ${z.pad}px`, borderRadius: z.round, borderColor: lit ? "var(--hot)" : "var(--game-iron-edge)", boxShadow: lit ? "0 0 14px var(--hot)" : undefined, transition: "box-shadow 200ms", whiteSpace: "nowrap" }}>
+        <span data-sign="" style={{ ...LINE_LOOK, position: "relative", boxSizing: "border-box", display: "inline-flex", alignItems: "center", gap: z.gap, height: z.h, padding: `0 ${z.pad}px`, borderRadius: z.round, ...frame, ...(open ? { boxShadow: undefined } : {}), transition: "box-shadow 200ms", whiteSpace: "nowrap" }}>
           {says !== null && (
             <span data-sign-thing={row!.thing} style={{ display: "inline-flex", alignItems: "center", gap: z.near, color: ink }}>
-              <Thing thing={row!.thing} figure={says.sign} size={z} then={then?.sign ?? null} art={says.sign.card === undefined ? null : props.art(says.sign.card)} />
+              <Thing thing={row!.thing} figure={says.sign} size={z} then={then?.sign ?? null} art={art} />
             </span>
           )}
+          {!short && tail && <Stroke size={z} />}
+          {!short && says !== null && <Marks marks={says.sign.marks} size={z} then={then?.sign ?? null} />}
+          {!short && <Stamp pays={pays} either={row?.either === true} size={z} />}
+          {!short && says !== null && kinds.length > 0 && <Stroke size={z} />}
+          {!short && kinds.map((k) => (
+            <Favours key={k} line={line} kind={k} size={z} struck={spotEaten(spot)} />
+          ))}
+          {/* One box, that of the sign: while the rule is said it is as large as the sentence, with the thing at its left end, and then it closes round the thing. */}
           {says !== null && (
-            <span style={{ position: "relative", alignSelf: "stretch", width: 0, marginRight: -z.gap }}>
-              <span ref={whole} data-sentence={open ? "stands" : "folded"} aria-hidden={!open} className="display" style={{ ...LINE_LOOK, position: "absolute", left: 0, top: "calc(-1 * var(--stroke))", boxSizing: "border-box", padding: `${round.y}px ${round.x}px`, borderRadius: z.round, fontSize: text!.px, lineHeight: LEAD, letterSpacing: "0.02em", textTransform: "uppercase", pointerEvents: open ? "auto" : "none", zIndex: 1, clipPath: open ? "inset(-2px -2px -2px -2px)" : "inset(-2px 100% -2px -2px)", visibility: open ? "visible" : "hidden", transition: still ? undefined : `clip-path ${FOLD_MS}ms ease-in, visibility 0s linear ${open ? 0 : FOLD_MS}ms` }}>
+            <span ref={whole} aria-hidden={!open} style={{ ...LINE_LOOK, ...frame, position: "absolute", left: `calc(${beside === null ? 0 : beside.x - at.x}px - var(--stroke))`, top: "calc(-1 * var(--stroke))", boxSizing: "border-box", ...(beside === null ? { minWidth: "calc(100% + 2 * var(--stroke))" } : {}), height: tall, display: "flex", alignItems: "center", gap: z.gap, padding: `0 ${round.x}px 0 ${beside === null ? z.pad : round.x}px`, borderRadius: z.round, zIndex: 1, pointerEvents: open ? "auto" : "none", clipPath: open ? "inset(-24px)" : beside === null ? `inset(0 calc(100% - ${2 * z.thing}px) ${tall - z.h}px 0)` : "inset(0 100% 0 0)", visibility: open ? "visible" : "hidden", transition: still ? undefined : `clip-path ${FOLD_MS}ms ease-in, visibility 0s linear ${open ? 0 : FOLD_MS}ms` }}>
+              {beside === null && (
+                <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", gap: z.near, color: ink, transform: open ? "none" : `translateY(${(z.h - tall) / 2}px)`, transition: still ? undefined : `transform ${FOLD_MS}ms ease-in` }}>
+                  <Thing thing={row!.thing} figure={says.sign} size={z} then={then?.sign ?? null} art={art} again />
+                </span>
+              )}
+              <span data-sentence={open ? "stands" : "folded"} className="display" style={{ fontSize: text!.px, lineHeight: LEAD, letterSpacing: "0.02em", textTransform: "uppercase" }}>
                 {linesOf(says.says, text!.lines).map((l, i) => (
                   <span key={i} data-words="line" style={{ display: "block", whiteSpace: "nowrap" }}>
                     {l}
@@ -289,13 +329,6 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
               </span>
             </span>
           )}
-          {tail && <Stroke size={z} />}
-          {says !== null && <Marks marks={says.sign.marks} size={z} then={then?.sign ?? null} />}
-          <Stamp pays={pays} either={row?.either === true} size={z} />
-          {says !== null && kinds.length > 0 && <Stroke size={z} />}
-          {kinds.map((k) => (
-            <Favours key={k} line={line} kind={k} size={z} struck={spotEaten(spot)} />
-          ))}
         </span>
       </div>
     </div>

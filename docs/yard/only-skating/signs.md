@@ -30,6 +30,9 @@ marks with their words; `client/spot-sign.tsx` lays it all on the page.
   same length (`text-wrap: balance`, the box as wide as they ask): never a last line of three words.
 - **Large.** 32 px on a wide desk, 26 at 1024, 15 on a phone (today 20 and 13, in the serif), as the display face draws
   them. No name of the place, no note, no pay in words: the sentence is the only thing said.
+- **It says how it plays:** what happens in a turn and what to do, in plain words with their numbers. Where 75 letters are
+  too few for all of it, it says the one thing she must do, and what is under the pointer carries the rest.
+- **On a phone** it stands right of her head where she is as high as it reaches, clear of the first man's signs.
 - **All 57 have it.** The three rooms under the city (Brother Many, Health and Safety, The Reading Room) are like the rest.
 - The five fights without a rule of their place (New Boots, The Provost, The Walking Cathedral, The Unbending, The
   Huntsman) have no sentence.
@@ -141,7 +144,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | The Statue | `statue` | 0–12: the most a landing on the knight may be | a landing on him that small | **out** 1 |  |
 | The Closed Bridge | `parapet` | none | he shows his Hammer | **does not hit** | any stop you like next |
 | Brother Many | `bones` | 2: what he is once felled | never | **not here** (a spin) 0 |  |
-| Health and Safety | `rules` | 12+: what a landing must be for the Inspector | a landing that big | **harder** +3, she has ridden: three for each turn of it |  |
+| Health and Safety | `rules` | 12+: what a landing must be for the Inspector | a landing that big | **harder** +3, for each turn she rides |  |
 | The Reading Room | `lamp` | 2/3: tricks played this turn | the next trick is the third | **not here** 0 |  |
 | Old No | `signs` | 3: signs that stand | a landing that takes one down | **gets up** |  |
 | The Pay Wagon | `doors` | 3: men who still want their pay | her Block stops one of them | **plate** 40 |  |

@@ -471,7 +471,7 @@ describe("The Bought", () => {
     const him = first(s);
     s = unhurt(s);
     expect(trickNow(s)!.key).toBe("a2-debt");
-    expect(viewOf(s).spot.trick?.says).toContain("Only a landing that ends on his trick reaches him");
+    expect(viewOf(s).spot.trick?.says).toContain("Only a landing that ends on his kind of trick hits him");
     expect(viewOf(lineFor(s, 500)).lands.map((l) => l.foe), "a plain card's line").toEqual([]);
     const kind = KINDS[trickNow(s)!.on[0]!]!;
     const signs = (x: GameState) => read(game, x).enc.enemies.map((e) => spotTraits(read(game, x), lineIn(game, x), e.uid).map((t) => t.id));
