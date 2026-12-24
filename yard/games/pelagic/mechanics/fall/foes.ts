@@ -24,6 +24,7 @@ import { WOKE, ownForm, ownForms, ownHarder, ownHears, ownTakes } from "./own.ts
 import { bodyOf, isPart, partsOf, standsIn } from "./parts.ts";
 import { countTurn } from "./ledger.ts";
 import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
+import { AWAY } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
 import { drop } from "./verbs/food.ts";
 import { takenWhole } from "./verbs/join.ts";
@@ -190,6 +191,7 @@ function huntOver(es: EncSim, s: FallState, hunter: EnemyUid, how: "killed" | "f
 }
 /** The hunter goes, by its own rule, as `ev` tells it: that is a hunt won. */
 export function huntLeaves(es: EncSim, s: FallState, e: EnemyState, ev: FallEv, n: number): void {
+  s.flags[AWAY] = 1;
   huntOver(es, s, e.uid, "fled");
   // Told after it is gone: the log says so once, in these words (`retells`).
   tell(es, s, ev, n, { who: { e: e.uid }, cause: ruleCause("own") });

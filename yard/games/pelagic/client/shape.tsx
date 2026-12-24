@@ -358,6 +358,8 @@ export type PgObs = Observation & {
   readonly unknownsMet: Readonly<Record<string, string>>;
   /** The hunt the run last won, by its key (content/keys.ts `FIGHTS`), or null: the map names no act's last fight. */
   readonly won: string | null;
+  /** Its hunter went away alive: nobody lies in its water. */
+  readonly away: boolean;
   /** The boss at the foot of this act's slope, by its fight's key: which of the act's two the run was dealt, known from the act's first day. */
   readonly foot: string;
   /** Who a lost run was lost to, by its id in the content; null while it goes on, for one won, and where no hunt ended it. */
