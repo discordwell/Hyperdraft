@@ -61,7 +61,9 @@ function bursts(g: G, art: Art, { s, at, turn, k, lasts, seed }: Parting, [x, y,
   for (let i = 0; i < 20; i++) {
     // The large ones lie side by side where the pane was, and the small ones are struck out of the gaps between them.
     const large = i < LARGE, along = large ? (i + 0.5) / LARGE - 0.5 : c(i) - 0.5, [mx, my] = [along * w * k, (c(i + 20) - 0.5) * (large ? 0.2 : 0.7) * h * k], way = Math.atan2(my + (c(i + 40) - 0.5) * 1.6 * h * k, mx + (c(i + 60) - 0.5) * 0.3 * w * k), v = (large ? 0.7 + 0.9 * c(i + 80) : 1.4 + 3 * c(i + 80)) * z;
-    base(); g.translate(mx + Math.cos(way) * goes(t, v), my + Math.sin(way) * goes(t, v)); g.rotate((c(i + 100) - 0.5) * (large ? 0.7 + 3 * t : 6 + 8 * t)); g.scale(1, 0.25 + 0.75 * Math.abs(Math.cos((1.2 + 3 * c(i + 120)) * t))); ofHouse(g, art(HOUSE), 'shard', i, (large ? 0.72 + 0.3 * c(i + 140) : 0.16 + 0.24 * c(i + 140)) * z);
+    base(); g.translate(mx + Math.cos(way) * goes(t, v), my + Math.sin(way) * goes(t, v)); g.rotate((c(i + 100) - 0.5) * (large ? 0.7 + 3 * t : 6 + 8 * t)); g.scale(1, 0.25 + 0.75 * Math.abs(Math.cos((1.2 + 3 * c(i + 120)) * t))); const long = (large ? 0.72 + 0.3 * c(i + 140) : 0.16 + 0.24 * c(i + 140)) * z, seen = g.globalAlpha; ofHouse(g, art(HOUSE), 'shard', i, long);
+    // As it turns it catches the light.
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = seen * (0.2 + 0.5 * Math.abs(Math.sin((1.2 + 3 * c(i + 120)) * t))); ofHouse(g, art(HOUSE), 'shard', i, long); g.globalCompositeOperation = 'source-over'; g.globalAlpha = seen;
   }
   for (let i = 0; i < 6; i++) { const a = c(200 + i) * 6.3, v = (0.5 + c(210 + i)) * z; base(); g.translate((c(230 + i) - 0.5) * 0.6 * w * k + Math.cos(a) * goes(t, v), Math.sin(a) * goes(t, v)); g.rotate(c(240 + i) * 6.3 + (c(250 + i) - 0.5) * 3 * t); loose(g, art(LOOSE), 'leaf', (0.15 + 0.08 * c(i)) * z); }
   g.globalAlpha = 1;
@@ -80,7 +82,7 @@ export function parts(g: G, art: Art, p: Parting, t: number, d: number): void {
     // Its empty frame still stands for a moment, and shakes.
     if (t < holds(s)) { base(); g.rotate(p.turn); g.scale(k, k); g.translate(-s.mid[0] + 7 * Math.sin(t * 70) * (t / holds(s)), -s.mid[1]); paintShip(g, art, s, { ...QUIET, panes: EMPTY }); g.globalAlpha = 1; return; }
     // Two halves drift apart and turn slowly, the engine comes off where it sat, and between them goes all that was held in there.
-    if (torn !== null && p.sheds !== true) piece((torn.x + s.w) / 2, 84, 6, 0.2, () => half(g, art, p, torn, 'stern', d));
+    if (torn !== null && p.sheds !== true) piece((torn.x + s.w) / 2, 84, /* above the bow that she keeps, which drifts off to that side too */ p.kept === true && s.made.t === 'panes' ? -44 : 6, 0.2, () => half(g, art, p, torn, 'stern', d));
     if (torn !== null && p.kept !== true) piece(torn.x / 2, p.sheds === true ? -190 : -96, p.sheds === true ? -24 : 12, -0.16, () => half(g, art, p, torn, 'bow', d));
     const { joint } = s; if (joint !== undefined && p.sheds !== true) { const long = 3.3 * joint[1]; piece(joint[0], 150, 44, -0.7, () => { g.translate(joint[0] + 0.3 * long, amid(s)); loose(g, art(LOOSE), 'engine', long); }); }
     loosens(g, art, p, t, base, z, p.sheds === true ? -0.22 : ((torn?.x ?? s.mid[0]) - s.mid[0]) / s.w, p.sheds === true ? 0.4 : 0.6); g.globalAlpha = 1; return;
