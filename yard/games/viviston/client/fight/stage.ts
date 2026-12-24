@@ -1485,7 +1485,7 @@ export class Stage {
     for (const [id, to] of at) {
       const q = this.pos.get(id), on = handOf(v, id)?.on ?? null, thrown = this.flights.at(id) ?? (on === null ? null : this.flights.grip(id, on));
       const lands_ = q === undefined ? null : this.landed(id); if (q !== undefined && lands_ !== null) { const { from } = this.landing.get(id)!; Object.assign(q, { x: from.x + (to.x - from.x) * lands_.way, y: from.y + (to.y - from.y) * lands_.way, vx: 0, vy: 0, seen: this.now }); continue; }
-      const sent = this.volley(id, to); if (q !== undefined && sent !== null) { Object.assign(q, sent, { vx: 0, vy: 0, seen: this.now }); continue; }
+      const sent = this.dive(id) ?? this.volley(id, to); if (q !== undefined && sent !== null) { Object.assign(q, sent, { vx: 0, vy: 0, seen: this.now }); continue; }
       // Whoever throws is still swinging when it lets go.
       if (q !== undefined && thrown !== null) { const speed = this.flights.speed(on !== null && this.flights.has(on) ? on : id); Object.assign(q, thrown, { vx: speed.x, vy: speed.y, seen: this.now }); continue; }
       if (q !== undefined && (this.due.get(id) ?? 0) > this.now && !this.drags(id)) { q.seen = this.now; continue; }
@@ -2527,6 +2527,17 @@ export class Stage {
     const it = this.volleys.get(id); if (it === undefined) return null; const t = (this.now - it.t) / 0.8, q = this.view === null ? undefined : thingOf(this.view, id); if (t >= 1 || t < 0 || q === undefined || this.drags(id)) { this.volleys.delete(id); return null; }
     const z = this.z, u = 1 - (1 - t) ** 2.2, { from, way } = it, m = { x: from.x + 300 * z * way.x, y: from.y + 300 * z * way.y }, at = { x: (1 - u) ** 2 * from.x + 2 * u * (1 - u) * m.x + u * u * to.x, y: (1 - u) ** 2 * from.y + 2 * u * (1 - u) * m.y + u * u * to.y };
     const goes = Math.atan2((1 - u) * (m.y - from.y) + u * (to.y - m.y), (1 - u) * (m.x - from.x) + u * (to.x - m.x)), k = Math.max(0, Math.min(1, (t - 0.35) / 0.65)), turns = this.points(q) - goes; it.lies = goes + Math.atan2(Math.sin(turns), Math.cos(turns)) * k * k * (3 - 2 * k); return at;
+  }
+  /** Missiles that go down into her now: from where, once they have set out, and where and when they are there. */
+  private readonly dives_ = new Map<string, { from: Spot | null; readonly to: Spot; readonly at: number; readonly takes: number }>();
+  /** Of the playing turn: a missile is there in `lead` seconds, and until its last `takes` it hangs where it is; then it goes faster and faster (asked for so, 2026-12-23). */
+  dives(id: string, to: Spot, lead: number, takes: number): void { if (!this.o.calm && this.pos.has(id)) this.dives_.set(id, { from: null, to, at: this.now + lead, takes: Math.min(takes, lead) }); }
+  /** Whether it has gone down, and bursts there. */
+  dived(id: string): boolean { return this.dives_.delete(id); }
+  /** Where one is that goes down; null: none does, or not yet. */
+  private dive(id: string): Spot | null {
+    const it = this.dives_.get(id), q = this.pos.get(id); if (it === undefined || q === undefined) return null; if (this.view === null || thingOf(this.view, id) === undefined) { this.dives_.delete(id); return null; }
+    const t = Math.min(1, 1 - (it.at - this.now) / it.takes); if (t <= 0) return null; const { x, y } = (it.from ??= { x: q.x, y: q.y }), u = t * t; return { x: x + (it.to.x - x) * u, y: y + (it.to.y - y) * u };
   }
   /** Of the playing turn: a ship comes in and strikes there in `lead` seconds. `stops`: her shield holds it. `self`: it is the missile itself. Whether that is seen. */
   blow(id: string, to: Spot, lead: number, how: "strikes" | "stops" | "self" = "strikes", rests = Infinity): boolean {
