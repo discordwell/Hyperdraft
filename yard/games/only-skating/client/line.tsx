@@ -49,7 +49,7 @@ import { part } from "../content/keys.ts";
 import { story } from "../bible/story.ts";
 import { staleLine } from "../mechanics/line/stale.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
-import type { Lot, SpotArrival, SpotPay, TimesPart } from "../mechanics/types.ts";
+import type { Lot, SpotArrival, SpotPay, Symbols, TimesPart } from "../mechanics/types.ts";
 import { FoeSign } from "./stop-figure.tsx";
 import { GOD_TRICK_OF } from "../mechanics/types.ts";
 import type { KindPart } from "./sum.tsx";
@@ -366,8 +366,8 @@ const addsOn = (s: { readonly line: number; readonly after: number }): readonly 
 ];
 const Adds = (props: { readonly adds: ReturnType<typeof addsOn> }) => props.adds.map(({ text, ink }) => <span key={ink} style={{ color: ink, whiteSpace: "nowrap" }}>{text}</span>);
 
-/** One card of the line as its chip draws it: its uid, name, points, whether it is plain, the kind its card is filed under, what it put on the bar (`put`), what it does from the line (`says`), and who has it in a frame (`framed`). */
-export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly kind: Kind | null; readonly put: LineView["cards"][number]["put"]; /** Its picture. */ readonly art?: string | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number; /** Riding on, which is pointed at, takes it off the line. */ readonly goes?: true };
+/** One card of the line as its chip draws it: its uid, name, points, whether it is plain, the kind its card is filed under, what it put on the bar (`put`) and what of that lies there no more (`off`), what it does from the line (`says`), and who has it in a frame (`framed`). */
+export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly kind: Kind | null; readonly put: LineView["cards"][number]["put"]; readonly off?: Symbols; /** Its picture. */ readonly art?: string | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number; /** Riding on, which is pointed at, takes it off the line. */ readonly goes?: true };
 
 /**
  * The cards drawn as chips in `room` px, oldest first, and the newest the row has no room for, drawn as one chip with
@@ -571,12 +571,15 @@ export function stuckLay(t: Pick<LineChip, "points" | "plain" | "into" | "put">,
 /** A card in the line, stuck on the iron: its picture, askew, and on it what it gives (`stuckLay`), its points as the sum beside it takes them. */
 export function Stuck(props: { readonly card: LineChip; readonly w: number; readonly h: number }) {
   const { card: t, w, h } = props, { adds, apart, px, signs, sign, beside } = stuckLay(t, w, h);
-  const put = signs.map(({ k, n }, i) => (
-    <span key={i} data-puts={`${k}:${n}`} style={{ display: "inline-flex", alignItems: "center", fontSize: sign * 0.9 }}>
-      <Glyph name={kindGlyph(k)} size={sign} />
-      {n > 1 && `×${n}`}
-    </span>
-  ));
+  const put = signs.map(({ k, n }, i) => {
+    const off = (t.off?.[k] ?? 0) >= signs.slice(0, i + 1).reduce((m, x) => m + (x.k === k ? x.n : 0), 0);
+    return (
+      <span key={i} data-puts={`${k}:${n}`} {...(off ? { "data-off": "" } : {})} style={{ display: "inline-flex", alignItems: "center", fontSize: sign * 0.9, ...(off ? { opacity: 0.35, filter: "saturate(0)" } : {}) }}>
+        <Glyph name={kindGlyph(k)} size={sign} />
+        {n > 1 && `×${n}`}
+      </span>
+    );
+  });
   const row: CSSProperties = { position: "absolute", left: 0, right: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 1, color: "var(--paper)", textShadow: "none" };
   return (
     <>
