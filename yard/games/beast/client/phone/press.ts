@@ -54,6 +54,13 @@ export function holdPress(on: EventTarget, at: PointerAt, slop: number, ms: numb
 export type HeldRead = { readonly show: () => void; readonly done: (stood: boolean) => void };
 
 /**
+ * What a hold on the card that stands picked does: `open` its page, which stays as the finger lifts; `shut` it again where
+ * a busy page heard a tap or a drag late. Regression (played by finger, 2026-12-23): a tap that puts the card back opened
+ * its page over the fight.
+ */
+export const opensPage = (open: () => void, shut: () => void): HeldRead => ({ show: open, done: (stood) => void (stood || shut()) });
+
+/**
  * A finger's hold that reads while it is down (as asked, 2026-12-23): `show` once the press has stood `ms` within `slop`
  * px, `done` once that finger lifts, leaves the card (`over`) or is taken away. A tap heard late behind a busy page stays
  * a tap: there is no finger left to read for. Returns the cancel, which ends a read under way.

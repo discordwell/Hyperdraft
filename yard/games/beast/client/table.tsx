@@ -16,7 +16,7 @@
 
 import type { CSSProperties } from "react";
 import type { ActionId, CardDef, CardFaceView, CardUid, EncounterView, EnemyDef, EnemyView, Game, IntentView, Observation, Op, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
-import { GREY_MAN, HIS_SIGN, unlit } from "./all-along.ts";
+import { GREY_MAN, HIS_SIGN, WIPE_IT_CLEAN, unlit } from "./all-along.ts";
 import { nameOver } from "./quiet.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
@@ -127,6 +127,22 @@ export function standing(m: Pick<Model, "obs" | "shown" | "view">): readonly Ene
 }
 
 /**
+ * How the Grey Man has the lamps of the block (his-lights.tsx; 2026-12-23): `lays`, his first blow is on; `sunk`, Wipe It Clean
+ * is what he does next and he is loose to do it, all of that turn; `out`, it is on. Null: they are as they were.
+ */
+export type HisLamps = "lays" | "sunk" | "out";
+export function hisLamps(m: Pick<Model, "obs" | "shown" | "view" | "told">): HisLamps | null {
+  if (m.told?.wipes === true) return "out";
+  if (m.told?.lays === true) return "lays";
+  const him = standing(m).find((e) => (e.enemy as string) === GREY_MAN);
+  if (him === undefined || him.intentHidden === true || him.intent?.name !== WIPE_IT_CLEAN || him.intent.hesitate) return null;
+  const uid = him.uid as unknown as number;
+  return m.told?.struck?.includes(thingFigure(uid)) === true || standOf(m, uid) !== "loose" ? null : "sunk";
+}
+/** How much nearer he stands while they are down for it, in his heights: his place on the page, his plate and what is said over him stay. */
+export const hisStep = (m: Pick<Model, "obs" | "shown" | "view" | "told">): number => (["sunk", "out"].includes(hisLamps(m) ?? "") ? 0.3 : 0);
+
+/**
  * The sleepers of a one-hand room (mechanics/cage/one-hand.ts) that the card being played has woken so far, by uid, each as
  * the step leaves it. They wake on the beat its Fright lands on them and not as the step ends: that is the moment worth
  * seeing (asked for 2026-12-22). Its noise lands on sleepers too and wakes none, so who wakes is the newest observation's to say.
@@ -231,7 +247,7 @@ export function changing(m: Pick<Model, "obs" | "shown" | "view" | "told">): num
   return m.told?.gate === "changes" ? stood(m, BOSSES_LATER.enemies.unlocked) : null;
 }
 
-const stood = (m: Pick<Model, "obs" | "shown" | "view">, enemy: string): number | null => (standing(m).find((e) => (e.enemy as string) === enemy)?.uid as unknown as number | undefined) ?? null;
+export const stood = (m: Pick<Model, "obs" | "shown" | "view">, enemy: string): number | null => (standing(m).find((e) => (e.enemy as string) === enemy)?.uid as unknown as number | undefined) ?? null;
 
 /** Who has come by the rules and is not seen yet, or is there no more, as the last fight's two turns are told: his second form till the first gives way to it; what is in the room till he is in there, and then the door he came by. */
 function unseen(m: Pick<Model, "obs" | "shown" | "view" | "told">): number | null {
@@ -1120,7 +1136,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
       return readyFor(keyOf(enemy), move.intent.name);
     };
     // SCP-173 has come a step nearer to him for each move it made, as far as the room lets it (mechanics/cage/foes/scp_173.ts).
-    const nearer = (uid: number, height: number): number => Math.min(3, now(uid)?.foe?.steps ?? 0) * STEP * height;
+    const nearer = (uid: number, height: number): number => (uid === stood(m, GREY_MAN) ? hisStep(m) : Math.min(3, now(uid)?.foe?.steps ?? 0) * STEP) * height;
     // Its feet over its plate, where all it is drawn with is wider to one side of them (skin/reach.ts `CAST_FEET`).
     const onItsFeet = (p: Point, enemy: string, height: number): Point => ({ ...p, x: p.x - figureFeet(look.figureArt(enemy)) * height });
     // A heap of Left Shoes is off the floor while his next card misses it (mechanics/cage/foes/shoes.ts), loose or in the cage.
@@ -1900,7 +1916,7 @@ export function withTaken(i: Intent | null, turn: Pick<CageTurn, "field"> | null
   const field = turn?.field?.by === uid ? turn.field : null;
   const n = field === null ? 0 : pv === null ? Number(field.next) : pv.takes;
   if (n === 0) return i;
-  const chip = { glyph: "discard", n, times: 1, tip: pv === null ? "The next card you play also takes a random card from your hand." : "This card also takes a random card from your hand." };
+  const chip = { glyph: "discard", n, times: 1, tip: pv === null ? "The next card you play also puts a random card from your hand in your discard pile." : "This card also puts a random card from your hand in your discard pile." };
   const block = (field?.block ?? 0) * n;
   const pays = block === 0 ? [] : [{ glyph: "block", n: block, times: 1, tip: `The card it takes gives you ${block} Block.` }];
   return { chips: [...(i?.chips ?? []), chip, ...pays], unread: i?.unread ?? false };

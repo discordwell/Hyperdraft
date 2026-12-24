@@ -109,7 +109,9 @@ import { NOW_MARK } from "./phone/marks.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { RoomLight } from "./room-light.tsx";
 import { comesInDark } from "./all-along.ts";
+import { HisLights } from "./his-lights.tsx";
 import { Lamps } from "./lamps.tsx";
+import { Palm } from "./palm.tsx";
 import { awaited } from "./quiet.ts";
 import type { Come } from "./first-use.ts";
 import { comeBy, unlessCome } from "./first-use.ts";
@@ -2236,6 +2238,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <ShutCells m={m} l={l} enemyOf={enemyOf} g={played} theatre={theatre} cage={dealt ? cage : null} door={door} onDoor={setDoor} onHeard={(what) => send({ kind: "local", msg: { t: "heard", what } })} tally={tally} burns={endingOf("burns", ends, signsNow)} />
       <OpenCage keys={hisCell(m)} rect={l.cage} inside={insideOf(l)} onLands={() => send({ kind: "local", msg: { t: "heard", what: "lands" } })} onStands={() => send({ kind: "local", msg: { t: "heard", what: "sits" } })} heads={inCage} play={freeAim} shut={shutting} under={door === "there"} tight={tight} burst={burst} tally={tally} {...rodsOf(cage)} more={cage === null ? 0 : barsMore(cage, preview)} onRod={(step) => send({ kind: "local", msg: { t: "heard", what: "rod", step } })} />
       {theatre && <InFront stage={l.stage} />}
+      <HisLights m={m} l={l} />
       {dealt && cage !== null && !shutting && door === null && <CagePay pays={cage.pays} preview={preview} rect={l.cage} tight={tight} burst={burst} clear={lifted !== null} />}
       {dealt && cage?.step !== undefined && (bonusWon(m) || (!shutting && door === null)) && <BonusSign step={cage.step} won={bonusWon(m)} rect={l.cage} tight={tight} clear={lifted !== null} />}
       {dealt && cage?.pairs !== undefined && !shutting && door === null && <CagePairs cage={cage} preview={preview} rect={l.cage} things={l.things} />}
@@ -2303,6 +2306,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <GateSays m={m} l={l} px={20} w={420} />
       <RoomLight m={m} l={l} />
       <Lamps m={m} l={l} />
+      <Palm m={m} l={l} />
       <Tape m={m} kase={enc.case.id as string} />
       </div>
       <div

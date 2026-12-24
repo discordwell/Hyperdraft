@@ -25,7 +25,7 @@ import { lastDoor } from "./last-door.ts";
 import { FEAR, FEAR_BED, isAfraid } from "./low-health.tsx";
 import type { BeastObs, Heard, Model, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
-import { standOf } from "./table.tsx";
+import { hisLamps, standOf } from "./table.tsx";
 import { justPaid, wonModel } from "./room-behind.tsx";
 import { endOf, moveOf, rewardPart } from "./turns.ts";
 
@@ -144,6 +144,12 @@ const FIELD_BED: AudioBed = {
 /** The beds of a floor, not of his cell or the ending. */
 const FLOORS: ReadonlySet<BedId> = new Set(["deep-cells", "offices", "yard"]);
 
+/** Whether the Grey Man has the hum of the lamps stopped (his-lights.tsx): till his first blow lands, and as long as they are down for Wipe It Clean. */
+const hisHush = (m: Model): boolean => {
+  const lamps = hisLamps(m);
+  return lamps === "sunk" || lamps === "out" || (lamps === "lays" && m.told?.strikes !== undefined);
+};
+
 export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
   /** When the pointer last ticked. */
   let ticked = -Infinity;
@@ -190,12 +196,12 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     // The room is still at the close of the last room's script: the beds are gone, in dB no one hears. And it is quiet from
     // the door that wins a fight until its pay has been counted, so the slam and the prices are heard alone (asked for so, 2026-12-23);
     // a boss's last door ends the fight's music (last-door.ts). The hum of the lamps stops with them (all-along.ts), and before
-    // the other bosses there is his tape alone (quiet.ts). As the lamps come up over what he does for a won fight, the hall's
+    // the other bosses there is his tape alone (quiet.ts); it drops out too while he takes a card (palm.tsx), and with the lamps till his first blow lands, and all the turn he is to wipe it clean. As the lamps come up over what he does for a won fight, the hall's
     // hum comes back, low; and the picture that stops then cuts it off, as a paused video does, until he goes on (as asked,
     // 2026-12-23: "the hall's hum is cut off as a paused video is, and comes back as he goes on").
     hush: (page, _obs, m) => {
       if (m === null) return 0;
-      if (closing(m) !== null || (page === "fight" && (unlit(m) || inQuiet(m)))) return 80;
+      if (closing(m) !== null || (page === "fight" && (unlit(m) || inQuiet(m) || m.told?.palm !== undefined || hisHush(m)))) return 80;
       if (page === "fight" && runIsWon(m)) return 80;
       // Regression (filmed, 2026-12-23): it stayed quiet for as long as the won fight's picture stood there, till a card was taken.
       if (page === "reward") return justPaid(m) && m.won?.counted !== true && wonModel(m) !== null ? 80 : 0;
