@@ -75,7 +75,7 @@ The pool is as large as its jobs.
 
 ## 3. Balance
 
-**Two pages hold it: [BALANCE.md](BALANCE.md).** The first is for whoever designs: ten things to have in mind and the numbers to begin with. The second is for
+**Two pages hold it: [BALANCE.md](BALANCE.md).** The first is for whoever designs: eleven things to have in mind and the numbers to begin with. The second is for
 whoever tests: one question, the command that counts its answer (`pnpm yard count`), one line back. Nobody needs both.
 
 - **Before the difficulty is set, the turn without end is looked for:** a small deck, and all that gives an act, a card or energy back.

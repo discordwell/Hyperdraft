@@ -193,6 +193,12 @@ export const marksOf = (o: Observation | null, uid: number): readonly Mark[] => 
   const enc = encounterOf(o);
   return (enc?.mech?.["foes"] as unknown as FoesView | undefined)?.foes[uid] ?? [];
 };
+const HALVES = new Set(["crust", "shut", "wave", "hushed", "drawn"]);
+/** The sign of the rule by which a foe takes half of what a card now does to it, if one stands on its plate. */
+export const halvesBy = (marks: readonly Mark[]): `foe-${string}` | null => {
+  const by = marks.find((m) => HALVES.has(m.id) || (m.id === "caged" && m.n !== null && m.n > 0) || (m.id === "fog" && m.n === null));
+  return by === undefined ? null : `foe-${by.id}`;
+};
 /** Signs on which a 0 says nothing: nothing has come of the rule yet. */
 const QUIET = new Set(["buries", "echoes", "learns", "shoal", "dims", "drinks", "tolls"]);
 /**
