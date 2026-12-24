@@ -38,11 +38,13 @@ const knowing = (f: FoeFight, ...kinds: readonly KindKey[]): FoeFight => ({ ...f
 const seen = (f: FoeFight): readonly number[] => (viewOf(f).seen ?? []).map((uid) => f.hand.indexOf(uid as (typeof f.hand)[number]));
 
 describe("SCP-2006", () => {
-  it("takes a card's Fright whole the first time and half, rounded up, from then on, by the card's name", () => {
+  it("takes a card's Fright whole the first time and half from then on, by the card's name, with or without its +", () => {
     const f = fight(["surprise", "surprise", ["surprise", 1], "hello"]);
-    const [first, again, better, other] = gives(f, 0, 1, 2, 3);
-    const [plain, plus, hello] = [gives(f, 0), gives(f, 2), gives(f, 3)].map(([n]) => n!);
-    expect([first, again, better, other]).toEqual([plain, Math.ceil(plain! / 2), Math.ceil(plus! / 2), hello]);
+    const [first, again, better, other] = gives(f, 0, 1, 2, 3) as [number, number, number, number];
+    const [plain, plus, hello] = [gives(f, 0), gives(f, 2), gives(f, 3)].map(([n]) => n) as [number, number, number];
+    expect([first, other]).toEqual([plain, hello]);
+    // Its Fright and its Loud are halved each by itself and rounded up.
+    for (const [half, whole] of [[again, plain], [better, plus]] as const) expect([half, half >= whole / 2 && half <= whole / 2 + 1]).toEqual([half, true]);
   });
 
   it("shows which cards of the hand it has seen, and signs the one it learns", () => {
