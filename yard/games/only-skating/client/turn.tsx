@@ -115,6 +115,8 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
         // A mend on their turn (the Wrights' Bless the Wheels), said apart from the hit (T7 r6, looker-rules 3: a landing
         // the mend undid whole said "You take nothing" and no word of the foe's health coming back).
         if (e.delta > 0) f.healed += e.delta;
+        // Up again, and hit by what the landing sets off after it: he is left with that.
+        if (f.up > 0 && e.after > 0) f.up = e.after;
       }
       return;
     case "cardMoved":
@@ -155,7 +157,8 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
       if (e.hesitate && !r.theirs && e.actor !== null) r.stops.add(e.actor);
       return;
     case "arrived":
-      if (r.foes.get(e.enemy)?.falls === true) foeAt(r, e.enemy).up = e.hp;
+      // Up once more, however often he fell before (Lord Alabaster under Encore).
+      if (r.foes.get(e.enemy)?.falls === true) Object.assign(foeAt(r, e.enemy), { up: e.hp, twice: false });
       return;
     case "mech":
       if (e.by === DEBT && e.ev === DEBT_EV.letGo) r.says = "debt";

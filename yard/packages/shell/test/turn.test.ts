@@ -29,7 +29,7 @@ function owed(): { readonly promise: Promise<void>; readonly keep: () => void; r
 }
 
 /** A store whose pages turn by hand: `picture()` is the browser with its picture taken, `gone()` with the picture gone. */
-function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly speed?: "normal" | "fast" | "instant"; readonly frozen?: boolean; readonly hidden?: boolean; readonly alone?: boolean; readonly slow?: boolean; readonly replayer?: typeof fakeReplayer } = {}) {
+function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly speed?: "normal" | "fast" | "instant"; readonly frozen?: boolean; readonly hidden?: boolean; readonly alone?: boolean; readonly none?: boolean; readonly slow?: boolean; readonly replayer?: typeof fakeReplayer } = {}) {
   // Its new-run page is a page of its own beside the title, which is all these turns ask of one. What is taken back is drawn as the page draws it (main.tsx `undone`).
   const { store } = testStore({ speed: opts.speed ?? "normal", game: { ...tiny, ...game, views: { ...tiny.views, newRun: () => null, ...game.views } }, undone: (draw) => atOnce(draw), ...(opts.replayer === undefined ? {} : { replayer: opts.replayer }) });
   store.setSettings({ motion: "full" });
@@ -64,7 +64,9 @@ function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly spe
     }
     return settled();
   };
-  const atOnce = installTurns(store, clock, world, (on) => void marks.push(on), { now: () => line.at, next: (f) => void line.next.push(f), slow: () => opts.slow === true, makes: () => 0, lacks: () => () => line.lacks });
+  /** What on the page was asked to move and has not begun. */
+  const moves: Animation[] = [];
+  const atOnce = installTurns(store, clock, opts.none === true ? null : world, (on) => void marks.push(on), { now: () => line.at, next: (f) => void line.next.push(f), slow: () => opts.slow === true, makes: () => 0, lacks: () => () => line.lacks, moves: () => moves });
   const drawn: string[] = [];
   const draw = () => {
     const s = standing(store.game.views, store.page.getSnapshot());
@@ -72,7 +74,7 @@ function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly spe
   };
   if (opts.alone !== true) store.page.subscribe(draw);
   const on = (): string => ((s) => s.over ?? s.page)(standing(store.game.views, store.page.getSnapshot()));
-  return { store, atOnce, clock, marks, begun, dressed, late, drawn, held, line, pass, on, change: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), settled()), seen: () => (begun.at(-1)!.drawn(), settled()), picture: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), begun.at(-1)!.drawn(), settled()), gone: (failed?: boolean) => (begun.at(-1)!.gone(failed), settled()) };
+  return { store, atOnce, clock, marks, moves, begun, dressed, late, drawn, held, line, pass, on, change: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), settled()), seen: () => (begun.at(-1)!.drawn(), settled()), picture: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), begun.at(-1)!.drawn(), settled()), gone: (failed?: boolean) => (begun.at(-1)!.gone(failed), settled()) };
 }
 
 describe("a turn of the page", () => {
@@ -401,58 +403,113 @@ describe("a page whose pictures are still on their way", () => {
 // Regression (the Mac on that line, 2026-12-24, as the lead of one game told it too): as the script took the title over, a
 // press kept until then lost its light, and in one game it jumped to the next button, before the page it had asked for came.
 describe("the page that stood before the script", () => {
-  it("stands, his press on it, until the page that press leads to is drawn and whole", async () => {
-    const t = turning({}, { alone: true });
+  /** That page, and what it is told. */
+  function stood() {
+    const told: (string | number)[] = [], its = {}, page = { contains: (el: unknown) => el === its } as unknown as HTMLElement;
+    return { told, its, over: { page, lacks: (things: number) => void told.push(things), whole: () => void told.push("whole"), off: (ms = 0) => void told.push(ms === 0 ? "off" : `fades ${ms}`) } };
+  }
+  /** Something that moves on a page, asked for and not begun. */
+  const move = (target: unknown) => {
+    const a = { effect: { target }, playState: "running", pause: () => void (a.playState = "paused"), play: () => void (a.playState = "running"), ready: Promise.resolve() };
+    return a as typeof a & Animation;
+  };
+
+  it("stands, his press on it, until the page that press leads to is drawn and whole, and hears what that one waits for", async () => {
+    const t = turning({}, { alone: true }), { told, over } = stood();
     const tells: string[] = [];
-    let done = false;
-    const drawn = t.atOnce.first(() => {
+    t.atOnce.first(() => {
       // The app, whose first page is the title he has pressed on already.
       t.store.page.subscribe(() => void tells.push(t.on()));
       t.store.passing = true;
       t.atOnce(() => t.store.setSettings({ labels: true }));
-    }).then(() => (done = true));
-    expect([t.store.turning, t.begun.length, tells]).toEqual(["goes", 1, []]);
-    await t.change();
-    expect([done, tells, t.dressed]).toEqual([true, ["title"], []]);
-    let over = false;
-    void t.begun[0]!.whole()!.then(() => (over = true));
+    }, over);
+    // It is drawn at once, under the other, and the browser takes no picture yet.
+    expect([t.store.turning, t.store.waits, t.begun.length, tells, t.clock.stands]).toEqual(["comes", true, 0, ["title"], 1]);
     await t.pass(200);
-    expect([over, t.store.waits, t.begun.length]).toEqual([false, true, 1]);
+    expect([t.store.waits, t.begun.length, new Set(told)]).toEqual([true, 0, new Set([1])]);
     // The run begins, once the page knows that it is the newest build.
-    t.line.lacks = { files: ["assets/road.webp"], made: false };
+    t.line.lacks = { files: ["assets/road.webp", "assets/sky.webp"], made: false };
     t.store.newRun("regular", { seed: 1, mode: "fixture", intro: false });
     const page = t.on();
-    expect([page === "title", t.begun.length]).toEqual([false, 1]);
+    expect([page === "title", t.begun.length]).toEqual([false, 0]);
     await t.pass(300);
-    expect([over, t.dressed]).toEqual([false, []]);
+    expect([t.store.waits, told.at(-1), t.dressed]).toEqual([true, 2, []]);
     t.line.lacks = LACKS_NOTHING;
     await t.pass(48);
-    expect([over, t.store.waits, t.dressed]).toEqual([true, false, [`title > ${page} ${TURN_MS.page}`]]);
-    await t.seen();
+    // Now it turns as any page does, its button whole again.
+    expect([t.store.waits, t.store.turning, t.begun.length, told.at(-1)]).toEqual([false, "goes", 1, "whole"]);
+    await t.picture();
+    expect([told.at(-1), t.dressed.at(-1), t.clock.stands]).toEqual(["off", `title > ${page} ${TURN_MS.page}`, 0]);
     await t.gone();
     expect([t.store.turning, t.clock.stands]).toEqual([null, 0]);
-    await drawn;
   });
 
   it("goes at once where he stays on the title: a question asked in his button's place", async () => {
-    const t = turning({}, { alone: true });
-    void t.atOnce.first(() => void t.store.page.subscribe(() => {}));
-    await t.change();
+    const t = turning({}, { alone: true }), { told, over } = stood();
     t.line.lacks = { files: ["assets/title.webp"], made: false };
-    expect([t.begun[0]!.whole(), t.store.waits, t.dressed]).toEqual([null, false, ["cut > cut 0"]]);
+    t.atOnce.first(() => void t.store.page.subscribe(() => {}), over);
+    expect([told, t.store.waits, t.store.turning, t.begun.length, t.marks]).toEqual([["whole", `fades ${TURN_MS.over}`], false, null, 0, [false]]);
+    await t.pass(48);
+    expect(t.clock.stands).toBe(0);
   });
 
-  it("is drawn over at once in a photograph, and what goes wrong there is said", async () => {
-    const plain = turning({}, { frozen: true });
+  it("holds what the page under it begins to move at its first instant, and nothing of its own", async () => {
+    for (const none of [false, true]) {
+      const t = turning({}, { none }), { its, over } = stood();
+      const [hers, own] = [move({}), move(its)];
+      t.line.lacks = { files: ["assets/road.webp"], made: false };
+      t.atOnce.first(() => {
+        t.moves.push(hers, own);
+        t.atOnce(() => t.store.openNewRun());
+      }, over);
+      await t.pass(100);
+      expect([hers.playState, own.playState]).toEqual(["paused", "running"]);
+      t.line.lacks = LACKS_NOTHING;
+      await t.pass(48);
+      if (!none) await t.change();
+      // Where the browser keeps no picture of a page it has been seen so for a frame first.
+      await t.pass(48);
+      expect([hers.playState, own.playState, t.store.turning, t.begun.length]).toEqual(["running", "running", none ? null : "comes", none ? 0 : 1]);
+    }
+  });
+
+  it("stands until the next page is whole in a browser that keeps no picture of a page too, for five seconds at most", async () => {
+    const t = turning({}, { none: true, slow: true }), { told, over } = stood();
+    t.line.lacks = { files: ["assets/road.webp"], made: false };
+    t.atOnce.first(() => t.atOnce(() => t.store.openNewRun()), over);
+    await t.pass(LONGEST_MS - 100);
+    expect([told.includes("off"), t.on(), t.store.waits]).toEqual([false, "newRun", true]);
+    await t.pass(200);
+    // It fades off that page, and does not go in one frame.
+    expect([told.slice(-2), t.store.waits, t.store.turning]).toEqual([["whole", `fades ${TURN_MS.over}`], false, null]);
+    await t.pass(48);
+    expect(t.clock.stands).toBe(0);
+  });
+
+  it("fades off a page that turns in the game's own way, whose title nobody had pressed on, and with the motion off goes at once", async () => {
+    for (const [motion, went] of [["full", `fades ${TURN_MS.over}`], ["reduced", "off"]] as const) {
+      const t = turning({ turn: () => null }), { told, over } = stood();
+      t.store.setSettings({ motion });
+      t.line.lacks = { files: ["assets/road.webp"], made: false };
+      t.atOnce.first(() => t.atOnce(() => t.store.openNewRun()), over);
+      await t.pass(100);
+      expect(told.at(-1), motion).toBe(1);
+      t.line.lacks = LACKS_NOTHING;
+      await t.pass(48);
+      expect([told.slice(-2), t.begun.length], motion).toEqual([["whole", went], 0]);
+    }
+  });
+
+  it("goes at once in a photograph, and what goes wrong as the other is drawn is said", () => {
+    const plain = turning({}, { frozen: true }), a = stood();
     let drawn = 0;
-    await plain.atOnce.first(() => void drawn++);
-    expect([drawn, plain.begun.length]).toEqual([1, 0]);
-    const t = turning();
-    const wrong = t.atOnce.first(() => {
+    plain.atOnce.first(() => void drawn++, a.over);
+    expect([drawn, plain.begun.length, a.told.at(-1), plain.clock.stands]).toEqual([1, 0, "off", 0]);
+    const t = turning(), b = stood();
+    expect(() => t.atOnce.first(() => {
       throw new Error("no such page");
-    });
-    void t.change();
-    await expect(wrong).rejects.toThrow("no such page");
+    }, b.over)).toThrow("no such page");
+    expect([b.told, t.store.waits, t.store.turning, t.clock.stands]).toEqual([["off"], false, null, 0]);
   });
 });
 

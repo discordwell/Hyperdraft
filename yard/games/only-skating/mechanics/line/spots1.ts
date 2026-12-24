@@ -233,7 +233,8 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       const last = tricksOf(s).at(-1);
       if (now.on.length < 2 && last !== undefined && hers(es, last.uid)) now.on = [last.uid];
     },
-    does: (at, end) => blesses(at, leftOf(at.es, "wright", end)),
+    // He lets go of it as he falls, and has none of it when he is up again.
+    does: (at, end) => (end.t !== "ride" && end.landing.fells.includes(at.now.n) ? null : blesses(at, kindOf(at.es, "wright"))),
     turnEnds: (at) => blesses(at, kindOf(at.es, "wright")),
     did: ({ es, s, now }, _, did) => {
       const uid = now.on[0]! as CardUid;
