@@ -4,6 +4,7 @@
 import type { FoeCar, FoeData } from "../../types.ts";
 import { BET_WORDS } from "./bets.ts";
 import { isFoeCar } from "./cars.ts";
+import { BURST_TRAITS, BURST_WORDS } from "./bursts.ts";
 import { FIRST_TRAITS, FIRST_WORDS } from "./first.ts";
 import { HIT_WORDS, HURT_TRAITS } from "./hurt.ts";
 import { MOVE_WORDS } from "./move.ts";
@@ -18,11 +19,12 @@ const families = () => ({
   hand: { foe: TOLL_WORDS },
   guard: { trait: HURT_TRAITS, hit: HIT_WORDS },
   load: { foe: WRECK_WORDS, trait: WRECK_TRAITS },
+  ash: { foe: BURST_WORDS, trait: BURST_TRAITS },
   bets: { foe: BET_WORDS },
 });
 
 let joined: { readonly words: Readonly<Record<FoeWord, FoeWordRow>>; readonly traits: Readonly<Record<FoeTrait, FoeTraitRow>> } | null = null;
-const table = () => (joined ??= { words: { ...FIRST_WORDS, ...MOVE_WORDS, ...TOLL_WORDS, ...WRECK_WORDS, ...BET_WORDS }, traits: { ...FIRST_TRAITS, ...HURT_TRAITS, ...WRECK_TRAITS } });
+const table = () => (joined ??= { words: { ...FIRST_WORDS, ...MOVE_WORDS, ...TOLL_WORDS, ...WRECK_WORDS, ...BURST_WORDS, ...BET_WORDS }, traits: { ...FIRST_TRAITS, ...HURT_TRAITS, ...WRECK_TRAITS, ...BURST_TRAITS } });
 
 export const foeWordRow = (word: FoeWord): FoeWordRow => table().words[word];
 
@@ -42,6 +44,6 @@ export const traitsOf = (data: FoeData): FoeTrait[] => (Object.keys(table().trai
 /** The rules of a foe's own, a sentence or two each: its badges' words. */
 export const foeTraitsSay = (data: FoeData, nameOf: (foe: string) => string): string[] => traitsOf(data).map((t) => table().traits[t].says(data, nameOf));
 
-/** The same as its wiki page has them, each with the rest of its rule. */
+/** The same as its wiki page has them, each with the rest of its rule; where the badge says it in two lines, two of them. */
 export const foeTraitsTell = (data: FoeData, nameOf: (foe: string) => string): string[] =>
-  traitsOf(data).map((t) => [table().traits[t].says(data, nameOf), ...(table().traits[t].more === undefined ? [] : [table().traits[t].more])].join(" "));
+  traitsOf(data).flatMap((t) => [table().traits[t].says(data, nameOf), table().traits[t].more?.(data) ?? []].flat().join(" ").split("\n"));

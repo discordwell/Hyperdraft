@@ -1,7 +1,7 @@
 // The start of a fight (`freshTrain`), and the start of a turn, in the two halves core calls it in. Its end is whistle.ts.
 //
 // `turnStarts`, once your Block has gone or been kept and before the draw:
-// 1. The turn's tally is fresh. What a card left until now is over.
+// 1. The places of boxcars gone in the foes' turn leave the train. The turn's tally is fresh. What a card left until now is over.
 // 2. Block a `blockToHeat` kept becomes Heat. The cards a `handBack` names, and those promised back (a carriage that burned
 //    up as the last turn ended among them), come to the hand, as many as it has room for; those that will couple again leave
 //    the piles, so the draw takes none of them.
@@ -24,6 +24,7 @@ import { happens } from "./hear.ts";
 import { blockToHeat } from "./hits.ts";
 import { holding } from "./holds.ts";
 import { isBack } from "./lays.ts";
+import { closeUp, emptyPlaces } from "./places.ts";
 import { flatcarOf, freshRun, freshTurn, giveBlock, newChain, runTrain, startChain } from "./run.ts";
 
 export const nothingNext = (): Promised => ({ draw: 0, energy: 0, block: 0, hand: [], back: [], noPass: false });
@@ -77,6 +78,7 @@ export function copyTrain(s: TrainState): TrainState {
     alight: { ...s.alight },
     cows: { ...s.cows },
     lasting: each(s.lasting),
+    ...(s.shut === undefined ? {} : { shut: [...s.shut] }),
     next: { ...next, hand: [...next.hand], back: each(next.back) },
     run: { fired: { ...run.fired }, heatBy: { ...run.heatBy }, damage: { ...run.damage }, blockBy: { ...run.blockBy } },
     turn: {
@@ -121,6 +123,7 @@ export const drawNow = (ctx: TrainCtx, chassis: number): number => Math.max(0, c
 
 export function turnStarts(ctx: TrainCtx): void {
   const { s, port } = ctx;
+  closeUp(ctx);
   const { cards: played, returned: late } = s.turn;
   s.turn = freshTurn();
   s.fight.lately = s.fight.ended;
@@ -180,8 +183,7 @@ export function handDrawn(ctx: TrainCtx, berths: readonly Lay[], drew?: Drew): v
 
 /** A card promised back couples on the carriage it stood on, or on the first empty one; with none empty it goes to the discard pile. */
 function comeBack(ctx: TrainCtx, lay: Lay): void {
-  const { s } = ctx;
-  const empty = Array.from({ length: s.flatcars }, (_, i) => i + 1).filter((f) => s.cars[at(f)] === undefined);
+  const empty = emptyPlaces(ctx.s);
   const flatcar = empty.includes(lay.flatcar) ? lay.flatcar : empty[0];
   if (flatcar === undefined) return ctx.port.toDiscard(lay.card);
   stand(ctx, { card: lay.card, flatcar });

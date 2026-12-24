@@ -87,8 +87,9 @@ export type FoeHit = { readonly struck: number | null; readonly amount: number; 
  * `gained`: the Block the one its hook takes gained in the last pass, absent for none.
  * `bet`: the bet it settles, as it stood then. Absent for none.
  * `loses`: the cards of the carriages destroyed in it, by its hits or by its move.
+ * `bursts`: it bursts in place of its move, and the health it loses by it; absent for one that makes its move.
  */
-export type FoeWork = { readonly foe: number; readonly move: IntentView | null; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly gained?: number; readonly bet?: Bet; readonly wears: { readonly flatcar: number; readonly n: number } | null; readonly loses: readonly number[]; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean };
+export type FoeWork = { readonly foe: number; readonly move: IntentView | null; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly gained?: number; readonly wears: { readonly flatcar: number; readonly n: number } | null; readonly loses: readonly number[]; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean; readonly bursts?: number; readonly bet?: Bet };
 
 /** Cows that climb aboard a card's carriage, or into the cab (`card` null). Those whose carriage goes climb again. */
 export type CowsClimb = { readonly when: When; readonly card: number | null; readonly flatcar: number | null; readonly n: number };
@@ -454,6 +455,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         return;
       case "turned":
         if (act !== null) act.turns = true;
+        return;
+      case "bursts":
+        if (act !== null) act.bursts = e.n;
         return;
       case "betMet":
       case "betMissed":

@@ -96,6 +96,7 @@ const FOE: Readonly<Record<Exclude<keyof FoeData, "at">, readonly [(x: unknown) 
   mends: [(x) => x === true, "true"],
   twice: [(x) => x === true, "true"],
   bets: [(x) => isObj(x) && some(x["first"]) && some(x["step"]) && optional(x, "hard", some), "a first bet and a step of 1 or more"],
+  bursts: [(x) => isObj(x) && some(x["at"]) && some(x["step"]) && some(x["per"]), "how many Cinders, how many more each time, and the health each costs it, all 1 or more"],
 };
 
 /** Why a foe's train data does not parse, or null. */

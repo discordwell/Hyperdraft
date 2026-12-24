@@ -37,7 +37,7 @@ import { berthSetBy, pickedBy, wonBy, wonOfTag, wonTag } from "./slice.tsx";
 import { movedOff } from "./struck.tsx";
 import type { TurnAhead } from "./shape.tsx";
 import { FIG, VALUE, ZONE, inPictures, keptDeck } from "./shape.tsx";
-import { isBet, townWork } from "./table.tsx";
+import { asItLands, isBet, townWork } from "./table.tsx";
 
 // ---- the facts -----------------------------------------------------------------------------------------------------
 
@@ -73,9 +73,10 @@ export function heldChip(p: PartView): { readonly glyph: string; readonly n: num
 /** An intent's parts by the glyphs the fight draws them with: the Town's word as the turn has it, the model it builds and its two shells (table.tsx `townChips`), and a bet with what is dealt towards it and the hit it is while it is not met (`betChips`). */
 export const heldChips = (parts: readonly PartView[], turn: TurnAhead | null, uid: number, bets: readonly Bet[] = []): readonly ReturnType<typeof heldChip>[] => {
   const town = townWork(turn, uid);
-  const act = turn?.acts.find((a) => a.foe === uid);
+  const act = turn?.acts.find((a) => a.foe === uid) ?? null;
+  if (act?.bursts !== undefined) return [{ glyph: "bursts", n: act.bursts, times: 1 }];
   const bet = act?.bet ?? bets.find((b) => b.foe === uid);
-  return parts.flatMap((p) => {
+  return asItLands(parts, act).flatMap((p) => {
     if (bet !== undefined && isBet(p)) return [{ glyph: "bet", n: bet.dealt, times: 1 }, ...(bet.dealt >= bet.n ? [] : [{ ...heldChip(p), glyph: "hit", n: act?.hits[0]?.amount ?? heldChip(p).n }])];
     if (p.part !== "mech" || p.ev !== "town" || town === undefined) return [heldChip(p)];
     return [...(town === null ? [] : [{ ...heldChip(p), n: town }]), ...["hit", "car-hit"].map((glyph) => ({ glyph, n: p.n, times: 1 }))];
@@ -93,7 +94,7 @@ export const facts: FactsTable<Shape> = {
   // says them, what beat her and the two ways to another run in 18 more.
   budgets: { title: 24, newRun: 30, run: 40, reward: 30, service: 40, rest: 40, ending: 38 },
   // What a play paid, from its step's log: the first energy event, a payment when it takes energy. A card that gives
-  // energy back (Blowdown, the Dining Car) would otherwise read as costing what it nets, and its cost mark as untrue.
+  // energy back (Second Wind, the Dining Car) would otherwise read as costing what it nets, and its cost mark as untrue.
   paid: (field, log) => {
     if (field !== VALUE.energy) return undefined;
     for (const cue of cuesOf(log)) if (cue.t === "event" && cue.event.e === "energy") return Math.max(0, -cue.event.delta);

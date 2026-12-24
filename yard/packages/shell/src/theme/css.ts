@@ -180,6 +180,13 @@ ${skin.fonts.faces.card === undefined ? "" : `.card-text { font-family: ${skin.f
 button:disabled { cursor: default; background: var(--btn); color: var(--on-btn); border-style: dashed; opacity: 1; }
 button:disabled:not(:has([data-card])) { opacity: 0.45; }
 [inert] button:not(:has([data-card])) { opacity: 0.45; cursor: default; }
+/* A way to begin on a title (app/Starts.tsx): its word, and a smaller line under it. The question a press asks has its room there before it is asked, two lines of it, so the button neither grows nor moves. */
+:where([data-start-line]) { display: grid; align-items: center; font: 600 var(--fs-md)/1.25 var(--font-body); letter-spacing: normal; text-transform: none; text-wrap: balance; }
+:where([data-start-line] > *) { grid-area: 1 / 1; }
+:where([data-start-line="asks"]) { min-height: 2.5em; }
+/* The one to press: ringed as what is picked is, in the page's own ink. */
+:where(button[data-lit]) { background: var(--paper); color: var(--on-paper); }
+:where(button[data-asking]) { background: var(--hot); color: var(--on-hot); }
 /* Where the run CONTINUE goes back to stands, under its word (app/GoesOn.tsx): half as large as that, where that is large. */
 :where([data-region="goes-on"]) { display: block; font: 600 max(var(--fs-md), 0.5em)/1.25 var(--font-body); letter-spacing: normal; text-transform: none; }
 button[data-selected="true"] { background: var(--paper); color: var(--on-paper); outline: 3px solid var(--focus); }
@@ -190,9 +197,10 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 /* An ending the game draws with the run bar has the Rules control there, so the page's own (ui/RunBar.tsx \`PageRules\`)
    stands down. Regression (2026-12-21): it stood over the bar's Rules and Settings controls; and again (2026-12-22),
    once its own style laid it out (gfx/input/wiki.spec.ts holds both). So it does on a title page with a Rules control of
-   its own. */
+   its own, and so does the Tutorial there. */
 body[data-page-kind="ending"]:has([data-region="run-bar"]) [data-region="page-rules"],
-body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-rules"] *)) [data-region="page-rules"] [data-control="rules"] { display: none; }
+body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-rules"] *)) [data-region="page-rules"] [data-control="rules"],
+body[data-page-kind="title"]:has([data-control="lesson"]:not([data-region="page-rules"] *)) [data-region="page-rules"] [data-control="lesson"] { display: none; }
 .paper { background: var(--paper); color: var(--on-paper); }
 .ink { background: var(--ink); color: var(--paper); }
 .plate { background: var(--plate); color: var(--on-plate); border: var(--stroke) solid var(--plate-frame); }
