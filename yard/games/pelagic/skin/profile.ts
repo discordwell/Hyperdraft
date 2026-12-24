@@ -181,6 +181,30 @@ function projected(id: Animal, held: Held, { root, r }: ReturnType<typeof built>
   return { parts: parts.sort((a,b) => a.depth - b.depth), box, school }
 }
 
+/** An animal built once, to be held in one posture after another and asked how far it goes. */
+const standing = new Map<Animal, { readonly it: ReturnType<typeof built>, readonly x: number, readonly y: number, readonly h: number }>()
+/**
+ * Where the corners of an animal's drawing are in a posture of a fight, from the middle of it at rest in its heights there, y down:
+ * the same body that swims in the water, so that what is measured on this is so of that.
+ */
+export function cornersOf(id: Animal, held: Partial<Motion>): readonly XY[] {
+  let known = standing.get(id)
+  if (!known) {
+    const it = built(id, 'blue', true, {})
+    it.r.pose('idle')
+    it.root.updateMatrixWorld()
+    const box = new T.Box3(), v = new T.Vector3()
+    it.root.traverseVisible(j => { if (j instanceof FlatJoint) for (const part of j.parts) for (const p of part.path) box.expandByPoint(v.copy(p).applyMatrix4(j.matrixWorld)) })
+    const { x, y } = box.getCenter(new T.Vector3())
+    standing.set(id, known = { it, x, y, h: box.max.y-box.min.y })
+  }
+  const { it, x, y, h } = known, all: XY[] = [], v = new T.Vector3()
+  it.r.hold({ ...sample('idle', 0), held: 0, ...held })
+  it.root.updateMatrixWorld()
+  it.root.traverseVisible(j => { if (j instanceof FlatJoint) for (const part of j.parts) for (const p of part.path) { v.copy(p).applyMatrix4(j.matrixWorld); all.push([(v.x-x)/h, (y-v.y)/h]) } })
+  return all
+}
+
 const tint = (color: string, to: string, amount: number) =>
   '#' + new T.Color(color).lerp(new T.Color(to), amount).getHexString()
 
