@@ -1,5 +1,6 @@
 // Pip's stay in a page's own place (places.ts), by the stage's clock: how far he has come into it, and what he does there.
 
+import { stallMoves } from "../../stall.ts";
 import { TURNS } from "../../turning.ts";
 import { Drift } from "../drift.ts";
 import type { Does } from "../light.ts";
@@ -38,6 +39,6 @@ export function makeStay() {
       if (place !== null && comes.to === 0 && comes.still(t)) out();
       return place === null ? null : { place, doing: { comes: comes.at(t), sleeps: Math.max(sleeps.at(t), slept(t)), warm: warm.at(t), works: works.at(t) } };
     },
-    moving: (t: number): boolean => place !== null && (nights(t) || all.some((d) => !d.still(t))),
+    moving: (t: number): boolean => place !== null && (nights(t) || all.some((d) => !d.still(t)) || (place.startsWith("shop") && stallMoves())),
   };
 }

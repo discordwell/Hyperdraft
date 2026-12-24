@@ -18,6 +18,7 @@ import { useLayoutEffect, useRef } from "react";
 import { nightOver } from "./asleep.ts";
 import { carries, opens, setsOut, waitsFor, wayOf } from "./passages.ts";
 import { sew } from "./sewn.ts";
+import { moved } from "./stall.ts";
 import { holds, saidOf } from "./sums.ts";
 import { asLamp, bump, lastRelic, pour, takeAway } from "./taken.ts";
 
@@ -302,10 +303,19 @@ function outOfList(piece: HTMLElement, copy: HTMLElement): void {
   copy.append(out);
 }
 
+/** The trading boat falls astern: Pip sails on. On the sea itself (skin/scenes/shop.ts) what hung on her goes in one drawing with her. */
+function fallsAstern({ copy, form, pace }: Left): readonly Animation[] {
+  const boat = copy.dataset["left"] === undefined ? null : copy.querySelector(".trader-comes");
+  if (!moves(boat)) return [];
+  const goes = boat.animate(form === "open" ? [{ left: "0px" }, { left: "-760px" }] : [{}, { translate: "-760px 0", scale: 0.94 }], { duration: TURNS.astern * pace, easing: "cubic-bezier(0.3, 0.1, 0.7, 0.8)", fill: "forwards" });
+  moved("astern", goes);
+  return [goes];
+}
+
 /** Sends the page left behind on its way. `over`: the next one, where that is a picture that takes `comes` to come over it. */
 function go(over: HTMLElement | null, comes = 0): readonly Animation[] {
   if (left === null) return [];
-  const { copy, dark, overs, form, pace, had } = left, ends: Animation[] = [], waits = waitOf(left);
+  const { copy, dark, overs, form, pace, had } = left, ends: Animation[] = [...fallsAstern(left)], waits = waitOf(left);
   left = null;
   if (dark !== null) {
     const goes = over !== null ? dark.animate([{ opacity: 1 }, { opacity: 1 }], { duration: (waits + comes) * pace }) : dark.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TURNS.falls * pace, easing: "ease-in-out", fill: "forwards" });
@@ -313,9 +323,6 @@ function go(over: HTMLElement | null, comes = 0): readonly Animation[] {
     if (over !== null) ends.push(goes);
   }
   if (form === "covered") {
-    // The trading boat falls astern: Pip sails on.
-    const boat = copy.dataset["left"] === undefined ? null : copy.querySelector(".trader-comes");
-    if (moves(boat)) ends.push(boat.animate([{}, { translate: "-760px 0", scale: 0.94 }], { duration: TURNS.astern * pace, easing: "cubic-bezier(0.3, 0.1, 0.7, 0.8)", fill: "forwards" }));
     if (over !== null) {
       copy.style.zIndex = "0";
       copy.parentElement?.prepend(copy);
@@ -437,7 +444,8 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
       }
       const rests = e.target.closest('[data-action-key][data-control="rest"]') !== null;
       if (rests) el.dataset["slept"] = "";
-      if (now.current.form === "covered") {
+      // What is bought off the trading boat goes as from any page with a picture of its own, on the sea itself too.
+      if (now.current.form === "covered" || el.dataset["region"] === "fence") {
         const by = e.target.closest('[data-move-on="take"], [data-at-once]') !== null ? el.querySelector("[data-picked]") ?? e.target : e.target, done = e.target.closest("[data-action-key]");
         if (done?.matches('[data-move-on="leave"]') === true) el.dataset["left"] = "";
         if (done?.matches('[data-control="bed"]') === true && now.current.pace > 0 && moves(el)) nightOver(el, TURNS.sleeps * now.current.pace, "morning");

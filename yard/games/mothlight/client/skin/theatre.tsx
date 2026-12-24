@@ -25,6 +25,7 @@ import { FELT_MS, SINK_MS } from "../fell.ts";
 import { BURIED_MS, TAKEN_MS } from "../pace.ts";
 import type { Stands } from "../passages.ts";
 import { fliesTo, givenOver, opens, seaSays } from "../passages.ts";
+import { onStall } from "../stall.ts";
 import { Drift } from "./drift.ts";
 import type { Aims, Does, Mood } from "./light.ts";
 import { holdOf } from "./heft.ts";
@@ -36,6 +37,7 @@ import { PASSAGE, wayAt } from "./places.ts";
 import { HUSH_MS, TORN_MS, makeQuake } from "./quake.ts";
 import { COMES, makeRises, fromTheSea } from "./rise.ts";
 import { seatOn } from "./scenes/cove-plan.ts";
+import { seatAboard } from "./scenes/shop-plan.ts";
 import type { Said } from "./scenes/stay.ts";
 import { makeStay } from "./scenes/stay.ts";
 import type { Lights, Stand } from "./show.ts";
@@ -301,6 +303,8 @@ export function Crossing(props: StageProps) {
     if (failed || surface === null || host === null) return;
     const { clock, replay, table } = latest.current;
     const stay = makeStay();
+    /** The places that can be stood in. */
+    let here: readonly Place[] = [];
     /** The page's own place, once it can be stood in. */
     const saidNow = (): Said | null => {
       const { [AT]: at, [DOES]: does, [WARMED]: warmed, [PACE]: pace } = latest.current.scene.scenery ?? {};
@@ -345,7 +349,7 @@ export function Crossing(props: StageProps) {
     /** Who has fallen since the fight last stood still. */
     const out = new Set<string>();
     /** Who can still come into this fight, or stand in the next, as the show knows them; and whether their bodies are all built. */
-    let coming: readonly string[] = [], places: readonly Place[] = [], here: readonly Place[] = [], met = false, stepped = 0;
+    let coming: readonly string[] = [], places: readonly Place[] = [], met = false, stepped = 0;
     let active = true, presented = "", renders = 0, previous = -100, drew = false, seen = clock.now();
     let facts: StageProbe, coveredAt = NEVER, slept = true;
 
@@ -397,7 +401,7 @@ export function Crossing(props: StageProps) {
     const inScene = ({ x, y, high }: Stands) => { const r = surface!.getBoundingClientRect(), k = r.width / latest.current.scene.rect.w; return { x: (x - r.left) / k, y: (y - r.top) / k, height: high / k }; };
     /** Where he is in the place he stays in, in the stage's own px. */
     const seated = (place: Place, does: Does) => {
-      const { w, h } = latest.current.scene.rect, unit = 5 / h, { x, y, size } = seatOn(place, w * unit / 2, does), height = size / (UNIT * unit);
+      const { w, h } = latest.current.scene.rect, unit = 5 / h, { x, y, size } = place.startsWith("shop") ? seatAboard() : seatOn(place, w * unit / 2, does), height = size / (UNIT * unit);
       return { feet: { x: w / 2 + x / unit, y: h / 2 - y / unit + height * MIDDLE }, height };
     };
     seaSays((asleep) => {
@@ -465,11 +469,11 @@ export function Crossing(props: StageProps) {
         };
       });
       facts = { t: stamp, acting: director.lit(), figures, moving: slept || (ends ?? HOME_MS) < HOME_MS || show.fading() || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || stay.moving(stamp) || quake.moving(stamp) || sway.moving(stamp) || silk.moving(stamp) || rises.moving(stamp), renders: ++renders };
-      if (real && there !== null && !placeDrawn(there.place)) requestAnimationFrame(() => requestAnimationFrame(() => { if (active) drewPlaces(here); }));
+      if (real && there !== null && !placeDrawn(there.place)) show.seen(() => { if (active) drewPlaces(here); });
       if (slept && real) {
         slept = false;
-        // What it drew is on the page a frame after: until then the page's own picture of it stands.
-        requestAnimationFrame(() => requestAnimationFrame(drewSea));
+        // Until what it drew is on the page, the page's own picture of it stands.
+        show.seen(drewSea);
       }
       const ids = director.present(stamp).filter((id) => rises.there(stamp, id));
       if (presented !== ids.join("|")) { presented = ids.join("|"); now.onPresent(ids); }
@@ -643,6 +647,8 @@ export function Crossing(props: StageProps) {
       end.ask();
     });
     addEventListener("pointerdown", hurry, { capture: true });
+    // What her page moves or points at is drawn on a still page too.
+    const deaf = onStall(() => { if (active && !slept && !rests() && stay.at(driver.time.now())?.place.startsWith("shop") === true) end.ask(); });
     update.current();
     latest.current.onApi({ ready: async () => {}, probe: () => { end.settle(); return facts; }, draw });
     clock.loop(() => {
@@ -675,6 +681,7 @@ export function Crossing(props: StageProps) {
     return () => {
       active = false;
       removeEventListener("pointerdown", hurry, { capture: true });
+      deaf();
       standsHome(false);
       seaSays(null);
       graphics.stop();

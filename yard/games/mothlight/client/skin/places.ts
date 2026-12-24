@@ -8,9 +8,10 @@ import type { Pen } from "./pen.ts";
 import { makeBelly } from "./belly.ts";
 import { makeCove } from "./scenes/cove.ts";
 import { makeEnd } from "./scenes/end.ts";
+import { makeShop } from "./scenes/shop.ts";
 
 /** `home`: the last page of a run won stands there (scenes/end.ts). */
-export type Place = "belly" | "cove-1" | "cove-2" | "cove-3" | "home";
+export type Place = "belly" | "cove-1" | "cove-2" | "cove-3" | "shop-1" | "shop-2" | "shop-3" | "home";
 
 /** What goes on in a page's place, each 0 to 1: it opens as Pip comes in; he sleeps in its bed; that bed is kept warm; he works at its bench. */
 export type Doing = { readonly comes: number; readonly sleeps: number; readonly warm: number; readonly works: number };
@@ -53,14 +54,18 @@ export type Elsewhere = {
   drifts?(pen: Pen, lamp: { readonly x: number; readonly y: number }, time: number): void;
   set(f: Within): void;
   /** Pip is in it himself, and the stage's own is not drawn: where on the glass its water lies, what of it is too near for the water to have a picture of, and the light that carries out over the sea. */
-  readonly hosts?: { readonly water: number; readonly near: THREE.Object3D; glow(): Glow };
+  readonly hosts?: {
+    readonly water: number; readonly near: THREE.Object3D; glow(): Glow;
+    /** What of the glass the picture shows, if not all of it: its middle, and how many times larger it is drawn. */
+    window?(): { readonly x: number; readonly y: number; readonly k: number };
+  };
   /** Puts its next piece together, for a place that is much to build at once; false: it is whole. */
   grow?(): boolean;
   /** Lets go of what is not in `root`. */
   leave?(): void;
 };
 
-export const PLACES: Readonly<Record<Place, (maps: Maps) => Elsewhere>> = { belly: makeBelly, "cove-1": () => makeCove(1), "cove-2": () => makeCove(2), "cove-3": () => makeCove(3), home: makeEnd };
+export const PLACES: Readonly<Record<Place, (maps: Maps) => Elsewhere>> = { belly: makeBelly, "cove-1": () => makeCove(1), "cove-2": () => makeCove(2), "cove-3": () => makeCove(3), "shop-1": () => makeShop(1), "shop-2": () => makeShop(2), "shop-3": () => makeShop(3), home: makeEnd };
 
 /** How long the way there takes, and at what share of it all is dark and the one place becomes the other. */
 export const PASSAGE = { ms: 1500, dark: 0.46, wait: 120 } as const;

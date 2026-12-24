@@ -308,8 +308,8 @@ export function makeNight(act: number, beacons: number) {
   const eye = { value: new THREE.Vector3(0, HORIZON, EYE) };
 
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    uniforms: { ...heaven, eye, span: { value: 4 }, starry: { value: night.stars }, milk: { value: night.band }, band: { value: maps.band }, stars: { value: maps.stars }, face: { value: maps.face } },
-    vertexShader: "varying vec2 point; uniform float span; void main() { point = vec2(position.x * span, position.y * 2.5); gl_Position = vec4(position.xy, 1., 1.); }",
+    uniforms: { ...heaven, eye, span: { value: new THREE.Vector4(4, 2.5, 0, 0) }, starry: { value: night.stars }, milk: { value: night.band }, band: { value: maps.band }, stars: { value: maps.stars }, face: { value: maps.face } },
+    vertexShader: "varying vec2 point; uniform vec4 span; void main() { point = position.xy * span.xy + span.zw; gl_Position = vec4(position.xy, 1., 1.); }",
     fragmentShader: SKY, depthWrite: false, depthFunc: THREE.LessEqualDepth,
   }));
   sky.frustumCulled = false;
@@ -502,10 +502,10 @@ export function makeNight(act: number, beacons: number) {
     camera.position.copy(eye.value);
     camera.matrix.makeTranslation(eye.value.x, eye.value.y, eye.value.z);
     camera.updateMatrixWorld(true);
-    const near = 0.4, k = near / EYE;
-    camera.projectionMatrix.makePerspective((-f.half - f.sway) * k, (f.half - f.sway) * k, (2.5 - eyeHigh) * k, (-2.5 - eyeHigh) * k, near, 700);
+    const near = 0.4, k = near / EYE, pane = within?.hosts?.window?.() ?? { x: 0, y: 0, k: 1 }, wide = f.half / pane.k, high = 2.5 / pane.k;
+    camera.projectionMatrix.makePerspective((pane.x - wide - f.sway) * k, (pane.x + wide - f.sway) * k, (pane.y + high - eyeHigh) * k, (pane.y - high - eyeHigh) * k, near, 700);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-    sky.material.uniforms["span"]!.value = f.half;
+    sky.material.uniforms["span"]!.value.set(wide, high, pane.x, pane.y);
     sea.position.y = f.ground;
     land.position.y = f.ground;
 
