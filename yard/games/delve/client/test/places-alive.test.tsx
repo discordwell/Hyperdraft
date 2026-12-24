@@ -69,7 +69,7 @@ describe.each(ROOMS)("%s", (_, place, hour) => {
       return seen.size < 2;
     });
     // In the King's hall her roof stands before one on a phone, and in his gallery one is behind his own.
-    const covered = "fight" in hour && [PLACES.delve_fight_20, PLACES.delve_fight_307].includes(PLACES[hour.fight as keyof typeof PLACES]);
+    const covered = "fight" in hour && [PLACES["delve_fight_20"], PLACES["delve_fight_307"]].includes(PLACES[hour.fight as keyof typeof PLACES]);
     expect(still.length).toBeLessThanOrEqual(covered ? 1 : 0);
   });
 
