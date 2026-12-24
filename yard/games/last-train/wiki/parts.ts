@@ -22,7 +22,7 @@ import { CHART } from "../content/map.ts";
 import { foeTraitsTell } from "../mechanics/train/foe-words/table.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { numberWord } from "../mechanics/train/say.ts";
-import type { CaseData, Trouble } from "../mechanics/types.ts";
+import type { CaseData, FoeData, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 
 /**
@@ -66,8 +66,17 @@ const onBoth = (regular: string, hard: string): string => {
 };
 /** What a foe's place does to the train, and a boss's own way with it. */
 export function foeParts(id: string): OwnPart[] {
-  const [regular, hard] = [FOES, HARD].map((all) => partsOf(id, all)) as [OwnPart[], OwnPart[]];
-  return regular.map((p, i) => ({ ...p, lines: p.lines.map((x, j) => onBoth(x, hard[i]!.lines[j]!)) }));
+  const both = FOES[id as FoeKey]?.data;
+  if (both === undefined) return [];
+  const [shared, alone] = split(HARD[id as FoeKey].data, both);
+  const [regular, hard] = [partsOf(id, FOES), partsOf(id, { ...HARD, [id]: { ...HARD[id as FoeKey], data: shared } })];
+  const onHard = foeTraitsTell({ at: both.at, ...alone }, String).map((x) => `On Hard, ${x.charAt(0).toLowerCase()}${x.slice(1)}`);
+  return regular.map((p, i) => ({ ...p, lines: [...p.lines.map((x, j) => onBoth(x, hard[i]!.lines[j]!)), ...(i === 0 ? onHard : [])] }));
+}
+/** What a foe has of its own on Hard: what Regular's has too, and what it has there alone. */
+function split(hard: FoeData, regular: FoeData): readonly [FoeData, Partial<FoeData>] {
+  const parted = (alone: boolean) => Object.fromEntries(Object.entries(hard).filter(([k]) => Object.hasOwn(regular, k) !== alone));
+  return [parted(false) as FoeData, parted(true)];
 }
 function partsOf(id: string, FOES: Readonly<Record<FoeKey, Foe>>): OwnPart[] {
   const foe = FOES[id as FoeKey];
