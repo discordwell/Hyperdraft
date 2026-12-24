@@ -360,18 +360,16 @@ export const PROOFS: Proofs = {
   // ---- aiming ---------------------------------------------------------------------------------------------------------
   "aimed-all": {
     says: "no",
-    shows: "With 6 Hype under Star Power and 3 more Fright when aimed at, Hello, Everybody! frightens The Thing with a Thousand Eyes its 4, and Conga Line its 5, 5 and 3. Got You Again after Hello, Everybody! gets both and counts no card before it, and after a Surprise! counts one.",
+    shows: "With 6 Hype under Star Power and 3 more Fright when aimed at, Hello, Everybody! frightens The Thing with a Thousand Eyes its 4, and Conga Line its 5, 5 and 3. Surprise! after them gets both.",
     plays: [
       {
-        setup: EYES([card("Hype", "hype_man"), card("Star", "megaphone"), card("Hide", "musical_chairs"), card("Hello", "hello"), card("Duck", "duck"), card("Again", "got_you"), ...rest(3)]),
-        script: [...plays("Hype", "Star", "Hide"), now(...fright(4, 4)), ...plays("Hello"), now(...thing(0, { fright: 4 + HELLO })), ...plays("Again>Eyes"), now(...thing(0, { fright: 8 + 6 + 3 + faceOf("got_you") }))],
+        setup: EYES([card("Hype", "hype_man"), card("Star", "megaphone"), card("Hide", "musical_chairs"), card("Hello", "hello"), card("Duck", "duck"), card("Surprise", "surprise"), ...rest(3)]),
+        script: [...plays("Hype", "Star", "Hide"), now(...fright(4, 4)), ...plays("Hello"), now(...thing(0, { fright: 4 + HELLO })), ...plays("Surprise>Eyes"), now(...thing(0, { fright: 8 + 6 + 3 + SURPRISE }))],
       },
       {
         setup: EYES([card("Hype", "hype_man"), card("Star", "megaphone"), card("Hide", "musical_chairs"), card("Conga", "conga_line"), card("Duck", "duck"), ...rest(3)]),
         script: [...plays("Hype", "Star", "Hide", "Conga"), now(...thing(0, { fright: 4 + 5 + 5 + 3 }))],
       },
-      { setup: EYES([card("Surprise", "surprise"), card("Again", "got_you"), ...rest(3)]), script: [...plays("Surprise>Eyes", "Again>Eyes"), now(...thing(0, { fright: SURPRISE + faceOf("got_you") + says("got_you", "scareByAims") }))] },
-      { setup: EYES([card("Hello", "hello"), card("Again", "got_you"), ...rest(3)]), script: [...plays("Hello", "Again>Eyes"), now(...thing(0, { fright: HELLO + faceOf("got_you") }))] },
     ],
   },
   "double-take-star": {

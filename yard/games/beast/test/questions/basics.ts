@@ -158,19 +158,16 @@ export const PROOFS: Proofs = {
   },
   "hits-count": {
     says: "fact",
-    shows: "Over Your Shoulder on a Thing in the Wall that takes 3 more Fright when aimed at lands that twice and its Loud 1 once, and Got You Again counts the five aims before it. Under Star Power on a thing that gives Hype, his Hype lands twice and the thing gives it twice.",
+    shows: "Over Your Shoulder on a Thing in the Wall that takes 3 more Fright when aimed at lands that twice and its Loud 1 once. Under Star Power on a thing that gives Hype, his Hype lands twice and the thing gives it twice.",
     plays: [
       {
-        setup: fight(roomId("padded"), { Y: 1 }, [card("Peek", "peekaboo"), card("Shoulder", "over_shoulder"), card("Again", "got_you"), card("Duck", "duck"), card("Bars", "put_up_bars")]),
+        setup: fight(roomId("padded"), { Y: 1 }, [card("Peek", "peekaboo"), card("Shoulder", "over_shoulder"), card("Hello", "hello"), card("Duck", "duck"), card("Bars", "put_up_bars")]),
         script: [
           play("Peek", "Y"),
           now(...thing(0, { fright: 6 })),
           // Twice: its 3 Jittery and 4; then Loud 1.
           play("Shoulder", "Y"),
           now(...thing(0, { fright: 6 + 2 * (3 + 4) + 1 })),
-          // Its 3 Jittery, 4, and 4 for each of the five times before it; then Loud 1.
-          play("Again", "Y"),
-          now(...thing(0, { fright: 21 + 3 + 4 + 4 * 5 + 1 })),
         ],
       },
       {

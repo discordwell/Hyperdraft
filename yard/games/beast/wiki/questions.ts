@@ -148,7 +148,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hits-count",
       q: "Does a card that frightens a thing three times count as three cards?",
-      a: "Each time counts as a card you aim at it. So the more Fright it takes when aimed at, Star Power's Fright and the Hype a thing gives come each time, and Got You Again counts each time too. Its Loud lands once.",
+      a: "Each time counts as a card you aim at it. So the more Fright it takes when aimed at, Star Power's Fright and the Hype a thing gives come each time. Its Loud lands once.",
       also: ["Does Over Your Shoulder count twice?", "Does Peekaboo count as three cards?", "Does more Fright when aimed at work on each hit?", "Does Star Power work on every hit of a card?", "What does each time counts as a card you aim at it mean?"],
     },
   ],
@@ -556,8 +556,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "aimed-all",
       q: "Does a card that frightens every loose thing count as aimed?",
-      a: `No. Only a card you put on one thing is aimed at it. ${cardName("hello")} and ${cardName("conga_line")} get nothing from ${cardName("megaphone")} or ${cardName("musical_chairs")}, and ${cardName("got_you")} doesn't count them.`,
-      also: [`Does ${cardName("megaphone")} work on ${cardName("hello")}?`, `Does ${cardName("got_you")} count ${cardName("hello")}?`, `Does ${cardName("conga_line")} get the extra Fright from ${cardName("musical_chairs")}?`],
+      a: `No. Only a card you put on one thing is aimed at it. ${cardName("hello")} and ${cardName("conga_line")} get nothing from ${cardName("megaphone")} or ${cardName("musical_chairs")}.`,
+      also: [`Does ${cardName("megaphone")} work on ${cardName("hello")}?`, `Does ${cardName("conga_line")} get the extra Fright from ${cardName("musical_chairs")}?`],
     },
   ],
   "u:cage.win": [
