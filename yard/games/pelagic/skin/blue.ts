@@ -20,11 +20,11 @@ function fork(j: Joint, ink: string, long = false) {
 export function shark({ body, moves }: Rig, lantern = false) {
   const coat = lantern ? '#40394b' : steel, belly = lantern ? p.glow : p.belly, dark = lantern ? '#2c2636' : '#4c5f7d', long = 113
   const trunk = body.joint(), lie = limber(trunk,long,26)
-  flesh(trunk,coat,[[8,1,0,12.6,12],[-6,1,0,15.2,14],[-22,1,0,15.4,14],[-40,1,0,13,11.6],[-58,1,0,9.2,8],[-75,0,0,5.6,4.6],[-88,0,0,3.4,2.6],[-94,0,0,.4]],belly,20)
-  trunk.fin(coat,soft([[-33,12],[-41,24],[-49,37],[-53,37],[-51,24],[-52,10]]),0,2)
-  trunk.fin(coat,soft([[-72,5],[-79,11],[-86,11],[-83,3]]),0,1.2)
-  trunk.fin(coat,soft([[-60,-6],[-69,-13],[-76,-13],[-72,-5]]),0,1.2)
-  trunk.fin(coat,soft([[-80,3],[-91,9],[-101,20],[-112,31],[-116,28],[-108,14],[-99,3],[-98,-2],[-104,-11],[-108,-19],[-103,-20],[-93,-11],[-81,-4]]),0,1.7)
+  flesh(trunk,coat,[[8,1,0,12.6,12],[-6,1,0,15.2,14],[-22,1,0,15.4,14],[-40,1,0,13,11.6],[-58,1,0,9.2,8],[-75,0,0,5.6,4.6],[-88,0,0,3.4,2.6],[-94,0,0,.4]],belly,14)
+  trunk.fin(coat,soft([[-33,12],[-41,24],[-49,37],[-53,37],[-51,24],[-52,10]],2),0,2)
+  trunk.fin(coat,soft([[-72,5],[-79,11],[-86,11],[-83,3]],2),0,1.2)
+  trunk.fin(coat,soft([[-60,-6],[-69,-13],[-76,-13],[-72,-5]],2),0,1.2)
+  trunk.fin(coat,soft([[-80,3],[-91,9],[-101,20],[-112,31],[-116,28],[-108,14],[-99,3],[-98,-2],[-104,-11],[-108,-19],[-103,-20],[-93,-11],[-81,-4]],2),0,1.7)
   for (let i=0; i<5; i++) trunk.tube(dark,[[-10+i*2.8,7,12.2,.3],[-11.4+i*2.8,0,14.4,1.1],[-10+i*2.8,-7,12.4,.3]],0,undefined,2)
   if (lantern) {
     trunk.fin(coat,[[-72,3],[-75,18],[-68,16],[-54,5]])
@@ -32,13 +32,13 @@ export function shark({ body, moves }: Rig, lantern = false) {
   }
   const fins = [1,-1].map(s => {
     const j = body.joint()
-    j.fin(s > 0 ? coat : dark,soft([[4,2],[-10,0],[-26,-10],[-42,-25],[-47,-31],[-42,-33],[-27,-24],[-12,-15],[0,-8]]),0,2)
+    j.fin(s > 0 ? coat : dark,soft([[4,2],[-10,0],[-26,-10],[-42,-25],[-47,-31],[-42,-33],[-27,-24],[-12,-15],[0,-8]],2),0,2)
     return { j, s }
   })
   const head = body.joint(), jaw = head.joint(0,-5.4)
   // A long snout, well out over its mouth.
-  flesh(jaw,coat,[[-13,1,0,7,9.6],[-1,-2.4,0,5.8,9.8],[11,-2.8,0,4,7.4],[20,-1.4,0,2.3,4],[23,-.6,0,.1]],belly,10)
-  flesh(head,coat,[[-15,.6,0,12.4,11.8],[-3,2,0,12.6,12],[10,3,0,10.4,10.8],[23,2.4,0,7.4,8],[34,1,0,4.6,5.4],[42,-.4,0,2,2.6],[44,-.8,0,.1]],belly,16)
+  flesh(jaw,coat,[[-13,1,0,7,9.6],[-1,-2.4,0,5.8,9.8],[11,-2.8,0,4,7.4],[20,-1.4,0,2.3,4],[23,-.6,0,.1]],belly,7)
+  flesh(head,coat,[[-15,.6,0,12.4,11.8],[-3,2,0,12.6,12],[10,3,0,10.4,10.8],[23,2.4,0,7.4,8],[34,1,0,4.6,5.4],[42,-.4,0,2,2.6],[44,-.8,0,.1]],belly,11)
   jaw.fin(p.wine,[[-3,0],[6,.4],[15,0],[13,-2],[0,-3]],0,5)
   // Shut, it shows no teeth.
   const above = head.joint(0,-4), below = jaw.joint()
@@ -157,15 +157,16 @@ export function rockfish({ body, moves }: Rig) {
 // The bell of the Alarm Jelly, the threads that hang together, and the Long One: whatever hangs of them is one soft line each.
 export function stinger({ body, moves }: Rig, kind: 'jelly' | 'thread' | 'siphonophore') {
   const chain = kind !== 'jelly', count = chain ? (kind === 'thread' ? 4 : 17) : 9
-  body.smooth = true
   const bell = body.joint()
   if (!chain) {
-    bell.tube(p.drift,plump([[0,1,0,31],[0,4,0,34.4],[0,11,0,35],[0,23,0,32],[0,33,0,23.4],[0,38.6,0,11],[0,40,0,.1]],16),0,p.pink,1)
+    bell.smooth = true
+    bell.tube(p.drift,plump([[0,1,0,31],[0,4,0,34.4],[0,11,0,35],[0,23,0,32],[0,33,0,23.4],[0,38.6,0,11],[0,40,0,.1]],12),0,p.pink,1)
+    bell.smooth = false
     // Its hem hangs in soft folds, and a rib runs up from between each two.
     for (let i=-3; i<=3; i++) {
       const a = i*.42, x = 33*sin(a), z = 33*cos(a)
-      bell.oval(p.opal,x,3.4,z-3,7.4,5.4,6)
-      bell.tube(p.pearl,plump([[.1*x,39.6,.1*z,.3],[.52*x,34.4,.6*z,1.1],[.86*x,22,.9*z,1.5],[1.03*x,8,1.05*z,.8]],8),0,undefined,1)
+      bell.oval(p.opal,x,3.4,z-3,6.9,5.4,6)
+      bell.tube(p.pearl,plump([[.1*x,39.6,.1*z,.3],[.52*x,34.4,.6*z,1.1],[.86*x,22,.9*z,1.5],[1.03*x,8,1.05*z,.8]],5),0,undefined,1)
     }
   }
   const arms = Array.from({ length: count }, (_, i) => {
@@ -177,7 +178,7 @@ export function stinger({ body, moves }: Rig, kind: 'jelly' | 'thread' | 'siphon
     }
     const arm = body.joint(x,y-1,3*sin(i)), h = 40+25*sin(i*4.26)**2, r = chain ? 1.3 : i%3 ? 1.2 : 3.4
     const n = 14, lie = limber(arm,h,n), coat = i%2 ? p.pink : p.pearl
-    arm.tube(coat,straight(h,v => r*(1-.78*v)*(i%3 || chain ? 1 : 1+.14*sin(v*26)),chain ? 9 : n),0,undefined,1)
+    arm.tube(coat,straight(h,v => r*(1-.78*v)*(i%3 || chain ? 1 : 1+.14*sin(v*26)),chain || i%3 ? 8 : 10),0,undefined,1)
     return { arm, lie, h, r, i, coat }
   })
   // It strikes with those in front: a thick one, and a thread on either side of it; the Long One with three alike.
@@ -187,7 +188,7 @@ export function stinger({ body, moves }: Rig, kind: 'jelly' | 'thread' | 'siphon
       rest: arm, long, root: 16, end: 12, broad: thick ? 1.75 : 2.3, side, beads: lamps,
       line: () => Array.from({ length: 8 }, (_, i) => lie.at(h*i/7)),
       draw(skin, beads) {
-        skin.tube(coat,straight(long,v => r*(1-.7*v)*(1+.5*(1-v)**6)*(thick ? 1+.1*sin(v*44)*min(1,4*v) : 1)*blunt(v,.08),46),0,p.opal,1)
+        skin.tube(coat,straight(long,v => r*(1-.7*v)*(1+.5*(1-v)**6)*(thick ? 1+.1*sin(v*44)*min(1,4*v) : 1)*blunt(v,.08)),0,p.opal,1)
         // What stings on a thread shines a little.
         for (const s of lamps) beads.oval(p.core,-s,0,r*.3,r*1.1,r*1.05,r*.9,0,1)
       },
