@@ -12,6 +12,7 @@ import { describeWaves } from "../../../packages/wiki/src/cases.ts";
 import { ACT_ONE_PIECES, pieceCaseId } from "../content/act1/index.ts";
 import { KINDS, ONE_HAND } from "../content/fights.ts";
 import { HARD_PUSH, hardBlowOf } from "../content/hard.ts";
+import { RISEN } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
 import { caseDataOf, thingDataOf } from "../mechanics/cage/data.ts";
 import { FOES, saysOf } from "../mechanics/cage/foes/index.ts";
@@ -129,7 +130,7 @@ describe("what Hard adds in Acts 2 and 3", () => {
   it("is a harder blow on the page of each thing whose moves have one, and of no other", () => {
     const blow = (id: string): string[] => enemyParts(game, id).flatMap((p) => p.lines).filter((l) => l.startsWith("On Hard, each of its moves"));
     const says = (id: string): string => /hits ((?:up to )?\d+) harder(?: in Acts? [\d and]+)? from turn two on/.exec(blow(id)[0] ?? "")?.[1] ?? "nothing";
-    expect(["beast_a3_gate_one", "beast_a3_gate_two", "beast_a2_director", "beast_a2_security", "beast_a2_scp_914", "beast_guard"].map(says)).toEqual(["3", "3", "5", "up to 10", "nothing", "nothing"]);
+    expect(["beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_gate_chains", "beast_a3_gate_fire", "beast_a2_director", "beast_a2_security", "beast_a2_scp_914", "beast_guard"].map(says)).toEqual(["3", "3", "3", "3", "5", "up to 10", "nothing", "nothing"]);
     expect(blow("beast_moth")).toEqual(["On Hard, each of its moves that hits you hits 10 harder in Act 3 from turn two on, shared out over its hits."]);
     // The ones who come in later too, those only Hard brings and those another calls.
     const met = (id: string) => cases.filter((c) => caseDataOf(game, c.id).oneHand === undefined && [...caseSlots(c).map((e) => e.enemy as string), ...(caseDataOf(game, c.id).calls ?? [])].includes(id));
@@ -141,7 +142,7 @@ describe("what Hard adds in Acts 2 and 3", () => {
     expect(later).toContain("beast_a2_specimen");
     const named = runParts(game).filter((p) => p.title.startsWith("On Hard in Act")).map((p) => p.lines.find((l) => l.startsWith("More Fright to break: ")) ?? "");
     // The Doorman as he comes back is met in no room of his own, and his fight's page has him.
-    for (const id of later) if (id !== "beast_a3_gate_two") expect(named.join(" "), id).toContain(game.content.enemies[id]!.name);
+    for (const id of later) if (!Object.values(RISEN).some((x) => x === id)) expect(named.join(" "), id).toContain(game.content.enemies[id]!.name);
     expect(runParts(game).find((p) => p.title === "Hard")!.lines.join(" ")).not.toMatch(/every other thing/i);
   });
 

@@ -82,16 +82,22 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
   const mech = p.mech ?? [];
   // Who gets out as the door shuts, by a thing's own rule (mechanics/cage/foes): a door that shuts on nobody left is one.
   const outs = mech.flatMap((e) => outIn(e) ?? []);
-  const does = said(mech, CAGE, "burst").length > 0 ? "burst" : said(mech, CAGE, "shut").length > 0 || (outs.length > 0 && cage.door.press !== "none") ? "shut" : "none";
+  // What stays in the cage whatever the door does (SCP-2317 on its chains, 2026-12-24), and what this end has it do.
+  const huge = cage.things.find((x) => x.uid === cage.door.stays?.uid);
+  const breaksIn = mech.some((e) => signIn(e)?.kind === "breaksIn");
+  const does = said(mech, CAGE, "burst").length > 0 || breaksIn ? "burst" : said(mech, CAGE, "shut").length > 0 || (outs.length > 0 && cage.door.press !== "none") ? "shut" : huge !== undefined ? "holds" : "none";
   // Who is in the cage as the door is judged: what walks in by itself then too (mechanics/cage/foes).
   const now = cageStateOf(state)?.inCage ?? [];
-  const inside = cage.door.then?.inside ?? now;
+  const inside = (cage.door.then?.inside ?? now).filter((uid) => uid !== huge?.uid);
   const key = l.key as string as ActionKey;
   const takes = said(mech, CAGE, "held").reduce((a, n) => a + n, 0);
   const unknown = p.unknown.length > 0;
   // A4 r3 (LN704, LN719): what got out breaks the bars first on the things' turn, the only share any module of the pack
   // takes of a hit before Block (cage index.ts `beforeBlock`).
-  const bars = p.taken ?? 0;
+  // And what stays in the cage breaks them as they give, before anybody moves.
+  const up = cage.door.then?.bars ?? cage.bars;
+  const broken = huge === undefined || does === "shut" ? 0 : Math.min(up, does === "holds" && payload === "hold" ? up : huge.push);
+  const bars = (p.taken ?? 0) + (breaksIn ? broken : 0);
   // What hits him before they move is his to lose too: the Third Chair's ram as the door shuts (mechanics/cage/foes; 2026-12-22).
   const [total, afterBlock] = [p.total + (p.early?.total ?? 0), p.afterBlock + (p.early?.afterBlock ?? 0)];
   const dare = { won: said(mech, DARE, "won"), lost: said(mech, DARE, "lost"), owed: said(mech, DARE, "owed") };
@@ -110,8 +116,9 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     clears: p.closes,
     // Any part that cannot be known (a hidden intent, a card not yet seen): the numbers are then the known part.
     hits: { total, bars, afterBlock, unknown },
-    barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does === "burst" ? Math.max(0, (cage.door.then?.bars ?? cage.bars) - bars) : barsStanding(game, state, o, l, unknown),
+    barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does === "burst" ? Math.max(0, up - bars) : barsStanding(game, state, o, l, unknown),
     cellBars: does === "shut" ? cellBarsOf(cage, mech) : NO_CELL_BARS,
+    ...(huge === undefined ? {} : { stays: { name: huge.name, breaks: broken, hits: breaksIn ? cage.door.stays!.hits : 0, loosens: breaksIn && (huge.foe?.chains?.off ?? 0) < (huge.foe?.chains?.of ?? 0) } }),
     doors: doorsAhead(encSim({ game, state, log: createLog(false) }), payload),
     ...sinksIn(mech, cage),
     endsRun: p.falls,

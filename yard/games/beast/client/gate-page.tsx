@@ -21,7 +21,8 @@ export const GATE_WORDS = {
   line: (at: LastFight): string => `${LAST_FIGHTS[at].act === 3 ? "The last fight" : `The last fight of Act ${LAST_FIGHTS[at].act}`}, on Hard, with ${LAST_FIGHTS[at].health} health. Pick a deck.`,
   /** What it leaves alone, said where he presses. */
   counts: "It counts for nothing, and a saved run stays as it is.",
-  left: (d: GateDeck): string => `Won here with ${d.left} health left`,
+  /** Under each deck: how it came out of this fight where it was played in it; else what it holds. */
+  under: (d: GateDeck, at: LastFight): string => (LAST_FIGHTS[at].won ? `Won here with ${d.left} health left` : `${d.cards.length} cards, ${d.trophies.length} trophies`),
 } as const;
 
 /** The card's box on the desk: three decks beside each other, him in the rest of the hall. */
@@ -84,7 +85,7 @@ function DeckTile(props: { readonly deck: GateDeck; readonly at: LastFight; read
           ))}
         </span>
       )}
-      <span style={{ fontSize: phone ? 12 : "var(--fs-md)", lineHeight: 1.2, whiteSpace: "nowrap" }}>{GATE_WORDS.left(deck)}</span>
+      <span style={{ fontSize: phone ? 12 : "var(--fs-md)", lineHeight: 1.2, whiteSpace: "nowrap" }}>{GATE_WORDS.under(deck, props.at)}</span>
     </TipButton>
   );
 }

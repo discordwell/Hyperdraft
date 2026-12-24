@@ -22,7 +22,7 @@ import { PILE_TIPS } from "../fight.tsx";
 import client from "../index.tsx";
 import { TabMarks } from "../phone/marks.tsx";
 import { PHONE_CSS, PhoneSheet } from "../phone/parts.tsx";
-import { PHONE_SIZES, TAP } from "../phone/rect.tsx";
+import { BAR_H, PHONE_SIZES, TAP } from "../phone/rect.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { DRAWER, VALUE, ZONE, thingFigure } from "../shape.tsx";
 import { cageOf, cardNumbers, encounterOf, faceOf, presentedHand } from "../table.tsx";
@@ -99,7 +99,7 @@ describe("a keyword's meaning under a finger", () => {
     expect(hand?.length ?? 0).toBeGreaterThan(0);
     let read = 0;
     for (const card of hand ?? []) {
-      const sheet = drawn(store, PHONE, () => createElement(PhoneSheet, { room: { x: 0, y: 0, ...PHONE }, card, uid: card.uid, o, close: () => {} }));
+      const sheet = drawn(store, PHONE, () => createElement(PhoneSheet, { size: PHONE, card, uid: card.uid, o, close: () => {} }));
       const face = between(sheet, "data-sheet-face", 'data-control="sheet-close"');
       for (const k of keywords(face)) expect(k.words, `${card.name}: ${k.name}`).toBeTruthy();
       if (keywords(face).length > 0) read++;
@@ -116,9 +116,11 @@ describe("a card's sheet and the wiki", () => {
     const o = engine.observe(record("fight").save as never) as BeastObs;
     const card = (encounterOf(o)?.hand as unknown as readonly (CardFaceView & { readonly uid: number })[])[0]!;
     setPagesFile({ v: 1, game: "t", title: "T", build: "", pages: [{ id: `c:${card.card}`, kind: "card", title: card.name, text: "", links: [] }] });
-    const sheet = drawn(store, PHONE, () => createElement(PhoneSheet, { room: { x: 0, y: 0, ...PHONE }, card, uid: card.uid, o, close: () => {} }));
+    const sheet = drawn(store, PHONE, () => createElement(PhoneSheet, { size: PHONE, card, uid: card.uid, o, close: () => {} }));
     const way = tagsWith(sheet, { "data-control": "card-page", "data-wiki-link": `c:${card.card}` });
     expect(way).toHaveLength(1);
+    // Under the bar, whose map can be pulled up while a card is read (as asked, 2026-12-24).
+    expect(px(tagsWith(sheet, { "data-region": "sheet" })[0]!, "top")).toBe(BAR_H);
     const close = tagsWith(sheet, { "data-control": "sheet-close" })[0]!;
     expect(px(way[0]!, "left")).toBe(px(close, "left"));
     expect(px(way[0]!, "top")).toBeGreaterThanOrEqual(px(close, "top") + TAP);

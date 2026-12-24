@@ -39,6 +39,7 @@
 import type { ActDef, CaseDef, CaseId, CaseTier, EndingSays, EndingSlot, EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, Speaker, Way } from "../../../../packages/core/src/index.ts";
 import { HERO, caseId, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
+import { wentPast } from "../act3/ways.ts";
 import { story } from "../../bible/story.ts";
 import type { CaseData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
@@ -376,7 +377,7 @@ const FLAGS: readonly FlagDef[] = [
   ...ACT_ONE_PIECES.filter((p) => p.kind === "hard").map((p) => {
     const id = LOOSE[pieceCaseId(p)]!;
     const what = foeName(p.things[0]);
-    return { id, name: `${what}, loose ahead`, meaning: `you went past the Hard fight with ${what} in it, and it waits for you with the Doorman.` };
+    return { id, name: `${what}, loose ahead`, meaning: wentPast(what) };
   }),
   ...SHUTS.map(({ who, flag }) => ({ id: flag, meaning: `you shut ${who} in at the end of the Deep Cells.` })),
 ];

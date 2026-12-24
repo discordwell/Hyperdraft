@@ -1,7 +1,7 @@
 // The run's pages between fights on a phone held sideways (the YARD kit, beast stage 2, 2026-12-19), each where
 // phone/pages.tsx lays it: the run bar a finger's height across the top; what the page is about at the left; a column
 // at the right holding what the right thumb presses, the way on at its foot. The run page draws the plan across
-// (grid.tsx `PlanAcross`). A card offered, for sale or to make better is read whole before it is taken: a tap opens its
+// (grid.tsx `SitePlan`). A card offered, for sale or to make better is read whole before it is taken: a tap opens its
 // sheet (parts.tsx `PhoneSheet`: its face, its words, the card made better) with TAKE, BUY or MAKE BETTER on it. Taking
 // a card out at the Shop opens his deck over the page as tabs: a tap picks one, TAKE OUT takes it, or a tab dragged
 // onto TAKE OUT does.
@@ -24,9 +24,9 @@ import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { behindCount } from "../behind.ts";
 import type { Dress } from "../dress.tsx";
-import { CHANNEL_LINE, placeOf, route as dressRoute } from "../dress.tsx";
+import { CHANNEL_LINE } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
-import { MAP_LINE, PILE_TIPS, PRIZE_LINE, pileTip, RestedNote } from "../fight.tsx";
+import { PILE_TIPS, PRIZE_LINE, pileTip, RestedNote } from "../fight.tsx";
 import { PhoneFinder } from "../finder.tsx";
 import { Machine, machineInside } from "../machine.tsx";
 import { RestRoom } from "../rest-room.tsx";
@@ -37,8 +37,8 @@ import { gameAt, ruthHeld } from "../acts.ts";
 import { DeckStep, useDeckSays } from "../bag.tsx";
 import { NEXT_PHONE, phoneFrame } from "../end-screen.tsx";
 import { wonModel } from "../room-behind.tsx";
-import { BLOCK_W, BehindItem, BlockCard, CellsItem, LOCKED_UP, PlanAcross, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
-import { HowHeComes, lastRooms, placeOnPlan } from "../how-he-comes.tsx";
+import { BLOCK_W, BehindItem, BlockCard, CellsItem, LOCKED_UP, SitePlan, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
+import { HowHeComes, placeOnPlan } from "../how-he-comes.tsx";
 import type { Lit } from "../lights-up.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { HERO, VALUE, ZONE } from "../shape.tsx";
@@ -46,6 +46,7 @@ import { CHALK, PALETTE } from "../skin.tsx";
 import { stopNow, useCardComes, useDeckNow, useMoney, walksTo } from "../stop-moves.ts";
 import type { Groups } from "../list.tsx";
 import { ASPECT } from "../list.tsx";
+import { SHEET_OVER, sheetRoom } from "./fight.tsx";
 import type { Stack } from "../study.tsx";
 import { InHerHands, stacked, studyPlace } from "../study.tsx";
 import { faceOf, forThisFight, pageObs, pileCards, presentedHand } from "../table.tsx";
@@ -57,9 +58,10 @@ import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds, Fold } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
 import type { Page as Laid } from "./rect.tsx";
-import { drawerPanel, phonePlanGeometry, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTraySheet, saidTabs, TRAY } from "./pages.tsx";
+import { drawerBodyW, phonePlanOver, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTraySheet, saidTabs, TRAY } from "./pages.tsx";
 import type { Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, listedWords } from "./parts.tsx";
+import { rowsOf } from "../plan-lies.ts";
 import { SAID_TAB, TAP, lineH } from "./rect.tsx";
 import { holdOpens } from "./press.ts";
 import { useSheet } from "./sheet.ts";
@@ -120,7 +122,6 @@ function PhoneBarOf(props: Dressed & { readonly o: BeastObs }) {
           </>
         }
         first={<CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />}
-        map={o.run.map === undefined ? null : { tip: { title: "The map", line: MAP_LINE }, here: route(m).view === "run", open: () => props.send({ kind: "drawer", open: "map" }) }}
       />
     </>
   );
@@ -298,21 +299,20 @@ export function PhoneRun(props: Dressed) {
     );
   const size = props.box.size;
   const open = Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const));
-  const rows = Math.max(12, ...map.stops.map((s) => (s.row ?? 0) + 1));
+  const rows = rowsOf(map);
   const perRow = Array.from({ length: rows }, (_, r) => map.stops.filter((s) => (s.row ?? 0) === r).length);
   const l = phoneRunLayout(size, { bar: barNeedsOf(o), rows, perRow, rested: heal !== null });
-  const geometry = phonePlanGeometry(rows, l.plan);
   return (
     <PhonePage {...props} region={heal === null ? "run" : "rest"}>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: PHONE.bar, width: size.w, height: size.h - PHONE.bar, isolation: "isolate", pointerEvents: "none" }}>
         <Wall model={props.model} w={size.w} h={size.h} over={{ x: 0, y: PHONE.bar }} />
       </div>
-      <PlanAcross map={map} open={open} box={l.plan} geometry={geometry} act={o.run.act} choosing={choice.things.length > 0} walks={walksTo(props.model)} />
-      <HowHeComes o={o} at={placeOnPlan(l.plan, lastRooms(map).map((s) => geometry.drawnAt(s.row ?? 0, 3)))} />
-      {heal !== null && rectOf(l, "rested") !== null && (
+      <SitePlan map={map} open={open} geometry={l.geometry} act={o.run.act} choosing={choice.things.length > 0} walks={walksTo(props.model)} />
+      {heal !== null && (
         <RestedNote heal={m.rest} style={{ ...box(rectOf(l, "rested")!), boxSizing: "border-box", padding: 0, flexDirection: "column", justifyContent: "center", gap: 2, fontSize: 20, lineHeight: 1, zIndex: 2 }} />
       )}
       {choice.plain.length > 0 && <div style={{ position: "absolute", left: l.plan.x, top: l.plan.y, zIndex: 2 }}><Plain legal={choice.plain} /></div>}
+      <HowHeComes o={o} at={placeOnPlan(map, l.geometry, gameAt(o))} />
     </PhonePage>
   );
 }
@@ -391,7 +391,7 @@ export function PhoneReward(props: Dressed) {
       <Ways l={l} legal={parts.plain} names={parts.plain.map((_, i) => `way ${i + 1}`)} offered={parts.trophies.length} next={NEXT_PHONE} />
       {shown !== null && (
         <PhoneSheet
-          room={{ x: 0, y: PHONE.bar, w: props.box.size.w, h: props.box.size.h - PHONE.bar }}
+          size={props.box.size}
           card={shown.card}
           uid={shown.uid}
           o={o}
@@ -516,7 +516,6 @@ export function PhoneShop(props: Dressed) {
   const shown = stop !== null ? null : (parts.trays.find((t) => t.id === sheet && !t.sold) ?? null);
   const offer = takeOutOffer(f, parts, o.run.gold);
   const opened = m.removing === true && offer === "open";
-  const room = { x: 0, y: PHONE.bar, w: props.box.size.w, h: props.box.size.h - PHONE.bar };
   const at = rectOf(l, "machine")!;
   const inside = machineInside(at.w, at.h, n);
   const chute = { x: 0, y: 0, w: inside.chute.w, h: inside.chute.h };
@@ -552,7 +551,7 @@ export function PhoneShop(props: Dressed) {
         </div>
         <PhoneHeading glyph="shop" words={SHOP_HEADING} r={rectOf(l, "heading")!} />
         <Ways l={l} legal={parts.plain} names={parts.plain.map(() => "leave")} />
-        {shown !== null && <TraySheet key={shown.id} t={shown} o={o} room={room} close={() => setSheet(null)} />}
+        {shown !== null && <TraySheet key={shown.id} t={shown} o={o} size={props.box.size} close={() => setSheet(null)} />}
       </div>
       {opened && <TakeOutDeck o={o} parts={parts} top={PHONE.bar} send={props.send} onTaken={setGone} />}
     </PhonePage>
@@ -587,8 +586,8 @@ function TrayTap(props: { readonly t: Tray; readonly o: BeastObs; readonly r: Re
 }
 
 /** A tray raised over the hatch: its two things whole, side by side, and BUY, which buys both. A tap on a card reads it, made better too; a trophy has its way to the wiki. */
-function TraySheet(props: { readonly t: Tray; readonly o: BeastObs; readonly room: Rect; readonly close: () => void }) {
-  const { t, o, room } = props;
+function TraySheet(props: { readonly t: Tray; readonly o: BeastObs; readonly size: Size; readonly close: () => void }) {
+  const { t, o, size } = props, room = sheetRoom(size);
   const [read, setRead] = useState<number | null>(null);
   const s = phoneTraySheet(room, t.things.length);
   const rel = (r: Rect): Rect => ({ ...r, x: r.x - room.x, y: r.y - room.y });
@@ -596,9 +595,9 @@ function TraySheet(props: { readonly t: Tray; readonly o: BeastObs; readonly roo
   const trophy = t.things.flatMap((x) => (x.on === "trophy" ? [x] : []))[0] ?? null;
   const page = trophy === null ? null : trophyPage(trophy.relic);
   const pageTip = useTip({ title: `${trophy?.name ?? ""}: wiki`, line: "" });
-  if (card !== null) return <PhoneSheet room={room} card={card.card} uid={card.uid} o={o} close={() => setRead(null)} />;
+  if (card !== null) return <PhoneSheet size={size} card={card.card} uid={card.uid} o={o} close={() => setRead(null)} />;
   return (
-    <div data-region="sheet" data-sheet-of={t.id} role="dialog" aria-label={trayName(t)} onClick={(e) => e.target === e.currentTarget && props.close()} style={{ ...box(room), zIndex: "calc(var(--z-dialog) + 1)", background: "color-mix(in srgb, var(--ground) 94%, transparent)", color: "var(--paper)" }}>
+    <div data-region="sheet" data-sheet-of={t.id} role="dialog" aria-label={trayName(t)} onClick={(e) => e.target === e.currentTarget && props.close()} style={{ ...box(room), zIndex: SHEET_OVER.page, background: "color-mix(in srgb, var(--ground) 94%, transparent)", color: "var(--paper)" }}>
       {t.things.map((x, i) => {
         const r = rel(s.faces[i]!);
         return x.on === "trophy" ? (
@@ -700,7 +699,7 @@ export function PhoneStudy(props: Dressed) {
       <InHerHands stop={stop} o={o} better={betterOf(stop, parts.cards)} {...onHerTable(props.box.size)} />
       {shown !== null && (
         <PhoneSheet
-          room={{ x: 0, y: PHONE.bar, w: props.box.size.w, h: props.box.size.h - PHONE.bar }}
+          size={props.box.size}
           card={now ?? shown.card}
           uid={shown.uid}
           o={o}
@@ -780,8 +779,6 @@ function ReadTab(props: { readonly title: string; readonly said: string; readonl
 
 // ---- the drawers -------------------------------------------------------------------------------------------------------
 
-/** How wide a drawer's body is on a phone (phone/pages.tsx `drawerPanel`): less its sides and the edge at its left. */
-const drawerBodyW = (size: Size): number => drawerPanel(size).w - 2 * 12 - 2;
 
 /**
  * Cards in a drawer on a phone (the deck, the draw and discard piles) with their words whole, each once with how many
@@ -804,7 +801,7 @@ export function PhoneCardTabs(props: { readonly cards: Groups; readonly o: Obser
       {cards.map(({ c, n, title, text }, i) => (
         <ReadTab key={c.uid} control={`read-${title}`} title={title} said={text} n={n} r={tabs[i]!} attrs={{ "data-card-uid": String(c.uid), "data-copies": String(n) }} open={() => open(c.uid)} />
       ))}
-      {sheet !== null && shown !== null && createPortal(<PhoneSheet room={{ x: 0, y: 0, ...size }} card={shown} uid={shown.uid} o={o} close={() => setSheet(null)} />, sheet.over)}
+      {sheet !== null && shown !== null && createPortal(<PhoneSheet size={size} over="drawer" card={shown} uid={shown.uid} o={o} close={() => setSheet(null)} />, sheet.over)}
     </div>
   );
 }
@@ -897,42 +894,14 @@ export function PhonePinnedBlock(props: { readonly block: BeastObs["block"]; /**
   );
 }
 
-/** The plan opened over any page on a phone: the act's place and its Route at its head, the plan across under them, looked at. */
-export function PhoneMapDrawer(props: { readonly model: Model; readonly size: { readonly w: number; readonly h: number } }) {
-  const layer = layerOf(props.model);
-  const o = pageObs(props.model);
-  const map = layer.map;
+/** The plan opened over any page on a phone, the whole act across the drawer, looked at: how far he is stands on it. */
+export function PhoneMapDrawer(props: { readonly model: Model; readonly size: Size }) {
+  const { map } = layerOf(props.model), o = pageObs(props.model);
   if (map === undefined || o === null) return null;
-  const w = drawerBodyW(props.size);
-  const rows = Math.max(12, ...map.stops.map((s) => (s.row ?? 0) + 1));
-  const span = Math.max(w, rows * (TAP + 6));
-  const h = Math.max(160, props.size.h - TAP - 6 - 4 - lineH(13) - 12);
-  const plan: Rect = { x: 0, y: 0, w: span, h };
-  const geometry = phonePlanGeometry(rows, plan);
-  const g = gameAt(o);
-  const line = dressRoute(o, g);
-  // Opened at his row: the plan scrolled so the room he stands in is in sight.
-  const at = map.stops.find((s) => s.id === map.at);
-  const scroll = at === undefined ? 0 : Math.max(0, Math.min(span - w, geometry.at(at.row ?? 0, 3).x - w / 3));
+  const geometry = phonePlanOver(rowsOf(map), props.size);
   return (
-    <div data-phone-map="" style={{ width: w }}>
-      <div className="display" style={{ display: "flex", alignItems: "center", gap: 8, height: lineH(13) + 2, fontSize: 13, whiteSpace: "nowrap" }}>
-        <span>{placeOf(o.run.act, g)}</span>
-        <span className="small" style={{ fontSize: 12 }}>
-          {line.word}
-        </span>
-        {line.parts.map((p, i) => (
-          <span key={i} aria-hidden="true" style={{ flex: 1, height: 6, borderRadius: 3, overflow: "hidden", background: "var(--frame-trough, var(--ground))" }}>
-            <span style={{ display: "block", width: `${Math.round(Math.min(1, Math.max(0, p)) * 100)}%`, height: "100%", background: "var(--frame-mark, var(--paper))" }} />
-          </span>
-        ))}
-      </div>
-      <div ref={(el) => void (el !== null && el.scrollLeft === 0 && scroll > 0 && (el.scrollLeft = scroll))} data-plan-scroll="" style={{ position: "relative", width: w, height: h, marginTop: 6, overflowX: "auto", overflowY: "hidden" }}>
-        <div style={{ position: "relative", width: span, height: h }}>
-          <PlanAcross map={map} open={{}} box={plan} geometry={geometry} act={o.run.act} fighting={o.screen.view === "encounter"} />
-          <HowHeComes o={o} at={placeOnPlan(plan, lastRooms(map).map((s) => geometry.drawnAt(s.row ?? 0, 3)))} />
-        </div>
-      </div>
+    <div data-phone-map="" style={{ position: "relative", width: geometry.paper.w, height: geometry.paper.h }}>
+      <SitePlan map={map} open={{}} geometry={geometry} act={o.run.act} fighting={o.screen.view === "encounter"} />
     </div>
   );
 }

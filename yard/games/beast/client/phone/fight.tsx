@@ -26,7 +26,7 @@
 // Pure: no React, no DOM. `phoneFightLayout` takes what `layoutFrom` takes and returns the desk's shape with the phone's
 // own parts beside it, so the wiring branches at the top of `layoutFrom` on the box's form.
 
-import type { FigureId, Point, Rect } from "../../../../packages/shell/src/game.ts";
+import type { FigureId, Point, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
 import { fallenLaid } from "../fallen.tsx";
 import { signsLaid } from "../one-hand.tsx";
@@ -188,7 +188,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   const cageTo = cageFrom + cageW;
 
   // The things' homes across the rest, to the ends' column; a crowd where a home would be narrower than a line's least.
-  const { from, to, row, spots, cell, ceiling, door: roomDoor } = lastRoom(i, cageTo + GAP, endsX - GAP, capBottom, ground, heroH, CROWD_SHARE, TAP);
+  const { from, to, row, spots, cell, ceiling, door: roomDoor, furnace } = lastRoom(i, cageTo + GAP, endsX - GAP, capBottom, ground, heroH, CROWD_SHARE, TAP);
   const n = row.length;
   const crowded = n > 0 && (to - from + LINE_GAP) / n < CROWD_SHARE;
   const upperTop = plateTop - PLATE_H - ROW_GAP;
@@ -265,6 +265,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     const s: Stand = { id: thingFigure(uid), feet: { x: at?.x ?? x, y }, height, intent: crowded ? intentIn(row1) : { x: at?.x ?? x, y: y - height * (1 + (size(uid).air ?? 0)) - 4 } };
     homeStands.set(uid, s);
     intents.set(uid, crowded ? { x: row1.x + 4, y: row1.y + 2, w: row1.w - 8, h: INTENT_H - 4 } : { x: row1.x, y: Math.round(s.intent.y - INTENT_H), w: row1.w, h: INTENT_H });
+    if (furnace !== null) intents.set(uid, { x: furnace.x, y: furnace.y - INTENT_H - 2, w: furnace.w, h: INTENT_H });
     homes.push(boxOf(s, size(uid).reach), boxOf(s, Math.max(cellReach(size(uid).reach), size(uid).right ?? 0)), ...(crowded ? [] : [intents.get(uid)!]));
     if (i.stands.get(uid) === "cage") return;
     const waits = i.sideDoor?.has(uid) === true ? atSideDoor(s, W) : null;
@@ -363,7 +364,9 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     // In a crowd, or in the cage (its figure and intent in the cage's column), a thing's column is its line.
     if ((spots.has(uid) && (script || i.stands.get(uid) !== "shut")) || (crowded && !spots.has(uid)) || (i.stands.get(uid) === "cage" && !overLines)) return { id: thingFigure(uid), r: line };
     const top = intents.get(uid)!.y;
-    return { id: thingFigure(uid), r: { x: line.x, y: top, w: line.w, h: line.y + line.h - top } };
+    // The Doorman's furnace is his: a tap on it reads him.
+    const x = furnace === null || spots.has(uid) ? line.x : Math.min(line.x, furnace.x);
+    return { id: thingFigure(uid), r: { x, y: top, w: line.x + line.w - x, h: line.y + line.h - top } };
   });
 
   // The right side over the ends: the dares and notes.
@@ -383,6 +386,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     stage,
     bandTop: crowded ? upperTop : plateTop,
     ground,
+    ...(furnace === null ? {} : { furnace }),
     hero: { figure: HERO, box: boxOf(heroStand, 0.32) },
     heroPlate,
     cage,
@@ -479,7 +483,7 @@ export const READ_FACE_LEAST = 136;
 /** A raised face's most: the desk's reward card (views.tsx `CARD`). */
 export const READ_FACE_MOST = { w: 152, h: 212 } as const;
 export const SHEET_PAD = 5;
-/** The sheet's own action (TAKE, BUY, MAKE BETTER): its words at 14 px in the display face, over what the card does to the bag at 12 (bag.tsx `bagStep`). */
+/** The sheet's own action (TAKE, BUY, MAKE BETTER): its words at 14 px in the display face. */
 export const ACT_W = 180;
 /** The least width of what a sheet says beside its cards in a fight (`sheetNote`). */
 const NOTE_W = 96;
@@ -515,8 +519,13 @@ export type CardSheet = {
   readonly act: Rect | null;
 };
 
+/** The room of a sheet on a phone `size` large: all under the bar, whose signs stay in reach while a card is read (as asked, 2026-12-24: the map can be pulled up over any page). */
+export const sheetRoom = (size: Size): Rect => ({ x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H });
+/** A sheet lies over its page and under what is opened over that, the map; one opened out of a drawer lies over the drawer. */
+export const SHEET_OVER = { page: "var(--z-inspect)", drawer: "calc(var(--z-dialog) + 1)" } as const;
+
 /**
- * A card's sheet in `room` (the whole box: the fight's hold on a card, a card on the reward, the shop, Ruth's page or a
+ * A card's sheet in `room` (`sheetRoom`: the fight's hold on a card, a card on the reward, the shop, Ruth's page or a
  * drawer): the card as large as the room lets it be and, where it has one (`pair`), the card made better as large beside
  * it; at the right the close mark, where a right thumb reaches, the way to the wiki and the page's action. The card says
  * its words itself: they stood once more between the two, and both cards stood small for it (as asked, 2026-12-23).

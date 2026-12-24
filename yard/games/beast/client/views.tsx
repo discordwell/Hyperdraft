@@ -27,7 +27,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, DeckWork, EndingPanel, FenceView, Game, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, andList, relicsOffered, wordsOf } from "../../../packages/core/src/index.ts";
-import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { LOST_PART, rewardPart } from "./turns.ts";
@@ -74,14 +74,17 @@ import { namesOf } from "./cage.tsx";
 import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
 import { CHALK, PALETTE, useRead } from "./skin.tsx";
 import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
-import { Fight, Held, MAP_LINE, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys, healedWords } from "./fight.tsx";
+import { Fight, Held, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
 import { DeckStep, useDeckSays } from "./bag.tsx";
 import { Finder, Shade } from "./finder.tsx";
-import { HEAD, corners, underCorners, underWords, wholePicture } from "./corners.ts";
+import { RunCorner } from "./run-corner.tsx";
+import { HEAD, SIGNS_H, corners, underCorners, underWords, wholePicture } from "./corners.ts";
 import { gateAsked, gateStartOf } from "./gate.ts";
-import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, blockFit, layerOf, numberWord, sheetOf } from "./grid.tsx";
-import { AtTheEnd, lastRooms, placeOnLine, placeOnPlan } from "./how-he-comes.tsx";
+import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, blockFit, layerOf, numberWord } from "./grid.tsx";
+import { deskPlanGeometry, rowsOf, stripPlanGeometry } from "./plan-lies.ts";
+import type { PlanGeometry } from "./plan-lies.ts";
+import { AtTheEnd, placeOnLine } from "./how-he-comes.tsx";
 import { PAYS } from "./beats.tsx";
 import { run, useMoves } from "./door.tsx";
 import { Book, Videos } from "./history.tsx";
@@ -197,7 +200,6 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
           <OwedItem o={o} />
         </>
       }
-      map={o.run.map === undefined ? null : { tip: { title: "The map", line: MAP_LINE }, here: route(props.model).view === "run", open: () => props.send({ kind: "drawer", open: "map" }) }}
     />
   );
 }
@@ -430,15 +432,17 @@ function CardRows(props: { readonly cards: readonly Offered[]; readonly o: Obser
 
 // ---- the run on the plan ------------------------------------------------------------------------------------------------
 
-/** The plan of the floor (grid.tsx `SitePlan`) at the size it is given; `open`, its rooms open now are the page's controls. */
-function Plan(props: { readonly model: Model; readonly w: number; readonly h: number; readonly open: boolean; readonly over?: ReactNode }) {
+/** The plan of the floor (grid.tsx `SitePlan`) as `geometry` lays its rows; `open`, its rooms open now are the page's controls. */
+function Plan(props: { readonly model: Model; readonly geometry: (rows: number) => PlanGeometry; readonly open: boolean; readonly over?: ReactNode }) {
   const layer = layerOf(props.model);
   if (layer.map === undefined) return null;
   const o = pageObs(props.model);
-  const act = o?.run.act ?? 1;
   const open = props.open ? Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const)) : {};
-  return <SitePlan over={props.over} map={layer.map} open={open} w={props.w} h={props.h} act={act} fighting={o?.screen.view === "encounter"} choosing={choiceParts(props.model).things.length > 0} walks={walksTo(props.model)} />;
+  return <SitePlan over={props.over} map={layer.map} open={open} geometry={props.geometry(rowsOf(layer.map))} act={o?.run.act ?? 1} fighting={o?.screen.view === "encounter"} choosing={choiceParts(props.model).things.length > 0} walks={walksTo(props.model)} />;
 }
+
+/** What stays free at each end of the plan on the run's page. */
+const PLAN_SIDE = 56;
 
 // ---- a stop of one thing or another -------------------------------------------------------------------------------------
 
@@ -498,7 +502,7 @@ export function Wall(props: { readonly model: Model; readonly w: number; readonl
 
 /**
  * The run between fights: the plan pinned on the Site's wall, each room he can go to next its control; and what a Rest
- * just taken healed, on the plan (grid.tsx `OverPlan`), which never moves for it.
+ * just taken healed, in the plan's empty corner (grid.tsx `SitePlan` `over`), which never moves for it.
  */
 function Run(props: Dressed) {
   const rest = props.model.rest;
@@ -509,14 +513,14 @@ function Run(props: Dressed) {
       {(room) => {
         const over = (heal !== null || choice.plain.length > 0) && (
           <>
-            <RestedNote heal={rest} glyph={34} style={{ gap: 10, height: 48, padding: "0 16px", fontSize: 36, lineHeight: 1 }} />
+            <RestedNote heal={rest} glyph={36} style={{ flexDirection: "column", gap: 4, padding: "8px 10px", fontSize: 34, lineHeight: 1 }} />
             <Plain legal={choice.plain} />
           </>
         );
         return (
           <>
             <Wall model={props.model} w={props.box.size.w} h={props.box.size.h} over={underCorners(props.box.size)} />
-            <Plan model={props.model} w={room.w} h={room.h} open over={over || null} />
+            <Plan model={props.model} geometry={(rows) => deskPlanGeometry(rows, room, { side: PLAN_SIDE })} open over={over || null} />
             <AtTheEnd model={props.model} at={() => placeOnLine(props.box.size)} />
           </>
         );
@@ -1738,7 +1742,7 @@ function Deck(props: Props) {
   }
   const on = props.model.raised === true;
   // The toggle stands only where some card has a raised face to show: with none it would change nothing.
-  const any = groups.some(({ card: c }) => raisedOf(c, c.uid, o) !== null), room = wideDrawer(props.box.size);
+  const any = groups.some(({ card: c }) => raisedOf(c, c.uid, o) !== null), room = wideDrawer(props.box.size, SIGNS_H);
   return (
     <>
       <RunDeal />
@@ -1769,7 +1773,7 @@ function PileDrawer(props: Props & { readonly pile: "draw" | "discard" }) {
     );
   return (
     <div data-pile-drawer={props.pile}>
-      <DrawerList groups={groups} o={o} room={wideDrawer(props.box.size)} zone={ZONE.deck} />
+      <DrawerList groups={groups} o={o} room={wideDrawer(props.box.size, SIGNS_H)} zone={ZONE.deck} />
     </div>
   );
 }
@@ -1777,22 +1781,18 @@ function PileDrawer(props: Props & { readonly pile: "draw" | "discard" }) {
 const DrawDrawer = (props: Props) => <PileDrawer {...props} pile="draw" />;
 const DiscardDrawer = (props: Props) => <PileDrawer {...props} pile="discard" />;
 
+/** How wide the plan stands in the desk's map drawer: the shell's Drawer is at most 384 px and 34 hundredths of the window, 28 of them its own. */
+const mapStrip = ({ size, scale }: DesignBox): number => Math.floor(Math.min(384, 0.34 * size.w * scale)) - 28;
+
 /** The plan, opened over any page (the deck's drawer's kin): looked at, nothing taken from it. */
 function MapDrawer(props: Props) {
   // On a phone, the plan across, scrolled to his row (phone/views.tsx).
   if (props.box.form === "phone") return <PhoneMapDrawer model={props.model} size={props.box.size} />;
-  // The drawer is a column at the page's side (the shell's Drawer, at most 384 wide): the plan is drawn to its width.
-  const w = 320, h = Math.max(480, props.box.size.h - 140);
+  // A strip at the page's side, so that the cards he chooses between stay in sight beside it (2026-12-24, asked for so).
+  const room = { w: mapStrip(props.box), h: wideDrawer(props.box.size, SIGNS_H).h };
   return (
-    <div style={{ position: "relative" }}>
-      <Plan model={props.model} w={w} h={h} open={false} />
-      <AtTheEnd
-        model={props.model}
-        at={(map, o) => {
-          const sheet = sheetOf(map, w, h, gameAt(o));
-          return placeOnPlan(sheet.paper, lastRooms(map).flatMap((s) => sheet.rooms.get(s.id)?.box ?? []));
-        }}
-      />
+    <div style={{ position: "relative", width: room.w, height: room.h }}>
+      <Plan model={props.model} geometry={(rows) => stripPlanGeometry(rows, room)} open={false} />
     </div>
   );
 }
@@ -1984,9 +1984,10 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     deals: DEALS_DRESS,
     // G2: past videos and the Site's book, opened from the cover (history.tsx).
     drawers: { [DRAWER.deck]: Deck, [DRAWER.map]: MapDrawer, [DRAWER.videos]: Videos, [DRAWER.book]: Book, [DRAWER.draw]: DrawDrawer, [DRAWER.discard]: DiscardDrawer },
-    wide: [DRAWER.deck, DRAWER.draw, DRAWER.discard],
+    wide: [DRAWER.deck, DRAWER.videos, DRAWER.draw, DRAWER.discard],
     // The settings as his camera's own menu (camera-menu.tsx).
     settings: CameraMenu,
+    corner: RunCorner,
     route,
     // A Rest the run went straight on from, over any page but the run's; then a scene the run plays now, until the
     // player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).

@@ -28,7 +28,7 @@ import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk, takenBy } from "./foes/index.ts";
+import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk, takenBy } from "./foes/index.ts";
 import { STORAGE, burstFright } from "./tuning.ts";
 import { asleepIn } from "./deals.ts";
 
@@ -78,11 +78,19 @@ export function loose(s: CageState, port: CagePort): readonly ThingView[] {
   return port.things().filter((th) => !inCage(s, th.uid));
 }
 
-/** The things in the cage, in the order they ran in. */
-function caged(s: CageState, port: CagePort): readonly ThingView[] {
+/** Everything in the cage, in the order it came in, what is in there for good too (cage/foes `stays`): what pushes, and the classes a card counts. */
+function inThere(s: CageState, port: CagePort): readonly ThingView[] {
   const board = port.things();
   return s.inCage.flatMap((uid) => board.filter((th) => th.uid === uid));
 }
+
+/** The things in the cage a door can shut in, in the order they ran in. */
+function caged(s: CageState, port: CagePort): readonly ThingView[] {
+  return inThere(s, port).filter((th) => !foeStays(s, th.uid));
+}
+
+/** What is in the cage for good (cage/foes `stays`). */
+const staying = (s: CageState): readonly number[] => s.inCage.filter((uid) => foeStays(s, uid));
 
 /**
  * A thing's push in the cage, worked out anew each time it is read, here alone: its number, what it has gathered and what
@@ -145,8 +153,8 @@ export function headsIn(s: CageState, port: CagePort, ctx: RuleCtx): number {
   return caged(s, port).reduce((n, th) => n + headsOf(s, th, ctx), 0);
 }
 
-/** The heads a card finds in the cage: those asleep in it too (deals.ts, Shush Storage). A door, a dare and a cell count only what is shut in (`headsIn`). */
-const headsThere = (s: CageState, port: CagePort, ctx: RuleCtx): number => headsIn(s, port, ctx) + asleepIn(s);
+/** The heads a card finds in the cage: those asleep in it too (deals.ts, Shush Storage), and what is in there for good. A door, a dare and a cell count only what is shut in (`headsIn`). */
+const headsThere = (s: CageState, port: CagePort, ctx: RuleCtx): number => headsIn(s, port, ctx) + asleepIn(s) + staying(s).length;
 
 /** The heads in the cage as a card counts them: the families' `headsRead` point folded in (Clicker). */
 const headsRead = (s: CageState, port: CagePort, ctx: RuleCtx): number => {
@@ -171,7 +179,7 @@ export function hypeRead(s: CageState, ctx: RuleCtx): number {
 /** The push of everything in the cage, of what leans on it from outside (cage/foes `outside`) and of those woken in it (`CageState.stored`), summed (2.4: the plate's "bars 6 / push 7"); an empty cage has none. */
 export function cagePush(s: CageState, port: CagePort, ctx: RuleCtx): number {
   if (s.inCage.length === 0) return 0;
-  const pushing = s.foes === undefined ? caged(s, port) : [...caged(s, port), ...foesOutside(s, loose(s, port))];
+  const pushing = s.foes === undefined ? caged(s, port) : [...inThere(s, port), ...foesOutside(s, loose(s, port))];
   return pushing.reduce((sum, th) => sum + pushOf(s, port, ctx, th), s.stored?.awake === true ? asleepIn(s) * STORAGE.push : 0);
 }
 
@@ -233,6 +241,15 @@ export function barsLeftBy(s: CageState, ctx: RuleCtx, how: { readonly held: boo
   return acts("barsLeft") ? at.barsLeft({ s, ctx, held: how.held, mid: how.mid, push, before }, left) : left;
 }
 
+/** With nobody in the cage but what stays in it no door shuts: it breaks as many bars as it pushes, and every one where they are too few (2026-12-24). */
+export const barsLeftStanding = (push: number, before: number): number => Math.max(0, before - push);
+
+/** Why a card that shuts the door is refused while nobody is in there but what stays. */
+export const NOBODY_TO_SHUT = "nobody in the cage can be shut in";
+
+/** How many a door shut now would shut in: none where nobody is in there but what stays. */
+export const shutsOn = (s: CageState): number => s.inCage.length - staying(s).length;
+
 /**
  * A share of a whole, in percent, rounded down, as the cage's words say shares (words.ts `shareOf`): a multiple of 33 is
  * thirds exactly (B12: Everybody Back In's echo of 33 is a third, not 33 in a hundred), every other share is per hundred.
@@ -255,10 +272,15 @@ export function pickRunners(s: CageState, port: CagePort, n = 1): readonly numbe
   return fit.sort((a, b) => b.nerve - a.nerve).slice(0, Math.max(1, n)).map((th) => th.uid);
 }
 
-/** A Hundred Days' thing (section 5): the thing in the cage that pushes hardest, the first in on a tie; null with the cage empty. */
-export function pickLock(s: CageState, port: CagePort, ctx: RuleCtx): number | null {
+/** A Hundred Days' thing (section 5): the thing in the cage that pushes hardest, the first in on a tie; null with nobody in there it can shut in. */
+export const pickLock = (s: CageState, port: CagePort, ctx: RuleCtx): number | null => hardest(s, port, ctx, caged(s, port));
+
+/** There, There's: the hardest pusher in there, whoever it is. */
+export const pickCalm = (s: CageState, port: CagePort, ctx: RuleCtx): number | null => hardest(s, port, ctx, inThere(s, port));
+
+function hardest(s: CageState, port: CagePort, ctx: RuleCtx, of: readonly ThingView[]): number | null {
   let best: ThingView | null = null;
-  for (const th of caged(s, port)) if (best === null || pushOf(s, port, ctx, th) > pushOf(s, port, ctx, best)) best = th;
+  for (const th of of) if (best === null || pushOf(s, port, ctx, th) > pushOf(s, port, ctx, best)) best = th;
   return best === null ? null : best.uid;
 }
 
@@ -322,7 +344,7 @@ function gave(s: CageState, uid: number, n: number): void {
  * what would be panic on it (`foesPass`), the same Fright where it lands; `by`: who has sent it on already.
  */
 function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, fright: number, how: { readonly most?: number; readonly each?: number; readonly whole?: true; readonly stray?: boolean; readonly by?: readonly number[] } = {}): void {
-  const th = fright <= 0 ? undefined : viewOf(port, uid);
+  const th = fright <= 0 || foeStays(s, uid) ? undefined : viewOf(port, uid);
   if (th === undefined) return;
   const own = how.stray !== true && how.whole !== true;
   if (own && cardMisses(s, uid)) return;
@@ -467,7 +489,7 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): num
   const isBig = loud >= ctx.t.bigLoud;
   const landed = loud * (1 + (isBig ? s.powers.amp : 0) + (s.powers.ampFrom ?? []).filter((from) => loud >= from).length + s.louder);
   // Earplugs says so where it keeps the noise off a thing in the cage (T5 r9, looker-screen S5).
-  if (ctx.r.earplugs && s.inCage.length > 0) port.emit("earplugs", landed);
+  if (ctx.r.earplugs && shutsOn(s) > 0) port.emit("earplugs", landed);
   // 2026-12-22: the part of the noise that may panic a thing; the rest frightens it as far as its nerve (Lights Out's
   // better face). All of it is noise, and what hears it hears it.
   const rough = acts("noisePanic") ? at.noisePanic({ s, ctx, card, landed }, landed) : landed;
@@ -493,7 +515,7 @@ function landNoise(s: CageState, port: CagePort, ctx: RuleCtx, { landed, rough, 
     // As it is now: one before it in the row may have sent Fright on to it.
     const th = viewOf(port, uid)!;
     const caged = inCage(s, th.uid);
-    if (ctx.r.earplugs && caged) continue;
+    if ((ctx.r.earplugs && caged) || foeStays(s, uid)) continue;
     const times = 1 + spookedOn(s, th.uid) + (ctx.r.feedback_loop && caged ? 1 : 0);
     const heard = acts("hears") ? at.hears({ s, ctx, th }, landed * times) : landed * times;
     if (heard > 0 && (stray || !cardMisses(s, uid))) who.push(uid);
@@ -608,8 +630,11 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   const panic = panicIn(s);
   for (const { uid, kind } of slipped) getOut(s, port, ctx, uid, { foe: uid, kind });
   if (who.length === 0) {
-    s.bars = barsLeftBy(s, ctx, how, push, before);
-    if (before > s.bars) port.emit("taken", before - s.bars);
+    const [huge] = all.length === 0 ? staying(s) : [];
+    s.bars = huge === undefined ? barsLeftBy(s, ctx, how, push, before) : barsLeftStanding(push, before);
+    const gone = before - s.bars;
+    if (gone > 0 && huge !== undefined) port.sign({ foe: huge, kind: "leans", on: { bars: s.bars }, n: gone });
+    else if (gone > 0) port.emit("taken", gone);
     return null;
   }
   const mark: TurnMark = { kind: "door", heads, held: how.held, mid: how.mid, ...(how.held || how.own !== null ? {} : { spare: before - push }), ...(panic > 0 ? { panic } : {}) };
@@ -667,7 +692,7 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   const out = caged(s, port);
   const mark: TurnMark = { kind: "burst", out: out.length };
   s.marks.push(mark);
-  s.breaking = out.map((th) => th.uid);
+  s.breaking = [...s.inCage];
   s.escaped = (s.escaped ?? 0) + out.length;
   for (const th of out) {
     const fright = burstFright(th.nerve, ctx.t, th.wanes === true ? (s.cornered[key(th.uid)] ?? 0) : 0);
@@ -679,8 +704,10 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
     if (acts("out")) at.out({ ...pointCtx(s, port, ctx), th });
     if (acts("burst")) at.burst({ ...pointCtx(s, port, ctx), th });
   }
-  s.inCage = [];
-  port.emit("burst", out.length);
+  s.inCage = [...staying(s)];
+  if (out.length > 0 || s.inCage.length === 0) port.emit("burst", out.length);
+  // What stays in there comes at him through the bars as they give, and they take the first of it (`breakBars`).
+  foesBreakIn(pointCtx(s, port, ctx));
   return mark;
 }
 
@@ -811,7 +838,7 @@ function calm(s: CageState, port: CagePort, ctx: RuleCtx, keep = 0, one?: number
     else delete s.panic[key(uid)];
   }
   if (taken > 0) calming(s).taken += taken;
-  const met = s.inCage.length > 0;
+  const met = shutsOn(s) > 0;
   if (met) port.emit("calmed", taken, one);
   if (met && acts("calmed")) at.calmed({ ...pointCtx(s, port, ctx), taken });
   return taken;
@@ -852,6 +879,7 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     reached: () => reached(s, port),
     misses: (uid) => cardMisses(s, uid),
     caged: () => caged(s, port),
+    inside: () => inThere(s, port),
     frightOf: (th) => frightOf(s, th),
     pushOf: (th) => pushOf(s, port, ctx, th),
     cagePush: () => cagePush(s, port, ctx),
@@ -868,7 +896,7 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     deal: (n) => draw(s, port, ctx, n, true),
     calm: () => calm(s, port, ctx),
     calmHardest: () => {
-      const uid = pickLock(s, port, ctx);
+      const uid = pickCalm(s, port, ctx);
       return uid === null ? null : { uid, taken: calm(s, port, ctx, 0, uid) };
     },
     payByCalm: (ev, n) => void calming(s).pays.push({ ev, n }),
@@ -1114,7 +1142,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       return;
     case "barsByClasses":
       if (s.inCage.length === 0) idle(port, "emptyCage");
-      addBars(s, port, ctx, n * new Set(caged(s, port).map((th) => th.cls)).size);
+      addBars(s, port, ctx, n * new Set(inThere(s, port).map((th) => th.cls)).size);
       return;
     case "runNow": {
       // Last One In (13.5, G2): the module picks the things, brings each to its nerve and no further, and they run in now.
@@ -1128,8 +1156,9 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       // Slam the Door (LN249): on an empty cage or short bars nothing shuts and no mark is made; only its noise lands, and
       // a line says the door stays open (T5 r8, looker-screen S5).
       if (s.inCage.length === 0) return idle(port, "shutEmpty");
+      if (shutsOn(s) === 0) return idle(port, "shutStays");
       if (short(s, port, ctx) > 0) return idle(port, "shutShort");
-      door(s, port, [...s.inCage], { held: false, mid: true, own: null }, ctx);
+      door(s, port, caged(s, port).map((th) => th.uid), { held: false, mid: true, own: null }, ctx);
       return;
     case "lockOne": {
       // A Hundred Days (section 5, LN249): the hardest pusher in the cage, a cell of its own, the bars left standing.
@@ -1198,8 +1227,8 @@ export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ct
       } else port.count(th.uid, ctx.t.bite[th.cls]);
     }
   }
-  const who = [...s.inCage];
-  if (who.length === 0) return { mark: null, shut: [], out: [], paid: 0 };
+  if (s.inCage.length === 0) return { mark: null, shut: [], out: [], paid: 0 };
+  const who = caged(s, port).map((th) => th.uid);
   /** Those of the cage the door shut in: what it did not is loose again on the board. */
   const shutIn = (): readonly number[] => who.filter((uid) => viewOf(port, uid) === undefined);
   if (short(s, port, ctx) === 0) return { mark: door(s, port, who, { held: false, mid: false, own: null }, ctx), shut: shutIn(), out: [], paid: 0 };
