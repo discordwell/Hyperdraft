@@ -15,13 +15,14 @@ import { BOSS_FALLS, FELLED, FIGHT_WON, HURLS } from "../foe-looks.ts";
 import { liesAfter, stageOf, underRows } from "../last-fell.tsx";
 import type { DelveState, Gained, Model, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
+import { FALL } from "../skin/mason.ts";
 import { drawLies } from "../skin/rock.ts";
 import { FightStage } from "../skin/stage.ts";
 import { liesOf } from "../plan.ts";
 import { unitOf } from "../skin/rooms.ts";
 import { fellOf, gainedOf } from "../slice.tsx";
 import { layoutOfModel } from "../table.tsx";
-import { PAYS, payOf, piecesOf } from "../won.tsx";
+import { PAYS, payOf, paysAfter, piecesOf } from "../won.tsx";
 
 type Bitmap = { readonly width: number; readonly height: number; readonly data: Uint8ClampedArray };
 type Drawn = { readonly image: Bitmap; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly alpha: number };
@@ -131,6 +132,10 @@ describe("whoever falls last", () => {
     const { seen, over } = wins([{ key: "maren", hp: 2 }], ["cavein"], DESK, { room: roomOf("maren") }), fell = cueOf(seen, BOSS_FALLS), card = seen.find((c) => c.t >= fell && c.beats.some((b) => b.beat === "card"))!;
     expect(card.t - fell).toBeLessThan(700);
     expect(over - fell).toBeGreaterThan(2300);
+    // What he pays comes out of him where he lies, so not before he is there, and is in before the page turns.
+    const pays = paysAfter(seen.find((c) => c.t === fell)!.beats)!;
+    expect(pays).toBeGreaterThan(FALL.floor);
+    expect(fell + pays + PAYS.by).toBeLessThan(over);
   });
 
   it("is the one the page after the fight has lying there, wherever in the line he stood", () => {
