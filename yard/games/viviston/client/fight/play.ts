@@ -238,7 +238,7 @@ export function play(told_: readonly Ev[], leaves: Leaves | null, brief = false,
   const { list: told, ms } = beats(events, leaves, brief, longer); let list = told.toSorted((a, b) => a.at - b.at); const own = blows(events), nets: ReadonlySet<Ev> = new Set(events.filter((e) => events.some((q) => netted(q, e)))), cut = new Map(events.map((e, i) => [e, cuts(events, i)] as const));
   let next = 0; const sent = new Set<Beat>();
   return {
-    ms, last: events.some((e) => LAST.has(e.t)), begun: false,
+    ms, last: events.some((e) => LAST.has(e.t) && /* the board stays for another ship */ e.next !== true), begun: false,
     to(t, stage, view) { if (!this.begun) list = evening(list, ms, stage, view); this.begun = true; const from = next; for (const b of list) if (!sent.has(b) && b.at <= t + Math.min(LEAD, b.winds ?? LEAD)) { sent.add(b); launch(b, t, stage, own, cut, nets, how); } while (next < list.length && list[next]!.at <= t) { const b = list[next++] as Beat, later = list.slice(next); happen(b, stage, view, later, how, (later.find((q) => HITS.has(q.e.t))?.at ?? Infinity) - b.at); } return next > from; },
     rest(stage, view) { while (next < list.length) { const b = list[next++] as Beat; if (!WAITS.has(b.e.t)) happen(b, stage, view, [], how, null); } },
   };
@@ -377,7 +377,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     case "gun": if (ribAt !== null) { s.clash(ribAt, n); break; } if (!seen.has(e)) s.marks(id, at(e.to ?? ""), "#ffe6a3"); break;
     case "act": if (e.act === FALLS_ON) { s.letsFall(e.by ?? ""); /* it is seen as it comes down */ for (const q of later) if (HITS.has(q.e.t) && q.e.by === e.by) seen.add(q.e); } else if (e.act === UP) s.lifts(); else if (e.act === "graze") s.rubs(e.by ?? id); else if (e.act === "haul") s.jolt(0.5); break;
     case "falls": s.liesOn(id, n); break;
-    case "won": s.homeward(takes / 1000, e.next === true); break;
+    case "won": s.homeward(takes / 1000); break;
     case "goes": s.dies(); break;
     // A light of Viviston goes out: the row at the top shows it now, and not when the turn is over.
     case "dark": if (e.left !== undefined) v.lights = e.left; break;

@@ -98,7 +98,7 @@ export function door(book: FightBook): Door {
         caught: (id) => { const x = f.foe(id); return x !== undefined && f.caught(x); },
         weakest: () => f.weakest()?.id ?? null,
         front: (rib) => f.front(rib)?.id ?? null,
-        keeps: () => s.things.filter((x) => (x.kind === "crate" || x.kind === "wreck") && pays(s, x) > 0).map((x) => x.id),
+        keeps: () => s.things.filter((x) => (x.kind === "crate" || (/* no dock lies between this ship and the next one */ x.kind === "wreck" && s.follows === undefined)) && pays(s, x) > 0).map((x) => x.id),
         seats: (id) => seats(k, s, id).map(({ rib, gains, loose, drags }) => ({ rib, gives: gains.map((g) => ({ arm: g.arm, says: fill(g.text, g.n), ends: g.ends })), loose, drags })),
         bays: (id) => { const a = f.hand(id); return a ? f.baysOf(a) : []; },
         tell: (id) => tell(k, s, id),

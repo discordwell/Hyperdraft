@@ -4,8 +4,9 @@ import { slabs } from "../client/fight/stone.ts";
 import { step } from "../fight/engine.ts";
 import { board, K } from "./board.ts";
 
+vi.mock("../look/softly.ts", async (original) => ({ ...(await original<object>()), seen: () => ({ width: 800, height: 230 }) }));
 vi.mock("../look/art.ts", async (original) => ({ ...(await original<object>()), picture: async () => ({ naturalWidth: 400, naturalHeight: 230, width: 400, height: 230 }) }));
-const { BLOCK, Gates, HALF, numberOnPiece, seatIn, SEEDS, WALL } = await import("../client/fight/gates.ts"), { Blocks } = await import("../client/fight/blocks.ts"), { rules } = await import("../client/fight/rules.ts"), { lasts } = await import("../client/fight/play.ts");
+const { BLOCK, Gates, HALF, numberOnPiece, seatIn, SEEDS, WALL } = await import("../client/fight/gates.ts"), { Blocks } = await import("../client/fight/blocks.ts"), { rules } = await import("../client/fight/rules.ts"), { lasts, play } = await import("../client/fight/play.ts");
 afterEach(() => vi.unstubAllGlobals());
 const page = { w: 1728, bar: 55, k: 1 };
 
@@ -51,6 +52,16 @@ it("where another ship lies behind it no door opens for the last one, the page w
   const ends = [one, two].map((s) => step(K, s, "end")); expect(ends.map((e) => e.state.over)).toEqual(["won", "won"]);
   expect(ends.map((e) => (e.events as unknown as readonly Ev[]).filter((q) => q.t === "won").map((q) => q.next))).toEqual([[undefined], [true]]);
   const long = () => 2000, [alone, followed] = ends.map((e) => lasts(e.events as unknown as readonly Ev[], false, long)) as [number, number]; expect(followed).toBeLessThan(alone - 2000);
+  expect(ends.map((e) => play(e.events as unknown as readonly Ev[], null).last)).toEqual([true, false]);
   const done = (s: typeof one) => ({ ...s, foes: [] }) as unknown as Fight; expect([one, two].map((s) => rules.over(done(s)))).toEqual(["in", "next"]);
   const says = (s: object) => rules.means(s as Fight, (s as Fight).foes[0]!, "never"); expect(says(one)).toMatch(/and again four turns later/); expect(says({ ...one, hard: undefined })).toMatch(/twice/);
+});
+
+it("Sentence says for how long its blocks fall, those that had come loose with them: until then they are drawn, whoever draws them", async () => {
+  const drawn: string[] = [], g = new Proxy({} as CanvasRenderingContext2D, { set: () => true, get: (_, k) => (k === "canvas" ? { width: 1728, height: 934 } : () => { drawn.push(String(k)); }) });
+  const wall = new Blocks(() => null), room = { w: 1728, h: 934, bar: 55, k: 1, foot: 430 }, sentence = (board({ hand: ["palm"], foes: [{ kind: "sentence", hull: 20 }] }) as unknown as Fight).foes[0]!, loose = Array.from({ length: 11 }, (_, i) => ({ x: 1500, y: 100 + 60 * i, r: 40, lean: 0 }));
+  const draws = (now: number): boolean => { drawn.length = 0; wall.draw(g, undefined, null, room, 520, now, false, { alpha: 1, comes: null }); return drawn.includes("drawImage"); };
+  expect(wall.lasts).toBe(0);
+  wall.breaks(sentence, { x: 700, y: 200 }, room, 10, [], loose); expect(wall.lasts).toBeGreaterThan(2);
+  expect([draws(10.1), draws(10 + wall.lasts - 0.05), draws(10 + wall.lasts + 0.05)]).toEqual([true, true, false]);
 });
