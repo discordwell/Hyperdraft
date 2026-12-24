@@ -123,7 +123,6 @@ import { holdsOne } from "../../mechanics/cage/deals.ts";
 import { deckSays } from "../bag.tsx";
 import { foePage, thingAttr, thingPage } from "../wiki.tsx";
 import { enamel } from "../enamel.tsx";
-import { widthOf } from "../letters.ts";
 import { MAIN_KEY } from "../keys.ts";
 
 type Props = ViewProps<Shape>;
