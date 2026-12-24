@@ -30,6 +30,8 @@ const RULES: GlyphSet = {
   bodies: { svg: cut("M12 2.4C15.2 2.4 17 4.4 17 6.8S15.2 11.2 12 11.2S7 9.2 7 6.8S8.8 2.4 12 2.4ZM6.4 12.8C9.4 12.8 11.2 14.8 11.2 17.2S9.4 21.6 6.4 21.6S1.6 19.6 1.6 17.2S3.4 12.8 6.4 12.8ZM17.6 12.8C20.6 12.8 22.4 14.8 22.4 17.2S20.6 21.6 17.6 21.6S12.8 19.6 12.8 17.2S14.6 12.8 17.6 12.8Z"), title: "Carries its dead" },
   // A belly on the boil.
   heats: { svg: cut("M3 13H21C21 18.4 17.4 22 12 22S3 18.4 3 13Z") + line("M7 11C5.2 8.6 8.8 6.6 7 3M12 11C10.2 8.6 13.8 5.6 12 2M17 11C15.2 8.6 18.8 6.6 17 3"), title: "Boils" },
+  // A great ball with straw in it.
+  ball: { svg: cut(round(12, 12, 10.4)) + `<path d="M5.6 8.4C8 6.6 10.6 6.6 13 8.4M14.6 14.4C17 14.4 19 13 20 10.8M6.4 15.4C8.6 17.6 11.4 18.4 14 18.4" fill="none" stroke="#fff" stroke-width="1.7"/>`, title: "The ball" },
   // A mound, and the spade in it.
   buries: { svg: cut("M1.6 22C3.6 16.6 7 14.4 10.6 14.2V8H7.4V5.4H10.6V2H13.4V5.4H16.6V8H13.4V14.2C17 14.4 20.4 16.6 22.4 22Z"), title: "Buries the dead" },
   // Six legs and a hold.
@@ -219,7 +221,7 @@ const WAITS: GlyphSet = {
 
 /** The same thing done or standing, by another name: the state is its rule's own number. */
 const SAME: Readonly<Record<string, string>> = {
-  bodiesLeft: "bodies", grave: "buries", ways: "either", on: "stays", headless: "walks", eggs: "broods", count: "knocks", took: "robs", red: "cooks", loaded: "loads", next: "wNext", again: "wTwice", keeps: "strikesFirst", primed: "lit", atFirst: "hair", worst: "heads",
+  bodiesLeft: "bodies", ballTo: "ball", grave: "buries", ways: "either", on: "stays", headless: "walks", eggs: "broods", count: "knocks", took: "robs", red: "cooks", loaded: "loads", next: "wNext", again: "wTwice", keeps: "strikesFirst", primed: "lit", atFirst: "hair", worst: "heads",
 };
 const ALL: GlyphSet = { ...RULES, ...STATES, ...WAITS };
 /** Each mark there is, once (tools/outlines.mjs --marks). */

@@ -1,0 +1,98 @@
+// The bosses' own rules, each played: what its sign, the card held and End turn say is what happens. Every number here is read off
+// the page before the play and off the fight after it.
+
+import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { createLog, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import { game } from "../../content/index.ts";
+import { beastsIn } from "../../mechanics/beasts.ts";
+import type { Tried } from "../engine.tsx";
+import { engine } from "../engine.tsx";
+
+const enc = (state: GameState) => {
+  if (state.screen.screen !== "encounter") throw new Error("the fight is over");
+  return state.screen.enc;
+};
+/** At the boss, with ten of one card and more health than anything here takes. */
+function facing(fight: string, card = "cut", more: Partial<GameState["run"]> = {}): GameState {
+  const state = newRun(game, { seed: seed(3), difficulty: "hard", relics: [], deck: Array.from({ length: 10 }, () => ({ card, upgraded: false })) } as never);
+  Object.assign(state.run, { act: Number(fight[1]), hp: 900, maxHp: 900, relics: [], ...more });
+  startEncounter({ game, state, log: createLog(false) }, { caseId: fight as never, soured: false, street: null });
+  // Every fight begins in some Shell; what the blows take is counted off her health.
+  enc(state).player.block = 0;
+  return state;
+}
+const page = (state: GameState): Tried => engine.observe(state) as Tried;
+const seen = (state: GameState) => {
+  const { screen } = page(state);
+  if (screen.view !== "encounter") throw new Error("the fight is over");
+  return screen;
+};
+const does = (state: GameState, key: Parameters<typeof engine.step>[1]): GameState => {
+  const r = engine.step(state, key);
+  if (!r.ok) throw new Error(`refused: ${key}`);
+  return r.state;
+};
+const keyOf = (state: GameState, which: "endTurn" | "play") => engine.legal(page(state)).find((l) => l.action.t === which)!.key;
+const plays = (state: GameState): GameState => does(state, keyOf(state, "play"));
+const ends = (state: GameState): GameState => does(state, keyOf(state, "endTurn"));
+/** The same, with this much Might and energy for as many cards as it takes. */
+const strong = (state: GameState, might: number): GameState => {
+  enc(state).player.statuses.grit = might;
+  enc(state).player.energy = 9;
+  return state;
+};
+const hp = (state: GameState): number => enc(state).enemies[0]!.hp;
+
+describe("the Dor and its ball", () => {
+  const ball = (state: GameState) => beastsIn(seen(state))!.ball!;
+  const moves = (state: GameState): string => seen(state).enemies[0]!.intent!.action as string;
+
+  it("a card shows where it leaves the ball, and leaves it there", () => {
+    let state = strong(facing("a1_dor"), 0);
+    for (let n = 0; n < 4; n++) {
+      const key = keyOf(state, "play"), had = ball(state), before = hp(state), said = page(state), to = said.balls![key as string]!;
+      state = does(state, key);
+      expect(hp(state)).toBe(said.tries![key as string]![1]);
+      expect(ball(state).n).toBe(to);
+      expect(had.n - to).toBe(Math.min(had.n, before - hp(state)));
+    }
+  });
+
+  it("with the last of the way done the ball goes over it once that turn, and the card says for how much", () => {
+    let state = strong(facing("a1_dor"), 40);
+    const key = keyOf(state, "play"), { weight } = ball(state), said = page(state), was = hp(state);
+    expect(said.heeds![key as string]).toMatchObject({ sign: "ball", n: weight });
+    state = does(state, key);
+    expect(hp(state)).toBe(said.tries![key as string]![1]);
+    const first = was - hp(state), then = hp(state);
+    state = plays(state);
+    expect(first - (then - hp(state))).toBe(weight);
+  });
+
+  it("it comes back every turn, heavier, and over her if she left it: End turn and what it means to do say so", () => {
+    let state = facing("a1_dor");
+    const weights: number[] = [];
+    for (let n = 0; n < 4; n++) {
+      const { back, far, n: at, weight } = ball(state), reaches = at + back >= far, was = state.run.hp;
+      const hits = seen(state).enemies[0]!.intent!.parts.filter((p) => p.part === "hit"), costs = page(state).ends!(null)!;
+      expect(hits.some((p) => p.part === "hit" && p.perHit === weight)).toBe(reaches);
+      state = ends(state);
+      expect(was - state.run.hp).toBe(hits.reduce((sum, p) => sum + (p.part === "hit" ? p.perHit * p.hits : 0), 0));
+      expect([costs.least, costs.most]).toEqual([was - state.run.hp, was - state.run.hp]);
+      expect(ball(state).n).toBe(Math.min(far, at + back));
+      weights.push(weight);
+    }
+    expect(weights).toEqual([...weights].sort((a, b) => a - b));
+    expect(new Set(weights).size).toBe(4);
+  });
+
+  it("enough damage before the turn ends and it does not reach her: the move over its head is another one at once", () => {
+    let state = strong(facing("a1_dor"), 6);
+    expect(moves(state)).toBe("over");
+    state = plays(plays(state));
+    expect(moves(state)).toBe("rolls");
+    const was = state.run.hp;
+    expect(ends(state).run.hp).toBe(was);
+  });
+});

@@ -4,7 +4,7 @@ import { actionId, addBlock, dealHit, enemyDef, loseBlock, opsIn, pushEffect, sh
 import { MOULT } from "../kinds.ts";
 import { LUNGE, TUNING } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { NEXT, PLAYER, SELF, comeIn, mends, might, plates, say, shows, soft, spare, unit, yourTurn } from "./own.ts";
+import { BALL, NEXT, PLAYER, SELF, comeIn, mends, might, plates, say, shows, soft, spare, unit, yourTurn } from "./own.ts";
 
 export type WoodRule =
   /** Its charge, stopped whole by Shell, puts it on its back. */
@@ -28,7 +28,34 @@ export type WoodRule =
   | { readonly is: "throws" }
   | { readonly is: "rasps"; readonly on: string }
   | { readonly is: "lid"; readonly shell: number; readonly heals: number; readonly then: string }
-  | { readonly is: "limbs" };
+  | { readonly is: "limbs" }
+  /**
+   * A ball between her and it, `far` damage from the one to the other. It begins `from` short of the beast, comes `back` toward her with
+   * each of its moves, and weighs `heavy`, and `more` each time it has come back. `over`: by the move, what that is when the ball gets to her.
+   */
+  | { readonly is: "ball"; readonly far: number; readonly from: number; readonly back: number; readonly heavy: number; readonly more: number; readonly over: Readonly<Record<string, string>> };
+
+type Ball = Extract<WoodRule, { readonly is: "ball" }>;
+/** The ball this beast has. */
+export const ballOf = (a: At): Ball | null => {
+  const data = enemyDef(a.es.game.content, a.e.enemy).mech?.[MOULT] as unknown as { readonly rules: readonly WoodRule[] } | undefined;
+  return data?.rules.find((r): r is Ball => r.is === "ball") ?? null;
+};
+/** What whoever the ball reaches now gets of it. */
+export const weighs = (a: At, r: Ball): number => r.heavy + a.mine.more;
+/** The ball as the page shows it. */
+export function ballIn(a: At): { readonly foe: At["e"]["uid"]; readonly n: number; readonly far: number; readonly weight: number; readonly back: number } | null {
+  const r = ballOf(a);
+  return r === null ? null : { foe: a.e.uid, n: a.mine.n, far: r.far, weight: weighs(a, r), back: r.back };
+}
+/** The ball is there, and the beast gets it: once in each of her turns, however hard she goes on. */
+function rollsOnIt(a: At, r: Ball): void {
+  if (a.mine.n > 0 || a.mine.done || a.e.hp <= 0) return;
+  a.mine.done = true;
+  const n = weighs(a, r);
+  say(a, "ballOnIt", n, "The ball goes over it.");
+  dealHit(a.es, SELF.source, PLAYER, unit(a.e), n, false);
+}
 
 const has = (a: At, e: At["e"], is: WoodRule["is"]): boolean => {
   const data = enemyDef(a.es.game.content, e.enemy).mech?.[MOULT] as unknown as { readonly rules: readonly { readonly is: string }[] } | undefined;
@@ -247,6 +274,26 @@ export const WOOD: Table<WoodRule> = {
     },
     acted: (a) => void (a.mine.done = false),
   },
+  // n: the damage that is still to be done before the ball is there; more: what it has gained in weight; done: it has been there this turn.
+  ball: {
+    words: {
+      name: "The ball", says: () => "Your damage rolls the ball toward it, and every turn it rolls it back. Whoever it reaches gets all of it.",
+      more: (r) => `The ball starts ${r.from} damage away from it and ${r.far - r.from} away from you. It comes ${r.back} toward you each turn and weighs ${r.more} more each time. Shell stops it like any other blow.`,
+    },
+    from: (r) => r.from,
+    live: true,
+    put: (a, r, picked) => (a.mine.n + r.back >= r.far ? (r.over[picked] ?? null) : null),
+    size: (a, r, _move, n, as) => (as?.flags?.includes(BALL) === true ? weighs(a, r) : n),
+    hurt(a, _r, hit) { if (hit !== null && !a.mine.done) a.mine.n = Math.max(0, a.mine.n - hit.amount); },
+    settled: rollsOnIt,
+    dusk: rollsOnIt,
+    acted(a, r) {
+      Object.assign(a.mine, { n: Math.min(r.far, a.mine.n + r.back), more: a.mine.more + r.more, done: false });
+    },
+    marks: (a, r) => (a.mine.n === 0 ? [] : [{ id: "ballTo", name: "The ball", n: a.mine.n, says: `${a.mine.n} more damage and the ball goes over it for ${weighs(a, r)}.` }]),
+    // Near her it is a blow to come, near the beast one that it gets.
+    worth: (a, r) => (weighs(a, r) * (r.far / 2 - a.mine.n)) / r.far,
+  },
 };
 
 export const WOOD_DEEDS = {
@@ -255,6 +302,7 @@ export const WOOD_DEEDS = {
   looks: NEXT, behind: NEXT, ropes: NEXT,
   lies: { says: () => "does nothing" },
   spent: { says: () => "does nothing more this turn" },
+  rolls: { says: (n) => `rolls the ball ${n} toward you`, now: (a) => ballOf(a)?.back ?? 0 },
   body: {
     says: (n) => (n === 1 ? "one more hit does nothing to it" : `${n} more hits do nothing to it`),
     does(a, now) { a.mine.n += now; say(a, "body", now, null); },
