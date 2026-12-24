@@ -26,6 +26,10 @@ export type Pose = {
   readonly other: Hand;
   /** For one who bears a thing in that other hand (`Borne`): how he has it. Absent: where it stands beside him at rest, or as near to that as his arm lets it. */
   readonly bears?: Borne;
+  /** For one who hangs in the air on a board (joints.ts `ridesIn`): how that is, `tips` its end towards whom he strikes up; both his feet stay on it, `heel` alone counts of them. Absent: as it hangs there. */
+  readonly rides?: Borne;
+  /** How far his hands are shut, where they have fingers (fingers.ts): the one that strikes, and the other. Absent: open as they are. */
+  readonly grips?: { readonly hand: number; readonly other: number };
 };
 /**
  * How he has a thing in his other hand that is as large as he is and stands on the floor round him, a frame, a door
@@ -62,7 +66,7 @@ export type Blow = {
   /** What he carries is two things on a hinge (hinge.ts): how far that stands open, degrees more than in his file, as he is drawn back, and as it lands. It stays open nearly all the way there and shuts at the very end, once, and stays so till he is home. */
   readonly jaws?: { readonly drawn: number; readonly lands: number; };
   /** How he stands while it is what he will do next (`Told.ready`): where his joints are then, and how far what is on a hinge stands open, degrees more than in his file. Absent: as ever. */
-  readonly waits?: { readonly pose: Pose; readonly open: number; readonly face?: string };
+  readonly waits?: { readonly pose: Pose; readonly open: number; readonly face?: string; /** He has no other way to stand by then: what strikes him finds him so, and so he falls. */ readonly keeps?: true };
   /** The other hand goes to this thing that hangs on him, by its joint's name (joints.ts `Hangs`), and hitches it up as the blow lands. */
   readonly takes?: string;
   /** This thing that hangs on him (as `takes`) has left his other hand as the blow lands; that hand is here by the end of the time he is held in it, and comes home with the next one. */
@@ -71,6 +75,9 @@ export type Blow = {
 
 const foot = (ahead: number, heel = 0, up = 0): Foot => ({ ahead, up, heel });
 const hand = (at: number, out: number, aside = 0): Hand => ({ at, out, aside, up: 0 });
+
+/** On something as high as her knees, leant back a little. */
+const SEATED: Pose = { hips: { ahead: -0.1, down: 0.2, faces: 52 }, trunk: { bent: 4, turned: 0 }, head: { faces: 34, down: 4 }, front: foot(0.13, 0), back: foot(0.04, 0), hand: hand(-52, 0.62, 0.05), holds: 0, other: hand(-90, 0.9), grips: { hand: 0.4, other: 0.4 } };
 
 /** He waits for his cue with his boards wide open before him. */
 const AGAPE = { pose: { hips: { ahead: -0.03, down: 0.045, faces: 46 }, trunk: { bent: -9, turned: -4 }, head: { faces: 26, down: 0 }, front: foot(0.16), back: foot(-0.15), hand: hand(26, 0.82), holds: 44, other: hand(-30, 0.8) }, open: 70 } as const satisfies Blow["waits"];
@@ -250,6 +257,35 @@ export const BLOWS = {
     lands: { hips: { ahead: 0.08, down: 0.03, faces: 44 }, trunk: { bent: -11, turned: -6 }, head: { faces: 26, down: 10 }, front: foot(0.47, -40, 0.22), back: foot(0), hand: hand(-116, 0.92, 0.04), holds: -120, other: hand(6, 0.95), bears: { ahead: 0.1, up: 0.04, tips: -17 } },
     hangs: { hips: { ahead: 0.02 }, trunk: { bent: -3 } },
     ends: "foot", frees: true, drags: 0.6,
+  },
+  /** From a board in the air, the other hand in a pocket all the while: her palm drawn back to her shoulder, and the whole of her turned in behind it, flat against whoever it is. */
+  pushes: {
+    drawn: { hips: { ahead: -0.05, down: 0, faces: 62 }, trunk: { bent: -10, turned: -14 }, head: { faces: 54, down: -2 }, front: foot(0), back: foot(0), hand: hand(-168, 0.5), holds: 0, other: hand(-90, 0.9), rides: { ahead: -0.02, up: 0.005, tips: 7 } },
+    lands: { hips: { ahead: 0.1, down: 0.02, faces: 26 }, trunk: { bent: 27, turned: 26 }, head: { faces: 24, down: -8 }, front: foot(0), back: foot(0), hand: hand(-30, 0.99), holds: 0, other: hand(-90, 0.9), rides: { ahead: 0.05, up: 0.01, tips: -9 } },
+    hangs: { hips: { ahead: 0.02 }, trunk: { bent: 4, turned: 5 }, hand: { out: 0.02 } },
+    ends: "hands", at: 0.66, face: "cold",
+    waits: { pose: { hips: { ahead: -0.03, down: 0.005, faces: 58 }, trunk: { bent: -9, turned: -10 }, head: { faces: 52, down: 4 }, front: foot(0), back: foot(0), hand: hand(-158, 0.56), holds: 0, other: hand(-90, 0.9), rides: { ahead: 0, up: 0.004, tips: 6 }, grips: { hand: 0.2, other: 0 } }, open: 0, face: "cold" },
+  },
+  /** The same hand held out, open, palm up, and what is wanted of whoever it is lies in it. */
+  proffers: {
+    drawn: { hips: { ahead: -0.02, down: 0, faces: 60 }, trunk: { bent: -4, turned: -6 }, head: { faces: 36, down: 0 }, front: foot(0), back: foot(0), hand: hand(-70, 0.6), holds: 0, other: hand(-90, 0.9), rides: { ahead: -0.01, up: 0, tips: 3 } },
+    lands: { hips: { ahead: 0.06, down: 0.01, faces: 34 }, trunk: { bent: 13, turned: 20 }, head: { faces: 26, down: 2 }, front: foot(0), back: foot(0), hand: hand(-14, 0.98), holds: 0, other: hand(-90, 0.9), rides: { ahead: 0.02, up: 0, tips: -3 } },
+    hangs: { trunk: { bent: -2 }, hand: { at: 4 } },
+    ends: "hands", at: 0.5, face: "warm",
+    waits: { pose: { hips: { ahead: 0.01, down: 0.005, faces: 42 }, trunk: { bent: 7, turned: 14 }, head: { faces: 30, down: 4 }, front: foot(0), back: foot(0), hand: hand(-28, 0.96), holds: 0, other: hand(-90, 0.9) }, open: 0, face: "warm" },
+  },
+  /** One who is held up by her collar, everything of her hanging from it: hauled up by it, her head thrown back, as what has hold of her reaches out of her. */
+  hauled: {
+    drawn: { hips: { ahead: 0, down: -0.01, faces: 60 }, trunk: { bent: 14, turned: 0 }, head: { faces: 44, down: 34 }, front: foot(0, 26), back: foot(0, 30), hand: hand(-84, 0.98), holds: 0, other: hand(-88, 0.98), rides: { ahead: 0, up: -0.012, tips: -4 }, grips: { hand: 0.42, other: 0.4 } },
+    lands: { hips: { ahead: 0.03, down: -0.06, faces: 48 }, trunk: { bent: -26, turned: 0 }, head: { faces: 40, down: -34 }, front: foot(0, 44), back: foot(0, 48), hand: hand(-122, 0.94, 0.04), holds: 0, other: hand(-126, 0.94, 0.04), rides: { ahead: -0.02, up: 0.004, tips: 9 }, grips: { hand: -0.1, other: 0.1 } },
+    hangs: { trunk: { bent: 10 }, head: { down: 20 } },
+    ends: "nothing", frees: true, face: "bare",
+    waits: { pose: { hips: { ahead: 0, down: -0.036, faces: 58 }, trunk: { bent: 7, turned: 0 }, head: { faces: 50, down: 18 }, front: foot(0, 44), back: foot(0, 52), hand: hand(-108, 0.97, 0.05), holds: 0, other: hand(-88, 0.98), rides: { ahead: 0, up: -0.014, tips: -3 }, grips: { hand: 0.42, other: 0.4 } }, open: 0, face: "bare", keeps: true },
+  },
+  /** She sits, as high as her knees, her shins hanging before it and one hand open in her lap; no blow, only a way to be where nobody fights. */
+  seated: {
+    drawn: SEATED, lands: SEATED, hangs: {}, ends: "nothing", face: "warm",
+    waits: { pose: SEATED, open: 0, face: "warm", keeps: true },
   },
   /** A cleaver as broad as a door, from behind his ear over the top and down through whoever it is; the lid in his other hand goes out behind him against it. */
   cleave: {

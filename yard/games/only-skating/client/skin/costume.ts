@@ -42,7 +42,7 @@ function belt(p: Object3D, w: number, d: number) {
 }
 export function dress(p: Group, id: string, dye: number, raw: string, rank = 0) {
   const scuff = id === 'scuff', old = id === 'wheels', lord = id === 'alabaster',
-    brute = id === 'greedygut', knight = id === 'unbending', levy = id === 'levy', dealer = id === 'velvet';
+    brute = id === 'greedygut', knight = id === 'unbending', levy = id === 'levy', shade = id === 'velvet';
   if (knight) { cuirass(p, rank);
     if (raw === 'knight_captain') {
       const mantle = group(p, 0, 32, -11);
@@ -98,9 +98,8 @@ export function dress(p: Group, id: string, dye: number, raw: string, rank = 0) 
     for (const s of both) rod(p, P.wax, [s*4, 28, 11], [s*5, 19+s*2, 12.3], .31);
     return;
   }
-  if (dealer) {
-    // Princess seams follow the waist. Two joined folds hang from the
-    // hips with a small vent at the front and a clean, shin-length hem.
+  if (shade) {
+    // Velvet's coat as her shadow has it (receiver.ts): princess seams follow the waist; its tails are its own.
     loft(p, P.velvet, [[-6,11.7,7.89],[0,11.42,7.47],[6,8.16,5.88],[10,7.97,5.86],
       [17,10.4,7.91],[21,10.86,8.33],[25,10.23,6.1],[28,7.11,5],[30,5,4.53]],.94,.015);
     loft(p, P.velvet, [[24,8,6],[29,5.41,4.95],[31,4.76,4.08]],.94);
@@ -108,9 +107,6 @@ export function dress(p: Group, id: string, dye: number, raw: string, rank = 0) 
     plate(p, P.shadow, [[-4,29],[4,29],[0,14]],7.47,.4);
     for (const d of both) {
       const half=group(p); half.scale.x=d;
-      // The standing shadow has its own open, longer tails.
-      if(raw!=='receiver') loft(half,P.velvet,[[-31,8.66,9.62,8.19,-1.61],[-24,8.15,9.46,7.36,-1.36],
-        [-11,7.29,8.89,5.92,-.3],[-4,6.2,8.1,5.57,0],[1,5.69,7.31,5.25,0]],.82,.032,.32);
       plate(half,P.silk,[[0,12],[7.2,22],[5,24],[6.58,26],[3.2,29]],8.18,.52,.17);
       cord(half,P.silk,[[3.7,29,4.29],[8.43,26,3.54],[10.3,24,2]],.37);
       cord(half,P.silk,[[4,-3,7.86],[8,-1,6.49],[10,1,3.22]],.27);

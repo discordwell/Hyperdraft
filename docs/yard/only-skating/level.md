@@ -172,13 +172,14 @@ Twelve rooms, two meetings a deck, from boards that runs brought to the end of A
 
 | | before | now | the worst single turn of the 24, before and now |
 |---|---|---|---|
-| the first ten cards | 15.7, 5.0 | 25.4, 4.9 (two fell) | 27, 42 |
-| cards at random | 10.6, 3.7 | 11.6, 3.8 | 23, 33 |
-| cards chosen | 12.0, 3.3 | 10.4, 3.1 | 19, 24 |
+| the first ten cards | 15.7, 5.0 | 29.4, 4.8 (two fell) | 27, 46 |
+| cards at random | 10.6, 3.7 | 12.3, 3.8 | 23, 33 |
+| cards chosen | 12.0, 3.3 | 11.4, 3.1 | 19, 27 |
 
-A Greedygut's Bite is 40, the Bought's Lash Out 28, a Trooper's Bayonet 21, a Privateer's Fee 20. Two or three of those in one turn would
-end a middling deck that saw them come, so the men of a room take turns (`ORDERS2`): the first hard moves of a room are 50 health at
-the most, all of them together with nobody felled. Before that it was up to 69 at the Flyover. The act's first fight used to have its second Greedygut step
+A Greedygut's Bite is 40, the Bought's Lash Out 28, a Trooper's Bayonet 21, a Privateer's Fee 20. All of them at once
+would end a middling deck that saw them come (69 at the Flyover), and in whole runs 16 of 37 fights were over in two or three turns, before a
+third move is made. So the hardest move of a room comes on her second turn, from as many of them as make 50 together with nobody
+felled (`HARD_ORDERS2`). In Gravy and The Long Trench that is the Greedygut's Bite, and the other waits. The act's first fight used to have its second Greedygut step
 in with his teeth in her, and that alone cost a chosen deck 20 more, so he takes hold of her first.
 
 Regular's Act 2 stays as it was, since a newcomer's small deck is just whom this meets. There whoever steps in still hits
@@ -244,6 +245,12 @@ Three fights went past nine turns. One is a deck in the Ditch whom nobody can hu
 before. Two are strong decks in Private View, twelve and eleven turns where it was three and four, and that is the player who
 counts: it hands a turn that costs health to a search that would rather let a line grow. One of them had 2,700 on the line on
 turn 2, enough for the room, and rode on for six turns.
+
+The same decks again once every later move in Act 3 was at 5 and whoever came later opened on a hard one (above): the Ditch 4.6,
+3.2 and 3.5, 3.2; More Attendants 0.3, 3.1 and 9.9, 3.9; Next in Line 7.4, 2.6 and 6.8, 3.1, the strong ones first. Nobody fell and
+no fight went past seven turns. The three that More Attendants costs a middling deck more are one fight of twelve, 59 health in
+five turns. At Next in Line the front man's hard move counts twice like his others, 45 twice, for the turn she has to fell him:
+these decks did.
 
 ## Tried and not kept
 
