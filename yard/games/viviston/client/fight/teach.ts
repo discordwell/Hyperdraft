@@ -108,9 +108,10 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   say("front", hit === null || known("front") ? undefined : f.foes.find(stops), "Caught, it can stand in front of a bay and take the blow.");
   // Not of one that is marked "not paid" (2026-12-22).
   say("wreck", f.things.find((x) => x.kind === "wreck" && held(x.id) && rules.keeps(rules.paid(f)).includes(x.id)), "Held at the end, it's yours.");
-  say("drifts", f.things.find((x) => x.kind === "wreck" && !held(x.id)), "It drifts off. Hold it.");
+  // It stood there while every free hand was limp (a stranger, 2026-12-24).
+  say("drifts", f.things.find((x) => x.kind === "wreck" && !held(x.id) && f.arms.some((a) => rules.can(f, `grab:${a.id}:${x.id}`))), "It drifts off. Hold it.");
   // When this end of the turn wins it, what she holds is hers, whatever slips (2026-12-22).
-  say("slips", rules.ends(f).state.over === "won" ? undefined : f.arms.find((a: Hand) => a.on !== null && a.grip <= 1), "This hand slips when the turn ends.");
+  say("slips", rules.ends(f).state.over === "won" ? undefined : f.arms.find((a: Hand) => a.on !== null && a.grip <= 1 && rules.ends(f).events.some((e) => e.t === "slip" && e.arm === a.id)), "This hand slips when the turn ends.");
   // Whether it is clever or a loss to throw one was said nowhere (asked for so, 2026-12-23). In the last fight they have lit their lights already.
   say("cargo", fewer && (f.city ?? 0) === 0 ? (f.things.find((x) => x.kind === "crate" && x.home !== null) ?? END) : undefined, BAR.cargo(rules.relights));
   say("half", f.foes.find((x) => { const p = rules.pull(f, x), g = rules.gripOn(f, x.id); return p !== null && g > 0 && g < p && !rules.caught(f, x); }), "Fill the ring to catch it.");

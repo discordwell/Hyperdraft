@@ -29,7 +29,7 @@ function outline(kind: string, wide: number, color: string): HTMLCanvasElement |
   const key = `${kind} ${Math.round(wide)} ${color}`, had = outlines.get(key), s = shipOf(kind, 0); if (had !== undefined || s === null) return had ?? null;
   outlines.set(key, null);
   void Promise.all(forPage(s).map(picture)).then((all) => {
-    const w = Math.round(2 * wide), h = Math.round(w * 0.62), k = (0.94 * w) / s.w, laid = (paint: string): HTMLCanvasElement => { const c = Object.assign(document.createElement("canvas"), { width: w, height: h }), g = c.getContext("2d")!; g.translate(w / 2, h / 2); g.rotate(-0.3); g.scale(k, k); for (const im of all) g.drawImage(im, -s.mid[0], -s.mid[1]); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = paint; g.fillRect(0, 0, w, h); return c; };
+    const w = Math.round(2 * wide), h = Math.round(w * 0.62), k = Math.min((0.94 * w) / s.w, s.level === true ? (0.94 * h) / (2 * s.mid[1]) : Infinity), laid = (paint: string): HTMLCanvasElement => { const c = Object.assign(document.createElement("canvas"), { width: w, height: h }), g = c.getContext("2d")!; g.translate(w / 2, h / 2); g.rotate(s.level === true ? 0 : -0.3); g.scale(k, k); for (const im of all) g.drawImage(im, -s.mid[0], -s.mid[1]); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = paint; g.fillRect(0, 0, w, h); return c; };
     const out = Object.assign(document.createElement("canvas"), { width: w, height: h }), g = out.getContext("2d")!, dark = laid("#04060a"), e = w / 44; for (let i = 0; i < 12; i++) g.drawImage(dark, Math.cos(i * 0.5236) * e, Math.sin(i * 0.5236) * e); g.drawImage(laid(color), 0, 0); outlines.set(key, out);
   }).catch(() => outlines.delete(key));
   return null;

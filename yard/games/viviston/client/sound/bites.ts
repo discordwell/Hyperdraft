@@ -312,6 +312,19 @@ export const BITES = {
       for (const [i, at] of [0.8, 0.9, 0.99].entries()) { const l = [0.6, 0.6, 1][i]!; thud(b, at, 116 - i * 12, 56, 0.16, 0.6 * l, g); slab(b, at + 0.002, 172 - i * 22, 0.45 * l, g, 0.13); }
     },
   },
+  /** Stone comes down into the stone that it was cut out of: deep, dry and all at once, with nothing that rings and nothing of her in it. A little of it runs down beside it; and then it is drawn up again, slowly, stone along stone (SEALS, look/moves.ts; asked for so, 2026-12-24). */
+  "stone.look": {
+    bus: "effects", takes: 2, ms: 1900, level: 0,
+    draw: (b, take, out) => {
+      const g = near(b, 0.16, out), hard = b.strain(2.4, g), f = [1, 0.94][take]!;
+      for (const [low, l] of [[62, 1.3], [93, 0.9], [147, 0.5]] as const) thud(b, 0, low * f, low * 0.42, 0.3, l, hard);
+      gust(b, [[0, 0], [0.002, 1.2], [0.03, 0.45], [0.09, 0]], "bandpass", [[0, 1250], [0.09, 330]], 0.8, hard);
+      gust(b, [[0, 0], [0.004, 0.8], [0.22, 0.2], [0.34, 0]], "lowpass", [[0, 420], [0.34, 120]], 0.7, hard);
+      for (const [i, at] of [0.13, 0.21, 0.24, 0.37].entries()) gust(b, [[at, 0], [at + 0.002, 0.24 - i * 0.045], [at + 0.02, 0]], "bandpass", [1500, 1120, 1720, 1300][i]! * f, 1.6, g);
+      rubs(b, [[0.52, 0], [0.8, 0.2], [1.4, 0.16], [1.75, 0]], [[0.52, 190], [1.75, 250]], g, 19);
+      thud(b, 1.62, 88 * f, 52, 0.14, 0.18, g);
+    },
+  },
   /** A Runner is hardly more than a point: it pricks, turns once in there with its small engine, and is gone. */
   "runner.look": {
     bus: "effects", takes: 3, ms: 900, level: -5,
@@ -331,6 +344,7 @@ export type Bite = Exclude<keyof typeof BITES, "grip.look" | "squeeze.look" | "l
 /** With which sound each strikes there, or takes something: by their ids in the rules. Whoever has no picture of its own stands as a Raider, and bites as one. */
 const SOUNDS: Readonly<Record<string, Bite>> = {
   picket: "raider.look", greaser: "slick.look", bailiff: "snatcher.look", wrecker: "scavenger.look", limpet: "boarder.look", tagalong: "lurker.look", fireship: "fuse.look", bumboat: "catcher.look",
+  bosun: "stone.look", knowYourStation: "stone.look", turretA: "stone.look", turretB: "stone.look", turretC: "stone.look", turretD: "stone.look",
   seenAndNotHeard: "ambush.look", usualChannels: "harrow.look", handsToYourself: "flayer.look", ifEveryoneDidThat: "precedent.look", capstan: "capstan.look", clerk: "runner.look", muster: "muster.look",
 };
 export const biteOf = (kind: string): Bite => SOUNDS[kind] ?? "raider.look";
