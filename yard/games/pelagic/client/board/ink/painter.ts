@@ -5,6 +5,7 @@
 // what an ink would do is the engine's answer, on the board already (live.ts `hold`). Drawn by the stage, a frame at a time.
 
 import type { Colour } from "../../../mechanics/types.ts";
+import type { Coat } from "../../../skin/cuttle.ts";
 import type { Act } from "../../../skin/palette.ts";
 import { IN_INK, pooled, veil } from "../skin-cloud.ts";
 import type { Measure, Pt } from "../measure.ts";
@@ -12,6 +13,7 @@ import { TAU, clamp, lerp, smooth } from "../measure.ts";
 import type { Scene } from "../scene.ts";
 import type { Slot } from "./skin-arms.ts";
 import { FRONT, limb, placeOf, reach, slotsAt, slotsBox } from "./skin-arms.ts";
+import { cuttlefish } from "./skin-cuttle.ts";
 import { choice, inPlace, place, tag } from "./skin-place.ts";
 
 type G = CanvasRenderingContext2D;
@@ -39,22 +41,25 @@ export type Told = {
   /** She has inked this turn, and `takes` is what the next one wants. */
   readonly done: boolean;
   readonly arms: readonly Given[];
-  /** The card in an arm that is asked what it does: the first with nothing picked, or one whose sign was pressed. */
+  /** The arm whose card is asked what it does: the first with nothing picked, or one whose sign was pressed. */
   readonly open: number | null;
   /** The number of what each colour does (`FallView.ink.gives`). */
   readonly gives: Readonly<Record<Colour, string>>;
-  /** The choice of a card in an arm that the pointer is on. */
-  readonly look: { readonly card: number; readonly colour: Colour } | null;
-  /** The card held: its colours (none: she picks one), and whether it is over her and as what: one of no colour that is on no choice, as all three. */
-  readonly held: { readonly card: number; readonly clouds: readonly Colour[]; readonly over: boolean; readonly as: readonly Colour[] } | null;
+  /** The choice of the card in an arm that the pointer is on. */
+  readonly look: { readonly arm: number; readonly colour: Colour } | null;
+  /** The card held: its colours (none: she picks one), whether it is over her and as what: one of no colour that is on no choice, as all three; and whether it goes to every arm that is empty, all in one colour (1) or each in its own (2), or to one (0). */
+  readonly held: { readonly card: number; readonly clouds: readonly Colour[]; readonly over: boolean; readonly as: readonly Colour[]; readonly fills: 0 | 1 | 2 } | null;
 };
 
-type ArmNow = { up: number; upV: number; grip: number; low: number; dusk: number; fill: number; cols: readonly string[]; lean: { x: number; y: number }; pts: Pt[]; full: boolean; lit: number; told: number; deeds: readonly Colour[] };
-const arm = (): ArmNow => ({ up: 0, upV: 0, grip: 1, low: 1, dusk: 0, fill: 0, cols: [], lean: { x: 0, y: 0 }, pts: [], full: false, lit: 0, told: 0, deeds: [] });
+/** `stands`: how much of a cuttlefish there is in its place; the coat it wears, the one before it, and since when. */
+type ArmNow = { up: number; upV: number; grip: number; low: number; dusk: number; fill: number; cols: readonly string[]; lean: { x: number; y: number }; pts: Pt[]; full: boolean; lit: number; told: number; deeds: readonly Colour[]; stands: number; wears: Coat; was: Coat; wore: number };
+const arm = (): ArmNow => ({ up: 0, upV: 0, grip: 1, low: 1, dusk: 0, fill: 0, cols: [], lean: { x: 0, y: 0 }, pts: [], full: false, lit: 0, told: 0, deeds: [], stands: 0, wears: "plain", was: "plain", wore: -9 });
 const ease = (x: number, to: number, w: number, dt: number): number => x + (to - x) * (1 - Math.exp(-w * dt));
 
 /** The arm a held card goes to: of those with none, the nearest her head. */
 const freeArm = (t: Told): number => Math.min(t.arms.length, t.takes - 1);
+/** One that fills every arm runs through the three colours, each for so long, in seconds: all of it at once, or in each arm another. */
+const WEARS = 0.9;
 
 /**
  * The three things a card of no colour may do, out in the open water past her arms, each a drop of her ink with what it does
@@ -135,9 +140,10 @@ export class InkPainter {
     const n = going ? this.pour!.n : told.takes;
     while (this.arms.length < n) this.arms.push(arm());
     if (!going) this.arms.length = n;
-    const inArms: readonly InArm[] = going ? this.pour!.cards : [...told.arms, ...(held?.over === true && !told.asleep ? [held] : [])];
+    const inArms: readonly InArm[] = going ? this.pour!.cards : [...told.arms, ...(held?.over === true && !told.asleep ? Array<InArm>(held.fills > 0 ? n - told.arms.length : 1).fill(held) : [])];
     const slots = slotsAt(n, m);
     const meant = held === null || told.asleep ? -1 : freeArm(told);
+    const isMeant = (i: number): boolean => i === meant || (meant >= 0 && held!.fills > 0 && i > meant);
     // An ink begun wants one card more: the arm with none asks for it, raised over the others (a stranger's run, 2026-12-23: with one card of two in her arms "nothing happened and nothing said why"). It came down to the hand, and so went under the card beside it (the lead, the same day).
     const wants = held === null && !told.asleep && !going && told.arms.length > 0 && told.arms.length < n ? told.arms.length : -1;
     // What the next ink wants is seen as this one is made: one arm more, with its empty place (a stranger, 2026-12-23: "I was not told that the second ink wants two cards").
@@ -161,20 +167,26 @@ export class InkPainter {
       if (s.calm) Object.assign(a, { up, upV: 0 });
       a.full = has !== undefined && !(going && since > DRAWN);
       a.dusk = ease(a.dusk, i === more && shown ? 0 : told.asleep && !going ? 1 : 0, 5, dt);
-      a.grip = ease(a.grip, a.full || i !== meant ? 1 : 0.12, a.full ? 17 : 9, dt);
+      a.grip = ease(a.grip, a.full || !isMeant(i) ? 1 : 0.12, a.full ? 17 : 9, dt);
       a.low = comes ? 1 : ease(a.low, going ? 1 : i === more ? 0 : told.asleep ? 0.3 - 0.3 * this.no : 0, going ? 14 : 4.2, dt);
       a.fill = ease(a.fill, a.full ? 1 : 0, a.full ? (going ? 17 : 5.5) : 14, dt);
       if (has !== undefined) a.cols = has.as.map((c) => IN_INK[c]);
-      const free = i === meant && told.arms[i] === undefined;
+      const free = isMeant(i) && told.arms[i] === undefined;
       a.lit = ease(a.lit, i === more ? (shown ? 0.8 : 0) : i === wants ? 0.45 + 0.55 * asks : free ? 1 : a.full || held === null || told.asleep ? 0 : 0.3, 12, dt);
       // Also with the card right over it: it went dashed there, as if it would not take it (the lead, 2026-12-24).
       a.told = ease(a.told, free ? 1 : 0, 12, dt);
-      if (i === meant && held !== null) a.deeds = held.clouds.length === 0 ? COLOURS : held.clouds;
+      if (isMeant(i)) a.deeds = held!.clouds.length === 0 ? COLOURS : held!.clouds;
+      const fills = free && held!.fills > 0;
+      a.stands = ease(a.stands, fills ? 1 : 0, 14, dt);
+      if (fills) {
+        const now = held!.as.length === 1 ? held!.as[0]! : s.calm && held!.fills === 1 ? "plain" : COLOURS[((s.calm ? 0 : Math.floor(s.clock / WEARS)) + (held!.fills === 2 ? i : 0)) % COLOURS.length]!;
+        if (now !== a.wears) Object.assign(a, { was: a.stands < 0.1 ? now : a.wears, wears: now, wore: s.clock });
+      }
       const slot = slots[n - 1 - i]!;
       const to = { x: 0, y: 0 };
       if (held !== null && this.at !== null && !told.asleep && told.arms[i] === undefined) {
         const d = { x: this.at.x - slot.x, y: this.at.y - slot.y };
-        const k = Math.min(1, (i === meant ? 46 : 12) / Math.max(1, Math.hypot(d.x, d.y)));
+        const k = Math.min(1, (isMeant(i) ? 46 : 12) / Math.max(1, Math.hypot(d.x, d.y)));
         Object.assign(to, { x: d.x * k, y: d.y * k });
       } else if (i === wants && !s.calm) to.y = -Math.min(BECKON.up * raised + BECKON.curl * curl, Math.max(0, slot.y - slot.h / 2 - 8));
       a.lean.x = ease(a.lean.x, to.x, 13, dt);
@@ -186,11 +198,11 @@ export class InkPainter {
     if (off && this.no < 0.05) this.noAt = this.clock;
     this.no = ease(this.no, off ? 1 : 0, 14, dt);
     // A card of no colour that is held, or stands in an arm and is asked what it does.
-    const open = held === null && !going && !told.asleep ? told.arms.findIndex((c) => c.card === told.open) : -1;
+    const open = held === null && !going && !told.asleep ? (told.open ?? -1) : -1;
     const offers = open >= 0 || (held !== null && held.clouds.length === 0 && !told.asleep);
     if (offers) this.from = open >= 0 ? open : freeArm(told);
     const on = (c: Colour): number => {
-      if (open >= 0) return told.look?.card === told.open && told.look?.colour === c ? 1 : told.arms[open]!.picked === c ? 0.7 : 0;
+      if (open >= 0) return told.look?.arm === open && told.look.colour === c ? 1 : told.arms[open]!.picked === c ? 0.7 : 0;
       return held?.over === true && held.as.length === 1 && held.as[0] === c ? 1 : 0;
     };
     for (const c of COLOURS) this.orb[c] = ease(this.orb[c], offers ? on(c) : 0, 16, dt);
@@ -226,7 +238,9 @@ export class InkPainter {
       if ((a.full && !inHand) || (this.pour !== null && a.low > 0.5)) return;
       const box = placeOf(n - 1 - i, n, m, slot, this.doing(a));
       place(g, act, box, { show: here * clamp(1.4 * (1 - a.low)) * lerp(0.9, 1, clamp(a.up)), lit: a.lit, sleep: a.dusk, deeds: a.deeds, told: a.told, clock });
-      if (a.deeds.length === 3 && a.told > 0.02 && this.wild < 0.1) COLOURS.forEach((c, j) => { const q = inPlace(box, j); choice(g, act, c, q, q.r, 0, 0, a.told * here, clock); });
+      // It stands in every place it would fill, so that is seen before it is let go (the order for Cuttlefish, 2026-12-24: "While it is held, a small cuttlefish stands in every arm it would fill").
+      cuttlefish(g, { ...box, y: box.y - 0.12 * box.h }, box.h * 0.7 * lerp(0.7, 1, a.stands), { wears: a.wears, was: a.was, turned: this.calm ? 1 : (clock - a.wore) / 0.35, alpha: here * a.stands, clock: this.calm ? 0 : clock });
+      if (a.stands < 0.1 && a.deeds.length === 3 && a.told > 0.02 && this.wild < 0.1) COLOURS.forEach((c, j) => { const q = inPlace(box, j); choice(g, act, c, q, q.r, 0, 0, a.told * here, clock); });
       limb(g, act, a.pts, { ...o, from: FRONT });
     });
   }
@@ -265,7 +279,7 @@ export class InkPainter {
       if (a === undefined || !a.full || a.pts.length === 0) return;
       limb(g, act, a.pts, { up: clamp(a.up), clock, side: armSlot(n, m, i).side, tint: a.fill > 0.02 ? { cols: a.cols, fill: a.fill } : null, from: FRONT, wan: this.wan });
       // Asked once the card that is held is let go; and over all the others.
-      if (c.card === open || (c.wild && c.picked === null)) return;
+      if (i === open || (c.wild && c.picked === null)) return;
       for (const q of signsAt(n, m, i, c.as)) tag(g, act, q.c, q, q.r, gives[q.c], { on: 0.2, done }, a.fill, clock);
     });
     this.three(g, m);

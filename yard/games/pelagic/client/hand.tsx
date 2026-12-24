@@ -52,7 +52,7 @@ export function useCardHeld(m: Model): CardHeld | null {
     if (now === null || t === null || fall === undefined || view === undefined) return null;
     const plays = playsOf(view, (key) => m.legal.some((l) => l.key === key) || ahead(t, { t: "key", key }) !== null, now.marked);
     const colour = colourAt(now.over);
-    const key = colour === undefined ? keyNow(plays, now) : armsOut(fall, m.local.arms.length) > 0 ? inkOf(fall, giveInk(view, m.local.arms, colour)) : null;
+    const key = colour === undefined ? keyNow(plays, now) : armsOut(fall, m.local.arms.length) > 0 ? inkOf(fall, giveInk(fall, view, m.local.arms, colour)) : null;
     return { now, view, plays, key };
   })();
   const key = held?.key ?? null;

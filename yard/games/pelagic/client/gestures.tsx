@@ -32,7 +32,7 @@
 import type { Action } from "../../../packages/core/src/index.ts";
 import type { Gesture, Gestures, Legal } from "../../../packages/shell/src/game.ts";
 import { sel } from "../../../packages/shell/src/page.ts";
-import { isRefused, parseAct } from "../mechanics/how.ts";
+import { inkOnce, isRefused, parseAct } from "../mechanics/how.ts";
 import type { FallAct } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import { actKey } from "./board/act.ts";
@@ -135,7 +135,8 @@ export const gestures: Gestures<Shape> = (l, obs): Gesture => {
   if (mine?.act === "act") return actGesture(obs, key, mine);
   if (mine?.act === "rise") return carried(mine.follower, DROP.rise);
   if (mine?.act === "stones") return inTurn(mine.colours.map((c): Gesture => ({ kind: "click", at: sel.control(`stone:${c}`) })));
-  if (mine?.act === "ink") return inTurn(mine.cards.flatMap((c): Gesture[] => [{ kind: "click", at: sel.card(c.card) }, { kind: "click", at: spot(c.colour === undefined ? DROP.maren : DROP.pearl(c.colour)) }]).concat((mine.places ?? []).map((id): Gesture => ({ kind: "click", at: sel.control(CONTROL.whose(id)) }))));
+  // One that is several colours stands in as many arms, and each is asked in turn.
+  if (mine?.act === "ink") return inTurn(inkOnce(mine.cards).flatMap(({ card, colours }): Gesture[] => [{ kind: "click", at: sel.card(card) }, { kind: "click", at: spot(colours.length === 1 ? DROP.pearl(colours[0]!) : DROP.maren) }, ...(colours.length < 2 ? [] : colours.map((c): Gesture => ({ kind: "click", at: sel.control(`${DROP.pearl(c)}:${card}`) })))]).concat((mine.places ?? []).map((id): Gesture => ({ kind: "click", at: sel.control(CONTROL.whose(id)) }))));
   const a = packOf(l);
   if (a?.t === "play") return playGesture(obs, key, a.card as number, a.target as number | null);
   if (a?.t === "endTurn") return { kind: "click", at: sel.control(CONTROL.endTurn) };
