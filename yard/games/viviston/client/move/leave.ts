@@ -36,12 +36,12 @@ function armsGo(ms: number): void {
     fade(copy, host, ms);
   }
 }
-/** A fight's board, ships and hands and numbers, goes the same way: as one picture, before it is cleared. She who is dead keeps her arms (`look/limbs.ts`). */
+/** A fight's board, ships and hands and numbers, goes the same way: as one picture, before it is cleared. It is dark where she died. */
 export function boardGoes(host: HTMLElement): void {
   const k = opening(), all = [...host.querySelectorAll("canvas")].filter((c) => c.width > 0), first = all[0];
-  if (k === 0 || document.hidden || first === undefined || host.dataset["over"] !== undefined || /* it was put away before */ getComputedStyle(host).opacity === "0") return;
+  if (k === 0 || document.hidden || first === undefined || host.dataset["over"] === "lost" || /* it was put away before */ getComputedStyle(host).opacity === "0") return;
   const it = Object.assign(document.createElement("canvas"), { width: first.width, height: first.height }), g = it.getContext("2d");
-  for (const c of all) g?.drawImage(c, 0, 0, it.width, it.height);
+  for (const c of all) if (g !== null) { g.globalAlpha = Number(getComputedStyle(c).opacity); g.drawImage(c, 0, 0, it.width, it.height); }
   it.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
   fade(it, under().front, TURN.goes * k);
 }
