@@ -20,7 +20,7 @@ import { BOARD, BOARD_ROUND } from "./blocks.ts";
 import { frameCell, usePixels } from "./card.tsx";
 import { overBelt } from "./frame/room.ts";
 import { FORGED_W, Forged, PaneFace, paneFace } from "./bunk.tsx";
-import { LISTED, LOW, STRIP, Strip, changed, markedNew, useListed } from "./listed.tsx";
+import { LISTED, LOW, STRIP, Strip, changed, markedNew, stripPic, useListed } from "./listed.tsx";
 import type { Say } from "./listed.tsx";
 import { useFilms, usePace } from "./lively.ts";
 import { Peekable, nextFace } from "./peek.tsx";
@@ -173,14 +173,15 @@ function RaiseKey(props: Placed & { readonly offer: ForgeOffer }) {
   useEffect(() => void at.current?.querySelector?.("button")?.scrollIntoView?.({ block: "nearest", inline: "nearest" }), []);
   const key = (style: CSSProperties) => (
     <ActionButton pays actionKey={offer.key} control="raise" tip={null} style={{ position: "absolute", zIndex: 2, visibility: "visible", pointerEvents: "auto", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minHeight: small ? PHONE.tap : 30, padding: "0 10px", whiteSpace: "nowrap", fontSize: small ? 14 : "var(--fs-md)", ...style }}>
-      <span className="display">Raise</span>
+      <span className="display" style={props.narrow ? { fontSize: 13, lineHeight: 1 } : {}}>Raise</span>
       {offer.ore === null ? offer.hub.price : <OreCount metal={offer.ore.metal} n={offer.ore.n} size={small ? 16 : 18} />}
     </ActionButton>
   );
+  // In a phone's column over the picture, its word over its price as every key there has it: the name and the words stay to be read.
   // On a desk over the price itself: the same card again, with nothing to be seen of it but the button. It ends with the price's own line, over none of what the card does.
   return (
     <span ref={at} style={{ position: "absolute", inset: 0, pointerEvents: "none", ...(small ? {} : { visibility: "hidden" }) }}>
-      {small ? key(props.narrow ? { right: 4, top: 4 } : { right: 6, top: "50%", translate: "0 -50%" }) : (
+      {small ? key(props.narrow ? { left: -2, top: -2, width: stripPic(true).w + 8, minHeight: Math.max(PHONE.tap, stripPic(true).h + 4), flexDirection: "column", gap: 1, padding: 0 } : { right: 6, top: "50%", translate: "0 -50%" }) : (
         <Strip card={c} o={props.o} says={props.says} aside={<span style={{ position: "relative", display: "inline-flex" }}>{takesOf(offer, c, props)}{key({ right: 0, bottom: -1 })}</span>} />
       )}
     </span>
