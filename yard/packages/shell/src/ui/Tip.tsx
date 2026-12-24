@@ -170,6 +170,21 @@ const TIP_ACTS = "data-tip-acts";
  */
 export const TAKES_CLICKS = "data-takes-clicks";
 
+/**
+ * Whose the right click is, where it does not hold the explanation of what is under it: "taken" on what does something
+ * else by it (a card that shows its better face, a room while a card is picked up), "outer" on a word or a mark that
+ * leaves it to the card or the control it stands in (Words.tsx `wordOnPage`). No hover there says it keeps it open.
+ */
+export const RIGHT_CLICK = "data-right-click";
+export const TAKES_RIGHT_CLICK = { [RIGHT_CLICK]: "taken" } as const;
+
+/** While something is taken up, the right click puts it back wherever it is made (CardList.tsx `usePutBack`). */
+let puttingBack = 0;
+export function rightClickPutsBack(): () => void {
+  puttingBack++;
+  return () => void puttingBack--;
+}
+
 /** Where the tooltips listen: the window and the document (the page's, or a test's). */
 export type TipsOn = { readonly win: EventTarget | null; readonly doc: EventTarget | null };
 
@@ -1502,10 +1517,12 @@ function hasHeld(store: { deviceStore(): KeyValueStore | null; readonly game: { 
 }
 
 /**
- * Whether a hover here may say how the mouse holds it: not in the run's bar, whose numbers are each said whole in a
- * sentence or two (as asked, 2026-12-23). A card or a thing in the room says it.
+ * Whether a hover on `el` may say that a right click keeps it open: only where one does (`RIGHT_CLICK`), and not in the
+ * run's bar, whose numbers are each said whole in a sentence or two (as asked, 2026-12-23). Regression (as asked,
+ * 2026-12-24): it stood under the words on an offered card, whose right click opens the better card and closes them.
  */
-const mayTeach = (el: Element): boolean => el.closest('[data-region="run-bar"]') === null;
+const mayTeach = (el: Element): boolean =>
+  puttingBack === 0 && el.getAttribute(RIGHT_CLICK) !== "outer" && el.closest(`[data-region="run-bar"], [${RIGHT_CLICK}="taken"]`) === null && el.querySelectorAll(`[${RIGHT_CLICK}="taken"]`).length === 0;
 
 /** How many explanations a mouse opens on a page before how to hold one has been said often enough, though none was held. */
 const SAID_ENOUGH = 12;
@@ -2068,7 +2085,7 @@ export function TipLayer() {
           box={(el) => void (boxes.current[i] = el)}
           phone={phone}
           input={input}
-          teach={store?.skin.tips?.sayHold !== false && terms !== null && mayTeach(o.el) && findTerms(terms, o.words.line).length > 0 && !hasHeld(store)}
+          teach={store?.skin.tips?.sayHold !== false && terms !== null && mayTeach(o.from ?? o.el) && findTerms(terms, o.words.line).length > 0 && !hasHeld(store)}
           back={phone && (o.depth ?? 1) > 1}
           closes={i === 0 && (phone || o.by === "touch" || input === "touch" || o.by === "mouse" || o.by === "keys")}
         />

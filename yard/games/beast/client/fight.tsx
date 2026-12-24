@@ -43,7 +43,7 @@ import { StatusRow } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { TAKES_CLICKS, TIP_OVER, TIP_SPARE, focusQuietly, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TAKES_CLICKS, TAKES_RIGHT_CLICK, TIP_OVER, TIP_SPARE, focusQuietly, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { inputKind, useInputKind } from "../../../packages/shell/src/app/input.ts";
 import type { HandKey } from "../../../packages/shell/src/ui/hand/now.ts";
 import { HAND_KEYS, takeHandKeys } from "../../../packages/shell/src/ui/hand/now.ts";
@@ -2165,6 +2165,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     <FightPage over={ended} send={send}>
     <div
       data-region="fight"
+      {...(aim === null || choice !== null ? {} : TAKES_RIGHT_CLICK)}
       style={{ ...PAGE, ...litBy(backdrop) }}
       onClick={(e) => {
         // The room takes the click for a card that goes anywhere in it.
