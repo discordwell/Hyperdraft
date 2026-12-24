@@ -240,7 +240,7 @@ describe("what a raise gives is shown before it is bought", () => {
     expect(upgradesOf(cardFace(kindId("heirloom"))!, null)!.map((f) => f.tier)).toEqual([3, 4]);
   });
 
-  it("a Swing Through a Cairn lifts fires a tier up and still says what its own metal gives", () => {
+  it("a Once More a Cairn lifts fires a tier up and still says what its own metal gives", () => {
     const s = fight(["cairn", "swing", "brace", "brace", "brace"]);
     const laid = [inHand(s, "cairn"), inHand(s, "swing"), inHand(s, "brace")].map((c, at) => ({ uid: c.uid as number, at }));
     const fires = preview(game, s, payloadOf(laid))!.fires;

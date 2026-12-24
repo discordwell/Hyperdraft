@@ -311,7 +311,7 @@ describe("Fixer", () => {
   it("The Fix Is In: a card played with Both leaves the whole limit, as it takes no spend (regression: it was taken off what carries over)", () => {
     const room = (s: GameState) => { const v = observe(withBoth, s).screen; return v.view === "encounter" ? v.spendLimit : -1; };
     const withBoth = gameWith({ cards: [...legworkCards, ...fixerCards, ...neutralCards], cases: [arena] });
-    const begun = start(withBoth, { case: "lf_arena", deck: [{ card: "the_fix_is_in" }, { card: "smoking_gun" }, ...FILLER] });
+    const begun = start(withBoth, { case: "lf_arena", deck: [{ card: "the_fix_is_in", upgraded: false }, { card: "smoking_gun", upgraded: false }, ...FILLER] });
     const all = room(begun), gun = play(withBoth, play(withBoth, begun, 1), 2, 1);
     expect(room(end(withBoth, gun))).toBe(2 * all);
     expect(room(end(withBoth, gun, [3]))).toBe(2 * all - 1);

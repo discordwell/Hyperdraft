@@ -224,7 +224,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "hits-count": {
     says: "fact",
-    shows: "Over Your Shoulder on a Thing in the Wall that takes 3 more Fright when aimed at lands that twice and its Loud 1 once, and Got You Again counts the five aims before it. Under Megaphone on a thing that gives Hype, his Hype lands twice and the thing gives it twice.",
+    shows: "Over Your Shoulder on a Thing in the Wall that takes 3 more Fright when aimed at lands that twice and its Loud 1 once, and Got You Again counts the five aims before it. Under Star Power on a thing that gives Hype, his Hype lands twice and the thing gives it twice.",
     plays: [
       {
         setup: fight(pieceCaseId({ key: "padded" }), { Y: 1 }, [card("Peek", "peekaboo"), card("Shoulder", "over_shoulder"), card("Again", "got_you"), card("Duck", "duck"), card("Bars", "put_up_bars")]),
@@ -277,7 +277,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "ran-in-alone": {
     says: "fact",
-    shows: "A moth, and no card aimed at it: Go Viral's Loud 4 twice runs it in, Air Horn's 3 on every loose thing three times does, and Cold Spot's Chills do on the turns after. Short of its nerve it stays loose. Of three moths, two that nobody has frightened go in behind the one that runs.",
+    shows: "A moth, and no card aimed at it: Go Viral's Loud 4 twice runs it in, Echo's 3 on every loose thing three times does, and Cold Spot's Chills do on the turns after. Short of its nerve it stays loose. Of three moths, two that nobody has frightened go in behind the one that runs.",
     plays: [
       { setup: TENANT([...some(2, "Viral", "go_viral"), ...some(3, "Duck", "duck")]), script: [play("Viral1"), now(...thing(0, { fright: 4, inCage: false })), play("Viral2"), now(...thing(0, { fright: 8, inCage: true }))] },
       { setup: TENANT([...some(3, "Horn", "air_horn"), ...some(2, "Duck", "duck")]), script: [play("Horn1"), play("Horn2"), now(...thing(0, { fright: 6, inCage: false })), play("Horn3"), now(...thing(0, { fright: 9, inCage: true }))] },
@@ -406,7 +406,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "loud-three": {
     says: "fact",
-    shows: "Hype Man's Loud 3 and three Loud 1 cards each put 3 on both Night Guards, and Air Horn and Wall of Sound give the same after either. Under Speaker Stack Hype Man's puts up 3 bars and the three none; under Make Some Noise! his lands twice and theirs once.",
+    shows: "Hype Man's Loud 3 and three Loud 1 cards each put 3 on both Night Guards, and Echo and Wall of Sound give the same after either. Under Speaker Stack Hype Man's puts up 3 bars and the three none; under Make Some Noise! his lands twice and theirs once.",
     plays: [
       { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Loud", "hype_man"), card("Wall", "wall_of_sound"), card("Horn", "air_horn"), ...some(2, "Duck", "duck")]), script: [play("Loud"), now(...thing(0, { fright: 3 }), ...thing(1, { fright: 3 }), seen("noise", 3)), play("Wall"), now(seen("bars", 6 + 2 * 3)), play("Horn"), now(...thing(0, { fright: 3 + 3 + 3 * 3 }))] },
       {
@@ -475,7 +475,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const windUps = new Set(Object.values(game.content.cases).flatMap((c) => c.enemies.flatMap((slot) => slot.opensWith ?? [])));
       expect(windUps.size, "many wind up").toBeGreaterThan(10);
       const ordered = (e: EnemyDef) => new Set<string>([...e.pattern.opener, ...windUps, ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])]);
-      expect(THINGS.filter((e) => e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["SCP-096", "Masked Man", "SCP-914", "The Extra Dog", "SCP-682", "Spider Entity"]);
+      expect(THINGS.filter((e) => e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["SCP-096", "Masked Man", "SCP-914", "SCP-3199", "The Extra Dog", "SCP-682", "Spider Entity"]);
       const openers = TOLD.filter((e) => e.pattern.opener.length > 0);
       expect(openers.length, "a few").toBeGreaterThan(2);
       expect(openers.length, "a few").toBeLessThan(TOLD.length / 4);
@@ -498,7 +498,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "hype-use": {
     says: "fact",
-    shows: "At 4 Hype The Unboxing frightens 18 and not its 6, and The Big Reveal frightens each 16 and not its 4, and leaves none. Surprise! frightens 5 with Hype or without.",
+    shows: "At 4 Hype Worth the Hype frightens 18 and not its 6, and The Big Reveal frightens each 16 and not its 4, and leaves none. Surprise! frightens 5 with Hype or without.",
     plays: [
       { setup: fight(room("a2_rot"), { Big: 1 }, // SCP-106 is behind the first card, and goes on to the Hype, which gives him no Fright to take twice.
       [card("Behind", "duck"), card("Box1", "unboxing"), card("Hype", "reaction_shot"), card("Box2", "unboxing"), card("Duck", "duck")]), script: [play("Box1", "Big"), now(...thing(0, { fright: 7 })), play("Hype"), now(seen("hype", 4)), play("Box2", "Big"), now(...thing(0, { fright: 7 + 6 + 3 * 4 + 1 }), seen("hype", 4))] },
@@ -508,7 +508,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "hype-get": {
     says: "fact",
-    shows: "Hype Man gives 4 with one thing loose, Turn It Up 3, and Wait For It 2 as the turn ends for each of the four cards kept, which stand beside the five dealt next. Go Viral makes 7 into 14. Surprise! gives none on a thing, and 1 once Thumbnail Face has been on it.",
+    shows: "Hype Man gives 4 with one thing loose, Trending 3, and Wait For It 2 as the turn ends for each of the four cards kept, which stand beside the five dealt next. Go Viral makes 7 into 14. Surprise! gives none on a thing, and 1 once Thumbnail Face has been on it.",
     plays: [
       { setup: fight(room("a2_rot"), { Big: 1 }, [card("Man", "hype_man"), card("Up", "turn_it_up"), card("Wait", "wait_for_it"), card("Viral", "go_viral"), ...some(6, "Duck", "duck")]), script: [play("Man"), now(seen("hype", 4)), play("Wait"), now(seen("hype", 4)), play("Up"), now(seen("hype", 7)), play("Viral"), now(seen("hype", 14))] },
       { setup: fight(room("a2_rot"), { Big: 1 }, [card("Wait", "wait_for_it"), card("Up", "turn_it_up"), ...some(8, "Duck", "duck")]), script: [play("Wait"), now(seen("hype", 0)), end(), now(seen("hype", 2 * 4), { check: "hand", is: ["Up", "Duck1", "Duck2", "Duck3", "Duck4", "Duck5", "Duck6", "Duck7", "Duck8"] })] },
@@ -706,7 +706,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "get-trophies": {
     says: "fact",
-    shows: "A trophy is offered after the first fight won, at a Hard fight, at Stores, at the Shop and by the first two acts' bosses. A later plain fight offers none, and the last boss ends the run.",
+    shows: "A trophy is offered after the first fight won, at a Hard fight, at Lockers, at the Shop and by the first two acts' bosses. A later plain fight offers none, and the last boss ends the run.",
     plays: [],
     holds: () => {
       const offers = (s: GameState) => rewards(s).offers.map((o) => o.choice);

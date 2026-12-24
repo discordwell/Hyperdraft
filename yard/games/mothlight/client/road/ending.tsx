@@ -68,7 +68,7 @@ export function LastPage(props: { /** Who stands on the sea it was lost on. */ r
                 {endedWords(won, run)}
               </p>
             </div>
-            <WhyLost style={OWN_BOARD} box={BARE} />
+            <Why />
             <span style={{ flex: 1 }} />
             <div style={{ flex: "none", display: "grid", justifyItems: "end", gap: 6, fontSize: 18 }}>
               {kept.over && <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 12, width: Math.ceil(run.relics.length / 2) * (kept.size + 12) }}>{relics}</span>}
@@ -93,8 +93,10 @@ export function LastPage(props: { /** Who stands on the sea it was lost on. */ r
 }
 
 /** "Why did I lose?" (the owner, 2026-12-24) wears the game's board and not the shell's outline; its lines stand where skin/boards.ts has them. */
-export const OWN_BOARD: CSSProperties = { background: undefined, border: undefined, color: undefined };
-export const BARE: CSSProperties = {};
+const OWN_BOARD: CSSProperties = { background: undefined, border: undefined, color: undefined };
+const BARE: CSSProperties = {};
+const WHY = { ask: "Why did I lose?", show: "Show me" } as const;
+export const Why = () => <WhyLost style={OWN_BOARD} box={BARE} labels={WHY} />;
 
 /**
  * Where the relics of a run stand on its last page: left of the ways on, as large as those leave them room, or, where that

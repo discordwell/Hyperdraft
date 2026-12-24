@@ -33,7 +33,7 @@ import { phoneFight } from "./phone/layout.ts";
 import { PhoneChartOver, PhoneEnding, PhoneRoad, PhoneShop } from "./phone/road.tsx";
 import { Reward, Study } from "./pages/offers.tsx";
 import { DEALS_DRESS } from "./skin/deals.tsx";
-import { NewRun, Title } from "./pages/title.tsx";
+import { DealsPage, Title } from "./pages/title.tsx";
 import { beaconLit } from "./shore.tsx";
 import { lostFigures, lostStood, pipHome, pipOn } from "./water.ts";
 import type { PartKind } from "./road/deed.ts";
@@ -70,7 +70,7 @@ function Corner({ box, model }: Props) {
   const o = pageObs(model);
   if (o === null) return null;
   const cards = o.screen.view === "encounter" ? o.owned.length : model.view?.deck?.length ?? o.owned.length;
-  return <Quay box={box} cards={cards} map={o.run.map === undefined ? null : onChart(model) ? "here" : "away"} back={o.screen.view !== "encounter" && undoStands(model)} />;
+  return <Quay box={box} cards={cards} map={o.run.map === undefined ? null : onChart(model) ? "here" : "away"} back={o.screen.view !== "encounter" && undoStands(model)} under={model.shell.drawer !== null} />;
 }
 
 const windowOf = (props: Dressed): Rect | null => (props.dress === null ? null : props.dress.frame.window(props.box));
@@ -213,9 +213,8 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   const at = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
   const sceneView = at(SceneOver);
   return withTrial(withLesson({
-    deals: DEALS_DRESS,
+    deals: { ...DEALS_DRESS, Page: DealsPage },
     title: Title,
-    newRun: NewRun,
     run: at(Run),
     layer: layerOf,
     fight: at((p) => <>{p.box.form === "phone" ? <PhoneFightPage {...p} /> : <Fight {...p} />}<EndAhead o={pageObs(p.model)} /></>),
