@@ -318,8 +318,10 @@ where the row, the open table and the places stand, and keeps which card is up i
   A place that says itself how far it reaches (`near`) keeps to that: Last Train's carriages, over which the sky is free ground.
   The open ground (`stage`) is everywhere else and never wins over a place (the owner's rule with one line more, 2026-12-24): with its
   middle on no place, it goes to the one that takes it under the pointer or the finger, and to the ground only where there is none.
-  The page shows it so before the hand lets go: `useHandNow` and the drop read one function. A hand of a game's own has this where its
-  `startDrag` says `takes`.
+  In the shared hand the pointer has the slip past a place's edge that the middle has (`near`), and with the pointer on a full place
+  (`shut`) the card is not spent on the ground beside it: it goes home, and the full one says why.
+  The page shows it so before the hand lets go: `useHandNow` and the drop read one function. A hand of a game's own has the first of
+  these where its `startDrag` says `takes`; a full place it must tell from one that is none for the card itself.
   Under a finger a small thing hangs over the finger, so that it is seen, and the finger's own height counts too. A place that goes by the pointer all
   the same, a line in a list or a gap between two cards, says so with `data-drop-by="pointer"`.
   Out of the window nothing takes it: let go there it goes home, however near a place stands to the edge.
