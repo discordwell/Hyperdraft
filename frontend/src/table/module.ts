@@ -4,9 +4,22 @@ import { late } from '../anew';
 import type { Beat, Board, Deck, Move, Page, Step, Who, Level } from './types';
 import type { Table } from './useTable';
 import type { Lesson } from './lesson-steps';
+import type { Dealt } from './opening';
 import type { Dies } from './kit/compare';
 import type { Drifts } from './kit/drift';
 import type { Way } from './kit/read';
+
+export interface DoorTopProps {
+  /** The strength played last. */
+  level: Level;
+  /** One was begun at this strength: it is remembered. */
+  onLevel: (level: Level) => void;
+  isNew: boolean;
+  /** Its button stands with the strengths up there (Ways.tsx). */
+  onLearn: () => void;
+  /** The tutorial is being dealt. */
+  busy: boolean;
+}
 
 export type CardOf<B extends Board> = B['cards'][string];
 
@@ -120,6 +133,8 @@ export interface GameModule<B extends Board = Board> {
   /** The first steps on the table itself, for a game that stands on a rule nobody knows from elsewhere. Somebody new is dealt it in place
    * of the pages of `intro`. */
   lesson?: Lesson;
+  /** Begins the tutorial of a game where that is no `lesson` in a match (the draft: its first pack). */
+  learn?: () => Promise<Dealt>;
 
   /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. */
   Picture?: ComponentType<{ you: string; foe: string }>;
@@ -131,7 +146,7 @@ export interface GameModule<B extends Board = Board> {
   /** A picture the game draws itself, for an `art` that is no file. It fills its box, about `width` px wide (the wiki shows cards and decks by it). */
   Art?: ComponentType<{ art: string; width: number }>;
   /** Something that stands first on the door, above the decks (Magic: the draft). */
-  DoorTop?: ComponentType<{ level: Level; onLevel: (level: Level) => void }>;
+  DoorTop?: ComponentType<DoorTopProps>;
   /** What there is between the matches of a run (`/draft/<id>/run/<run>`), and where the end of one of its matches leads
    * instead of a rematch. */
   Run?: ComponentType<{ id: string; onIntro: () => void }>;
@@ -201,8 +216,6 @@ export interface GameModule<B extends Board = Board> {
   /** Whose turn it is, for the light along the table's edge (kit/Turns.tsx). Default: the board's `active`; a board that does
    * not say it is lit for whoever has to act. */
   whose?: (board: B) => Who | null;
-  /** Its first words stand on its own table (`introSeen` says to whom, `markIntro` when they are read): the two pages open from the strip alone. */
-  greets?: boolean;
   /** What the strip says while it is your move, where that is not always your turn. Default: "Your turn". */
   yourMove?: (board: B) => string;
   /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". */

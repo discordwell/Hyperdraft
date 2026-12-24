@@ -3,7 +3,7 @@ import { PACES, readPace } from '../../memory';
 import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { Table } from './Board';
-import { fallsFor } from './doing';
+import { comesFor, fallsFor } from './doing';
 import { cutAhead, Ending } from './Ending';
 import { emberOf, Face, signsOf, wordsOf } from './Face';
 import { ends } from './Fall';
@@ -71,7 +71,8 @@ export default defineGame<Hearthstone>({
   lesson,
   tell,
   // What their turn ends with is a kill of yours: your cards are drawn once its glass is down, for it falls over just the place where they come.
-  leaves: (step, before, next) => (next?.by === 'foe' && next.kind === 'end' ? fallsFor(before, step) / PACES[readPace()] : 0),
+  // And whoever steps out of the fire stands before anything else begins.
+  leaves: (step, before, next) => Math.max(comesFor(before, step, next), next?.by === 'foe' && next.kind === 'end' ? fallsFor(before, step) : 0) / PACES[readPace()],
   ends: (steps) => { cutAhead(steps); return ends(steps); }, // the words are cut while he falls
   Ending,
   turnName: (board) => (board.phase === 'mulligan' ? 'Opening hand' : `Turn ${board.turn}`),

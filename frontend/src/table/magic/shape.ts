@@ -65,6 +65,8 @@ export interface Side {
   graveyard: string[];
   exile: string[];
   mana: { total: number } & Partial<Record<Colour, number>>;
+  /** Made and not spent yet. */
+  pool?: Partial<Record<Colour | 'C', number>>;
   land_drop: boolean;
   /** 0 for none, 4 at most. */
   speed?: number;
