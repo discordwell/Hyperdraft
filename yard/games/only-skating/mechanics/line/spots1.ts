@@ -9,9 +9,8 @@ import type { Bar, Kind, LineState, SpotDid } from "../types.ts";
 import { KINDS, LINE } from "../types.ts";
 import { FOE_EV, cardName, foeName } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
-import { plateOf } from "./spots-bosses.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { OVER, SPARES, costs, figure, goes, isDoing, isHard, kindOf, mark, moved, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
+import { OVER, SPARES, costs, figure, gateOf, goes, isDoing, isHard, kindOf, mark, moved, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
 
 /** A landing's number of tricks, or null for a ride. */
 const landed = (s: LineState, end: SpotEnd): number | null => (end.t === "ride" ? null : tricksOf(s).length);
@@ -27,7 +26,7 @@ const mostOf = (b: Bar): Kind | null => {
 };
 
 /** So many of the Sergeant's men left standing go home as he falls: none, and there is nothing in it. */
-const homes = (n: number): SpotDid | null => (n === 0 ? null : { n, ends: true, name: `${n} ${n === 1 ? "goes" : "go"} home`, pays: [{ pays: "here", says: `${n} ${n === 1 ? "plate" : "plates"} off the Pay Wagon`, later: true }], says: `${n === 1 ? "His last man goes" : `His ${numberWord(n)} men go`} home, and it's over.` });
+const homes = (n: number, hard: boolean): SpotDid | null => (n === 0 ? null : { n, ends: true, name: `${n} ${n === 1 ? "goes" : "go"} home`, pays: [{ pays: "here", says: `${n * gateOf(hard)} health off whoever waits at the gate`, later: true }], says: `${n === 1 ? "His last man goes" : `His ${numberWord(n)} men go`} home, and it's over.` });
 
 /** The three landings of the stair by night: so many flights up, the last for so much. */
 const FLIGHTS = 3;
@@ -98,7 +97,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-first-shrine": {
     says: "Keep 1 energy and a Wright runs after the pram instead of hitting you.",
     rule: "Every turn: end it with an energy left, and she kicks the pram with it. The front Wright runs after it and loses the move he shows. He brings it back up.",
-    more: "Every turn you end with an energy left, the front Wright runs after it and loses the move he shows. He brings it back up.",
+    more: "It's the front Wright, and he loses the move he shows. He brings the pram back up, so it works every turn.",
     name: "Kick the pram",
     thing: "pram",
     sign: (_, at) => figure(at === null || kicked(at.es, kindOf(at.es, "wright")[0]) !== null ? 1 : 0, [SPARES]),
@@ -127,19 +126,19 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   },
   "a1-sacks": {
     says: "Fell the Sergeant and his men go home: the fight is won.",
-    rule: "All fight: when the Sergeant falls, every Trooper still up goes home and the fight is over. For each who does, one of the men the Pay Wagon calls later pulls a plate off it at once and goes home.",
-    more: "For each man who goes home, one of the men the Pay Wagon calls later pulls a plate off it and goes home too.",
+    rule: (hard) => `All fight: when the Sergeant falls, every Trooper still up goes home and the fight is over. Each who does takes ${gateOf(hard)} health off whoever waits at the gate, before you get there.`,
+    more: (hard) => `Each man who goes home takes ${gateOf(hard)} health off whoever waits at the gate.`,
     name: "They go home",
     thing: "doors",
     sign: (h, at) => {
       const men = at === null ? 2 : kindOf(at.es, "trooper").length;
-      return figure(men, [OVER, { does: "plate", n: `${men * plateOf(h)}` }]);
+      return figure(men, [OVER, { does: "gate", n: `\u2212${men * gateOf(h)}` }]);
     },
-    pays: [{ pays: "here", says: "as many plates off the Pay Wagon" }],
+    pays: [{ pays: "here", says: "health off whoever waits at the gate" }],
     allFight: true,
     does: ({ es }, end) => {
       const him = kindOf(es, "sergeant")[0];
-      return him === undefined || end.t === "ride" || !end.landing.fells.includes(him) ? null : homes(leftOf(es, "trooper", end).length);
+      return him === undefined || end.t === "ride" || !end.landing.fells.includes(him) ? null : homes(leftOf(es, "trooper", end).length, isHard(es));
     },
     did: ({ es, s }, _, did) => {
       mark(s, "home", did.n);
@@ -148,7 +147,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     gone: ({ es, now }, uid) => {
       const men = kindOf(es, "trooper").filter((x) => x !== uid).length;
       if (men === 0) now.state = "gone";
-      return kindOf(es, "sergeant").some((x) => x !== uid) ? null : homes(men);
+      return kindOf(es, "sergeant").some((x) => x !== uid) ? null : homes(men, isHard(es));
     },
   },
   "a1-pilgrims": {
@@ -274,7 +273,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     did: ({ s }) => mark(s, "unseen"),
   },
   "a1-bells": {
-    says: (h) => `Land 1, 2 or 3 tricks: bell 1, 2 or 3 falls on whoever's under it for ${bell(h)}.`,
+    says: (h) => `Land 1, 2 or 3 tricks: the bell with that number hits the one below for ${bell(h)}.`,
     rule: (h) => `All fight: land exactly one trick and the first bell comes down, two the second, three the third. Each falls once, for ${bell(h)} on whoever stands under it, or on the floor. Plain cards don't count. The tip is for all three.`,
     more: "Count tricks only, not plain cards, and each bell falls once. The tip is for all three.",
     name: "Down it comes",

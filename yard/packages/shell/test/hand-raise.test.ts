@@ -12,7 +12,7 @@ import { KeptRow } from "../src/ui/hand/use-row.ts";
 const LAY = { h: 218, w: 167, whole: 150 };
 const HANDS = [1277, 1052].flatMap((room) => [1, 2, 5, 8, 9, 10, 12].map((n) => ({ room, n, spots: layHand(n, room, LAY) })));
 const within = (room: number) => ({ left: 0, right: room });
-const none = { y: null, by: 0 };
+const none = { line: null, by: 0 };
 const holds = (r: { readonly x: number; readonly w: number }, x: number): boolean => x >= r.x && x < r.x + r.w;
 
 describe("a raised card", () => {
@@ -76,7 +76,7 @@ describe("a hand whose cards lie on a swell", () => {
     expect(b.by[4]).toBeGreaterThan(0);
     expect(b.rect.y + b.rect.h).toBe(swell[3]!.y + swell[3]!.h);
     expect(answering(swell, none, null)).toEqual(answering(flat, none, null));
-    expect(answering(swell, { y: 9, by: 20 }, null)).toEqual(answering(flat, { y: 0, by: 20 }, null));
+    expect(answering(swell, { line: { y: 9, h: LAY.h }, by: 20 }, null)).toEqual(answering(flat, { line: { y: 0, h: LAY.h }, by: 20 }, null));
   });
 });
 
@@ -105,7 +105,7 @@ describe("what answers the pointer", () => {
   it("goes with the line the pointer is in, and only with that", () => {
     const one = layHand(6, 700, LAY);
     const spots = [...one, ...one.map((s) => ({ ...s, y: 230 }))];
-    const [rest, off] = [answering(spots, none, null), answering(spots, { y: 230, by: -30 }, null)];
+    const [rest, off] = [answering(spots, none, null), answering(spots, { line: { y: 230, h: LAY.h }, by: -30 }, null)];
     expect(off.slice(0, 6)).toEqual(rest.slice(0, 6));
     expect(off.slice(6).map((h) => h.x)).toEqual(rest.slice(6).map((h) => h.x + 30));
   });
@@ -134,7 +134,7 @@ describe("a pointer that goes along the hand", () => {
       const uid = kept.on ?? up, at = uid === null ? -1 : uids.indexOf(uid);
       const raised = at < 0 ? null : raise(kept.now.spots, at, RAISED, within(room), { lift: uid === up ? 12 : 0, pointer: kept.x ?? undefined });
       const over = uid === up;
-      return { raised, at, over, hits: answering(kept.now.spots, { y: kept.line, by: kept.now.off ?? 0 }, over && raised !== null ? { at, raised } : null) };
+      return { raised, at, over, hits: answering(kept.now.spots, { line: kept.line, by: kept.now.off ?? 0 }, over && raised !== null ? { at, raised } : null) };
     };
     const to = (x: number): number | null => {
       const { raised, at, over, hits } = drawn();

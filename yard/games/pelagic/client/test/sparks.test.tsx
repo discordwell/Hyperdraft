@@ -34,7 +34,8 @@ function ends(given: Given, count: number, send: Send): readonly (Told & { reado
     const fall = mechOf(engine.observe(state))!.fall;
     const orders = fall.followers.filter((f) => f.ready).flatMap((f, n) => (send(f.id, n) === "w" ? [] : [{ follower: f.id, kind: send(f.id, n) }]));
     const draft: FallPayload = { orders, spend: fall.hand.map((c) => c.card as number).slice(0, Math.max(0, fall.hand.length - 8)) };
-    const before: PgState = { ...state, draft };
+    // A hand over its limit is ended from the spend step, as END TURN has it on the page.
+    const before: PgState = { ...state, draft, spending: draft.spend.length > 0 };
     const key = `endTurn:${payloadText(draft)}` as unknown as ActionKey;
     const r = engine.step(before, key);
     if (!r.ok) throw new Error(r.reason);

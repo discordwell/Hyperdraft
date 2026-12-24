@@ -263,7 +263,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.main) {
   const ok = await withBrowser("pnpm gfx:hand", (env) => {
     Object.assign(process.env, env);
     return run(process.argv.slice(2));

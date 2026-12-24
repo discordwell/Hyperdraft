@@ -28,6 +28,7 @@ import { foeMark } from "../../mechanics/fall/floor.ts";
 import { join as joins } from "../../mechanics/fall/verbs/join.ts";
 import { fallOf } from "../../mechanics/state.ts";
 import { edit, fightOf } from "../../test/helpers/fight.ts";
+import { Water } from "../../test/helpers/water.ts";
 import { WIKI_PAGES, hiddenFoe } from "./wiki-pages.ts";
 import { headOf } from "../cards.tsx";
 import { engine } from "../engine.tsx";
@@ -41,7 +42,8 @@ import client from "../index.tsx";
 import type { Model, PgObs, Shape } from "../shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, readKey } from "../shape.tsx";
 import { foeIntent, foesInOrder, isHunter, layoutFor } from "../table.tsx";
-import { afterInks, overLimit } from "./held.ts";
+import { NO_DRAFT } from "../turn.tsx";
+import { afterInks, handOf, overLimit } from "./held.ts";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
 
 type State = Shape["state"];
@@ -217,7 +219,9 @@ describe("the fight page", () => {
         const v = values(html);
         expect(v.get(VALUE.fall), at).toBe(String(fall.fall));
         expect(v.get(VALUE.manaNow), at).toBe(String(fall.manaNow));
-        expect(v.get(VALUE.handLimit), at).toBe(String(fall.handLimit));
+        // On a phone the limit is said where it is near.
+        const near = box.form === "desk" || (obs.screen.view === "encounter" && obs.screen.hand.length >= fall.handLimit - 1);
+        expect(v.get(VALUE.handLimit), at).toBe(near ? String(fall.handLimit) : undefined);
         for (const c of ["glow", "drift", "heat"] as const) expect(v.get(VALUE.mana(c)), at).toBe(fall.mana[c] > 0 ? String(fall.mana[c]) : undefined);
         for (const f of fall.followers) {
           expect(v.get(VALUE.power(f.id)), `${at}: ${f.name}`).toBe(String(f.plate.power));
@@ -288,7 +292,7 @@ describe("the fight page", () => {
           expect(WIKI_PAGES.has(page) || hiddenFoe(page), `${name} at ${box.form}: ${page}`).toBe(true);
         }
         // Outside the spend step, each of the fight's own things has its page.
-        if (!spendStates.some((x) => x.s === s)) for (const id of ["t:the-fall", box.form === "phone" ? "t:source" : "t:mana", "t:hand-limit", "t:spent-pile", "t:round"]) expect(html, `${name} at ${box.form}`).toContain(`data-thing="${id}"`);
+        if (!spendStates.some((x) => x.s === s)) for (const id of ["t:the-fall", box.form === "phone" ? "t:source" : "t:mana", ...(box.form === "phone" ? [] : ["t:hand-limit"]), "t:spent-pile", "t:round"]) expect(html, `${name} at ${box.form}`).toContain(`data-thing="${id}"`);
       }
     expect(named).toBeGreaterThan(0);
   });
@@ -385,9 +389,9 @@ describe("the hand's presses and the piles (the slice's fixer, 2026-12-20)", () 
       const [w, h] = sizes[0]!;
       const { html } = drawn(joined, boxOf(w, h, form));
       expect(html, form).not.toMatch(/New\. New|Rested\. Rested|New: New/);
-      expect(html, form).toMatch(/It joined this turn, so it may not strike or eat\./);
-      expect(html, form).toMatch(/aria-label="\d+ cards? still to draw"/);
-      expect(html, form).toMatch(/aria-label="\d+ cards? in the spent pile"/);
+      expect(html, form).toMatch(/It joined this turn, so it can only guard\./);
+      expect(html, form).toMatch(/aria-label="\d+ cards? still to draw[",]/);
+      expect(html, form).toMatch(/aria-label="(?:[^"]*, )?\d+ cards? in the spent pile[",]/);
     }
   });
 
@@ -397,7 +401,7 @@ describe("the hand's presses and the piles (the slice's fixer, 2026-12-20)", () 
     const { joined } = withFollower(firstFight());
     for (const { form, sizes } of FORMS) {
       const { html } = drawn(joined, boxOf(sizes[0]![0], sizes[0]![1], form));
-      expect(html, form).toMatch(/aria-label="\d+ cards? on the floor"/);
+      expect(html, form).toMatch(/aria-label="(?:[^"]*, )?\d+ cards? on the floor"/);
       expect(html.toLowerCase(), form).not.toContain("out of the fight");
     }
   });
@@ -493,6 +497,58 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
 
 });
 
+describe("a trick that takes a source of hers", () => {
+  it("is told on the page to its end, every moment of it drawn", () => {
+    // Regression (2026-12-23): the places were counted from the state the play was made in and the tokens from what was told,
+    // so the page fell as the token left.
+    const clock = new ManualClock();
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: fakeReplayer });
+    store.loadFixture({ inner: new Water({ hunt: "a1-shark", hand: ["quake"], sources: ["source-glow", "source-heat"] }).state, draft: NO_DRAFT, spending: false });
+    store.settleNow();
+    const [card] = mechOf(store.getSnapshot().model.obs)!.fall.hand;
+    const key = engine.legal(store.getSnapshot().model.obs!).find((l) => (l.key as string).startsWith(`play:${card!.card}>s`))?.key;
+    expect(key, "a play of the trick on a source").toBeDefined();
+    expect(store.press(key!)).toBeNull();
+    const box = boxOf(1440, 900, "desk");
+    for (let ms = 0; ms < 6000; ms += 50) {
+      clock.advance(50);
+      expect(() => drawnWith(store, box), `${ms} ms in`).not.toThrow();
+    }
+  });
+});
+
+describe("the empty places over her cup (a stranger laid nothing and did not know why, 2026-12-23)", () => {
+  const laysOne = (s: State): ActionKey | undefined => engine.legal(engine.observe(s)).find((l) => (l.key as string).startsWith("play:"))?.key;
+  it("are as many as the engine still lets her lay, on every turn, and a source that finds none says why", () => {
+    const most: number[][] = [];
+    for (const keepsakes of [[], ["cairn"]]) {
+      let s: State = { inner: new Water({ hunt: "a1-shark", first: "dealt", keepsakes }).state, draft: NO_DRAFT, spending: false };
+      const each: number[] = [];
+      for (let turn = 1; turn <= 4; turn++) {
+        // Nothing but sources in her hand, more than any turn takes: each play is one laid, until the engine takes no more.
+        const row = [handOf(s, ["source-glow", "source-drift", "source-heat", "source-glow", "source-drift"].map(idOf))];
+        for (let key = laysOne(row[0]!); key !== undefined; key = laysOne(row.at(-1)!)) row.push(stepped(row.at(-1)!, key));
+        const n = row.length - 1;
+        each.push(n);
+        for (const [laid, now] of row.entries())
+          for (const box of [boxOf(1440, 900, "desk"), boxOf(844, 390, "phone")]) {
+            const at = `turn ${turn}, ${laid} laid, ${box.form}, ${keepsakes.join()}`;
+            const { html } = drawn(now, box, true);
+            expect([...html.matchAll(/data-source-room=/g)].length, at).toBe(n - laid);
+            const cards = html.split('data-hand-card="').slice(1);
+            expect(cards.length, at).toBe(5 - laid);
+            for (const c of cards) expect(c.includes("You have laid this turn&#x27;s."), at).toBe(laid === n);
+          }
+        // Every other turn ends with none laid.
+        const from = turn % 2 === 0 ? s : row.at(-1)!;
+        s = stepped(from, engine.observe(from).turn!.end.key);
+      }
+      most.push(each);
+    }
+    expect(most).toEqual([[2, 1, 1, 1], [3, 2, 2, 2]]);
+  });
+});
+
 describe("what the page says of a card it will not play, and of the page's own words (Pelagic's screen, 2026-12-22)", () => {
   const start = firstFight();
   const spending = stepped(overLimit(engine, start), KEY.spendOpen);
@@ -530,9 +586,9 @@ describe("what the page says of a card it will not play, and of the page's own w
       const u = measureOf(l.stage, true);
       const rest = restOf(boardOf(m)!, u, new Map());
       const { w: pw } = phonePeek(l);
-      for (const [id, p] of rest.figures) if (id.startsWith("e")) expect((p.x - p.w / 2) * u.k, `${id} at ${w}x${h}`).toBeGreaterThan(4 + pw);
+      for (const [id, p] of rest.figures) if (id.startsWith("e")) expect((p.x - p.w / 2) * u.k, `${id} at ${w}x${h}`).toBeGreaterThan(52 + pw);
       const html = drawnWith(store, box);
-      expect(/data-peek=""[^>]*style="[^"]*/.exec(html)?.[0]).toMatch(/left:4px[\s\S]*pointer-events:auto/);
+      expect(/data-peek=""[^>]*style="[^"]*/.exec(html)?.[0]).toMatch(/left:52px[\s\S]*pointer-events:auto/);
     }
   });
 
@@ -544,5 +600,21 @@ describe("what the page says of a card it will not play, and of the page's own w
     const done = structuredClone(afterInks(start, 1).inner) as unknown as { screen: { enc: { mech: { fall: { ledger: { turn: { inked: number } } } } } } };
     done.screen.enc.mech.fall.ledger.turn.inked = 1;
     expect(ink({ ...start, inner: done as unknown as State["inner"] })).toContain("she has inked this turn");
+  });
+
+  it("says how many an ink has that takes more than one, before a card is given and while it waits", () => {
+    // Regression (a stranger's play, 2026-12-23): one card given and Heat pressed, "nothing happened": it wanted two, and nothing said that it still waited.
+    const count = (html: string): string | null => /data-ink-count="([^"]*)"/.exec(html)?.[1] ?? null;
+    const region = (html: string): string => /<div[^>]*data-region="ink"[^>]*>/.exec(html)?.[0] ?? "";
+    for (const box of [boxOf(1728, 934, "desk"), boxOf(844, 390, "phone")]) {
+      expect(count(drawn(afterInks(start, 0), box).html), "one card is enough").toBe(null);
+      const s = afterInks(start, 1);
+      expect(count(drawn(s, box).html)).toBe("0/2");
+      const store = storeOf(s);
+      store.send({ kind: "local", msg: { t: "arms", arms: [{ card: mechOf(engine.observe(s))!.fall.hand[0]!.card }] } });
+      const html = drawnWith(store, box);
+      expect(count(html)).toBe("1/2");
+      expect(region(html)).toMatch(/data-ink="waits"[^>]*role="button"[^>]*Ink: 1 of 2 cards/);
+    }
   });
 });

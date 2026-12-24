@@ -7,13 +7,14 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { CardUid } from "@yard/core";
+import type { CardUid, Observation } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { Screen } from "../../src/shared/app/App.tsx";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Store } from "../../src/shared/app/store.ts";
 import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
+import { stacks } from "../../e2e/displayed.ts";
 import { saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { frameSessions } from "./frames.ts";
 import { testStore } from "./store-runs.ts";
@@ -44,6 +45,12 @@ function enabledKeys(markup: string, attr: "data-action-key" | "data-look-key" =
     out.set(key, (out.get(key) ?? 0) + 1);
   }
   return out;
+}
+
+/** The keys one button carries for `l`: those of the cards equal to its card; of another action, its own. */
+function alike(obs: Observation, l: Observation["legal"][number]): readonly Observation["legal"][number]["key"][] {
+  const as = stacks(obs);
+  return obs.legal.flatMap((x) => (x.key === l.key || (as.has(l.key) && as.get(x.key) === as.get(l.key)) ? [x.key] : []));
 }
 
 function resetUi(store: Store): void {
@@ -110,7 +117,12 @@ describe("controls", () => {
             const sp = parseSpendPayload(a.payload)!;
             keys = controls(`stage ${sp.spend.join(",")} ${sp.optionalFirst}`, () => store.setStaging(sp.spend, sp.optionalFirst));
           }
-          else if (obs.screen.view === "study" && a.t !== "finishStudy") keys = controls(`pick up ${l.key}`, () => store.pickUp(l.key));
+          else if (obs.screen.view === "study" && a.t !== "finishStudy") {
+            // Equal cards stand in a list once: one of them carries its key for all.
+            const n = alike(obs, l).reduce((n, k) => n + (controls(`pick up ${k}`, () => store.pickUp(k)).get(k) ?? 0), 0);
+            if (n !== 1) problems.push(`${seed} (study): ${n} enabled controls carry ${l.key} or that of a card equal to it`);
+            continue;
+          }
           // Regression (a run by hand, 2026-12-22: a stray press at the shop bought, and took the day and a day off with it):
           // nothing on the counter buys at the first press.
           else if (a.t === "buyCard" || a.t === "buyRelic") {
@@ -138,7 +150,10 @@ describe("controls", () => {
               for (const [k, n] of enabledKeys(render(store), "data-look-key")) inLook.set(k, n);
             }
             store.pickUp(null);
-            for (const x of want) if ((inLook.get(x.key) ?? 0) !== 1) problems.push(`${seed}: ${inLook.get(x.key) ?? 0} enabled controls in the ${a.what} look carry ${x.key}`);
+            for (const x of want) {
+              const n = alike(look, x).reduce((n, k) => n + (inLook.get(k) ?? 0), 0);
+              if (n !== 1) problems.push(`${seed}: ${n} enabled controls in the ${a.what} look carry ${x.key}, or that of a card equal to it`);
+            }
             for (const k of inLook.keys()) if (!look.legal.some((x) => x.key === k)) problems.push(`${seed}: the ${a.what} look carries ${k}, which is not legal in it`);
             continue;
           } else if (a.t === "offDuty") keys = controls(`ask ${a.what}`, () => store.askDayOff(a.what));

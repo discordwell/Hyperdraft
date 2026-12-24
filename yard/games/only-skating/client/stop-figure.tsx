@@ -2,7 +2,7 @@
 // a Rest, a Stash's coins, and Scuff where she stands. The ring under them is the stop (grid.tsx). And a foe small, as a sign. Pictures, never controls.
 
 import type { ReactNode } from "react";
-import type { Game } from "../../../packages/core/src/index.ts";
+import type { CaseId, Game } from "../../../packages/core/src/index.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { MapStopFacts } from "../../../packages/shell/src/page.ts";
 import { game } from "../content/index.ts";
@@ -12,8 +12,10 @@ import { cutOut } from "./art.tsx";
 const PLACES: Readonly<Record<string, string>> = { shop: "person/mentor", rest: "thing/hang_rest", stash: "thing/hide_gold" };
 export const HER = "person/player";
 
-/** The case a stop names, or none where it is dealt as it is entered. */
-export const caseAt = (s: Pick<MapStopFacts, "name">, g: Game = game) => (s.name === undefined ? undefined : Object.values(g.content.cases).find((c) => c.name === s.name));
+/** What says whose fight a stop is. */
+type Named = Pick<MapStopFacts, "name" | "case">;
+/** The case a stop names, or none where it is dealt as it is entered. A last stop's is told as itself: two ways one boss fights have his one name. */
+export const caseAt = (s: Named, g: Game = game) => (s.case !== undefined ? g.content.cases[s.case as CaseId] : s.name === undefined ? undefined : Object.values(g.content.cases).find((c) => c.name === s.name));
 
 /** The foe a room is known by from afar: the one with the most health. */
 export function leadOf(room: readonly { readonly enemy: unknown }[], g: Game = game): string | null {
@@ -22,11 +24,17 @@ export function leadOf(room: readonly { readonly enemy: unknown }[], g: Game = g
   return foes.reduce<string | null>((most, k) => (most === null || hp(k) > hp(most) ? k : most), null);
 }
 
+/** Whoever a boss's fight ends on, by the fight's case: the greatest of its last room. */
+export function bossFoe(kase: string, g: Game = game): string | null {
+  const fight = g.content.cases[kase as CaseId];
+  return leadOf(fight?.waves.at(-1)?.enemies ?? fight?.enemies ?? [], g);
+}
+
 /** A picture cut close to what it shows, so its foot is the thing's own; `dark`: somebody, and not yet known who. */
 type Stands = { readonly art: string; readonly dark?: true };
 
 /** What stands at a stop. Null for one that shows its sign. */
-export function standsAt(s: Pick<MapStopFacts, "name">, glyph: string): Stands | null {
+export function standsAt(s: Named, glyph: string): Stands | null {
   if (glyph !== "fight" && glyph !== "hard") return PLACES[glyph] === undefined ? null : { art: PLACES[glyph] };
   const lead = leadOf(caseAt(s)?.enemies ?? []);
   return lead === null ? { art: cutOut("trooper"), dark: true } : { art: cutOut(lead) };

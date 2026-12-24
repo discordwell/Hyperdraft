@@ -1,5 +1,5 @@
 // The pages between fights on a phone held on its side (T7 r5, unit phone, 2026-12-20; LN4011 to LN4014; shape.tsx
-// `PhonePages`): the run's map, the reward (the opening stash among them), a Rest, the Shop, the fix, the ending, and the
+// `PagesBetween`): the run's map, the reward (the opening stash among them), a Rest, the Shop, the fix, the ending, and the
 // deck and map drawers. Each draws the desk page's controls (views.tsx), one for every legal action, laid out for a box
 // 712 by 300 to 932 by 430 at scale 1: the kerb (kerb-bar.tsx) along the foot with the coin on it, the page's own
 // part over it in a column that scrolls down where it holds more than the box shows (the shell's ScrollMore says so),
@@ -31,11 +31,13 @@ import { Offer, WalkOn, blessingCloser, deckTricks, offerParts } from "../offer.
 import { FixNotes, OfferNotes, offerNotes, PartNote } from "../pops.tsx";
 import { PAGE_CARD, cardMost, pickSize } from "../page-card.ts";
 import { PageCard } from "../pick.tsx";
-import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
+import type { PagesBetween, Shape, SkateObs } from "../shape.tsx";
 import { ART, PLATE, ZONE, isUnder, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
-import { FightWon, PlaceBehind, Wall, WallBoard, WalkTail, WheelsAtTheCart, WorkAsked, atPump, fixCloser, fixList, isWork, lossLine, lossWhere, overPictures } from "../views.tsx";
-import { CardList, DrawerList, LISTED, ListFace } from "../card-list.tsx";
+import { overPictures } from "../over.tsx";
+import { FightWon, PlaceBehind, Wall, WallBoard, WalkTail, WheelsAtTheCart, WorkAsked, atPump, fixCloser, fixList, isWork, lossLine, lossWhere } from "../views.tsx";
+import { DeckDrawer, DiscardDrawer, DrawDrawer } from "../card-drawers.tsx";
+import { CardList, LISTED, ListFace } from "../card-list.tsx";
 import { BARE, LookAt, WithCloser } from "../closer.tsx";
 import type { ShelfCard } from "../shop.tsx";
 import { fitsOf } from "../fit.tsx";
@@ -543,20 +545,16 @@ function PhoneEnding(props: Props) {
   );
 }
 
-/** The deck in the drawer's sheet: a tap on a card shows it large beside the sheet, a hold its upgrades (the shell's; LN528). */
-function PhoneDeck(props: Props) {
-  const { w, h } = props.box.size;
-  return <DrawerList zone={ZONE.deck} cards={(props.model.obs?.run.deck ?? []).map((c) => ({ uid: c.uid, face: faceOf(c) }))} room={{ w: w * 0.3, h: h * 0.8 }} style={{ marginTop: PHONE.gap }} />;
-}
-
-/** The phone's pages, by the views' names (views.tsx draws each on a phone box). */
-export const PHONE_PAGES: PhonePages = {
+/** The phone's pages, by the views' names (laid.tsx draws each on a phone box). */
+export const PHONE_PAGES: PagesBetween = {
   run: PhoneRun,
   reward: PhoneReward,
   rest: PhoneRest,
   fence: PhoneShop,
   study: PhoneFix,
   ending: PhoneEnding,
-  deck: PhoneDeck,
+  deck: DeckDrawer,
+  draw: DrawDrawer,
+  discard: DiscardDrawer,
   map: PhoneMapDrawer,
 };

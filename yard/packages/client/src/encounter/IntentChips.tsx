@@ -13,7 +13,7 @@
 // first or a case that closes first; while a replay runs, the intents it has
 // presented. What stops a move stands at the end of its chips from the first
 // moment it is shown (IntentView.stop): the slot a card goes in, or, for a move
-// he makes only next turn, the same in grey. A move on the case is shown a turn
+// he makes only next turn, the same in grey, which takes the card now and stands filled then. A move on the case is shown a turn
 // ahead, small and grey behind what he does now (`Ahead`). An enemy just in (rule 54) shows his move for the turn after,
 // staged or not while he stands to make it, behind the just-in mark. A row too
 // wide for its stretch is drawn smaller, never over a face
@@ -43,7 +43,7 @@ import type { ScreenPlan } from "./plan.ts";
 import type { ComingMove } from "./band.ts";
 import { boardActor, plannedIntent } from "./plan.ts";
 import { patternTip } from "./Pattern.tsx";
-import { AnswerSlot, StopLater } from "./AnswerSlot.tsx";
+import { AnswerSlot, StopLater, Stopped } from "./AnswerSlot.tsx";
 import { SecondMove } from "./SecondMove.tsx";
 import { answerFor } from "./answer.ts";
 import { dragOf } from "./drag.ts";
@@ -76,12 +76,23 @@ function rowIntent(m: EncounterModel, uid: number, plan: ScreenPlan | null, pres
   return { intent: plannedIntent(plan, actor), next: actor.next ?? null, statuses: actor.statuses ?? statuses, acts: !plan.staged || actor.acts, justIn: actor.justIn };
 }
 
-/** What everybody in the room will do: as this turn ends, or (`later`) in the turn after, where he shows that already; nothing while intents are hidden. `held`: whoever a card in the air would stop. */
-export const comingMoves = (m: EncounterModel, plan: ScreenPlan | null, presented: ReadonlyMap<string, IntentView | null>, held: number | null = null): ComingMove[] =>
+/**
+ * A move with what stops it this turn: what he takes now, though your pitch makes another move of his. Regression (played,
+ * 2026-12-23): with the Other Mr. Sloane's signature filled, the tab at the drawer asked for a key and he took a book.
+ */
+function takenNow(move: IntentView, stop: IntentView["stop"]): IntentView {
+  const { stop: _, ...rest } = move;
+  return stop === undefined ? rest : { ...rest, stop };
+}
+
+/** What everybody in the room will do: as this turn ends, or (`later`) in the turn after, where he shows that already and is not stopped yet; nothing while intents are hidden. `held`: whose move, and which, a card in the air would stop. */
+export const comingMoves = (m: EncounterModel, plan: ScreenPlan | null, presented: ReadonlyMap<string, IntentView | null>, held: { readonly uid: number; readonly later: boolean } | null = null): ComingMove[] =>
   m.enc.intentsHidden ? [] : m.enc.enemies.flatMap((e): ComingMove[] => {
     const r = rowIntent(m, e.uid, plan, presented);
     const by = m.enemyName(e.uid);
-    return [...(r.intent === null || (e.uid === held && !r.justIn) ? [] : [{ intent: r.intent, by, later: r.justIn }]), ...(r.next === null ? [] : [{ intent: r.next, by, later: true }])];
+    const now = r.intent === null || r.justIn ? r.intent : takenNow(r.intent, e.intent?.stop);
+    const goes = (move: IntentView | null, later: boolean): ComingMove[] => (move === null || move.answered === true || (held?.uid === e.uid && held.later === later) ? [] : [{ intent: move, by, later }]);
+    return [...goes(now, r.justIn), ...goes(r.next, true)];
   }).concat((m.enc.scene.tell?.arrivals ?? []).flatMap((a) => (a.first === undefined ? [] : [{ intent: a.first, by: a.name, later: true }])));
 
 /** The arrow that says next turn: before the grey chips of what he does then, whether he acts now or sits this turn out. */
@@ -93,17 +104,32 @@ function Then(props: { readonly size: number }) {
   );
 }
 
-/** The move a man on the case makes next turn, behind what he does now or behind the door he comes in by (`uid` null: he is not here yet): its chips in grey, and what to keep for him. On a phone whoever is at the door has only the last of these: his chips ran over the case's steps. */
+/** A chip of a move he is stopped from. */
+const strike = (c: Chip): Chip => ({ ...c, family: "none", nothing: true });
+
+/** What stops the move he shows for the turn after: the slot it goes in now, the same filled once he has it, or for one who is not here yet, what it will be. */
+function Later(props: { readonly m: EncounterModel; readonly uid: number | null; readonly move: IntentView; readonly u: number; readonly reduced: boolean }) {
+  const { m, uid, move, u, reduced } = props;
+  if (uid !== null && move.answered === true && move.stop !== undefined) return <Stopped stop={move.stop} who={m.enemyName(uid)} u={u} reduced={reduced} />;
+  if (uid !== null && answerFor(m, uid, true) !== null) return <AnswerSlot m={m} uid={uid} later u={u} reduced={reduced} />;
+  return move.stop === undefined ? null : <StopLater stop={move.stop} uid={uid} u={u} reduced={reduced} />;
+}
+
+/** The move a man on the case makes next turn, behind what he does now or behind the door he comes in by (`uid` null: he is not here yet): its chips in grey, and the slot of what stops him. On a phone whoever is at the door has only the last of these: his chips ran over the case's steps. */
 export function Ahead(props: { readonly m: EncounterModel; readonly uid: number | null; readonly next: IntentView; readonly ctx: Parameters<typeof intentChips>[1]; readonly reduced: boolean }) {
   const { m, uid, next } = props;
   const u = m.layout.u * AHEAD;
+  const store = useStore();
+  const drag = dragOf(store);
+  const dragged = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
+  const struck = next.answered === true || (dragged?.zone === "ahead" && dragged.target === uid);
   return (
     <span data-ahead-of={uid ?? undefined} data-ahead={next.action} role="group" aria-label={`Next turn: ${next.text}`} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, marginLeft: 2 * u }}>
       <Then size={18 * u} />
-      {!(uid === null && m.layout.phone === true) && nextTurnChips(intentChips(next, props.ctx)).map((c, i) => (
+      {!(uid === null && m.layout.phone === true) && nextTurnChips(intentChips(next, props.ctx)).map(struck ? strike : (c) => c).map((c, i) => (
         <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later presses />
       ))}
-      {next.stop !== undefined && <StopLater stop={next.stop} uid={uid} u={u} reduced={props.reduced} />}
+      <Later m={m} uid={uid} move={next} u={u} reduced={props.reduced} />
     </span>
   );
 }
@@ -119,16 +145,17 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
   const drag = dragOf(store);
   const dragged = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   // The card over him would stop him: his move is struck out while it hangs there.
-  const stopped = dragged?.zone === "answer" && dragged.target === uid;
+  const stopped = (dragged?.zone === (justIn ? "ahead" : "answer") && dragged.target === uid) || (justIn && intent?.answered === true);
   const steps = stepsOf(m.enc.beats);
   const ctx = { actor: statuses, you: m.pv.statuses, meter: m.enc.meter, steps };
   // Each chip's tooltip shows the enemy's pattern under its words (Pattern.tsx; the owner's late notes, 2026-12-06,
   // item 10). Hidden intents (V34f) hide what it does now, not its pattern, which the wiki prints: no move is ringed.
   const extra = patternTip(store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null, m.enc.intentsHidden ? null : (intent?.action ?? null), Math.min(1, m.layout.u) * 0.8, ctx);
-  const chips: readonly Chip[] = (m.enc.intentsHidden ? (acts ? [HIDDEN_CHIP] : []) : intent === null ? [] : intentChips(intent, ctx)).map((c) => ({ ...c, ...(stopped ? { family: "none" as const, nothing: true } : {}), tip: { ...c.tip, extra } }));
-  if (chips.length === 0) return null;
-  const stops = !justIn && acts && answerFor(m, uid) !== null ? <AnswerSlot m={m} uid={uid} reduced={props.reduced} /> : justIn && intent?.stop !== undefined ? <StopLater stop={intent.stop} uid={uid} u={m.layout.u} reduced={props.reduced} /> : intent?.second !== undefined && acts ? <SecondMove m={m} uid={uid} second={intent.second} ctx={ctx} reduced={props.reduced} /> : null;
+  const chips: readonly Chip[] = (m.enc.intentsHidden ? (acts ? [HIDDEN_CHIP] : []) : intent === null ? [] : intentChips(intent, ctx)).map(stopped ? strike : (c) => c).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
   const ahead = m.enc.intentsHidden || justIn ? null : next;
+  // One who only walks shows nothing for it, and yet the blow it brings him to.
+  if (chips.length === 0 && ahead === null) return null;
+  const stops = !justIn && acts && answerFor(m, uid) !== null ? <AnswerSlot m={m} uid={uid} reduced={props.reduced} /> : justIn && intent?.stop !== undefined ? <Later m={m} uid={uid} move={intent} u={m.layout.u} reduced={props.reduced} /> : intent?.second !== undefined && acts ? <SecondMove m={m} uid={uid} second={intent.second} ctx={ctx} reduced={props.reduced} /> : null;
   const aimed = props.aim.keys.has(uid);
   const aimKey = props.aim.keys.get(uid) ?? raisedPlayOn(m, snap, uid) ?? undefined;
   const who = m.enemyName(uid);

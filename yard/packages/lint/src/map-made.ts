@@ -21,7 +21,7 @@
 // A game whose run has no map passes with nothing examined: the lead board asks nothing of it.
 
 import type { Game, MapRules, MapState, MapStop } from "../../core/src/index.ts";
-import { LAST_STOP, actRulesOf, initialRun, kindPools, makeMap, mapFaults, minForks, roadOf, seed } from "../../core/src/index.ts";
+import { LAST_STOP, actRulesOf, bossesOf, casesOfBoss, initialRun, kindPools, makeMap, mapFaults, minForks, roadOf, seed } from "../../core/src/index.ts";
 import { LIMITS } from "../../../harness/targets.ts";
 import type { Lint, Fault, Verdict } from "./types.ts";
 
@@ -121,8 +121,7 @@ export function unmetRules(game: Game): string[] {
   const entered = new Set<string>();
   for (const a of game.content.acts) {
     for (const [k, pool] of kindPools(game, a.act, rules)) for (const c of pool) (rules.kinds[k]?.dealt === "entered" ? entered : dealt).add(c);
-    dealt.add(a.boss.fallback);
-    for (const v of a.boss.variants) dealt.add(v.case);
+    for (const b of bossesOf(a)) for (const c of casesOfBoss(b)) dealt.add(c);
   }
   for (const [after, first] of Object.entries(rules.follows ?? {})) {
     if (!dealt.has(first) && !entered.has(first)) out.push(`${after} follows ${first}, which no stop of any act deals`);

@@ -10,6 +10,8 @@ import { termsShapeFaults } from "../../../packages/wiki/src/load-terms.ts";
 import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
 import { TERM, terms, termsOf } from "../content/terms.ts";
+import { foeOf } from "../mechanics/fall/data.ts";
+import { strike, wait, withHunt } from "./helpers/hunt.ts";
 import { collecting } from "./helpers/run.ts";
 
 const TITLE = "Pelagic";
@@ -21,7 +23,7 @@ const said = (text: string): string[] => findTerms(compiled, text).map((h) => h.
 describe("the game's words", () => {
   it("have a page each, and each question stands on a page there is", () => {
     expect(termsShapeFaults(terms)).toEqual([]);
-    const ids = new Set([...terms.terms.map((t) => `t:${t.id}`), ...Object.keys(game.content.cards).map((id) => `c:${id}`)]);
+    const ids = new Set([...terms.terms.map((t) => `t:${t.id}`), ...Object.keys(game.content.cards).map((id) => `c:${id}`), ...Object.keys(game.content.relics).map((id) => `r:${id}`)]);
     expect(Object.keys(terms.questions ?? {}).filter((p) => !ids.has(p))).toEqual([]);
   });
 
@@ -43,6 +45,16 @@ describe("the game's words", () => {
   it("every word the game prints like a rule's has its page", async () => {
     const { words } = await ruleWords(game, terms, TITLE);
     expect(words).toEqual([]);
+  });
+
+  it("hold what only a foe does while a foe in the game does it", () => {
+    const has = (g: typeof game, ...ids: readonly string[]) => ids.map((id) => termsOf(g).terms.some((t) => t.id === id));
+    const lit = (g: typeof game) => termsOf(g).terms.find((t) => t.id === TERM.glow)!.page.length;
+    const hunted = (h: Parameters<typeof withHunt>[1]) => withHunt(game, h);
+    expect(has(hunted({ dark: true, turns: [[wait], [strike(9, "heavy")]] }), TERM.dark, TERM.glowing)).toEqual([true, true]);
+    const used = Object.values(game.content.enemies).some((d) => foeOf(game, d.id)?.dark === true);
+    expect(has(game, TERM.dark, TERM.glowing)).toEqual([used, used]);
+    expect(lit(game)).toBe(used ? 1 : 0);
   });
 
   it("the hunt's capital word and the follower's small one lead to their own pages", () => {
