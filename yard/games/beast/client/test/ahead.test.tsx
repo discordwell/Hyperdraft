@@ -15,9 +15,11 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, NEW_PROFILE, UNKNOWN_STOP, legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
-import type { DesignBox, GameShape, ShellState } from "../../../../packages/shell/src/game.ts";
+import type { GameShape, ShellState } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { CornerLayer } from "../../../../packages/shell/src/ui/Corner.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
@@ -70,7 +72,7 @@ function renderPage(state: GameState, w: number, h: number): string {
   store.loadFixture(bare as BeastState);
   const b = boxFor({ w, h });
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box as DesignBox })));
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }), createElement(CornerLayer, { box: b.box, panel: null, inert: false }))));
 }
 
 /** A store with no run in it, for a part of the page drawn alone. */

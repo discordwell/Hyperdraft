@@ -9,9 +9,11 @@ import { publicModel } from "../../../../packages/sim/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { hasCorner } from "../../../../packages/shell/src/app/corner.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape, Rect } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { CornerLayer } from "../../../../packages/shell/src/ui/Corner.tsx";
 import { PresenceContext } from "../../../../packages/shell/src/ui/presence.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { DEALS } from "../../deals/index.ts";
@@ -123,17 +125,15 @@ describe("the four signs of the corner", () => {
   it("stand on every page of a run in one order: deck, map, wiki, menu", () => {
     const met = pages();
     expect([...met.keys()]).toEqual(expect.arrayContaining(["first gift", "board", "encounter", "encounter, a choice", "fence", "reward card", "reward eliteRelic", "reward bossRelic", "study"]));
-    // The stage of a fight, which its page waits for in a browser, is none of this.
-    const { renderer: _, ...table } = client.stage, flat = { ...client, stage: table };
     const desk = boxFor({ w: 1440, h: 900 }), phone = boxFor({ w: 844, h: 390 }, "phone");
     if (!desk.ok || !phone.ok) throw new Error("no box");
     for (const [kind, s] of met)
       for (const { box } of [desk, phone]) {
-        const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: flat, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+        const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
         store.setSettings({ speed: "instant" });
         store.loadFixture(s as BeastState);
         store.settleNow();
-        const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
+        const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }), hasCorner(client.views, store.getSnapshot()) && createElement(CornerLayer, { box, panel: null, inert: false }))));
         // On a phone the tapes with the deck's count are its sign.
         const signs = [CONTROL.deck, CONTROL.map, "rules", "settings"].map((c) => html.indexOf(`data-control="${c}"`));
         expect(signs.every((x, i) => x > (signs[i - 1] ?? 0)), `${kind} on a ${box.form}: ${signs}`).toBe(true);
