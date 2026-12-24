@@ -206,7 +206,12 @@ export const PLATES: Readonly<Record<string, string>> = {
   "event/dent": new URL("./pictures/event/dent.webp", import.meta.url).href,
   "event/foot": new URL("./pictures/event/foot.webp", import.meta.url).href,
   "event/four": new URL("./pictures/event/four.webp", import.meta.url).href,
-  "event/heap-low": new URL("./pictures/event/heap-low.webp", import.meta.url).href,
+  "event/heap-curl": new URL("./pictures/event/heap-curl.webp", import.meta.url).href,
+  "event/heap-half": new URL("./pictures/event/heap-half.webp", import.meta.url).href,
+  "event/heap-plate": new URL("./pictures/event/heap-plate.webp", import.meta.url).href,
+  "event/heap-ridge": new URL("./pictures/event/heap-ridge.webp", import.meta.url).href,
+  "event/heap-shell": new URL("./pictures/event/heap-shell.webp", import.meta.url).href,
+  "event/heap-wing": new URL("./pictures/event/heap-wing.webp", import.meta.url).href,
   "event/heap": new URL("./pictures/event/heap.webp", import.meta.url).href,
   "event/left": new URL("./pictures/event/left.webp", import.meta.url).href,
   "event/lick": new URL("./pictures/event/lick.webp", import.meta.url).href,
@@ -231,12 +236,11 @@ export const PLATES: Readonly<Record<string, string>> = {
   "event/trestle": new URL("./pictures/event/trestle.webp", import.meta.url).href,
   "event/vinegar": new URL("./pictures/event/vinegar.webp", import.meta.url).href,
   "event/weight": new URL("./pictures/event/weight.webp", import.meta.url).href,
-  "event/yard-straw": new URL("./pictures/event/yard-straw.webp", import.meta.url).href,
   "event/yard": new URL("./pictures/event/yard.webp", import.meta.url).href,
 };
 
 /** Which of them the book's painter has made; the others are the bare drawings of older ones, until he has. */
-export const PAINTED: ReadonlySet<string> = new Set(["card/after", "card/already", "card/arm", "card/back", "card/backout", "card/barely", "card/behind", "card/better", "card/bigger", "card/brace", "card/buckram", "card/busy", "card/cant", "card/chew", "card/chin", "card/claw", "card/climb", "card/clout", "card/comeon", "card/count", "card/cover", "card/crusher", "card/cut", "card/dead", "card/door", "card/drag", "card/drop", "card/eat", "card/eatone", "card/elbow", "card/eyes", "card/first", "card/four", "card/front", "card/grip", "card/grit_in", "card/grub_in", "card/half", "card/halfway", "card/holding", "card/holdit", "card/inside", "card/isthat", "card/joint", "card/left", "card/legs", "card/letthem", "card/lot", "card/makedo", "card/mend", "card/milk", "card/miss", "card/nail", "card/notyet", "card/nut", "card/one", "card/over", "card/pad", "card/paper", "card/pay", "card/pick", "card/pickin", "card/plate", "card/rap", "card/rivet", "card/rivets", "card/room", "card/rope", "card/same", "card/scab", "card/set", "card/shoulder", "card/show", "card/shutin", "card/sit", "card/skin", "card/skinoff", "card/slab", "card/slip", "card/spall", "card/split", "card/stand", "card/stick", "card/stool", "card/straps", "card/stretch", "card/stripped", "card/swing", "card/takedoor", "card/teneral", "card/tight", "card/tomorrow", "card/topple", "card/tryon", "card/twogrew", "card/under", "card/wait", "card/worry", "relic/aniseed", "relic/apron", "relic/bed", "relic/belt", "relic/blanket", "relic/bolt", "relic/broom", "relic/bud", "relic/contract", "relic/cord", "relic/couple", "relic/cover", "relic/creel", "relic/cuirass", "relic/fare", "relic/funnel", "relic/gaff", "relic/gauge", "relic/grease", "relic/grindstone", "relic/hinge", "relic/hook", "relic/horn", "relic/irons", "relic/jack", "relic/jaws", "relic/kettle", "relic/key", "relic/lodger", "relic/moss", "relic/nippers", "relic/oil", "relic/pauldron", "relic/peg", "relic/rasp", "relic/shirt", "relic/shoehorn", "relic/silk", "relic/sinkers", "relic/sledge", "relic/splint", "relic/steel", "relic/stone", "relic/thumb", "relic/ticket", "relic/token", "relic/trap", "relic/wedge", "jar/ammonia", "jar/blister", "jar/broth", "jar/chalk", "jar/clove", "jar/glue", "jar/guts", "jar/honey", "jar/lime", "jar/meat", "jar/pepper", "jar/slime", "jar/spirit", "jar/vinegar", "person/cheale", "person/loy-as-her", "person/loy", "person/lugg", "person/pask", "person/walkelin", "page/chest-1", "page/chest-shut", "page/her", "page/lost", "page/rest-1", "scene/acres", "scene/door", "scene/gone-off", "scene/hasp", "scene/king-out", "scene/loy-hornet", "scene/loy-nine", "scene/loy-robber", "scene/loy-stag", "scene/loy-victualler", "scene/loy-wallfish", "scene/minds-alone", "scene/open-1", "scene/open-2", "scene/open-3", "scene/open-4", "scene/sold-hornet", "scene/sold-stag", "scene/sold-wallfish", "event/acres-back", "event/acres-cow", "event/acres-man", "event/acres", "event/butter", "event/clerk-roll", "event/clerk", "event/crown", "event/cupboard", "event/dent-across", "event/dent", "event/foot", "event/four", "event/heap-low", "event/heap", "event/left", "event/lick", "event/locks-brother", "event/locks-smith", "event/locks", "event/neck", "event/notice-chair", "event/notice-lords", "event/notice-sheet", "event/notice", "event/rooms", "event/saw-claw", "event/saw-lugg", "event/saw", "event/scales", "event/squires", "event/steps", "event/stones", "event/trestle-man", "event/trestle-rope", "event/trestle", "event/vinegar", "event/weight", "event/yard-straw", "event/yard"]);
+export const PAINTED: ReadonlySet<string> = new Set(["card/after", "card/already", "card/arm", "card/back", "card/backout", "card/barely", "card/behind", "card/better", "card/bigger", "card/brace", "card/buckram", "card/busy", "card/cant", "card/chew", "card/chin", "card/claw", "card/climb", "card/clout", "card/comeon", "card/count", "card/cover", "card/crusher", "card/cut", "card/dead", "card/door", "card/drag", "card/drop", "card/eat", "card/eatone", "card/elbow", "card/eyes", "card/first", "card/four", "card/front", "card/grip", "card/grit_in", "card/grub_in", "card/half", "card/halfway", "card/holding", "card/holdit", "card/inside", "card/isthat", "card/joint", "card/left", "card/legs", "card/letthem", "card/lot", "card/makedo", "card/mend", "card/milk", "card/miss", "card/nail", "card/notyet", "card/nut", "card/one", "card/over", "card/pad", "card/paper", "card/pay", "card/pick", "card/pickin", "card/plate", "card/rap", "card/rivet", "card/rivets", "card/room", "card/rope", "card/same", "card/scab", "card/set", "card/shoulder", "card/show", "card/shutin", "card/sit", "card/skin", "card/skinoff", "card/slab", "card/slip", "card/spall", "card/split", "card/stand", "card/stick", "card/stool", "card/straps", "card/stretch", "card/stripped", "card/swing", "card/takedoor", "card/teneral", "card/tight", "card/tomorrow", "card/topple", "card/tryon", "card/twogrew", "card/under", "card/wait", "card/worry", "relic/aniseed", "relic/apron", "relic/bed", "relic/belt", "relic/blanket", "relic/bolt", "relic/broom", "relic/bud", "relic/contract", "relic/cord", "relic/couple", "relic/cover", "relic/creel", "relic/cuirass", "relic/fare", "relic/funnel", "relic/gaff", "relic/gauge", "relic/grease", "relic/grindstone", "relic/hinge", "relic/hook", "relic/horn", "relic/irons", "relic/jack", "relic/jaws", "relic/kettle", "relic/key", "relic/lodger", "relic/moss", "relic/nippers", "relic/oil", "relic/pauldron", "relic/peg", "relic/rasp", "relic/shirt", "relic/shoehorn", "relic/silk", "relic/sinkers", "relic/sledge", "relic/splint", "relic/steel", "relic/stone", "relic/thumb", "relic/ticket", "relic/token", "relic/trap", "relic/wedge", "jar/ammonia", "jar/blister", "jar/broth", "jar/chalk", "jar/clove", "jar/glue", "jar/guts", "jar/honey", "jar/lime", "jar/meat", "jar/pepper", "jar/slime", "jar/spirit", "jar/vinegar", "person/cheale", "person/loy-as-her", "person/loy", "person/lugg", "person/pask", "person/walkelin", "page/chest-1", "page/chest-shut", "page/her", "page/lost", "page/rest-1", "scene/acres", "scene/door", "scene/gone-off", "scene/hasp", "scene/king-out", "scene/loy-hornet", "scene/loy-nine", "scene/loy-robber", "scene/loy-stag", "scene/loy-victualler", "scene/loy-wallfish", "scene/minds-alone", "scene/open-1", "scene/open-2", "scene/open-3", "scene/open-4", "scene/sold-hornet", "scene/sold-stag", "scene/sold-wallfish", "event/acres-back", "event/acres-cow", "event/acres-man", "event/acres", "event/butter", "event/clerk-roll", "event/clerk", "event/crown", "event/cupboard", "event/dent-across", "event/dent", "event/foot", "event/four", "event/heap-curl", "event/heap-half", "event/heap-plate", "event/heap-ridge", "event/heap-shell", "event/heap-wing", "event/heap", "event/left", "event/lick", "event/locks-brother", "event/locks-smith", "event/locks", "event/neck", "event/notice-chair", "event/notice-lords", "event/notice-sheet", "event/notice", "event/rooms", "event/saw-claw", "event/saw-lugg", "event/saw", "event/scales", "event/squires", "event/steps", "event/stones", "event/trestle-man", "event/trestle-rope", "event/trestle", "event/vinegar", "event/weight", "event/yard"]);
 
 /** How wide each is for its height: one shown whole has a frame of its own shape. */
 export const SHAPES: Readonly<Record<string, number>> = {
@@ -444,7 +448,12 @@ export const SHAPES: Readonly<Record<string, number>> = {
   "event/dent": 0.579,
   "event/foot": 0.580,
   "event/four": 0.580,
-  "event/heap-low": 0.769,
+  "event/heap-curl": 1.318,
+  "event/heap-half": 0.877,
+  "event/heap-plate": 1.561,
+  "event/heap-ridge": 1.016,
+  "event/heap-shell": 1.367,
+  "event/heap-wing": 2.240,
   "event/heap": 0.580,
   "event/left": 0.580,
   "event/lick": 0.580,
@@ -469,6 +478,5 @@ export const SHAPES: Readonly<Record<string, number>> = {
   "event/trestle": 0.581,
   "event/vinegar": 0.580,
   "event/weight": 0.580,
-  "event/yard-straw": 3.806,
   "event/yard": 0.580,
 };

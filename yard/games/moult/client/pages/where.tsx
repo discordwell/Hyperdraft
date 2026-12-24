@@ -22,10 +22,10 @@ export type Leafed = { readonly under: ReactNode; readonly over: ReactNode; read
 
 const { fillet } = MANNER.book;
 const keyOf = (p: Piece): string => `event/${p.piece}`;
-const layOf = (id: string, box: Props["box"]): Lay | undefined => LEAVES[id]?.[onPhone(box) ? "phone" : "desk"];
+const layOf = (id: string, box: Props["box"]): Lay | undefined => LEAVES[id]?.[!onPhone(box) ? "desk" : box.size.w < 640 ? "small" : "phone"];
 
-/** Every picture an event's leaf is made of, on a desk and on a phone. */
-export const madeOf = (id: string): readonly (string | undefined)[] => [...new Set([LEAVES[id]?.desk, LEAVES[id]?.phone].flatMap((lay) => lay?.parts ?? []).flatMap((p) => ("piece" in p ? [keyOf(p)] : [])))].map(pictureOf);
+/** Every picture an event's leaf is made of, on a desk and on phones. */
+export const madeOf = (id: string): readonly (string | undefined)[] => [...new Set(Object.values(LEAVES[id] ?? {}).flatMap((lay) => lay.parts).flatMap((p) => ("piece" in p ? [keyOf(p)] : [])))].map(pictureOf);
 
 /** The bar of a leaf's foot: a thin one of the act's colour between two lines of ink, cusped, a leaf of ivy at either end. */
 function Along(props: { readonly w: number; readonly of: FieldOf; readonly style: CSSProperties }): ReactNode {
@@ -64,6 +64,7 @@ export function leafOf(id: EventAt["id"], box: Props["box"], act: number): Leafe
       "data-field": field, "data-begun": words.begun === true ? "" : undefined, "data-apart": words.apart === undefined ? undefined : "", "data-leave": words.leave,
       style: {
         ["--words-x" as string]: px(words.x), ["--words" as string]: px(words.w), ["--tale" as string]: px(words.tale ?? words.w), ["--under" as string]: px(words.under ?? 0), ["--low" as string]: px(words.low ?? 0),
+        ...(words.columns === undefined ? {} : { ["--says" as string]: px(words.columns[0]), ["--pays" as string]: px(words.columns[1]) }),
         ...(words.apart === undefined ? {} : { ["--apart-x" as string]: px(words.apart.x), ["--apart" as string]: px(words.apart.w), ["--apart-y" as string]: px(words.apart.y ?? 0) }),
       },
     },

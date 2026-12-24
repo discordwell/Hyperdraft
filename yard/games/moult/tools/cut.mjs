@@ -64,7 +64,7 @@ export function thing({ w, h, px }, to, times = 1) {
 /** Whether a point is inside a contour. */
 const inside = (of, x, y) => { let is = false; for (let i = 0, j = of.length - 1; i < of.length; j = i++) { const [ax, ay] = of[i], [bx, by] = of[j]; if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) is = !is; } return is; };
 /** One piece of a picture as large as it is (pieces.json): whatever hangs together with the point `at`, of what is `within` a contour round it.
- *  `but: "grey"`: the stone behind it is not of it. `turn`: laid on its side. */
+ *  `but: "grey"`: the stone behind it is not of it. `turn`: laid over, by so many degrees. */
 export function piece({ w, h, px }, { at, within, but, turn }, to) {
   const out = Buffer.alloc(4 * w * h), seen = new Uint8Array(w * h), of = within ?? [[-1, -1], [w, -1], [w, h], [-1, h]];
   const paint = (p) => {
@@ -94,6 +94,6 @@ export function piece({ w, h, px }, { at, within, but, turn }, to) {
     if (a <= PAINT) continue;
     if (x > 0) go.push(p - 1); if (x < w - 1) go.push(p + 1); if (y > 0) go.push(p - w); if (y < h - 1) go.push(p + w);
   }
-  convert(["-size", `${w}x${h}`, "-depth", "8", "RGBA:-", "-crop", `${x1 - x0 + 1}x${y1 - y0 + 1}+${x0}+${y0}`, "+repage", ...(turn === undefined ? [] : ["-rotate", `${turn}`]), "-quality", "84", to], out);
+  convert(["-size", `${w}x${h}`, "-depth", "8", "RGBA:-", "-crop", `${x1 - x0 + 1}x${y1 - y0 + 1}+${x0}+${y0}`, "+repage", ...(turn === undefined ? [] : ["-background", "none", "-rotate", `${turn}`, "-trim", "+repage"]), "-quality", "84", to], out);
   return [x0, y0];
 }

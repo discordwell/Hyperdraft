@@ -174,7 +174,7 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-entered[data-ki
 [data-took] .m-choice.m-choice.m-choice:not([data-picked]) { opacity: 0; transition: opacity .12s; } [data-took] ~ .m-foot { visibility: hidden; }
 
 ${P} .m-event [data-region="choices"] { grid-column: 1 / 3; width: var(--words); gap: 7px; }
-${P} .m-choice.m-choice.m-choice { width: var(--words); grid-template-columns: 17px 156px 174px 1fr; column-gap: 9px; row-gap: 0; min-height: 46px; padding: 4px 0; }
+${P} .m-choice.m-choice.m-choice { width: var(--words); grid-template-columns: 17px var(--says, 156px) var(--pays, 174px) 1fr; column-gap: 9px; row-gap: 0; min-height: 46px; padding: 4px 0; }
 ${P} .m-choice > .m-slip.m-slip { left: -8px; top: -2px; width: calc(100% + 13px); height: calc(100% + 4px); }
 ${P} .m-paraph { width: 17px; height: 18px; margin-top: 1px; }
 ${P} .m-choice-says { grid-column: auto; flex-flow: column; align-items: stretch; gap: ${u(6)}; } ${P} .m-choice-says > b { font-size: 17px; line-height: 1.13; } ${P} .m-terms[data-side="pays"] { grid-column: auto; } ${P} .m-choice-says + .m-terms[data-side="gets"] { grid-column: 3 / -1; }
