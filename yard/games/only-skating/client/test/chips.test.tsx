@@ -128,6 +128,23 @@ describe("the stickers on the line", () => {
     expect(seen).toBeGreaterThan(500);
   });
 
+  // Regression (2026-12-24, somebody who played it): on a fixed card half covered by the next its signs lay on its +.
+  it("show the + of a fixed one and its signs clear of each other", () => {
+    let both = 0;
+    for (const { k, chips } of laid)
+      for (const c of chips)
+        for (const room of SEEN) {
+          const lay = stuckLay(c, room), html = draw(createElement(Stuck, { card: c, room }));
+          if (c.fixed !== true || lay.beside) continue;
+          const plus = /<svg data-plus="true"[^>]*>/.exec(html)![0], px = (name: string): number => Number((new RegExp(`[";]${name}:([\\d.]+)`).exec(plus) ?? new RegExp(`${name}="([\\d.]+)`).exec(plus))?.[1] ?? NaN);
+          const at = `${k} with ${room} of it seen`, wide = lay.signs.reduce((n, x) => n + lay.sign * (1 + (x.n > 1 ? 1.1 : 0)) + 1, 0) - 1;
+          both++;
+          expect(px("left") >= wide || px("height") + lay.sign <= CARD.h - 4 - lay.px - 1, at).toBe(true);
+          expect(px("left") + px("width"), at).toBeLessThanOrEqual(room);
+        }
+    expect(both).toBeGreaterThan(50);
+  });
+
   it("lie before the total whatever their number, the first of a long line in one pile that says all they give", () => {
     const all = laid.flatMap((x) => x.chips);
     for (const [on, long, k] of [["stone", 470, 1.6], ["lip", 320, 1.12], ["phone", 238, 0.95]] as const)

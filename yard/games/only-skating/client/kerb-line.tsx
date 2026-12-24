@@ -162,8 +162,9 @@ const addsOn = (t: LineChip): readonly { readonly text: string; readonly ink: st
  * over the other where they don't fit side by side; the signs of what it put on the bar stand before the number, a little
  * smaller if that brings them in, or on the picture where the foot is full. `band`: how high that is, and the picture has
  * the rest. `text`: at so many times the normal TEXT all of it is larger, on a card as large as it was.
+ * `plus`: the + of a fixed card where its signs lie on the picture: after them, or over them on one too narrow for that.
  * Regressions: of six cards up the last showed its grind and not its +11 (the owner's Mac, 2026-12-23); the +4 of a hand
- * trick and a flip touched the card's edge (2026-12-24).
+ * trick and a flip touched the card's edge, and a fixed one's signs lay on its + (2026-12-24).
  */
 export function stuckLay(t: LineChip, w: number, text = 1) {
   const h = CARD.h - 4, room = inside(w) - 2, most = Math.round(h * 0.42 * text), large = Math.round(15 * text), least = Math.round(11 * text);
@@ -177,10 +178,14 @@ export function stuckLay(t: LineChip, w: number, text = 1) {
   if (signs.length === 0 || (!apart && wide(sign) + number <= room)) return { adds, apart, px, signs, sign, beside: true, band: apart ? h : px + 1 };
   // One over the other in the height there is inside its edge, the signs in what the number leaves them, small enough for her to be seen beside them.
   const foot = Math.min(px, Math.round(h * 0.54));
-  sign = Math.min(Math.round(13 * text), h - foot - 1);
-  while (sign > 8 && wide(sign) > room) sign--;
-  return { adds, apart, px: foot, signs, sign, beside: false, band: apart ? h : foot + 1 };
+  const fixed = t.fixed === true, after = fixed && t.loses === undefined && wide(8) + PLUS.after <= inside(w);
+  sign = Math.min(Math.round(13 * text), h - foot - 1 - (fixed && !after ? PLUS.least : 0));
+  while (sign > 8 && wide(sign) > (after ? inside(w) - PLUS.after : room)) sign--;
+  const plus = after ? { size: PLUS.after, left: inside(w) - PLUS.after } : { size: Math.max(PLUS.least, Math.min(PLUS.after, h - foot - 1 - sign)), left: 0 };
+  return { adds, apart, px: foot, signs, sign, beside: false, band: apart ? h : foot + 1, ...(fixed ? { plus } : {}) };
 }
+/** How large that + is after the signs, and at the least over them. */
+const PLUS = { after: 11, least: 8 } as const;
 
 /** A stale trick is worn: the ink rubbed thin, more so the staler it is. */
 const wornLook = (share: number): CSSProperties => ({ opacity: 0.35 + 0.5 * share, backgroundImage: "repeating-linear-gradient(115deg, transparent 0 5px, var(--ink) 5px 6px)" });
@@ -219,12 +224,12 @@ function Seen(props: { readonly art: string; readonly w: number; readonly h: num
 
 /** A card in the line: its picture, and on the `room` px of it that are seen what it gives (`stuckLay`). */
 export function Stuck(props: { readonly card: LineChip; readonly room?: number }) {
-  const { card: t, room = CARD.w } = props, { adds, apart, px, signs, sign, beside, band } = stuckLay(t, room, useTextFactor());
+  const { card: t, room = CARD.w } = props, { adds, apart, px, signs, sign, beside, band, plus } = stuckLay(t, room, useTextFactor());
   const put = signsOf(signs, sign, t.off ?? {}), seen = inside(room), high = CARD.h - 4;
   return (
     <span className="display" style={faceOf(t)}>
       {t.art != null && <Seen art={t.art} w={seen} h={band === high ? high : high - band} />}
-      {t.fixed === true && <PicturePlus h={CARD.h} {...(t.loses === undefined && room === CARD.w ? {} : { style: { right: "auto", left: 0 } })} />}
+      {t.fixed === true && <PicturePlus h={CARD.h} {...(plus !== undefined ? { style: { right: "auto", left: plus.left, width: plus.size, height: plus.size } } : t.loses === undefined && room === CARD.w ? {} : { style: { right: "auto", left: 0 } })} />}
       {!beside && put.length > 0 && <span style={{ ...ROW, justifyContent: "flex-start", width: seen, bottom: px + 1, filter: "drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 2px var(--ink))" }}>{put}</span>}
       <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: band, background: "color-mix(in srgb, var(--ink) 78%, transparent)" }} />
       <span data-adds={adds.map((x) => x.text).join("")} style={{ ...ROW, width: seen, bottom: 0, minHeight: px + 1, flexDirection: apart ? "column" : "row", fontSize: px }}>
