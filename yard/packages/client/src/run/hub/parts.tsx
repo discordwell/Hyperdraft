@@ -95,19 +95,21 @@ export function SpeakerFace(props: { readonly speaker: Passage["speaker"]; reado
 
 /** Esc puts away what is open (a dialog over a place) before the place's own keys see it. */
 export function useEscape(active: boolean, close: () => void): void {
+  const store = useStore();
   const fn = useRef(close);
   fn.current = close;
   useEffect(() => {
     if (!active) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      // What lies open over the page goes first (App.tsx).
+      if (e.key !== "Escape" || store.getSnapshot().drawer !== null) return;
       e.stopImmediatePropagation();
       e.preventDefault();
       fn.current();
     };
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
-  }, [active]);
+  }, [active, store]);
 }
 
 export function Face(props: { readonly art: string; readonly act: number; readonly className?: string }) {

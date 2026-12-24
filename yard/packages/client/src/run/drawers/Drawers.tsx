@@ -24,6 +24,7 @@ import { Settings } from "../Settings.tsx";
 import { Credits } from "../Credits.tsx";
 import { SYMBOL_ORDER } from "../parts.tsx";
 import { SpeakerFace, StoryLines, useHold } from "../hub/parts.tsx";
+import { MapOver } from "../hub/MapOver.tsx";
 import { Casebook } from "./Casebook.tsx";
 import { Words } from "../../shared/ui/Words.tsx";
 
@@ -165,6 +166,8 @@ function DrawerOf(props: { readonly kind: DrawerKind }) {
           </div>
         </Drawer>
       );
+    case "map":
+      return <MapOver />;
     case "casebook":
       return <Casebook obs={obs} />;
     case "log":
@@ -307,8 +310,9 @@ const KEYS: readonly (readonly [string, string])[] = [
   ["N", "names: print each symbol's name under it, or stop (also in the menu)"],
   ["Space", "skip a replay; again to jump to its end"],
   ["Esc", "cancel, close a panel, or jump to a replay's end"],
-  ["D X K C L", "draw pile, discard, deck, casebook, log"],
-  ["Between cases: M F N", "the map, the case file, the notebook"],
+  ["M K", "the map, your deck: on any page, and again to go back"],
+  ["D X C L", "draw pile, discard, casebook, log"],
+  ["Between cases: D F N", "your deck, the case file, the notebook"],
   ["Board: 1 to 6, Enter", "focus a lead's FOLLOW, then press it; Left or Right moves between them"],
   ["R S F", "rest, study, the shop"],
   ["Reward: 1 to 3, Enter; N", "take a card or relic; skip"],

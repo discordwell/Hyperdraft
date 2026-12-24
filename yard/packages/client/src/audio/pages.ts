@@ -55,8 +55,8 @@ export const isShop = (s: Pick<Snapshot, "screen" | "ask">): boolean => s.screen
 const BOOKS: ReadonlySet<DrawerKind> = new Set(["notebook", "casebook", "log"]);
 const PILES: ReadonlySet<DrawerKind> = new Set(["deck", "draw", "discard", "exhausted", "window"]);
 
-const opens = (d: DrawerKind): SoundId => (BOOKS.has(d) ? "book.open" : PILES.has(d) ? "card.slide" : "ui.drawer");
-const shuts = (d: DrawerKind): SoundId => (BOOKS.has(d) ? "book.shut" : PILES.has(d) ? "card.discard" : "ui.drawer.shut");
+const opens = (d: DrawerKind): SoundId => (d === "map" ? "map.open" : BOOKS.has(d) ? "book.open" : PILES.has(d) ? "card.slide" : "ui.drawer");
+const shuts = (d: DrawerKind): SoundId => (d === "map" ? "map.shut" : BOOKS.has(d) ? "book.shut" : PILES.has(d) ? "card.discard" : "ui.drawer.shut");
 
 /** The way from one place in the city to the next. */
 function walks(was: Page, now: Page): SoundId | null {

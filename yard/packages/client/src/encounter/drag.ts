@@ -430,6 +430,8 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
     if (dragging && !click) dragStore.throws(uid);
     dragStore.set(null);
     if (!dragging || s === null) return;
+    // Let go over what lies open over the page (his deck or the map, come up by its key while he held the card): it goes back.
+    if (store.getSnapshot().drawer !== null) return void dragStore.springBack(s);
     dragStore.swallowClick = true;
     setTimeout(() => (dragStore.swallowClick = false), 0);
     if (click) {
