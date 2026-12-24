@@ -70,11 +70,14 @@ function goalsOf({ game, terms, own, title }: EntriesFrom, waitsOf: (id: string)
   };
 }
 
-/** The questions of the terms, each on the page it is about; a rule's stand on a page of that rule, unless the game puts them elsewhere. */
-function questionsOf({ game, terms, own, rules }: EntriesFrom, m: Marker): { readonly asks: readonly Ask[]; readonly pages: readonly PageEntry[] } {
+/**
+ * The questions of the terms, each on the page it is about; a rule's stand on a page of that rule, unless the game puts
+ * them elsewhere. One whose answer its page gives already, over a row of what goes with it, is left out.
+ */
+function questionsOf({ game, terms, own, rules }: EntriesFrom, m: Marker, rowsOf: ReadonlyMap<Address, readonly Row[]>): { readonly asks: readonly Ask[]; readonly pages: readonly PageEntry[] } {
   const given = new Set((terms.pages ?? []).map((p) => `u:${p.id}`));
   const book: ReadonlyMap<string, AskRule> = new Map([...moduleRules(game), ...(rules ?? [])].map((r) => [`u:${r.id}`, r] as const));
-  const asks = Object.entries(terms.questions ?? {}).flatMap(([page, qs]) => qs.map((q): Ask => ({ id: q.id, on: own.questionsOn?.[page as Address] ?? (page as Address), q: q.q, a: m.mark(q.a), ...(q.also === undefined ? {} : { also: q.also }) })));
+  const asks = Object.entries(terms.questions ?? {}).flatMap(([page, qs]) => qs.filter((q) => rowsOf.get(page as Address)?.some((r) => r.head === q.a) !== true).map((q): Ask => ({ id: q.id, on: own.questionsOn?.[page as Address] ?? (page as Address), q: q.q, a: m.mark(q.a), ...(q.also === undefined ? {} : { also: q.also }) })));
   const ruled = [...new Set(asks.map((a) => a.on))].filter((to) => to.startsWith("u:") && !given.has(to)).flatMap((to) => book.get(to) ?? []);
   const pages = [
     ...(terms.pages ?? []).filter((p) => own.without?.[`u:${p.id}`] === undefined).map((p): PageEntry => ({ id: p.id, name: p.title, ...(p.act === undefined || p.act <= 1 ? {} : { waits: { act: p.act } }), asks: p.asks, text: p.text.split("\n").map((x) => m.mark(x, `u:${p.id}`, p.act ?? 1)) })),
@@ -134,7 +137,8 @@ export function buildEntries(from: EntriesFrom): Entries {
   const waits = new Map(Object.values(c.enemies).map((d) => [d.id as string, foeWaits(foeFrom, d)] as const));
   const { goals, byName } = goalsOf(from, (id) => ({ act: waits.get(id)?.act ?? 1, unsaid: waits.get(id)?.unsaid === true }));
   const m = markerOf(goals, byName, new Set(own.everyday ?? []));
-  const told = from.hints === undefined ? NOTHING_TOLD : toldBy(from.hints, (id) => Object.hasOwn(c.relics, id), own.groupOf);
+  const called = (to: Address): string => ({ ...c.relics, ...c.cards } as Readonly<Record<string, { readonly name: string }>>)[to.slice(2)]?.name ?? to;
+  const told = from.hints === undefined ? NOTHING_TOLD : toldBy(from.hints, (id) => Object.hasOwn(c.relics, id), (line, to) => line.includes(called(to)), own.groupOf);
   const seen = from.plan === undefined ? new Map<Address, readonly number[]>() : seenBy(from.plan);
 
   const fights = fightsOf(foeFrom, m);
@@ -142,7 +146,7 @@ export function buildEntries(from: EntriesFrom): Entries {
   const wordGroups = wordGroupsOf(from);
   const words = wordsOf(from, m, wordGroups, cards);
   const foes = foesOf(foeFrom, fights, m).map((f) => (told.helps[f.id] === undefined ? f : { ...f, hint: told.helps[f.id]! }));
-  const { asks, pages } = questionsOf(from, m);
+  const { asks, pages } = questionsOf(from, m, told.pairs);
   const thing = <T extends { readonly id: string; readonly goes?: readonly Row[] }>(kind: "c" | "r", x: T): T => {
     const to = `${kind}:${x.id}` as Address;
     const [goes, odds] = [rowsBy(own.goesToo?.(to), told.pairs.get(to), x.goes, goesWith(to)), seen.get(to)];
