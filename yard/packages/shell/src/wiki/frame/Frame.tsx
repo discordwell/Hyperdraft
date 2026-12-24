@@ -2,6 +2,7 @@
 // is the shell's store (wiki/store.ts), the cards, the pictures and the signs are the ones the game's own pages draw, and
 // under it stands the page itself, stepped back (wiki/StepBack.tsx).
 
+import type { ComponentType } from "react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Entries, TurnSign } from "../../../../wiki/src/entries.ts";
 import type { Meant } from "../../../../wiki/src/registry.ts";
@@ -58,11 +59,12 @@ const TALL = 1.4;
 /** From this width on a card says its kind: on a phone's smallest its picture is a strip, and the kind's word lay over the name. */
 const KIND_FROM = 110;
 
-function CardOf(props: CardLook) {
+/** The card of the game's pages: its own, where its dress has one. */
+const cardBy = ({ Card: Own = Card }: WikiFrame): ComponentType<CardLook> => (props) => {
   const faces = facesOf(useStore(), props.id), face = faces[Math.min(props.tier, faces.length - 1)];
   // Its words lead to their pages by the frame's own listener, and open no explanation of the page's.
-  return face === undefined ? null : <Card face={face} w={props.w} h={Math.round(props.w * TALL)} read tips={false} textLeast={15} wordsFirst kindWord={props.w >= KIND_FROM} />;
-}
+  return face === undefined ? null : <Own face={face} w={props.w} h={Math.round(props.w * TALL)} read tips={false} textLeast={15} wordsFirst kindWord={props.w >= KIND_FROM} />;
+};
 
 /** A foe as it stands: on the floor of its box, and as large as the box lets it be. */
 function FoeOf(props: { readonly foe: string; readonly w: number; readonly h: number }) {
@@ -88,14 +90,17 @@ function PicOf(props: PicLook) {
   return face.glyph === null ? null : <SignOf name={face.glyph} size={Math.round(Math.min(w, h) * 0.8)} />;
 }
 
+/** A picture as the game draws it itself, over what the frame has for it. */
+const picBy = ({ Pic: Own }: WikiFrame): ComponentType<PicLook> => (Own === undefined ? PicOf : (props) => <Own {...props} otherwise={<PicOf {...props} />} />);
+
 /** Its name stands beside it wherever it is drawn. */
 const SignOf = (props: SignLook) => <Glyph name={props.name} size={props.size} title="" />;
 
 const drawOf = (store: Store<GameShape>, dress: WikiFrame): Draw => ({
-  Card: CardOf,
+  Card: cardBy(dress),
   shape: 1 / TALL,
   tiers: (id) => facesOf(store, id).length,
-  Pic: PicOf,
+  Pic: picBy(dress),
   Sign: SignOf,
   ...(dress.Eyes === undefined ? {} : { Eyes: dress.Eyes }),
   ...(dress.Placed === undefined ? {} : { Placed: dress.Placed }),

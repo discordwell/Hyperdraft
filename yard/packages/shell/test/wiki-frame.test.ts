@@ -1,6 +1,7 @@
 // The parts of the wiki's frame that decide something: where a name and an answer stand, what a foe's next turns are, what is
 // lit on a page and as what, and where the page itself stands meanwhile.
 
+import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CardEntry, Entries, FightRow, FoeEntry, TurnSign } from "../../wiki/src/entries.ts";
 import { ALL_SEEN, noEntries } from "../../wiki/src/entries.ts";
@@ -14,6 +15,12 @@ import { ENTRIES } from "../src/wiki/entries.ts";
 import { cardsIn, standsAt, together } from "../src/wiki/lit.ts";
 import { entryPages, hasPage, setFramed } from "../src/wiki/pages.ts";
 import { ROOM, holeOf, stoodBack, wikiForm } from "../src/wiki/room.ts";
+import type { WikiState } from "../src/wiki/store.ts";
+import { WikiFrameView } from "../src/wiki/frame/Frame.tsx";
+import { BoxContext } from "../src/app/box.ts";
+import type { CardFace, WikiFrame } from "../src/game.ts";
+import { tiny } from "./fixture/game.tsx";
+import { boxAt, render, tagsWith, testStore } from "./helpers.ts";
 
 const box = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
 const meets = (a: { x: number; y: number; w: number; h: number }, b: typeof a): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -284,5 +291,35 @@ describe("what has a page in the wiki", () => {
     const e = { ...noEntries({ id: "x", title: "X" }), words: [{ id: "carriage", name: "Carriage", short: "It carries." }, { id: "late", name: "Late", short: "Later.", waits: { unsaid: true, act: 3 } }], moved: { "u:car-hit": "t:carriage", "u:late": "t:late" } } as unknown as Entries;
     const { ids } = entryPages(e, { act: 1, met: new Set() });
     expect([ids.has("u:car-hit"), ids.has("u:late")]).toEqual([true, false]);
+  });
+});
+
+describe("what a game draws in the wiki itself", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const card = { id: "brace", name: "Brace", kind: "skill", tiers: [{ text: "Gain 5 Block." }], goes: [{ head: "With", with: ["r:cup"] }] };
+  const entries = { ...noEntries({ id: "x", title: "X" }), cards: [card], relics: [{ id: "cup", name: "Cup", text: "Shines." }] } as unknown as Entries;
+  const face: CardFace = { uid: 0, id: "brace", title: "Brace", first: "Gain 5 Block.", text: "", kind: "skill", rarity: "common", art: null, glyph: null, cost: 1, upgraded: false };
+  const drawn = (dress: WikiFrame): string => {
+    vi.stubGlobal("location", { origin: "http://localhost", pathname: "/play/" });
+    const { store } = testStore({ game: { ...tiny, wiki: { ...tiny.wiki, cardFace: () => face } } });
+    const state = { stack: ["c:brace"], why: null } as unknown as WikiState;
+    return render(store, createElement(BoxContext.Provider, { value: boxAt(1440, 900) }, createElement(WikiFrameView, { state, entries, dress })));
+  };
+
+  it("is its own card and its own pictures, with the frame's under what it has none of", () => {
+    const m = drawn({
+      Card: (p) => createElement("i", { "data-own-card": p.face.title }),
+      Pic: (p) => (p.pic === "r:cup" ? createElement("i", { "data-own-pic": p.pic }) : p.otherwise),
+    });
+    expect(tagsWith(m, { "data-own-card": "Brace" }).length).toBeGreaterThan(0);
+    expect(tagsWith(m, { "data-own-pic": "r:cup" }).length).toBeGreaterThan(0);
+    expect(m).not.toContain('data-art="relic/cup"');
+  });
+
+  it("is the shell's card and the game's table of pictures where its dress says nothing", () => {
+    const m = drawn({});
+    expect(m).toContain('class="card');
+    expect(m).toContain('data-art="relic/cup"');
   });
 });

@@ -21,6 +21,7 @@ import type { Lesson } from "./lesson/play.ts";
 import type { SentTable } from "./art/sent.ts";
 import type { Small } from "./art/small.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
+import type { PicLook } from "./wiki/frame/draw.ts";
 import type { TipExtra } from "./ui/tip-extra.ts";
 import type { Counts } from "./ui/count.ts";
 import type { HandMoves } from "./ui/hand/way.ts";
@@ -2692,6 +2693,10 @@ export type WikiFrame = {
   readonly Placed?: ComponentType<{ readonly card: string }>;
   /** Pages (`t:caboose`) of what stands large on every page of a fight and says by itself what it is: lit, and given no name. */
   readonly bare?: readonly string[];
+  /** The card as the game's pages draw it, where that is more than the shell's: one that asks for its picture as it is first shown. */
+  readonly Card?: ComponentType<{ readonly face: CardFace; readonly w: number; readonly h: number; readonly read: true; readonly tips: false; readonly textLeast: number; readonly wordsFirst: true; readonly kindWord: boolean }>;
+  /** A picture as the game draws it itself, by an entry's address or a key of its own. `otherwise`: what the frame has for it. */
+  readonly Pic?: ComponentType<PicLook & { readonly otherwise: ReactNode }>;
 };
 
 /** What a game's own front of the panel is handed (`WikiParts.index`): each page is opened by its id (wiki/store.ts `openWiki`). */
