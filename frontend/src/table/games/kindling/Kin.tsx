@@ -44,7 +44,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
 }) {
   const play = usePlay<KinBoard>();
   const plan = usePlan();
-  const c = play.card(id), own = who === 'you' && !ghost, halves = useHalves(id, own, spot === 'front'), { eats, body: also, doing } = halves;
+  const c = play.card(id), own = who === 'you' && !ghost, halves = useHalves(id, own), { eats, plays, doing } = halves;
   if (!c?.form) return null;
   const half = plan.half[who];
   const front = spot === 'front';
@@ -139,16 +139,15 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
       ))}
       {!!c.powers_left && who === 'you' && <i className="kin-reach" style={{ ...off(0, -h - (plan.wide ? 6 : 2)), '--s': u(sign) } as CSSProperties} />}
       {!!c.powers_left && who === 'you' && <span className="kin-at kin-mark kin-power" data-own-touch="" data-say={c.marks?.power} style={{ ...off(0, -h - (plan.wide ? 6 : 2)), '--s': u(sign) } as CSSProperties}><StateSign of="power" /></span>}
-      {(also === 'lay' || also === 'shut') && <span className="kin-part" data-place="bench" data-meant={also === 'shut' ? '' : undefined} style={{ ...off(0, -h * 0.5 - plan.part.bench[0]), width: u(plan.part.bench[2]), height: u(h) }} />}
-      {also === 'play' && says('play') && <span className="kin-at kin-verb" data-on={doing === 'play' ? '' : undefined} style={off(0, -Math.min(h, plan.wide ? 420 : 170) - plan.verb[0])}>Play</span>}
+      {plays && says('play') && <span className="kin-at kin-verb" data-on={doing === 'play' ? '' : undefined} style={off(0, -Math.min(h, plan.wide ? 420 : 170) - plan.verb[0])}>Play</span>}
       {says('feed') && <span className="kin-at kin-verb" data-on={doing === 'feed' ? '' : undefined} data-shut={eats ? undefined : ''} style={off(0, front ? -plan.verb[1] : part[1] + plan.verb[0])}>Feed</span>}
     </Thing>
   );
   return (
     <Place name={own && !eats ? `mouth_${id}` : undefined} theirs={who === 'foe' ? `mouth_${id}` : undefined} exact className="kin-spot" data-front={front ? '' : undefined}
-      data-size={size} data-glows={doing === 'feed' || (doing === 'play' && halves.meant) ? 'on' : eats || halves.meant || also === 'lay' ? '' : undefined} style={{ ...at(plan, point), '--h': u(h) } as CSSProperties}>
+      data-size={size} data-glows={doing === 'feed' || (doing === 'play' && halves.meant) ? 'on' : eats || halves.meant ? '' : undefined} style={{ ...at(plan, point), '--h': u(h) } as CSSProperties}>
       {body}
-      {own && <Mouth id={id} halves={halves} lower={part} whole={[vast ? h - cut + half.front[1] - half.edge : h, part[1], Math.max(h * m.r, part[2])]} />}
+      {own && <Mouth id={id} halves={halves} lower={part} whole={[vast ? h - cut + half.front[1] - half.edge : h, part[1], front ? Math.max(h * m.r, part[2]) : part[2]]} />}
     </Place>
   );
 }

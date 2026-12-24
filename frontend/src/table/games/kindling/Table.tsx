@@ -153,7 +153,7 @@ function Creatures({ who, board, onPoint }: { who: Who; board: KinBoard; onPoint
       <span className="kin-ring" data-who={who} data-behind={board.cards[side.front ?? '']?.size === 'vast' ? '' : undefined} style={{ ...at(plan, half.front), ...ring(plan.ring.front) }} />
       {slots.map((i) => <span key={i} className="kin-ring" data-who={who} data-empty={bench[i] ? undefined : ''} style={{ ...at(plan, half.bench(i)), ...ring(plan.ring.bench) }} />)}
       {who === 'you' && <Place name="bench" className="kin-bench" label="Your bench"
-        style={{ ...at(plan, [mid, y0]), width: u(reach * 2 + (plan.wide ? 110 : 44)), height: u(plan.wide ? 190 : 84) }} />}
+        style={{ ...at(plan, [mid, y0]), width: u(reach * 2 + (plan.wide ? 110 : 44)), height: u(plan.wide ? 190 : 84) }}><i className="kin-over-bench" /></Place>}
       {bench.map((c, i) => <Kin key={c.id} id={c.id} who={who} spot={i} ghost={c.ghost} onPoint={onPoint} />)}
       {front.map((c) => <Kin key={c.id} id={c.id} who={who} spot="front" ghost={c.ghost} onPoint={onPoint} />)}
       {!side.front && table.yours && board.deciding === 'main' && !front.length && <Bare who={who} />}

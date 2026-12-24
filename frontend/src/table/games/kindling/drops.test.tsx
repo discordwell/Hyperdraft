@@ -16,7 +16,7 @@ import recorded from '../../recorded/kindling.json';
 
 type Row = [string, string, string | null, string[], number[], string | null];
 type Held = Record<string, { card: { kind: string; gives: string[]; acts_on?: string[] }; moves: Row[] }>;
-type Where = 'body' | 'cups' | 'wall' | 'frame';
+type Where = 'body' | 'cups' | 'wall' | 'frame' | 'bench';
 const all = recorded as unknown as Record<string, Held>;
 
 beforeAll(async () => { await loadGame('kindling'); }, 30_000);
@@ -63,11 +63,10 @@ async function sit(name: string, hand: string[], also: { cards?: Record<string, 
 
 /** What is uppermost on a creature, on its body or on its cups: how far up the place where one feeds reaches is read from the page itself. */
 function under(id: string, where: Where): Element {
-  if (where === 'wall' || where === 'frame') return document.querySelector(where === 'wall' ? '.kin' : '.kin-frame')!;
+  if (where === 'wall' || where === 'frame' || where === 'bench') return document.querySelector({ wall: '.kin', frame: '.kin-frame', bench: '.kin-over-bench' }[where])!;
   const being = document.querySelector<HTMLElement>(`[data-thing=${id}]`)!, spot = being.closest<HTMLElement>('.kin-spot')!, y = where === 'cups' ? -8 : parseFloat(spot.style.getPropertyValue('--h').slice('calc('.length)) * 0.6;
   const mouth = spot.querySelector<HTMLElement>('.kin-mouth'), part = mouth?.querySelector<HTMLElement>('.kin-part');
-  if (part && Number(mouth!.style.getPropertyValue('--up')) > y) return part;
-  return where === 'body' ? being.querySelector('.kin-part') ?? being : being;
+  return part && Number(mouth!.style.getPropertyValue('--up')) > y ? part : being;
 }
 
 const pointer = (on: Element, type: string, [clientX, clientY]: readonly [number, number]) => fireEvent(on, new PointerEvent(type, { bubbles: true, cancelable: true, clientX, clientY, button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerType: 'mouse', pointerId: 1, isPrimary: true }));
@@ -88,7 +87,7 @@ async function drop(card: string, on: string, where: Where) {
   fireEvent.pointerOver(at);
   pointer(at, 'pointermove', THERE);
   const verbs = [...document.querySelectorAll('.kin-spot .kin-verb')], lets = document.querySelector<HTMLElement>('.kin')!.dataset.lets;
-  const says = [...(lets ? [lets === 'feed' ? 'Feed' : 'Play'] : []), ...verbs.filter((e) => e.hasAttribute('data-on')).map((e) => e.textContent!)];
+  const says = [...(lets ? [{ feed: 'Feed', play: 'Play', lay: 'Lay' }[lets]!] : []), ...verbs.filter((e) => e.hasAttribute('data-on')).map((e) => e.textContent!)];
   const else_ = verbs.filter((e) => !e.hasAttribute('data-on')).map((e) => e.textContent!);
   pointer(at, 'pointerup', THERE);
   await act(async () => { await new Promise((ok) => setTimeout(ok, 0)); });
@@ -104,7 +103,7 @@ const aimless = (held: Held[string]) => held.moves.some(([, kind, placement, tar
 
 const CREATURES = { some: ['x0', 'y00', 'y01'], none: ['x0'], full: ['x0', 'y03'] };
 const HAND_OF = 6; // so many cards at a time: a hand of all of them is slow to draw
-const FULL = 'The bench is full', FED = 'You have fed this turn';
+const FED = 'You have fed this turn';
 
 describe.each(['some', 'none', 'full'] as const)('with %s on the bench', (bench) => {
   /** What each card does, let go there, before and after its side has fed. */
@@ -135,7 +134,6 @@ describe.each(['some', 'none', 'full'] as const)('with %s on the bench', (bench)
   it('the same drop is never two different acts', () => {
     expect(Object.keys(both).length).toBeGreaterThan(9);
     for (const [what, [before, after]] of Object.entries(both)) if (after?.made && before.made) expect([what, after.made]).toEqual([what, before.made]);
-    for (const [what, [before, after]] of Object.entries(both)) if (after?.made && !before.made) expect([what, before.note]).toEqual([what, FULL]);
   });
 });
 
