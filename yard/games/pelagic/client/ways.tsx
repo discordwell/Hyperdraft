@@ -67,13 +67,13 @@ function Bubble(props: { readonly way: Way; readonly card: string; readonly view
   );
 }
 
-/** `over`: the drop the held card is over; `all`: a card let go on the open water takes the one way there is. */
-export function Ways(props: { readonly ways: readonly Way[]; readonly all: boolean; readonly card: string; readonly view: HandView; readonly stage: Rect; readonly phone: boolean; readonly over: string | null }) {
+/** `over`: the drop the held card is over; `marked`: the one she has pressed already, on a full floor (play.ts `playsFull`); `all`: a card let go on the open water takes the one way there is. */
+export function Ways(props: { readonly ways: readonly Way[]; readonly all: boolean; readonly card: string; readonly view: HandView; readonly stage: Rect; readonly phone: boolean; readonly over: string | null; readonly marked: readonly string[] }) {
   const rects = wayRects(props.stage, props.phone, props.ways);
   return (
     <div data-region="ways" style={{ display: "contents" }}>
       {props.ways.map((w) => (
-        <Bubble key={w} way={w} card={props.card} view={props.view} rect={rects[w]} over={props.over === DROP.way(w) || (props.ways.length === 1 && props.over === DROP.stage && props.all)} />
+        <Bubble key={w} way={w} card={props.card} view={props.view} rect={rects[w]} over={props.over === DROP.way(w) || props.marked.includes(DROP.way(w)) || (props.ways.length === 1 && props.over === DROP.stage && props.all)} />
       ))}
     </div>
   );

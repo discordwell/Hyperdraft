@@ -509,7 +509,7 @@ function Hunt(props: Props) {
       </div>
       <Inked m={m} board={board} u={u} stage={l.stage} pace={paceOf(m.shell.settings)} />
       <Looking m={m} stage={l.stage} board={board} u={u} card={z.card} phone={phone} />
-      {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} stage={l.stage} phone={phone} over={plays.now.over} />}
+      {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} stage={l.stage} phone={phone} over={plays.now.over} marked={plays.now.marked} />}
       {asksWhose && <Whose fall={fall} board={board} u={u} stage={l.stage} arms={m.local.arms} onPick={inked} />}
       {t !== null && <GuardGone board={board} plan={t.outcome?.after.hp ?? null} u={u} stage={l.stage} still={levelOf(m.shell.settings.motion) === "off"} />}
       <SpentRow m={m} cards={spentCards} row={spentIn} />

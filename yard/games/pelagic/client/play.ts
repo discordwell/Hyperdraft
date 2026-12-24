@@ -98,18 +98,18 @@ function playsFull(view: HandView, takes: (key: ActionKey) => boolean, marked: r
   const { place, told } = split(marked);
   const put = (drop: string, k: ActionKey | null): void => void (k !== null && !at.has(drop) && at.set(drop, k));
   const gives = (drop: string): void => (put(drop, key(told, drop)), put(DROP.seat(thingAt(drop).id), key(told, drop)));
-  const isWay = told.some((d) => d === small || d === whole);
-  const more = told.length === 0 || (!isWay && told.length < most);
   // Nobody to name, or somebody named: the next of hers is whose place it takes. Unasked it comes whole.
   if (names.length === 0 || told.length > 0) for (const d of hers) if (!told.includes(d)) gives(d);
-  if (place !== undefined) for (const d of tells) if (more && (d === small || d === whole || most - told.length === 1)) put(d, key([...told, d], place));
   if (tells.length === 0) return { at };
-  const of = [...(more ? tells.filter((d) => told.length === 0 || (d !== small && d !== whole)) : told), ...(place !== undefined ? [place] : told.length === 0 && names.length > 0 && !both ? hers : [])];
+  // Of one thing to tell and a place, one is marked and the other plays it; of any number the marks add up, with one place among them.
+  const one = names.length === 0 || most === 1;
+  if (one && place !== undefined) for (const d of tells) put(d, key([d], place));
+  const of = [...tells, ...(names.length === 0 || both ? [] : one || marked.length === 0 ? hers : place === undefined ? [] : [place])];
   const go = (all: readonly string[]): ActionKey | null => {
     const now = split(all);
     return now.place === undefined ? null : key(now.told, now.place);
   };
-  return { at, any: { of, go } };
+  return { at, any: { of, ...(one ? { most: 1 } : {}), go } };
 }
 
 /** Those of hers whose place it takes, let go on them: a guest goes aboard who has room for it. */
