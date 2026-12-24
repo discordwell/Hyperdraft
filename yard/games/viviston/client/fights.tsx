@@ -2,6 +2,7 @@
 // Her hands and their ships are drawn with these, and are asked for as a fight begins (`look/late.ts`): here they come with it.
 import "../look/corvettes.ts";
 import "../look/high-arms.ts";
+import "./late-css.ts";
 import { listen } from "./steps/open.ts";
 
 export { stageNow } from "./fight/board.tsx";

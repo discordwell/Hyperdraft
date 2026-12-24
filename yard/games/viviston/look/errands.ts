@@ -7,13 +7,12 @@ import type { Stand } from '../client/her-layer.tsx';
 import { her } from '../client/her-layer.tsx';
 import type { Haul, Hauling } from '../client/ship.ts';
 import { clamp } from './art.ts';
+import { WHEN } from './errand-times.ts';
 import { HELD } from './lift.ts';
 import { atRest, PALM, type Rest, restsAt, ROOTED, type Row, SEEN } from './rests.ts';
 import { type Crane, JIBS, stance } from './cranes.ts';
 import { craneOf, edgeOf, from as inPainting, type Lies, onto, resting, standingIn, type Standing, wristOf } from './standing.ts';
 
-/** ms at the ordinary pace: from the press on the first container is in her hand, each next one so much later, and the thing is in its place so long after the last. The numbers in the bar go by it. */
-export const WHEN = { taken: 330, apart: 260, home: 2400 } as const;
 /** How fast a hand goes with what is paid, with what joins her, and with cargo that she only puts somewhere else. */
 const PACE = { pays: 1.65, joins: 1.15, works: 1.05 } as const;
 /** So long after the last container has left her the hand for the thing goes off, ms: it is there as that is set down. */
