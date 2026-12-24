@@ -1,0 +1,24 @@
+warning: origin/main...HEAD: multiple merge bases, using f93a59f1389d7102fda32a1c565789390fcb9810
+
+**21:04 (24 December). Ending processes:** only by the number (pid) of what you started yourself, or by your own port written out in full. Never `pkill -f` with the name of a command everybody uses (`vite build`, `far-serve`, `pytest`, `play.mjs`): at 21:02 two other builders' waiting builds were ended that way. Look first with `pgrep -af PATTERN` at what it would hit. And if it does happen, do as nine-19 did: say at once what you ended and what state it left.
+on-cards-main
+goes into main without a join by hand
+kindling {'id': 'a5b6c3f564f245d5', 'made': 4, 'slowest_s': 0.4, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 
+1087
+put up 21:12
+waits for: Your deck’s cats now live behind the door
+live 21:33
+cats {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+hearthstone {'last': (5, 5), 'same moves': True, 'goes on': True, 'over': False}
+mtg {'last': (12, 12), 'same moves': True, 'goes on': True, 'over': False}
+yugioh {'last': (9, 9), 'same moves': True, 'goes on': True, 'over': False}
+draft {'last': (13, 13), 'same moves': True, 'goes on': True, 'over': False}
+depths {'last': (13, 13), 'same moves': True, 'goes on': True, 'over': False}
+scp {'last': (14, 14), 'same moves': True, 'goes on': True, 'over': False}
+clankers {'last': (5, 5), 'same moves': True, 'goes on': True, 'over': False}
+pokemon {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+finance {'last': (6, 6), 'same moves': True, 'goes on': True, 'over': False}
+minecraft {'last': (7, 7), 'same moves': True, 'goes on': True, 'over': False}
+kindling {'last': (20, 20), 'same moves': True, 'goes on': True, 'over': False}
+minecraft {'id': 'c1f0f869df7b4226', 'made': 4, 'slowest_s': 0.2, 'last': 7, 'turn': 'you', 'over': None, 'http': None, 'said': None} 17
+kindling {'id': '927c4648a63d45bb', 'made': 4, 'slowest_s': 0.3, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 'said': None} 21

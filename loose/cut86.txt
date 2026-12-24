@@ -1,0 +1,5 @@
+build 86 = b4a084f90ab9f20bec632db2e4ad9a30236cb4d1
+changed on the server: src/ai/scp/bot.py src/engine/yugioh_core.py src/table/games/hearthstone.py src/table/games/pokemon.py src/table/games/yugioh.py src/wiki/about/yugioh.py src/wiki/cats.py src/wiki/hearthstone.py src/wiki/looks/hearthstone.json 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+0 names gone from all of src/cards
+matches: cats desk hearthstone phone pokemon desk yugioh phone scp desk finance phone kindling desk mtg phone depths desk clankers phone minecraft desk draft phone

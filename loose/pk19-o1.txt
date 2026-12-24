@@ -1,1 +1,49 @@
 far: three heavy things run on machine 1, yours waits for a place
+== others.mjs mtg desk 5 14
+0 mulligan|keep,mulligan|They begin. You draw a card on your first turn. => ty-ask | end: 
+1 main|end,hold,land,stop| => ty-ask | end: End turn
+2 main|combat,end,hold,land,stop| => ty-ask | end: End turn
+3 main|cast,combat,end,hold,mana,stop| => ty-ask | end: End turn
+4 main|cast,combat,end,hold,stop| => ty-ask | end: End turn
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: Timeout 30000ms exceeded.
+Call log:
+  - navigating to "http://127.0.0.1:8796/play/3337e1b51fdc4fa9", waiting until "load"
+
+    at ~/lab/pk19/pg/others.mjs:16:61 {
+  log: [
+    '  - navigating to "http://127.0.0.1:8796/play/3337e1b51fdc4fa9", waiting until "load"'
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.24.0
+== others.mjs hearthstone desk 5 10
+0 mulligan|done,toss|null => hs-ask | end: Keep this hand
+1 choice|pick|Which stone do you melt? => hs-ask | end: 
+hearthstone 2 kinds; []
+== others.mjs yugioh desk 5 14
+0 respond|answer,pass|null => yg-question | end: Let it happen
+1 choice|pick|take => yg-tray yg-tray-head yg-tray-ways yg-tray-cards | end: 
+2 choice|pick|summon => yg-tray yg-tray-head yg-tray-ways yg-tray-cards | end: 
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.evaluate: Execution context was destroyed, most likely because of a navigation
+    at Object.api (~/lab/pk19/pg/lib.mjs:17:36)
+    at ~/lab/pk19/pg/others.mjs:11:55 {
+  log: [],
+  name: 'Error'
+}
+
+Node.js v24.24.0
+== others.mjs kindling desk 5 10
+0 choice|open|null => kin-asks | end: 
+1 choice|promote|null => kin-asks | end: 
+2 choice|take|null => kin-asks kin-spread | end: 
+kindling 3 kinds; []
+done

@@ -1,0 +1,75 @@
+far: three heavy things run on machine 4, yours waits for a place
+desk 0 [ 5352, 'WWWWUUUBBBRRRGGG' ]
+desk 1 [ 5729, 'WWWWUUUBBBRRRGGG' ]
+desk 2 [ 6099, 'WWWWUUUBBBRRRGGG' ]
+desk 3 [ 6472, 'WWWWUUUBBBRRRGGG' ]
+desk 4 [ 6930, 'WWWWUUUBBBRRRGGG' ]
+desk 5 [ 7431, 'WWWWUUUBBBRRRGGG' ]
+desk 6 [ 7816, 'WWWWUUUBBBRRRGGG' ]
+desk W W W W W W none shut none shut R R R R R R R R R R R none shut []
+phone 0 [ 5024, 'WWUUBBRG' ]
+phone 1 [ 5533, 'WWUUBBRG' ]
+phone 2 [ 5835, 'WWUUBBRG' ]
+phone 3 [ 6131, 'WWUUBBRG' ]
+phone 4 [ 6418, 'WWUUBBRG' ]
+phone 5 [ 6711, 'WWUUBBRG' ]
+phone 6 [ 6983, 'WWUUBBRG' ]
+phone W none shut none shut R none shut []
+land-desk U U U U none shut none shut none shut none shut U U U none shut none shut none shut none shut none shut
+land-desk problems []
+land-phone U U U U none shut none shut none shut none shut U U U none shut none shut none shut none shut none shut
+land-phone problems []
+phone {
+ "W": {
+  "took": "12 11 1 10 5 3 7 1 1 0 60 0 0",
+  "fit": 1,
+  "first": 4
+ },
+ "U": {
+  "took": "1 1 0 1 3 0 1 0 8 0 0",
+  "fit": 8,
+  "first": 6
+ },
+ "B": {
+  "took": "7 1 7 0 1 0 1 25 5 1 0 0",
+  "fit": 2,
+  "first": 3
+ },
+ "R": {
+  "took": "1 0 0 2 1 3 0 0 20",
+  "fit": 6,
+  "first": 2
+ },
+ "G": {
+  "took": "1 1 0 1 0 0 0 3 0 1 0",
+  "fit": 5,
+  "first": 2
+ }
+}
+desk {
+ "W": {
+  "took": "12 13 3 10 0 4 3 1 1 0 39 1 2",
+  "fit": 6,
+  "first": 8
+ },
+ "U": {
+  "took": "16 3 0 7 1 1 2 0 0 1 1",
+  "fit": 0,
+  "first": 4
+ },
+ "B": {
+  "took": "6 1 2 0 1 0 1 9 1 1 1 0",
+  "fit": 5,
+  "first": 1
+ },
+ "R": {
+  "took": "1 8 0 1 2 18 0 1 2",
+  "fit": 8,
+  "first": 6
+ },
+ "G": {
+  "took": "14 4 1 6 1 1 0 2 0 0 1",
+  "fit": 1,
+  "first": 5
+ }
+}

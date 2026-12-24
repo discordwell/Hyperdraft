@@ -1,1 +1,92 @@
-far: three heavy things run on machine 1, yours waits for a place
+far: three heavy things run on machine 4, yours waits for a place
+tail: option used in invalid context -- 3
+== every.mjs desk fin
+tandem | Bench 2 / Your deck Tandem Unit: put up to 2 Lightning Pokémon on your Bench / See the table
+tandem2 | Your deck Tandem Unit: put up to 2 Lightning Pokémon on your Bench / See the table / None
+generator | The top of your deck Electric Generator: attach 2 Lightning Energy / Attach none
+generator1 | The top of your deck Electric Generator: attach 1 Lightning Energy / Attach none
+reign | Your deck Infernal Reign: attach 3 Fire Energy / Attach none
+ultra | Your hand Ultra Ball: discard 2 / See the table
+ultra0 | End turn
+recon | End turn
+dive | End turn
+embrace | End turn
+rod | Shuffle back 3 / Your discard pile Super Rod: shuffle back / See the table
+rod2 | Your discard pile Super Rod: shuffle back / See the table
+motivate | Nobody / Motivate: who gets the Energy?
+evolution | No more / Evolution: which Pokémon evolves?
+volt | Volt Cyclone: move which Energy to the Bench?
+eswitch | Energy Switch: move which Energy?
+blustery | Discard Festival Grounds? Discard Festival Grounds Leave Festival Grounds in play
+kieran | Kieran Switch your Active Pokémon 30 more damage to an Active ex this turn
+hack | Genome Hacking: use which attack? Use Arm Press Use Amp You Very Much
+duskulls | Bench 3 / Your discard pile Put Duskull on your Bench / See the table
+bugs | The top of your deck Bug Catching Set: take up to 2 / See the table / None
+bugs1 | Take 2 / The top of your deck Bug Catching Set: take up to 2 / See the table
+hail | Strike for 0 / 0
+refine | Your hand Refinement: discard a card / See the table
+refine0 | End turn
+crispin | Your deck Crispin: an Energy for your hand / See the table / None
+box | Your hand Secret Box: discard 3 / See the table
+concealed | Your hand Concealed Cards: discard an Energy / See the table
+stretcher | Your discard pile Night Stretcher: take back / See the table
+chill | Take 2 / Your deck Shivery Chill: take up to 2 Water Energy / See the table
+brain | End turn
+whirl | Next
+groove | Your deck Boom Boom Groove: take a card / See the table / None
+poffin | Your deck Buddy-Buddy Poffin: put up to 2 small Basics on your Bench / See the table / None
+poffin1 | Bench 2 / Your deck Buddy-Buddy Poffin: put up to 2 small Basics on your Bench / See the table
+vessel | Take 2 / Your deck Earthen Vessel: take up to 2 Energy / See the table
+shuriken | Strike / Moonlight Shuriken: 90 damage to 2 of their Pokémon
+nothing | End turn
+hand12 | End turn
+[]
+== every.mjs phone fin
+tandem | Your deck Tandem Unit: put up to 2 Lightning Pokémon on your Bench / See the table / Bench 2
+tandem2 | Your deck Tandem Unit: put up to 2 Lightning Pokémon on your Bench / See the table / None
+generator | The top of your deck Electric Generator: attach 2 Lightning Energy / Attach none
+generator1 | The top of your deck Electric Generator: attach 1 Lightning Energy / Attach none
+reign | Your deck Infernal Reign: attach 3 Fire Energy / Attach none
+ultra | Your hand Ultra Ball: discard 2 / See the table
+ultra0 | End turn
+recon | End turn
+dive | End turn
+embrace | End turn
+rod | Your discard pile Super Rod: shuffle back / See the table / Shuffle back 3
+rod2 | Your discard pile Super Rod: shuffle back / See the table
+motivate | Nobody / Motivate: who gets the Energy?
+evolution | No more / Evolution: which Pokémon evolves?
+volt | Volt Cyclone: move which Energy to the Bench?
+eswitch | Energy Switch: move which Energy?
+blustery | Discard Festival Grounds? Discard Festival Grounds Leave Festival Grounds in play
+kieran | Kieran Switch your Active Pokémon 30 more damage to an Active ex this turn
+hack | Genome Hacking: use which attack? Use Arm Press Use Amp You Very Much
+duskulls | Your discard pile Put Duskull on your Bench / See the table / Bench 3
+bugs | The top of your deck Bug Catching Set: take up to 2 / See the table / None
+bugs1 | The top of your deck Bug Catching Set: take up to 2 / See the table / Take 2
+hail | Strike for 0 / 0
+refine | Your hand Refinement: discard a card / See the table
+refine0 | End turn
+crispin | Your deck Crispin: an Energy for your hand / See the table / None
+box | Your hand Secret Box: discard 3 / See the table
+concealed | Your hand Concealed Cards: discard an Energy / See the table
+stretcher | Your discard pile Night Stretcher: take back / See the table
+chill | Your deck Shivery Chill: take up to 2 Water Energy / See the table / Take 2
+brain | End turn
+whirl | Next
+groove | Your deck Boom Boom Groove: take a card / See the table / None
+poffin | Your deck Buddy-Buddy Poffin: put up to 2 small Basics on your Bench / See the table / None
+poffin1 | Your deck Buddy-Buddy Poffin: put up to 2 small Basics on your Bench / See the table / Bench 2
+vessel | Your deck Earthen Vessel: take up to 2 Energy / See the table / Take 2
+shuriken | Strike / Moonlight Shuriken: 90 damage to 2 of their Pokémon
+nothing | End turn
+hand12 | End turn
+[]
+== others.mjs mtg desk 6 12
+0 mulligan|keep,mulligan|They begin. You draw a card on your first turn. => ty-ask | end: 
+1 respond|cast,hold,mana,pass,stop| => ty-ask | end: Go on
+2 respond|cast,hold,pass,stop| => ty-ask | end: Go on
+3 mulligan|keep,mulligan|You begin, and draw no card on that turn. => ty-ask | end: 
+4 choice|mark|Put # cards on the bottom of your library => ty-ask | end: Done
+5 choice|done,mark|Put # cards on the bottom of your library => ty-ask | end: Done
+6 choice|choose|Put # card on the bottom of your library => ty-ask | end: 

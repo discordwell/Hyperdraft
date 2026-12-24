@@ -22,3 +22,7 @@ draft plays: 1, on Hard for a while
 pokemon plays: 0, on Hard 0
 minecraft plays: 1, on Hard for a while
 scp plays: 1, on Hard for a while
+mtg plays: 1, on Hard for a while
+12 of 12 games written
+12 of 12 games are the same match in both forms
+1342 passed, 70 skipped in 254.50s (0:04:14)
