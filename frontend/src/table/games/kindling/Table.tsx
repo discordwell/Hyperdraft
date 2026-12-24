@@ -18,7 +18,7 @@ import { Candles, Night, PlaceOnWall, Room } from './Room';
 import { Candle, Flame, Match, Wisp } from './signs';
 import { Back, Slip } from './Slip';
 import { StrikeSays, Tools } from './Tools';
-import { BENCH, SIDES, known, type KinBoard } from './types';
+import { BENCH, SIDES, known, list, type KinBoard } from './types';
 import { Wall } from './Wall';
 import { figuresOf, warm, warmPhotos } from './warm';
 
@@ -65,7 +65,8 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
   );
 }
 
-/** Whose shadows are on a side's part of the wall: of the one that is held, fed or pointed at; of the one that was fed last; or of the one in front. */
+/** Whose shadows are on a side's part of the wall: of the one that is held, fed or pointed at; of the one that was fed last; or of the one in front.
+ * Who becomes nothing more casts none, and leaves the wall to the one in front: once Petal had been fed it was bare (2026-12-24). */
 function useShown(board: KinBoard, pointed: string | null): Record<Who, string | null> {
   const { hold, aim, aimed, table } = usePlay<KinBoard>();
   const fed = aim?.startsWith('place:mouth_') ? aim.slice('place:mouth_'.length) : aimed?.placement?.startsWith('mouth_') ? aimed.placement.slice('mouth_'.length) : null;
@@ -73,7 +74,7 @@ function useShown(board: KinBoard, pointed: string | null): Record<Who, string |
   const kept = keepsTheWall(table);
   const pick = (who: Who): string | null => {
     const side = board[who];
-    const mine = (id: string | null | undefined): id is string => !!id && (side.front === id || side.bench.includes(id));
+    const mine = (id: string | null | undefined): id is string => !!id && (side.front === id || side.bench.includes(id)) && !!list(board.cards[id]?.can_become)?.length;
     // While something is told the pointer may lie anywhere: then it does not turn the wall.
     return [fed, taking, hold?.source, ...(table.yours ? [pointed, kept[who]] : [kept[who], pointed])].find(mine) ?? side.front;
   };
