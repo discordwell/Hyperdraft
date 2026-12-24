@@ -15,6 +15,7 @@ import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapF
 import type { Stills } from "./cinema/use-still.ts";
 import type { DesignBox, Form } from "./layout/screens.ts";
 import type { AskPage, GameTerms, Meant } from "../../wiki/src/registry.ts";
+import type { WhyState } from "./wiki/ask-site.ts";
 import type { Later } from "./app/later.ts";
 import type { Lesson } from "./lesson/play.ts";
 import type { SentTable } from "./art/sent.ts";
@@ -2449,8 +2450,7 @@ export type CoachedStep<G extends GameShape = GameShape> = {
   readonly teaches?: readonly string[];
 };
 
-/** What a refused action's Why sends as the fight's state (the ask endpoint's `state`, kind "why"): small, the game's own words. */
-export type WhyState = { readonly hand?: readonly string[]; readonly table?: unknown };
+export type { WhyState };
 
 /** The game's parts the in-game wiki draws with (`GameClient.wiki`). */
 export type WikiParts<G extends GameShape = GameShape> = {
@@ -2473,7 +2473,7 @@ export type WikiParts<G extends GameShape = GameShape> = {
   /**
    * The signs the fight draws over a foe now for what it does next, by its uid, each with its sentence; null for none. The
    * wiki's file is made of them as every fight is played (packages/wiki/src/made/turns.ts), so a row of its table of turns
-   * says what stands over the foe's head. Asked in Node, never by a page.
+   * says what stands over the foe's head; and with the wiki open over a fight the frame asks it for the turn that stands.
    */
   meant?(obs: ObsOf<G>, foe: number): readonly Meant[] | null;
   /**
@@ -2501,6 +2501,27 @@ export type WikiParts<G extends GameShape = GameShape> = {
    * shell's own. `hard`: the numbers are Hard's.
    */
   page?(page: AskPage, hard: boolean): { readonly sign?: ReactNode; readonly body?: ReactNode; readonly whole?: true } | null;
+  /** The wiki every game is to have, in this game's dress, which comes with it (`later(async () => (await import("./skin-wiki.tsx")).DRESS)`). Absent: the panel at the side, until this game's own pages are whole. */
+  readonly frame?: Later<WikiFrame>;
+};
+
+/**
+ * What a game brings to the wiki's frame (wiki/frame/): the frame is the same in every game, and this is its dress. A game
+ * that gives one has the frame in place of the panel at the side, and its build writes `wiki/entries.json`, which fills it
+ * (packages/wiki/src/entries.ts). Its cards, its signs and its pictures are the ones its pages draw.
+ *
+ * The owner, 2026-12-24: "Every game should have a wiki button and help so figure out a good consistent interface for that:
+ * every game wiki." And of the first of two designs, which this follows: "yeah, solid".
+ */
+export type WikiFrame = {
+  /** Its sheet: the frame's own properties on `.wk` (`--w-leaf`, `--w-hot`, …; wiki/frame/css.ts has them all), and what this game draws otherwise, each rule under `.wk`. */
+  readonly css?: string;
+  /** What a foe has its eye on, drawn (ids of the file's `aims`): beside its rule on its page. */
+  readonly Eyes?: ComponentType<{ readonly aims: readonly string[] }>;
+  /** A card as it lies once it is played, beside the card on its page: a carriage in its train. Null for a card that leaves nothing. */
+  readonly Placed?: ComponentType<{ readonly card: string }>;
+  /** Pages (`t:caboose`) of what stands large on every page of a fight and says by itself what it is: lit, and given no name. */
+  readonly bare?: readonly string[];
 };
 
 /** What a game's own front of the panel is handed (`WikiParts.index`): each page is opened by its id (wiki/store.ts `openWiki`). */
