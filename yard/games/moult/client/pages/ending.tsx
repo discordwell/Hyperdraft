@@ -4,6 +4,7 @@
 
 import type { EndingPanel, Observation } from "../../../../packages/core/src/index.ts";
 import { useStore, useSnap } from "../../../../packages/shell/src/app/context.tsx";
+import { useLostFight } from "../../../../packages/shell/src/lookback/asking.ts";
 import { AgainButton } from "../../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { EndLine } from "../../../../packages/shell/src/ui/Past.tsx";
@@ -26,13 +27,14 @@ import { Picture, onPhone, pageObs, sized, unitOf } from "./page.tsx";
 import type { Shown } from "./scene.tsx";
 import { tells } from "./scene.tsx";
 import { Run, runOf } from "./run.tsx";
+import { AskWhy, ShowMe, Why, hasAsked } from "./why.tsx";
 
 /** The engine's panels as the scene page draws them. */
 export const panelsOf = (panels: readonly EndingPanel[]): readonly Shown[] => panels.map((p) => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) })).filter(tells);
 
 /** `under`: the story's pictures lie over it. */
 export function Ending(props: Props & { readonly under: boolean }) {
-  const store = useStore();
+  const store = useStore(), lost = useLostFight(), asked = lost !== null && hasAsked(lost);
   useSnap();
   const { box } = props, o = pageObs(props.model), over = o?.screen.view === "over" ? o.screen : null;
   const phone = onPhone(box), u = phone ? 1 : unitOf(box), won = over?.result === "won";
@@ -48,7 +50,7 @@ export function Ending(props: Props & { readonly under: boolean }) {
   return (
     <div className="m-page m-end" data-region="ending" data-form={box.form} style={{ ...sized(box), ["--high" as string]: `${edge + high}px`, ["--wide" as string]: `${wide}px` }}>
       <Picture picture={alone ? "page/lost" : undefined} figures={figures} field={alone ? "gold" : fieldOf(ground)} ground={ground} at={{ x, y: edge, w: box.size.w - x - edge, h: high }} k={phone ? 0.5 : 1} clear={(phone ? 12 : 40) * u} stand={(of, room) => (!won ? <Fallen her={of.find((f) => f.of === "her")} foes={of.filter((f) => f.of !== "her")} room={room} /> : of.length === 2 ? <Before front={of[0]!} behind={of[1]!} side={1} room={room} /> : <Figures of={of} room={room} />)} />
-      <div className="m-end-side">
+      <div className="m-end-side" data-asked={asked || undefined}>
         <section className="m-end-how">
           <button type="button" data-control="rules" className="m-way m-end-rules" onClick={() => openWiki()}>Rules</button>
           {!won && last !== null && <p className="m-end-by">{alone ? "Died fighting" : "Killed by"}</p>}
@@ -64,10 +66,13 @@ export function Ending(props: Props & { readonly under: boolean }) {
           </button>
           {relics.length > 0 && <div className="m-kept">{relics.map((r) => <Kept key={r.relic} id={r.relic} name={r.name} says={r.text} />)}</div>}
         </section>
+        {/* Its answer stands where the deck and the sum were. On a phone the question, and then the way to see it, stand in the row with the ways on. */}
+        {lost !== null && (asked ? <Why lost={lost}>{!phone && <ShowMe lost={lost} />}</Why> : !phone && <p className="m-ask"><AskWhy lost={lost} /></p>)}
         <nav>
           {/* How hard is chosen here, with no page between (the owner, 2026-12-24): the one just played first. */}
           {[difficulty, ...DIFFICULTIES.filter((d) => d !== difficulty)].map((d, i) => <AgainButton key={d} label="New run" difficulty={d} send={props.send} className={i === 0 ? "m-way m-main" : "m-way"}>{DIFFICULTY_NAME[d]}</AgainButton>)}
           <button type="button" data-control="to-title" data-move-on="title" className="m-way" onClick={() => props.send({ kind: "title" })}>Title</button>
+          {lost !== null && phone && (asked ? <ShowMe lost={lost} /> : <AskWhy lost={lost} />)}
         </nav>
       </div>
       {run !== null && tally !== null && <Run run={run} draws={!props.under} hardest={hardestOf(tally.blow, featsOf(props.model))} />}

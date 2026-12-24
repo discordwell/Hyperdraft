@@ -50,6 +50,8 @@ const id = env["VITE_YARD_GAME"] ?? "scaffold";
 const client: GameClient<Shape> = {
   id,
   ns: namespaceOf(id),
+  // "Why did I lose?" (pages/why.tsx): the lost fight played again on this device, in workers of its own.
+  lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { type: "module" }),
   words: {
     // The run's introduction (L109), in intro.ts: the game's story stage writes it; the intro question reads it.
     intro: INTRO,

@@ -32,6 +32,7 @@ ${P} .m-end .m-end-rules { top: -7px; padding: 5px 9px 20px; font-size: 16px; } 
 /* On one line: those alike lie over one another like leaves, and the last of them says what they cost. */
 ${P} .m-initials.m-initials { gap: 1px; min-height: 44px; flex-wrap: nowrap; } ${P} .m-initials > * { flex: none; } ${P} .m-initials > i { margin-right: 2px; } ${P} .m-initials > i[data-same] { flex: 0 1 6px; width: auto; min-width: 1px; margin-right: 0; font-size: 0 !important; }
 ${P} .m-initials.m-initials i { font-size: 14px; } ${P} .m-end-deck .m-kept { margin-top: 0; flex-wrap: nowrap; } ${P} .m-end-deck .m-kept .m-thing { flex: 0 1 28px; min-width: 12px; height: 28px; }
+${P} .m-end-side[data-asked] .m-where { display: none; } ${P} .m-why { font-size: 16px; gap: 4px; padding-top: 6px; line-height: 1.25; } ${P} .m-why > .m-way { min-height: 44px; }
 ${P} .m-run { left: 14px; right: 14px; bottom: 5px; }
 
 [data-region="drawer-deck"][data-sheet], [data-region="drawer-relics"][data-sheet], [data-region="drawer-draw"][data-sheet], [data-region="drawer-discard"][data-sheet] { padding: 8px 14px 0 !important; }
