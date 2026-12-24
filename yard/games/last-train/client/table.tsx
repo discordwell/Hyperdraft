@@ -526,17 +526,22 @@ const NOW = / \((\d+) now\)/;
  * The signs over a foe with what each says of itself alone, the rule of a hit on a carriage and what a Drag will hold left
  * to their own pages: a row of the wiki's table of turns (shell `WikiParts.meant`), which is read in a fight with no
  * carriage on the train. So a bill has its number for each carriage, and a kick is the sign it is while a carriage stands.
+ * A foe that moves twice a turn (foes.ts `movesAgain`) has the signs of both its moves.
  */
 export function meantBy(o: LtObs, foe: number): readonly Meant[] | null {
   const e = encounterOf(o.inner)?.enemies.find((x) => (x.uid as unknown as number) === foe);
-  const i = e?.intent ?? null;
-  if (e === undefined || i === null) return null;
-  const town = townWork(o.fight?.end ?? null, foe);
-  const words = (game.content.enemies[e.enemy]?.pattern.actions.find((a) => a.id === i.action)?.effect ?? []).flatMap((op) => (op.op === "mech" ? [op] : []));
+  if (e === undefined || e.intent === null) return null;
+  const again = o.fight?.end?.acts.filter((a) => a.foe === foe)[1]?.move ?? null;
+  return [e.intent, ...(again === null ? [] : [again])].flatMap((i) => meantIn(i, String(e.enemy), townWork(o.fight?.end ?? null, foe)));
+}
+
+/** The signs of one move of such a foe. */
+function meantIn(i: IntentView, enemy: string, town: number | null | undefined): readonly Meant[] {
+  const words = (game.content.enemies[enemy as keyof typeof game.content.enemies]?.pattern.actions.find((a) => a.id === i.action)?.effect ?? []).flatMap((op) => (op.op === "mech" ? [op] : []));
   const only = (tip: string): string => cap([CAR_HIT_LINE, DRAG_RULE].reduce((x, rule) => x.replace(rule, ""), tip).replace(`${i.name}: `, "").trim());
   return i.parts.flatMap((p): Meant[] => {
     const word = p.part === "mech" || (p.part === "hit" && p.text !== undefined) ? words.shift() : undefined;
-    const chips = p.part === "mech" && p.ev === "town" && town !== undefined ? townChips(p, i, town, null) : [chipOf(p, i, null, holdsFor(e.enemy as string))];
+    const chips = p.part === "mech" && p.ev === "town" && town !== undefined ? townChips(p, i, town, null) : [chipOf(p, i, null, holdsFor(enemy))];
     const car = p.part === "mech" ? p.ev.split(":")[1] : p.part === "hit" ? p.flags?.find((f) => f.startsWith("car:"))?.slice("car:".length) : undefined;
     return chips.map(({ glyph, n, times, tip }): Meant => {
       if (word?.ev === "kick") return { glyph: foeSign(word.ev)!.glyph, n: null, times: 1, say: only(tip) };

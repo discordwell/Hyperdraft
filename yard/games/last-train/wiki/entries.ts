@@ -281,7 +281,7 @@ const FOES: OwnEntries["foes"] = {
     looks: "devil satan horse rider boss final act 3",
   },
   devil_aboard: {
-    rule: "Every turn he destroys the carriage he stands on, climbs onto the next one ahead, and hits you. On your front carriage he hits you twice instead.",
+    rule: "From his second turn on he destroys the carriage he stands on, climbs onto the next one ahead, and hits you. On your front carriage there is no next one, and he hits you once more instead.",
     hint: "Every carriage between him and the cab is one more turn.",
     looks: "devil satan coat whip boss final second",
   },
