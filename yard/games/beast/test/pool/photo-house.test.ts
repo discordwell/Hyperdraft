@@ -14,7 +14,7 @@ import { oneHandOf } from "../../mechanics/cage/one-hand.ts";
 import { caughtInRun } from "../../mechanics/cage/ops/build.ts";
 import { pointOf } from "../../mechanics/cage/point.ts";
 import { cagePush } from "../../mechanics/cage/rules.ts";
-import { cellPay } from "../../mechanics/cage/value.ts";
+import { BAR, FOE_HP, FOE_STANDS, cageValue, cellPay, prizeWorth } from "../../mechanics/cage/value.ts";
 import { REFUSED, cageCardText } from "../../mechanics/cage/words.ts";
 import type { CageRun, Housed } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
@@ -195,6 +195,14 @@ describe("You Won a House!", () => {
     // It waits no longer once it is here.
     const ended = asShown({ ...asFight(next), s: edit(next, (es, c) => { for (const e of es.enc.enemies) if (!c.inCage.includes(e.uid)) putIn(es, c, e.uid); c.bars = 300; }) }).after;
     expect([won(ended.s), waiting(ended.s)]).toEqual([true, undefined]);
+  });
+
+  it.each(TIERS)("a searching player counts what one who moves out asks of him in the next fight, the last one too (tier %i)", (tier) => {
+    const worth = (f: FoeFight): number => cageValue(read(f.s, game), cage(f), 1);
+    const f = holding(foeFight(["monitor"], [["house", tier]]), "house"), gone = edit(f.s, (es, c) => { es.enc.outcome = "victory"; c.movedOut = [{ enemy: thingId("monitor"), ...(tier > 0 ? { caged: true } : {}) }]; }, game);
+    const none = edit(f.s, (es) => void (es.enc.outcome = "victory"), game);
+    const asks = tier > 0 ? BAR * push("monitor") : FOE_HP * nerve("monitor") + FOE_STANDS;
+    expect(worth({ ...f, s: none }) - worth({ ...f, s: gone })).toBeCloseTo(asks - 3 * prizeWorth(read(f.s, game)), 9);
   });
 
   it("one that waits in the cage bursts it on the first turn that has no bars for it, and is out at half its nerve", () => {
