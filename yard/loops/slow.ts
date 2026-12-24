@@ -89,7 +89,8 @@ function watch(): void {
         if ((i.complete && i.naturalWidth > 1 && i.dataset["artComing"] === undefined) || from.startsWith("blob:")) continue;
         now.set(`${i.dataset["art"] ?? from.split("/").at(-1)!.slice(0, 40)}`, getComputedStyle(i).backgroundImage === "none" && i.dataset["artComing"] === undefined ? "a HOLE" : "its stand-in");
       }
-      const probe = (globalThis as { __yardStage?: { probe(): { figures: { id?: string; coming?: boolean }[] } } }).__yardStage?.probe();
+      // Harrow's stage counts every texture when it is asked, and here it is asked twelve times a second.
+      const probe = d["pageKind"] === undefined ? undefined : (globalThis as { __yardStage?: { probe(): { figures: { id?: string; coming?: boolean }[] } } }).__yardStage?.probe();
       for (const [n, f] of (probe?.figures ?? []).entries()) if (f.coming === true) now.set(`figure ${f.id ?? n}`, "its outline");
       for (const [k, how] of now) if (!waits.has(k)) (waits.set(k, performance.now()), say(`${k}: ${how || "begins"}`));
       for (const [k, from] of waits) if (!now.has(k)) (waits.delete(k), say(`${k}: over after ${((performance.now() - from) / 1000).toFixed(1)} s`));

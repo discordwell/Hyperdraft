@@ -16,6 +16,14 @@ export function onSeaDrawn(tell: () => void): () => void {
   return () => told.delete(tell);
 }
 
+/**
+ * How long the title's picture of Pip had hovered, in ms, as Pip on the sea takes its place: Pip goes on from there. "The
+ * moth stands still for twenty seconds and then jumps into movement" (a stranger, 2026-12-24).
+ */
+let hovered: { readonly ms: number } | null = null;
+export const takesUp = (ms: number): void => { hovered = { ms }; };
+export const tookUp = (): { readonly ms: number } | null => hovered;
+
 let places: ReadonlySet<string> = new Set();
 const asks = new Set<() => void>();
 /** The places that can be stood in now (skin/places.ts). */

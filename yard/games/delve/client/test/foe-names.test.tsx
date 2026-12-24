@@ -71,6 +71,7 @@ const HERS_FIRST = [
   new RegExp(`^.+ sticks in (${KIND})\\.$`),
   new RegExp(`^.+ holds (?:\\d+ of )?(${KIND})'s blow(?: of \\d+)? off you\\.$`),
   new RegExp(`^.+ on .+ holds (${KIND})'s foot\\.$`),
+  new RegExp(`^What .+ can't hold of (${KIND})'s blow comes up at you for \\d+, past your Guard\\.$`),
   new RegExp(`^.+ shakes a light out of (${KIND})'s sack\\.$`),
   new RegExp(`^The \\d+ ore (${KIND}) carried (?:is|are) yours\\.$`),
   new RegExp(`^The block (${KIND}) carried is yours again next turn\\.$`),
@@ -248,7 +249,7 @@ describe("one foe, one name through its fight (ADDENDUM-16 item 2)", () => {
 
   // Every sign of a foe, on each thing it can be on: what the sweep's fights do not come to is held to the same words.
   it("each line of what a foe does names it first, or says what comes of a thing of hers", () => {
-    const KINDS: Readonly<Record<FoeSign["kind"], true>> = { knocks: true, empties: true, fills: true, chips: true, piece: true, patched: true, gilds: true, closes: true, falls: true, sheds: true, stomps: true, trips: true, frost: true, loosens: true, stone: true, breaks: true, lamp: true, spear: true, bite: true, snaps: true, pick: true, stops: true, ring: true, nears: true, cap: true, sticks: true, splits: true, rolls: true, digs: true, throws: true, gnaws: true, cracks: true, bursts: true, erupts: true, pushes: true, takes: true, eats: true, stretch: true, calls: true, raises: true, comes: true, shakes: true, turns: true, rounds: true, hands: true, gives: true, topples: true, lowers: true, past: true, opens: true, crumbles: true, steps: true, heaves: true, holds: true, sets: true, treads: true, beds: true, up: true, wakes: true, stirs: true, tunnels: true, spreads: true, burns: true, sparks: true, looms: true, blows: true };
+    const KINDS: Readonly<Record<FoeSign["kind"], true>> = { knocks: true, empties: true, fills: true, chips: true, piece: true, patched: true, gilds: true, closes: true, falls: true, sheds: true, jumps: true, stomps: true, trips: true, kicks: true, stands: true, frost: true, loosens: true, stone: true, breaks: true, lamp: true, spear: true, bite: true, snaps: true, pick: true, stops: true, ring: true, nears: true, cap: true, sticks: true, splits: true, rolls: true, digs: true, throws: true, gnaws: true, cracks: true, bursts: true, erupts: true, pushes: true, takes: true, eats: true, stretch: true, calls: true, raises: true, comes: true, shakes: true, turns: true, rounds: true, hands: true, gives: true, topples: true, lowers: true, past: true, opens: true, crumbles: true, steps: true, heaves: true, holds: true, sets: true, treads: true, beds: true, up: true, wakes: true, stirs: true, tunnels: true, spreads: true, burns: true, sparks: true, looms: true, blows: true };
     const ONS: readonly FoeSign["on"][] = [{ block: 0 }, { block: 0, to: 2 }, { card: 5 }, { light: 6 }, { foe: 1 }, { foe: 2 }];
     for (const kind of Object.keys(KINDS) as FoeSign["kind"][])
       for (const on of ONS)

@@ -1,6 +1,6 @@
 // The cage's fixture game (T4 unit cage): a chassis game with the 53 card kinds of `mechanics/cage/cards.ts`, no energy,
 // a played card kept out until the turn ends, Starstruck's quarter, the statuses of `content/keys.ts`, and things and
-// fights of its own: a hall moth, a guard that cuts the bars, a hider, the eyes (a Keter), a counting boss and a boss
+// fights of its own: a D-Class, a guard that cuts the bars, a hider, the eyes (a Keter), a counting boss and a boss
 // that calls. Its risk module is a stub that counts bets and writes only itself. It does not import the pack, so the
 // cage's examples hold whatever the pack's numbers become. The things' numbers are the simulation's where it has them
 // (synthesis 16.1, `content/keys.ts`); the hider and the caller are the fixture's own.
@@ -50,9 +50,9 @@ export const THING = {
 } as const;
 
 const THINGS: readonly EnemyDef[] = [
-  thing("moth", "Hall Moth", THING.moth.nerve, { push: THING.moth.push, cls: "safe" }, [move("Flutter", [hit(4)]), move("Dive", [hit(6)])]),
+  thing("moth", "D-Class", THING.moth.nerve, { push: THING.moth.push, cls: "safe" }, [move("Flutter", [hit(4)]), move("Dive", [hit(6)])]),
   // A guard's Cut the Bars (12.1): its second move takes 2 bars down.
-  thing("guard", "Night Guard", THING.guard.nerve, { push: THING.guard.push, cls: "euclid" }, [move("Baton", [hit(6)]), move("Cut the Bars", [hit(8), toCage("cut", 2)])]),
+  thing("guard", "Site Security", THING.guard.nerve, { push: THING.guard.push, cls: "euclid" }, [move("Baton", [hit(6)]), move("Cut the Bars", [hit(8), toCage("cut", 2)])]),
   thing("rack", "Coat Rack", THING.rack.nerve, { push: THING.rack.push, cls: "safe", hides: true }, [move("Snag", [hit(5)])]),
   thing("eyes", "The Eyes", THING.eyes.nerve, { push: THING.eyes.push, cls: "keter" }, [move("Stare", [hit(8)]), move("Blink", [hit(6)]), move("Gaze", [hit(12)])]),
   // The Counting Man (12.4): he counts 1 each move, made or lost; the cage writes the count (LN249).

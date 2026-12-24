@@ -19,7 +19,7 @@ import { isReckoned, whatIf } from "./engine.tsx";
 import { hitsSay } from "./face-words.ts";
 import { MossTag, RAISED } from "./lifts.tsx";
 import type { DelveObs, Model } from "./shape.tsx";
-import { SEAM_TAKEN_W, type Sign, signsOf, spanOf } from "./signs.tsx";
+import { OVER_HAND, SEAM_TAKEN_W, type Sign, metWhole, signsOf, spanOf } from "./signs.tsx";
 import { INK } from "./skin.tsx";
 import type { CourseBox } from "./table.tsx";
 import { cellAt, oreOut, playedGame } from "./table.tsx";
@@ -27,7 +27,7 @@ import { cellAt, oreOut, playedGame } from "./table.tsx";
 const dataOf = (o: DelveObs, uid: number) => ((card) => (card === undefined ? null : cardData(playedGame(o.inner), card)))(o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid)?.card);
 
 /** What of a foe's lands on a block, and on whatever lies there. */
-const BLOWS: ReadonlySet<Sign["kind"]> = new Set<Sign["kind"]>(["pick", "rolls", "treads", "bite", "spear", "stretch", "erupts", "heaves", "stomps", "bursts"]);
+const BLOWS: ReadonlySet<Sign["kind"]> = new Set<Sign["kind"]>(["pick", "rolls", "treads", "bite", "spear", "stretch", "erupts", "heaves", "stomps", "kicks", "bursts"]);
 
 /** A place where the held card would come to more: its first block, how many it takes, and what it would come to ("9", "5×2"), or how many levels it would gain. `short`: what a block a finger wide says of it, where that is less. */
 export type Gain = { readonly at: number; readonly width: number; readonly says: string; readonly short?: string; /** What stands there comes to it, and not the card held: that says it nowhere itself. */ readonly thing?: true };
@@ -115,7 +115,7 @@ function blowsOn(m: Model, uid: number, at: number, width: number): { readonly o
   const signs = signsOf(m), on = new Set<number>(), its = (b: number): boolean => b >= at && b < at + width;
   let card = false;
   for (const s of signs) {
-    if (!BLOWS.has(s.kind)) continue;
+    if (!BLOWS.has(s.kind) || metWhole(s)) continue;
     const span = spanOf(s);
     if (span !== null) for (let b = span[0]; b <= span[1]; b++) if (its(b)) on.add(b);
     if (!("card" in s.on) || s.on.card !== uid) continue;
@@ -178,17 +178,19 @@ const LEDGE = { desk: RAISED.desk + 3, phone: RAISED.phone + 3 } as const;
 /**
  * The ledge under each place where the held card would come to more, and that number on it, in the middle of the place, where
  * the card's own middle goes. On a phone the number stands before the ledge and not on it: higher up it lay on the sign of a
- * blow, which is wider than its block there. `lies`: the blocks the card lies on now, which it says itself.
+ * blow, which is wider than its block there. `lies`: the blocks the card lies on now, which it says itself. `walls`: the
+ * blocks of her walls. On a phone it hangs under one, whose health now and after the Work fill it (regression, 2026-12-24,
+ * seen at 667x331: One Last Job's "×3" lay on the wall's "→17").
  */
-export function Gains(props: { readonly gains: readonly Gain[]; readonly lies: { readonly at: number; readonly width: number } | null; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
-  const { course, lies, phone } = props, up = LEDGE[phone ? "phone" : "desk"];
+export function Gains(props: { readonly gains: readonly Gain[]; readonly lies: { readonly at: number; readonly width: number } | null; readonly walls: ReadonlySet<number>; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
+  const { course, lies, phone, walls } = props, up = LEDGE[phone ? "phone" : "desk"];
   return props.gains.map((g) => {
-    const r = cellAt(course, g.at, g.width), mid = g.at + g.width / 2, y = r.y + r.h - up;
+    const r = cellAt(course, g.at, g.width), mid = g.at + g.width / 2, y = r.y + r.h - up, under = phone && walls.has(g.at);
     return (
       <Fragment key={g.at}>
         <span aria-hidden="true" style={{ ...place({ x: r.x, y, w: r.w, h: up }), background: INK.moss, zIndex: 1, pointerEvents: "none" }} />
         {(g.thing === true || lies === null || mid <= lies.at || mid >= lies.at + lies.width) && (
-          <span style={{ ...place({ x: r.x + r.w / 2, y: phone ? r.y + r.h : y + 1, w: 0, h: 0 }), zIndex: 4, pointerEvents: "none" }}>
+          <span style={{ ...place({ x: r.x + r.w / 2, y: phone ? r.y + r.h + (under ? 12 : 0) : y + 1, w: 0, h: 0 }), zIndex: under ? OVER_HAND : 4, pointerEvents: "none" }}>
             <span style={{ position: "absolute", left: 0, bottom: 0, translate: "-50% 0" }}><MossTag says={phone ? (g.short ?? g.says) : g.says} phone={phone} attrs={{ "data-gains": g.at }} /></span>
           </span>
         )}

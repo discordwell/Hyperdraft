@@ -1,5 +1,5 @@
 import type { Object3D } from 'three';
-import { both, box, egg, loft, rod, cord, plate, ring, group, type XY } from './materials.ts';
+import { both, box, egg, rod, cord, plate, ring, group, type XY } from './materials.ts';
 import { P } from './palette.ts';
 
 export function wheel(p: Object3D, x: number, y: number, z: number, r: number, colour = P.wax) {
@@ -64,24 +64,6 @@ export function cart(p: Object3D) {
   rod(g, P.bronze, [18, 13, 5], [43, 39, 4], 1.19);
   rod(g, P.boot, [43, 39, 4], [51, 39, 4], 1.56);
   return g;
-}
-function shaft(p: Object3D, a: number, b: number, r = 1.6) {
-  rod(p, P.iron, [0, a, 0], [0, b, 0], r);
-  for (let i = a+2; i<b; i += 8) rod(p, P.bronze, [0, i, 0], [0, i+.91, 0], r*1.13);
-  rod(p, P.brass, [0, a-1, 0], [0, a+3, 0], r*1.32, r*1.13);
-  rod(p, P.nickel, [0, a-6, 0], [0, a, 0], .06, r*1.32);
-}
-export function hammer(p: Object3D) {
-  shaft(p, -36, 44, 1.9);
-  for (let j = 0; j<7; j++) ring(p, P.iron, 0, -27+2*j, 0, 2.06, .45, true);
-  box(p, P.nickel, 0, 43, 0, 14, 17, 14, 1.4);
-  // The mouth of the bell is the striking face.
-  const head = group(p, 0, 43, 0); head.rotation.z = Math.PI/2;
-  loft(head, P.iron, [[-15, 6, 6], [-13, 7, 7], [-9, 4, 4], [4, 7, 7], [9, 7.4, 7.4], [14, 9, 9], [18, 12.61, 12.61], [20, 12.7, 12.7]]);
-  for (const y of [-14, 7, 14, 18, 20]) ring(head, y === 20 ? P.steel : P.brass, 0, y, 0, y === 20 || y === 18 ? 12.4 : y === 14 ? 9 : 7, .81, true);
-  rod(head, P.deep, [0, 20, 0], [0, 20.41, 0], 10);
-  egg(head, P.steel, 0, 20, 0, 6.4, 3, 6.4);
-  for (const s of both) for (let i = 0; i<4; i++) egg(p, P.brass, s*4.53, 37+i*4, 7.09, .69);
 }
 export function rifle(p: Object3D, hunting = false) {
   plate(p, P.bark, [[-5, -21], [-4, -4], [-2, 9], [0, 26], [2, 26], [2, -21]], -2.26, 4.52, .48);
