@@ -195,21 +195,21 @@ button.enc-block { --tick: 1.05; }
   position: absolute; pointer-events: none; border: var(--stroke-heavy) dashed var(--paper);
   display: flex; align-items: flex-start; justify-content: center; z-index: var(--z-preview);
 }
-/* Where a card can go slides in from its own edge as the card is lifted, and the ring on the one it will hit closes on him. */
-.enc-zone-play { animation: enc-zone-in calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); --from: 0, 22px; }
-.enc-zone-band { animation: enc-zone-in calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); --from: 0, -22px; }
-.enc-zone-clip { animation: enc-zone-in calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); --from: 30px, 0; }
+/* The room, for a card that names nobody: its frame comes in as the card is lifted, in the red of what is played on
+   somebody, heavier where the play fells one of them, and whole once the card is over it. The ring on the one it will hit
+   closes on him. */
+.enc-zone-play { animation: enc-zone-in calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); --from: 0, 22px; border-color: var(--aim-ring); outline: 2px solid var(--aim-halo); }
+.enc-zone-play[data-strong="true"] { box-shadow: inset 0 0 0 4px var(--aim-halo), inset 0 0 0 9px var(--aim-ring); }
 @keyframes enc-zone-in { from { transform: translate(var(--from)); } }
 [data-aim-solid] { transform-box: fill-box; transform-origin: center; animation: enc-ring-closes calc(90ms * var(--pace)) cubic-bezier(0.3, 0, 0.9, 0.6); }
 @keyframes enc-ring-closes { from { transform: scale(1.25); } }
-.enc-zone[data-hot="true"] { border-style: solid; border-color: var(--spot); }
-.enc-zone-label[data-no-play] { position: relative; --cut: var(--ink); }
+.enc-zone[data-hot="true"] { border-style: solid; }
 .enc-zone-label {
   margin-top: 10px; padding: 2px 14px; background: var(--ink); color: var(--paper);
   font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: var(--track-display);
   border: var(--stroke) solid var(--paper);
 }
-.enc-zone[data-hot="true"] .enc-zone-label, .enc-zone-label[data-hot="true"] { background: var(--spot); color: var(--on-spot); border-color: var(--spot); }
+.enc-zone[data-hot="true"] .enc-zone-label { background: var(--aim-ring); color: var(--aim-halo); border-color: var(--aim-halo); }
 /* The case band (ui-v2 D9 to D11; final/tools/screen.css #band): one panel of tiles at the picture's top left, every
    size a multiple of the screen's u (--u, set on the panel). A tray holds a beat of steps open together. */
 .enc-case {
@@ -229,8 +229,12 @@ button.enc-block { --tick: 1.05; }
 .enc-tile[data-tone="now"] { background: var(--step-now); color: var(--on-step-now); border: 3px solid var(--step-ring); box-shadow: 0 0 0 3px var(--step-halo); --cut: var(--step-now); }
 /* While symbols are on their way to it a step stands out over the place, from its corner so that it stays on the page, and each ring closes on its own. */
 .enc-tile { transform-origin: 0 0; transition: translate calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), scale calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), box-shadow calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+/* A step that takes the card he has in hand: the spend's yellow round it, dashed as an empty slot is; twice round where the
+   card would fill it or close the case; whole while the card lies there. */
+.enc-tile[data-lit="true"], .enc-optional[data-lit="true"] { outline: 3px dashed var(--ink); outline-offset: 1px; box-shadow: 0 0 0 5px var(--spot), 0 0 0 6.5px var(--ink); z-index: 1; }
+.enc-tile[data-strong="true"], .enc-optional[data-strong="true"] { box-shadow: 0 0 0 5px var(--spot), 0 0 0 7px var(--ink), 0 0 0 11px var(--spot), 0 0 0 12.5px var(--ink); }
 .enc-tile[data-hot="true"] { translate: 0 -4px; }
-.enc-tile[data-takes="true"], .enc-tile[data-hot="true"] { box-shadow: 0 0 0 5px var(--spot), 0 6px 0 5px var(--ink); }
+.enc-tile[data-takes="true"], .enc-tile[data-hot="true"] { outline: none; box-shadow: 0 0 0 5px var(--spot), 0 6px 0 5px var(--ink); }
 .enc-tile [data-pip="on"] { transform-box: fill-box; transform-origin: center; animation: enc-ring-closes calc(90ms * var(--pace)) cubic-bezier(0.3, 0, 0.9, 0.6); }
 .enc-tile[data-tone="wait"] { background: var(--step-wait); color: var(--on-step-wait); border: 2px solid var(--step-tray); --cut: var(--step-wait); }
 /* Gone by and never filled: as one that waits, struck through. */
@@ -320,7 +324,10 @@ button.enc-block { --tick: 1.05; }
 button.enc-clip-slot { background: none; color: color-mix(in srgb, var(--slip-ink) 75%, transparent); border: var(--stroke) dashed color-mix(in srgb, var(--slip-ink) 62%, transparent); border-radius: var(--radius); display: grid; place-items: center; min-height: 0; min-width: 0; padding: 0; }
 button.enc-clip-card { border: var(--stroke) solid var(--card-frame); background: var(--card); color: var(--on-card); border-radius: var(--radius); overflow: hidden; min-height: 0; min-width: 0; transform: rotate(-2deg); }
 /* The slot a card lifted by its symbols goes into: a button to press. */
-button.enc-clip-slot[data-lit="true"] { background: var(--spot); color: var(--on-spot); border: var(--stroke) solid var(--slip-ink); --cut: var(--spot) !important; animation: enc-guide 1.1s ease-in-out infinite; outline: var(--stroke-heavy) solid var(--spot); outline-offset: 2px; }
+/* The slot the card he has in hand would lie in, as the steps are marked. */
+button.enc-clip-slot[data-lit="true"] { background: var(--spot); color: var(--on-spot); border: var(--stroke) dashed var(--slip-ink); --cut: var(--spot) !important; outline: var(--stroke-heavy) solid var(--spot); outline-offset: 2px; }
+button.enc-clip-slot[data-strong="true"] { box-shadow: 0 0 0 7px var(--ink), 0 0 0 11px var(--spot), 0 0 0 12.5px var(--ink); }
+button.enc-clip-slot[data-hot="true"] { border-style: solid; }
 /* A card that comes to nothing has slipped in its clip and lost its colour. */
 .enc-clip-card { transition: transform calc(160ms * var(--pace)) var(--ease-out), filter calc(160ms * var(--pace)); }
 .enc-reduced .enc-clip-card { transition: none; }

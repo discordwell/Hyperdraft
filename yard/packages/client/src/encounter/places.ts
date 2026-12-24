@@ -1,0 +1,166 @@
+// Where a thing in his hand can go now, and what would be true with it there. One list of places is read by all: the
+// marks (AimLayer, CaseBand, AnswerSlot, SpendClip), what a card let go does (drag.ts), and the numbers the page shows
+// while it hangs over one of them. So a place that is marked takes it, and one that would refuse it wears no mark. What
+// a place takes is the engine's word: a legal play, a legal answer, a spend whose plan puts symbols on that step.
+//
+// The owner, 2026-12-24, of every game where something is carried: "we should show highlights of the acceptable
+// positions".
+
+import { useSyncExternalStore } from "react";
+import type { CardUid, EndTurnPlan, EnemyUid, SentTo, StepKey } from "@yard/core";
+import { useSnap, useStore } from "../shared/app/context.tsx";
+import type { Store } from "../shared/app/store.ts";
+import type { Session } from "../shared/session/session.ts";
+import { eventsOf } from "../shared/preview/preview.ts";
+import { answerKey, answerTakes, answersHim } from "./answer.ts";
+import { stepsOf } from "./beats.ts";
+import { dragOf } from "./drag.ts";
+import type { EncounterModel } from "./model.ts";
+import { optionalTakes, stepTakes } from "./optional.ts";
+
+/** What a card let go there does: it is played, pitched into a slot, there with the optional step first, or given to the man whose move it stops, the one he makes this turn or (`ahead`) the one he shows for the next. */
+export type Zone = "play" | "spend" | "optional" | "answer" | "ahead";
+
+/** Whether a card let go there stops somebody. */
+export const stopsHim = (zone: Zone | null | undefined): zone is "answer" | "ahead" => zone === "answer" || zone === "ahead";
+
+export type Goes = { readonly zone: Zone; readonly target: number | null; readonly step?: StepKey };
+export const NOWHERE = { zone: null, target: null } as const;
+
+/** A place that takes it. `strong`: it does more than another there: it fells the man, stops a blow, fills the step or closes the case. */
+export type Spot = { readonly goes: Goes; readonly strong: boolean };
+export type Places = ReadonlyMap<string, Spot>;
+
+export const ROOM = "room";
+export const SLOT = "slot";
+export const OPTIONAL = "optional";
+export const manAt = (uid: number): string => `man:${uid}`;
+export const boxAt = (uid: number, ahead: boolean): string => `box:${uid}${ahead ? ":ahead" : ""}`;
+export const stepAt = (key: string): string => `step:${key}`;
+
+/** The staged spend as END TURN sends it. */
+type Staged = { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean; readonly sent: SentTo };
+
+/** The staged spend without this card. */
+function without(st: Staged, uid: CardUid): Staged {
+  const { [uid]: _, ...sent } = st.sent;
+  return { ...st, spend: st.spend.filter((u) => u !== uid), sent };
+}
+
+const planOf = (s: Session, st: Staged): EndTurnPlan | null => s.plan(st.spend, st.optionalFirst, st.sent);
+
+/** The staged spend with this card in it, on the step it is put on where that is his to say (store.ts `stage`): of one step open, or one that opens as the others fill, the rules place it. */
+function having(s: Session, st: Staged, uid: CardUid, step: StepKey | null, optionalFirst: boolean): Staged {
+  const spend = st.spend.includes(uid) ? st.spend : [...st.spend, uid];
+  const said = { spend, optionalFirst, sent: step === null ? st.sent : { ...st.sent, [uid]: step } };
+  return step === null || planOf(s, said) !== null ? said : { ...said, sent: st.sent };
+}
+
+const lands = (p: EndTurnPlan, step: string, optional: boolean): number => p.landing.steps.reduce((n, x) => n + (x.step === step && x.optional === optional ? x.adds : 0), 0);
+const fills = (p: EndTurnPlan, step: string): boolean => p.landing.filled.some((x) => x.step === step);
+
+const NONE: Places = new Map();
+const kept = new WeakMap<EncounterModel, { readonly staged: unknown; readonly uid: number; readonly places: Places }>();
+
+/** Every place that takes the card `uid` as the turn stands. */
+export function placesOf(store: Store, m: EncounterModel, uid: CardUid): Places {
+  const { staging } = store.getSnapshot();
+  const was = kept.get(m);
+  if (was !== undefined && was.uid === uid && was.staged === staging) return was.places;
+  const places = !m.live || m.enc.pending !== null ? NONE : new Map([...plays(store, m, uid), ...answers(store, m, uid), ...spends(store, m, uid)]);
+  kept.set(m, { staged: staging, uid, places });
+  return places;
+}
+
+/** What he has in hand, in the air or raised, and the places that take it; none with his hand empty. */
+export function useInHand(m: EncounterModel): { readonly uid: CardUid; readonly held: Held | null; readonly places: Places } | null {
+  const store = useStore();
+  const { selected } = useSnap();
+  const drag = dragOf(store);
+  const carried = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
+  const over = useSyncExternalStore(drag.subscribe, drag.getOver, drag.getOver);
+  const uid = carried?.uid ?? (selected as CardUid | null);
+  return uid === null ? null : { uid, held: carried ?? (over?.uid === uid ? over : null), places: placesOf(store, m, uid) };
+}
+
+/** The men it is played on, or the room where it names nobody. */
+function* plays(store: Store, m: EncounterModel, uid: CardUid): Generator<readonly [string, Spot]> {
+  for (const o of m.playsOf(uid)) {
+    const down = new Set<number>();
+    for (const { e } of eventsOf(store.currentSession()?.previewPlay(o.key)?.events ?? [])) if (e.e === "defeated") down.add(e.enemy);
+    yield o.target === null ? [ROOM, { goes: { zone: "play", target: null }, strong: down.size > 0 }] : [manAt(o.target), { goes: { zone: "play", target: o.target }, strong: down.has(o.target) }];
+  }
+}
+
+/** Whose move it stops: his box, and he himself where the card is aimed at nobody. */
+function* answers(store: Store, m: EncounterModel, uid: CardUid): Generator<readonly [string, Spot]> {
+  for (const e of m.enc.enemies) {
+    // This turn's move after the next one's, so that he himself takes it for the nearer of the two.
+    for (const ahead of [true, false]) {
+      if (!answerTakes(m, e.uid, uid, ahead) || store.currentSession()?.isLegal(answerKey(e.uid, uid, ahead)) !== true) continue;
+      const move = ahead && e.justIn !== true ? e.next : e.intent;
+      const spot: Spot = { goes: { zone: ahead ? "ahead" : "answer", target: e.uid }, strong: move?.parts.some((p) => p.part === "hit") === true };
+      yield [boxAt(e.uid, ahead), spot];
+      if (answersHim(m, e.uid, uid, ahead)) yield [manAt(e.uid), spot];
+    }
+  }
+}
+
+/** The next slot, and each step of the case its symbols would go on from there. */
+function* spends(store: Store, m: EncounterModel, uid: CardUid): Generator<readonly [string, Spot]> {
+  const s = store.currentSession();
+  const { staging } = store.getSnapshot();
+  const inSlot = staging.spend.includes(uid);
+  if (s === null || (!inSlot && (!store.spendable().has(uid) || staging.spend.length >= m.enc.spendLimit))) return;
+  const rest = without(staging, uid);
+  const before = planOf(s, rest);
+  const spent = planOf(s, having(s, rest, uid, null, rest.optionalFirst));
+  if (before === null || spent === null) return;
+  const closes = (p: EndTurnPlan): boolean => p.closes && !before.closes;
+  yield [SLOT, { goes: { zone: "spend", target: null }, strong: !inSlot && (closes(spent) || spent.landing.filled.some((x) => !fills(before, x.step))) }];
+  // A card with no symbol of its own gives a wild, which goes on any step.
+  const face = m.faceOf(uid);
+  const blank = face !== null && face.symbols.length === 0 && (face.struck ?? []).length === 0;
+  for (const { key } of stepsOf(m.enc.beats)) {
+    if (!blank && !stepTakes(m, key, uid)) continue;
+    const p = planOf(s, having(s, rest, uid, key, rest.optionalFirst));
+    if (p === null || lands(p, key, false) <= lands(before, key, false)) continue;
+    yield [stepAt(key), { goes: { zone: "spend", target: null, step: key }, strong: closes(p) || (fills(p, key) && !fills(before, key)) }];
+  }
+  const { optional } = m.enc;
+  if (optional === null || !(blank || optionalTakes(m, uid))) return;
+  const p = planOf(s, having(s, rest, uid, null, true));
+  // What of the staged spend goes there once it is first is no doing of this card's.
+  const others = planOf(s, { ...rest, optionalFirst: true });
+  if (p === null || lands(p, optional.key, true) <= (others === null ? 0 : lands(others, optional.key, true))) return;
+  yield [OPTIONAL, { goes: { zone: "optional", target: null }, strong: fills(p, optional.key) && !(others !== null && fills(others, optional.key)) }];
+}
+
+/** The thing he has in hand and where it would go now: a card in the air, a raised one under the mouse, one being aimed. */
+export type Held = { readonly uid: CardUid; readonly zone: Zone | null; readonly target: number | null; readonly step?: StepKey | null };
+
+/**
+ * What would be true if it were let go now: the spend as it would lie in the slots, and how the turn would end then.
+ * `plan`: null where nothing can be said of it (what it draws or finds decides); `over`: the fight ends with it.
+ */
+export type Then = Staged & { readonly plan: EndTurnPlan | null; readonly over: boolean };
+
+export function thenOf(store: Store, m: EncounterModel, h: Held): Then | null {
+  const s = store.currentSession();
+  if (s === null) return null;
+  const { staging } = store.getSnapshot();
+  const rest = without(staging, h.uid);
+  const spent = (st: Staged): Then => ({ ...st, plan: planOf(s, st), over: false });
+  // Out of its slot and over nothing, it goes back to the hand.
+  if (h.zone === null) return spent(rest);
+  if (h.zone === "spend") return spent(having(s, staging.spend.includes(h.uid) ? staging : rest, h.uid, h.step ?? null, rest.optionalFirst));
+  if (h.zone === "optional") return spent(having(s, rest, h.uid, null, true));
+  const key = h.zone === "play" ? m.playsOf(h.uid).find((o) => o.target === h.target)?.key : answerKey(h.target as EnemyUid, h.uid, h.zone === "ahead");
+  if (key === undefined) return spent(rest);
+  const after = s.planAfter(key, rest.spend, rest.optionalFirst, rest.sent);
+  return { ...rest, plan: after === "over" ? null : after, over: after === "over" };
+}
+
+/** Whether it is aimed at somebody when it is played: beside his box the same card is a blow. */
+export const aimedIn = (places: Places): boolean => [...places.values()].some((x) => x.goes.zone === "play" && x.goes.target !== null);
+

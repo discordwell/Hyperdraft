@@ -114,6 +114,27 @@ describe("a finger on a tooltip's anchor", () => {
   });
 });
 
+// Regression (somebody new on a phone, 2026-12-24): held to ask what they are, FOLLOW, a choice of Rosa's and the office's folder
+// said nothing, and were pressed as the finger lifted: a case began, and $60 were gone. Over every button of every kind
+// of page, with a real finger: gfx/input/hold.touch.spec.ts.
+describe("a finger held long enough to ask", () => {
+  const press = (win: EventTarget, ms: number, kind = "touch"): boolean => {
+    const event = (type: string, timeStamp: number) => Object.defineProperties(new Event(type), { pointerType: { value: kind }, pointerId: { value: 7 }, clientX: { value: 100 }, clientY: { value: 100 }, timeStamp: { value: timeStamp } });
+    win.dispatchEvent(event("pointerdown", 1000));
+    win.dispatchEvent(event("pointerup", 1000 + ms));
+    const click = new Event("click", { cancelable: true });
+    win.dispatchEvent(click);
+    return !click.defaultPrevented;
+  };
+  it("presses nothing as it lifts, though what is under it had no words", () => {
+    const { win, tips } = page();
+    expect(press(win, TIP_PRESS_MS + 100)).toBe(false);
+    expect(open(tips)).toBeNull();
+    expect(press(win, TIP_PRESS_MS - 100), "the next tap is a press again").toBe(true);
+    expect(press(win, 3000, "mouse"), "a mouse asks by pointing, and presses however long it is held").toBe(true);
+  });
+});
+
 describe("a finger's pinned tooltip and the next tap", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
