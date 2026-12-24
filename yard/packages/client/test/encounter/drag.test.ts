@@ -246,4 +246,24 @@ describe("a press on a card of the hand", () => {
     // A key's press on a card has no pointer.
     expect(drag.meant(b)).toBe(true);
   });
+
+  // Regression (somebody who plays him, 2026-12-24): of five cards to put on top of the pile, one pressed twice took the
+  // one beside it too, for the hand had closed up under the second click.
+  it("chooses one card for an open choice by a double click, and the next by the next press there", () => {
+    const { store } = s1();
+    const drag = dragOf(store);
+    const [a, b, c] = enc(store).hand.map((h) => h.uid) as [CardUid, CardUid, CardUid];
+    const click = (uid: CardUid, clientX: number, timeStamp: number, detail = 1) => {
+      if (detail > 0) drag.press(uid, true);
+      const goes = drag.chooses(uid, { clientX, clientY: 700, timeStamp, detail });
+      drag.released();
+      return goes;
+    };
+    expect([click(a, 400, 1000), click(b, 402, 1160), click(b, 402, 1300)]).toEqual([true, false, true]);
+    // Another card, as fast as he can go there; and a key's press.
+    expect([click(c, 520, 1400), click(a, 0, 1401, 0)]).toEqual([true, true]);
+    // One that still slides to its place takes none.
+    drag.press(a, false);
+    expect(drag.chooses(a, { clientX: 700, clientY: 700, timeStamp: 3000, detail: 1 })).toBe(false);
+  });
 });
