@@ -208,6 +208,19 @@ describe("the page of what a won fight pays", () => {
     expect([modelOf(store).won, wonModel(modelOf(store))]).toEqual([null, null]);
   });
 
+  it.each([0, 100, 5000])("has the room behind it again where the last of it is taken back, %i ms after the press", (ms) => {
+    const { store, clock } = storeOf(nearlyWon("encounter-beast_moths"), "normal");
+    win(store);
+    send(store, (k) => k.startsWith("skipCard"));
+    const stood = stageScene(modelOf(store), DESK, "reward")!;
+    expect(store.send({ kind: "act", key: store.obs()!.legal.find((x) => x.key.startsWith("leaveRelic"))!.key as never })).toBeNull();
+    clock.advance(ms);
+    expect(store.send({ kind: "undo" })).toBeNull();
+    store.settleNow();
+    expect(modelOf(store).obs?.screen.view).toBe("reward");
+    expect(stageScene(modelOf(store), DESK, "reward")).toEqual(stood);
+  });
+
   it("leaves the room as the run goes on, and stands in the corridor where the page was opened from a save", () => {
     const { store } = storeOf(nearlyWon("encounter-beast_moths"));
     win(store);
