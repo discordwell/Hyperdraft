@@ -78,8 +78,10 @@ function lastBlow(shown: readonly (GameEvent | Block<GameEvent>)[]): Blow | null
   return blow;
 }
 
+/** All of them together, as they close in: said on a run lost to it, before "beat you" and by itself. */
+const CLOSING = "The foes closing in";
 /** What took her last health where it was no foe's own act, by what the line said as it fell. */
-const BLOWS: Readonly<Record<string, string>> = { [LINE_EV.rode]: "Closing in", [LINE_EV.closedIn]: "Closing in", [LINE_EV.heldLanded]: "Dead Hang", [LINE_EV.wipedOut]: "The pavement" };
+const BLOWS: Readonly<Record<string, string>> = { [LINE_EV.rode]: CLOSING, [LINE_EV.closedIn]: CLOSING, [LINE_EV.heldLanded]: "Dead Hang", [LINE_EV.wipedOut]: "The pavement" };
 
 type Foes = Extract<SkateObs["screen"], { readonly view: "encounter" }>["enemies"];
 /** The biggest of those who stand: he stands for the lot where they close in together. */
@@ -91,7 +93,7 @@ const actor = (foes: Foes, blow: Blow | null): Foes[number] | undefined => (blow
 export function overHer(step: { readonly before: Pick<SkateObs, "screen">; readonly shown: Committed<Shape>["shown"] }): Foes[number] | null {
   const b = step.before.screen;
   if (b.view !== "encounter") return null;
-  const blow = lastBlow(step.shown), boot = BLOWS[blow?.said ?? ""] === BLOWS[LINE_EV.rode] ? b.enemies.find((e) => e.hp > 0) : undefined;
+  const blow = lastBlow(step.shown), boot = BLOWS[blow?.said ?? ""] === CLOSING ? b.enemies.find((e) => e.hp > 0) : undefined;
   return actor(b.enemies, blow) ?? boot ?? front(b.enemies) ?? null;
 }
 
@@ -109,7 +111,7 @@ export function runSaid(o: SkateObs, end: Committed<Shape> | null): RunSaid {
   const biggest = front(b.enemies);
   const own = blow.by?.src === "card" ? o.run.deck.find((c) => c.uid === (blow.by as { readonly card: unknown }).card) : undefined;
   const name = own !== undefined ? cardLabel(own) : blow.by?.src === "relic" ? relics[blow.by.relic as keyof typeof relics]?.name : BLOWS[blow.said ?? ""];
-  return { where, by: name === undefined ? null : { name, foe: name === BLOWS[LINE_EV.rode] && biggest !== undefined ? String(biggest.enemy) : null } };
+  return { where, by: name === undefined ? null : { name, foe: name === CLOSING && biggest !== undefined ? String(biggest.enemy) : null } };
 }
 
 /** The line she fell with, where it was worth something: one that wins it says so, and a small one is left out. */
