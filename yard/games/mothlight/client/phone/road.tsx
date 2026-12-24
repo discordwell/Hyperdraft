@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import type { CardView, FenceView } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
-import { AgainButton, ChooseButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, OtherButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
@@ -305,7 +305,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
       foot={
         <>
           <button type="button" className="quiet" data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>Title</button>
-          <ChooseButton<Shape> send={send} deals={!offer} className="quiet" />
+          <OtherButton difficulty={run.difficulty} className="quiet" />
           {offer && <DealMarks send={send} phone />}
           <AgainButton<Shape> label="Again" difficulty={run.difficulty} send={send} noDeal={offer} className="go" />
         </>

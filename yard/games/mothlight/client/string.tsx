@@ -195,7 +195,7 @@ export function Quay({ box, cards, map, back }: { readonly box: DesignBox; reado
       {map !== null && <MapButton here={map === "here"} tip={{ title: "The map", line: "Every stop of this coast and the ways between them." }} style={at(1)}>{picture("chart")}</MapButton>}
       {store.game.words.terms !== undefined && <RulesButton style={at(2)}>{picture("book")}</RulesButton>}
       <SettingsButton style={at(3)}>{picture("burner")}</SettingsButton>
-      {back && <UndoButton named style={backAt(box, store.deal() !== null)} />}
+      {back && <UndoButton style={backAt(box, store.deal() !== null)} />}
     </div>
   );
 }
