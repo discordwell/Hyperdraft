@@ -592,7 +592,7 @@ export function makeNight(act: number, beacons: number) {
     veil.copy(haze).multiplyScalar(mist);
     (scene.fog as THREE.Fog).color.copy(veil).multiplyScalar(live);
     const [first, ...others] = f.glows, second = others.sort((a, b) => b.power * b.reach - a.power * a.reach)[0];
-    within?.set({ time: f.time, half: f.half, ground: f.ground, eye: eye.value, dark: f.dark, doing: f.doing ?? DOING, guest: f.guest ?? null, lights: [...(first === undefined ? [] : [first]), ...(second === undefined ? [] : [second])] });
+    within?.set({ time: f.time, half: f.half, ground: f.ground, eye: eye.value, dark: f.dark, cover, doing: f.doing ?? DOING, guest: f.guest ?? null, lights: [...(first === undefined ? [] : [first]), ...(second === undefined ? [] : [second])] });
     const [near1, ...off] = within?.lamps ?? [];
     if (near1 !== undefined) {
       [u["lit"]!.value, u["beam"]!.value] = [near1.power * live, near1.beam * live];

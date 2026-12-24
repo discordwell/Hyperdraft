@@ -20,7 +20,7 @@ const stone: Stuff = { color: "#76808f", under: "#3a4150", of: "stone", rough: 0
 const TONES = ["#76808f", "#6a7484", "#828a94", "#6f7b86", "#7d7f8a", "#646f80"] as const;
 
 /** A hewn stone, its edges worn; `broke`: which end of it has broken off, -1 the left. */
-function hewn(heap: Heap, at: V3, [w, h, d]: V3, seed: number, tint: string, broke: -1 | 0 | 1 = 0, turn: V3 = [0, 0, 0], cuts: V3 = [6, 5, 4]): void {
+export function hewn(heap: Heap, at: V3, [w, h, d]: V3, seed: number, tint: string, broke: -1 | 0 | 1 = 0, turn: V3 = [0, 0, 0], cuts: V3 = [6, 5, 4]): void {
   const g = new THREE.BoxGeometry(1, 1, 1, ...cuts), p = g.getAttribute("position"), r = 0.035;
   times(p.count, (i) => {
     let x = p.getX(i) * w, y = p.getY(i) * h, z = p.getZ(i) * d;

@@ -10,6 +10,12 @@ import { net } from "./dark-net.ts";
 import { window } from "./dark-window.ts";
 import { gap } from "./gap.ts";
 // The Drowned Choir
+import { burnt } from "./dark-burnt.ts";
+import { hermit } from "./dark-hermit.ts";
+import { loft } from "./dark-loft.ts";
+import { moths } from "./dark-moths.ts";
+import { oil } from "./dark-oil.ts";
+import { rope } from "./dark-rope.ts";
 // Midnight Sound
 // A wreck, in any act
 import { wreck } from "./dark-wreck.ts";
@@ -19,6 +25,12 @@ export const DARKS: Readonly<Record<string, (act: number) => Scene>> = {
   falselight, window, gap, fire, cat, net,
 
   // The Drowned Choir
+  loft,
+  burnt,
+  oil,
+  hermit,
+  moths,
+  rope,
 
   // Midnight Sound
 

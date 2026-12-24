@@ -32,6 +32,8 @@ export type Within = {
   readonly lights: readonly { readonly x: number; readonly y: number; readonly z: number; readonly power: number; readonly reach: number; readonly color: THREE.Color }[];
   /** 0 to 1: every light but the last put out. */
   readonly dark: number;
+  /** How much of the moon is covered. */
+  readonly cover: number;
   readonly doing: Doing; readonly guest: Guest | null;
 };
 
