@@ -272,18 +272,18 @@ Counted as built, by the careful player, each deck against the Pay Wagon as well
   out (`skin/giant.ts`; the square is the Town Clock's own, `skin/spots/gate-clock.ts`, with the gate nearer to her).
 - **The rule** (`HAMMERS`): both hammers begin at 8 (4 on Regular), and that is the least either ever is. As her turn ends he
   hits her once: with the left one if it ended on a landing, with the right one if she rode on, with an empty line too. The
-  one that hit is 8 heavier from then on (4 on Regular) and the other 4 lighter (2). Block stops it. He doesn't close in: what
+  one that hit is 8 heavier from then on and the other 8 lighter (4 and 4 on Regular). Block stops it. He doesn't close in: what
   riding costs here is the hammer. A landing her turn goes on after is no end of it. A turn he loses changes neither.
 - **It asks, each turn, for a price:** the ride she wants for a longer line is 8, 16, 24, 32, and while she takes it the other
   hammer waits at 8 for the landing. Landing every turn is as dear. So one end or the other is cheap now, and what she
-  takes now is dear the next time.
+  takes now is dear the next time; whoever takes them in turn is never hit for more than 16.
 - **What she sees as she plays:** the hammer of the end she points at goes up over him and its number lights, and the other
   sinks. What each takes stands on it, with whatever halves his blow; LAND and RIDE ON each say their own. The heavier it
   is, the larger is its head.
 - **His end:** he comes apart into the stones he was built of, to the left and to the right, and the way between is open.
-- **There:** 800 health on Hard, 520 on Regular.
-- **To make it harder or easier:** `harder`, and then his health. Without `lighter` a small deck is always dead: two hammers
-  that only grow are more than it can outlast.
+- **There:** 850 health on Hard, 553 on Regular.
+- **To make it harder or easier:** his health, and then `HAMMERS.by`. If the hammers only grew a small deck would always be
+  dead: it can't outlast them.
 
 ## 2. Suet the Cook (`a2-boss`): built
 > **He's behind four pots. Land a pot's heat to tip it on them all. A bigger landing tips the next one too.**

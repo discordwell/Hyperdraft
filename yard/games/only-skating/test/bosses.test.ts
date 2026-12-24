@@ -89,13 +89,13 @@ describe("the Giant at the Gate", () => {
 
   it("hits her once with the hammer her turn ends on; that one is heavier from then on and the other lighter, never under what it began at", () => {
     for (const [d, difficulty] of [[0, "regular"], [1, "hard"]] as const) {
-      const [least, more, less] = [HAMMERS.least[d], HAMMERS.harder[d], HAMMERS.lighter[d]];
-      let s = start("a1-giant", difficulty), now = [least, least];
+      const [least, by] = [HAMMERS.least[d], HAMMERS.by[d]];
+      let s = start("a1-giant", difficulty), now: readonly number[] = [least, least];
       expect(hammers(s)).toEqual(now);
-      for (const by of ["land", "land", "ride", "ride", "ride", "land"] as const) {
-        const hit = by === "land" ? 0 : 1, turn = ends(s, by);
-        expect(turn.took, `${difficulty}, ${by} at ${now.join("/")}`).toBe(now[hit]);
-        now = now.map((n, i) => (i === hit ? n + more : Math.max(least, n - less)));
+      for (const end of ["land", "land", "ride", "ride", "ride", "land"] as const) {
+        const hit = end === "land" ? 0 : 1, turn = ends(s, end);
+        expect(turn.took, `${difficulty}, ${end} at ${now.join("/")}`).toBe(now[hit]);
+        now = now.map((n, i) => (i === hit ? n + by : Math.max(least, n - by)));
         expect(hammers(turn.s), difficulty).toEqual(now);
         s = turn.s;
       }
@@ -103,9 +103,9 @@ describe("the Giant at the Gate", () => {
   });
   it("has the number of each on its own button before she presses it, with whatever halves his blow, and nobody closes in", () => {
     const none = ends(ends(start("a1-giant"), "land").s, "ride").s, s = edit(game, having(none, 0, 1), (es) => void (es.enc.player.block = 0));
-    expect(hammers(s)).toEqual([12, 16]);
+    expect(hammers(s)).toEqual([8, 16]);
     const { lands, closing } = viewOf(s), { ride } = viewOf(none);
-    expect([lands[0]!.landing.trick?.mark, lands[0]!.landing.trick?.says, ride.takes, closing.next]).toEqual([{ does: "harder", n: "12", most: true }, "Then the left hammer hits you for 12.", 16, 0]);
+    expect([lands[0]!.landing.trick?.mark, lands[0]!.landing.trick?.says, ride.takes, closing.next]).toEqual([{ does: "harder", n: "8", most: true }, "Then the left hammer hits you for 8.", 16, 0]);
     const dealt = plantHand(game, fightOf(game, fight("a1-giant"), ["hush_money", ...Array.from({ length: 11 }, () => "brace")], { hp: 90, difficulty: "hard" }), ["hush_money"]);
     const paid = edit(game, play(game, edit(game, having(dealt, 0, 1), (es) => void (es.run.gold = 50)), inHand(game, dealt, "hush_money")[0]!).state, (es) => void (es.enc.player.block = 0));
     const half = HAMMERS.least[1] / 2;

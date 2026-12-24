@@ -148,10 +148,10 @@ const strikeOf = ({ es, now }: SpotAt): number => (es.enc.turn < CLOCK.from ? 0 
 
 /**
  * The Giant's two hammers, on Regular and on Hard: what each weighs as the fight opens, which is the least it ever does;
- * how much heavier the one that has hit her is from then on; and how much lighter the other. `harder` is the one to turn
- * for a harder or a kinder fight. Without `lighter` a small deck is always dead: it can't outlast two hammers that only grow.
+ * and by how much the one that has hit her is heavier from then on and the other lighter. If they only grew, a small deck
+ * would always be dead: it can't outlast them.
  */
-export const HAMMERS = { least: [4, 8], harder: [4, 8], lighter: [2, 4] } as const;
+export const HAMMERS = { least: [4, 8], by: [4, 8] } as const;
 /** The hammer for a landing, which is the left one as she sees him, and the one for a ride: their places in `now.on`. */
 export const [LANDS, RIDES] = [0, 1] as const;
 type Hammer = typeof LANDS | typeof RIDES;
@@ -344,12 +344,12 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // The only way out of the city goes between his feet. He has a hammer for whoever stops and one for whoever doesn't.
   "a1-giant": {
     says: "One hammer if you land, one if you ride on. The one that hits gets heavier.",
-    rule: (hard) => `As your turn ends he hits you once: with the left hammer if you landed, with the right one if you rode on. Each starts at ${HAMMERS.least[+hard]}. The one that hit is ${HAMMERS.harder[+hard]} heavier from then on and the other ${HAMMERS.lighter[+hard]} lighter, but never less than ${HAMMERS.least[+hard]}. Block stops it. He doesn't close in.`,
-    more: (hard) => `The one that hits gets ${HAMMERS.harder[+hard]} heavier and the other ${HAMMERS.lighter[+hard]} lighter, but never less than ${HAMMERS.least[+hard]}. Block stops it, and he doesn't close in.`,
+    rule: (hard) => `As your turn ends he hits you once: with the left hammer if you landed, with the right one if you rode on. Each starts at ${HAMMERS.least[+hard]}. The one that hit is ${HAMMERS.by[+hard]} heavier from then on and the other ${HAMMERS.by[+hard]} lighter, but never less than ${HAMMERS.least[+hard]}. Block stops it. He doesn't close in.`,
+    more: (hard) => `The one that hits gets ${HAMMERS.by[+hard]} heavier and the other ${HAMMERS.by[+hard]} lighter, but never less than ${HAMMERS.least[+hard]}. Block stops it, and he doesn't close in.`,
     name: "Two Hammers",
     thing: "hammers",
     // What each takes now stands on the hammer itself, and on the button it is for: here is only how it goes on.
-    sign: (h) => figure(null, [{ does: "harder", n: `+${HAMMERS.harder[+h]}` }]),
+    sign: (h) => figure(null, [{ does: "harder", n: `+${HAMMERS.by[+h]}` }]),
     pays: [],
     place: true,
     allFight: true,
@@ -377,7 +377,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     acted: (at, uid) => {
       if (uid !== giantOf(at) || at.now.n === 0) return;
       const h = +isHard(at.es), hit = inHand(at);
-      at.now.on = [LANDS, RIDES].map((x) => (x === hit ? weighs(at, x) + HAMMERS.harder[h]! : Math.max(HAMMERS.least[h]!, weighs(at, x) - HAMMERS.lighter[h]!)));
+      at.now.on = [LANDS, RIDES].map((x) => (x === hit ? weighs(at, x) + HAMMERS.by[h]! : Math.max(HAMMERS.least[h]!, weighs(at, x) - HAMMERS.by[h]!)));
     },
     turnStarts: ({ now }) => void (now.n = 0),
     things: (at) => ({ weighs_lands: writtenAt(hammerHits(at, LANDS)), weighs_rides: writtenAt(hammerHits(at, RIDES)) }),

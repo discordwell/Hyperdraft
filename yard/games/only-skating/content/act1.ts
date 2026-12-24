@@ -226,7 +226,7 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
   // A tower: it makes no move of its own, and what it does to her is its place's (mechanics/line/spots-bosses.ts).
   town_clock: { name: "The Town Clock", hp: 357, cycle: [move("Strikes the Hour", null)] },
   // Which of his two hammers hits her, and for how much, is his place's (mechanics/line/spots-bosses.ts `HAMMERS`).
-  giant: { name: "The Giant at the Gate", hp: 476, cycle: [move("Hammer", "club", hit(5))] },
+  giant: { name: "The Giant at the Gate", hp: 506, cycle: [move("Hammer", "club", hit(5))] },
   // Whoever the Pay Wagon owes: one hit, for his money (mechanics/line/spots-bosses.ts).
   unpaid: { name: "Unpaid Trooper", hp: TROOPER_HP, traits: [{ id: "back_pay", name: "Back Pay", says: backPay(false), hardSays: backPay(true) }], cycle: [move("Take His Pay", "club", hit(2, "loot"))] },
   // The undercity's: each has a habit that goes after how she skates, and its moves are only hits. They hit half as hard
