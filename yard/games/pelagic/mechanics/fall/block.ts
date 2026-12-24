@@ -411,8 +411,8 @@ const holdsStrike = (a: ActionDef): boolean => a.effect.some((op) => op.op === "
 
 // ---- the hunt's strikes, as they land ----------------------------------------------------------------------------------------------
 
-/** Whether one that is tapped may guard all the same. */
-export const canStillGuard = (es: EncSim, s: FallState, f: Follower): boolean => f.wake || (s.flags["turn.wake"] ?? 0) > 0 || staticOf(es, s, f, "host_wake") > 0;
+/** Whether one that strikes or eats may guard all the same: by its own card, by its guest's, or for this turn. */
+export const canStillGuard = (es: EncSim, s: FallState, f: Follower): boolean => f.wake || (s.flags["turn.wake"] ?? 0) > 0 || staticOf(es, s, f, "still_guards") > 0 || staticOf(es, s, f, "host_wake") > 0;
 const canGuard = (es: EncSim, s: FallState, f: Follower): boolean => !f.tapped || canStillGuard(es, s, f);
 
 /** The followers standing against a strike, in the order she put them there. */
