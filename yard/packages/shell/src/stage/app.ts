@@ -629,6 +629,7 @@ export class StageApp {
   }
 
   destroy(): void {
+    if (this.destroyed) return;
     this.destroyed = true;
     this.told.carry(new Map(), this.deps.onAway);
     if (this.redraw !== null) clearTimeout(this.redraw);

@@ -37,7 +37,7 @@ import { bottlesGo } from "./foe-words/bottles.ts";
 import { keepsEnergy } from "./foe-words/moon.ts";
 import { settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
-import { holding, reaches, stays } from "./holds.ts";
+import { holding, reaches, stays, useUp } from "./holds.ts";
 import { doesBothLines, payLay } from "./lays.ts";
 import { leverCost } from "./payload.ts";
 import { coupledFlatcars, flatcarOf, freshRun, leave, light, newChain, runTrain } from "./run.ts";
@@ -92,6 +92,8 @@ function paysFor(ctx: TrainCtx, w: Whistle): void {
     port.couple(lay.card);
   }
   port.spendEnergy(leverCost(ctx, w.lever));
+  // Wide open costs the same whatever makes a Highball cheaper (payload.ts), so it leaves the first free one for later.
+  if (w.lever === "highball") useUp(ctx, "highballCost");
 }
 
 /** Step 2, the laid cards. */
