@@ -134,6 +134,8 @@ export function bringingIn<T>(es: EncSim, s: LineState, landing: Landing, deals:
     bringing = before;
   }
 }
+/** Whether a landing is coming down now. */
+export const landsNow = (): boolean => bringing !== undefined;
 /** The others have had their turn: whoever stepped in this one does what he came to do. */
 export function spotArrivals(es: EncSim, s: LineState): void {
   const came = s.arrivals ?? [];
