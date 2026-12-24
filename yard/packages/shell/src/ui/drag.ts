@@ -342,7 +342,7 @@ export function slides(row: Row, dx: number, dy: number): boolean {
 }
 
 /** What stands under a point for a card lifted from `from`, by where the targets were last measured: over the hand it was lifted from, nothing (`home`: over the hand for any card). */
-function landing(from: string, home = false): { readonly measure: () => void; readonly over: (p: { readonly x: number; readonly y: number }) => Required<Pick<DragState, "over" | "on">> } {
+function landing(from: string, home = false, near?: Parameters<typeof startDrag>[0]["near"]): { readonly measure: () => void; readonly over: (p: { readonly x: number; readonly y: number }) => Required<Pick<DragState, "over" | "on">> } {
   let targets: DropTarget[] = [];
   let hand: Rect | null = null;
   return {
@@ -351,7 +351,7 @@ function landing(from: string, home = false): { readonly measure: () => void; re
       if (from === "hand" || home) hand = designRect(document.querySelector('[data-zone="hand"]'));
     },
     over: (p) => {
-      const t = hand !== null && inside(hand, p.x, p.y, 0) ? null : targetUnder(targets, p.x, p.y, from === "hand" ? SEAM : SLOP);
+      const t = hand !== null && inside(hand, p.x, p.y, 0) ? null : (targetUnder(targets, p.x, p.y, from === "hand" ? SEAM : SLOP) ?? near?.(targets, p, hand) ?? null);
       return { over: t?.name ?? null, on: t?.rect ?? null };
     },
   };
@@ -429,6 +429,8 @@ export function startDrag(opts: {
   readonly away?: boolean;
   /** What is under a point of the page, in design px, in the place of the page's `data-drop` boxes: the card's own places. */
   readonly over?: (x: number, y: number) => string | null;
+  /** A point on no target and not over the hand (`hand`, where it stands): the place near enough to take the card all the same, among the page's targets, or null. */
+  readonly near?: (targets: readonly DropTarget[], point: { readonly x: number; readonly y: number }, hand: Rect | null) => DropTarget | null;
   /** A card that can go nowhere: where a press would have lifted it this is asked in its place, once, and nothing is lifted. */
   readonly refuse?: (at: { readonly x: number; readonly y: number }) => void;
   /** The card lifted sprang back with nothing asked of `onDrop`: Escape, or a pointer taken away. */
@@ -449,7 +451,7 @@ export function startDrag(opts: {
     const r = row!.getBoundingClientRect();
     return ev.clientY >= r.top && ev.clientY <= r.bottom;
   };
-  const { measure, over: landsOn } = landing(opts.from, opts.away);
+  const { measure, over: landsOn } = landing(opts.from, opts.away, opts.near);
   /** Whether a card of the hand is still where it was (`CLICK`). */
   const near = (p: { x: number; y: number }): boolean => opts.from === "hand" && Math.hypot(p.x - start.x, p.y - start.y) < CLICK.near;
   const over = (p: { x: number; y: number }): ReturnType<typeof landsOn> => (near(p) ? { over: null, on: null } : opts.over === undefined ? landsOn(p) : { over: opts.over(p.x, p.y), on: null });

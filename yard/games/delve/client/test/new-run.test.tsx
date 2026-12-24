@@ -9,6 +9,9 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts";
+import type { KeyValueStore } from "../../../../packages/shell/src/session/save.ts";
+import { memoryStore, writeLast, writePast } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { DEALS } from "../../deals/index.ts";
@@ -22,8 +25,8 @@ import { nearBlack, redOrOrange, shares } from "./palette.ts";
 
 const SIZES = [[1440, 900], [1024, 768], [844, 480]] as const;
 
-function page(screen: "title" | "newRun", w: number, h: number): string {
-  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+function page(screen: "title" | "newRun", w: number, h: number, storage: KeyValueStore | null = null): string {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.toTitle();
   if (screen === "newRun") store.openNewRun();
@@ -52,12 +55,18 @@ describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
   });
 
   // Regression (a fresh player, 2026-12-22): six unknown marks in a panel, each "Not met yet", were the widest thing on the page.
-  it("says in one small line what a win on Hard opens, and draws no mark of a wager not met", () => {
-    for (const [w, h] of SIZES) {
-      const m = page("newRun", w, h);
-      expect(m).toContain("Win on Hard and your next run can take a wager.");
-      expect(m).not.toContain("data-deal-mark");
-    }
+  it("says in the tooltip of one mark what a win on Hard opens, once a run has ended here, and draws no wall of wagers not met", () => {
+    const ended = memoryStore();
+    writePast(ended, client.ns, withRun(NO_PAST, { won: false, difficulty: "regular", at: null, where: null, by: null }).past);
+    // Hard is picked, as it was last: on Regular the mark keeps its room and is not seen.
+    writeLast(ended, client.ns, "hard");
+    for (const [w, h] of SIZES)
+      for (const storage of [null, ended]) {
+        const m = page("newRun", w, h, storage);
+        expect(m.includes('aria-label="Wagers. Win on Hard and your next run can take a wager."')).toBe(storage !== null);
+        expect(m).not.toContain(">Win on Hard and your next run");
+        expect(m).not.toContain("data-deal-mark");
+      }
   });
 
   it("stands in the title's voxel scene, with the choice of Regular or Hard over it", () => {

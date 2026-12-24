@@ -483,7 +483,7 @@ export function cardPage(model: Model, c: CardFacts, plan?: RunPlan): string {
   const body = `<div class="hero">
 <div class="card-pair${upgradeShows(c) ? "" : " card-one"}">${cardFace(model, from, c, false, false)}${upgradeShows(c) ? cardFace(model, from, c, true, false) : ""}</div>
 <div class="hero-side"><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${c.tiers === null || (ownUpgrade(model) && c.tiers.length < 3) || oneTier(c.tiers) ? "" : `
-<h2>Tiers</h2>${tiersList(model, from, c.tiers)}`}
+<h2>${esc(model.own.lines.tiers ?? "Tiers")}</h2>${tiersList(model, from, c.tiers)}`}
 ${termDefs === "" ? "" : `<h2>Keywords</h2><dl class="term-defs">${termDefs}</dl>`}</div>
 </div>${askedOf(model, from, pageOf({ kind: "card", id: d.id }), `c:${c.slug}`, "Questions")}
 ${comesFrom(model, plan, from, `c:${d.id}`) ?? (kin.length === 0 ? "" : `<h2>${d.type === "junk" ? "Other Junk" : one ? `More ${esc(d.rarity)} cards` : `More ${esc(deckName(model, d.archetype))} cards`}</h2><ul class="strip">${kin.map((k) => `<li>${a(from, cardPath(k), `${picture(k.art, "", "pic-thumb")}<span>${esc(k.def.name)}</span>`, "thumb", ` data-tip="c:${esc(k.slug)}"`)}</li>`).join("")}</ul>`)}
@@ -502,7 +502,7 @@ function tiersList(model: Model, from: string, tiers: NonNullable<CardFacts["tie
   const first = tiers[0];
   const last = tiers.at(-1);
   if (first !== undefined && last !== undefined && tiers.length > 1 && tiers.every((t) => t.text === first.text)) {
-    return `<p class="tiers-same">The same words at every tier, from ${esc(first.name)} to ${esc(last.name)}.</p>`;
+    return `<p class="tiers-same">The same words from ${esc(first.name)} to ${esc(last.name)}.</p>`;
   }
   return `<dl class="tiers">${tiers.map((t) => `<dt>${esc(t.name)}</dt><dd>${rich(t.text, roPlay(model, from))}</dd>`).join("")}</dl>`;
 }

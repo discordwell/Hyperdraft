@@ -84,6 +84,8 @@ const WIDE_REST = 18 + PHONE.tap + 2 * 6;
 const DESK_REST = 2 * 21 + 2 * 48 + 3 * 16;
 /** The room under a list's large card on the desk for what is said of it, whatever it is, so the card keeps its place: four lines. */
 const LIST_SAYS = 4 * 21;
+/** The same where a sign stands there and only a card that stays in says its why. */
+const LIST_SIGN = 2 * 21;
 /** What the desk's page takes of its box round the list: its edges, and over the list the ask with a line under it. */
 const DESK_ROUND = { w: 2 * 32, h: 2 * 24, ask: 76 } as const;
 
@@ -110,6 +112,8 @@ function pilesOf(cards: readonly TakeOutCard[], stay = false): readonly (readonl
 export function TakeOut(props: {
   readonly cards: readonly TakeOutCard[];
   readonly words: TakeOutWords;
+  /** For a game whose pages keep their sentences under the pointer: what stands over the deck in the ask's place, which is then only read out; and under a card picked in `gone`'s, which the button then says. */
+  readonly signs?: { readonly ask: ReactNode; readonly gone: (uid: number) => ReactNode };
   /** What it costs, drawn on the button that takes it. */
   readonly price: ReactNode;
   readonly zone: string;
@@ -139,7 +143,7 @@ export function TakeOut(props: {
 }) {
   const phone = useForm() === "phone";
   const box = useDesignBox();
-  const at = phone ? HAND : DESK;
+  const at = phone ? HAND : DESK, says = props.signs === undefined ? LIST_SAYS : LIST_SIGN;
   const [picked, setPicked] = useState<number | null>(props.first ?? null);
   const [pointed, point] = useState<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -177,6 +181,9 @@ export function TakeOut(props: {
   };
   const tip = useTip(props.back?.tip ?? { title: "Back", line: "Nothing is taken out and nothing is paid." });
   const first = useTip({ title: props.words.take, line: "Pick a card first." });
+  // A sign under the card is no line of words.
+  const { gone } = props.words;
+  const does = useTip({ title: props.words.take, line: typeof gone === "string" ? gone : "" });
   // In a list the one pointed at stands large, and the one picked again once the pointer has left it, or all the while (`twice`).
   const [one, other] = twice ? [picked, pointed] : [pointed, picked];
   const large = props.list === undefined ? going : (props.cards.find((c) => c.uid === one) ?? props.cards.find((c) => c.uid === other) ?? null);
@@ -199,7 +206,7 @@ export function TakeOut(props: {
   };
   // The picked card is drawn at its size and then grown whole, its words with it, as far as its column and the page's
   // height let it. On a page a few hundred px tall it gives way to what stands under it instead.
-  const room = box === null ? at.big.h : box.size.h - props.top - 2 * at.edge - (phone ? HAND_REST : DESK_REST) - (phone || props.list === undefined ? 0 : LIST_SAYS - 2 * 21);
+  const room = box === null ? at.big.h : box.size.h - props.top - 2 * at.edge - (phone ? HAND_REST : DESK_REST) - (phone || props.list === undefined ? 0 : says - 2 * 21);
   const page = { w: (box?.size.w ?? 0) - DESK_ROUND.w, h: (box?.size.h ?? 0) - props.top - DESK_ROUND.h - DESK_ROUND.ask };
   const lay = props.list === undefined || phone ? null : listLay(page, props.list.sizes, 1);
   const tall = Math.min(at.big.h, room);
@@ -223,9 +230,11 @@ export function TakeOut(props: {
   const stays = phone && why !== null ? why : phone && comes !== "" ? comes : props.words.stays !== undefined && props.cards.some((c) => c.key === null) ? props.words.stays : (props.words.under ?? null);
   const ask = (
     <div className="col" data-take-out-ask="" style={{ flex: phone ? "1 1 0" : "none", minWidth: 0, gap: phone ? 0 : 6, alignItems: phone ? "flex-start" : "center" }}>
-      <h2 className="display" style={{ margin: 0, fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", lineHeight: 1.1 }}>
-        {props.words.ask}
-      </h2>
+      {props.signs?.ask ?? (
+        <h2 className="display" style={{ margin: 0, fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", lineHeight: 1.1 }}>
+          {props.words.ask}
+        </h2>
+      )}
       {stays !== null && <span style={{ fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.25, opacity: 0.8 }}>{stays}</span>}
     </div>
   );
@@ -287,12 +296,12 @@ export function TakeOut(props: {
           {large !== null && <span style={{ display: "block", width: big.w, height: big.h, transformOrigin: "0 0", transform: `scale(${grown})` }}>{draw(large, { ...big, zone: `${props.zone}-picked`, large: true, selected: false, inSight: big.w })}</span>}
         </span>
         {(large?.says === undefined || (!phone && large.says.gone !== "")) && (
-          <span style={{ textAlign: "center", lineHeight: phone ? "18px" : 1.3, ...(props.list === undefined ? {} : { height: phone ? 2 * 18 : LIST_SAYS }), ...(wide ? { whiteSpace: "nowrap" } : {}), ...(large === null || (phone && why !== null) ? { visibility: "hidden" } : {}) }}>
-            {why ?? large?.says?.gone ?? props.words.gone}
+          <span style={{ textAlign: "center", lineHeight: phone ? "18px" : 1.3, ...(props.list === undefined ? {} : { height: phone ? 2 * 18 : says }), ...(wide ? { whiteSpace: "nowrap" } : {}), ...(large === null || (phone && why !== null) ? { visibility: "hidden" } : {}) }}>
+            {why ?? (props.signs !== undefined ? large !== null && props.signs.gone(large.uid) : (large?.says?.gone ?? props.words.gone))}
           </span>
         )}
         <span onClickCapture={once} style={{ display: "inline-flex", maxWidth: "100%" }}>
-          <ActionButton actionKey={going?.key ?? null} {...(going === null ? { tip: first } : props.list !== undefined ? { tip: null } : {})} control={TAKE_OUT.take} onPressed={() => going !== null && props.onTaken?.(going.uid)} style={{ display: "inline-flex", alignItems: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...(phone ? { fontSize: "var(--fs-md)", padding: "0 14px", minHeight: PHONE.tap } : {}) }}>
+          <ActionButton actionKey={going?.key ?? null} {...(going === null ? { tip: first } : props.signs !== undefined ? { tip: does } : props.list !== undefined ? { tip: null } : {})} control={TAKE_OUT.take} onPressed={() => going !== null && props.onTaken?.(going.uid)} style={{ display: "inline-flex", alignItems: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...(phone ? { fontSize: "var(--fs-md)", padding: "0 14px", minHeight: PHONE.tap } : {}) }}>
             <span className="display">{going?.says?.take ?? props.words.take}</span>
             {going?.says === undefined ? props.price : going.says.price}
           </ActionButton>

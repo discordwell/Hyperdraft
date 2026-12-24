@@ -220,6 +220,26 @@ describe("where its fights have a foe start", () => {
   });
 });
 
+// Regression (2026-12-23): the fights a page is held to are played on Regular, so an opening that only one who comes in on
+// Hard has was "never seen" there, and Delve!'s wiki check failed on its Lamp-eater.
+describe("a foe that opens so only where it comes in on Hard alone", () => {
+  const slot = (more: Partial<EnemySlot> = {}): EnemySlot => ({ enemy: enemyId("late"), cast: null, ownStep: null, ...more });
+  const [a, w] = [actionId("a"), actionId("w")];
+  const claims = (hard: boolean): readonly string[] => {
+    const base = Object.values(noir.content.cases).find((k) => k.enemies.length === 1 && k.waves.length === 0)!, comes = some([{ enemies: some([slot({ opensWith: [w] })]), turn: 3 }]);
+    const pattern: PatternDef = { actions: some([a, w].map((id): ActionDef => ({ id, name: id.toUpperCase(), effect: [{ op: "attack", amount: 1, times: 1 }] }))), opener: [], then: { kind: "cycle", order: [a] }, swaps: [] };
+    const late = { ...noir.content.enemies[MUGGER]!, id: enemyId("late"), pattern };
+    const kase: CaseDef = { ...base, id: caseId("late_0"), enemies: [slot()], ...(hard ? { hardWaves: comes } : { waves: comes }) };
+    const game: Game = { ...noir, content: { ...noir.content, enemies: { ...noir.content.enemies, [late.id]: late }, cases: { ...noir.content.cases, [kase.id]: kase } } };
+    const { sentences, claims: held } = describeEnemy(game, late);
+    expect(sentences.map(plainSentence).join(" ")).toContain("In some fights it opens with W 1.");
+    return held.map((c) => c.kind);
+  };
+  it("says so on its page, and holds it to no fight on Regular", () => {
+    expect([claims(true).includes("opensWith"), claims(false).includes("opensWith")]).toEqual([false, true]);
+  });
+});
+
 // Regression (2026-12-23): a hit that grows is written in the data as an action each time, and the pages of ten of Only
 // Skating's foes, its bosses among them, gave it ten times, with the whole order between.
 describe("a move that grows", () => {

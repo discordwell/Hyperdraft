@@ -85,6 +85,8 @@ export type GameTerms = {
   readonly unsaid?: readonly string[];
   /** What the game says of itself that is no term, thing or rule (a stop of its map, how a run ends), each a page `u:<id>`. */
   readonly pages?: readonly OwnPage[];
+  /** What a rule's page is called, by the rule's id, where the id's last part ("course.fell") is no word a player reads. */
+  readonly ruleTitles?: Readonly<Record<string, string>>;
 };
 
 /**

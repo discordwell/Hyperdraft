@@ -19,6 +19,7 @@ import type { Later } from "./app/later.ts";
 import type { Lesson } from "./lesson/play.ts";
 import type { SentTable } from "./art/sent.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
+import type { TipExtra } from "./ui/tip-extra.ts";
 import type { Counts } from "./ui/count.ts";
 import type { HandMoves } from "./ui/hand/way.ts";
 import type { NumberLook } from "./stage/fx/numbers.ts";
@@ -423,6 +424,8 @@ export type DealDress = {
   readonly Mark: ComponentType<{ readonly mark: DealMark; readonly size: number }>;
   /** What pointing at a laid deal says, for a card that does not print the deal's whole rule; that a press starts the run when absent. */
   readonly rule?: (deal: Deal) => string;
+  /** What stands under those words: the cards a deal's words name, say, which a finger learns by a hold on the deal alone. */
+  readonly shows?: (deal: Deal) => TipExtra | undefined;
   readonly words: {
     /** What the game calls them, over the wall ("Sponsors"). */
     readonly wall: string;
@@ -433,8 +436,9 @@ export type DealDress = {
     /** What an ending's main control says after the game's own words for it, with none and with the one just played; ", no deal" and " with <name>" where the game does not say. */
     readonly again?: { readonly none: string; readonly on: (name: string) => string };
     /**
-     * One line in place of the wall while the player has met none of them and is offered none ("Win on Hard and your next
-     * run can take a wager."). The wall of unknown marks stands there for a game that gives none.
+     * What one mark in place of the wall says in its tooltip while the player has met none of them and is offered none ("Win
+     * on Hard and your next run can take a wager."), once a run has ended in this browser. The wall of unknown marks stands
+     * there for a game that gives none.
      */
     readonly closed?: string;
   };
@@ -1344,6 +1348,8 @@ export type Intent = {
   readonly chips: readonly IntentChip[];
   /** Drawn as an unread stamp: the figure's intent is not seen from here. */
   readonly unread: boolean;
+  /** What the stamp says, where the game has more to say than that the move is hidden. */
+  readonly says?: string;
 };
 
 /**

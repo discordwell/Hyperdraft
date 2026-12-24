@@ -44,8 +44,8 @@ export type Claim =
 /** What a slot of some fight has its foe make before its order (core `EnemySlot.opensWith`), and the place in that order it goes on from (`opensOn`, `skip`), from 0. */
 export type Opening = { readonly moves: readonly ActionId[]; readonly from: number };
 
-/** A beginning that is not the top of the order, and who has it: every one of its kind; one of those that stand together as a fight begins (`of` them, null where that differs); whoever comes in later; or some, in some fights. */
-type Start = Opening & ({ readonly who: "all" | "later" | "some" } | { readonly who: "one"; readonly of: number | null });
+/** A beginning that is not the top of the order, and who has it: every one of its kind; one of those that stand together as a fight begins (`of` them, null where that differs); whoever comes in later; or some, in some fights. `hard`: nobody has it but one who comes in on Hard alone (core `CaseDef.hardWaves`). */
+type Start = Opening & { readonly hard?: true } & ({ readonly who: "all" | "later" | "some" } | { readonly who: "one"; readonly of: number | null });
 
 export type Behaviour = {
   readonly sentences: readonly Sentence[];
@@ -312,7 +312,8 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
   // One made before its order that its order begins with is made twice (the Fence Walker's Step Over, 2026-12-23).
   const onTo = (o: Opening): Part[] => (at(o) === undefined ? [] : o.moves.at(-1) === at(o) ? [" twice"] : o.from === 0 ? [] : [", then goes straight to ", actionOf(pattern, at(o)!).name]);
   if (some.length > 0) sentences.push(["In some fights it opens with ", ...some.flatMap((o, k): Part[] => [...(k === 0 ? [] : [", or with "]), ...o.moves.flatMap((id, i): Part[] => [...(i === 0 ? [] : [", then "]), part(id)]), ...onTo(o)]), "."]);
-  if (openings.length > 0) claims.push({ kind: "opensWith", openings });
+  // The fights it is held to are played on Regular (simulate.ts), where nobody opens as one does who comes in on Hard alone.
+  if (openings.some((o) => o.hard !== true)) claims.push({ kind: "opensWith", openings });
   if (!here) sentences.push(...beginnings(starts, (o) => (at(o) === undefined ? null : actionOf(pattern, at(o)!).name)));
   if (starts.some((o) => o.moves.length === 0)) claims.push({ kind: "starts", at: [...(starts.some((o) => o.who === "all") ? [] : [0]), ...starts.flatMap((o) => (o.moves.length > 0 ? [] : [o.from]))] });
 
@@ -372,15 +373,16 @@ function readStarts(game: Game, pattern: PatternDef): readonly Start[] {
   const slots = (all: readonly EnemySlot[]): readonly Opening[] => all.filter((s) => s.enemy === kind).map(startOf);
   const firsts = Object.values(game.content.cases).map((c) => slots(c.enemies));
   const laters = slots(Object.values(game.content.cases).flatMap((c) => [...c.waves, ...(c.hardWaves ?? [])].flatMap((w) => w.enemies)));
+  const regular = [...firsts.flat(), ...slots(Object.values(game.content.cases).flatMap((c) => c.waves.flatMap((w) => w.enemies)))];
   const all = [...firsts.flat(), ...laters].filter((o, i, list) => list.findIndex(isStart(o)) === i);
   if (all.length === 1 && !isStart(TOP)(all[0]!) && !calledIn(game, kind)) return [{ ...all[0]!, who: "all" }];
   const together = firsts.filter((f) => f.length > 1);
   const apart = [...firsts.filter((f) => f.length === 1).flat(), ...laters];
   return all.filter((o) => !isStart(TOP)(o)).map((o): Start => {
-    const is = isStart(o);
-    if (together.length > 0 && together.every((f) => f.filter(is).length === 1) && !apart.some(is)) return { ...o, who: "one", of: together.every((f) => f.length === together[0]!.length) ? together[0]!.length : null };
-    if (laters.length > 0 && laters.every(is) && !firsts.flat().some(is)) return { ...o, who: "later" };
-    return { ...o, who: "some" };
+    const is = isStart(o), hard = regular.some(is) ? {} : ({ hard: true } as const);
+    if (together.length > 0 && together.every((f) => f.filter(is).length === 1) && !apart.some(is)) return { ...o, ...hard, who: "one", of: together.every((f) => f.length === together[0]!.length) ? together[0]!.length : null };
+    if (laters.length > 0 && laters.every(is) && !firsts.flat().some(is)) return { ...o, ...hard, who: "later" };
+    return { ...o, ...hard, who: "some" };
   });
 }
 
