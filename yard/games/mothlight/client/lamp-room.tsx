@@ -20,6 +20,7 @@ const SAID: Partial<Record<SettingRow["id"], { readonly title?: string; readonly
   speed: { title: "Speed", paper: "fight" },
   motion: { paper: "shop", words: { system: "As device", reduced: "Still" } },
   labels: { paper: "wreck" },
+  text: { paper: "cove" },
   record: { paper: "dark" },
 };
 const titleOf = (r: SettingRow): string => SAID[r.id]?.title ?? r.title;

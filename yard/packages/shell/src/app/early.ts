@@ -24,6 +24,7 @@ import type { Size } from "../page.ts";
 import { DIFFICULTIES, streakLine } from "../session/past.ts";
 import type { KeyValueStore } from "../session/save.ts";
 import { firstPast, playedBefore, readLast, readSettings } from "../session/save.ts";
+import { showText } from "../theme/text.ts";
 import { fingerCanTouch } from "../theme/touch.ts";
 import type { PressAt } from "../ui/again.ts";
 import { isAgain } from "../ui/again.ts";
@@ -384,7 +385,8 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   // His run is on its way, and the title is no page of it: where the new-run page cannot be drawn, the page waits.
   if (kept === null || (hard !== null && ask === null)) return;
   const known = kept;
-  const still = readSettings(storage, t.ns).motion;
+  const { motion: still, text } = readSettings(storage, t.ns);
+  showText(text);
   const loading = root.innerHTML;
   const button = (name: string | null) => (name === null ? null : root.querySelector<HTMLElement>(`[${EARLY}] ${name}`));
   const mark = () => {

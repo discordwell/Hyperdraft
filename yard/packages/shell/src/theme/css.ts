@@ -4,6 +4,7 @@
 
 import type { Rarity, Skin } from "../game.ts";
 import { KEYCAP_CSS } from "../app/input.ts";
+import { TEXT_ATTR, TEXT_MORE, asText } from "./text.ts";
 import { TOUCH_CSS } from "./touch.ts";
 
 export const RARITIES: readonly Rarity[] = ["starter", "common", "uncommon", "rare", "special"];
@@ -115,13 +116,13 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
     "--font-display": skin.fonts.faces.display,
     "--font-body": skin.fonts.faces.body,
     "--font-mono": skin.fonts.faces.mono,
-    "--fs-2xs": `${f["2xs"]}px`,
-    "--fs-xs": `${f.xs}px`,
-    "--fs-sm": `${f.sm}px`,
-    "--fs-md": `${f.md}px`,
-    "--fs-lg": `${f.lg}px`,
-    "--fs-xl": `${f.xl}px`,
-    "--fs-num": `${f.num}px`,
+    "--fs-2xs": asText(f["2xs"]),
+    "--fs-xs": asText(f.xs),
+    "--fs-sm": asText(f.sm),
+    "--fs-md": asText(f.md),
+    "--fs-lg": asText(f.lg),
+    "--fs-xl": asText(f.xl),
+    "--fs-num": asText(f.num),
     "--fs-title": `${f.title}px`,
     "--lh-body": String(m.lineHeight),
     "--track-display": m.trackDisplay,
@@ -148,7 +149,11 @@ export function skinCss(skin: Skin): string {
     .join("; ");
   return `
 :root { ${vars}; }
-[data-form="desk"] { ${Object.entries(METRICS.deskSize).map(([k, px]) => `--fs-${k}: ${px}px`).join("; ")}; }
+[data-form="desk"] { ${Object.entries(METRICS.deskSize).map(([k, px]) => `--fs-${k}: ${asText(px)}`).join("; ")}; }
+${Object.entries(TEXT_MORE).filter(([, more]) => more > 0).map(([k, more]) => `:root[${TEXT_ATTR}="${k}"] { --text-more: ${more}; }`).join("\n")}
+/* A card's words go by its own fitting, and its small ones with them. */
+:root[${TEXT_ATTR}] .card { --text-more: 0; ${Object.entries(METRICS.fontSize).map(([k, px]) => `--fs-${k}: ${px}px`).join("; ")}; }
+:root[${TEXT_ATTR}] [data-form="desk"] .card { ${Object.entries(METRICS.deskSize).map(([k, px]) => `--fs-${k}: ${px}px`).join("; ")}; }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: clip; }
 html { background: var(--ground); }

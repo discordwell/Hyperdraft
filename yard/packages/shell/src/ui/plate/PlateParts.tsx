@@ -15,6 +15,7 @@ import { useSnap, useStore } from "../../app/context.tsx";
 import { levelOf } from "../../stage/level.ts";
 import { speedFactor } from "../../stage/timing.ts";
 import { METRICS, PHONE, pressRoom } from "../../theme/css.ts";
+import { useTextPx } from "../text-px.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
@@ -58,19 +59,28 @@ export function HpBar(props: { readonly hp: number; readonly max: number; readon
  */
 export function usePlateText(): (px: number) => number {
   const phone = useForm() === "phone";
-  const least = useDeskLeast();
-  return (px) => Math.max(phone ? PHONE.text : least, px);
+  const desk = useDeskLeast(), as = useTextPx();
+  const least = phone ? as(PHONE.text) : desk;
+  return (px) => Math.max(least, px);
+}
+
+/** The least a name under a glyph is printed at with Names on. */
+export function useNameLeast(): number {
+  const phone = useForm() === "phone", { named } = useStore().skin.tokens.plate;
+  return phone ? 11 : (named ?? 11);
 }
 
 /** The size a chip's name is printed at under it with Names on, by the chip's `u`. */
 export function useNamePx(): (u: number) => number {
-  const phone = useForm() === "phone";
-  const named = useStore().skin.tokens.plate.named ?? 11;
-  return (u) => Math.max(phone ? 11 : named, 11 * u);
+  const least = useNameLeast(), as = useTextPx();
+  return (u) => Math.max(as(least), 11 * u);
 }
 
-/** The least a number on a desk's plate is drawn at, in design px: the skin's own, or the least anything one reads there is. */
-export const useDeskLeast = (): number => useStore().skin.tokens.plate.least ?? METRICS.deskSize.xs;
+/** The least a number on a desk's plate is drawn at, in design px: the skin's own, or the least anything one reads there is, as large as the player has it. */
+export const useDeskLeast = (): number => {
+  const as = useTextPx();
+  return as(useStore().skin.tokens.plate.least ?? METRICS.deskSize.xs);
+};
 
 /** The size of a health's most, after its number. */
 const mostSize = (u: number): number => Math.max(12, 14 * u);

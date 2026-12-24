@@ -279,12 +279,17 @@ export type MotionSetting = "system" | "reduced" | "full" | "lively";
 /** How much the stage moves (BRIEF 5.16's three levels): `?motion=` on the page, else the setting. */
 export type MotionLevel = "off" | "light" | "lively";
 
+/** How large a player has the words. */
+export type TextSize = "normal" | "large" | "largest";
+
 /** Settings are a game's (`yard.<ns>.settings`); these are the shell's. */
 export type Settings = {
   readonly speed: Speed;
   readonly motion: MotionSetting;
   /** Label mode: each glyph's name printed under it, for a player who wants words. */
   readonly labels: boolean;
+  /** How large the words stand (theme/text.ts). */
+  readonly text: TextSize;
   /** Runs are recorded and sent (BRIEF 5.13); off, nothing of a run is recorded or sent (session/session.ts `stopRecording`). */
   readonly record: boolean;
   /** The game's skin by id, or null for its first (a game with one skin shows no choice). */
@@ -296,7 +301,7 @@ export type Settings = {
   readonly effects: number;
 };
 
-export const DEFAULT_SETTINGS: Settings = { speed: "normal", motion: "system", labels: false, record: true, skin: null, sound: true, music: 1, effects: 1 };
+export const DEFAULT_SETTINGS: Settings = { speed: "normal", motion: "system", labels: false, text: "normal", record: true, skin: null, sound: true, music: 1, effects: 1 };
 
 /** What the shell's store holds besides the game's local state; every view may read it. */
 export type ShellState = {

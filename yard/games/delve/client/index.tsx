@@ -7,6 +7,7 @@
 import { starterTier } from "../../../packages/core/src/index.ts";
 import type { GameWords } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { CREDIT_PARTS } from "../audio/credits.ts";
 import { game } from "../content/index.ts";
 import MANIFEST from "../game.json" with { type: "json" };
@@ -112,7 +113,7 @@ export const words: GameWords = {
 };
 
 /** The notes a mouse opens are 17 px (2026-12-23, off a film). */
-const NOTES_CSS = "@media (hover: hover) { .tip { --fs-sm: 17px; } }\n";
+const NOTES_CSS = `@media (hover: hover) { .tip { --fs-sm: ${asText(17)}; } }\n`;
 
 // The turns' dress, what answers the pointer and the size of a card's signs and notes stand with the document, for every page.
 if (typeof document !== "undefined") {

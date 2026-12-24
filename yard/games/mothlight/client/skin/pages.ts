@@ -1,6 +1,7 @@
 // How the pages between fights look (shore.tsx, pages/). Sizes are in `--u`, a design px of a page 900 high, with a floor
 // where a small window would make words too small to read. One warm light: `--lamp` marks what is lit and what goes on.
 
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 import { fires } from "../skin-sprites.ts";
 import { FLOAT_CSS } from "./float.ts";
 import { cornerStyle } from "./harbour.ts";
@@ -37,7 +38,7 @@ body .deal-card .card-kind { font-size: 11.6px; height: 14px; line-height: 14px;
 /* A long text leaves its picture a lower window: it shows the picture's middle, where the thing itself stands (card-art/kit.ts). */
 body .card-window { border-radius: 4px !important; border-color: var(--kind, var(--card-frame)); grid-template-rows: minmax(0, 1fr); }
 /* What an explanation says: a card's upgrade stands beside the card, whose own words are there to read. */
-body .tip { padding: 10px 14px !important; --fs-sm: 16px; --fs-xs: 16px; }
+body .tip { padding: 10px 14px !important; --fs-sm: ${asText(16)}; --fs-xs: ${asText(16)}; }
 body .tip :is([data-tip-hold-key], [data-tip-hold-mouse]) { font-size: 16px !important; }
 body .tip .display:not(.card *) { text-transform: none !important; letter-spacing: 0 !important; font-size: 21px !important; line-height: 1.2 !important; }
 body .tip [data-upgrades] > .small { text-transform: none !important; letter-spacing: 0 !important; font-size: 16px !important; font-weight: 700; }

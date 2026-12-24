@@ -3,6 +3,7 @@
 // skin's stylesheet, so the title that stands before the script has it too. Colours are the skin's, by name.
 
 import { CORNER_KEY } from "../../../packages/shell/src/app/corner.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { DESK_EDGE, UNDER_SIGN, marginOf } from "./margins.ts";
 import { CURVE } from "./pace.ts";
 import { DRAWER } from "./shape.tsx";
@@ -107,7 +108,7 @@ const letters = `
 [data-form] { text-wrap-style: balance; }
 [data-words="rules"], [data-region="wants-out"] span:not(.display) { font-family: var(--font-body); letter-spacing: normal; }
 [data-form="desk"] .small { font-size: 16px; }
-[data-form="desk"] :is([data-words="rules"], [data-road-sign], [data-region="wants-out"] span:not(.display)) { --fs-sm: 16px; }
+[data-form="desk"] :is([data-words="rules"], [data-road-sign], [data-region="wants-out"] span:not(.display)) { --fs-sm: ${asText(16)}; }
 `;
 
 /** The live picture comes up over the still of her in one short fade, and no second one of the shell's. */

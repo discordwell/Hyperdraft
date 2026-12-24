@@ -46,6 +46,8 @@ import { followActs } from "../wiki/reached.ts";
 import { cardFaceOf, wordsOf } from "./card/faces.ts";
 import { Card, RulesText } from "./card/Card.tsx";
 import { METRICS, PHONE } from "../theme/css.ts";
+import { asText } from "../theme/text.ts";
+import { useTextPx } from "./text-px.ts";
 import type { TipExtra } from "./tip-extra.ts";
 export type { TipExtra };
 
@@ -1608,12 +1610,12 @@ function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonly faces
  * upgrade." for a card at its top (rule 7). One explanation a card: never a second beside it.
  */
 function CardSection(props: { readonly face: CardFace; readonly ups: readonly CardFace[] | null; readonly words: boolean; readonly phone: boolean; readonly faces: Faces; readonly letters: CSSProperties }) {
-  const { ups } = props;
+  const { ups } = props, px = useTextPx();
   return (
     <div data-explain-card={props.face.title} style={{ marginTop: 4 }}>
       {props.words && wordsOf(props.face) !== "" && (
-        <div data-explain-words="" style={{ fontSize: props.phone ? PHONE.rules + 1 : "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
-          <RulesText text={wordsOf(props.face)} size={props.phone ? PHONE.rules + 1 : METRICS.deskSize.sm} tips={true} names="after" />
+        <div data-explain-words="" style={{ fontSize: props.phone ? asText(PHONE.rules + 1) : "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
+          <RulesText text={wordsOf(props.face)} size={px(props.phone ? PHONE.rules + 1 : METRICS.deskSize.sm)} tips={true} names="after" />
         </div>
       )}
       {ups !== null &&
@@ -1623,7 +1625,7 @@ function CardSection(props: { readonly face: CardFace; readonly ups: readonly Ca
           </div>
         ) : (
           <div data-upgrades="" style={{ marginTop: 6 }}>
-            <div className="small" style={{ fontSize: props.phone ? PHONE.text : HINT, marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
+            <div className="small" style={{ fontSize: props.phone ? asText(PHONE.text) : HINT, marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
               {ups.length === 1 ? EXPLAIN_WORDS.upgraded : EXPLAIN_WORDS.upgrades}
             </div>
             <UpgradeFaces key={props.faces.at} ups={ups} faces={props.faces} letters={props.letters} />
@@ -1636,7 +1638,7 @@ function CardSection(props: { readonly face: CardFace; readonly ups: readonly Ca
 /** An explanation's room inside its edge. */
 const PAD = { y: 7, x: 10 } as const;
 /** What a note says of itself (that it can be held, that what follows are upgrades), smaller than what it is about. */
-const HINT = "min(var(--fs-xs), 14px)";
+const HINT = `min(var(--fs-xs), ${asText(14)})`;
 /**
  * How far past its foot a held explanation may reach with nothing to read there: a marked word on its last line is 14 px
  * deeper to a finger than its letters (Words.tsx, `.kw-in`), and `PAD.y` holds half of that. A line is 17 px at the least.

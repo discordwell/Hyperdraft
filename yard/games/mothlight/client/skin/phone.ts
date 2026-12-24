@@ -4,6 +4,7 @@
 
 import type { CSSProperties } from "react";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 import { LIFT } from "../phone/layout.ts";
 import { SHEET } from "./pages.ts";
 
@@ -296,7 +297,7 @@ const CSS = `
 .ph-rows li:has(> span:first-child:empty) { grid-template-columns: 1fr; }
 .ph-rows li > span:first-child:empty { display: none; }
 .tip:has(.ph-rows[data-all]) [data-tip-terms] { display: none !important; }
-[data-form="phone"] .tip { --fs-sm: 14px; --fs-xs: 13px; padding: 8px 12px !important; }
+[data-form="phone"] .tip { --fs-sm: ${asText(14)}; --fs-xs: ${asText(13)}; padding: 8px 12px !important; }
 [data-form="phone"] .tip .display { font-size: 17px !important; }
 [data-form="phone"] .tip:has(.ph-rows:not([data-listed=""])) { top: 50px !important; max-height: calc(100% - 66px - clamp(92px, 28%, 120px)) !important; }
 [data-form="phone"] .tip:has([data-listed^="pip"]) { left: 6px !important; width: calc(37% - 14px); max-width: none !important; }

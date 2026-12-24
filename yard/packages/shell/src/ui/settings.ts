@@ -28,7 +28,7 @@ export type Slides = {
 
 /** A thing to set. Its control on the page is `data-setting="<id>-<v>"` for each option, and `data-setting="<id>"` for a slider. */
 export type SettingRow = {
-  readonly id: "sound" | "music" | "effects" | "screen" | "speed" | "motion" | "labels" | "record" | "skin";
+  readonly id: "sound" | "music" | "effects" | "screen" | "speed" | "motion" | "labels" | "text" | "record" | "skin";
   readonly title: string;
   /** What it is, where its title does not say it. */
   readonly note?: string;
@@ -62,6 +62,12 @@ const MOTIONS: readonly SettingOption[] = [
   { v: "reduced", label: "Off", line: "Nothing shakes or slides." },
   { v: "full", label: "Light", line: "The figures move a little." },
   { v: "lively", label: "Lively", line: "The figures move a lot." },
+];
+
+const TEXTS: readonly SettingOption[] = [
+  { v: "normal", label: "Normal", line: "Words at their usual size." },
+  { v: "large", label: "Large", line: "Words a little larger." },
+  { v: "largest", label: "Largest", line: "Words as large as they go." },
 ];
 
 /** A volume in three steps, for a page with no slider. */
@@ -102,6 +108,8 @@ export function useSettings(): { readonly rows: readonly SettingRow[]; readonly 
     { id: "speed", title: "Replay speed", note: "How fast each step plays out. Instant shows the end at once.", options: SPEEDS, value: s.speed, pick: (v) => set({ speed: v as Settings["speed"] }) },
     { id: "motion", title: "Motion", note: "Off stops the shaking and sliding. Every number still shows.", options: MOTIONS, value: s.motion, pick: (v) => set({ motion: v as Settings["motion"] }) },
     { id: "labels", title: "Names", note: "Writes each symbol's name under it.", options: ON_OFF("Each symbol's name is written under it.", "Symbols alone; point at one to read its name."), value: s.labels ? "on" : "off", pick: (v) => set({ labels: v === "on" }) },
+    // How large what he reads stands, in the owner's words (2026-12-24): normal, large, largest.
+    { id: "text", title: "Text", options: TEXTS, value: s.text, pick: (v) => set({ text: v as Settings["text"] }) },
     { id: "record", title: "Record runs", note: RECORD_NOTE, options: ON_OFF("Each run is recorded.", "No run is recorded."), value: s.record ? "on" : "off", pick: (v) => set({ record: v === "on" }) },
     ...(skins.length > 1 ? [{ id: "skin", title: "Look", options: skins.map((k) => ({ v: k.id, label: k.title, line: `Draw the game in its ${k.title} look.` })), value: skin, pick: (v) => v !== skin && switchSkin(() => set({ skin: v })) } satisfies SettingRow as SettingRow] : []),
   ];

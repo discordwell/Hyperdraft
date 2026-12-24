@@ -10,6 +10,7 @@ import type { CSSProperties } from "react";
 import type { FigureId, Intent, IntentChip } from "../../game.ts";
 import { useForm } from "../../app/box.ts";
 import { useSnap, useStore } from "../../app/context.tsx";
+import { asText } from "../../theme/text.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import { arrivedStyle, useAlong } from "../presence.ts";
 import { useTip } from "../Tip.tsx";
@@ -48,14 +49,14 @@ function ChipNumber(props: { readonly chip: IntentChip; readonly u: number }) {
     return (
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2 * props.u }}>
         {c.n}
-        <span style={{ fontSize: `max(0.7em, ${phone ? 11 : least}px)` }}>×</span>
+        <span style={{ fontSize: `max(0.7em, ${phone ? asText(11) : `${least}px`})` }}>×</span>
         <Glyph name={c.per} size={Math.max(12, 18 * props.u)} />
         {c.times}
       </span>
     );
   return (
     <span>
-      {c.times > 1 && <span style={{ fontSize: `max(0.7em, ${phone ? 11 : least}px)` }}>{c.times}×</span>}
+      {c.times > 1 && <span style={{ fontSize: `max(0.7em, ${phone ? asText(11) : `${least}px`})` }}>{c.times}×</span>}
       {c.plus === true && "+"}
       {c.n}
     </span>
