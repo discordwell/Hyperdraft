@@ -215,7 +215,7 @@ export type Points = {
    * The most Fright a thing can take now, a loose one, or one in the cage by a thing's own rule alone (cage/foes), `room` as the families before left it (Infinity: no top), for the card being
    * played: Cut to Black, a card that stops at a nerve or sends the rest on. Returns the most.
    */
-  readonly room?: (p: FoldCtx & { readonly card: CardInfo | null; readonly th: ThingView; readonly room: number; /** What the card being played has given it already, where the Fright is the card's own. */ readonly given?: number }) => number;
+  readonly room?: (p: FoldCtx & { readonly card: CardInfo | null; readonly th: ThingView; readonly room: number; /** What the card being played has given it already, where the Fright is the card's own. */ readonly given?: number; /** The Fright is a noise's. */ readonly noise?: boolean }) => number;
   /**
    * The part of a noise that may panic a thing, of the `landed` that lands: Lights Out's better face, Make Some Noise!'s
    * extra. The rest frightens a thing as far as its nerve and no further. Returns the part.

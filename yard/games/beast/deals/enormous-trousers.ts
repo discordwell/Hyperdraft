@@ -18,10 +18,10 @@ export const ENORMOUS_TROUSERS: DealFile = {
     "economy.playsPerTurn.limit": PLAYS,
     "economy.playsPerTurn.shownFrom": 0,
   },
-  // What only draws, or counts what is drawn, finds nothing here; Wait For It would be free every turn. The last three are
+  // What only draws, or counts what is drawn, finds nothing here; Wait For It would be free every turn. The last four are
   // better upgraded by what they draw alone.
   leaves: [
-    ...(["read_rules", "previously_on", "head_count", "check_locks", "give_away", "sneak_peek", "night_shift", "cardboard_box", "encore", "triple_dog", "wait_for_it", "turn_it_up", "going_live", "jumble_sale"] as const).map(kindId),
-    ...(["clipboard", "prize_wheel", "popper", "commentary", "teleprompter", "turnstile", "sticky_note", "must_go", "prize_budget"] as const).map(trophyId),
+    ...(["read_rules", "previously_on", "head_count", "check_locks", "give_away", "sneak_peek", "night_shift", "cardboard_box", "encore", "triple_dog", "wait_for_it", "turn_it_up", "going_live", "jumble_sale", "megaphone"] as const).map(kindId),
+    ...(["clipboard", "prize_wheel", "popper", "commentary", "teleprompter", "turnstile", "sticky_note"] as const).map(trophyId),
   ],
 };

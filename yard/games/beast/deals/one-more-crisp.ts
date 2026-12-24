@@ -14,7 +14,7 @@ export const ONE_MORE_CRISP: DealFile = {
   // What is worth its draw alone, keeps a card for later or asks for the others in his hand: the next card comes up
   // anyway, a card draws nothing past it, and there are no others.
   leaves: [
-    ...(["read_rules", "previously_on", "head_count", "check_locks", "give_away", "sneak_peek", "night_shift", "cardboard_box", "encore", "triple_dog", "wait_for_it", "turn_it_up", "going_live", "jumble_sale", "clear_shelves", "warehouse", "gift_card"] as const).map(kindId),
-    ...(["clipboard", "prize_wheel", "popper", "commentary", "teleprompter", "turnstile", "sticky_note", "must_go", "prize_budget"] as const).map(trophyId),
+    ...(["read_rules", "previously_on", "head_count", "check_locks", "give_away", "sneak_peek", "night_shift", "cardboard_box", "encore", "triple_dog", "wait_for_it", "turn_it_up", "going_live", "jumble_sale", "megaphone", "clear_shelves", "warehouse", "gift_card"] as const).map(kindId),
+    ...(["clipboard", "prize_wheel", "popper", "commentary", "teleprompter", "turnstile", "sticky_note"] as const).map(trophyId),
   ],
 };

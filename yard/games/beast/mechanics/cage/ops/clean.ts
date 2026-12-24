@@ -130,9 +130,10 @@ const at: Points = {
     st.halved = [];
     delete st.edge;
   },
-  room: ({ s, card, th, room }) => {
+  room: ({ s, card, th, room, noise }) => {
     if (peek(s)?.edge !== undefined) return Math.min(room, th.left - 1);
-    return says(card, "stopAtNerve") || says(card, "passOver") ? Math.min(room, th.left) : room;
+    // 2026-12-24: a card that sends its spare Fright on still makes its noise, which lands on its own target too.
+    return says(card, "stopAtNerve") || (noise !== true && says(card, "passOver")) ? Math.min(room, th.left) : room;
   },
   frightened: (p) => {
     // A thing that sends such Fright on by a rule of its own (the Office Chair) does it first, and nothing is left for the card.

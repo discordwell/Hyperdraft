@@ -498,12 +498,12 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "hype-use": {
     says: "fact",
-    shows: "At 2 Hype The Unboxing frightens 12 and not its 6, and The Big Reveal frightens each 10 and not its 4, and leaves none. Surprise! frightens 5 with Hype or without.",
+    shows: "At 4 Hype The Unboxing frightens 18 and not its 6, and The Big Reveal frightens each 16 and not its 4, and leaves none. Surprise! frightens 5 with Hype or without.",
     plays: [
       { setup: fight(room("a2_rot"), { Big: 1 }, // SCP-106 is behind the first card, and goes on to the Hype, which gives him no Fright to take twice.
-      [card("Behind", "duck"), card("Box1", "unboxing"), card("Hype", "reaction_shot"), card("Box2", "unboxing"), card("Duck", "duck")]), script: [play("Box1", "Big"), now(...thing(0, { fright: 7 })), play("Hype"), now(seen("hype", 2)), play("Box2", "Big"), now(...thing(0, { fright: 7 + 6 + 3 * 2 + 1 }), seen("hype", 2))] },
-      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Hype", "reaction_shot"), card("Reveal", "big_reveal"), ...some(3, "Duck", "duck")]), script: [play("Hype"), play("Reveal"), now(...thing(0, { fright: 4 + 3 * 2 }), ...thing(1, { fright: 4 + 3 * 2 }), seen("hype", 0))] },
-      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Hype", "hype_man"), card("Quiet", "reaction_shot"), card("Surprise", "surprise"), card("Reveal", "big_reveal"), card("Duck", "duck")]), script: [play("Quiet"), play("Surprise", "G1"), now(...thing(0, { fright: 6 }), seen("hype", 2))] },
+      [card("Behind", "duck"), card("Box1", "unboxing"), card("Hype", "reaction_shot"), card("Box2", "unboxing"), card("Duck", "duck")]), script: [play("Box1", "Big"), now(...thing(0, { fright: 7 })), play("Hype"), now(seen("hype", 4)), play("Box2", "Big"), now(...thing(0, { fright: 7 + 6 + 3 * 4 + 1 }), seen("hype", 4))] },
+      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Hype", "reaction_shot"), card("Reveal", "big_reveal"), ...some(3, "Duck", "duck")]), script: [play("Hype"), play("Reveal"), now(...thing(0, { fright: 4 + 3 * 4 }), ...thing(1, { fright: 4 + 3 * 4 }), seen("hype", 0))] },
+      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Hype", "hype_man"), card("Quiet", "reaction_shot"), card("Surprise", "surprise"), card("Reveal", "big_reveal"), card("Duck", "duck")]), script: [play("Quiet"), play("Surprise", "G1"), now(...thing(0, { fright: 6 }), seen("hype", 4))] },
     ],
   },
   "hype-get": {
@@ -512,7 +512,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     plays: [
       { setup: fight(room("a2_rot"), { Big: 1 }, [card("Man", "hype_man"), card("Up", "turn_it_up"), card("Wait", "wait_for_it"), card("Viral", "go_viral"), ...some(6, "Duck", "duck")]), script: [play("Man"), now(seen("hype", 4)), play("Wait"), now(seen("hype", 4)), play("Up"), now(seen("hype", 7)), play("Viral"), now(seen("hype", 14))] },
       { setup: fight(room("a2_rot"), { Big: 1 }, [card("Wait", "wait_for_it"), card("Up", "turn_it_up"), ...some(8, "Duck", "duck")]), script: [play("Wait"), now(seen("hype", 0)), end(), now(seen("hype", 2 * 4), { check: "hand", is: ["Up", "Duck1", "Duck2", "Duck3", "Duck4", "Duck5", "Duck6", "Duck7", "Duck8"] })] },
-      { setup: fight(room("a2_rot"), { Big: 1 }, [...some(2, "Surprise", "surprise"), card("Face", "thumbnail"), card("Up", "reaction_shot"), card("Duck", "duck")]), script: [play("Up"), play("Surprise1", "Big"), now(seen("hype", 2)), play("Face", "Big"), now(seen("hype", 3)), play("Surprise2", "Big"), now(seen("hype", 4))] },
+      { setup: fight(room("a2_rot"), { Big: 1 }, [...some(2, "Surprise", "surprise"), card("Face", "thumbnail"), card("Up", "reaction_shot"), card("Box", "unboxing")]), script: [play("Up"), play("Surprise1", "Big"), now(seen("hype", 4)), play("Face", "Big"), now(seen("hype", 5)), play("Surprise2", "Big"), now(seen("hype", 6))] },
     ],
   },
   views: {

@@ -80,7 +80,6 @@ function num(k: KindKey, tier: number, word: string): number {
 /** The faces whose own count makes their Loud (2026-12-22), each by tier: their last sentence. */
 const LOUD_BY: Readonly<Partial<Record<KindKey, readonly (string | undefined)[]>>> = {
   encore: [undefined, " Loud 3, or as loud as your loudest card this turn."],
-  jumble_sale: [" Loud 1 for each.", " Loud 1 for each."],
 };
 
 describe("a card's words, read from its operations", () => {
@@ -182,7 +181,7 @@ describe("a card's words, read from its operations", () => {
   it("core's operations on a card are said in core's words, and another module's word in that module's; a card put back says where it goes", () => {
     expect(textAt("give_away", 0)).toContain("raw 2 cards, put one on top. Quiet.");
     expect(textAt("read_rules", 0)).toBe("Discard as many as 2 cards. Draw as many, +1. Quiet.");
-    expect(textAt("take_cover", 1)).toBe("Gain 7 Block, then half as much as you have. What is left stays for next turn. Quiet.");
+    expect(textAt("take_cover", 1)).toBe("Gain 11 Block, and what is left of your Block stays for next turn. Quiet.");
     // A3 r1: the dares' numbers are P-dares'; the order (the dare first, the cage's words, Used up, the Loud) is the cage's.
     expect(textAt("last_to_leave", 0)).toBe(`Dare: the next door shuts on ${num("last_to_leave", 0, "bet")} or more. Put up ${num("last_to_leave", 0, "bars")} bars. Quiet.`);
     expect(textAt("double_dare", 0)).toBe(`Dare: the next door shuts on ${num("double_dare", 0, "bet")} or more. Gain ${num("double_dare", 0, "hype")} Hype. ${loudSaid(faceOf("double_dare", 0).loud)}`);

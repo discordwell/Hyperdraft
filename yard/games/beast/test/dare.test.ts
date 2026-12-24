@@ -629,7 +629,7 @@ describe("dare.check: every dare card names one bet, is used up and tells the ca
     expect(codes(swap((op) => (isBet(op) ? [op, op] : op)))).toEqual(["bet"]);
     expect(codes(swap((op) => (isBet(op) ? { ...op, ev: "double" } : op)))).toEqual(["word", "bet"]);
     expect(codes(swap((op) => (op.op === "mech" && op.id === CAGE && op.ev === "dared" ? [] : op)))).toEqual(["dared"]);
-    for (const k of ["paysPerHead", "tightPays", "aheadBars"] as const) expect(dare.check(withDareTuning(fixture, { [k]: 0 })).map((f) => f.path)).toEqual([`tuning.mech.dare.${k}`]);
+    for (const k of ["paysPerHead", "tightPays"] as const) expect(dare.check(withDareTuning(fixture, { [k]: 0 })).map((f) => f.path)).toEqual([`tuning.mech.dare.${k}`]);
   });
 });
 

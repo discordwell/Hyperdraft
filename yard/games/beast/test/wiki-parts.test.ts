@@ -213,7 +213,7 @@ describe("a word's page", () => {
     expect(pages.filter((p) => p.kind === "rule" && !led.has(p.id)).map((p) => p.id)).toEqual(byName);
     const of = (id: string) => pages.find((p) => p.id === `t:${id}`)!;
     expect(of(T.prize).makes).toContain("c:beast_prize");
-    expect(of(T.cls).reads).toContain("r:beast_mixed_bag");
+    expect(of(T.cls).reads).toContain("c:beast_mixed_company");
   });
 });
 

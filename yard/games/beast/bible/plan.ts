@@ -160,7 +160,8 @@ export const WAITING = {
  * common, 55 uncommon, 30 rare; the probe's 49 kept and 72 new. 2026-12-22, a build starts on more than rares: Everybody
  * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on the Shop's own shelf; the probe's 15 kept and 47 new: A3 r2 adds
- * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 85 scalers (2026-12-23: Nightmare Fuel doubles
+ * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 80 scalers (2026-12-24, shorter faces: Take
+ * Cover, Quiet on Set!, Thumbnail Face, Double Dare and Under Observation read no count now; 2026-12-23: Nightmare Fuel doubles
  * Creeped Out, and so does Look Behind You; 2026-12-22: Selfie's better face
  * reads Starstruck, and Take Cover's his Block; in the cards round Found You!, Lean on It, Wait For It and Cold Spot each read a count of this turn or
  * hand; Put Up Bars' better face reads the things in the cage with no panic, Duck's the panic it calms and Under the Bed's
@@ -173,7 +174,7 @@ export const WAITING = {
  * Double Take, Previously On and Turn It Up, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): the Shop's own 4 cards, sold on its
  * second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 129, relics: 62, scalers: 85 } as const;
+const DECIDED = { cards: 129, relics: 62, scalers: 80 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {

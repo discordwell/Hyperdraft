@@ -305,9 +305,7 @@
       "kind": "exact",
       "examples": [
         "dare-met",
-        "dare-tight",
-        "dare-ahead",
-        "dare-ahead-up"
+        "dare-tight"
       ]
     },
     {
@@ -577,9 +575,7 @@
         "dare-owed-lands",
         "dare-last-fight",
         "dare-tight",
-        "dare-loose",
-        "dare-ahead",
-        "dare-ahead-up"
+        "dare-loose"
       ]
     },
     {

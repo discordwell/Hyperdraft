@@ -404,13 +404,13 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   make_noise: (t) => {
     const { s, uids } = opening("eyes_alone", [["make_noise", t], ["lights_out", 0], ["hello", 0]]);
     const after = play(s, uids[0]!).state;
-    expect([cageIn(after).powers.amp, exhausted(after, uids[0]!)]).toEqual([1, true]);
+    expect([cageIn(after).powers.amp, cageIn(after).powers.ampFrom, exhausted(after, uids[0]!)]).toEqual(t === 0 ? [1, undefined, true] : [0, [2], true]);
     // Lights Out's 5 is a Loud of 3 or more: it lands twice. Hello, Everybody!'s Loud 2 is under it (T5 r9): once,
-    // beside its Fright on every loose thing.
+    // beside its Fright on every loose thing. The better face counts from Loud 2 on (2026-12-24): Hello's lands twice too.
     const eyes = thingAt(s, 0);
     const lit = play(after, uids[1]!).state;
     expect(moved(after, lit, eyes)).toBe(2 * loud("lights_out", 0));
-    expect(moved(lit, play(lit, uids[2]!).state, eyes)).toBe(num("hello", 0, "scareLoose") + loud("hello", 0));
+    expect(moved(lit, play(lit, uids[2]!).state, eyes)).toBe(num("hello", 0, "scareLoose") + (t === 0 ? 1 : 2) * loud("hello", 0));
   },
   air_horn: (t) => {
     const { s, uid } = one("eyes", "air_horn", t, (_es, c) => void (c.noise = 4));
@@ -589,9 +589,9 @@ describe("the trophies the cage reads as a card plays and a door shuts (synthesi
     const left = thingAt(s, 2);
     const after = play(s, uids[0]!).state;
     // The fight's first card has the Chalk's Fright beside Slam's own and its Loud; the door's waits for the card after it.
-    expect([cageIn(after).hype, moved(s, after, left), cageIn(after).chalk]).toEqual([cageTuning(fixture).ringLight, num("slam", 0, "scareLoose") + loud("slam", 0) + cageTuning(fixture).chalk, { ready: 2 * cageTuning(fixture).chalk, pending: 0 }]);
+    expect([cageIn(after).hype, moved(s, after, left), cageIn(after).chalk]).toEqual([cageTuning(fixture).ringLight, num("slam", 0, "scareLoose") + loud("slam", 0) + cageTuning(fixture).chalk, { ready: cageTuning(fixture).chalk, pending: 0 }]);
     const next = play(after, uids[1]!).state;
-    expect([moved(after, next, left), cageIn(next).chalk]).toEqual([2 * cageTuning(fixture).chalk, { ready: 0, pending: 0 }]);
+    expect([moved(after, next, left), cageIn(next).chalk]).toEqual([cageTuning(fixture).chalk, { ready: 0, pending: 0 }]);
   });
 
   // A3 r1 (synthesis 2, no first): every door leaves half the bars it did not need.

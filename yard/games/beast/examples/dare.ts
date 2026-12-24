@@ -2,9 +2,8 @@
 // and its forfeit, the step, and the dares a cleared room judges. Owed, by id: dare-met, dare-held, dare-burst,
 // dare-forfeit, dare-empty, dare-slam, dare-after-slam, dare-hundred, dare-slam-empty, dare-clears-met,
 // dare-clears-owed, dare-slam-clears, dare-owed-lands, dare-last-fight, dare-three (played twice and more: each dare
-// open raises the next one's forfeit), dare-used-up, forfeit-bars, and since 2026-12-22 dare-tight, dare-loose (a bet on
-// bars to spare), dare-ahead and dare-ahead-up (bars won for the next fight). Which rule each plays and which promise each shows is
-// bible/rules.json's.
+// open raises the next one's forfeit), dare-used-up, forfeit-bars, and since 2026-12-22 dare-tight and dare-loose (a bet on
+// bars to spare). Which rule each plays and which promise each shows is bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts) through the real `step`, at the pack's numbers (Regular): a hall
 // moth's nerve and push are 8 and 4, a lab specimen's 9 and 3 with 1 more for each other in the cage (cage/foes/specimen.ts),

@@ -278,8 +278,8 @@ export function corneredStacks(th: ThingView, times: number, ctx: RuleCtx): numb
 
 const viewOf = (port: CagePort, uid: number): ThingView | undefined => port.things().find((th) => th.uid === uid);
 
-/** What `room` is asked with, of a thing (`own`: of the card's own Fright). */
-const roomAt = (s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, own: boolean) => ({ s, ctx, th, card: port.card(), ...(own && s.whole !== undefined ? { given: s.whole.given[key(th.uid)] ?? 0 } : {}) });
+/** What `room` is asked with, of a thing (`own`: of the card's own Fright; `noise`: of a noise). */
+const roomAt = (s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, own: boolean, noise = false) => ({ s, ctx, th, card: port.card(), ...(own && s.whole !== undefined ? { given: s.whole.given[key(th.uid)] ?? 0 } : {}), ...(noise ? { noise } : {}) });
 
 /** How much of n Fright the thing's own rule lets land on it (cage/foes): what is over that is lost, and nothing sends it on. */
 function meets(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, n: number, own = false): number {
@@ -288,11 +288,11 @@ function meets(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, n: num
 
 /**
  * How much of n Fright a thing takes now, the families' `room` folded in: all of it, or as far as a card lets it go. In
- * the cage only the things' own say (cage/foes; 2026-12-22). `own`: it is the card's own.
+ * the cage only the things' own say (cage/foes; 2026-12-22). `own`: it is the card's own; `noise`: it is a noise.
  */
-function takes(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, n: number, own = false): number {
+function takes(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, n: number, own = false, noise = false): number {
   const met = meets(s, port, ctx, th, n, own);
-  return acts("room") && !inCage(s, th.uid) ? Math.max(0, Math.min(met, at.room(roomAt(s, port, ctx, th, own), Infinity))) : met;
+  return acts("room") && !inCage(s, th.uid) ? Math.max(0, Math.min(met, at.room(roomAt(s, port, ctx, th, own, noise), Infinity))) : met;
 }
 
 /** The card being played, taken whole (types.ts `CageState.whole`), from its first word on. */
@@ -326,7 +326,7 @@ function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, frigh
   if (th === undefined) return;
   const own = how.stray !== true && how.whole !== true;
   if (own && cardMisses(s, uid)) return;
-  const lands = takes(s, port, ctx, th, Math.min(fright, how.most ?? fright), own);
+  const lands = takes(s, port, ctx, th, Math.min(fright, how.most ?? fright), own, how.most !== undefined);
   const n = meets(s, port, ctx, th, fright, own);
   if (n <= 0) return;
   // What a card itself frightens wakes in a room one hand long; its noise wakes nothing (one-hand.ts).

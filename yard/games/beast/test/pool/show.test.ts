@@ -89,15 +89,14 @@ describe("On Camera: each card whose Fright or Loud reaches it gives Hype, one f
     expect(ownEvents(r).filter((e) => e.startsWith("show:camera"))).toEqual(["show:camera:1", "show:camera:1", "show:camera:2"]);
   });
 
-  // A3 r2 referee (G3): it read Hype as Fright, and so held The Unboxing's whole act. It reads Hype as Block, kept: the
-  // Hype its floor is paid as it reaches an On Camera thing is in it.
-  it("Thumbnail Face gains 1 Block for each Hype, the Hype kept, the Hype its own scare is paid in it", () => {
+  // A3 r2 referee (G3): it read Hype as Fright, and so held The Unboxing's whole act. Since 2026-12-24 it reads none.
+  it("Thumbnail Face on a thing that gives Hype already is paid once for its own scare, and gives no Block for the Hype", () => {
     for (const tier of TIERS) {
       const r = room([BIG]);
       r.s.hype = 3;
       showOf(r).cam["1"] = 2;
       const hype = hypeOf(r, () => playKind(r, "thumbnail", 1, undefined, tier));
-      expect([tier, r.fright(1), hype, r.hero.block, onCameraOf(r.s, 1)]).toEqual([tier, num("thumbnail", tier, "scare") + loudOf("thumbnail", tier), 2, (3 + 2) * num("thumbnail", tier, "blockByHype"), 2 + num("thumbnail", tier, "onCamera")]);
+      expect([tier, r.fright(1), hype, r.hero.block, onCameraOf(r.s, 1)]).toEqual([tier, num("thumbnail", tier, "scare") + loudOf("thumbnail", tier), 2, 0, 2 + num("thumbnail", tier, "onCamera")]);
     }
   });
 

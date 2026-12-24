@@ -375,7 +375,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   frightens every loose thing n).
  * - clean (2026-12-22): the clean break, a thing brought exactly to its nerve. What holds for the whole of its card, from
  *   Megaphone's Fright to its run-in (`CardInfo.words`): `stopAtNerve` (no Fright takes a loose thing past its nerve),
- *   `passOver` (Fright a loose thing cannot take lands on the loose thing furthest from its nerve, and on again), and
+ *   `passOver` (Fright a loose thing cannot take lands on the loose thing furthest from its nerve, and on again; its noise does not), and
  *   `softNoise` (its noise makes no panic). `barsByClean` (n bars for each thing in the cage with no panic), `blockByCalm`
  *   (n Block for each panic the card calmed), `soothe` (calm the thing in the cage that pushes hardest; one that had no
  *   panic pushes half as hard this turn), `sootheRoom` (calm it, and each thing in the cage with no

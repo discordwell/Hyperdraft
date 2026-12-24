@@ -488,13 +488,13 @@ describe("P-dread: in a real fight", () => {
       c.spooked = [eyes];
     });
     const mark = (now: typeof s) => (cage.observe!(read(now), cageIn(now) as never) as unknown as CageView).things[0]!.family.find((m) => m.id === "creeped")!;
-    expect([mark(s).lands, mark(s).tip]).toEqual([6, expect.stringContaining("Your next card also gives it 6 Fright")]);
+    expect([mark(s).lands, mark(s).tip]).toEqual([3, expect.stringContaining("Your next card also gives it 3 Fright")]);
     const before = frightOf(s, eyes);
     s = play(s, one!).state;
-    expect(frightOf(s, eyes) - before).toBe(6);
+    expect(frightOf(s, eyes) - before).toBe(3);
     expect([mark(s).lands, mark(s).tip]).toEqual([undefined, expect.stringContaining("Your first card next turn")]);
     s = play(s, two!).state;
-    expect(frightOf(s, eyes) - before).toBe(6);
+    expect(frightOf(s, eyes) - before).toBe(3);
   });
 
   it("under Nightmare Fuel a thing's mark says that its Creeped Out doubles, and its number is what lands next turn", () => {
