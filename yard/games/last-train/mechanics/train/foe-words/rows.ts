@@ -27,8 +27,8 @@ export type FoeWordRow = {
   readonly names?: (ctx: TrainCtx, said: Said, foes: readonly FoeView[]) => number | null;
 };
 
-/** What a foe has of its own, beside where it stands, its part with a boss and what one of its words says already (`town`, `bets`): a badge on it, whose rule is the row's sentence. */
-export type FoeTrait = Exclude<keyof FoeData, "at" | "role" | "town" | "bets">;
+/** What a foe has of its own, beside where it stands, its part with a boss and what one of its words says already (`town`, `bets`, `bottles`): a badge on it, whose rule is the row's sentence. */
+export type FoeTrait = Exclude<keyof FoeData, "at" | "role" | "town" | "bets" | "bottles">;
 
 export type FoeTraitRow = {
   /** Its rule, a whole sentence or two. `nameOf`: another foe's name, for one it brings or becomes. */

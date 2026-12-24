@@ -38,6 +38,7 @@ import { closeUp } from "./places.ts";
 import { cinderCount } from "./family/load.ts";
 import { cinderHit, costsLess, goesTo, healthFor, playCost } from "./family/play.ts";
 import { changesGame } from "./foe-words/bets.ts";
+import { encoreAttack } from "./foe-words/bottles.ts";
 import { burst } from "./foe-words/bursts.ts";
 import { foesCar } from "./foe-words/cars.ts";
 import { endsTheFight, enemyOpApply, enemyOpHit, enemyOpNow, enemyOpText, movesAgain, roomEmpties, settleFoes, smoked, throwsAtHalf } from "./foes.ts";
@@ -208,6 +209,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
   foes: {
     again: (es, s, foe) => movesAgain(ctxOf(es, s), foe),
     acts: (es, s, foe) => burst(ctxOf(es, s), foe),
+    attack: (es, s, foe, as) => encoreAttack(ctxOf(es, s), foe, as),
   },
   hitWords: (_game, flag, at) => {
     const s = at?.es.enc.mech?.[TRAIN] as unknown as TrainState | undefined;

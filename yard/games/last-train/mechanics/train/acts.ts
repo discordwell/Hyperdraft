@@ -14,6 +14,7 @@ import { hear, tallied } from "./hear.ts";
 import { cowsAboard, holding, holdsNow } from "./holds.ts";
 import type { Chain } from "./run.ts";
 import { newChain } from "./run.ts";
+import { drunk, isBottle } from "./foe-words/bottles.ts";
 import { settleFoes } from "./foes.ts";
 import { playedActs, startsPlay } from "./family/play.ts";
 import { laysCounted, readsLays } from "./lays.ts";
@@ -69,6 +70,7 @@ export function playCard(ctx: TrainCtx, card: number, target: number | null, see
   ctx.s.turn.cards.push(card);
   startsPlay(ctx, card);
   doActs(ctx, playedActs(ctx, card), { face: "played", card, target }, undefined, null, sees);
+  if (isBottle(ctx, card)) drunk(ctx, card);
   settleFoes(ctx);
   hear(ctx, "played", { card }, nth, newChain("hand"));
 }

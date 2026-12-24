@@ -353,6 +353,7 @@ export function trainLine(ev: string, n: number, text: string, holds: Holds | nu
   if (ev === "kick") return "destroys the carriage it stands on and climbs aboard the one ahead";
   // Once it has cast your train it casts only what has been coupled since.
   if (ev === "cast" && n > 0) return text.replace("each of your carriages", n === 1 ? "1 carriage" : `${n} carriages`);
+  if (ev === "drinks") return `drinks the bottles you leave, for ${n} Strength. Drink one yourself, and he does this turn's act once more`;
   if (ev === "rob") return `takes ${n} money if any of its damage reaches you`;
   return text;
 }
@@ -454,6 +455,8 @@ function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: 
       const climbs = p.ev === "kick" && act !== null && act.takes === null && act.wears === null && act.boards !== null;
       if (climbs) return { glyph: "board", n: null, times: 1, tip: said("climbs aboard your back carriage") };
       const glyph = foeSign(p.ev)?.glyph ?? "act";
+      // Every bottle of his has been drunk: there is nothing for him to drink.
+      if (p.ev === "drinks" && p.n === 0) return { glyph, n: 0, times: 1, idle: true, tip: said("you drank every bottle, so he drinks nothing") };
       const comes = act === null ? null : comesOfWord(p.ev, act);
       if (comes === 0) return { glyph, n: signNumber(p.ev, p.n) === null ? null : 0, times: 1, idle: true, tip: `${said(trainLine(p.ev, p.n, p.text, null))}${takes.says === "" ? `\n${IDLE_SIGN}` : takes.says}` };
       const n = comes ?? p.n;

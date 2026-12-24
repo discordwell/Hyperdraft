@@ -22,6 +22,7 @@ import {
   addEnemy,
   arrivalOrigin,
   cardDef,
+  cardId,
   cardLabel,
   changeStacks,
   createCard,
@@ -212,10 +213,11 @@ export function portOf(es: EncSim): TrainPort {
   /** A boxcar is no card to hold: off the train it stays where every coupled card's is, out of the piles, and nothing brings it back. */
   const isBoxcar = (uid: number): boolean => es.run.deck[uid as CardUid]?.card === BOXCAR;
   /** A new card of a kind in the hand for this fight, as core's own ops give one. */
-  const newInHand = (def: CardDef, tier: number) => {
+  const newInHand = (def: CardDef, tier: number): CardUid => {
     const uid = createCard(es.run, def.id, tier, "encounter", gainPlace(es.state));
     es.log.emit({ e: "cardGained", card: uid, def: def.id, tier, lifetime: "encounter" });
     toHandOrDiscard(es, uid);
+    return uid;
   };
   let carried: { readonly relics: number; readonly bolted: readonly Bolted[] } | null = null;
   const bolted = (): readonly Bolted[] => {
@@ -279,6 +281,13 @@ export function portOf(es: EncSim): TrainPort {
       const c = es.run.deck[uid as CardUid];
       if (c !== undefined && !isBoxcar(uid)) for (let i = 0; i < n; i++) newInHand(defOf(es.game, es.run, c.uid), c.tier);
     },
+    newCard: (key) => {
+      const def = cardDef(es.game.content, cardId(key));
+      if (es.enc.piles.hand.length < es.game.content.economy.handCap) return newInHand(def, 0);
+      const uid = createCard(es.run, def.id, 0, "encounter", gainPlace(es.state));
+      toExhausted(es, uid);
+      return uid;
+    },
     gainEnergy: (n) => energy(Math.max(0, n)),
     spendEnergy: (n) => energy(-Math.min(es.enc.player.energy, Math.max(0, n))),
     heal: (n) => {
@@ -306,6 +315,7 @@ export function portOf(es: EncSim): TrainPort {
     flag: (foe, n) => stacks(foe, "takesMore", n),
     rattle: (foe, n) => stacks(foe, "dealsLess", n),
     strength: (foe, n) => stacks(foe, "hitBonus", n),
+    guard: (foe, n) => addBlock(es, enemy(foe), n),
     pay: (foe, n) => loseHp(es, enemy(foe), n, { src: "enemy", enemy: foe as EnemyUid }),
     addFoe: (key, hp) => {
       const id = enemyId(key);

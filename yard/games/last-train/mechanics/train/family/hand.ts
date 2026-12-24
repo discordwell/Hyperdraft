@@ -15,6 +15,7 @@ import type { Doing } from "../acts.ts";
 import { amount, cowsOf, doAll } from "../acts.ts";
 import { couple, settleIn } from "../couple.ts";
 import { counted, inner, withCows } from "../face.ts";
+import { isBottle } from "../foe-words/bottles.ts";
 import { happens, hear, tallied } from "../hear.ts";
 import { isBack, laysCounted } from "../lays.ts";
 import { emptyPlaces } from "../places.ts";
@@ -142,7 +143,7 @@ function couples(ctx: TrainCtx, a: ActOf<"couple">, d: Doing): void {
   }
   const inHand = (): readonly number[] => port.hand().map((c) => c.uid);
   const there = (card: number): boolean => (a.from === "hand" ? inHand().includes(card) : a.from === "discard" ? port.discarded().includes(card) : inHand().includes(card) || inPile(ctx, card));
-  const all = a.from === "hand" ? inHand() : a.from === "discard" ? [...port.discarded()].reverse() : [...new Set([...s.fight.gone].reverse())].filter(there);
+  const all = (a.from === "hand" ? inHand() : a.from === "discard" ? [...port.discarded()].reverse() : [...new Set([...s.fight.gone].reverse())].filter(there)).filter((card) => !isBottle(ctx, card));
   for (const card of a.n === "all" ? all : all.slice(0, a.n)) if (there(card) && !one(card)) return;
 }
 
