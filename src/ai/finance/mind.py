@@ -3,7 +3,8 @@
 Regular looks through its turn some steps at a time, and on from where they have brought it until nothing betters its place;
 it never looks past the turn's end, and it blocks by a simple rule. Hard first looks for a win that is sure (``win``), whatever is
 hidden and whatever the other side does. Where there is none it plays its best few turns on, in many deals of what is hidden
-and for the next turns of both sides, and takes the one that leaves it best and does not leave them such a win.
+and for the next turns of both sides, and takes the one that leaves it best and does not leave them such a win. Where the clock
+cuts that short, it looks on from where the line has brought it, as Regular does.
 
 It never reads what its seat cannot see: every plan is made on a copy with the hidden cards dealt again (``redeal``).
 A plan is kept until something is turned up, then it thinks again.
@@ -20,7 +21,7 @@ from src.engine import finance_core as C
 from src.engine.finance_core import Floor, Move
 
 LEVELS = {
-    "regular": S.Level(width=5, nodes=120, looks=20),
+    "regular": S.Level(width=5, nodes=S.LEAST, looks=20),
     "hard": S.Level(width=6, nodes=500, lines=8, tries=240, ahead=4, worlds=3, sure=8000),
 }
 
@@ -209,6 +210,7 @@ class Mind:
                 if move[0] == "fight" or C.turns_up(g, move):
                     return moves               # something will be shown: think again then
                 C.apply(g, move)
-        if best.floor.winner is not None or moves and self.looked < self.level.looks:
+        short = clock is not None and clock()          # the plan stopped where the clock did, and not where nothing was left to do
+        if best.floor.winner is not None or moves and self.looked < (LEVELS["regular"] if short else self.level).looks:
             return moves
         return moves + [("end",)]

@@ -1,14 +1,14 @@
 {
- "commit": "01873ef7a95239c8d8a8012c95203439653c52d3",
+ "commit": "3a9acb01297bf9d245ac8ba793e24a9e2d7764b9",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-24T07:48:35Z",
+ "moved": "2026-12-24T09:14:32Z",
  "news": {
-  "said": "The Town throws a house",
-  "at": "2026-12-24T07:48:35Z"
+  "said": "A held card shows its places",
+  "at": "2026-12-24T09:14:32Z"
  }
 }

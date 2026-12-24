@@ -32,6 +32,7 @@ class Level:
 
 STEP = 0.004            # of two lines that end alike, the shorter: nobody carries a Debt from one Trader to another for fun
 OPEN = 0.02             # what a Cash still in hand is worth while the turn goes on
+LEAST = 120             # positions a plan looks at whatever the clock says: a few hundredths of a second, and all that Regular ever has
 
 
 # ---------------------------------------------------------------- blocks
@@ -216,7 +217,7 @@ def plan(f: Floor, seat: int, level: Level, j: Judge, no_debt: bool = False,
                     continue
                 lines.append(next_)
                 grown.append((next_.value + OPEN * min(child.seats[seat].cash, 6), next_))
-            if clock is not None and clock():
+            if clock is not None and level.nodes - left >= LEAST and clock():
                 left = 0
         grown.sort(key=lambda x: -x[0])
         beam = [x[1] for x in grown[:level.width]]

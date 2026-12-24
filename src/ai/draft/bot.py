@@ -24,6 +24,9 @@ LEVELS = {
              "surely": 9.0, "turns": 40, "certain": 450, "ahead": 400, "swaps": 15_000},
     "regular": {"beam": 1, "depth": 4, "nodes": 60, "seconds": 0.8, "replies": 0, "worlds": 0, "near": True, "certain": 40, "swaps": 15_000},
 }
+#: Positions looked at whatever the clock says, as many as Regular looks at: on a busy machine the turn is finished as Regular
+#: would finish it, and not given away.
+ANYWAY = 60
 REPLY = {"beam": 1, "depth": 4, "nodes": 40, "seconds": 0.3, "replies": 0, "worlds": 0, "swaps": 1_500}
 PASS = D.PASS
 #: Questions about a card on top of the library, and what it has to be worth (``wanted``) to stay there.
@@ -59,7 +62,10 @@ class Mind:
         return h
 
     def tired(self) -> bool:
-        return self.nodes >= self.level["nodes"] or self.clock() > self.stop_at
+        return self.nodes >= self.level["nodes"] or self.late()
+
+    def late(self) -> bool:
+        return self.nodes >= ANYWAY and self.clock() > self.stop_at
 
     def roll(self, h: D.Game, until_main: bool) -> D.Game:
         """Play ``h`` on in place: my attack, their blocks, nobody answers. Stops at my next real decision
@@ -131,7 +137,7 @@ class Mind:
         return best
 
     def swapped(self) -> bool:
-        return self.nodes >= self.level["swaps"] or self.clock() > self.stop_at
+        return self.nodes >= self.level["swaps"] or self.late()
 
     def block(self, h: D.Game) -> tuple[tuple[str, str], ...]:
         if not self.level.get("near"):
@@ -311,7 +317,7 @@ class Mind:
             later = self.later(let, move)
             if now > max(best_v, later) + 1e-6:
                 best, best_v = move, now
-            if self.clock() > self.stop_at:
+            if self.late():
                 break
         return best
 
@@ -348,7 +354,7 @@ class Mind:
             h = self.after(self.root, move)
             v = self.outcome(h) - (care if n else 0.0)
             out.append((round(v + 0.002 * value(h, self.seat, self.known) if abs(v) > DEAD else v, 6), move))
-            if self.clock() > self.stop_at:
+            if self.late():
                 break
         return sorted(out, key=lambda e: -e[0])
 

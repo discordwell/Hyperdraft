@@ -3,7 +3,7 @@ import type { Beat, Step } from '../../types';
 import { usedAsItCame } from './arrive';
 import { isAside, struckBy } from './aside';
 import { still, strikeOf } from './strikes';
-import type { PkBeat, PokemonBoard } from './types';
+import type { Card, PkBeat, PokemonBoard, Strike } from './types';
 
 /** How long what is only theirs has, in beats: time to know a card by on its way (it is still on it when the next thing begins), and less for the rest. */
 const ASIDE = { cards: 1.25, strike: 0.7, counters: 0.7, heal: 0.6 };
@@ -53,4 +53,19 @@ export function striker(steps: readonly Pick<Step, 'n' | 'kind' | 'beats'>[], st
     if (used) return used.by;
   }
   return b.by;
+}
+
+/** The move a match ended with, as far as somebody struck in it: who, and how it stood before. An attack that asked something (what Hail Blade discards) struck with the last answer. */
+export function lastBlow(steps: readonly Step<PokemonBoard>[]): { step: Step<PokemonBoard>; before: PokemonBoard; by: string; card: Card; name?: string; n?: number } | null {
+  const step = [...steps].reverse().find((s) => s.by !== null && s.undoes === null);
+  const beats = (step?.beats ?? []) as unknown as PkBeat[], b = beats.find((one) => one.kind === 'strike');
+  const by = step && b && striker(steps, step, b), before = step && steps[step.n - 1]?.board, card = by && before ? step.board.cards[by] ?? before.cards[by] : undefined;
+  return step && by && before && card ? { step, before, by, card, name: b.name, n: beats.find((one) => one.kind === 'damage')?.n } : null;
+}
+
+/** Once the match is over and nobody stands there to be hit, no number falls back to what is printed: the attacks of `id` as they stood before the last blow, and what that one did. */
+export function stoodWith(steps: readonly Step<PokemonBoard>[], id: string): Strike[] | undefined {
+  const { board } = steps[steps.length - 1], blow = board.you.active && board.foe.active ? null : lastBlow(steps), was = blow?.before.cards[id];
+  if (was?.place !== 'active') return undefined;
+  return was.attacks?.map((a) => (blow!.by === id && blow!.name === a.name && blow!.n ? { ...a, now: blow!.n, now_most: undefined } : a));
 }

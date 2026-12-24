@@ -13,17 +13,26 @@ export function lastBlow(steps: readonly Step<FinanceBoard>[], won: boolean | nu
   const cards = { ...step.board.cards, ...before.cards }, of = (r: Raw) => cards[r.by ?? ''] as Card | undefined;
   /** Two Hyenas are one thing, and so is the Debt of all who die at once. */
   const thing = (r: Raw) => (r.why === 'attack' ? `attack ${of(r)?.name}` : String(r.why));
-  let left = before[out].capital, had = left, by: Raw[] = [];
+  const debt = (group: Raw[]) => group[0].why === 'due', card = (group: Raw[]) => !debt(group) && of(group[0]) !== undefined;
+  const whose = won ? 'their' : 'your', dead = (group: Raw[]) => new Set(group.map((r) => r.by)).size, groups: { had: number; by: Raw[] }[] = [];
+  let left = before[out].capital;
   for (const r of inOrder(step.beats as unknown as Raw[], true)) {
     if (r.what !== 'capital' || r.seat !== out) continue;
-    if (!by.length || thing(by[0]) !== thing(r)) [had, by] = [left, []];
-    by.push(r);
+    const now = groups[groups.length - 1];
+    if (now && thing(now.by[0]) === thing(r)) now.by.push(r);
+    else groups.push({ had: left, by: [r] });
     left += r.n ?? 0;
     if (left > 0) continue;
-    const whose = won ? 'their' : 'your', name = of(r)?.name, dead = new Set(by.map((one) => one.by));
-    const who = r.why === 'rate' ? `${won ? 'Their' : 'Your'} bill` : r.why === 'dry' ? 'Drawing from an empty library' : r.why === 'attack' ? name
-      : r.why !== 'due' ? String(r.why) : dead.size > 1 ? `The Debt of ${dead.size} dead Traders` : `${name} dies, and its Debt`;
-    return { says: `${who} takes ${whose} last ${had} Capital.`, card: of(r) ?? Object.values(cards).find((c) => c.name === r.why) };
+    const [last, was] = [...groups].reverse(), { why } = r, name = of(r)?.name;
+    // A Trader dies and is mourned by a Grizzly, or falls in the fight that got through: the card and the Debt took it together.
+    const both = was && (debt(last.by) ? card(was.by) : card(last.by) && debt(was.by)) ? (debt(last.by) ? [was, last] : [last, was]) : null;
+    if (both) {
+      const [{ by: [takes] }, { by: owed }] = both, many = dead(owed);
+      return { says: `${of(takes)!.name} and the Debt of ${many > 1 ? `${many} dead Traders` : of(owed[0])?.name} take ${whose} last ${was.had} Capital.`, card: of(takes) };
+    }
+    const who = why === 'rate' ? `${won ? 'Their' : 'Your'} bill` : why === 'dry' ? 'Drawing from an empty library' : why === 'attack' ? name
+      : why !== 'due' ? String(why) : dead(last.by) > 1 ? `The Debt of ${dead(last.by)} dead Traders` : `${name} dies, and its Debt`;
+    return { says: `${who} takes ${whose} last ${last.had} Capital.`, card: of(r) ?? Object.values(cards).find((c) => c.name === why) };
   }
   return null;
 }

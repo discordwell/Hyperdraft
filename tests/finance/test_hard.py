@@ -4,9 +4,12 @@ from __future__ import annotations
 import random
 from dataclasses import replace
 
+import pytest
+
 from src.ai.finance import win
 from src.ai.finance.mind import LEVELS, Mind
 from src.ai.finance.search import answer_block
+from src.cards.finance.floor import deck
 from src.engine import finance_core as C
 
 from .table import at, table
@@ -44,3 +47,24 @@ def test_hard_stays_home_where_the_blow_that_kills_it_is_in_sight():
     at(f, "Elephant").spent = True
     f = _turn(f)
     assert f.winner is None and win.winning(f, 1, 8000) is None
+
+
+@pytest.mark.parametrize("seed, mine, theirs", [(2, "Bear Raid", "Old Money"), (4, "Quick Money", "The Deep End"), (5, "Vulture Fund", "Bull Run")])
+def test_hard_with_no_time_plays_its_turn_to_the_end(seed, mine, theirs):
+    """On a busy machine the clock is late before Hard has looked at anything. It made one move and ended the turn there, with
+    Cash, cards and Traders that could attack (2026-12-24): it ends where Regular too finds nothing more to do."""
+    f = C.new_floor(seed, (deck(mine), deck(theirs)))
+    players = [Mind(seat, LEVELS["regular"], random.Random(seed + seat)) for seat in (0, 1)]
+    while not (f.turn >= 9 and f.phase == "main" and f.ask is None):
+        assert C.apply(f, players[C.to_move(f)].move(f)) is None
+    me, turn, hard, made = f.active, f.turn, Mind(f.active, LEVELS["hard"], random.Random(seed)), 0
+    while f.winner is None and f.turn == turn:
+        if C.to_move(f) != me:
+            answer_block(f)
+            continue
+        move = hard.move(f, lambda: True)
+        if move == ("end",):
+            assert Mind(me, LEVELS["regular"], random.Random(seed)).move(f) == move
+        assert C.apply(f, move) is None
+        made += 1
+    assert made > 2
