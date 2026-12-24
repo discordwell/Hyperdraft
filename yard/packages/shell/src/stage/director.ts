@@ -350,6 +350,8 @@ const HOMEWARD = 1.4;
 const WALKED_MS = 400;
 /** How long the stage tells a figure of a blow, how big a blow is the hardest, and what each class makes of the same one. */
 const STRUCK = { ms: 600, most: 16, takes: { small: 1, medium: 1, heavy: 0.5, boss: 0.3 } } as const;
+/** With motion off whoever answers a blow with its own body stands in it as long as its number does: as it is so long after a blow, no less hard than so, and in so much of its light. */
+const STILL = { ms: 90, hard: 0.5, light: 0.5 } as const;
 /** How the one a blow is for stands, as it is for whoever strikes it: how much higher, and how tall, in his heights. */
 export type Aimed = { readonly rises: number; readonly tall: number };
 const howHard = (weight: Weight, amount: number): Pick<Struck, "hard" | "big"> => {
@@ -561,8 +563,8 @@ export type Rig = {
   chain: { readonly by: FigureId | null; readonly n: number; readonly until: number };
   /** The last hit it took, so a fall in the same moment makes it a killing blow's. */
   took: { readonly t: number; readonly amount: number; readonly blocked: boolean; readonly by: FigureId | null; readonly hs: number; readonly through: number; readonly force?: number; /** No blow: it bends him, and no light is on him. */ readonly dark?: true } | null;
-  /** The last blow it answers with its own body, from when (`struckBy`). */
-  struck: (Omit<Struck, "ms"> & { readonly t0: number }) | null;
+  /** The last blow it answers with its own body, from when; `still`: with motion off, held in it until then (`STILL`). */
+  struck: (Omit<Struck, "ms"> & { readonly t0: number; readonly still?: number }) | null;
   /** The last way it went along the stage (`walkedBy`). */
   walked: { readonly t0: number; readonly of: number } | null;
   /**
@@ -2498,12 +2500,16 @@ export class Director {
     const does = this.ofItsBody(r, t), saw = this.sawBy(r, t), mood = r.mood !== null && this.answers(r) ? r.mood : null;
     const over = r.standsOver === null ? (r.overThem ? 1 : null) : t <= r.standsOver ? null : ease.inOut(Math.min(1, (t - r.standsOver) / LOOKS_DOWN));
     const body = r.ready === null && saw === null && mood === null && r.shows === null && over === null ? does : { ...does, ...(r.ready === null ? {} : { ready: r.ready }), ...(saw === null ? {} : { saw }), ...(mood === null ? {} : { mood }), ...(r.shows === null ? {} : { shows: r.shows }), ...(over === null ? {} : { over }) };
+    if (this.reduced && r.struck !== null && this.heldIn(r, t)) return { struck: { ms: STILL.ms, toward: r.struck.toward, hard: Math.max(STILL.hard, r.struck.hard), big: r.struck.big, flash: false }, walked: null, ...body };
     if (this.reduced || !this.answers(r)) return body === null ? null : { struck: null, walked: null, ...body };
     const { struck: s, walked: w } = r;
     const struck = s === null || t < s.t0 || t > s.t0 + STRUCK.ms ? null : { ms: t - s.t0, toward: s.toward, hard: s.hard, big: s.big, flash: s.flash, ...(s.held ? { held: true as const } : {}), ...(s.on === undefined ? {} : { on: s.on }), ...(s.pulled ? { pulled: true as const } : {}), ...(s.shaken ? { shaken: true as const } : {}) };
     const walked = w === null || t < w.t0 || t > w.t0 + w.of + WALKED_MS ? null : { ms: t - w.t0, of: w.of };
     return struck === null && walked === null && body === null ? null : { struck, walked, ...body };
   }
+
+  /** Whether one stands in the blow it took, with motion off. */
+  private readonly heldIn = (r: Rig, t: number): boolean => r.struck?.still !== undefined && t >= r.struck.t0 && t < r.struck.still;
 
   /** What one that watches sees the one it faces do at `t`. */
   private sawBy(r: Rig, t: number): Told["saw"] | null {
@@ -2657,7 +2663,8 @@ export class Director {
    */
   bentAt(r: Rig, t: number): { readonly bend: number; readonly light: number } {
     const k = r.took;
-    if (this.reduced || k === null || t < k.t) return UNBENT;
+    if (this.reduced) return this.heldIn(r, t) ? { bend: 0, light: STILL.light } : UNBENT;
+    if (k === null || t < k.t) return UNBENT;
     const since = t - k.t - k.hs;
     const over = r.fellAt !== null;
     const part = since <= 0 ? 1 : over ? 1 - ease.in(Math.min(1, since / GOES_DOWN.fall)) : since < RISES_MS ? (1 - since / RISES_MS) ** 2 : 0;
@@ -2830,6 +2837,7 @@ export class Director {
       v.took = { t, amount, blocked, by: striker, hs, through, ...(built === undefined ? {} : { force: built }) };
       const heavy = heavyBlow(amount, aw) && !whole;
       this.react(v, { t, amount, through, hs, kill: false, n, toward, heavy, until: more ? t + dur : null, by: by2, over, force, ripple, held, light, ends, ...(touches || pulls ? { on, pulls, shakes: pulls && a.shakes } : {}) });
+      if (this.reduced && !whole && this.answers(v)) v.struck = { t0: t, toward, ...howHard(v.weight, amount), flash: false, still: t + dur };
       // The stage punch: a heavy or a boss slams (down too), a big blow by anyone jolts.
       if (jolt !== undefined) this.quake(t, toward, jolt);
       else if (!whole) {
@@ -3886,6 +3894,7 @@ export class Director {
     for (const r of this.rigs.values()) {
       if (r.wakes !== null || r.leaveAt !== null || (r.shake !== null && t < r.shake.t0 + r.shake.ms) || (r.flash !== null && t < r.flash.t1) || (r.walk !== null && t < r.walk.t1) || (r.fall !== null && t < r.fall.t0 + r.fall.ms)) return true;
       if (r.took !== null && t < r.took.t + r.took.hs + RISES_MS) return true;
+      if (this.heldIn(r, t)) return true;
       if (r.acts.some((a) => a.plays !== false && t < Math.min(a.t1, a.end) + (this.reduced ? 0 : HOME_MS))) return true;
       // A blend into its last pose still under way moves it too.
       if (r.pose.settledAt() > t || r.ink.lastAt() > t || r.stone.lastAt() > t) return true;
