@@ -1586,6 +1586,8 @@ export type IntentChip = {
   /** The engine's number for it (a hit's damage), or null for a chip with none. */
   readonly n: number | null;
   readonly times: number;
+  /** What the number counts up to ("8/16"). The chip is lit once it is reached. */
+  readonly of?: number;
   /** What it adds to something of its own: the number has a plus. */
   readonly plus?: true;
   readonly tip: string;

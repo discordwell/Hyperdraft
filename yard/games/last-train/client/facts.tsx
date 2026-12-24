@@ -18,6 +18,7 @@ import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encou
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BERTH, fitting } from "../content/keys.ts";
 import { game } from "../content/index.ts";
+import type { Bet } from "../mechanics/train/foe-words/bets.ts";
 import { startState } from "../content/starts.ts";
 import { layPayload } from "../mechanics/train/lays.ts";
 import { payloadOf } from "../mechanics/train/payload.ts";
@@ -36,7 +37,7 @@ import { berthSetBy, pickedBy, wonBy, wonOfTag, wonTag } from "./slice.tsx";
 import { movedOff } from "./struck.tsx";
 import type { TurnAhead } from "./shape.tsx";
 import { FIG, VALUE, ZONE, inPictures, keptDeck } from "./shape.tsx";
-import { asItLands, townWork } from "./table.tsx";
+import { asItLands, isBet, townWork } from "./table.tsx";
 
 // ---- the facts -----------------------------------------------------------------------------------------------------
 
@@ -69,12 +70,14 @@ export function heldChip(p: PartView): { readonly glyph: string; readonly n: num
   }
 }
 
-/** An intent's parts by the glyphs the fight draws them with: the Town's word as the turn has it, the model it builds and its two shells (table.tsx `townChips`). */
-export const heldChips = (parts: readonly PartView[], turn: TurnAhead | null, uid: number): readonly ReturnType<typeof heldChip>[] => {
+/** An intent's parts by the glyphs the fight draws them with: the Town's word as the turn has it, the model it builds and its two shells (table.tsx `townChips`), and a bet with what is dealt towards it and the hit it is while it is not met (`betChips`). */
+export const heldChips = (parts: readonly PartView[], turn: TurnAhead | null, uid: number, bets: readonly Bet[] = []): readonly ReturnType<typeof heldChip>[] => {
   const town = townWork(turn, uid);
   const act = turn?.acts.find((a) => a.foe === uid) ?? null;
   if (act?.bursts !== undefined) return [{ glyph: "bursts", n: act.bursts, times: 1 }];
+  const bet = act?.bet ?? bets.find((b) => b.foe === uid);
   return asItLands(parts, act).flatMap((p) => {
+    if (bet !== undefined && isBet(p)) return [{ glyph: "bet", n: bet.dealt, times: 1 }, ...(bet.dealt >= bet.n ? [] : [{ ...heldChip(p), glyph: "hit", n: act?.hits[0]?.amount ?? heldChip(p).n }])];
     if (p.part !== "mech" || p.ev !== "town" || town === undefined) return [heldChip(p)];
     return [...(town === null ? [] : [{ ...heldChip(p), n: town }]), ...["hit", "car-hit"].map((glyph) => ({ glyph, n: p.n, times: 1 }))];
   });
@@ -144,7 +147,7 @@ export const facts: FactsTable<Shape> = {
     if (sc.view !== "encounter") return [];
     const end = o.fight?.end ?? null;
     const aboard = new Set((o.fight?.train.flatcars ?? []).flatMap((f) => (f.laid ?? f.card)?.uid ?? []));
-    const signs = (uid: number, parts: readonly PartView[]) => strikesFirst(movedOff(heldChips(parts, end, uid), end, uid, aboard), end, uid);
+    const signs = (uid: number, parts: readonly PartView[]) => strikesFirst(movedOff(heldChips(parts, end, uid, o.fight?.train.bets), end, uid, aboard), end, uid);
     return [
       { figure: FIG.hero, statuses: held(sc.statuses), intent: null },
       ...sc.enemies.map((x) => ({

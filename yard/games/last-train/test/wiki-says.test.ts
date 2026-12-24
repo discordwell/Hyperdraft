@@ -9,6 +9,7 @@ import type { EntriesFrom } from "../../../packages/wiki/src/build-entries.ts";
 import { buildEntries } from "../../../packages/wiki/src/build-entries.ts";
 import type { Entries, FightRow, FoeEntry, TurnSign } from "../../../packages/wiki/src/entries.ts";
 import { bare } from "../../../packages/wiki/src/entries.ts";
+import { FOES } from "../content/foes.ts";
 import { ACT2_FOES } from "../content/foes/act2.ts";
 import { ACT3_FOES } from "../content/foes/act3.ts";
 
@@ -68,6 +69,13 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
     expect(Math.round(health("hangman") / health("hook_car"))).toBe(3);
   },
   hook_car: () => expect(on("hook_car", "hook")).toEqual([1, 3, 5, 7]),
+  // What a bet does once it is met or not is played in foes/queen.test.ts; here no bet is met, so each turn shows a new start.
+  riverboat_queen: () => {
+    const { first, step } = FOES.riverboat_queen.data.bets!;
+    const starts = turns("riverboat_queen").map((t) => Number(t.signs.find((s) => s.sign === "bet")!.n));
+    const by = starts.slice(1).map((n, i) => n - starts[i]!);
+    expect([on("riverboat_queen", "bet"), starts[0], by[0], by.at(-1)! > step]).toEqual([EIGHT, first, step, true]);
+  },
   model_one: () => {
     const by = turns("model_one").slice(1).map((t, k) => t.takes! - turns("model_one")[k]!.takes!);
     expect(by[0]).toBe(3);

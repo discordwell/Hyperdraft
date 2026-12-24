@@ -30,7 +30,7 @@ import type { HandCard } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
-import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
+import { IntentRow, chipNumber } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { PresenceContext } from "../../../packages/shell/src/ui/presence.ts";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
@@ -930,7 +930,7 @@ export function Fight(props: Props) {
   const holds = [...foes.values()].flatMap((x) => holdsFor(String(x.enemy)) ?? []).find((h) => [...foes.values()].some((x) => String(x.enemy) === h.kind)) ?? null;
   const bareOf = (e: EnemyView, place: FoePlace) => {
     const uid = e.uid as unknown as number;
-    const p = placed(carsNumbered(enemyPlate(e, v, enc.intentsHidden || e.intentHidden === true, hook, turn, holds), { ...fight, blocker: takenBy(turn, uid) }), place);
+    const p = placed(carsNumbered(enemyPlate(e, v, enc.intentsHidden || e.intentHidden === true, hook, turn, holds, fight?.train.bets), { ...fight, blocker: takenBy(turn, uid) }), place);
     const why = fight?.unreached[String(uid)];
     return { ...p, tip: `${p.tip ?? ""}${why === undefined ? "" : `\n${why}`}` };
   };
@@ -1445,7 +1445,7 @@ export function workLines(turn: TurnAhead, rest: Rest | null, cars: readonly Fla
 type EnemyPlate = ReturnType<typeof enemyPlate>;
 /** How wide what stands over a foe's chips is drawn: the hourglass, and the move after it with its chips. */
 const LATER_W = 25;
-const thenWide = (move: IntentView): number => intentOf(move, false)!.chips.reduce((w, c) => w + 21 + (c.n === null ? 0 : 7 * (c.times > 1 ? `${c.times}×${c.n}` : String(c.n)).length), 32);
+const thenWide = (move: IntentView): number => intentOf(move, false)!.chips.reduce((w, c) => w + 21 + 7 * chipNumber(c).length, 32);
 /** A line of them, with the room under it. */
 const WORDS_H = 20;
 
@@ -1502,7 +1502,7 @@ function ThenMeant(props: { readonly move: IntentView; readonly now: boolean; re
       {chips.map((c, i) => (
         <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
           <Glyph name={c.glyph} size={13} />
-          {c.n !== null && (c.times > 1 ? `${c.times}×${c.n}` : c.n)}
+          {chipNumber(c)}
         </span>
       ))}
     </span>

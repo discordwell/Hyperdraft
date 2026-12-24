@@ -25,10 +25,13 @@ import { ASH, TRAIN, at, countsOf, flatActs, hearsOf } from "../types.ts";
 import { ashIn, panOf } from "../ash/pan.ts";
 import { aimPayload } from "./aim.ts";
 import { boltedOf } from "./bolted.ts";
+import type { Bet } from "./foe-words/bets.ts";
+import { betsOn } from "./foe-words/bets.ts";
 import { standsUpWith } from "./family/road.ts";
 import { cardData } from "./data.ts";
 import { layPayload, liftPayload } from "./lays.ts";
 import { parsePayload } from "./payload.ts";
+import { ctxOf } from "./port.ts";
 import { tierOf } from "./side.ts";
 
 export function forecastWork(game: Game, state: GameState, payload: string): { readonly events: readonly EventBlock[]; readonly after: GameState } | null {
@@ -82,12 +85,13 @@ export type FoeHit = { readonly struck: number | null; readonly amount: number; 
  * pass; the one that stands where it would have taken it off, with the damage that one took (`wears`); the money and the Heat it takes; whether it turns the train round. A foe that moves again in the turn has an act
  * for each move, and `move` is the one it shows only then, as it stands as it makes it; null for the move its plate shows.
  * `gained`: the Block the one its hook takes gained in the last pass, absent for none.
+ * `bet`: the bet it settles, as it stood then. Absent for none.
  * `loses`: the cards of the carriages destroyed in it, by its hits or by its move.
  * `bursts`: it bursts in place of its move, and the health it loses by it; absent for one that makes its move.
  * `grows`: the status its move ends by giving it (content/foes.ts `effectOf`) and how much of it that is, which turns on
  * what it has by then; null for a move that gives it none.
  */
-export type FoeWork = { readonly foe: number; readonly move: IntentView | null; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly gained?: number; readonly wears: { readonly flatcar: number; readonly n: number } | null; readonly loses: readonly number[]; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean; readonly bursts?: number; readonly grows: { readonly status: string; readonly n: number } | null };
+export type FoeWork = { readonly foe: number; readonly move: IntentView | null; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly gained?: number; readonly wears: { readonly flatcar: number; readonly n: number } | null; readonly loses: readonly number[]; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean; readonly bursts?: number; readonly bet?: Bet; readonly grows: { readonly status: string; readonly n: number } | null };
 
 /** Cows that climb aboard a card's carriage, or into the cab (`card` null). Those whose carriage goes climb again. */
 export type CowsClimb = { readonly when: When; readonly card: number | null; readonly flatcar: number | null; readonly n: number };
@@ -478,6 +482,10 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       case "bursts":
         if (act !== null) act.bursts = e.n;
         return;
+      case "betMet":
+      case "betMissed":
+        if (act !== null) act.bet = betsOn(ctxOf(es, s)).find((b) => b.foe === act!.foe)!;
+        return;
       default:
         return;
     }
@@ -546,9 +554,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         // What a foe pays of its own health (the Town for its models, and for the house it throws) nothing of hers dealt.
         if (e.delta >= 0) break;
         if (e.by?.src !== "enemy") dealt(e.unit.uid as number, -e.delta);
-        // What it loses as it bursts, her Cinders do. Regression (a player's look, 2026-12-24): the lever said a Highball
-        // adds 6, and Old Bessemer's bar fell 46 further by it.
-        else if (act?.bursts == null) break;
+        // What it loses as it bursts, her Cinders do; and what a met bet costs the Riverboat Queen, the damage that met it.
+        // Regression (a player's look, 2026-12-24): the lever said a Highball adds 6, and Old Bessemer's bar fell 46 further by it.
+        else if (act?.bursts == null && act?.bet == null) break;
         if (known.has(e.unit.uid as number)) damage -= e.delta;
         break;
       case "block":

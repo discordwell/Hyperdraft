@@ -43,6 +43,7 @@ export const STARTS_WITH = ((): string => {
 const DRAGS = listed(Object.values(FOES).filter((f) => f.act < 3 && f.cycle.some((m) => m.does.some((d) => "train" in d && d.train === "drag"))).map((f) => `the ${f.name.replace(/^The /, "")}`));
 const TOWN = FOES.company_town.data.town!;
 const BURSTS = FOES.bessemer.data.bursts!;
+const QUEENS = FOES.riverboat_queen.data.bets!;
 /** The Cinders it drops into the ash pan itself. */
 const ASH = FOES.bessemer.cycle.flatMap((m) => m.does).flatMap((d) => ("train" in d && d.train === "ash" ? [d.n ?? 0] : []))[0]!;
 /** An act's stops on the map, its boss the last. */
@@ -288,6 +289,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "hook-stop", q: "How do I stop the hook from taking my carriage?", a: `Beat the ${foe("hook_car")}, and it takes no more. Until then it takes your back carriage every other turn, so keep a Cinder or a card you can spare at the back.`, also: ["can I stop the hook", "how do I save my carriage from the hook", "how do I protect my carriages from the hook"] },
     { id: "hook-back", q: "Do I get back the cards the hook took?", a: `Yes. They drop into your discard pile when you beat the ${foe("hook_car")}. Win the fight without beating it, and they are back in your deck.`, also: ["does the Hangman keep my cards", "are stolen carriages gone for ever", "what happens to the cards the hook takes", "where do the cards the hook takes go"] },
     { id: "hook-both", q: `Do I have to beat the ${foe("hook_car")} and ${theFoe("hangman")}?`, a: `No. When ${theFoe("hangman")} falls the fight is won, and the ${foe("hook_car")} goes with it. Beat the ${foe("hook_car")} alone, and the fight goes on.`, also: ["can I win by beating only the Hangman", "can I ignore the Hook Car"] },
+  ],
+  "e:riverboat_queen": [
+    { id: "queen-bet", q: `What does the bet on ${theFoe("riverboat_queen")} mean?`, a: "It is how much damage she bets you can't deal her this turn. The first number is the damage you have dealt her so far, the second is her bet. Deal her that much, and she loses that much more health and doesn't hit you. Deal less, and she hits you for the number she bet.", also: ["how does the Riverboat Queen's bet work", "what are the numbers on the Riverboat Queen", "why does the Riverboat Queen lose health", "why didn't the Riverboat Queen hit me", "what are the chips on the Riverboat Queen"] },
+    { id: "queen-next", q: `What does ${theFoe("riverboat_queen")} bet next?`, a: `Double, each time you meet her bet. When you don't, she starts again a little above where she last started: ${QUEENS.step} more at first, and more than that late in a long fight.`, also: ["why did her bet double", "how high does the Riverboat Queen bet", "does her bet go back down", "can I wait behind Block against the Riverboat Queen"] },
+    { id: "queen-counts", q: `What counts towards ${theFoe("riverboat_queen")}'s bet?`, a: "All the damage you deal her since her last turn: the pass as your turn starts, the cards you play, and the pass you get from a Highball or Wide open. The health she loses when you meet a bet doesn't count towards the next.", also: ["does Highball count towards her bet", "do my carriages count towards the bet", "what damage counts for the bet"] },
+    { id: "queen-miss", q: `Do I have to meet every bet of ${theFoe("riverboat_queen")}?`, a: "No. If you don't, she hits you once for the number she bet, and Block stops that like any other hit. Her next bet is low again. So meet the low ones, and let a high one go when you have the Block for it.", also: ["how do I beat the Riverboat Queen", "what if I can't deal enough damage to the Riverboat Queen", "does Block stop the Riverboat Queen", "should I miss a bet on purpose"] },
   ],
   "t:model": [
     { id: "model-win", q: `Do I have to beat the models to beat ${theFoe("company_town")}?`, a: `No. When ${theFoe("company_town")} falls, its models go with it. Only the house it throws has to be beaten or run into.`, also: ["can I ignore the models", "should I kill the models or the town"] },

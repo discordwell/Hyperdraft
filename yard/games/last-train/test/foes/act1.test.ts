@@ -36,6 +36,7 @@ describe("Act 1's foes", () => {
     milk_train: { at: "ahead", hard: ["66", "drag 1, hit 6, +1", "hit 6, block 4, +1", "hit 20, +1"], regular: ["56", "drag 1, hit 5, +1", "hit 5, block 4, +1", "hit 19, +1"] },
     hangman: { at: "alongside", hard: ["92", "hit 9, +1", "block 8, hit 8, +1", "hit 14, +1"], regular: ["78", "hit 8, +1", "block 8, hit 7, +1", "hit 13, +1"] },
     hook_car: { at: "alongside", hard: ["32", "hook:rear", "hit 6"], regular: ["27", "hook:rear", "hit 5"] },
+    riverboat_queen: { at: "alongside", hard: ["180", "bet 10"], regular: ["153", "bet 9"] },
   });
 
   it("starts the two dogs a move apart; one Rustler climbs on at once, and the other hits first and climbs on a turn later", () => {
@@ -85,7 +86,9 @@ describe("Act 1's foes", () => {
           const moves = view.enemies.filter((e) => e.hp > 0 && !felled.has(e.uid));
           for (const [i, b] of acted.entries()) {
             const foe = moves[i]!;
-            const says = foe.intent!.parts.flatMap((p) => (p.part === "hit" && p.perHit > 0 ? [p.perHit] : []));
+            // A bet the turn's end itself meets lands nothing (test/foes/queen.test.ts holds what the page says of that end).
+            const met = flat([b]).some((e) => e.e === "mech" && e.by === TRAIN && e.ev === "betMet");
+            const says = met ? [] : foe.intent!.parts.flatMap((p) => (p.part === "hit" && p.perHit > 0 ? [p.perHit] : []));
             const does = flat([b]).flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e.amount] : []));
             expect(`${where}, ${foe.name}, ${foe.intent!.name}: ${does.join(" ")}`).toBe(`${where}, ${foe.name}, ${foe.intent!.name}: ${says.join(" ")}`);
             hits += does.length;
@@ -182,6 +185,11 @@ const ASKS: readonly Asks[] = [
     fight: "a1_hangman", asks: "He takes your back carriage every other turn, and hits harder for it: what do you feed him?", deck: MIXED,
     answers: { lays: ["trip_hammer@1", "trip_hammer@2", "headbutt@4", "brace@4", "headbutt@3"], aTurn: 2, plays: HITS, at: first("hangman") },
     not: { lays: ["headbutt@1", "headbutt@2", "trip_hammer@4", "trip_hammer@3"], aTurn: 2, plays: HITS, at: first("hangman") },
+  },
+  {
+    fight: "a1_queen", asks: "Her bet doubles each time you meet it: which turns do you put everything into?", deck: MIXED,
+    answers: { lays: ["trip_hammer@1", "trip_hammer@2", "rivet_gun@3", "headbutt@4", "headbutt@3"], aTurn: 2, plays: (_foes, turn) => (turn % 2 === 0 ? HITS : ["brace", "headbutt"]) },
+    not: { lays: ["trip_hammer@1", "trip_hammer@2", "rivet_gun@3", "headbutt@4", "headbutt@3"], aTurn: 2, plays: HITS },
   },
 ];
 

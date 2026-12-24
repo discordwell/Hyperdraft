@@ -75,7 +75,7 @@ export function done(game: Game, before: GameState, payload: string) {
   const by = { damage: 0, block: encOf(before)!.player.block };
   let theirs = false;
   let lit = 0;
-  /** Whether a foe bursts, its loss told next. */
+  /** Whether a foe bursts or a bet of hers is met, its loss told next. */
   let bursting = false;
   for (const e of fightEvents) {
     if (e === "foes") {
@@ -94,9 +94,9 @@ export function done(game: Game, before: GameState, payload: string) {
     }
     if (e.e === "hp" && e.unit.unit === "player") daisy = Math.max(0, e.after);
     if (e.e === "mech" && e.ev === "standsUp") stands = e.n;
-    // What it loses as it bursts, her Cinders do.
+    // What it loses as it bursts, her Cinders do; and what a met bet costs it, the damage that met it.
     if (e.e === "hp" && e.unit.unit === "enemy" && e.delta < 0 && (e.by?.src !== "enemy" || bursting) && stood.has(e.unit.uid as number)) damage -= e.delta;
-    bursting = e.e === "mech" && e.by === TRAIN && e.ev === "bursts";
+    bursting = e.e === "mech" && e.by === TRAIN && (e.ev === "bursts" || e.ev === "betMet");
     if (e.e === "hp" && e.unit.unit === "enemy" && hp.has(e.unit.uid as number)) hp.set(e.unit.uid as number, Math.max(0, e.after));
     if (e.e === "arrived") came.set(e.enemy as number, e.hp);
     if (e.e === "hp" && e.unit.unit === "enemy" && came.has(e.unit.uid as number)) came.set(e.unit.uid as number, Math.max(0, e.after));

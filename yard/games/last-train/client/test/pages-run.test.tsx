@@ -193,8 +193,14 @@ function lost(from: GameState): GameState {
 
 const seen = walk(7);
 const more = (want: (x: Seen) => boolean): Seen | undefined => (want(seen) ? seen : [8, 9, 10, 11, 12, 13, 14, 15].map((n) => walk(n)).find(want));
-/** A run won. */
-const won = walk(8, true).won;
+/** A run won: the first of a few seeds' walks that is, for these plays do not beat the last boss in every deal. */
+const won = (() => {
+  for (const n of [8, 9, 10, 11, 12, 13, 14, 15]) {
+    const run = walk(n, true).won;
+    if (run !== undefined) return run;
+  }
+  return undefined;
+})();
 /** A drink at a station: the first of a few seeds' walks. */
 const rested = more((x) => x.rest !== undefined)?.rest;
 
