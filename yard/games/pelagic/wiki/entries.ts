@@ -6,7 +6,8 @@
 import type { SignEntry } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
 import { game } from "../content/index.ts";
-import { KIT } from "../content/keys.ts";
+import { kinKey } from "../content/foes.ts";
+import { KIT, hunterOf } from "../content/keys.ts";
 import { cardOf, faceAt, idOf, wholeCost } from "../mechanics/fall/data.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { fallCardText, numberWord } from "../mechanics/fall/words.ts";
@@ -48,7 +49,7 @@ const HOW: OwnEntries["how"] = {
   ],
 };
 
-/** A word said to somebody who knows none of the others; those that are not here say it in their own sentence. */
+/** A word said to somebody who knows none of the others: each has its own here. */
 const PLAIN: OwnEntries["plain"] = {
   "power-and-toughness": "The two numbers of an animal, written 2/3. It does 2 damage, and 3 damage in one turn sinks it.",
   creature: "Anything with two numbers like 2/3: your animals, and the small ones that come with the hunter.",
@@ -102,6 +103,26 @@ const PLAIN: OwnEntries["plain"] = {
   practised: "A better form of the same card. You practise one at a Rest, or pay for it in a shop.",
   catch: "The money down here. Fights pay it, and shops take it.",
   keepsake: "A thing you keep for the whole run. It helps you in every fight and costs no mana.",
+  foe: "Whoever is against you: the big one you fight, and the small ones that come with it. A card that says foe can go at any of them.",
+  size: "Add the two numbers of an animal together. The biggest has the most, the smallest the least. Of two alike, the one that came first is the biggest.",
+  copy: "One more of the same animal, which does the same things. It has no card, so once it is away from you it is gone.",
+  leave: "It is not beside you any more. It has died, it is back in your hand, or it goes for a moment and comes back at once.",
+  "wait-intent": "It does nothing when you end your turn. If it is one of the small ones, it can step in front of one of yours in your next turn.",
+  guest: "An animal that you can put on one of yours. The two are then one, with the numbers of both. You can play it by itself too.",
+  threads: `Whoever hits it, or is hit by it, takes ${t.threads} damage as the next turn starts, and 1 less each turn after that.`,
+  held: "The card is not used up. It stays with Maren and works until the fight is over.",
+  "mana-stones": `You have ${numberWord(t.stones[1])} in Act 2 and ${numberWord(t.stones[2])} in Act 3. Each gives you 1 mana every turn, and you choose its colour as a fight starts.`,
+  "the-draw": `The cards that come to your hand: ${numberWord(t.hand.opening)} as a fight starts and ${numberWord(t.draw.perTurn)} on each turn after. While your deck has one, there is always something to play and something that pays.`,
+  look: "You see the top cards of your deck and take one of them. The others go to the bottom, unless the card says something else.",
+  "hand-limit": `Cards that you don't play stay in your hand for the next turn, but no more than ${numberWord(t.hand.limit)}. In Act 3 it is ${numberWord(t.hand.late)}.`,
+  round: "Your turn, and what the hunter's side does after it.",
+  "the-cleaners": "The shop. You can buy cards here, and things that help you for the whole run. You can also pay to have one of your cards made better.",
+  "hard-fight": "A stronger hunter. It pays more than a plain fight, and you get a thing that helps you for the whole run. You can always go down another way.",
+  fight: `One hunter to beat. It pays ${t.catch.normal} catch, and you can take one of ${numberWord(eco.offerSize)} cards.`,
+  rest: `Here you get back ${percent(eco.restHeal)} of your full health, or you make one of your cards better. You can't do both.`,
+  treasure: "Things lie here that help you for the whole run, and you take one of them. Nobody fights you.",
+  unknown: "Somebody or something you meet on the way. You choose what to do, and each choice says before what it costs and what it gives.",
+  kit: "Those you met on the way down. They come and fight beside you in the last fight.",
   deeds: `Something extra to do in a fight. Each one done pays ${t.deedPays} catch when you win.`,
 };
 /** A card writes the number where the term has its N. Three signs of the hunter's have the name of an order of hers, and say whose they are. */
@@ -221,7 +242,7 @@ const LOOKS: Readonly<Record<string, string>> = {
   hunter_a1_mackerel: "long black silver fish", hunter_a1_thresher: "shark long tail", hunter_a1_humpback: "big whale bubbles", hunter_a1_long: "chain of lights siphonophore", hunter_a1_shark: "long blue shark", hunter_a1_biggest: "big red squid",
   hunter_boss_1: "swordfish sword", hunter_boss_1b: "shark long pale fins", hunter_boss_1c: "sea lion", hunter_a2_first_lamp: "black fish with a lamp", hunter_a2_first_teeth: "thin fish long teeth", hunter_a2_first_cold: "pale squid",
   hunter_a2_seal: "grey seal black nose", hunter_a2_oarfish: "silver ribbon red crest sea serpent", hunter_a2_cookies: "small shark green belly", hunter_a2_blackfish: "black whale round head pilot whale", hunter_a2_fangtooth: "small brown fish huge teeth", hunter_a2_red: "black fish red light under its eye",
-  hunter_a2_giant: "giant squid big eye long arms", hunter_a2_swallower: "thin black fish huge belly", hunter_a2_phronima: "clear shrimp claws glass barrel", hunter_boss_2: "anglerfish lamp huge mouth", hunter_boss_2b: "huge octopus", hunter_boss_1d: "jellyfish with a sail bubble", hunter_boss_2c: "big squid flashing arms", kin_mouth: "jellyfish mouth", kin_tentacle: "jellyfish tentacle", kin_brood: "jellyfish brood", hunter_a3_first_slime: "knot of eels slime",
+  hunter_a2_giant: "giant squid big eye long arms", hunter_a2_swallower: "thin black fish huge belly", hunter_a2_phronima: "clear shrimp claws glass barrel", hunter_boss_2: "anglerfish lamp huge mouth", hunter_boss_2b: "huge octopus", hunter_boss_1d: "jellyfish with a sail bubble", hunter_boss_2c: "big squid flashing arms", hunter_boss_2d: "long glowing tube pyrosome", kin_mouth: "jellyfish mouth", kin_tentacle: "jellyfish tentacle", kin_brood: "jellyfish brood", hunter_a3_first_slime: "knot of eels slime",
   hunter_a3_first_shells: "giant woodlouse", hunter_a3_first_frozen: "white squid", hunter_a3_rattails: "grey fish thin tail big head", hunter_a3_lizardfish: "eyes and teeth in the mud", hunter_a3_wavers: "white crab hairy arms", hunter_a3_carrier: "crab on long legs sponge",
   hunter_a3_unfed: "giant isopod woodlouse", hunter_a3_spider: "sea spider long legs", hunter_a3_brisinga: "orange starfish many arms", hunter_a3_goosebeak: "whale with a beak scars", hunter_a3_phantom: "dark red jellyfish four ribbons", hunter_boss_3: "red octopus", hunter_boss_3b: "red octopus", hunter_boss_3c: "red octopus",
   kin_squid: "small squid", kin_thread: "thread jellyfish", kin_light: "little light", kin_drawn: "small fish with lights", kin_hagfish: "eel slime", kin_isopod: "woodlouse", kin_cookie: "small shark", kin_pack: "white squid", kin_barrel: "glass barrel", kin_waver: "small crab", kin_sponge: "sponge", kin_silky: "grey shark", kin_gannet: "white bird",
@@ -314,6 +335,8 @@ export const entries: OwnEntries = {
     ...Object.keys(content.enemies).filter((id) => foe(id) === null).map((id) => [`e:${id}`, "no hunt of this act brings it"]),
   ]),
   once,
+  // Its back half stands in the fight as a foe of its own, and the page of the whole tells of both.
+  moved: { [`e:${idOf(kinKey("kin-half", 2))}`]: `e:${idOf(hunterOf("boss-2d"))}` },
   asks: {
     "t:power-and-toughness": ["attack and health", "two numbers", "2/3"], "t:source": ["land", "energy"], "t:mana": ["energy"], "t:follower": ["creature", "minion", "fish"], "t:tapped": ["tapped", "exhausted"], "t:new": ["summoning sickness"], "t:quick": ["haste"], "t:through": ["trample", "arrow"], "t:fry": ["token"],
     "t:stung": ["poison"], "t:dazzled": ["stun"], "t:guard": ["block", "defend"], "t:stages": ["beads", "enrage", "frenzy"], "t:sink": ["die", "dies", "death"], "t:join": ["enters", "summon"], "t:rise": ["bounce", "return to hand"], "t:spent-pile": ["discard pile", "graveyard"], "t:trick": ["spell"], "t:catch": ["money", "gold", "coins"],
