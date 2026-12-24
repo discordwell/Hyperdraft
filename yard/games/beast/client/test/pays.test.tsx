@@ -28,7 +28,9 @@ import { OfferFan, cellRow, cellsRow, shutInOf } from "../offer.tsx";
 import { Mores, rungTip } from "../one-hand.tsx";
 import { CagePay, payTip } from "../pay.tsx";
 import type { BeastObs, BeastState, CageView, PlayPreview } from "../shape.tsx";
-import { rewardHeading } from "../views.tsx";
+import { shutOn } from "../fight.tsx";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { paidLine, rewardHeading } from "../views.tsx";
 
 const DECK: readonly KindKey[] = [...Array.from({ length: 6 }, () => "surprise" as const), "put_up_bars", "put_up_bars", "put_up_bars", "hello"];
 
@@ -361,4 +363,34 @@ it("the fight's cells stand side by side as wide as the cards, everybody in them
       expect(new Set(row.map((c) => c.size)).size, at).toBe(1);
       expect(row[0]!.size, at).toBeGreaterThan(20);
     }
+});
+
+// FREE PIZZA! (2026-12-24): whoever it lets in brings no prize money, and the page says so before it is played and after.
+describe("what is paid for those who came for the pizza", () => {
+  const PIZZA = "play:";
+  const play = (s: GameState, uid: unknown): GameState => {
+    const r = engine.step(s as BeastState, `${PIZZA}${uid}` as never);
+    if (!r.ok) throw new Error("FREE PIZZA! is not played");
+    return r.state;
+  };
+  const f = () => foeFight(["monitor"], ["leave_the_light_on", "duck"]);
+
+  it("is a 0 of their own on the price tag, dashed while the card is held", () => {
+    const s = f(), o = engine.observe(s.s as BeastState), then = o.turn!.previews[`${PIZZA}${s.hand[0]}`]!;
+    expect(tag(pays(o))).not.toContain("data-pays-none");
+    expect(tag(pays(o), then)).toMatch(/data-pays-none="2" data-preview=""/);
+    // The prices themselves stay as they were: one thing in the room is paid for.
+    expect([pays(o).rungs, then.pays.rungs]).toEqual([[{ least: 1, most: 1 }], [{ least: 1, most: 1 }]]);
+    const now = pays(engine.observe(play(s.s, s.hand[0]) as BeastState));
+    expect(tag(now)).toMatch(/data-pays-none="2" style/);
+    expect(payTip(now).line).toMatch(/Whoever comes for the pizza brings no prize money\.$/);
+  });
+
+  it("is 0 on the tag of a cell that holds nobody else, and nothing in the sum of the fight won", () => {
+    const s = f(), o = engine.observe(play(s.s, s.hand[0]) as BeastState), cage = o.turn!.cage;
+    const inside = { ...cage, things: cage.things.map((x) => ({ ...x, inCage: x.letIn === true })) };
+    expect(shutOn(inside, 0).pays).toEqual({ at: 0, rungs: [{ least: 1, most: 1 }], shut: [0] });
+    // One of them in with the Monitor: the cell pays for him alone.
+    expect(paidLine({ pay: 1, cells: [{ heads: 2, pays: 1, paid: 1 }] })).toBe("A cell pays the square of how many are in it: a cell of 1 pays 1. Whoever came for the pizza is not counted.");
+  });
 });

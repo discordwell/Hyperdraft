@@ -50,7 +50,7 @@ import { DROP, HERO, VALUE, barsDrawn, thingFigure } from "../shape.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { TAB_GHOST } from "../phone/play.tsx";
 import { BAR_H } from "../phone/rect.tsx";
-import { caughtByEvery, encounterOf, fightLayout, loudNow } from "../table.tsx";
+import { caughtByEvery, encounterOf, expectedFigure, fightLayout, loudNow } from "../table.tsx";
 
 // ---- the handlers React is given ---------------------------------------------------------------------------------------------
 
@@ -661,6 +661,31 @@ describe("a card picked up, before it is over anything", () => {
     if (!done.ok) throw new Error("Just a Rehearsal is not played");
     const o = encounterOf(engine.observe(done.state))!;
     expect(o.hand.map((x) => [x.uid, loudNow(engine.observe(done.state), x as never)])).toEqual([[f.hand[1], 3], [f.hand[2], 2]]);
+  });
+
+  // As asked, 2026-12-24: held, it lights the places where they will stand.
+  it.each(FORMS)("FREE PIZZA! shows whoever would come where they will stand, in dashed rings, and the row does not move as it is played, on a %s", (form, w, h) => {
+    const f = foeFight(["monitor", caged("moth")], [["leave_the_light_on", 1], "duck"]);
+    const card = f.hand[0] as unknown as number, key = `play:${card}` as ActionKey, box = boxAt(w, h, form), t = table(f.s, box);
+    const { arrives } = engine.observe(f.s as BeastState).turn!.previews[key]!;
+    expect(arrives!.map((x) => x.enemy)).toEqual(Array(3).fill(thingId("moth")));
+    expect(t.draw()).not.toContain("expected:");
+    // The page tells the model which play the card held would make, as it does in a browser once it is drawn.
+    t.store.send({ kind: "local", msg: { t: "over", on: null, play: key } } as never);
+    const page = dragged(t, card, null, false), over = dragged(t, card, DROP.stage, false);
+    const ring = (on: string, uid: number) => /border:var\(--stroke(?:-heavy)?\) (\w+)/.exec(ringOf(on, expectedFigure(uid)) ?? "")?.[1];
+    expect(arrives!.map((x) => [ring(page, x.uid), ring(over, x.uid)])).toEqual(Array(3).fill(["dashed", "solid"]));
+    expect([ringOf(page, HERO), ringOf(page, "cage"), ringsOn(page, f)]).toEqual([undefined, undefined, [undefined, undefined]]);
+    // What breaks each stands on its plate, as it will then.
+    const nerve = enemyDef(game.content, thingId("moth")).hp;
+    for (const x of arrives!) expect(page).toContain(`data-value-of="${VALUE.nerve(expectedFigure(x.uid))}">${nerve}<`);
+    // Held, the page has them where the play then puts them, and everybody else too.
+    const held = fightLayout(DRESS, t.model(), box)!;
+    const r = engine.step(f.s as BeastState, key);
+    if (!r.ok) throw new Error("FREE PIZZA! is not played");
+    const then = fightLayout(DRESS, table(r.state, box).model(), box)!;
+    for (const [figure, s] of then.stands) expect([figure, held.stands.get(figure)?.feet]).toEqual([figure, s.feet]);
+    expect(engine.observe(r.state).turn!.previews[key]).toBeUndefined();
   });
 
   it.each(FORMS)("I'll Pay You to Get In rings whoever would walk in, each with what it asks over its head, and the rest say why not, on a %s", (form, w, h) => {
