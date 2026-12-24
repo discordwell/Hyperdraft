@@ -8,7 +8,7 @@
 import type { EncSim, Game, RunState } from "../../../../packages/core/src/index.ts";
 import { addEnemy, aheadOf, arrivalOrigin, enemyDef, enemyId, mapRulesOf } from "../../../../packages/core/src/index.ts";
 import type { CageRun, CageState, Housed } from "../types.ts";
-import { isLetIn, ownKinds } from "./let-in.ts";
+import { cameFree, isLetIn, ownKinds } from "./let-in.ts";
 import { oneHandOf } from "./one-hand.ts";
 
 /** Why nobody can wait for him: the next fight is a boss's, it is in the next act, or there is none. */
@@ -69,6 +69,24 @@ export function ownCells(s: Pick<CageState, "cells" | "cameAlong">, standing: re
     return at < 0;
   }));
   return own.filter((kinds) => kinds.length > 0);
+}
+
+/**
+ * Who came along, after some got out of their cells under new numbers (Group Photo, a cell burned open): `back`, each with
+ * its place among all who were shut in, the cells one after another. Whom a cell holds of them is as `ownCells` has it, and
+ * whoever came for a pizza is looked for among those alone.
+ */
+export function cameBack(s: Pick<CageState, "cells" | "cameAlong">, standing: readonly number[], back: readonly { readonly uid: number; readonly place: number }[]): Pick<CageState, "cameAlong"> {
+  if (s.cameAlong === undefined) return {};
+  const nameOf = (kind: string, free: boolean): string => (free ? `${kind} for a pizza` : kind);
+  const left: (string | null)[] = s.cells.flatMap((c) => c.kinds.map((kind, i) => nameOf(kind, cameFree(c, i))));
+  return {
+    cameAlong: s.cameAlong.map((x) => {
+      const place = standing.includes(x.uid) ? -1 : left.indexOf(nameOf(x.enemy, x.free === true));
+      if (place >= 0) left[place] = null;
+      return { ...x, uid: back.find((b) => b.place === place)?.uid ?? x.uid };
+    }),
+  };
 }
 
 /** Who waits for his next fight as this one closes: those who moved out of it, and those a room one hand long passed on. */

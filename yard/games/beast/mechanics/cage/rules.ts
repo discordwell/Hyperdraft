@@ -31,8 +31,8 @@ import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk, takenBy } from "./foes/index.ts";
 import { STORAGE, burstFright, corneredBy } from "./tuning.ts";
 import { asleepIn } from "./deals.ts";
-import { cameWith, notOwn, ownCells } from "./house.ts";
-import { isLetIn } from "./let-in.ts";
+import { cameBack, cameWith, notOwn, ownCells } from "./house.ts";
+import { cameFree, isLetIn } from "./let-in.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
 const BPS = 10000;
@@ -642,16 +642,18 @@ function getOut(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, by: { r
  * this turn. Returns the place the cell had, or null with none to open.
  */
 function openCell(s: CageState, port: CagePort, ctx: RuleCtx): number | null {
-  const cell = s.cells.pop();
+  const cells = [...s.cells], cell = s.cells.pop();
   if (cell === undefined) return null;
   s.opening = true;
   const back = port.letOut(cell.kinds);
+  const before = cells.slice(0, -1).reduce((n, c) => n + c.kinds.length, 0);
+  Object.assign(s, cameBack({ ...s, cells }, port.things().map((th) => th.uid), back.map(({ uid }, i) => ({ uid, place: before + i }))));
   // In the things' own turn core tells no one that a thing came in, so they take up their rules here.
   foesEnter(pointCtx(s, port, ctx));
   delete s.opening;
   for (const [i, { uid, turn }] of back.entries()) {
     s.arrived[key(uid)] = turn;
-    if (cell.letIn?.at.includes(i) === true) s.letIn = [...(s.letIn ?? []), uid];
+    if (cameFree(cell, i)) s.letIn = [...(s.letIn ?? []), uid];
     s.opened = [...(s.opened ?? []), uid];
     port.emit("arrived", 1, uid);
     port.loseNerve(uid, Math.floor((viewOf(port, uid)?.nerve ?? 0) / 2));
@@ -668,13 +670,14 @@ function openCell(s: CageState, port: CagePort, ctx: RuleCtx): number | null {
  */
 function stepBack(s: CageState, port: CagePort, ctx: RuleCtx): readonly number[] {
   s.opening = true;
-  const free = s.cells.flatMap((c) => c.kinds.map((_, i) => c.letIn?.at.includes(i) === true));
+  const free = s.cells.flatMap((c) => c.kinds.map((_, i) => cameFree(c, i)));
   const back = port.bringBack(s.cells.flatMap((c) => c.kinds));
   foesEnter(pointCtx(s, port, ctx));
   delete s.opening;
   if (back.length === 0) return [];
-  const first = ownCells(s, port.things().map((th) => th.uid))[0];
+  const standing = port.things().map((th) => th.uid), first = ownCells(s, standing)[0];
   if (first !== undefined) s.firstShut ??= first;
+  Object.assign(s, cameBack(s, standing, back));
   let place = 0;
   s.cells = s.cells.flatMap(({ letIn: _, ...c }) => {
     const from = place;

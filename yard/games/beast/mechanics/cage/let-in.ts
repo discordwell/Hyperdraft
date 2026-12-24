@@ -28,5 +28,8 @@ export function placesLeft(es: EncSim, s: Pick<CageState, "cells" | "gate">): nu
 /** Whether a card of his own let this thing in. */
 export const isLetIn = (s: Pick<CageState, "letIn">, uid: number): boolean => s.letIn?.includes(uid) === true;
 
+/** Whether whoever has this place in a cell came for a pizza. */
+export const cameFree = (cell: Pick<Cell, "letIn">, at: number): boolean => cell.letIn?.at.includes(at) === true;
+
 /** The kinds of a cell that are the room's own, in their order. */
-export const ownKinds = (cell: Pick<Cell, "kinds" | "letIn">): readonly string[] => (cell.letIn === undefined ? cell.kinds : cell.kinds.filter((_, i) => !cell.letIn!.at.includes(i)));
+export const ownKinds = (cell: Pick<Cell, "kinds" | "letIn">): readonly string[] => cell.kinds.filter((_, i) => !cameFree(cell, i));

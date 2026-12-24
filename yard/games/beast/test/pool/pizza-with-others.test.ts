@@ -2,13 +2,15 @@
 // pizza is none of the room's own and brings no prize money, whether Group Photo has him back in the cage or he moves out by
 // You Won a House! and waits in the next fight.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
 import { cloneState, createLog, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
+import type { Foe } from "../../mechanics/cage/foes/foe.ts";
+import { FOES } from "../../mechanics/cage/foes/index.ts";
 import { isLetIn } from "../../mechanics/cage/let-in.ts";
 import { stepView } from "../../mechanics/cage/steps.ts";
 import { cellPay } from "../../mechanics/cage/value.ts";
@@ -105,5 +107,32 @@ describe("FREE PIZZA! and You Won a House!", () => {
     const back = cast(door(next, [came]), "group_photo");
     expect([guests(back).length, pays(back).free, bonus(back)]).toEqual([1, 1, "open"]);
     expect(cage(cast(next, "house", came))).toMatchObject({ movedOut: [{ enemy: thingId("moth"), free: true }], cameAlong: [] });
+  });
+
+  // Regression (found in this merge, 2026-12-24): out of a cell everybody has a new number. Of two alike, one who came for the
+  // pizza and one who did not, each is still the one he was: the first is unpaid, and neither is the room's own.
+  describe("two alike in a cell, one of them for the pizza", () => {
+    const table = FOES as Record<string, Foe>, real = table["guard"]!;
+    afterEach(() => {
+      table["guard"] = real;
+    });
+    const moved = [{ enemy: thingId("moth"), free: true }, { enemy: thingId("moth") }] as const;
+    const whoIs = (f: FoeFight) => viewOf(f).things.map((x) => [x.letIn === true, x.marks.some((m) => m.id === "moved")]);
+
+    it.each([[0, 1], [1, 0]])("one who moved in and one who came for the pizza here step back for a Group Photo as who they were, shut in as %i and %i", (...order) => {
+      const f = cast(at("moths", [PIZZA, "group_photo"], [{ enemy: thingId("moth") }]), PIZZA), two = [f.things.at(-1)!, guests(f)[0]!];
+      const back = cast(door(f, order.map((i) => two[i]!)), "group_photo");
+      expect(whoIs(back).slice(-2)).toEqual(order.map((i) => (i === 0 ? [false, true] : [true, false])));
+      const out = door(back, [], 0);
+      expect([cage(out).inCage, cage(out).escaped ?? 0, bonus(out)]).toEqual([[], 0, "open"]);
+    });
+
+    it.each([[0, 1], [1, 0]])("comes out of a cell burned open as who he was, shut in as %i and %i", (...order) => {
+      table["guard"] = { says: () => "It opens a cell.", acts: (x) => x.kit.openCell() !== null };
+      const f = at("fire_door", [], moved), two = f.things.slice(-2);
+      const back = door(f, order.map((i) => two[i]!));
+      expect([cage(back).cells, whoIs(back).slice(-2)]).toEqual([[], order.map((i) => [i === 0, true])]);
+      expect(guests(back)).toEqual([uids(back).slice(-2)[order.indexOf(0)]]);
+    });
   });
 });

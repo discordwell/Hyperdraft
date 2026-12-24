@@ -475,7 +475,8 @@ describe("what a deal keeps out", () => {
     }
     // A plain run keeps out the cards that left the game, and so does every deal.
     const gone = game.content.notOffered!;
-    expect(gone).toEqual(["beast_got_you", "beast_lean_in_hard", "beast_steel_bars", "beast_mosh_pit", "beast_packed_house", "beast_quiet_set", "beast_night_shift", "beast_bet_cant"]);
+    // The last of them has not left: FREE PIZZA! waits to be let in (content/index.ts `WAITING`).
+    expect(gone).toEqual(["beast_got_you", "beast_lean_in_hard", "beast_steel_bars", "beast_mosh_pit", "beast_packed_house", "beast_quiet_set", "beast_night_shift", "beast_bet_cant", "beast_leave_the_light_on"]);
     expect(gone.filter((id) => !new Set(runOf("a-cell-for-two").dealt.content.notOffered).has(id))).toEqual([]);
     expect(rewardCards(game).filter((c) => gone.includes(c.id))).toEqual([]);
     expect(rewardCards(game).map((c) => c.id)).toEqual(expect.arrayContaining(["beast_hold_it_in", "beast_just_a_rehearsal", "beast_pay_you_to_get_in"]));
