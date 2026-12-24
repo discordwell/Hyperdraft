@@ -26,7 +26,7 @@ type ByItself = {
   readonly foot: "foe.step.man" | "foe.step.heavy" | "foe.step.felt" | "foe.step.iron" | "foe.step.many" | null;
   /** What he wears, as it is heard with a blow that strikes him; and what of it is heard last of all as he lies. */
   readonly plate?: "foe.plate" | "foe.frame";
-  readonly lies?: "foe.door" | "foe.wreck" | "foe.lid" | "foe.quill" | "foe.rod";
+  readonly lies?: "foe.door" | "foe.wreck" | "foe.lid" | "foe.quill" | "foe.rod" | "foe.hammer";
   /** What he does otherwise than `STRIKES` has it, and how far his face is turned to her as he stands, degrees. */
   readonly strikes?: Partial<Strikes>;
   readonly looks?: number;
@@ -73,6 +73,9 @@ export const STRIKES = {
 /** The bib of a Greedygut, from the strap over his chest to its torn end at his knees. */
 const BIB: Outline = [[0.11, 1.46], [0.19, 1.5], [0.274, 1.42], [0.333, 1.33], [0.352, 1.12], [0.385, 0.83], [0.345, 0.62], [0.305, 0.52], [0.18, 0.45], [0.083, 0.38], [-0.045, 0.39], [-0.16, 0.6], [-0.182, 0.8], [-0.216, 0.874], [-0.21, 1.028], [-0.043, 1.01], [-0.066, 1.152], [0.046, 1.231], [0.096, 1.331]];
 
+/** Each of his three moves is told by how he stands: the hammer is up over his shoulder; he draws himself together; or he has his side to her, for he is slow to come round, and his free arm hangs back to be swung with him. */
+const DOOR = { falls: "slams", goes: "stamps", foot: "foe.step.iron", plate: "foe.plate", lies: "foe.hammer", away: 20, hurt: "rocks", top: 1.02, strikes: { blow: "fells", club: "fells", wall: "walls", turn: "gates", guard: "walls", [BOOT]: "tramps" } } as const satisfies Body;
+
 export const BODIES = {
   // All he has in his hands is the crate, and he takes hold of her with it.
   brute: { cloth: { mesh: "body", outline: BIB }, falls: "tree", goes: "stamps", foot: "foe.step.heavy", breaks: "weapon-crate", looks: 25, top: 1.02, strikes: { blow: "heave", fist: "heave", grab: "heave", [BOOT]: "stomp", guard: "hunch" } },
@@ -92,6 +95,9 @@ export const BODIES = {
   cook: { falls: "sits", goes: "stamps", foot: "foe.step.heavy", lies: "foe.lid", idles: "minds", away: 20, top: 1.17, raises: true, strikes: { blow: "cleave", knife: "cleave", grab: "clap", flame: "dips", shot: "dips", gong: "gongs", [BOOT]: "stomp", guard: "hunch" } },
   // A quill as large as he is, its nib on the boards before him. He stabs with it, strikes something out with it from where he stands, or is at the point of it with his thumb.
   critic: { falls: "topples", goes: "runs", foot: "foe.step.man", lies: "foe.quill", away: 20, top: 1.07, strikes: { blow: "stars", knife: "stars", reach: "cut", guard: "sharpen", [BOOT]: "shoos" } },
+  // A door on two legs with a bell for a head, and a hammer made of two more as high as he is; and his captain, who has a second bell set down over the first and a larger hammer.
+  knight: DOOR,
+  captain: DOOR,
   // Rings on ten feet, and all it has is its teeth (the shell's cinema/figure/crawl.ts). Under the lamp its hide is redder and its plates lighter than they were painted.
   crawler: { tint: 0xdfeae6, falls: "rolls", goes: "scuttles", foot: "foe.step.many", comes: { pose: "surfaces", ms: 780 }, flees: { pose: "sinks", ms: 350 }, top: 1.02 },
   // The one villain: white, stooped, a ruff round his neck and a train over one arm, and in his other hand a rod with a little carved hand to it, which he pushes people off his floor with. He keeps to where he stands, or as good as: the rod is as long as he is. Each of his moves is told by how he has it.
@@ -162,6 +168,9 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   lord_collection: { body: "lord", tall: 0.98 },
   lord_deep: { body: "lord", tall: 0.98 },
   critic: { body: "critic", tall: 1 },
+  knight: { body: "knight", tall: 1 },
+  // A head taller, and wider under the second bell.
+  knight_captain: { body: "captain", tall: 1.14 },
   crawler: { body: "crawler", tall: 1.06 },
   // The same creature that has eaten: more than twice as big, the rings behind its neck pushed apart, pale as what is stretched, and slow.
   swarm_mother: { body: "crawler", tall: 1, swells: 1.6, goes: "hauls", foot: "foe.step.heavy", dust: { color: 0xd9cbbd, much: 0.15 }, top: 1.07 },

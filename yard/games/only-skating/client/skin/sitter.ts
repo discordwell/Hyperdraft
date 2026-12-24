@@ -33,7 +33,7 @@ export type Sitter = {
 };
 
 /** What the pictures call some of them by, and whom the stage knows them as. */
-const ON_STAGE: Readonly<Record<string, string>> = { hero: 'player', scuff: 'player', levy: 'trooper', bailiff: 'rails_bailiff', villain: 'velvet' };
+const ON_STAGE: Readonly<Record<string, string>> = { hero: 'player', scuff: 'player', levy: 'trooper', bailiff: 'rails_bailiff', villain: 'velvet', unbending: 'knight' };
 /** Drawn copies of a bone a part has besides its own: the fingers go with the hand. */
 const partOf = (bone: string): string => /^(curl|thumb)/.test(bone) ? `fist${bone.endsWith('-1') ? '-1' : '1'}` : bone;
 /** Whether the joints of the one whose root this is are no picture's to put anywhere: he moves by himself. */

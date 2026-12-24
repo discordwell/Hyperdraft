@@ -78,7 +78,7 @@ describe("a blow of one drawn in code", () => {
       cast.root.updateMatrixWorld(true);
       return ((cast.tip!(new T.Vector3())!.y - (FEET_DROP - 0.53 / DRAWN_SHARE)) * DRAWN_SHARE - rises) / tall;
     };
-    for (const [rises, tall] of [[0, 0.8], [0.1, 0.6], [0.3, 0.6], [0.46, 0.47]] as const) for (const [key, what] of [["enemy/knight", undefined]] as const) {
+    for (const [rises, tall] of [[0, 0.8], [0.1, 0.6], [0.3, 0.6], [0.46, 0.47]] as const) for (const [key, what] of [["enemy/huntsman", undefined], ["enemy/inspector", undefined], ["enemy/seer", undefined], ["enemy/privateer", undefined]] as const) {
       const on = ends(key, rises, tall, what);
       expect(on, `${key} ${what} ${rises}`).toBeGreaterThan(0.24);
       expect(on, `${key} ${what} ${rises}`).toBeLessThan(0.95);

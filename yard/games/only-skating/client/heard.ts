@@ -309,8 +309,8 @@ function liesAlready(base: CueTable<Shape>, cue: EventCue, who: string, at: At):
 
 /** When in each fall his body meets them (audio/patches.ts); and what he wears shuts so much later. */
 const BODY = { falls: 245, last: 310, worn: 190 } as const;
-/** How far into the sound of what is heard last of a boss that is: his lid goes over on the stones, his rod breaks; and his quill comes down across him 260 after he has. */
-const LAST_OF: Readonly<Record<NonNullable<ReturnType<typeof wornBy>["lies"]>, number>> = { "foe.door": BODY.worn, "foe.wreck": BODY.worn, "foe.lid": 380, "foe.rod": 10, "foe.quill": BODY.worn };
+/** How far into the sound of what is heard last of a boss that is: his lid goes over on the stones, his rod breaks; his quill comes down across him 260 after he has, and a hammer out of an open hand 250. */
+const LAST_OF: Readonly<Record<NonNullable<ReturnType<typeof wornBy>["lies"]>, number>> = { "foe.door": BODY.worn, "foe.wreck": BODY.worn, "foe.lid": 380, "foe.rod": 10, "foe.quill": BODY.worn, "foe.hammer": BODY.worn };
 
 function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats: readonly Beat[]): readonly Ask[] {
   // Her own is heard with the blow that ends her (`hitAsks`).

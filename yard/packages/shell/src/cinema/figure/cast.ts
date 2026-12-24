@@ -772,7 +772,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       // What he held is out of his hands, where he lets go of it. Hers, with nothing in them, are as she has them.
       if (felled && figure.rides === null && falls.keeps === undefined && figure.opens === null) for (const side of [1, -1] as const) fingers?.(side, soft(clamp((felled.ms / lands - OPENS[0]) / (OPENS[1] - OPENS[0]))) * left);
       // One who goes over with it still in his fist has that open once he lies, and his other hand is as it was.
-      if (felled) for (const side of [1, -1] as const) {
+      if (felled && falls.keeps === undefined) for (const side of [1, -1] as const) {
         const its = figure.opens?.[side];
         if (its !== undefined) fingers?.(side, (LOOSE - its.shut) * soft(clamp((felled.ms / (falls.apart ?? lands) - its.from) / its.over)) * left);
       }

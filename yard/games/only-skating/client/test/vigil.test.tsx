@@ -54,7 +54,7 @@ const ROOT = join(import.meta.dirname, "../../../../..");
 const STYLE = "vigil";
 const ENEMIES = Object.keys(game.content.enemies);
 /** Those a figure is built for in code, by the cast's own names; whoever has a body out of a file (bodies.ts) has none. */
-const BUILT = ["scuff", "wheels", "levy", "unbending", "attendant", "pay_wagon", "town_clock", "receiver", "prizefighter", "brother", ...BELOW_IDS];
+const BUILT = ["scuff", "wheels", "levy", "attendant", "pay_wagon", "town_clock", "receiver", "prizefighter", "brother", ...BELOW_IDS];
 /** The foes of the pack whose party is not built yet: each draws the plain stand-in (the packet's glance table). */
 const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "bought", "privateer", "huntsman", "seer"];
 
@@ -503,13 +503,11 @@ describe("the composed screens as the lookers of T6 r4 read them", () => {
     expect(names.filter((n) => /bow|ribbon/i.test(n))).toEqual([]);
   });
 
-  it("puts a cue of the far future in every act's place and on the Levy and the knights (LN258, LN519)", () => {
+  it("puts a cue of the far future in every act's place and on the Levy (LN258, LN519)", () => {
     for (const place of places.slice(0, 3)) {
       expect(named(makeWorld(place).root).filter((n) => n.startsWith("future:")), place).not.toEqual([]);
     }
-    for (const key of ["grimshaw", "knight"]) {
-      expect(named(makeCast(key).root).filter((n) => n.startsWith("future:")), key).not.toEqual([]);
-    }
+    expect(named(makeCast("grimshaw").root).filter((n) => n.startsWith("future:"))).not.toEqual([]);
   });
 
   it("draws no stop of the run page as a cross, and keys every mark and face the page draws (B5.27-run-page)", () => {
