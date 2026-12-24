@@ -441,6 +441,8 @@ describe("the replay of their turn", () => {
     expect(all).toBeGreaterThan(line.next[0]!.n);
     expect(html.match(/data-mug="/g)).toHaveLength(all);
     expect(html).toContain(`data-next-hits="${line.nextSwing}"`);
+    // Regression (2026-12-24): those who come later were smaller, and the strip had four things of three sizes.
+    expect(new Set([...html.matchAll(/data-mug="[^"]*" style="[^"]*?width:([^;]+);height:([^;]+);/g)].map((x) => `${x[1]} ${x[2]}`)).size).toBe(1);
   });
 
   // Regression (2026-12-23, seen on the live page at 1024 by 768): a Bailiff had walked in at the right, and who is next in lay

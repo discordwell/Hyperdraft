@@ -76,6 +76,9 @@ export function Plaster(props: { readonly h: number; readonly style?: CSSPropert
 /** From this height on a price has its plaster: smaller, it stands beside one that has. */
 const WITH_PLASTER = 28;
 
+/** The splash of what is taken of her in a strip `h` px of which are for it, a price's and any other's beside one. */
+export const splashIn = (h: number, says: string): Size => ({ w: h * (says.length > 2 ? 1.3 : 1.12) * Math.max(1, says.length / 5), h, f: h * 0.68 });
+
 export type PriceProps = Star & { readonly comes: Comes; readonly h: number; /** How large it is written, where not by its height. */ readonly f?: number; /** It lies on paper. */ readonly paper?: boolean; readonly attrs?: object };
 /**
  * What an end of the turn, or a place, takes of her health: the splash on her plaster, `h` px high. Nothing: a pale 0.
@@ -83,7 +86,7 @@ export type PriceProps = Star & { readonly comes: Comes; readonly h: number; /**
  * where Bail Money pays she gets up again, and the number is the health she has then.
  */
 export function Price(props: PriceProps) {
-  const { comes, h, attrs, paper = false, ...star } = props, f = props.f ?? h * 0.68;
+  const { comes, h, attrs, paper = false, ...star } = props, f = props.f ?? splashIn(h, "").f;
   if (comes !== "hidden" && "gains" in comes)
     return (
       <span {...attrs} data-price={`+${comes.gains}`} style={{ display: "inline-flex", alignItems: "center", flex: "none", gap: u(h * 0.14), fontFamily: "var(--font-display)", fontSize: u(f * 1.1), lineHeight: 1, color: COSTS.hers, whiteSpace: "nowrap", height: u(h) }}>
@@ -98,12 +101,11 @@ export function Price(props: PriceProps) {
       </span>
     );
   const n = comes === "hidden" ? null : comes.n, says = n === 0 ? "0" : `−${figureOf(n)}`, none = n === 0, fatal = comes !== "hidden" && comes.fatal;
-  const long = says.length > 5 ? says.length / 5 : 1;
   const before: CSSProperties = { margin: `0 ${u(h * -0.16)} 0 ${u(h * 0.16)}`, position: "relative", zIndex: -1 };
   return (
     <span {...attrs} data-price={says} style={{ display: "inline-flex", alignItems: "center", flex: "none", isolation: "isolate" }}>
       {h >= WITH_PLASTER && (fatal ? <Glyph name="falls" style={{ width: u(h * 0.52), height: u(h * 0.52), color: paper ? COSTS.ink : COSTS.bone, ...before, marginRight: u(h * (paper ? 0.02 : -0.06)) }} /> : <Plaster h={h * 1.12} style={{ rotate: "34deg", width: u(h * 0.44), ...before }} />)}
-      <Splash {...star} pale={none || star.pale === true} w={h * (says.length > 2 ? 1.3 : 1.12) * long} h={h} f={f}>
+      <Splash {...star} pale={none || star.pale === true} {...splashIn(h, says)} f={f}>
         {says}
       </Splash>
     </span>
