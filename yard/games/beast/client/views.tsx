@@ -82,7 +82,7 @@ import { Finder, Shade } from "./finder.tsx";
 import { RunCorner } from "./run-corner.tsx";
 import { HEAD, SIGNS_H, corners, underCorners, underWords, wholePicture } from "./corners.ts";
 import { gateAsked, gateStartOf } from "./gate.ts";
-import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, blockFit, layerOf, numberWord } from "./grid.tsx";
+import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, blockFit, layerOf, numberWord, planOver } from "./grid.tsx";
 import { deskPlanGeometry, rowsOf, stripPlanGeometry } from "./plan-lies.ts";
 import type { PlanGeometry } from "./plan-lies.ts";
 import { AtTheEnd, placeOnLine } from "./how-he-comes.tsx";
@@ -445,12 +445,13 @@ function CardRows(props: { readonly cards: readonly Offered[]; readonly o: Obser
 // ---- the run on the plan ------------------------------------------------------------------------------------------------
 
 /** The plan of the floor (grid.tsx `SitePlan`) as `geometry` lays its rows; `open`, its rooms open now are the page's controls. */
-function Plan(props: { readonly model: Model; readonly geometry: (rows: number) => PlanGeometry; readonly open: boolean; readonly over?: ReactNode }) {
+function Plan(props: { readonly model: Model; readonly geometry: (rows: number) => PlanGeometry; /** The page is the plan's own, whose rooms take him there; else it lies in a drawer over another. */ readonly open: boolean; readonly over?: ReactNode }) {
   const layer = layerOf(props.model);
-  if (layer.map === undefined) return null;
   const o = pageObs(props.model);
+  const map = props.open ? layer.map : planOver(o);
+  if (map == null) return null;
   const open = props.open ? Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const)) : {};
-  return <SitePlan over={props.over} map={layer.map} open={open} geometry={props.geometry(rowsOf(layer.map))} act={o?.run.act ?? 1} fighting={o?.screen.view === "encounter"} choosing={choiceParts(props.model).things.length > 0} walks={walksTo(props.model)} />;
+  return <SitePlan over={props.over} map={map} open={open} geometry={props.geometry(rowsOf(map))} act={o?.run.act ?? 1} fighting={o?.screen.view === "encounter"} choosing={choiceParts(props.model).things.length > 0} walks={walksTo(props.model)} />;
 }
 
 /** What stays free at each end of the plan on the run's page. */

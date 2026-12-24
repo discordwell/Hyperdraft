@@ -19,7 +19,7 @@
 // files the architect's report names and change this file only by asking for it in their report.
 
 import type { ReactNode } from "react";
-import type { Difficulty, EncounterView, EnemyView, Game, GameState, Observation, Profile, View, Action, GameEvent } from "../../../packages/core/src/index.ts";
+import type { Difficulty, EncounterView, EnemyView, Game, GameState, MapView, Observation, Profile, View, Action, GameEvent } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, Size, StageScene } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
@@ -267,6 +267,8 @@ export type FallenIn = (runSeed: number, act: number, row: number, caseId: strin
 export type BeastObs = Observation & {
   /** Each act's last fight as the run was dealt it, by its case, in the acts' order (engine.tsx `bossesDealt`). */
   readonly bosses: readonly string[];
+  /** On a run's first page, whose act has no plan yet: the plan as it will be once the gift is taken. Absent on every other page. */
+  readonly mapAhead?: MapView;
   /** The fight's turn; null on every other screen and moment. */
   readonly turn: CageTurn | null;
   /** His block: every cell shut in the fights he has won (the cage's run state, `run.mech.cage`), in order. */
