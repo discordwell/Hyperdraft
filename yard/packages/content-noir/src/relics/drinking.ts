@@ -51,7 +51,7 @@ export const HAIR_OF_THE_DOG: RelicDef = {
     { on: "drinkPlayed", when: firstDrink, effect: [{ op: "heal", amount: 3 }] },
     { on: "drinkPlayed", when: null, effect: [{ op: "restoreSymbols" }] },
   ]),
-  says: "Each Drink you play gives 1 card its dead symbols back, leftmost first. The first each case heals 3.",
+  says: "Each Drink you play gives 1 card its lost symbols back, leftmost first. The first each case heals 3.",
 };
 
 /** Dead symbols made an upside: a card with dead symbols spends as 1 wild (V34c). */

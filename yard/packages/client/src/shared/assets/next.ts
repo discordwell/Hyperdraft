@@ -148,6 +148,9 @@ function leadKeys(content: Content, id: string): { readonly card: readonly strin
   return { card: [leadPictures[def.id], leadCorners[def.id], by !== undefined && by.startsWith("bust/") ? by : undefined, ...cases.map((c) => content.cases[c as CaseId]?.place.plate)].filter((k) => k !== undefined), cases };
 }
 
+/** Whoever may bring a lead in an act. Which of them stand on the board is not known until the last page is left, and each came into his card a second after it. */
+const bringers = (content: Content, act: ActNo): string[] => [...new Set(Object.values(content.leads).filter((l) => l.act === act).map((l) => leadBringers[l.id] as string | undefined))].filter((by) => by !== undefined && by.startsWith("bust/")) as string[];
+
 /** What an act's card is painted from (run/ActCard.tsx). */
 export const actCardKeys = (act: number): readonly string[] => [`bg/act/${act}`, "char/augie/idle"];
 
@@ -167,6 +170,8 @@ export const receiptHead = (id: string): string | null => {
   return head !== null && catalogRow(head) !== null ? head : null;
 };
 
+/** The tag on an open file's string: the way out of it (run/Reward.tsx). */
+const WAY_OUT = "office/prop/tag";
 /** What a case's close can show in front: its pictures, however it is closed. */
 function closeKeys(id: string): string[] {
   const p = noirStory.cases.find((c) => c.case === id)?.picture;
@@ -248,10 +253,10 @@ export function nextFrom(game: Game, here: Here): Next {
     }
     // The page after it stands for some seconds from now, whatever the fight pays: its own pictures come with the fight's.
     const head = receiptHead(here.encounter.case.id);
-    const close = [...(head === null ? [] : [head]), ...closeKeys(here.encounter.case.id)];
+    const close = [...(head === null ? [] : [head]), ...closeKeys(here.encounter.case.id), WAY_OUT];
     // Its last blow plays, and the page after it is what he takes: a card with no picture yet was an empty frame.
-    if (here.offered.length > 0) return { now: [], near: [...here.offered, ...close], soon: [], far: [...evening, ...actEnd(content, here.act, here.encounter.case.id, here.after?.won ?? []), ...home(here.act)] };
-    return { story, now: who, near: [...inHand(here.deck), ...light], soon: close, far: [...scene.later, ...evening, ...actEnd(content, here.act, here.encounter.case.id, here.after?.won ?? []), ...home(here.act), ...(here.after?.lost ?? []), ...shelf, ...cards(here.deck)] };
+    if (here.offered.length > 0) return { now: [], near: [...here.offered, ...close], soon: [], far: [...evening, ...actEnd(content, here.act, here.encounter.case.id, here.after?.won ?? []), ...home(here.act), ...bringers(content, here.act)] };
+    return { story, now: who, near: [...inHand(here.deck), ...light], soon: close, far: [...scene.later, ...evening, ...actEnd(content, here.act, here.encounter.case.id, here.after?.won ?? []), ...home(here.act), ...bringers(content, here.act), ...(here.after?.lost ?? []), ...shelf, ...cards(here.deck)] };
   }
   const leads = here.leads.map((l) => ({ id: l, ...leadKeys(content, l) }));
   // Each lead's fight, the one he is reading about first: its place and whoever stands in it are here before he goes.
@@ -260,7 +265,7 @@ export function nextFrom(game: Game, here: Here): Next {
   return {
     now: [],
     near: [...here.seam, ...here.offered, ...(here.dayOff ? nights(here.act) : []), ...home(here.act), ...leads.flatMap((l) => l.card)],
-    soon: [...shelf, ...scenes.flatMap((s) => s.opens)],
+    soon: [...shelf, ...scenes.flatMap((s) => s.opens), ...(leads.length > 0 ? [] : bringers(content, here.act))],
     far: [...evening, ...shop, ...stock, "duty/study", ...nights(here.act), ...scenes.flatMap((s) => s.later), ...inHand(here.deck), ...cards(here.deck)],
   };
 }

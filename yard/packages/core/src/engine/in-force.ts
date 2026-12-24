@@ -24,6 +24,8 @@ export type InForce = {
   readonly tagged: readonly RelicId[];
   readonly habits: readonly CardInstance[];
   readonly playing: CardInstance | null;
+  /** The Habits that count as two (`EncounterState.habitsTwice`). */
+  readonly twice: readonly CardUid[];
   /** The relics that work. */
   readonly working: readonly RelicId[];
   readonly statics: ReadonlyMap<StaticModKind, { readonly mods: readonly StaticMod[]; readonly from: readonly Static[] }>;
@@ -36,7 +38,7 @@ const NONE: readonly never[] = [];
 
 /** Whether it still stands. A card's instance is never changed in place, so one that was made better is another. */
 const stands = (f: InForce, es: EncSim, playing: CardInstance | null): boolean =>
-  f.content === es.game.content && f.caseId === es.enc.caseId && f.playing === playing && sameCards(f, es) && alike(f.relics, es.run.relics) && alike(f.tagged, es.enc.tagged ?? NONE);
+  f.content === es.game.content && f.caseId === es.enc.caseId && f.playing === playing && sameCards(f, es) && alike(f.relics, es.run.relics) && alike(f.tagged, es.enc.tagged ?? NONE) && f.twice === (es.enc.habitsTwice ?? NONE);
 
 function sameCards(f: InForce, { enc, run }: EncSim): boolean {
   const { habits } = enc.piles;
@@ -101,8 +103,9 @@ function workOut(es: EncSim, playing: CardInstance | null): InForce {
     }
   };
   for (const relic of on) take(relicDef(content, relic).passives, { src: "relic", relic });
-  for (const card of playing === null ? habits : [...habits, playing]) take(habitPassives(es, card), { src: "habit", card: card.uid });
-  return { content, caseId: es.enc.caseId, relics: es.run.relics.slice(), tagged: es.enc.tagged?.slice() ?? NONE, habits, playing, working: on, statics, triggers, listening };
+  const twice = es.enc.habitsTwice ?? NONE;
+  for (const card of playing === null ? habits : [...habits, playing]) for (let n = twice.includes(card.uid) ? 2 : 1; n > 0; n--) take(habitPassives(es, card), { src: "habit", card: card.uid });
+  return { content, caseId: es.enc.caseId, relics: es.run.relics.slice(), tagged: es.enc.tagged?.slice() ?? NONE, habits, playing, twice, working: on, statics, triggers, listening };
 }
 
 /** The last few worked out: a search goes to and fro between lines that have played a Habit and lines that have not. */

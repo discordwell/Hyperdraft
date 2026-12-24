@@ -9,6 +9,7 @@ import { Inspect } from "../shared/ui/Inspect.tsx";
 import type { CompiledTerm } from "../../../wiki/src/registry.ts";
 import { Words } from "../shared/ui/Words.tsx";
 import { TERMS, termPage } from "../shared/wiki/terms.ts";
+import { pageOfStep } from "../shared/wiki/pages.ts";
 import { openWiki } from "../shared/wiki/store.ts";
 import { Emphasis } from "./emphasis.tsx";
 import type { EncounterModel, Extra } from "./model.ts";
@@ -16,7 +17,7 @@ import { stepsOf } from "./beats.ts";
 import { StatusRow } from "./PlateParts.tsx";
 import { useStore } from "../shared/app/context.tsx";
 import type { IntentContext } from "./chips.ts";
-import { intentChips, nextTurnChips } from "./chips.ts";
+import { intentChips, nextTurnChips, waitsInLine } from "./chips.ts";
 import { IntentChip } from "./IntentChips.tsx";
 import { PatternRow } from "./Pattern.tsx";
 import { standerWords } from "./Standers.tsx";
@@ -82,7 +83,7 @@ function EnemyPanel(props: { readonly m: EncounterModel; readonly e: EncounterVi
   const { m, e } = props;
   const u = Math.min(1, m.layout.u);
   const i = e.intent;
-  const ctx: IntentContext = { actor: e.statuses, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
+  const ctx: IntentContext = { actor: e.statuses, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats), inLine: waitsInLine(m.enc, e.uid) };
   const pattern = store.currentSession()?.pattern({ of: "enemy", uid: e.uid }) ?? null;
   return (
     <Inspect title={(e.cast ?? e.name).toUpperCase()} page={`e:${e.enemy}`} place={placeOf(m, "plates")}>
@@ -177,9 +178,8 @@ export function EncounterInspect(props: { readonly m: EncounterModel; readonly t
   if (target.kind === "scene") return <ScenePanel m={m} />;
   const s = stepsOf(m.enc.beats).find((x) => x.key === target.key) ?? (m.enc.optional?.key === target.key ? m.enc.optional : undefined);
   if (s === undefined) return null;
-  const optional = m.enc.optional?.key === s.key;
   return (
-    <Inspect title={s.name.toUpperCase()} page={optional ? "t:optional-step" : "t:step"} place={placeOf(m, "hand")}>
+    <Inspect title={s.name.toUpperCase()} page={pageOfStep(m.enc.case.id, s.key)} place={placeOf(m, "hand")}>
       <div>
         <Words text={s.text} />
       </div>
@@ -188,7 +188,7 @@ export function EncounterInspect(props: { readonly m: EncounterModel; readonly t
           <Emphasis text={s.onFill} />
         </div>
       )}
-      <Definitions list={[...(s.onFill === null ? [] : ["on-fill"]), ...(optional ? ["optional-step"] : [])]} />
+      <Definitions list={[...(s.onFill === null ? [] : ["on-fill"]), ...(m.enc.optional?.key === s.key ? ["optional-step"] : [])]} />
     </Inspect>
   );
 }
