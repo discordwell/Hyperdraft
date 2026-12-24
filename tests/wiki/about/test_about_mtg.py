@@ -15,6 +15,7 @@ ELVES, CUB, LYNX, RIDDLER = "Llanowar Elves", "Badgermole Cub", "Sunspine Lynx",
 SENTINEL, REGENT, HELLKITE, CLAW = "Sentinel of the Nameless City", "Marang River Regent", "Nova Hellkite", "Hired Claw"
 WALL, REVENANT = "Demon Wall", "Qarsi Revenant"
 VIVIEN = ("Vivien Reid", {"counters": {"loyalty": 5}})
+ENCHANTMENTS = [n for n in said._ALL if any(t.name == "ENCHANTMENT" for t in ALL_CARDS[n].characteristics.types)]
 
 
 def one(match, name: str, side: str = "") -> dict:
@@ -323,6 +324,81 @@ def test_tersa():
         assert may(match, "Cast Shock") == (lie == 7)
 
 
+# ------------------------------------------------------------------------------------------------ what takes each of them away
+
+HAND = ["Bitter Triumph", "Get Lost", "Requiting Hex", "Shoot the Sheriff"]
+
+
+@plays("mtg", *(f"How do I beat {n}?" for n in said.creatures()))
+@pytest.mark.parametrize("name", said.creatures())
+def test_what_beats_each_creature(name):
+    answer = next(a.answer for a in about.read("mtg") if a.ask == f"How do I beat {name}?")
+    match = table({"board": ["Swamp"] * 6 + ["Plains"] * 2 + [VIVIEN], "hand": [*HAND, "Mountain"]}, {"board": [name, "Forest"]})
+    shown = name.removeprefix("The ")
+    can = [n for n in HAND if may(match, f"Cast {n}", shown)]
+    assert can == said.takes(name) and all(n in answer for n in can) and ("Shoot the Sheriff does not" in answer) == ("Shoot the Sheriff" not in can)
+    assert may(match, "Vivien Reid on their", shown) == ("Vivien Reid destroys it" in answer)
+    p, t = size(match, name, "foe")
+    assert f"It is a {p}/{t}" in answer
+    go(match, "Cast Bitter Triumph", shown), choose(match), on(match)
+    assert name not in names(match, "foe", "creatures") or "Aiming at it costs" in answer
+    burn = {"Shock": 2, "Lightning Strike": 3, "Sear": 4}
+    for spell, damage in burn.items():
+        match = table({"board": ["Mountain"] * 2, "hand": [spell]}, {"board": [name]})
+        go(match, f"Cast {spell}", shown), choose(match), on(match)
+        assert (name not in names(match, "foe", "creatures")) == (damage >= t), (spell, name)
+    assert next((s for s, damage in burn.items() if damage >= t), "too large for most burn") in answer
+
+
+def test_what_there_is_to_mind_about_some_of_them():
+    match = table({"board": ["Mountain"], "hand": ["Shock"]}, {"board": ["Hexing Squelcher", ELVES]})
+    go(match, "Cast Shock", ELVES), choose(match), on(match)
+    assert life(match) == (18, 20) and ELVES not in names(match, "foe", "creatures")
+    for lands, gone in ((2, False), (6, True)):
+        match = table({"board": ["Plains"] * lands, "hand": ["Get Lost"]}, {"board": ["The Unagi of Kyoshi Island"]})
+        go(match, "Cast Get Lost", "Unagi"), choose(match), on(match)
+        assert (names(match, "foe", "creatures") == []) == gone
+    for name in (RIDDLER, HELLKITE, "Mightform Harmonizer"):
+        assert re.search(r"^Warp ", ALL_CARDS[name].text, re.M)
+
+
+@plays("mtg", "How do I get rid of Vivien Reid?", *(f"How do I get rid of {n}?" for n in ENCHANTMENTS), "How do I get rid of an enchantment or an artifact?")
+@pytest.mark.parametrize("name", [*ENCHANTMENTS, "Soul-Guide Lantern", "Vivien Reid"])
+def test_what_takes_what_is_no_creature(name):
+    there = VIVIEN if name == "Vivien Reid" else name
+    answer = next((a.answer for a in about.read("mtg") if a.ask == f"How do I get rid of {name}?"), "Maelstrom Pulse Vivien Reid Aang's Iceberg Seam Rip")
+    hand = ["Get Lost", "Maelstrom Pulse", "Bitter Triumph", "The End", "Shoot the Sheriff", "Sear", "Aang's Iceberg", "Seam Rip"]
+    lands = ["Swamp"] * 4 + ["Plains"] * 3 + ["Forest", "Mountain", "Mountain"]
+
+    def lie():
+        match = table({"board": [*lands, VIVIEN], "hand": hand}, {"board": [there]})
+        for obj in match.game.state.objects.values():
+            if obj.name == "Unholy Annex":
+                obj.state.unlocked_doors = {"Unholy Annex"}  # as when it was cast: a room with no door open costs 0
+        return match
+
+    match = lie()
+    for spell in hand[:6]:
+        assert may(match, f"Cast {spell}", f"their {name}") == (spell in answer), (spell, name)
+    if name != "Vivien Reid":
+        assert may(match, "Vivien Reid on their", name)
+        for spell in hand[6:]:
+            match = lie()
+            do(match, f"Cast {spell}")
+            assert may(match, f"Choose their {name}") == (spell in answer or spell == name), (spell, name)
+    for spell in [s for s in hand[:4] if s in answer]:
+        match = lie()
+        go(match, f"Cast {spell}", f"their {name}"), choose(match), on(match)
+        assert name not in names(match, "foe", "others")
+
+
+@plays("mtg", "Where did this token come from?")
+def test_what_makes_a_token():
+    answer = next(a.answer for a in about.read("mtg") if a.ask == "Where did this token come from?")
+    makes = {n for n in said._ALL if re.search(r"[Cc]reates? .*token", ALL_CARDS[n].text or "")}
+    assert makes == {n for n in said._ALL if n in answer}
+
+
 # ------------------------------------------------------------------------------------------------ what takes, and gives back
 
 @plays("mtg", "How do I get back what Aang's Iceberg took?", "What can Seam Rip take?", "Do I get my card back from Deep-Cavern Bat?", "What can Get Lost destroy?")
@@ -394,6 +470,16 @@ def test_no_more_lies():
         elif match.board()["ask"]["kind"] == "choice":
             do(match, "No More Lies: Don't pay")
         assert names(match, "you", "creatures") == ["Tersa Lightshatter"] * comes and names(match, "you", "exile") == ["Tersa Lightshatter"] * (not comes)
+
+
+@plays("mtg", "When should I cast Stock Up?")
+def test_stock_up_is_for_a_quiet_turn():
+    match = table({"board": ["Island"] * 3, "hand": ["Stock Up", "Negate"], "library": ["Forest"] * 9}, {})
+    do(match, "Cast Stock Up")
+    choose(match)
+    assert len(names(match, "you", "hand")) == 3 and not may(match, "Cast Negate"), "two cards more, and no mana for a counterspell"
+    assert not may(table({"board": ["Island"] * 2, "hand": ["Stock Up"]}, {}), "Cast Stock Up")
+    assert "Sorcery" in str(ALL_CARDS["Stock Up"].characteristics.types).title()
 
 
 @plays("mtg", "Does Stock Up count as drawing cards?", "When do I draw two cards for The Unagi of Kyoshi Island?", "Quantum Riddler with warp, or wait for 5 mana?")

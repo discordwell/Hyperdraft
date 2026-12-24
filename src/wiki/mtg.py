@@ -47,7 +47,8 @@ MANUAL = (
         ("Which hand should I keep?", "One with two to four lands of the right colours and something to play by the third turn. Otherwise draw {HAND} new ones: each time costs you one card, "
          "which you put under your library.",
          "which starting hand should i keep", "how many lands should i start with",
-         "should i keep my hand", "should i keep this hand", "is my hand good", "new hand or keep"),
+         "should i keep my hand", "should i keep this hand", "is my hand good", "new hand or keep",
+         "should i mulligan"),
         ("How often may a card be in a deck?", "{COPIES} times. Plains, Island, Swamp, Mountain and Forest as often as you like."),
         *magic_asks.START,
     ), "test_the_start_as_the_wiki_tells_it"),
@@ -84,7 +85,8 @@ MANUAL = (
          "it does again."),
         ("What if a card has two halves?", "Each has its own cost. Of a room you pay for one door now and for the other later. Of a creature with a second "
          "spell you cast one or the other."),
-        ("Can I use what lies in my graveyard?", "Only what says so."),
+        ("Can I use what lies in my graveyard?", "Only what says so.",
+         "how do i use my graveyard"),
         *magic_asks.CARDS,
         ("What is a planeswalker?", "A card that stays on the table like a helper. Once in each of your turns you use one of its lines, and its loyalty, the number in the white "
          "shield, goes up or down by it.",
@@ -103,7 +105,8 @@ MANUAL = (
         ("What if a spell’s target is gone when it happens?", "Then nothing happens. The spell is spent."),
         ("Can I still use a creature’s ability when they kill it?", "Yes, in answer. What you used happens even when the creature is gone."),
         ("Do they get to answer a land?", "No. Laying a land and tapping for mana happen at once."),
-        ("What does it mean to counter a spell?", "It does not happen, and goes to the graveyard. A creature that was countered never came."),
+        ("What does it mean to counter a spell?", "It does not happen, and goes to the graveyard. A creature that was countered never came. You can counter only while a spell of theirs waits to happen, and you are asked then.",
+         "why cant i cast my counterspell", "how do i counter a spell", "when can i counter", "how do counterspells work"),
         *magic_asks.CASTING,
         ("Why does my spell cost more now?", "What you aim it at has ward: whoever aims at it pays that too, or nothing happens.",
          "why does the spell cost 2 more when i aim at that one", "it costs more when i aim at it", "pay extra for a target"),
