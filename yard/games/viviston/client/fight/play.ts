@@ -323,7 +323,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
         if (foe.kind === HANGS) foe.acts = foe.acts.map((a) => { const falls = a.t !== "shot" ? undefined : later.find((q) => HITS.has(q.e.t) && q.e.by === id && q.e.rib === a.rib)?.e.n; return falls === undefined ? a : { ...a, n: falls }; });
         if (e.by === "hands") { s.yields(id); break; }
         if (e.by === "ram") { s.runDown(id, n); break; }
-        s.shake(id, 1); if (!s.flies(id) && !s.flies(e.by ?? "")) { bits(at(id), "#8da0b3", 7); /* whose words it is: that hand shuts on the ship it holds, or goes for the other (asked for so, 2026-12-24) */ const by = handOf(v, e.by ?? ""); if (by !== undefined) { if (holds(by, id)) s.nips(by.id, id); else lunge(by.id, at(id), 9); } }
+        s.shake(id, 1); if (!s.flies(id) && !s.flies(e.by ?? "")) { bits(s.body(id), "#8da0b3", 7); /* whose words it is: that hand shuts on the ship it holds, or goes for the other (asked for so, 2026-12-24) */ const by = handOf(v, e.by ?? ""); if (by !== undefined) { if (holds(by, id)) s.nips(by.id, id); else lunge(by.id, at(id), 9); } }
       }
       break;
     case "mend": if (foe !== undefined) { foe.hull += n; s.counts(id, n); } break;
@@ -331,7 +331,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     // She does not breathe any more.
     case "lost": s.her.tell({ dead: "still" }); s.hush(); break;
     case "break": {
-      const p = at(id), /* nothing is left of Sentence, and its stone does not burst */ slab = foe?.kind === HANGS, wreck = slab ? null : (e.wreck ?? null); if (!slab) { bits(p, "#aebccb", 30); s.jolt(0.7); } const tears = s.breaks(id, wreck, last ?? null, e.arm ?? null); /* it is heard to tear when it is seen to */ s.voice(tears === undefined ? told : { ...told, in: tears });
+      const p = at(id), /* nothing is left of Sentence, and its stone does not burst */ slab = foe?.kind === HANGS, wreck = slab ? null : (e.wreck ?? null); if (!slab) { bits(s.body(id), "#aebccb", 30); s.jolt(0.7); } const tears = s.breaks(id, wreck, last ?? null, e.arm ?? null); /* it is heard to tear when it is seen to */ s.voice(tears === undefined ? told : { ...told, in: tears });
       v.foes = v.foes.filter((f) => f.id !== id);
       if (wreck !== null) {
         if (thingOf(v, wreck) === undefined) v.things.push(aThing(wreck, "wreck", /* one that is left behind is not there in the end: it has what it broke into */ (thingOf(next, wreck)?.n ?? n) - later.reduce((m, { e: q }) => m + (q.id !== wreck ? 0 : q.t === "grow" ? (q.n ?? 0) : q.t === "block" ? -(q.n ?? 0) : 0), 0), { of: foe?.kind ?? null, rib: foe?.rib ?? null }));

@@ -1294,6 +1294,8 @@ export class Stage {
     this.stop = { left: stop, owes: 0 }; const pushed = (k: number, offset: number): Keyframe => ({ translate: `${(way.x * shove * this.k * k).toFixed(2)}px ${(way.y * shove * this.k * k).toFixed(2)}px`, offset, easing: "ease-out" });
     this.shaken = this.host.parentElement?.animate([pushed(0, 0), pushed(1, 0.22), pushed(-0.16, 0.66), pushed(0, 1)], { delay: (stop * 1000) / this.rate, duration: 300 / this.rate });
   }
+  /** The middle of what is hit there: of a ship of the Court its block, for between that and what hangs over it there is nothing (asked for so, 2026-12-24). */
+  body(id: string): Spot { const { x, y } = this.at()(id); return { x, y: y + (this.hulls?.block?.(id)?.y ?? 0) }; }
   at = () => (id: string): Spot => (this.pos.has(id) || this.home.has(id) ? this.p(id) : { x: this.w / 2, y: this.h / 2 });
   /** Where a thing is now. A ship that strikes is out of its place, and the hands on it go with it. */
   private p(id: string): Spot { const floats = this.floating?.at(this.floats.indexOf(id)) ?? null; if (floats !== null) return floats; const q = this.goesRound(id), a = this.out(id), b = this.raised.get(id), up = 14 * this.k * (this.widens.get(id) ?? 0), late = id[0] === "a" ? 0.24 * this.trailed.how : 0; return a === undefined && b === undefined && up === 0 && late === 0 ? q : { x: q.x + (a?.x ?? 0) + (b?.x ?? 0) + late * (this.trailed.to.x - q.x), y: q.y + (a?.y ?? 0) + (b?.y ?? 0) + up + late * (this.trailed.to.y - q.y) }; }
