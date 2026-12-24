@@ -16,6 +16,8 @@ import type { Replay, ReplayKind } from "../timeline/timeline.ts";
 import type { BeatKind } from "../timeline/cue.ts";
 import type { Preview } from "../preview/preview.ts";
 import { previewAction } from "../preview/preview.ts";
+import type { City } from "./city.ts";
+import { cityOf } from "./city.ts";
 import type { Filled, NoteDay } from "./found.ts";
 import { casebook, filledIn, filledLately, findingsOf, flagsIn, unread } from "./found.ts";
 import type { JournalEntry } from "./journal.ts";
@@ -118,6 +120,8 @@ export class Session {
   readonly game: Game;
   readonly mode: SessionMode;
   private state: GameState;
+  /** The state before the newest step. */
+  private prior: GameState | null = null;
   private observation: Observation;
   private names: ReadonlyMap<string, string> | null = null;
   private readonly undoStack: UndoFrame[] = [];
@@ -212,6 +216,16 @@ export class Session {
     if (o.screen.view !== "board") return o;
     const { caller: _nobody, door: _noSeller, ...board } = o.screen;
     return { ...o, legal: [], screen: { ...board, leads: [], mustFollow: null, offDutyUsable: 0, offDutyNot: `“${this.caseTitle() ?? ""}” is today` } };
+  }
+
+  /**
+   * The wall map as it is on any page of the run, to be looked at and nothing more (run/hub/MapOver.tsx): today's leads,
+   * what the act holds and when, and where he is. A page that has taken the day counts his days off from tomorrow.
+   * `past`: as it was before the newest step, for the pages between two acts that still stand in the one that ended.
+   */
+  city(past = false): City {
+    const state = past && this.prior !== null ? this.prior : this.state;
+    return this.cached(`city|${state === this.state ? "now" : "past"}`, () => cityOf(this.game, state));
   }
 
   /** The cutscenes this run has seen, in the order played (rule 186), as the notebook plays them again. */
@@ -402,6 +416,7 @@ export class Session {
     const ended = hasRunEnded(r.events);
     if (ended !== null && this.mode === "run") this.profile = afterRunEnded(this.profile, r.state, ended, beaterOf(this.state, r.events, (id) => this.game.content.enemies[id as EnemyId]!.name), this.game);
     if (ended === "lost") this.lastPress = { state: this.state, action: legal.action };
+    this.prior = this.state;
     this.state = r.state;
     this.commit(after);
     this.journal.push(entry);
