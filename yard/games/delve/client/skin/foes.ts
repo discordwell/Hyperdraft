@@ -169,7 +169,7 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
   noonman: ["chop", "stand"], delver: ["chop", "stand"], delver2: ["chop", "stand"], hallminer: ["chop", "stand"], watch: ["jab", "stand"], maren: ["chop", "stand"], foreman: ["chop", "stand"],
   hod: ["jab", "stand"], tender: ["jab", "stand"], tender2: ["jab", "stand"], stowe: ["jab", "stand"], kinggold: ["fist", "dons"], kinghouse: ["drop", "stand"],
   household: ["swing", "stand"], toll: ["swing", "stand"], hornblower: ["blare", "stand"], bearer: ["shove", "stand"],
-  eel: ["lash", "stand"], serpent: ["lash", "stand"],
+  eel: ["lash", "stand"], serpent: ["lash", "stand"], adder: ["lash", "stand"],
   shell: ["drop", "stand"], crawler: ["stab", "stand"], climber: ["stab", "stand"],
 };
 
