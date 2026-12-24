@@ -458,7 +458,8 @@ scene before it, the reward and the story are the ones of every way; his first l
   that counts double throughout.
 - **No landing ends it,** however large: what it had to spare is lost, and the next line starts from nothing with no kind
   doubled. A deck whose turn goes on after it lands can do both in one.
-- **On Regular:** 65 in 100 of his health, 10 a piece, 8 for his own blow.
+- **On Regular:** 65 in 100 of his health, 10 a piece, 8 for his own blow. That is still more health than the Receiver's there, the
+  run's largest foe, because here her landings count double (`test/park.test.ts` LN601 leaves out a boss whose place does that).
 - **To make it harder or easier:** `COLLECTION.piece`. Every deck pays it once for each kind it wants, so it is felt by all of
   them; `own` is felt by a deck that has no Block, and `hp` by one that is slow. The second number of `hp` is a turn for every
   deck however small it is, and dear for one that needs two or three turns to build a line.
