@@ -230,6 +230,8 @@
 .clk-pinned:hover, .clk-pinned[data-aimed] { transform: translateY(-4px) rotate(-1deg); }
 
 /* ---- chalk */
+/* The light of one deck over the whole hall (`whole.ts`): over everybody who has no part in it, under every number. */
+.clk-light { inset: 0; z-index: 905; pointer-events: none; opacity: 0; background: radial-gradient(115% 105% at var(--x, 80%) 38%, color-mix(in srgb, var(--wash, #777) 24%, transparent), color-mix(in srgb, color-mix(in srgb, var(--deep, #333) 82%, #18121c) 66%, transparent) 82%); }
 .clk-chalk { left: 0; top: 0; z-index: 8; pointer-events: none; overflow: visible; }
 .clk-chalk path { fill: none; stroke: #fffdf4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 1.5px rgb(60 50 50 / .75)); }
 .clk-chalk path[stroke-dasharray] { animation: clk-dash 1.4s steps(14) infinite; }

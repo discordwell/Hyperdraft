@@ -48,7 +48,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'What you won hangs on the wall of the last page', at: '2026-12-24T16:34:19Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
-    news: { said: 'Polish: a lost workshop says by how much', at: '2026-12-24T17:27:13Z' } },
+    news: { said: 'Swarm Surge wakes your whole side at once', at: '2026-12-24T17:38:53Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
     news: { said: 'At the end you see what their envelopes held', at: '2026-12-24T15:41:28Z' } },
 ];

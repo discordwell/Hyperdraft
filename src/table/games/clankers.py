@@ -22,7 +22,8 @@ from src.table.sides import across
 UNSAID = frozenset({
     "cost_on", "cost_alone", "cost_by", "turns_begun", "this_turn", "library", "workshop_if_they_all_strike_back", "called", "on", "layer", "outermost",
     "mounts", "parts", "chassis_power", "chassis_body", "chassis_full_body", "power_from_others", "power_this_turn_only", "may_attack",
-    "why_it_may_not_attack", "may_attack_next_turn", "may_block", "built_this_turn", "sent", "can_do", "paid", "cost_again", "number_now", "did_most", "workshop_below"})
+    "why_it_may_not_attack", "may_attack_next_turn", "may_block", "built_this_turn", "sent", "can_do", "paid", "cost_again", "number_now", "did_most", "workshop_below",
+    "for_all"})
 #: Who plays a guest's line on for both sides, and who does once the floors are crowded. Without looking for a win when the
 #: workshop is nearly in reach they overlooked four of nine, and a line read "WINS 100%" before the turn that lost the match.
 PLAYER, IN_A_CROWD = replace(QUICKER, sure=600, near=8.0), replace(QUICKEST, sure=600, near=8.0)
@@ -31,6 +32,8 @@ AHEAD = {"open": "If nobody blocks, this workshop {left}.",
          "back": "If all of them attack next turn and your ready robots block, this workshop {left}.",
          "end": "At the end of this turn, with all that fires then, this workshop {left}.",
          "stands": "As the attack stands, {what}."}
+#: What a program says that changes a whole side: by that, and by what it costs, the page knows for whom the whole hall stirs (2026-12-24).
+FOR_ALL = re.compile(r"\b(every robot|your (other )?robots|every part)\b", re.I)
 PAINTED = {"Affection Module": "affectionexe_add_on"}  # the paintings that are not called what their card is
 
 
@@ -84,6 +87,8 @@ class Clankers(TableGame):
         def printed(c: C.Card, i: Optional[int]) -> dict[str, Any]:
             """``i``: the seat it speaks for; nobody's in the yard."""
             told = {"name": c.name, "kind": c.kind, **worded(C.says(c), i), "art": picture(c.name), "printed_cost": c.cost}
+            if c.kind == C.PROGRAM and c.cost > 1 and FOR_ALL.search(C.says(c)):
+                told["for_all"] = True
             if c.kind == C.CHASSIS:
                 told["mounts"] = c.mounts
             if c.kind in C.PARTS:
