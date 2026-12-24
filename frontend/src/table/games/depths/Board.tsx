@@ -540,6 +540,7 @@ function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, stepsIn
     if (tags && late && typeof tags.animate === 'function') fromNow(tags.animate([{ opacity: 0 }, { opacity: 0, offset: late / (late + 160) }, { opacity: 1 }], { duration: late + 160 }));
   }, [dark]);
   const spot = !!hold && open(`thing:${id}`);
+  const gives = !!hold && !mine && !spot && open(`place:depth_${b.depth}`); // a boat pulled to that depth goes there, and is not held up by a hull it cannot fire at
   const numbers = b.seen !== 'dark' && typeof card.left === 'number';
   const { now, then: will, went, came } = useArrival(card.left, then === undefined || then === card.left ? null : then, lands), changes = will !== null, comes = will ?? went;
   const lit = b.depth <= (table.board?.light ?? 0);
@@ -554,7 +555,7 @@ function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, stepsIn
       style={{ width: w, height: h, zIndex: usable && table.board?.shot ? 19 : spot ? 18 : (mine ? 14 : dark ? 11 : 12) + (changes ? 4 : 0) }} // who can step in, or be fired at, lies on top
       label={card.name}
     >
-      <i className="dp-shape" style={shape(b, h)} />
+      {!gives && <i className="dp-shape" style={shape(b, h)} />}
       <span className="dp-tags">
         {guards !== undefined && <Guard who={later ? 'later' : guards ? 'can' : 'may'} data-say={guardSays(guards, guards?.hull_left[id] === 0, own, later)} />}
         {stepsIn !== undefined && <Guard key={`${stepsIn}`} who="can" data-goes={stepsIn ? undefined : ''} data-say="It can step in on their turn. Once it has fired, it cannot." />}

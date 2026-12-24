@@ -356,6 +356,25 @@ it('while I aim only theirs wear a shield; my boats that can guard on their turn
   expect(document.querySelector('.dp-hint')).toBeNull();
 });
 
+// On 2026-12-24 the whole hull of a boat in the dark took the finger, and a dive let go on its tower was refused as a shot.
+it('a hull that cannot be fired at gives way to a depth the held boat can go to, and to nothing else', async () => {
+  const deep = { ...dealt, cards: { ...dealt.cards, f1: { ...dealt.cards.f1, depth: 3 } } };
+  const sent = open(deep, [dive]);
+  const boat = await flagship(), theirs = document.querySelector<HTMLElement>('[data-thing=f1]')!, y = height(3);
+  expect(theirs.querySelector('.dp-shape')).not.toBeNull();
+  document.elementFromPoint = (x, y) => theirs.querySelector('.dp-shape') ?? under(x, y);
+  point('pointerdown', boat, 100, y - 110);
+  point('pointermove', window, 200, y - 50);
+  point('pointermove', window, 300, y);
+  await act(async () => { point('pointerup', window, 300, y); });
+  await waitFor(() => expect(sent).toEqual(['dive:f0']));
+  cleanup();
+  open(deep, [rise]); // not to where it lies: all of the hull is there to say why it cannot be fired at
+  tap(await flagship(), 100, height(2));
+  expect(document.querySelector('[data-place=depth_1] .dp-step')).not.toBeNull();
+  expect(document.querySelector('[data-thing=f1] .dp-shape')).not.toBeNull();
+});
+
 // On 2026-12-24 a silent shot took three touches: the pull, "Stay dark", and "Tap again".
 it('of a boat that can stay dark, the touch on "Stay dark" or on "Be seen" is the shot', async () => {
   const sea = among(), both = [0, 1].map((dark) => ({ ...move('fire', 'f0', dark ? 'Flagship fires, 1 Sonar' : 'Flagship fires'), id: `fire:f0:f1${dark ? ':dark' : ''}`, targets: ['f1'] as never[], modes: [dark] as never[], chance: true }));
