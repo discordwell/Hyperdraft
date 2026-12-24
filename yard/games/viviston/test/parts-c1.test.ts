@@ -494,15 +494,34 @@ describe("taken uncommons", () => {
     expect(press(s, "drop:a1", "end").arms.length).toBe(5);
   });
 
-  it("Good Boots: that hand squeezes twice, and tires by 2 though it is held", () => {
-    const s = press(board({ hand: ["goodBoots", "palm"] }), "grab:a1:f1", "grab:a0:a1", "end");
-    expect(hulls(s)).toEqual([94]);
-    expect(arm(s, "a1").grip).toBe(1);
+  // It squeezed twice; to have two acts was what one of its ways gave (asked for so, 2026-12-24).
+  it("Overdrive: a hand that has just grabbed throws in the same turn", () => {
+    const s = board({ hand: ["goodBoots", "palm"], crates: 3 }), held = press(s, "grab:a1:c0");
+    expect(allowed(held, "throw:c0:f1")).toBe(false);
+    const t = press(held, "grab:a0:a1", "throw:c0:f1");
+    expect(hulls(t)).toEqual([93]);
+    // These were its two.
+    expect(allowed(t, "grab:a1:c1")).toBe(false);
   });
-  it("Good Boots on Cold Hands: twice, and never tired", () => {
-    const s = press(board({ hand: ["goodBoots", "coldHands"] }), "grab:a1:f1", "grab:a0:a1", "end");
-    expect(hulls(s)).toEqual([94]);
-    expect(arm(s, "a1").grip).toBe(3);
+  it("Overdrive: each turn that hand throws and grabs again, does not tire, and the Overdrive goes along", () => {
+    let s = press(board({ hand: ["goodBoots", "palm:3"], crates: 4, foes: [{ shots: [] }] }), "grab:a1:c0", "grab:a0:a1", "end");
+    for (const [at, from, to] of [[93, "c0", "c1"], [86, "c1", "c2"]] as const) {
+      s = press(s, `throw:${from}:f1`, `grab:a1:${to}`);
+      expect(hulls(s)).toEqual([at]);
+      expect([arm(s, "a0").on, arm(s, "a1").on]).toEqual(["a1", to]);
+      expect(allowed(s, `throw:${to}:f1`)).toBe(false);
+      s = press(s, "end");
+    }
+    expect([arm(s, "a1").grip, arm(s, "a0").grip]).toEqual([3, 5 - 3]);
+  });
+  it("Overdrive: to let go is no act; and a hand that is empty as the turn ends has lost it", () => {
+    const s = press(board({ hand: ["goodBoots", "palm"], crates: 2, foes: [{ shots: [] }] }), "grab:a1:c0", "grab:a0:a1", "end", "drop:a1", "grab:a1:c1", "throw:c1:f1");
+    expect(hulls(s)).toEqual([93]);
+    expect(allowed(s, "grab:a1:c0")).toBe(false);
+    expect(end(s).arms.every((a) => a.on === null)).toBe(true);
+  });
+  it("Overdrive: that hand squeezes once, with two acts or without", () => {
+    expect(hulls(press(board({ hand: ["goodBoots", "palm:3"] }), "grab:a1:f1", "grab:a0:a1", "end"))).toEqual([97]);
   });
   it("Good Boots, Double Time: again and again, 1 grip less each time, then it slips; and what it alone had caught is loose from the next turn", () => {
     const s = night(press(board({ hand: ["goodBoots+own", "palm"], foes: [{ pull: 3, shots: [shot(2, 9)] }] }), "grab:a1:f1", "grab:a0:a1"));
@@ -513,14 +532,14 @@ describe("taken uncommons", () => {
     expect([won.over, inHand(won, "a1")?.kind]).toEqual(["won", "wreck"]);
     expect(inPlay(s, "a1") || inPlay(s, "a0")).toBe(false);
   });
-  it("Good Boots, Left, Right: from the next turn that hand throws and grabs again, once", () => {
-    const s = press(board({ hand: ["goodBoots+metal", "palm"], crates: 3 }), "grab:a1:c0", "grab:a0:a1", "end", "throw:c0:f1", "grab:a1:c1");
-    expect(hulls(s)).toEqual([93]);
-    expect(arm(s, "a1").on).toBe("c1");
-    expect(allowed(s, "throw:c1:f1")).toBe(false);
-    const t = press(board({ hand: ["goodBoots+metal", "palm"], crates: 2 }), "grab:a1:c0", "grab:a0:a1", "end", "drop:a1", "grab:a1:c1", "throw:c1:f1");
-    expect(hulls(t)).toEqual([93]);
-    expect(allowed(t, "grab:a1:c0")).toBe(false);
+  it("Overdrive, Double Stroke: with an act left it squeezes twice, and with both used once", () => {
+    const o = { hand: ["goodBoots+metal", "palm:3"], crates: 2, foes: [{ shots: [] }] }, s = press(board(o), "grab:a1:f1", "grab:a0:a1", "end");
+    expect(hulls(s)).toEqual([100 - 3 - 3]);
+    expect(hulls(end(s))).toEqual([94 - 3 - 3]);
+    // Let go of the ship and back on it: that is one of its two.
+    expect(hulls(press(s, "drop:a1", "grab:a1:f1", "end"))).toEqual([94 - 3 - 3]);
+    const both = press(board({ ...o, on: { a1: "c0", a0: "a1" }, turn: 2 }), "end");
+    expect(hulls(press(both, "throw:c0:f1", "grab:a1:f1", "end"))).toEqual([100 - 7 - 3]);
   });
 
   it("Wire Net: all that drifts is one thing; with a wreck in it, one wreck", () => {

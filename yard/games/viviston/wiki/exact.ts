@@ -183,9 +183,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Until that hand is empty.",
   },
   goodBoots: {
-    as: "The second squeeze comes right after the first, with the grip that hand has then. It tires although another hand holds it.",
+    as: "To grab, to take over, to throw and to stow is one act each, and to let go is none. If it has just grabbed, that was the first. It is not limp in between, and the Overdrive goes along to what it holds next. It does not tire. The Overdrive does.",
     own: "First with all its grip, then with 1 less, down to 1. The grip is gone at once. A ship that only this hand had caught still does nothing on that turn, and is free on the next. At most once a turn.",
-    metal: "From the turn after it was taken hold of. It can let go and take hold again once, and is not limp in between.",
+    metal: "Also if it has used neither. The second squeeze comes right after the first, with the grip that hand has then.",
   },
   bagOfBolts: {
     as: "Their numbers are added. If a wreck is among them, the whole is a wreck, and pays as one: the largest. If not, each container in it is still paid by itself when the fight ends. A missile on its way is not taken. If something else stands at a bay beside it, that is struck.",

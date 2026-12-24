@@ -504,51 +504,57 @@ export const hatStand = part({
   },
 });
 
-/** The hand these Boots have been under since last turn. */
-const booted = (c: C, a: Hand, id: string): Hand | undefined => (a.memo["walks"] === c.s.turn && a.memo["who"] === id ? c.hand(id) : undefined);
+/** The hand this Overdrive drives this turn, also while that hand is empty between two holds. */
+const driven = (c: C, a: Hand, id: string): Hand | undefined => (a.memo["walks"] === c.s.turn && a.memo["who"] === id ? c.hand(id) : undefined);
+/** From now on this turn that hand has two acts. If it has done one already, the other is left. */
+const drives = (c: C, a: Hand, b: Hand): void => {
+  c.memo(a, "walks", c.s.turn);
+  c.memo(a, "who", b.id);
+  c.memo(a, "spare", b.acted ? 0 : 1);
+  if (b.acted) c.again(b);
+};
+/** Full Burn drives nothing: it burns. */
+const idle = { grab: () => {}, turn: () => {}, letGo: () => {}, otherGrab: () => {} };
 export const goodBoots = part({
-  id: "goodBoots", name: "Overdrive", family: "taken", rarity: "uncommon", looks: "engine", grip: 5, places: 1, n: { x: 2, acts: 2, less: 1 },
-  text: "Put it on a hand that holds something: that hand squeezes {x:times} a turn, and tires by {x}. For catching, that hand's grip stays as it is.", gives: "hand",
-  job: "everything twice, and over sooner",
+  id: "goodBoots", name: "Overdrive", family: "taken", rarity: "uncommon", looks: "engine", grip: 5, places: 1, n: { acts: 2, less: 1 },
+  // Its hand does more in a turn, where it squeezed twice: what that is worth hangs on what the hand can do (asked for so, 2026-12-24).
+  text: "Put it on a hand that holds something: that hand has {acts:word} acts a turn.", gives: "hand",
+  job: "one hand works for two",
   on: {
-    after: (c, a, n) => { for (const b of others(c, a)) if (c.held(a).includes(b.id)) for (let i = 1; i < n.x && b.on !== null; i++) c.squeeze(b); },
-    // Never is never: Cold Hands do not tire in Boots either.
-    tireOther: (c, a, n, t, b) => (c.held(a).includes(b.id) && !has(b, "coldHands") ? n.x : t),
+    grab: (c, a, _n, id) => { const b = c.hand(id); if (b) drives(c, a, b); },
+    turn: (c, a) => { const b = c.held(a).map((id) => c.hand(id)).find((h) => h !== undefined); if (b) drives(c, a, b); },
+    // It let go: it is not limp, and what it has done was the first of the two.
+    letGo: (c, a, _n, l) => {
+      const b = driven(c, a, l.id);
+      if (!b || l.why !== "gone") return;
+      if (b.acted) {
+        if (a.memo["spare"] !== 1) return;
+        c.memo(a, "spare", 0);
+      }
+      c.again(b);
+    },
+    // It has taken hold of something else, and this one goes along.
+    otherGrab: (c, a, _n, b) => {
+      if (!driven(c, a, b.id)) return;
+      if (a.on === null) c.give(a, b.id);
+      if (a.memo["spare"] !== 1) return;
+      c.memo(a, "spare", 0);
+      c.again(b);
+    },
   },
   own: {
     name: "Full Burn", grip: 6, text: "Instead: that hand squeezes again and again, each time with {less} grip less, then slips.",
     on: {
+      ...idle,
       // The last of its grip goes as hands tire: a wreck is still held if the fight ends here.
       after: (c, a, n) => { for (const b of others(c, a)) if (c.held(a).includes(b.id)) while (b.on !== null && b.grip > n.less) { c.grip(b, -n.less); c.squeeze(b); } },
       tireOther: (c, a, _n, t, b) => (c.held(a).includes(b.id) ? b.grip : t),
     },
   },
   metal: {
-    name: "Double Stroke", grip: 6, text: "That hand has {acts:word} acts a turn, too.",
-    on: {
-      turn: (c, a) => {
-        const b = c.held(a).map((id) => c.hand(id)).find((h) => h !== undefined);
-        if (!b) return;
-        c.memo(a, "walks", c.s.turn);
-        c.memo(a, "who", b.id);
-        c.memo(a, "spare", 1);
-      },
-      // It let go: it is not limp, and what it has done was the first of the two.
-      letGo: (c, a, _n, l) => {
-        const b = booted(c, a, l.id);
-        if (!b || l.why !== "gone") return;
-        if (b.acted) {
-          if (a.memo["spare"] !== 1) return;
-          c.memo(a, "spare", 0);
-        }
-        c.again(b);
-      },
-      otherGrab: (c, a, _n, b) => {
-        if (!booted(c, a, b.id) || a.memo["spare"] !== 1) return;
-        c.memo(a, "spare", 0);
-        c.again(b);
-      },
-    },
+    // What was its own rule until 2026-12-24, for a hand that has nothing else to do.
+    name: "Double Stroke", grip: 6, text: "If it does not use both, it squeezes {acts:times}. For catching, its grip stays as it is.",
+    on: { after: (c, a) => { for (const b of others(c, a)) if (c.held(a).includes(b.id) && (!b.acted || a.memo["spare"] === 1)) c.squeeze(b); } },
   },
 });
 
