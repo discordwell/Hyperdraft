@@ -69,7 +69,7 @@ interface Live {
   /** The match is over and it is who won it: since when it goes to the front of the land, and how it stands there. */
   front?: { at: P3; size: number; yaw: number; t: number };
   /** Something is over there: since when it turns to look, from which way it stood, for how long. */
-  looks?: { at: P3; t: number; from: number; for: { turns: number; looks: number; back: number } };
+  looks?: { at: P3; t: number; from: number; for: { turns: number; looks: number; back: number }; /** So long after it turns it nods. */ nods?: number };
   /** Which way it has just been drawn. */
   yaw?: number;
   /** Where it has just been drawn on its way to somebody it strikes. */
@@ -104,6 +104,11 @@ export const FRONT = { after: 180, ms: 900, leaps: 4 };
 const CREEPS = 0.05;
 /** All look to where a Bed has broken: they turn, look, and turn back, ms. */
 const LOOKS_AT = { turns: 190, looks: 850, back: 300 };
+/** A match begins: the two come down so long after each other, look at each other, the other nods and you nod back, ms. And so long it is until the first card comes (`opening` in index.tsx). */
+const MEETS_THEM = { turns: 140, looks: 620, back: 280 }, NOD = 240, DROPS_IN = [40, 230] as const;
+export const MEET_MS = 1050;
+/** When the two touch the ground, ms. */
+export const LAND_MS = DROPS_IN.map((at) => at + 420 * 0.5);
 /** What is dug comes out of the ground so long after the pick is swung, one after another, is up, and is in the purse. */
 /** Whoever throws a torch turns to where it is to burn, and back. */
 /** Of the way of a block that is carried off: until it is over the head of whoever takes it, and until it goes on from there. */
@@ -118,6 +123,8 @@ export const inPurse = (nth: number) => DUG.out + nth * DUG.apart + DUG.up + DUG
 const forceOf = (n: number) => Math.min(1, 0.16 + Math.max(0, n - 1) * 0.13);
 /** Something on its way from one to the other. */
 interface Shot { fig: Fig; from: P3; to: P3; born: number; lasts: number; arc: number; size: number; spin: number; glow?: number[]; /** It goes over the page: before all that stands in the land, and so large at its end. */ page?: number }
+/** What passes from one to another: its colours, how high it goes over the straight way, and what it looks like if it is one thing. */
+export interface Sent { colours: number[]; arc: number; fig?: Fig }
 interface Flash { at: P3; born: number; lasts: number; r: number; col: number[]; a: number }
 interface Bit { at: P3; v: P3; born: number; lasts: number; size: number; fig: Fig; spin: number; falls: number; /** Once it is up it goes there, and in. */ to?: P3 }
 
@@ -152,12 +159,13 @@ function coloursOf(f: Fig, n: number): number[] {
 /** What a Bed of this side flies into: its own cloth and wood, the other's never. */
 export const bedPieces = (who: Who, n: number) => coloursOf(thing('Bed', who === 'foe' ? 1 : 0), n);
 
-const shot = (() => {
+export const shot = (() => {
   const made = new Map<string, Fig>();
   const make: Record<string, () => Vox> = {
     arrow: () => new Vox(3, 3, 12).box(1, 1, 0, 1, 1, 11, 0x8b5a3a).box(1, 1, 10, 1, 1, 2, 0xe8edf4, METAL).box(0, 1, 0, 3, 1, 2, 0xf2ecdf).box(1, 0, 0, 1, 3, 2, 0xf2ecdf),
     fire: () => new Vox(6, 6, 6).ball(3, 3, 3, 3, 3, 3, (x, y, z) => (hash(x, y, z, 2) > 0.5 ? 0xffb63a : 0xff7a2a), FIRE),
     snow: () => new Vox(6, 6, 6).ball(3, 3, 3, 3, 3, 3, 0xf4fbff),
+    tnt: () => new Vox(7, 7, 7).box(0, 0, 0, 7, 7, 7, 0xd8402c).box(0, 2, 0, 7, 3, 7, 0xf2ecdf).box(3, 7, 3, 1, 1, 1, 0xffe06a, GLOW),
   };
   return (what: string) => { let f = made.get(what); if (!f) made.set(what, f = still(what, make[what]())); return f; };
 })();
@@ -420,16 +428,24 @@ export class Stage {
     return { at: [eye[0] + ray[0] * d, eye[1] + ray[1] * d - 0.62 * size, eye[2] + ray[2] * d], size };
   }
 
-  /** A match begins: these two come down onto the land, one after the other; not while the page before still lies over it. */
-  enter(ids: string[], covered: boolean) {
+  /** A match begins: you and the other come down onto the land, one after the other, look at each other and nod; not while the page before still lies over it. */
+  enter(ids: readonly [string, string], covered: boolean) {
     if (calm()) return;
-    ids.forEach((id, i) => {
-      const l = this.live.get(id);
+    const both = ids.map((id) => this.live.get(id));
+    both.forEach((l, i) => {
       if (!l) return;
-      l.born = covered ? Infinity : this.now() + 40 + i * 190;
-      if (!covered) this.lands(l.a, l.born + COMES * LANDS);
+      l.born = covered ? Infinity : this.now() + DROPS_IN[i];
+      if (covered) return;
+      this.lands(l.a, l.born + COMES * LANDS);
+      const met = both[1 - i], t = this.now() + LAND_MS[1] + 80;
+      if (met) l.looks = { at: met.a.at, t, from: l.a.yaw, for: MEETS_THEM, nods: i ? 190 : 380 };
     });
-    this.wake(1400);
+    this.wake(2200);
+  }
+  /** Whoever presses does not wait for them: they stand there. */
+  met() {
+    for (const l of this.live.values()) if (l.looks?.nods !== undefined) l.looks = undefined;
+    for (const l of this.live.values()) if (l.born > this.now()) l.born = this.now();
   }
 
   /** Places marked on the ground: where what you hold can go, and the way a blow takes. */
@@ -787,6 +803,36 @@ export class Stage {
     this.wake(ms + 700);
   }
 
+  /** Something passes from somebody (its id), or from a card on the page (a point of it), to whom it is meant for, and is there after so many ms: a throw of
+   * drops in the colours of what does it, or a thing (`fig`), and where it lands it splashes. */
+  sends(from: string | [number, number], targets: string[], { colours, arc, fig }: Sent, ms: number) {
+    const t = this.now(), by = typeof from === 'string' ? this.live.get(from) : undefined;
+    if (!this.places || (typeof from === 'string' && !by)) return;
+    if (by) {
+      by.act = { how: 'work', at: t, lasts: ms + 160, hits: ms };
+      const met = this.live.get(targets[0]);
+      if (met && met !== by) by.looks = { at: met.a.at, t, from: by.yaw ?? by.a.yaw, for: LOOKS_AT };
+    }
+    for (const [k, id] of targets.entries()) {
+      const l = this.live.get(id);
+      if (!l) continue;
+      const { at, up, size } = l.a, to: P3 = [at[0], at[1] + up + (l.a.as === 'thing' ? 0.3 : 0.55) * size, at[2] + 0.15];
+      if (!calm()) {
+        const starts: P3 = typeof from === 'string' ? [by!.a.at[0], by!.a.at[1] + by!.a.up + 0.9 * by!.a.size, by!.a.at[2] + 0.2] : this.onPage(from, at);
+        const throws: Partial<Shot>[] = fig ? [{ fig, size: 1, spin: 420 }] : Array.from({ length: targets.length > 2 ? 5 : 9 }, (_, i) => ({
+          fig: chip(colours[i % colours.length], true), size: 3.4 - i * 0.26, spin: 300,
+          to: [to[0] + (hash(i, 81, k) - 0.5) * 0.4, to[1] + (hash(i, 82, k) - 0.5) * 0.5, to[2]] as P3, arc: arc * (0.75 + hash(i, 83, k) * 0.5),
+        }));
+        // the first is the largest, the others hang after it, and all are there together
+        throws.forEach((one, i) => this.shots.push({ from: starts, to, born: t + i * 11, lasts: ms - i * 11, arc, ...(typeof from === 'string' ? {} : { page: -PURSE }), ...one } as Shot));
+      }
+      if (fig) continue; // what comes of that one is seen by itself
+      this.flashes.push({ at: to, born: t + ms - 12, lasts: 260, r: 0.9 * Math.max(0.8, size), col: lin(colours[0]), a: 0.75 });
+      this.burst([to[0], to[1] - 0.35, to[2]], Array.from({ length: 12 }, (_, i) => colours[i % colours.length]), 0.75, ms);
+    }
+    this.wake(ms + 900);
+  }
+
   /** One breath of somebody goes to every light there is, and puts it out (`show` says when it is out). */
   gust(id: string, lights: string[], ms: number) {
     const l = this.live.get(id);
@@ -1039,7 +1085,8 @@ export class Stage {
         }
       }
       if (l.looks) {
-        const { from, for: { turns, looks, back } } = l.looks, k = t - l.looks.t;
+        const { from, nods, for: { turns, looks, back } } = l.looks, k = t - l.looks.t;
+        if (nods !== undefined && k > nods && k < nods + NOD) tip += (l.looks.at[0] < at[0] ? 1 : -1) * 13 * Math.sin(((k - nods) / NOD) * Math.PI);
         if (k > turns + looks + back || l.act?.to) l.looks = undefined;
         else if (k > 0) {
           const faces = yaw + ((Math.atan2(l.looks.at[0] - at[0], l.looks.at[2] - at[2]) * 180) / Math.PI - yaw) * 0.88;

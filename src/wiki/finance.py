@@ -89,12 +89,12 @@ MANUAL = (
          "my trader went back to my hand", "what happens to the debt when a trader leaves", "trader with debt destroyed", "trader with debt back in my hand"),
         ("Does damage stay?", "No. What a Trader survives is gone when the turn ends.",
          "do they heal", "does health come back", "do they get their health back", "does a trader heal", "is it healed", "damaged trader", "does damage stay", "do traders heal at the end of the turn", "is damage permanent", "does a hurt trader get better", "why is my trader still damaged", "does a wounded trader stay wounded", "do they recover next turn"),
-        ("What happens to the gear it wears?", "It goes to the discard with it.", "what happens to gear when the trader dies", "is my gear lost", "get gear back"),
+        ("What happens to the gear it wears?", "It goes to the discard with it.", "what happens to gear when the trader dies", "is my gear lost", "get gear back", "does gear stay when the trader goes back to my hand", "umbrella after my trader died", "do i get my gear back", "where does the gear go"),
         ("Why did my Trader die?", "It took as much damage in one turn as its Health, or a card destroyed it. The clock at the top of the table shows it again.",
          "why did my trader die", "my balloon popped", "my trader burst", "both died when they fought", "my trader is gone", "where did my trader go", "what killed my trader", "my trader disappeared", "why was my trader destroyed", "what happened to my trader"),
         ("Why did I lose Capital when my Trader died?", "It had Debt. When a Trader dies, you pay {ONE} Capital at once for each Debt on it, and then that Debt is gone.",
          "my balloon popped and i lost money too", "why did i lose capital", "my trader died and i lost life",
-         "my animal popped do i still owe the money", "do i still owe the debt when my trader dies", "is the debt gone when the trader dies", "my guy died and then i lost even more"),
+         "my animal popped do i still owe the money", "do i still owe the debt when my trader dies", "is the debt gone when the trader dies", "my guy died and then i lost even more", "who pays when my trader dies with debt", "do i still owe when my trader is dead", "debt of a dead trader", "what happens to the debt when a trader dies"),
     ), "test_a_death_as_the_wiki_tells_it"),
     ("attack", "Attacking and blocking", (
         "You attack once a turn. Line up as many of your Traders as you like, then attack with all of them together. A Trader can attack from the turn "
@@ -170,7 +170,7 @@ MANUAL = (
          "i played a trader and it went to their side", "attacked and my strongest went back to my hand", "why did my trader go to them",
          "they took my trader"),
         ("Why did all my Traders die?", "A card did it. Black Swan kills every Trader with Debt, on both sides, and each side pays for that Debt.",
-         "black swan killed everything", "everything died", "all my traders are gone"),
+         "black swan killed everything", "everything died", "all my traders are gone", "everything died at once", "they killed my whole side"),
         ("How do I put gear on a Trader?", "Drag it from your hand onto one of your Traders. Its numbers and its Credit become the Trader’s, for as long as the Trader is there.",
          "how to put the umbrella on him", "put a hat on my trader", "how do i use gear", "what do i do with a gear card", "equip a trader", "how to put the umbrella on the calf"),
     ), "test_the_kinds_of_cards_as_the_wiki_tells_it"),

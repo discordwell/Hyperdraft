@@ -111,6 +111,10 @@ export interface Laying {
   ready: boolean;
   /** What the big button says. */
   word: string;
+  /** Each thing takes one, and a second press takes it back. */
+  once?: boolean;
+  /** The id of the move that says "no more", where fewer than are due are laid. Default: the one of kind `stop`. */
+  stop?: string;
 }
 
 export interface GameModule<B extends Board = Board> {
@@ -215,6 +219,8 @@ export interface GameModule<B extends Board = Board> {
   /** It deals the first hand itself, for the eye and for the ear (`deal`, which the frame lets be heard 0.45 s after the match has begun). Default: the
    * frame deals it out of `zone:you.library` or `zone:you.deck`, a card at a time, each heard as it lies down (`dealt`). */
   dealsItself?: boolean;
+  /** So many ms a match begins with something of the game's own, before the first hand leaves its deck; a press or a key ends the wait. Together with the deal it is over in about two seconds. */
+  opening?: number;
 
   /** Whose turn it is, for the light along the table's edge (kit/Turns.tsx). Default: the board's `active`; a board that does
    * not say it is lit for whoever has to act. */
@@ -231,6 +237,9 @@ export interface GameModule<B extends Board = Board> {
   endWord?: (move: Move, board: B) => string;
   /** What it does, said under the pointer or a held finger where its word does not say it all. Default: nothing. */
   endSays?: (move: Move, board: B) => string | undefined;
+  /** Whether a move ends the turn as well: while it is pointed out the big button makes it, with that word on it, for that is what it
+   * would do anyhow. Default: none does, and the button puts back what is held. */
+  endsToo?: (move: Move) => boolean;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
   pickWord?: (move: Move, board: B) => string;
   /** Whether one click on a thing that answers the game's question, or whose one use asks for nothing (a hero's power), is the whole move: Undo
