@@ -47,7 +47,7 @@ import type { Owned } from "./her-board.tsx";
 import { BOARD_HIGH, HerBoard, freePlace } from "./her-board.tsx";
 import { Costs, OnTailCosts, PartsForSale, Price, ShopWithDeck, Sold, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
 import { scenePictureKey } from "./slice.tsx";
-import { fitsOf } from "./fit.tsx";
+import { CardFit, fitsOf } from "./fit.tsx";
 import { QuitsHead, quitterOf } from "./quits.tsx";
 import type { Raised } from "./raise.tsx";
 import { OfferedInAir, Raise, TakeIt, useOfferedInAir, useRaised } from "./raise.tsx";
@@ -310,7 +310,7 @@ function Reward(props: Props) {
             <OfferNotes run={run} choice={choice} />
           </div>
         )}
-        <Hung cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: OFFERED + i }))} raised={raised} all={choice.all === true} says={choice.own === true ? "You keep one. The others go." : choice.all === true ? "All of them go into your deck." : "One of them goes into your deck."} at={(i) => first + i * step} size={{ w: widest, h: Math.min(HANGS.h * k, (widest * HANGS.h) / HANGS.w) }} feet={HANGS.feet * k + lower} over={over ? body.y : null} />
+        <Hung deck={run.deck as unknown as readonly Owned[]} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: OFFERED + i }))} raised={raised} all={choice.all === true} says={choice.own === true ? "You keep one. The others go." : choice.all === true ? "All of them go into your deck." : "One of them goes into your deck."} at={(i) => first + i * step} size={{ w: widest, h: Math.min(HANGS.h * k, (widest * HANGS.h) / HANGS.w) }} feet={HANGS.feet * k + lower} over={over ? body.y : null} />
         {beside && won({ left: first + step / 2, top: 150 * k, translate: "-50% 0" })}
         <div style={{ position: "absolute", left, top: low + (lower === 0 ? ((HANGS.board.w * k - boardW) * BOARD_HIGH) / 2 : 0), filter: `drop-shadow(0 ${10 * k}px ${12 * k}px #000a)` }}>
           <WallBoard deck={run.deck as unknown as readonly Owned[]} wide={wide} next laid={up < 0 ? null : choice.options[up]!} />
@@ -339,8 +339,11 @@ function Reward(props: Props) {
   );
 }
 
+/** How many of her deck an offered card works with, over its upper edge. */
+const OVER_IT: CSSProperties = { position: "absolute", left: "50%", top: 0, translate: "-50% -55%", zIndex: 1 };
+
 /** The cards themselves, each hung by its middle over one line of feet: under what stands `over` them they are as large as there is room for. */
-function Hung(props: { readonly cards: readonly OfferedCard[]; readonly raised: Raised; readonly all: boolean; readonly says: string; readonly at: (i: number) => number; readonly size: Size; readonly feet: number; readonly over: number | null }) {
+function Hung(props: { readonly cards: readonly OfferedCard[]; readonly deck: readonly Owned[]; readonly raised: Raised; readonly all: boolean; readonly says: string; readonly at: (i: number) => number; readonly size: Size; readonly feet: number; readonly over: number | null }) {
   const { size, feet, raised } = props, row = useRef<HTMLDivElement>(null), [top, setTop] = useState(feet - size.h);
   // What stands over them has the height its words ask, which only the page knows.
   useLayoutEffect(() => {
@@ -353,6 +356,7 @@ function Hung(props: { readonly cards: readonly OfferedCard[]; readonly raised: 
       {props.cards.map((c, i) => (
         <Raise key={c.uid} k={c.key} raised={raised} all={props.all} name={cardLabel(c.face)} line={props.says} onto={{ uid: c.uid }} at={{ position: "absolute", left: props.at(i) - wide / 2, top, width: wide, height: high }}>
           <PageCard face={faceOf(c.face, c.uid)} size={{ w: wide, h: high }} zone={ZONE.reward} even={{ lean: HANGS.lean[i % HANGS.lean.length]!, line: HANGS.line }} />
+          <CardFit face={c.face} deck={props.deck} style={OVER_IT} />
         </Raise>
       ))}
       <OfferedInAir faceOf={(uid) => { const c = props.cards.find((x) => x.uid === uid); return c === undefined ? null : faceOf(c.face, uid); }} own={{ w: wide, h: high }} draw={(face) => <PageCard face={face} size={{ w: wide, h: high }} zone={ZONE.reward} even={{ lean: 0, line: HANGS.line }} />} />

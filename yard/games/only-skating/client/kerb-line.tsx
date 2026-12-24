@@ -90,6 +90,8 @@ export type LineChip = {
   readonly rides?: true;
   /** The card she looks at does something with it: it counts for more by that card, or its Ride happens. */
   readonly lit?: true;
+  /** The points it has now, where what she points at takes some of them. */
+  readonly had?: number;
   /** It adds the next closing-in hit to the multiplier: that hit, and how many times over. */
   readonly closes?: { readonly n: number; readonly by: number };
   /** What the line as it stands costs her of it for good, were it landed. */
@@ -200,6 +202,7 @@ export function Stuck(props: { readonly card: LineChip; readonly room?: number }
         {beside && put}
         {adds.map(({ text, ink }) => <span key={ink} style={{ color: ink, whiteSpace: "nowrap" }}>{text}</span>)}
       </span>
+      {t.had !== undefined && t.loses === undefined && <span data-had={t.had} style={{ position: "absolute", top: 1, left: 1, padding: "0 3px", borderRadius: 2, background: "var(--ink)", color: "var(--game-bone)", fontSize: 15, textDecoration: "line-through", textDecorationColor: "var(--hot)", textDecorationThickness: 2 }}>+{figure(t.had)}</span>}
       {t.closes !== undefined && t.loses === undefined && <span style={{ position: "absolute", top: 1, right: CARD.w - room + 1 }}><ClosingHit n={t.closes.n} by={t.closes.by} h={17} /></span>}
       {t.loses !== undefined && (
         <span data-loses={t.loses.mark.does} style={{ position: "absolute", top: 0, right: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "1px 3px", borderBottomLeftRadius: 3, background: "var(--paper)", color: WORSE_ON_PAPER, fontSize: asText(13) }}>
