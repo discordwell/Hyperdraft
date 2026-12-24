@@ -22,7 +22,8 @@ from src.table.sides import across
 UNSAID = frozenset({
     "cost_on", "cost_alone", "cost_by", "turns_begun", "this_turn", "library", "workshop_if_they_all_strike_back", "called", "on", "layer", "outermost",
     "mounts", "parts", "chassis_power", "chassis_body", "chassis_full_body", "power_from_others", "power_this_turn_only", "may_attack",
-    "why_it_may_not_attack", "may_attack_next_turn", "may_block", "built_this_turn", "sent", "can_do", "paid", "cost_again", "number_now", "did_most"})
+    "why_it_may_not_attack", "may_attack_next_turn", "may_block", "built_this_turn", "sent", "can_do", "paid", "cost_again", "number_now", "did_most", "workshop_below",
+    "for_all"})
 #: Who plays a guest's line on for both sides, and who does once the floors are crowded. Without looking for a win when the
 #: workshop is nearly in reach they overlooked four of nine, and a line read "WINS 100%" before the turn that lost the match.
 PLAYER, IN_A_CROWD = replace(QUICKER, sure=600, near=8.0), replace(QUICKEST, sure=600, near=8.0)
@@ -31,6 +32,13 @@ AHEAD = {"open": "If nobody blocks, this workshop {left}.",
          "back": "If all of them attack next turn and your ready robots block, this workshop {left}.",
          "end": "At the end of this turn, with all that fires then, this workshop {left}.",
          "stands": "As the attack stands, {what}."}
+#: What a program says that changes a whole side: by that, and by what it costs, the page knows for whom the whole hall stirs (2026-12-24).
+FOR_ALL = re.compile(r"\b(every robot|your (other )?robots|every part)\b", re.I)
+#: The five cards that make a deck, its face in the middle: they come forward on the door.
+FIVES = {"forge": ("Modular Railgun", "Forge-Cannon", "Heavy Assembly", "Apex Coilgun", "Big Swing"),
+         "ethos": ("Heuristic Lance", "Loop Engine", "Subroutine Core", "Reroute Power", "Subroutine Cascade"),
+         "mirth": ("Joybuzzer", "Crowd Marcher", "Hum-Swarm Alpha", "Skitterswarm", "Swarm Surge"),
+         "bulwark": ("Riot Mortar", "Embankment", "Vault Chassis", "Workshop Sprinkler", "Repair Subroutine")}
 PAINTED = {"Affection Module": "affectionexe_add_on"}  # the paintings that are not called what their card is
 
 
@@ -44,7 +52,7 @@ class Clankers(TableGame):
     passing = {"State.log": []}
 
     def decks(self) -> list[Deck]:
-        return [Deck(d.id, d.name, d.line, picture(d.face)) for d in C.decks().values()]
+        return [Deck(d.id, d.name, d.line, picture(d.face), makes=tuple(picture(n) for n in FIVES[d.id])) for d in C.decks().values()]
 
     def first_match(self) -> tuple[str, str]:
         return "forge", "mirth"  # the even one, on Regular (49 of 100) and on Hard (54)
@@ -84,6 +92,8 @@ class Clankers(TableGame):
         def printed(c: C.Card, i: Optional[int]) -> dict[str, Any]:
             """``i``: the seat it speaks for; nobody's in the yard."""
             told = {"name": c.name, "kind": c.kind, **worded(C.says(c), i), "art": picture(c.name), "printed_cost": c.cost}
+            if c.kind == C.PROGRAM and c.cost > 1 and FOR_ALL.search(C.says(c)):
+                told["for_all"] = True
             if c.kind == C.CHASSIS:
                 told["mounts"] = c.mounts
             if c.kind in C.PARTS:
@@ -156,7 +166,7 @@ class Clankers(TableGame):
             own_turns = (s.turn + (1 if i == 0 else 0)) // 2
             coming = s.turn + 1 if s.active != i else s.turn + 2
             return {
-                "id": SEATS[i], "core": core, "workshop": max(0, x.life), "workshop_when_whole": C.WORKSHOP,
+                "id": SEATS[i], "core": core, "workshop": max(0, x.life), "workshop_below": min(0, x.life), "workshop_when_whole": C.WORKSHOP,
                 "turns_begun": own_turns, "compute": x.compute if s.active == i else 0,
                 "compute_next_turn": C.compute_on(coming) + x.bonus,
                 "hand": [in_hand(c, i) for c in x.hand if own or c in x.known], "hand_size": len(x.hand),
@@ -164,7 +174,7 @@ class Clankers(TableGame):
                 "machines": [m.id for m in x.machines], "programs_run": list(x.spent),
                 "this_turn": {"built": x.built, "welded": x.welded, "programs": x.programs} if s.active == i else None,
                 "workshop_if_they_all_strike_back":
-                    max(0, C.turn_ended(C.their_answer(s)).seats[i].life) if s.active == i and s.phase == "main" else None}
+                    C.turn_ended(C.their_answer(s), to_the_end=True).seats[i].life if s.active == i and s.phase == "main" else None}
 
         you, foe = side(me), side(1 - me)
         # The tutorial asks: which of these robots carry a part, and how many could stand in the way of an attack.
@@ -295,7 +305,8 @@ def _turned(whose: re.Match) -> str:
 
 
 def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
-    """The attack under way and what it does as the blocks stand now, fought out in a copy."""
+    """The attack under way and what it does as the blocks stand now, fought out in a copy. What is left of the workshop goes below
+    nothing: by so much it is lost, and each block is seen to bring it nearer (critic-13b, 2026-12-24)."""
     then, hits = C.forecast(s), C.hits_for(s)
     through: dict[str, int] = {}
     for e in then.log:
@@ -322,11 +333,18 @@ def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
     left = {m.id: C.water(m) for m in then.seats[1 - s.active].machines if "water" in m.card.on}
     return {"by": side_of[s.active], "lanes": lanes,
             "water_after": {m.id: left.get(m.id, 0) for m in s.seats[1 - s.active].machines if "water" in m.card.on},
-            "workshop_after": max(0, then.seats[1 - s.active].life),
-            "workshop_at_the_end_of_the_turn": max(0, C.turn_ended(then).seats[1 - s.active].life), "ends_the_match": then.phase == "over"}
+            "workshop_after": then.seats[1 - s.active].life,
+            "workshop_at_the_end_of_the_turn": C.turn_ended(then, to_the_end=True).seats[1 - s.active].life, "ends_the_match": then.phase == "over"}
 
 
 # ── the board in words ──────────────────────────────────────────────────────
+
+def _left(n: Any, stands: str = "is at") -> str:
+    """What a workshop comes to: of one that is lost, by how much."""
+    if not isinstance(n, int) or n > 0:
+        return f"{stands} {telling.value(n)}"
+    return f"comes down, to {-n} below 0" if n else "comes down"
+
 
 def _told(board: dict[str, Any]) -> str:
     cards, val, short = board["cards"], telling.value, telling.short
@@ -409,7 +427,7 @@ def _told(board: dict[str, Any]) -> str:
             out.append("  programs run: " + ", ".join(val(known(x)["name"]) if known(x) else "?" for x in ids(s["programs_run"])))
         back = s["workshop_if_they_all_strike_back"]
         if isinstance(back, int) and back < s["workshop"]:
-            said = AHEAD["back"].format(left=f"is down to {back}" if back else "comes down")
+            said = AHEAD["back"].format(left=_left(back, "is down to"))
             out.append("  " + (said if s is you else said.replace("of them", "of yours").replace("your ", "their ")))
         if s is you:
             out.append("  hand: " + ("; ".join(held(x) for x in ids(s["hand"])) or "empty"))
@@ -430,8 +448,8 @@ def _told(board: dict[str, Any]) -> str:
                     ends.append(f"{name(x)} loses {', '.join(name(p) for p in ids(lane[f'{who}_loses']))}")
             out.append(f"  {name(lane['attacker'])}{hitting(lane['attacker_hits_for'])}, {against}: {'; '.join(ends)}")
         after, ended = fight["workshop_after"], fight["workshop_at_the_end_of_the_turn"]
-        out.append(f"  the workshop attacked is at {val(after)} after it" + (
-            f", and at {val(ended)} when the turn ends, by what the attacking side has standing now" if ended != after else ""))
+        out.append(f"  the workshop attacked {_left(after)} after it" + (
+            f", and {_left(ended)} when the turn ends, by what the attacking side has standing now" if ended != after else ""))
     q = board["question"]
     if isinstance(q, dict) and not q.get("unsure"):
         out.append(f"{val(q['by'])} asks {'you' if q['side'] == 'you' else 'them'}: {val(q['words'])}")

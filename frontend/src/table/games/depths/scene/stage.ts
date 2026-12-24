@@ -142,12 +142,14 @@ export interface Blow {
   sinks: boolean;
   /** One of a volley: what all of it does together, on the last to strike, and 0 on those before it (`sharesOf`). */
   whole?: number;
+  /** And what it has taken with this one. */
+  sofar?: number;
 }
 /** Something is heard, now or `after` seconds; `pan` -1 at the left edge, 1 at the right. */
 /** What the water lets be heard by itself, on the picture where it happens (`sound.ts` has them all). */
 export type Heard = 'tube' | 'launch' | 'rush' | 'seeks' | 'runs' | 'closes' | 'throws' | 'barrels' | 'pressure' | 'graze' | 'hit' | 'slam' | 'hurt' | 'blocked' | 'mend' | 'sinks' | 'wreck' | 'ping' | 'echo' | 'takes' | 'play' | 'hushes' | 'pulls';
 /** So much has just been taken from a boat (below 0), or mended on it, by the blow that lands in this picture. */
-export type Tells = (id: string, by: number) => void;
+export type Tells = (id: string, by: number, sofar?: number) => void;
 export type Say = (voice: Heard, how: { gain?: number; pan?: number; after?: number }) => void;
 
 /** What a card does to its targets when it is not a torpedo from a tube. */
@@ -802,13 +804,13 @@ export class Stage {
 
   /** It is there. */
   private arrives(o: Torpedo): void {
-    const { n, sinks, whole } = o.blow ?? { n: 2, sinks: false };
+    const { n, sinks, whole, sofar } = o.blow ?? { n: 2, sinks: false };
     const l = Math.hypot(o.b.x - o.a.x, o.b.y - o.a.y) || 1;
     const dir = { x: (o.b.x - o.a.x) / l, y: (o.b.y - o.a.y) / l };
     if (o.as === 'star') {
       this.splash(o.b.x, o.b.y, 0.5, true);
       this.flash = 0.45;
-    } else if (n > 0) this.contact(o.to, o.b, n, dir, sinks, whole);
+    } else if (n > 0) this.contact(o.to, o.b, n, dir, sinks, whole, sofar);
     else if (whole === undefined) { // it had nothing left: it knocks on the plates
       this.splash(o.b.x, o.b.y, 0.2);
       this.say('blocked', { pan: this.pan(o.b.x) });
@@ -816,7 +818,7 @@ export class Stage {
   }
 
   /** The contact, and what it does to who is hit: he gives way in the direction of the blow, and so does everything near. */
-  private contact(id: string, at: XY, takes: number, dir: XY, sinks = false, whole = takes): void {
+  private contact(id: string, at: XY, takes: number, dir: XY, sinks = false, whole = takes, sofar?: number): void {
     const { m } = this.view!;
     const n = whole || takes; // the last of a volley is as large as all of it
     const b = this.bodies.get(id);
@@ -829,7 +831,7 @@ export class Stage {
     const own = b?.who === 'you';
     if (b) {
       this.fresh.set(id, this.T);
-      if (takes > 0) this.tells(id, -takes);
+      if (takes > 0) this.tells(id, -takes, sofar);
     }
     if (b && !this.still) {
       const light = 1.3 - this.weight(b.card) * 0.6;
@@ -1677,25 +1679,26 @@ export class Stage {
       for (const [at, k] of [[0, 1], [0.72, 1], [1, 0]]) G.addColorStop(at, `rgba(190,224,246,${(a * k).toFixed(3)})`);
       return G;
     };
-    const skin = (y: number, turn: number) => {
-      g.moveTo(x0, y);
-      for (let x = x0; x <= x1; x += 14) g.lineTo(x, y + Math.sin(x * 0.021 + turn + this.T * 0.5) * 3 + Math.sin(x * 0.009 - this.T * 0.31 + turn * 2) * 3);
+    const from = x0 - 20, to = x1 + 20, wave = (x: number, y: number, turn: number) => y + Math.sin(x * 0.021 + turn + this.T * 0.5) * 3 + Math.sin(x * 0.009 - this.T * 0.31 + turn * 2) * 4;
+    const skin = (y: number, turn: number, back = false) => {
+      for (let i = 0, n = Math.ceil((to - from) / 14); i <= n; i++) { const x = mix(from, to, (back ? n - i : i) / n); g.lineTo(x, wave(x, y, turn)); }
     };
     g.save();
+    g.globalCompositeOperation = 'screen';
     g.beginPath();
     skin(top, 0);
-    g.lineTo(x1, foot);
-    for (let x = x1; x >= x0; x -= 14) g.lineTo(x, foot + Math.sin(x * 0.021 + 2 + this.T * 0.5) * 3 + Math.sin(x * 0.009 - this.T * 0.31 + 4) * 3);
+    skin(foot, 2, true);
     g.closePath();
-    g.globalCompositeOperation = 'screen';
-    g.fillStyle = across(0.2);
+    g.fillStyle = across(0.15);
     g.fill();
-    g.lineWidth = m.phone ? 1.6 : 2.2;
-    g.strokeStyle = across(0.55);
-    for (const [y, turn] of [[top, 0], [foot, 2]]) {
+    for (const [y, turn, k] of [[top, 0, 1], [foot, 2, 0.5]]) { // the light breaks in its skins, more in the upper one
       g.beginPath();
       skin(y, turn);
-      g.stroke();
+      for (const [wide, a] of [[0.24 * m.pitch, 0.06], [0.1 * m.pitch, 0.08], [m.phone ? 1.4 : 1.8, 0.5]]) {
+        g.lineWidth = wide;
+        g.strokeStyle = across(a * k);
+        g.stroke();
+      }
     }
     g.restore();
   }

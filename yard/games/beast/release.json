@@ -1,14 +1,14 @@
 {
- "commit": "2809dc9fe66b5201450b4108310d8522cecb75a6",
+ "commit": "72ffd5600266d64e9e756354de8bcd16a4efd083",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-24T15:09:26Z",
+ "moved": "2026-12-24T17:59:42Z",
  "news": {
-  "said": "Mobile Task Forces come for you",
-  "at": "2026-12-24T15:09:26Z"
+  "said": "Three cards let you pick a card",
+  "at": "2026-12-24T17:59:42Z"
  }
 }

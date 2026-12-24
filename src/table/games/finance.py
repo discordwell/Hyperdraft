@@ -174,33 +174,21 @@ class Finance(TableGame):
     def _purse(f: Floor, i: int) -> dict[str, Any]:
         """A side's Capital, and what its next bill does to it if nobody does anything more: played on a copy. ``bill_takes``: all
         that is lost until then, by what takes it."""
-        day = f.bill_day(i)
-        bill, after, takes = C.reckon(f, i)
-        return {"capital": max(0, f.seats[i].capital), "debt": f.seats[i].debt, "rate": f.rate(i, day), "bill": bill,
-                "bill_day": day + 1, "capital_after_bill": after, "bill_takes": _parts(takes)}
+        bill, after, takes, rate = C.reckon(f, i)
+        return {"capital": max(0, f.seats[i].capital), "debt": f.seats[i].debt, "rate": rate, "bill": bill,
+                "bill_day": f.bill_day(i) + 1, "capital_after_bill": after, "bill_takes": _parts(takes)}
 
     @staticmethod
     def _tape(f: Floor, me: int) -> list[dict[str, Any]]:
-        """The days shown: the Rate of each, and each side's own Rate and bill on it with the floor as it stands (None: it
-        has paid that day already), and whether it has nothing left once it has paid all of them until then."""
-        coming = {i: C.reckon(f, i) for i in (me, 1 - me)}
-        left = {i: after for i, (_, after, _) in coming.items()}
-
-        def pays(i: int, day: int) -> tuple[int | None, int | None]:
-            if day < f.bill_day(i):
-                return None, None
-            rate = f.rate(i, day)
-            stays = sum(p.debt for p in f.seats[i].floor if C.ONE_DAY not in p.words)
-            if day == f.bill_day(i):
-                return rate, coming[i][0]
-            left[i] -= rate * stays
-            return rate, rate * stays
-
+        """The days shown: the Rate of each, and each side's own Rate and bill on it if nobody does anything more (None: it
+        has paid that day already), and whether it has nothing left by then."""
+        both = C.evenings(f, C.TAPE_SHOWN)
         days = []
-        for day in range(f.day, f.day + C.TAPE_SHOWN):
-            (yours, you), (theirs, they) = pays(me, day), pays(1 - me, day)
-            days.append({"day": day + 1, "rate": f.tape[day], "your_rate": yours, "their_rate": theirs, "your_bill": you, "their_bill": they,
-                         "you_out": you is not None and left[me] <= 0, "they_out": they is not None and left[1 - me] <= 0})
+        for i, (you, they) in enumerate(zip(both[me], both[1 - me])):
+            yours, your_bill, you_out = you or (None, None, False)
+            theirs, their_bill, they_out = they or (None, None, False)
+            days.append({"day": f.day + i + 1, "rate": f.tape[f.day + i], "your_rate": yours, "their_rate": theirs,
+                         "your_bill": your_bill, "their_bill": their_bill, "you_out": you_out, "they_out": they_out})
         return days
 
     def _attack(self, f: Floor, me: int) -> dict[str, Any] | None:

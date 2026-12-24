@@ -70,40 +70,122 @@ export function halves(lay: Layout, many: Record<Who, number>): Record<Who, Box>
   return { foe: { ...foe, h: mid }, you: { ...you, y: foe.y + mid, h: high - mid } };
 }
 
-/** Every Trader in its row, none over another's numbers: smaller as they get more. `near`: it stands in the middle of the street, as large as yours. */
-export function spots(lay: Layout, box: Box, rows: readonly (readonly (Card | undefined)[])[], near: (card: Card | undefined) => boolean): Spot[] {
-  const { phone, u } = lay;
-  const n = rows.flat().length, across = Math.max(1, ...rows.map((r) => r.length));
-  const room = Math.min(box.w / across, (phone ? (n > 2 ? 118 : 160) : 292) * u);
-  const tall = box.h / Math.max(1, rows.length);
-  const foot = (phone ? 15 : 27) * u;                                     // half a row of numbers
-  return rows.flatMap((row, r) => row.map((card, i) => {
-    const at = i - (row.length - 1) / 2;
-    const s = sprite(card?.draw ?? 'balloon');
-    const cost = card?.cost ?? 1;
-    const wish = (phone ? 62 + 8 * cost : 132 + 17 * cost) * u * (near(card) ? 1.1 : 1) * (phone ? Math.max(Math.min(1, room / (78 * u) + 0.12), Math.min(1.45, room / (105 * u))) : Math.min(1, room / (215 * u) + 0.12)); // one or two on a phone have the street to themselves
-    const scale = Math.min(wish / Math.sqrt(s.w * s.h), (room * 1.16) / s.w, (tall - foot * 1.7) * (phone ? 1 : 0.92) / s.h), most = phone && rows.length < 2 && box.y > lay.half.foe.y ? Infinity : tall - foot * 1.7;
-    const y = box.y + tall * (r + 1) - foot - (!phone && row.length > 5 && i % 2 ? 16 * u : 0), half = scale * s.w * 0.54 + 2 * u;
-    const past = phone && box.x < lay.half.you.x && y > lay.H * 0.44 - 6 * u ? lay.half.you.x - box.x : 0; // beside your banner, which hangs from there
-    const x = box.x + box.w / 2 + at * room + past;
-    return { x: phone ? Math.max(half, Math.min(lay.W - half, x)) : x, y, scale, room, most };
-  }));
+/** Half a row of numbers. */
+const footOf = (lay: Layout) => (lay.phone ? 15 : 27) * lay.u;
+
+/** How large one is drawn who has so much room in a row so `tall`. `near`: it stands in the middle of the street, as large as yours. */
+function drawnIn(lay: Layout, card: Card | undefined, room: number, tall: number, near: boolean, free = false): Pick<Spot, 'scale' | 'room' | 'most'> & { half: number } {
+  const { phone, u } = lay, s = sprite(card?.draw ?? 'balloon'), cost = card?.cost ?? 1, foot = footOf(lay);
+  const wish = (phone ? 62 + 8 * cost : 132 + 17 * cost) * u * (near ? 1.1 : 1) * (phone ? Math.max(Math.min(1, room / (78 * u) + 0.12), Math.min(1.45, room / (105 * u))) : Math.min(1, room / (215 * u) + 0.12)); // one or two on a phone have the street to themselves
+  const scale = Math.min(wish / Math.sqrt(s.w * s.h), (room * 1.16) / s.w, (tall - foot * 1.7) * (phone ? 1 : 0.92) / s.h);
+  return { scale, room, most: free ? Infinity : tall - foot * 1.7, half: scale * s.w * 0.54 + 2 * u };
 }
 
-/** Where everybody stands. From the block on the two who fight stand side by side in the row of those who attack, yours on the left and theirs on the
+/** Every Trader in its row, none over another's numbers: smaller as they get more. `seats`: rows that leave a free end, for whoever comes while the turn lasts. */
+export function spots(lay: Layout, box: Box, rows: readonly (readonly (Card | undefined)[])[], near: (card: Card | undefined) => boolean, seats = false): Spot[] {
+  const { phone, u } = lay;
+  const n = rows.flat().length, across = Math.max(1, ...rows.map((r) => r.length)), tall = box.h / Math.max(1, rows.length);
+  let room = Math.min(box.w / across, (phone ? (n > 2 ? 118 : 160) : 292) * u), lean = 0;
+  if (seats && !phone && across <= 5) { // four leave a seat at both ends, five one on the right
+    const last = box.w / 2 - 1.55 * NEED.desk * u;
+    room = Math.min(room, across < 5 ? 2 * last / Math.max(1, across - 1) : (box.w / 2 + last) / (across - 0.5));
+    lean = Math.min(0, last - (across - 1) / 2 * room);
+  }
+  return rows.flatMap((row, r) => row.map((card, i) => {
+    const at = seats && phone && row.length === 2 && across === 3 ? i * 2 - 1 : i - (row.length - 1) / 2; // two behind three stand at the ends
+    const { half, ...size } = drawnIn(lay, card, room, tall, near(card), phone && rows.length < 2 && box.y > lay.half.foe.y);
+    const y = box.y + tall * (r + 1) - footOf(lay) - (!phone && row.length > 5 && i % 2 ? 16 * u : 0);
+    const x = box.x + box.w / 2 + at * room + lean + past(lay, box, y);
+    return { x: phone ? Math.max(half, Math.min(lay.W - half, x)) : x, y, ...size };
+  }));
+}
+/** So far to the right goes a row of theirs that is beside your banner, which hangs from there. */
+const past = (lay: Layout, box: Box, y: number): number => (lay.phone && box.x < lay.half.you.x && y > lay.H * 0.44 - 6 * lay.u ? lay.half.you.x - box.x : 0);
+
+type Stands = { id: string; card: Card | undefined; ghost?: boolean };
+/** Where everybody has his place while the turn lasts. */
+export interface Seats { half: Record<Who, Box>; spots: Map<string, Spot> }
+/** One who comes needs so much of a row, px at `u` 1, and takes so much where it is free. */
+const NEED = { phone: 84, desk: 152 }, TAKES = { phone: 109, desk: 292 };
+
+/** Whoever stands keeps his place while the turn lasts; who comes takes the free end of a row, the place of one who has gone, or on a phone a row behind.
+ *  Everybody made room before, and a finger met another one than it went for (a critic, 2026-12-24). The rows are drawn up again as the turn goes over (`again`),
+ *  in the order they stand in, and where there is no place left. */
+export function seated(lay: Layout, floors: Record<Who, readonly Stands[]>, before: Seats | null, again: boolean): Seats {
+  const half = before && !again ? before.half : halves(lay, { foe: standing(floors.foe), you: standing(floors.you) }), out = new Map<string, Spot>();
+  for (const who of ['you', 'foe'] as const) {
+    const keep = before && !again && comeIn(lay, half[who], floors[who], before.spots, who === 'you');
+    if (keep) keep.forEach((spot, id) => out.set(id, spot));
+    if (keep) continue;
+    const cards = new Map(inOrder(lay, floors[who], before?.spots).map(({ id, card }) => [id, card]));
+    const rows = inRows(lay, [...cards.keys()].map((id) => [id]), half[who].h, lay.phone ? Math.min(cards.size, ABREAST.phone) : 0).reverse(), row = rows.flat(); // the row that is not full is the one behind
+    spots(lay, half[who], rows.map((r) => r.map((id) => cards.get(id))), () => who === 'you', true).forEach((spot, i) => out.set(row[i], spot));
+  }
+  return { half, spots: out };
+}
+/** As they stand: the nearest row first, each from the left to the right, and whoever is new after them. */
+function inOrder(lay: Layout, floor: readonly Stands[], at?: ReadonlyMap<string, Spot>): Stands[] {
+  const had = floor.filter(({ id }) => at?.has(id)), of = ({ id }: Stands) => at!.get(id)!;
+  return [...had.sort((a, b) => (sameRow(lay, of(a).y, of(b).y) ? of(a).x - of(b).x : of(b).y - of(a).y)), ...floor.filter(({ id }) => !at?.has(id))];
+}
+const sameRow = (lay: Layout, a: number, b: number): boolean => Math.abs(a - b) < 30 * lay.u;
+
+/** Those who stand, each where he stood, and the new ones between and beside them; or null, where there is no room for one. */
+function comeIn(lay: Layout, box: Box, floor: readonly Stands[], at: ReadonlyMap<string, Spot>, near: boolean): Map<string, Spot> | null {
+  const size = sizeOf(lay), need = NEED[size] * lay.u, takes = TAKES[size] * lay.u, foot = footOf(lay);
+  const out = new Map(floor.flatMap(({ id }) => { const spot = at.get(id); return spot ? [[id, spot] as const] : []; }));
+  if (!out.size) return null;
+  for (const { id, card } of floor) {
+    if (out.has(id)) continue;
+    const all = [...out.values()], ys = all.map((s) => s.y).sort((a, b) => b - a).filter((y, i, them) => !i || !sameRow(lay, y, them[i - 1]));
+    const free = (least: number) => { for (const y of ys) {
+      const xs = all.filter((s) => sameRow(lay, s.y, y)).map((s) => s.x).sort((a, b) => a - b), right = box.x + box.w + past(lay, box, y), left = box.x + past(lay, box, y);
+      const last = xs[xs.length - 1], r = Math.min(last + takes, (2 * right + last) / 3), l = Math.max(xs[0] - takes, (2 * left + xs[0]) / 3);
+      const seat = [
+        { x: r, room: Math.min(r - last, 2 * (right - r)) }, { x: l, room: Math.min(xs[0] - l, 2 * (l - left)) }, ...xs.slice(1).map((x, i) => ({ x: (x + xs[i]) / 2, room: (x - xs[i]) / 2 })),
+      ].find(({ room }) => room >= least);
+      if (seat) return { ...seat, y };
+    } };
+    let seat = free(need);
+    const tall = box.h / 2;
+    if (!seat && lay.phone && ys.length === 1 && tall >= LOWEST.phone * lay.u && ys[0] + foot >= box.y + tall * 2 - 1) {
+      const y = ys[0] - tall;
+      seat = { x: box.x + box.w / 2 + past(lay, box, y), y, room: takes };
+      for (const s of floor) { // who stands before him no longer reaches up to where his numbers are
+        const was = out.get(s.id);
+        if (was) out.set(s.id, { ...was, ...sizes(lay, s.card, was.room, tall, near) });
+      }
+    }
+    seat ??= free(need * 0.9);
+    if (!seat) return null;
+    const beside = [...out.values()].find((s) => sameRow(lay, s.y, seat!.y)), high = beside ? (beside.most === Infinity ? box.h : beside.most + foot * 1.7) : tall;
+    for (const s of floor) { // and who stands beside him is as much smaller as he needs
+      const was = out.get(s.id), room = was && sameRow(lay, was.y, seat.y) ? Math.min(was.room, Math.abs(was.x - seat.x)) : Infinity;
+      if (was && room < was.room) out.set(s.id, { ...was, ...sizes(lay, s.card, room, high, near), most: was.most });
+    }
+    const { half, ...drawn } = drawnIn(lay, card, seat.room, high, near, beside?.most === Infinity);
+    out.set(id, { x: lay.phone ? Math.max(half, Math.min(lay.W - half, seat.x)) : seat.x, y: seat.y, ...drawn });
+  }
+  return out;
+}
+function sizes(...of: Parameters<typeof drawnIn>): Pick<Spot, 'scale' | 'room' | 'most'> {
+  const { scale, room, most } = drawnIn(...of);
+  return { scale, room, most };
+}
+
+/** Where everybody stands: in his seat. From the block on the two who fight stand side by side in the row of those who attack, yours on the left and theirs on the
  *  right, as the banners hang; the place the blocker left stays bare, so that nobody else moves, and those who fight have it if they need it. */
-export function street(lay: Layout, floors: Record<Who, readonly { id: string; card: Card | undefined; ghost?: boolean }[]>, blocks: Readonly<Record<string, string>>, active: Who): Map<string, Spot> {
+export function street(lay: Layout, floors: Record<Who, readonly Stands[]>, blocks: Readonly<Record<string, string>>, active: Who, seats = seated(lay, floors, null, true)): Map<string, Spot> {
   const cards = new Map([...floors.you, ...floors.foe].map(({ id, card }) => [id, card]));
   const blocker = new Map(Object.entries(blocks).filter((two) => two.every((id) => cards.has(id))).map(([b, a]) => [a, b])), fights = new Set([...blocker].flat());
-  const half = halves(lay, { foe: standing(floors.foe), you: standing(floors.you) }), still: Who = active === 'you' ? 'foe' : 'you';
-  const out = new Map<string, Spot>();
-  const stay = inRows(lay, floors[still].map(({ id }) => [id]), half[still].h);
-  spots(lay, half[still], stay.map((row) => row.map((id) => cards.get(id))), () => still === 'you').forEach((spot, i) => out.set(stay.flat()[i], spot));
+  const out = new Map(seats.spots);
+  if (!fights.size) return out;
+  const { half } = seats, still: Who = active === 'you' ? 'foe' : 'you', foot = footOf(lay), own = half[active], other = half[still];
   // As far as to those of the other side who only look on.
-  const held = stay.flatMap((row, r) => (row.some((id) => !fights.has(id)) ? [r] : [])), tall = half[still].h / Math.max(1, stay.length);
-  const bare = still === 'you' ? (held.length ? held[0] : stay.length) : held.length ? stay.length - 1 - held[held.length - 1] : stay.length;
-  const own = half[active], free = own.h + (fights.size ? bare * tall : 0);
-  const rows = inRows(lay, floors[active].map(({ id }) => { const b = blocker.get(id); return b === undefined ? [id] : active === 'you' ? [id, b] : [b, id]; }), free);
+  const look = floors[still].flatMap(({ id }) => { const s = seats.spots.get(id); return s && !fights.has(id) ? [s] : []; });
+  const bare = !look.length ? other.h : still === 'you' ? Math.min(...look.map((s) => s.y + foot - (s.most === Infinity ? other.h : s.most + foot * 1.7))) - other.y : other.y + other.h - Math.max(...look.map((s) => s.y + foot));
+  const free = own.h + Math.max(0, bare);
+  const rows = inRows(lay, inOrder(lay, floors[active], seats.spots).map(({ id }) => { const b = blocker.get(id); return b === undefined ? [id] : active === 'you' ? [id, b] : [b, id]; }), free);
   const h = Math.min(free, Math.max(own.h, rows.length > 1 ? rows.length * HIGH[sizeOf(lay)] * lay.u : 0)), row = rows.flat(), near = new Set([...fights].map((id) => cards.get(id)));
   spots(lay, { ...own, y: active === 'you' ? own.y + own.h - h : own.y, h }, rows.map((r) => r.map((id) => cards.get(id))), (card) => active === 'you' || near.has(card))
     .forEach((spot, i) => out.set(row[i], fights.has(row[i]) ? { ...spot, fights: active === 'you' ? -1 : 1 } : spot));
@@ -113,9 +195,9 @@ const standing = (floor: readonly { ghost?: boolean }[]): number => floor.filter
 
 /** One after another in as many rows as they need, no two who belong together parted: somebody who stands alone goes before them, or that row is
  *  shorter. Where so many rows would be too low, more stand side by side. */
-function inRows(lay: Layout, groups: readonly string[][], high: number): string[][] {
+function inRows(lay: Layout, groups: readonly string[][], high: number, abreast = 0): string[][] {
   const n = groups.flat().length, size = sizeOf(lay), most = Math.max(1, Math.floor(high / (LOWEST[size] * lay.u)));
-  for (let across = Math.max(2, Math.ceil(n / Math.ceil(n / ABREAST[size]))); ; across++) {
+  for (let across = abreast || Math.max(2, Math.ceil(n / Math.ceil(n / ABREAST[size]))); ; across++) {
     const rows: string[][] = [[]], left = [...groups];
     while (left.length) {
       const row = rows[rows.length - 1], free = across - row.length, next = left.findIndex((g) => g.length <= free);

@@ -254,7 +254,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const up = document.querySelector('.t-announce-face')?.getBoundingClientRect(); // read before the frame takes the card away: from there its boats go in, wherever it was on its way
   const told = useRef<{ beat: unknown; step: number | null; raised: 'you' | 'foe' | null }>({ beat: null, step: null, raised: null });
   useLayoutEffect(() => {
-    const s = stage.current ??= new Stage(sea.current!, live.current!, still(), say, (id, by) => says(root.current!, stage.current!, id, by));
+    const s = stage.current ??= new Stage(sea.current!, live.current!, still(), say, (id, by, sofar) => says(root.current!, stage.current!, id, by, sofar));
     const n = table.step?.n ?? null;
     if (table.lookingBack || (n !== told.current.step && (table.step?.kind === 'undo' || (told.current.step !== null && n !== null && Math.abs(n - told.current.step) > 1)))) s.settle();
     if (beat !== told.current.beat && beat?.kind !== 'goes') s.lands();

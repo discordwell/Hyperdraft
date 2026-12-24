@@ -113,10 +113,13 @@ export function telling(board: FinanceBoard, preview: { move: Move; board?: unkn
   return { now: { you: purse('now', 'you'), foe: purse('now', 'foe') }, after: { you: purse('after', 'you'), foe: purse('after', 'foe') }, tape };
 }
 
-/** The Rate that a day's flag shows: what is paid on it, when a card has moved it for everybody who has yet to pay. */
-export function rateOn(day: Omit<Day, 'your_bill' | 'their_bill'> | undefined): number | null {
-  const paid = [num(day?.your_rate), num(day?.their_rate)].filter((r): r is number => r !== null);
-  return paid.length && paid.every((r) => r === paid[0]) ? paid[0] : num(day?.rate);
+/** The Rate that a day's flag shows. Today: what whoever's turn it is (`by`) pays, for that is the bill that comes next (a flag said 0 under their Rate Hike,
+ *  and 1 was paid, 2026-12-24). On the days after: what is paid by everybody, when a card has moved it for both; where the two differ it is the day's own, and
+ *  each has theirs beside it. */
+export function rateOn(day: Omit<Day, 'your_bill' | 'their_bill'> | undefined, by?: Who): number | null {
+  const you = num(day?.your_rate), foe = num(day?.their_rate), own = by === 'you' ? you : by === 'foe' ? foe : null;
+  if (own !== null) return own;
+  return (you === null || foe === null || you === foe ? you ?? foe : null) ?? num(day?.rate);
 }
 
 export interface Attack {

@@ -5,6 +5,11 @@ import { isAside, struckBy } from './aside';
 import { still, strikeOf } from './strikes';
 import type { Card, PkBeat, PokemonBoard, Strike } from './types';
 
+/** As a match begins: a hand without a Basic Pokémon lies open on the side of the one that had it, the other side's comes soon after, and the deal when
+ * they have been seen. Both are dealt at once, and who goes first is only a line. */
+const BEGINS = { shown: 5.5, then: 0.9, deal: 0.12, first: 0.05 };
+/** The next hand that is shown is the other side's. */
+const goesOn = (raw: unknown, b: PkBeat, beats: readonly unknown[] = []) => { const next = beats[beats.indexOf(raw) + 1] as PkBeat | undefined; return next?.kind === 'mulligan' && next.seat !== b.seat; };
 /** How long what is only theirs has, in beats: time to know a card by on its way (it is still on it when the next thing begins), and less for the rest. */
 const ASIDE = { cards: 1.25, strike: 0.7, counters: 0.7, heal: 0.6 };
 /** A blow at one of yours stands until it has been felt, however long their turn has been. */
@@ -37,9 +42,10 @@ export function beat(raw: Record<string, unknown>, board: PokemonBoard, step?: P
   const last = b.kind === 'prize' && !!b.seat && !!b.n && board[b.seat].prizes_left <= b.n;
   const aside = isAside(b, board, step), from = struckBy(b, board, step), falls = from || (b.kind === 'damage' && b.n) ? !!b.on && (board.you.active === b.on || board.you.bench.includes(b.on)) : false;
   const strike = b.kind === 'strike' ? strikeOf(b.name, b.type).lasts : 0;
-  const lasts = b.kind === 'strike' ? (still() ? 0.2 : aside ? Math.min(ASIDE.strike, strike) : strike)
+  const begins = b.kind === 'first' ? BEGINS.first : b.kind === 'mulligan' ? BEGINS[goesOn(raw, b, step?.beats) ? 'then' : 'shown'] : b.kind === 'draw' && board.turn === 0 ? BEGINS.deal : undefined;
+  const lasts = begins ?? (b.kind === 'strike' ? (still() ? 0.2 : aside ? Math.min(ASIDE.strike, strike) : strike)
     : aside ? (b.kind === 'draw' ? undefined : b.kind === 'counters' ? ASIDE.counters : b.kind === 'heal' ? ASIDE.heal : b.arts?.length ? ASIDE.cards : undefined)
-      : falls ? FALLS_ON_YOU : b.kind === 'counters' && b.by ? 0.4 : (b.kind === 'ko' || b.kind === 'prize') && !still() ? 1.6 : undefined;
+      : falls ? FALLS_ON_YOU : b.kind === 'counters' && b.by ? 0.4 : (b.kind === 'ko' || b.kind === 'prize') && !still() ? 1.6 : undefined);
   return {
     ...raw, kind: b.kind, set, says: says(b, board, step), ...(last && { last }), ...(aside && { aside }), ...(from && { struck_by: from.by, type: from.type }),
     ...(lasts !== undefined && { lasts }), ...(b.kind === 'strike' && { acts: true, down: true }),

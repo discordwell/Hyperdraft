@@ -24,10 +24,10 @@ const READ = 2600; // cards off the top of your deck, none of which you could ta
 const WARD_MS = 1100; // the shield of the one that lets nothing through
 const FOUND = 1900; // nothing was found: the same, in a few words
 
-/** Cards laid out in the middle, where the one that is held up stands too. What they take and throw away goes by beside it. */
+/** Cards laid out in the middle, where the one that is held up stands too, or a first hand on the side of whoever had it. What they take and throw away goes by beside it. */
 const LAID_OUT: ReadonlySet<PkBeat['kind']> = new Set(['look', 'mulligan', 'nothing']);
 
-/** Each is drawn until it has run out, also when the next has begun; but only one lies in the middle at a time, and of what one of theirs pays or gets back only the last is read. */
+/** Each is drawn until it has run out, also when the next has begun; but only one lies in one place at a time, and of what one of theirs pays or gets back only the last is read. */
 export function Fx() {
   const { table } = usePlay<PokemonBoard>();
   const { coming, beat, beats, beatMs, shows, step, steps, lookingBack, pace = COMMON_MS } = table;
@@ -39,11 +39,11 @@ export function Fx() {
     const one = beatMs / (beat.lasts ?? 1);
     const told = beat as unknown as PkBeat, seen = told.kind === 'strike' ? { ...told, by: striker(steps ?? [], coming, told) } : told;
     const ms = one * ((seen.kind === 'strike' && strikeOf(seen.name, seen.type).runs) || (beat.lasts ?? 1));
-    setOn((was) => (was.some((x) => x.key === key) ? was : [...was.filter((x) => !(LAID_OUT.has(seen.kind) && LAID_OUT.has(x.beat.kind)) && !(seen.aside && seen.on && x.beat.aside && x.beat.on === seen.on)), { key, beat: seen, ms }]));
+    setOn((was) => (was.some((x) => x.key === key) ? was : [...was.filter((x) => !(LAID_OUT.has(seen.kind) && LAID_OUT.has(x.beat.kind) && !(seen.kind === 'mulligan' && x.beat.kind === 'mulligan' && seen.seat !== x.beat.seat)) && !(seen.aside && seen.on && x.beat.aside && x.beat.on === seen.on)), { key, beat: seen, ms }]));
     const timer = setTimeout(() => {
       timers.current.delete(timer);
       setOn((was) => was.filter((x) => x.key !== key));
-    }, decides(seen) ? ms + ENDS_MS + 900 : Math.max(seen.kind === 'look' ? READ : seen.kind === 'nothing' ? FOUND : LASTS, ms * END));
+    }, decides(seen) ? ms + ENDS_MS + 900 : Math.max(seen.kind === 'look' || seen.kind === 'mulligan' ? READ : seen.kind === 'nothing' ? FOUND : LASTS, ms * END));
     timers.current.add(timer);
   }, [coming, beat, beats.length]);
   const last = useRef(step);
@@ -67,13 +67,14 @@ export function Fx() {
     const all = timers.current;
     return () => all.forEach(clearTimeout);
   }, []);
-  return <div className="pk-fx" aria-hidden>{on.map((x) => <Happening key={x.key} beat={x.beat} ms={x.ms} />)}</div>;
+  return <div className="pk-fx" aria-hidden>{on.map((x) => <Happening key={x.key} beat={x.beat} ms={x.ms} told={!x.key.startsWith(`${coming?.n}.`)} />)}</div>;
 }
 
 /** The match goes with this Prize card. With less motion theirs is one like any other. */
 const decides = (b: PkBeat) => !!b.last && (b.seat === 'you' || !still());
 
-function Happening({ beat, ms }: { beat: PkBeat; ms: number }): ReactNode {
+/** `told`: the board has gone on, by itself or because somebody pressed. */
+function Happening({ beat, ms, told }: { beat: PkBeat; ms: number; told: boolean }): ReactNode {
   switch (beat.kind) {
     case 'strike': return <Struck beat={beat} strike={beat.aside ? calm(strikeOf(beat.name, beat.type)) : strikeOf(beat.name, beat.type)} ms={ms} />;
     case 'flip': return <Flip beat={beat} />;
@@ -86,7 +87,7 @@ function Happening({ beat, ms }: { beat: PkBeat; ms: number }): ReactNode {
     case 'ko': return <Fall beat={beat} />;
     case 'prize': return decides(beat) ? <Last beat={beat} ms={ms} /> : <Fly from={`pk:prizes:${beat.seat}`} to={`pk:hand:${beat.seat}`} beat={beat} big />;
     case 'draw': case 'find': case 'recover': case 'discard': return <Passes beat={beat} ms={ms} />;
-    case 'look': case 'mulligan': return <Shown beat={beat} />;
+    case 'look': case 'mulligan': return <Shown beat={beat} told={told} />;
     case 'nothing': return <Nothing beat={beat} />;
     default: return null;
   }
@@ -455,11 +456,11 @@ function Passes({ beat, ms }: { beat: PkBeat; ms: number }) {
   return <div ref={box} className="pk-passes" data-kind={beat.kind}>{cards.map((art, i) => <div key={i}>{art ? <Seen art={art} name={beat.names?.[i]} /> : <Back />}</div>)}</div>;
 }
 
-/** Cards that nobody took or everybody is shown: laid open between the two for a moment. */
-function Shown({ beat }: { beat: PkBeat }) {
+/** Cards that nobody took lie open between the two for a moment, a first hand without a Basic where the new one will be held. */
+function Shown({ beat, told }: { beat: PkBeat; told: boolean }) {
   const word = beat.kind === 'mulligan' ? 'No Basic Pokémon: seven new cards' : beat.missed ? 'The top of your deck: nothing to take' : 'The top of your deck';
   return (
-    <div className="pk-shown" data-kind={beat.kind}>
+    <div className="pk-shown" data-kind={beat.kind} data-seat={beat.seat} data-told={told ? '' : undefined}>
       <small>{word}</small>
       <div>{beat.arts?.length ? beat.arts.map((a, i) => <Seen key={i} art={a} name={beat.names?.[i]} />) : Array.from({ length: beat.n ?? 1 }, (_, i) => <Back key={i} />)}</div>
     </div>

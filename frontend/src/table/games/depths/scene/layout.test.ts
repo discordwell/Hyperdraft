@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import type { Card, DepthsBoard } from '../board-state';
 import { steps } from '../match-played';
 import { bodyOf, covers, numbersOf, spread, tall } from './crowd';
-import { Berths, measure, type Berth, type Metrics } from './layout';
+import { Berths, bothIn, measure, type Berth, type Metrics } from './layout';
 
 const boat = (name: string, depth: number): Card => ({ name, kind: 'boat', power: 1, hull: 2, depth, seen: true, known: true, art: '' }) as unknown as Card;
 /** So many boats of either side at one depth of a phone: how much of a boat's length lies over its neighbour's, at worst. */
@@ -61,4 +61,20 @@ it('a boat that is held over a depth is shown in the gap that it gets there, and
   expect(after.get('f0')).toEqual(shown);
   for (const id of ['a', 'b', 'c', 't']) expect(after.get(id)).toMatchObject({ x: before.get(id)!.x, y: before.get(id)!.y, long: before.get(id)!.long });
   expect(berths.lay(sea(all), m).get('f0')).toMatchObject({ x: before.get('f0')!.x, y: before.get('f0')!.y }); // taken back, she lies where she lay
+});
+
+it('finds open water for both Flagships at the door: no part of one lies behind a panel, a word or the other', () => { // critic-13c: mine had its tower under a deck, theirs was cut off by the row
+  const box = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
+  const doors = [ // the name, the sentence, both panels and the buttons, as measured on the page
+    { w: 1728, h: 934, water: 210, taken: [box(656, 123, 416, 144), box(629, 277, 470, 56), box(48, 276, 312, 410), box(1368, 276, 312, 410), box(860, 836, 820, 60)] },
+    { w: 1024, h: 768, water: 173, taken: [box(343, 101, 338, 119), box(300, 228, 424, 46), box(48, 227, 218, 340), box(758, 227, 218, 340), box(180, 677, 796, 60)] },
+  ];
+  const apart = (a: ReturnType<typeof box>, b: ReturnType<typeof box>) => a.x >= b.x + b.w || b.x >= a.x + a.w || a.y >= b.y + b.h || b.y >= a.y + a.h;
+  for (const sea of doors) for (const mine of [1.6, 2.7, 3.3]) for (const theirs of [2, 3.3]) {
+    const both = bothIn(sea, mine, theirs), lie = [both.mine, both.theirs].map((b) => ({ ...b, x: b.x - b.w / 2, y: b.y - b.h / 2 }));
+    expect(Math.min(...lie.map((b) => b.w))).toBeGreaterThan(sea.w * 0.18);
+    expect(Math.min(...lie.map((b) => b.y))).toBeGreaterThan(sea.water);
+    for (const b of lie) expect(sea.taken.filter((t) => !apart(b, t))).toEqual([]);
+    expect(apart(lie[0], lie[1])).toBe(true);
+  }
 });
