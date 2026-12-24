@@ -341,7 +341,7 @@ function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEve
 // ---- what is put on somebody ------------------------------------------------------------------------------------------------
 
 /** A stamp on her that is hers to be glad of. */
-const HERS: ReadonlySet<string> = new Set<GlyphName>(["grip", "held", "closing"]);
+const HERS: ReadonlySet<string> = new Set<GlyphName>(["grip", "held", "closing", "upgrade"]);
 /** And one with a voice of its own: how it is done to her. */
 const DONE_TO_HER: Readonly<Partial<Record<GlyphName, SkateSound>>> = { whistled: "mark.whistled", grabbed: "mark.grabbed", roped: "mark.roped", sand: "mark.sanded" };
 
