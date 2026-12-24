@@ -146,6 +146,8 @@ const kerb = `
 ${RUN} > :is([data-control="rules"], [data-control="settings"]) { flex: none; background: none; color: var(--game-bone); }
 ${RUN} > [data-control="rules"] { order: 1; width: calc(var(--radio-w) * 0.62); min-width: 28px; padding: 0 !important; font-size: 0 !important; background: var(--help) 50% 50% / contain no-repeat; }
 ${RUN} > [data-control="settings"] { order: 2; width: var(--radio-w); padding: 0 !important; font-size: 0 !important; background: var(--radio) 50% 50% / contain no-repeat; }
+/* What opens something does so with a card picked up too: the stage lies over the kerb then, and a press on it plays the card. */
+[data-region="fight"] ${RUN} > button { z-index: calc(var(--z-live) + 1); }
 ${RUN} > [data-deal] { order: 4; }
 ${RUN} > span:empty:not([data-region], [aria-hidden]) { order: 5; }
 ${RUN} > .small { order: 7; }

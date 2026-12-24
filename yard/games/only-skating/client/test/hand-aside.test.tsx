@@ -75,3 +75,26 @@ it("a card pointed at past its place stays there while another is played", async
   expect(up()).toBe(1);
   expect(drawnBox(lies, 0)).toEqual(was);
 });
+
+// Regression (measured by a machine at 1728 by 934, 2026-12-23): in a row that overlaps, a card brought up by its number
+// pushed the one under the resting pointer up to 117 px aside, and it came back once the other was played.
+it("a card a key brings up leaves the one under the resting pointer where it is, and comes up in the row's room", async () => {
+  for (const [w, h] of [[1024, 768], [1440, 900]] as const) {
+    const row = rowIn(w, h);
+    for (const n of [2, 5, 9, 10])
+      for (let rest = 0; rest < n; rest++)
+        for (let key = 0; key < n; key++) {
+          if (key === rest) continue;
+          await hand(n, row);
+          const x = middle(rest);
+          await goes(x);
+          await act(async () => on.focused(key + 1));
+          const what = `${key + 1} of ${n} up while the pointer rests on ${rest + 1} at ${w} by ${h}`, large = drawnBox(lies, key);
+          expect(up(), what).toBe(key + 1);
+          expect(drawnBox(lies, rest).x, what).toBe(lies.row.spots[rest]!.x);
+          expect(seen(x), what).toBe(rest + 1);
+          expect(large.w, what).toBeGreaterThan(lies.row.spots[key]!.w);
+          expect([large.x > -1, large.x + large.w < row.room + 1], what).toEqual([true, true]);
+        }
+  }
+});

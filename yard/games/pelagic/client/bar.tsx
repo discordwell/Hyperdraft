@@ -15,7 +15,6 @@ import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Point } from "../../../packages/shell/src/page.ts";
 import { TERM } from "../content/term-ids.ts";
-import { mapSign } from "./corner.ts";
 import { WentNote } from "./deck.tsx";
 import { DRAWERS } from "./drawers.ts";
 import { useCarriedBack } from "./carried.ts";
@@ -40,8 +39,6 @@ export const SAY = {
   // each title is its term's name: "Catch 60" is the catch's page, "Gang page" the gang's (T7 r2's lookers: neither had
   // a way to the wiki).
   catch: (n: number) => ({ label: `Catch ${n}`, tip: { title: `Catch ${n}`, line: "Fights pay it, and the cleaners take it." } }),
-  gang: { label: DRAWERS.gang, tip: { title: "Gang page", line: "Who goes down with you and who stays home; in a fight, who is still to come.", key: "D" } },
-  map: { label: DRAWERS.map, tip: { title: "The map", line: "Every stop down this slope, and the ways between them.", key: "M" }, here: "You are on it: every stop down this slope, and the ways between them." },
   keepsakes: { label: "Every keepsake", tip: { title: DRAWERS.keepsakes, line: "Every keepsake you hold, and what each does." } },
   kit: { title: "The kit" },
 } as const;
@@ -121,18 +118,17 @@ export function KeepsakesDrawer(props: ViewProps<Shape>) {
   );
 }
 
-/** Her line alone, down the left side of a page of a run and of the map over one, where the map's sign puts it away (`over`). `piles`, `foot`, `deedsThen`: as the `RunBar`'s. */
-export function HerLine(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly over?: boolean; readonly piles?: ReactNode; readonly foot?: number | undefined; readonly deedsThen?: readonly boolean[] | null | undefined }) {
+/** Her line alone, down the left side of a page of a run and of the map over one. `piles`, `foot`, `deedsThen`: as the `RunBar`'s. */
+export function HerLine(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly piles?: ReactNode; readonly foot?: number | undefined; readonly deedsThen?: readonly boolean[] | null | undefined }) {
   const o = pageObs(props.m);
   if (o === null) return null;
-  const { box, send } = props, { now, hp } = held(props.m, o);
-  const on = { o, now, map: props.over === true ? "opens" as const : mapSign(props.m), box, send, deedsThen: props.deedsThen, asks: props.m.local.asks };
-  return box.form === "phone" ? <PhoneLine {...on} hp={hp} piles={props.piles} /> : <Line {...on} foot={props.foot} />;
+  const { box, send, deedsThen } = props, { now, hp } = held(props.m, o);
+  return box.form === "phone" ? <PhoneLine o={o} now={now} hp={hp} box={box} send={send} piles={props.piles} deedsThen={deedsThen} /> : <Line o={o} now={now} box={box} foot={props.foot} deedsThen={deedsThen} />;
 }
 
 /**
  * What stands round a page of a run: her line down its left side, her health on her, and at its foot what is said of her
- * cards. On a phone her health hangs on the line, but in a hunt, where the water has it on her as on a desk.
+ * cards. The run's four signs at its top right are the shell's to lay (corner.tsx). On a phone her health hangs on the line, but in a hunt, where the water has it on her as on a desk.
  */
 export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; /** Her piles, which a phone's line has at its foot in a hunt. */ readonly piles?: ReactNode; /** Where the water ends on a page that has something under it. */ readonly foot?: number; /** Whether each of the fight's deeds is done as this turn would leave it (board.ts `deeds`). */ readonly deedsThen?: readonly boolean[] | null; /** Where her plate stands, under her as the page has her; null, on a page that has it on her itself. Else by her cards. */ readonly her?: (Point & { readonly size?: PlateSize }) | null | undefined }) {
   useHoming();

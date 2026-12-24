@@ -197,7 +197,7 @@ const attacks = (def: EnemyDef, action: ActionId): boolean => {
 };
 export const fightOf = (es: EncSim): Fight | null => (es.enc.mech?.[MOULT] as unknown as Fight | undefined) ?? null;
 /** Whether it cannot smell her in the move it is in (beasts.ts `BeastData.blind`). */
-const cannotSmell = (es: EncSim, e: EnemyState): boolean => e.intent !== null && (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as { readonly blind?: readonly string[] } | undefined)?.blind?.includes(e.intent.action) === true;
+export const cannotSmell = (es: EncSim, e: EnemyState): boolean => e.intent !== null && (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as { readonly blind?: readonly string[] } | undefined)?.blind?.includes(e.intent.action) === true;
 /** The foes that would drop what they are about to do and go for her. One that is busy eating comes too. */
 function turners(es: EncSim): EnemyUid[] {
   const busy = fightOf(es)?.busy ?? [];
@@ -372,7 +372,7 @@ const missing = (s: Fight): number => Math.max(0, s.lost - s.spared);
 function busy(es: EncSim, s: Fight, uid: EnemyUid): void {
   hesitate(es, uid);
   if (!s.busy.includes(uid)) s.busy.push(uid);
-  emitMech(es, MOULT, "busy", 1, () => null, { foe: uid });
+  emitMech(es, MOULT, "busy", 1, () => "", { foe: uid });
 }
 /** What stands on a foe she keeps waiting, or has. */
 function waiting(s: Fight, foe: EnemyUid): readonly { readonly id: string; readonly name: string; readonly says: string; readonly n: number }[] {
@@ -1214,13 +1214,13 @@ const mechanic: Mechanic<Fight & Json> = {
         if (es.enc.outcome !== null) return;
         const to = enemyByUid(es, foe);
         if (to === null) continue;
-        emitMech(es, MOULT, "pinch", n, () => null, { foe });
+        emitMech(es, MOULT, "pinch", n, () => "", { foe });
         dealHit(es, SELF.source, PLAYER, foeUnit(foe), n, might === true);
       }
       for (const h of [...s.held]) {
         if (es.enc.outcome !== null) return;
         if (enemyByUid(es, h.foe) === null) continue;
-        emitMech(es, MOULT, "pinch", h.n, () => null, { foe: h.foe });
+        emitMech(es, MOULT, "pinch", h.n, () => "", { foe: h.foe });
         asHeld(es, () => dealHit(es, { src: "card", card: h.card, attack: true }, PLAYER, foeUnit(h.foe), h.n, true));
         h.n += h.more;
       }
