@@ -12,7 +12,7 @@ import monarch from './reliefs/relief-monarch.webp';
 import warrior from './reliefs/relief-warrior.webp';
 import type { DuelBoard, Side } from './types';
 
-const HEWN: Record<string, string> = { warrior, goat, monarch, burn, dragon }, SIZE = 512;
+export const HEWN: Record<string, string> = { warrior, goat, monarch, burn, dragon }, SIZE = 512, SHORE = -30; // where their stones end at the water
 
 /** Which way each crack runs, from the first. Each is made by the life that is lost, one for every 900 of it, and the last of them grows until it is whole. */
 const RAYS = [-0.5, 2.7, 0.55, -2.1, 1.5, -1.25, 3.5, 0.05], EACH = 900, FULL = 8000;
@@ -34,7 +34,7 @@ export function Relief({ side }: { side: Side }) {
   if (!own || !at) return null;
   return (
     <>
-      <img className="yg-relief" data-side={side} src={own} alt="" draggable={false} width={SIZE} height={SIZE} style={{ transform: laid(SIZE, SIZE, flat(court, at)) }} />
+      <img className="yg-relief" data-side={side} src={own} alt="" draggable={false} width={SIZE} height={SIZE} style={{ transform: laid(SIZE, SIZE, flat(court, at)), '--foot': `${Math.min(100, Math.round((((side === 'foe' ? SHORE : Infinity) - at.z) / at.d + 0.5) * 100))}%` } as CSSProperties} />
       {split.length > 0 && <svg className="yg-scars" aria-hidden data-seen={seen.current || undefined} style={{ '--x': `${x}px`, '--y': `${y}px` } as CSSProperties}>{split.map(({ open, d }, i) => <g key={`${i}.${open}`}><path className="yg-ruin-light" d={d} /><path d={d} /></g>)}</svg>}
     </>
   );

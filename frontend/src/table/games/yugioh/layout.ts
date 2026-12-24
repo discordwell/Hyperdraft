@@ -101,7 +101,7 @@ function desk(W: number, H: number): Court {
     pits: (side, row) => Array.from({ length: SLOTS }, (_, i) => (row === 'monsters'
       ? { x: col(i), y: 0, z: ROW[side], w: 200, h: 0, d: 204 } : { x: col(i), y: 0, z: BACK[side], w: 156, h: 0, d: 112 })),
     life: { foe: painted(144, 166, 262, 116), you: painted(122, 590, 220, 112) },
-    relief: { foe: painted(196, 186, 450, 420), you: painted(250, 690, 600, 640) },
+    relief: { foe: painted(286, 232, 560, 560), you: painted(290, 700, 620, 640) },
     deck: { foe: px(1484, 124, 92, 104), you: px(1478, 446, 98, 112) },
     grave: { foe: px(1598, 124, 92, 104), you: px(1600, 446, 98, 112) },
     gone: { foe: px(1598, 254, 62, 60), you: px(1600, 584, 66, 64) },

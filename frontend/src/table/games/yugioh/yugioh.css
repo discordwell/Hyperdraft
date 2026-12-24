@@ -8,8 +8,7 @@
 .yg-court { position: absolute; inset: 0; overflow: clip; isolation: isolate; background: #e2d7c3; font-family: var(--t-font); }
 .yg-floor { position: absolute; z-index: -4; max-width: none; user-select: none; pointer-events: none; }
 /* whoever leads the deck, hewn into the floor behind that life (Relief.tsx): only light and shade, on whatever stone lies there */
-.yg-relief { position: absolute; left: 0; top: 0; z-index: -4; transform-origin: 0 0; pointer-events: none; user-select: none; max-width: none; opacity: .5; mask: linear-gradient(#000 80%, transparent); }
-.yg-relief[data-side=foe] { opacity: .55; }
+.yg-relief { position: absolute; left: 0; top: 0; z-index: -4; transform-origin: 0 0; pointer-events: none; user-select: none; max-width: none; opacity: .72; mask: linear-gradient(#000 calc(var(--foot) - 16%), transparent var(--foot)); }
 .yg-court[data-hews=''] .yg-relief, .yg-court[data-hews=foe] .yg-relief[data-side=foe] { opacity: 0; } /* they are still on their way (sinks.ts) */
 .yg-leader { position: absolute; left: 0; top: 0; z-index: -2; max-width: none; transform-origin: 0 0; pointer-events: none; }
 .yg-scars { position: absolute; inset: 0; z-index: -4; width: 100%; height: 100%; pointer-events: none; }
@@ -33,7 +32,7 @@
 
 /* ---- hollows and cords */
 .yg-pits, .yg-cords { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.yg-pits g { opacity: .3; transition: opacity .22s; } /* worn at rest, and deep when there is something to put in them */
+.yg-pits g { opacity: .42; transition: opacity .22s; } /* worn at rest, and deep when there is something to put in them */
 .yg-court:is([data-lays], [data-lands]) .yg-pits g, .yg-pits g[data-open] { opacity: 1; }
 .yg-bed { fill: rgb(38 42 66 / .2); }
 .yg-bank { fill: rgb(24 28 52 / .34); }
