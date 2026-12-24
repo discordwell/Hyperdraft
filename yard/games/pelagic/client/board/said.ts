@@ -37,7 +37,7 @@ const strikeOf = (b: Board, ref: StrikeRef): { readonly lane: Lane; readonly lan
  * Regression (the player of 2026-12-22): on the floor its tooltip had its numbers and its strike, and never what it does.
  */
 function cardSaid(f: Pick<FollowerView, "text" | "young" | "counts" | "holds">): string {
-  if (f.young !== null) return `It is young: it does nothing its card says until it has eaten ${f.young} more food.`;
+  if (f.young !== null) return `It is young: it has its full body and words once it has eaten ${f.young} more food.`;
   if (f.text === "") return "";
   const text = `${/[.!?)]$/.test(f.text) ? f.text : `${f.text}.`}${f.holds.length === 0 ? "" : ` It holds ${andList(f.holds)}.`}`;
   return f.counts.length === 0 ? text : `${text} (${f.counts.map((c) => `${c.n} ${c.says}`).join(", ")})`;

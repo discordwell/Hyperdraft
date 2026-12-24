@@ -284,7 +284,7 @@ export type TurnView = {
  * What is in her hand over the water: a fish and the order it would take where it is, or a card, an Act, an ink or a
  * source by the key that would be sent where it is. One question is asked of both, turn.tsx `ahead`.
  */
-export type Held = { readonly t: "fish"; readonly follower: number; readonly order: OrderChoice } | { readonly t: "key"; readonly key: ActionKey };
+export type Held = { readonly t: "fish"; readonly follower: number; readonly order: OrderChoice } | { readonly t: "key"; readonly key: ActionKey; /** An ink that is still being told: `key` is what it has so far (play.ts `inkSoFar`). */ readonly soFar?: true };
 
 /**
  * What a key does before the turn ends: everything told, and the fight right after it (`fall`: her floor, the food, the
@@ -623,7 +623,7 @@ export const THING = {
 // ---- the page's hooks (page.ts attributes) ---------------------------------------------------------------------------
 
 /** `data-zone`: where a card flies from and to (a `card` beat). The floor and the sources are where a laid card stands. */
-export const ZONE = { hand: "hand", draw: "draw", discard: "discard", exhausted: "exhausted", floor: "floor", sources: "sources", fall: "fall", /** What a thief of a hunter has of her hand, in the water by him. */ loot: "loot", /** The cards of her draw pile under Carmine's ink. */ inked: "inked" } as const;
+export const ZONE = { hand: "hand", draw: "draw", /** Where a card drawn comes in from, beside the draw pile's sign (dealt.tsx). */ comes: "comes", discard: "discard", exhausted: "exhausted", floor: "floor", sources: "sources", fall: "fall", /** What a thief of a hunter has of her hand, in the water by him. */ loot: "loot", /** The cards of her draw pile under Carmine's ink. */ inked: "inked" } as const;
 /** What a card of words hides as little of as it can (Tip.tsx `TIP_SPARE`): what she weighs a card by, all alike. The lead, 2026-12-23: a card's words lay over the strikes and her life. */
 export const SPARED = { "data-tip-spare": "fight" } as const;
 /** Where a keepsake hangs, as a place cards come out of: what it draws or takes back for her comes from there. */
@@ -634,7 +634,7 @@ export const readKept = (place: string): string | null => (place.startsWith("kep
  * `data-drop`: where a drag lands. `stage` takes a card that names nothing (a source, a follower, an untargeted trick);
  * `e<uid>`, `f<id>`, `s<uid>`, `card:<uid>` a card on the foe, the follower, the laid source or the card it names; `way:<way>`
  * one that may come whole or young; `maren` a card given her as ink, `pearl:<colour>` the colour of one that has none;
- * `pool` a source over her mana, as good as the water; `act` a follower's Act; `rise` the hand's band, for one with Rise; `place:<order>` a follower: the attack zone, the water
+ * `rule` one that crosses out the hunter's own rule, over that; `done` one that takes several things, with those it has; `pool` a source over her mana, as good as the water; `act` a follower's Act; `rise` the hand's band, for one with Rise; `place:<order>` a follower: the attack zone, the water
  * behind Maren, the seabed, a lane of the hunt's (the owner, 2026-12-21: "I see a single box, I place my guys in the box").
  */
 export const DROP = {
@@ -650,6 +650,10 @@ export const DROP = {
   way: (w: "whole" | "young") => `way:${w}`,
   /** The place on the floor of one of hers that is out, at a strike or a guard: what is let go there takes it as on that one. */
   seat: (id: number) => `seat:${id}`,
+  /** The hunter's own rule, for a card that crosses it out; the water takes that one too. */
+  rule: "rule",
+  /** A card that takes several things goes with those it has (done.tsx). */
+  done: "done",
   pearl: (c: Colour) => `pearl:${c}`,
   act: "act",
   rise: "rise",
@@ -666,6 +670,8 @@ export const CONTROL = {
   endTurn: "end-turn",
   math: "math",
   follower: (id: number) => `follower:${id}`,
+  /** The shield of one that strikes or eats and still guards, taken up by itself. */
+  shield: (id: number) => `shield:${id}`,
   place: (o: OrderChoice) => DROP.place(o),
   rise: DROP.rise,
   /** The number of a strike a Dazzle lies on, where that is picked up. */

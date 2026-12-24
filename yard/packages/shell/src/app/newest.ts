@@ -62,9 +62,12 @@ export function dropNext(tab: KeyValueStore | null, ns: Namespace): void {
 /** A page's own build: its first script, and the commit the file named as the page was opened. */
 export type Mine = { readonly base: string; readonly script: string; readonly commit: string | null };
 
+/** A script by its own name, wherever it lies: one build's files may come from a second place, for this visit or the next (scripts/roguelike/from-elsewhere.mjs). */
+const nameOf = (script: string, base: string): string => new URL(script, base).pathname.split("/").at(-1)!;
+
 /** Whether the build the file names is another than the page's: by its first script, or by its commit where an earlier build wrote the file. */
 export const isOther = (there: BuildFile, mine: Mine): boolean =>
-  there.page !== null ? new URL(there.page, mine.base).href !== mine.script : there.commit !== null && mine.commit !== null && there.commit !== mine.commit;
+  there.page !== null ? nameOf(there.page, mine.base) !== nameOf(mine.script, mine.base) : there.commit !== null && mine.commit !== null && there.commit !== mine.commit;
 
 export type NewestWorld = {
   readonly ns: Namespace;
