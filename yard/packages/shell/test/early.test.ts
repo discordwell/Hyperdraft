@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
 import type { EarlyTitle } from "../node/early.ts";
-import { clientForEarly, dressFor, pageOf, quietMarkup, scriptOf, titlesOf, withEarlyTitle } from "../node/early.ts";
+import { clientForEarly, dressFor, pageOf, quietMarkup, scriptOf, titlesOf, withEarlyTitle, withFaces } from "../node/early.ts";
 import { shellGameIds } from "../node/load.ts";
 import type { Asked, EarlyTitles, Kept, Row } from "../src/app/early.ts";
 import { askedNow, earlyMarkup, earlyUpright, keptNow, leftStills, markupAt, standEarly, startScript } from "../src/app/early.ts";
@@ -309,6 +309,16 @@ describe("the page it is written into", () => {
     expect(page).not.toContain("Own Lost");
     // Regression (2026-12-23): it had the name of the game's own sheet, which the game then never put in.
     expect(page).not.toMatch(/<style[^>]*id="look"/);
+  });
+
+  // Regression (a game's lead, 2026-12-23): `display` was written as it stands, which no rule knows, beside a swap of the
+  // page's own, so each word of the title stood in the device's face first and changed under the player's eyes.
+  it("has a face's words wait as its skin says, and swap where it says nothing", () => {
+    const faces = [{ family: "Waits", source: 'url("/@fs/x/a.woff2")', descriptors: { weight: "700", display: "block" } }, { family: "Swaps", source: 'url("/@fs/x/a.woff2")', descriptors: {} }];
+    for (const page of [withEarlyTitle(html, { ...t, sheets: [], faces }, () => "./a.woff2"), withFaces(html, faces, () => "./a.woff2")]) {
+      const rules = [...page.matchAll(/@font-face\{font-family:"(\w+)";[^}]*\}/g)].map((m) => [m[1], ...m[0].match(/[\w-]*display:\w+/g)!]);
+      expect(rules).toEqual([["Waits", "font-display:block"], ["Swaps", "font-display:swap"]]);
+    }
   });
 
   it("starts the app's script itself, fetched meanwhile", async () => {

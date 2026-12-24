@@ -272,7 +272,8 @@ the whole of it the button. `words` puts the game's own drawing in place of the 
 ## Before the script
 
 A game's script takes five seconds and more on a poor line. The build draws the title and the new-run page in Node, for each
-size and for what a browser keeps, and puts them into the page (`node/early.ts`, `src/app/early.ts`). NEW RUN, BACK and the two
+size and for what a browser keeps, and puts them into the page (`node/early.ts`, `src/app/early.ts`). The skin's faces are
+asked for before anything else; `display: "block"` on a `FontFace` has its words wait for it there too, absent they swap. NEW RUN, BACK and the two
 difficulties answer at once; a press on any other button is kept until the script stands. The script is fetched with the page and
 starts once the title is on the screen. A game does nothing for it. It loses
 it where its title cannot be drawn in Node, and the build says so.
