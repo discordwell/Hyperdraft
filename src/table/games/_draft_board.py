@@ -74,7 +74,7 @@ def side(game: DraftGame, s: int, me: int, show: Any) -> dict[str, Any]:
         "top": [show(i) for i in top], "creatures": [show(i) for i in creatures], "lands": [show(i) for i in lands],
         "others": [show(o.id) for o in table if o.id not in creatures and not o.card.land],
         "graveyard": [show(i) for i in g.grave[s]], "exile": [show(i) for i in g.exile if g.obj[i].owner == s],
-        "pool": {c: g.pool[s].count(c) for c in D.COLORS if c in g.pool[s]}, "mana": mana,
+        "pool": {c: g.pool[s].count(c) for c in "WUBRGC" if c in g.pool[s]}, "mana": mana,
         "land_drop": g.active == s and g.lands[s] < 1,
     }
 
