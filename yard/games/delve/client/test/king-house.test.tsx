@@ -16,7 +16,7 @@ import { REST } from "../skin/wren.ts";
 type Bitmap = { width: number; height: number; data: Uint8ClampedArray };
 beforeAll(() => {
   const canvas = () => {
-    const c = { width: 0, height: 0, data: new Uint8ClampedArray(), getContext: () => ({ createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(4 * w * h) }), putImageData: (image: { data: Uint8ClampedArray }) => void (c.data = image.data), fillRect: () => {}, drawImage: () => {} }) };
+    const c = { width: 0, height: 0, data: new Uint8ClampedArray() as Uint8ClampedArray, getContext: () => ({ createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(4 * w * h) }), putImageData: (image: { data: Uint8ClampedArray }) => void (c.data = image.data), fillRect: () => {}, drawImage: () => {} }) };
     return c;
   };
   vi.stubGlobal("document", { createElement: canvas, hidden: false });
@@ -59,7 +59,7 @@ function stage(page: Page, blocks: number, seen: HouseSeen = STANDS) {
     if (!behind) wren();
     house.draws({ hall, over: low.by("house"), home: p.home, y: p.floor, height: Math.round(TALL * (p.tall / p.unit / 58)) * p.unit, light: 0, alpha: 1, edge: null, tilt: 0, still });
     if (behind) wren();
-    house.before(hall, p.home, p.floor, 0);
+    house.before(hall);
     return { all, low };
   };
   const does = (move: string, t: number, dur: number, n?: number) => house.does({ move, lands: [], t, dur, from: p.home, to: p.her, spots, n });

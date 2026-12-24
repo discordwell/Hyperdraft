@@ -19,7 +19,7 @@ const ART = "enemy/delve_kinggold", WHO = "foe:1" as FigureId;
 type Bitmap = { width: number; height: number; data: Uint8ClampedArray };
 beforeAll(() => {
   const canvas = () => {
-    const c = { width: 0, height: 0, data: new Uint8ClampedArray(), getContext: () => ({ createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(4 * w * h) }), putImageData: (image: { data: Uint8ClampedArray }) => void (c.data = image.data), fillRect: () => {}, drawImage: () => {} }) };
+    const c = { width: 0, height: 0, data: new Uint8ClampedArray() as Uint8ClampedArray, getContext: () => ({ createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(4 * w * h) }), putImageData: (image: { data: Uint8ClampedArray }) => void (c.data = image.data), fillRect: () => {}, drawImage: () => {} }) };
     return c;
   };
   vi.stubGlobal("document", { createElement: canvas, hidden: false });
