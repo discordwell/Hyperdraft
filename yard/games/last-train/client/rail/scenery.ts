@@ -48,7 +48,7 @@ import { Light } from "./light.ts";
 import { Lashes, lashes } from "./lash.ts";
 import { Lost } from "./lost.ts";
 import type { Point } from "./marks.ts";
-import { Marks, thud } from "./marks.ts";
+import { Marks, Pen, scrap, thud } from "./marks.ts";
 import { Outlines } from "./outline.ts";
 import type { Going, Standing } from "./parts.ts";
 import { CRUISE, FULL_ENGINE, NOBODY, aboardIn, saltOf } from "./parts.ts";
@@ -97,6 +97,25 @@ const BRACED = 0.35;
 /** How far a laid card presses its flatcar down, px at scale 1, and a carriage off the train pushes the ones beside it. */
 const CARD_PRESSES = 7;
 const TORN_PUSH = 12;
+
+/** Small iron scraps from one handcar wheel, thrown low along the rail when the car catches the man. */
+function handcarScraps(marks: Marks, at: number, where: () => Standing | null, faces: StageFigure["faces"], k: number): void {
+  const ms = 160;
+  marks.add(at, at + ms, (pen: Pen, now: number) => {
+    const p = where();
+    if (p === null) return;
+    const u = Math.min(1, Math.max(0, (now - at) / ms));
+    const hind = faces === "left" ? 1 : -1;
+    const x = p.x + hind * 0.28 * p.w + 4 * k + 21 * k * u;
+    const y = p.y + 1.5 * k + 2 * k * u;
+    for (let i = 0; i < 3; i += 1) {
+      const late = 0.08 * i;
+      if (u < late) continue;
+      const fade = 1 - (u - late) / (1 - late);
+      pen.at(x + i * 5 * k + 10 * k * u, y - i * 1.5 * k, 0.35 * hind + 0.5 * i).poly(scrap(i + Math.floor(at / 100), (2.1 + i * 0.5) * k * fade), DRAW.ironDeep, 0.8 * k);
+    }
+  });
+}
 /** How long a machine that strikes again has for it, at the least: as long as the blow before it is watched, ms at Normal. */
 const AGAIN_MS = 220;
 /** How high over its flatcar a carriage that couples comes from, as a share of the engine's height. */
@@ -330,13 +349,15 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         bearing.struck(b, f, t);
         if (b.light === true) {
           if (gaitOf(f.art) === "trolley") {
-            gear.hit(b.who, t);
-            thud(marks, t + STUMBLE_MS.handcar, () => figure(b.who) ?? inPlace(b.who), 1, k);
+            // Handcars use the journey clock for both the dip and the delayed clank. The scraps stay on the
+            // stage clock because marks are drawn from the stage's frame time.
+            gear.hit(b.who, travel.clock);
+            handcarScraps(marks, t + STUMBLE_MS.handcar, () => figure(b.who) ?? inPlace(b.who), f.faces, k);
           }
         }
       }
     } else if (b.beat === "defeat") {
-      bearing.falls(b.who);
+      bearing.falls(b.who, t);
       if (lamp.has(b.who)) return lamp.gives(t);
       // One she ran into is in pieces already.
       if (b.by !== undefined && !falls.has(b.who)) {

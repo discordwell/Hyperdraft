@@ -186,10 +186,10 @@ export function strikesWith(kind: string | null): Strike {
 const ENEMIES = game.content.enemies as Readonly<Record<string, { readonly role: string; readonly pattern?: { readonly actions: readonly { readonly id: string; readonly how?: string }[] } } | undefined>>;
 
 /** The foe a figure is, as the step saw it. */
-function foeOf(who: FigureId, at: At): { readonly enemy: string; readonly action: string | null } | null {
+function foeOf(who: FigureId, at: At): { readonly enemy: string; readonly action: string | null; readonly hp?: number } | null {
   for (const o of [at.before?.inner, at.obs?.inner]) {
     const e = o?.screen.view === "encounter" ? o.screen.enemies.find((x) => FIG.foe(x.uid as number) === who) : undefined;
-    if (e !== undefined) return { enemy: e.enemy, action: e.intent?.action ?? null };
+    if (e !== undefined) return { enemy: e.enemy, action: e.intent?.action ?? null, hp: e.hp };
   }
   return null;
 }
@@ -265,11 +265,12 @@ function blows(cue: Told, at: At, beats: readonly Beat[], how: Omit<SoundAsk, "s
     if (b.light === true) {
       const enemy = foeOf(b.who, at)?.enemy ?? "";
       const gait = gaitOf(enemy);
-      // The old health and the hit's place in its cue make three nearby hits slightly different without using randomness.
-      const oldHp = at.before?.inner.run.hp ?? at.obs?.inner.run.hp ?? 0;
-      const varied = 0.94 + 0.04 * (hashString(`${b.who}:${b.amount}:${oldHp}:${hits.indexOf(b)}`) % 4);
+      // The hit's place in its cue gives nearby clanks different pitches without reading Daisy's health or randomness.
+      const hitIndex = hits.indexOf(b);
+      const offset = hashString(`${foeOf(b.who, at)?.hp ?? 0}`) % 3;
+      const varied = 0.92 + 0.02 * ((hitIndex + offset) % 3);
       if (gait === "trolley") out.push(ask("train.couple", { ...how, after: STUMBLE_MS.handcar, rate: varied, gain: gain - 8 }));
-      else if (gait === "wheels" && !afloat(enemy)) out.push(ask("train.lay", { ...how, after: STUMBLE_MS.machine, gain: gain - 11 }));
+      else if (gait === "wheels" && !afloat(enemy)) out.push(ask("train.springs", { ...how, after: STUMBLE_MS.machine, gain: gain - 8 }));
     }
   }
   return out;

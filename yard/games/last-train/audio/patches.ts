@@ -408,6 +408,13 @@ export const PATCHES = {
     push(s, 0, 190, 96, 0.08, 0.55);
     struck(s, { at: s.between(0.046, 0.058), f: 830, peak: 0.34, ring: 0.05, modes: BAR });
   }),
+  // A machine's springs answer after its wheels check: two low iron strokes, the second softer, over 200 ms.
+  "train.springs": fx(200, -3, (s) => {
+    struck(s, { at: 0, f: 238, peak: 0.62, ring: 0.055, modes: BAR, dull: 1.25 });
+    iron(s, 0.002, [720, 1080], 0.045, 0.16);
+    struck(s, { at: 0.07, f: 318, peak: 0.34, ring: 0.04, modes: BAR, dull: 1.35 });
+    iron(s, 0.072, [840, 1260], 0.03, 0.08);
+  }),
   // An empty carriage knocks as the turn ends with nothing on the train: planks over nothing, and no iron rings with them.
   "train.hollow": fx(190, -4, (s) => {
     knock(s, 0, 820, 0.55, 0.012);

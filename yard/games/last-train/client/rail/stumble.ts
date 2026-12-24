@@ -1,5 +1,6 @@
-// A scratch makes a living foe lose a step. Its ground motion is a damped push. The body motion is named per gait,
-// because a machine, a man and a dog do not give way in the same way.
+// A scratch makes a living foe lose a step. The shove along the ground is shared, while each gait has its own
+// short answer in the body. The body curves below are damped pushes, so they pass through their way home instead
+// of stopping at a row of pose markers.
 
 import type { Gait } from "./ride.ts";
 
@@ -7,7 +8,7 @@ const DEG = Math.PI / 180;
 const EVENT_END = 1300;
 const MAX_BOUND = 60;
 const BOUND_SHARE = 0.2;
-/** The three small differences a foe repeats in a short run of hits. */
+/** Three shove shapes a foe can repeat. Body manner is selected separately from this size variation. */
 const HIT_SHAPE = [0.94, 1.06, 1] as const;
 
 const fraction = (n: number): number => n - Math.floor(n);
@@ -17,23 +18,16 @@ const smooth = (u: number): number => {
   return x * x * (3 - 2 * x);
 };
 
-/** A short table between the named moments of one gait's body movement. */
-function tableAt(points: readonly (readonly [number, number])[], u: number, after = 0): number {
-  if (u < points[0]![0]) return 0;
-  if (u > points.at(-1)![0]) return after;
-  for (let i = 1; i < points.length; i++) {
-    const [to, value] = points[i]!;
-    const [from, was] = points[i - 1]!;
-    if (u <= to) return was + (value - was) * smooth((u - from) / (to - from));
-  }
-  return points.at(-1)![1];
-}
-
 /** The ground push peaks after a short check and dies away like a damped spring. */
 function springAt(u: number, distance: number, peak: number): number {
   if (u < 0) return 0;
   const x = u / peak;
   return distance * x * Math.exp(1 - x);
+}
+
+/** A second spring that starts after the first part of a see-saw has had time to land. */
+function delayedSpring(u: number, after: number, distance: number, peak: number): number {
+  return u <= after ? 0 : springAt(u - after, distance, peak);
 }
 
 /** A soft limit keeps a train of hits from making a foe stand at a hard clamp. */
@@ -43,7 +37,7 @@ function softBound(value: number, bound: number): number {
   return (bound * q) / (1 + q ** 4) ** 0.25;
 }
 
-/** One hit's motion. The `distance` and body values are at a height of 200 and are scaled at read time. */
+/** One hit's motion. The distance and body values are at a height of 200 and are scaled at read time. */
 export type StumbleEvent = {
   readonly at: number;
   readonly distance: number;
@@ -51,6 +45,8 @@ export type StumbleEvent = {
   readonly gait: Gait;
   readonly depth: number;
   readonly freeze: number;
+  /** Which of the three ways this gait answers. It comes from the foe and hit count, never randomness. */
+  readonly manner?: 0 | 1 | 2;
 };
 
 /** What scenery adds to the shell's own movement for one frame. */
@@ -64,57 +60,116 @@ export type StumbleCarry = {
 
 type Body = { readonly dy: number; readonly turn: number; readonly tall: number };
 
-/** A machine sinks, rises past its height, then settles. Its front wheel stays on the rail in bearing.ts. */
-function machineBody(u: number, h: number, sign: number, depth: number): Body {
-  const squat = tableAt([[0, 0.94], [45, 0.94], [125, 1.015], [245, 0.985], [410, 1.005], [560, 1]], u, 1);
-  const tall = 1 + (squat - 1) * depth;
-  const turn = tableAt([[0, 0], [45, 1.2], [130, 0.9], [220, -0.75], [360, 0.4], [540, 0]], u) * DEG * sign * depth;
-  return { dy: 0, turn, tall };
+/** Lift the body by the lower foot's rotation. The lower side changes when a manner pitches through upright. */
+function aboutGround(body: Body, h: number, span: number): Body {
+  return { ...body, dy: body.dy - Math.abs(Math.sin(body.turn)) * span * h };
 }
 
-/** A handcar man rocks first, then the car rolls under him and he catches himself. */
-function trolleyBody(u: number, h: number, sign: number, depth: number): Body {
-  const turn = tableAt([[0, 0], [80, 7.7], [150, 2], [225, -2.5], [370, 1], [540, 0]], u) * DEG * sign * depth;
-  const knees = tableAt([[0, 1], [85, 0.985], [180, 0.96], [300, 0.985], [470, 1]], u, 1);
-  const tall = 1 + (knees - 1) * depth;
-  return { dy: 0, turn, tall };
+/** A machine sinks on its springs, checks nose-down, then rises and settles. Its wheels are corrected in bearing.ts. */
+function machineBody(u: number, h: number, back: number, depth: number, manner: 0 | 1 | 2): Body {
+  const d = depth;
+  if (manner === 1) {
+    // A lighter pitch has two small see-saws, front end first and rear end after it.
+    const tall = 1 - 0.027 * d * Math.exp(-u / 72);
+    const turn = back * (-1.45 * Math.exp(-u / 82) + 1.65 * springAt(u, 1, 145) - 1.35 * delayedSpring(u, 160, 1, 170)) * DEG * d;
+    return { dy: 0, turn, tall: Math.max(0.968, tall) };
+  }
+  if (manner === 2) {
+    // The heavy casting sinks deeper and more slowly, then comes back without springing past its height.
+    const tall = 1 - 0.035 * d * Math.exp(-u / 145);
+    const turn = back * (-1.1 * Math.exp(-u / 125) + 0.95 * springAt(u, 1, 245)) * DEG * d;
+    return { dy: 0, turn, tall: Math.max(0.965, tall) };
+  }
+  const tall = 1 - 0.055 * d * Math.exp(-u / 52) + 0.016 * d * springAt(u, 1, 160);
+  const turn = back * (-1.25 * Math.exp(-u / 90) + 1.55 * springAt(u, 1, 170) - 0.42 * delayedSpring(u, 190, 1, 210)) * DEG * d;
+  return { dy: 0, turn, tall: Math.max(0.965, tall) };
 }
 
-/** A rider's horse shies up in front and comes down into its gallop. */
-function horseBody(u: number, h: number, sign: number, depth: number): Body {
-  const turn = tableAt([[0, 0], [55, 8], [120, 8.5], [210, 3], [380, 0]], u) * DEG * sign * depth;
-  return { dy: 0, turn, tall: 1 };
+/** A man rocks on his heels or toes while the car rolls under him, then catches his knees. */
+function trolleyBody(u: number, h: number, back: number, depth: number, manner: 0 | 1 | 2): Body {
+  if (manner === 1) {
+    // Small backward check, then a clear pitch over his toes as the car is pulled away.
+    const turn = back * (3.1 * Math.exp(-u / 125) - 6.2 * springAt(u, 1, 175) + 1.4 * springAt(u, 1, 430)) * DEG * depth;
+    return aboutGround({ dy: 0, turn, tall: 1 }, h, 0.22);
+  }
+  if (manner === 2) {
+    const tall = 1 - 0.07 * depth * Math.exp(-u / 115);
+    const turn = back * (1.4 * Math.exp(-u / 100) - 0.7 * springAt(u, 1, 260)) * DEG * depth;
+    return aboutGround({ dy: 0, turn, tall: Math.max(0.93, tall) }, h, 0.2);
+  }
+  // Heels take the weight, and the long return never swings him over the other way.
+  const turn = back * (10.2 * springAt(u, 1, 105) - 0.8 * springAt(u, 1, 410)) * DEG * depth;
+  return aboutGround({ dy: 0, turn, tall: 1 }, h, 0.22);
 }
 
-/** A dog or runner misses with its forefoot. The turn, rather than a foot shift, lowers its chest. */
-function runnerBody(u: number, h: number, sign: number, depth: number): Body {
-  const turn = tableAt([[0, 0], [80, -8.6], [170, -6.8], [300, 0], [500, 0]], u) * DEG * sign * depth;
-  return { dy: 0, turn, tall: 1 };
+/** A horse answers through its hooves: rearing, ducking, or a short shy hop. */
+function horseBody(u: number, h: number, back: number, depth: number, manner: 0 | 1 | 2): Body {
+  if (manner === 1) {
+    const turn = back * (-6.2 * springAt(u, 1, 125) + 1.3 * springAt(u, 1, 360)) * DEG * depth;
+    return aboutGround({ dy: 0, turn, tall: 1 }, h, 0.27);
+  }
+  if (manner === 2) {
+    const turn = back * (2.8 * springAt(u, 1, 75) - 0.5 * springAt(u, 1, 260)) * DEG * depth;
+    return { dy: -8 * depth * springAt(u, 1, 75), turn, tall: 1 };
+  }
+  const turn = back * (8.3 * springAt(u, 1, 115) - 1.2 * springAt(u, 1, 360)) * DEG * depth;
+  return aboutGround({ dy: 0, turn, tall: 1 }, h, 0.27);
 }
 
-/** A bird drops for two beats, rolls over one wing, then climbs a little above its old height. */
-function birdBody(u: number, h: number, sign: number, depth: number): Body {
-  const dy = tableAt([[0, 0], [85, 0.145 * h * depth], [190, 0.15 * h * depth], [315, -0.018 * h * depth], [470, 0]], u);
-  const turn = tableAt([[0, 0], [80, 10], [175, 9], [300, 0], [470, 0]], u) * DEG * sign * depth;
+/** A dog or runner loses a forefoot, slips behind, or makes a short skip. */
+function runnerBody(u: number, h: number, back: number, depth: number, manner: 0 | 1 | 2): Body {
+  if (manner === 1) {
+    const turn = back * (5.9 * Math.exp(-u / 125) - 2.4 * springAt(u, 1, 185)) * DEG * depth;
+    const tall = 1 - 0.04 * depth * Math.exp(-u / 110);
+    return aboutGround({ dy: 0, turn, tall: Math.max(0.96, tall) }, h, 0.29);
+  }
+  if (manner === 2) {
+    const turn = back * (2.1 * Math.exp(-u / 85) - 0.9 * springAt(u, 1, 180)) * DEG * depth;
+    return { dy: -12 * depth * springAt(u, 1, 82), turn, tall: 1 };
+  }
+  // The forefeet take the row while the chest dips and the rump rises behind them.
+  const turn = back * (-8.8 * Math.exp(-u / 145) + 1.5 * springAt(u, 1, 205)) * DEG * depth;
+  return aboutGround({ dy: 0, turn, tall: 1 }, h, 0.34);
+}
+
+/** A bird drops and rolls, is tossed up first, or rolls over the other wing. */
+function birdBody(u: number, h: number, back: number, depth: number, manner: 0 | 1 | 2): Body {
+  // A bird's drop is deliberately kept in the painted 24–34 px range at a 200 px height.
+  const d = clamp(depth, 0.95, 1);
+  if (manner === 1) {
+    const dy = -0.05 * h * d * springAt(u, 1, 75) + 0.16 * h * d * springAt(u, 1, 220);
+    const turn = back * (9.2 * springAt(u, 1, 90) - 8.6 * springAt(u, 1, 260)) * DEG * d;
+    return { dy, turn, tall: 1 };
+  }
+  if (manner === 2) {
+    const dy = 0.16 * h * d * springAt(u, 1, 150);
+    const turn = -back * (8.8 * springAt(u, 1, 150) - 1.2 * springAt(u, 1, 360)) * DEG * d;
+    return { dy, turn, tall: 1 };
+  }
+  const dy = 0.17 * h * d * springAt(u, 1, 170) - 0.055 * h * d * springAt(u, 1, 800);
+  const turn = back * (11 * springAt(u, 1, 165) - 1.5 * springAt(u, 1, 380)) * DEG * d;
   return { dy, turn, tall: 1 };
 }
 
-/** The Riverboat Queen heels over once and rolls back over the water for about a second. */
-function boatBody(u: number, h: number, sign: number, depth: number): Body {
-  const dy = tableAt([[0, 0], [180, 0.018 * h * depth], [330, 0], [900, 0]], u);
-  const turn = tableAt([[0, 0], [150, 2.5], [390, 1.2], [650, -1.4], [900, 0]], u) * DEG * sign * depth;
+/** The Riverboat Queen heels over and rolls back over her water, with one slow bow dip. */
+function boatBody(u: number, h: number, back: number, depth: number, manner: 0 | 1 | 2): Body {
+  const sign = manner === 2 ? -1 : 1;
+  const d = Math.min(1, depth);
+  const q = clamp(u / 900, 0, 1);
+  const dy = (manner === 1 ? 0.014 : 0.02) * h * d * Math.sin(Math.PI * q);
+  const turn = back * sign * 3.4 * DEG * d * Math.sin(2 * Math.PI * q) * Math.exp(-u / 900);
   return { dy, turn, tall: 1 };
 }
 
-const bodyOf = (gait: Gait, water: boolean, u: number, h: number, sign: number, depth: number): Body => {
-  if (water) return boatBody(u, h, sign, depth);
+const bodyOf = (gait: Gait, water: boolean, u: number, h: number, back: 1 | -1, depth: number, manner: 0 | 1 | 2): Body => {
+  if (water) return boatBody(u, h, back, depth, manner);
   switch (gait) {
-    case "wheels": return machineBody(u, h, sign, depth);
-    case "trolley": return trolleyBody(u, h, sign, depth);
-    case "hooves": return horseBody(u, h, sign, depth);
+    case "wheels": return machineBody(u, h, back, depth, manner);
+    case "trolley": return trolleyBody(u, h, back, depth, manner);
+    case "hooves": return horseBody(u, h, back, depth, manner);
     case "paws":
-    case "legs": return runnerBody(u, h, sign, depth);
-    case "air": return birdBody(u, h, sign, depth);
+    case "legs": return runnerBody(u, h, back, depth, manner);
+    case "air": return birdBody(u, h, back, depth, manner);
   }
 };
 
@@ -138,7 +193,7 @@ export function stumbleFor(events: readonly StumbleEvent[], t: number, baseStrid
     const u = t - event.at;
     if (u < 0 || u > EVENT_END) continue;
     raw += springAt(u, event.distance * (height / 200), event.peak);
-    const body = bodyOf(event.gait, water, u, height, back, event.depth);
+    const body = bodyOf(event.gait, water, u, height, back, event.depth, event.manner ?? 0);
     dy += body.dy;
     turn += body.turn;
     tall += body.tall - 1;
@@ -162,6 +217,13 @@ export class Stumbles {
     const n = this.count.get(who) ?? 0;
     this.count.set(who, n + 1);
     const phase = n % 3;
+    // Body manner is stable for a foe and advances on each hit. Multiplying by 1000 keeps neighbouring foes apart.
+    let manner = (Math.floor(salt * 1000) + phase) % 3 as 0 | 1 | 2;
+    // Hits that land in the same frame reserve different manners in call order. Salt still picks the first one,
+    // and the reservation makes a row of alike foes visibly unlike even when their salts happen to collide.
+    const occupied = new Set<number>();
+    for (const events of this.events.values()) for (const event of events) if (event.at === at && event.gait === gait) occupied.add(event.manner ?? 0);
+    for (let step = 0; step < 3 && occupied.has(manner); step += 1) manner = ((manner + 1) % 3) as 0 | 1 | 2;
     // The shove's size belongs to the foe. Later hits vary their timing and depth, so a run of hits still adds up.
     const variation = 0.8 + 0.4 * fraction(salt * 13.17);
     const timing = 0.82 + 0.36 * fraction(salt * 7.31 + phase * 0.37);
@@ -173,6 +235,7 @@ export class Stumbles {
       peak: (gait === "trolley" ? 195 : gait === "air" ? 180 : 175) * timing,
       gait,
       depth,
+      manner,
       freeze: pause === 0 ? 0 : pause * (0.8 + 0.4 * fraction(salt * 9.73 + phase * 0.23)),
     };
     const list = this.events.get(who) ?? [];

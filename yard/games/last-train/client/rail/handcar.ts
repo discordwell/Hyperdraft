@@ -15,8 +15,8 @@ import { STUMBLE_MS } from "../blow.ts";
 const DECK = { thick: 6, wheel: 12, in: 13, past: 18, lamp: 9 } as const;
 /** How far the deck goes down under a man who leaps off or comes down, and how it springs back, a second. */
 const DIP = { by: 6, dies: 11, swings: 26, ms: 420 } as const;
-/** He is off it once he is so high over it, or so far along from it, as shares of his height; a knock takes it along at most so many px. */
-const OFF = { up: 0.05, along: 0.3, pushed: 26 } as const;
+/** He is off it once he is so high over it or so far along from it, as shares of his height. The car follows his whole stumble. */
+const OFF = { up: 0.05, along: 0.3 } as const;
 /** How soon it is under him after a knock, and back in its place without him (ms, to a third of the way). */
 const FOLLOWS = { him: 45, home: 150 } as const;
 /** An empty one: how long until it goes by as the land does, and how long it fades before it is gone. */
@@ -36,7 +36,7 @@ class Handcar {
   private way = Number.NaN;
   /** Px it stands off its place, and when a weight last came on it or went. */
   private off = 0;
-  private dipped = Number.NEGATIVE_INFINITY;
+  private dipped = Number.NaN;
   private dipsAt: number[] = [];
   private manned = true;
   /** His boots' middle, from his feet, as he stands on it at rest. */
@@ -79,7 +79,8 @@ class Handcar {
     const on = behind < 1 && at.y - man.y < OFF.up * at.h && Math.abs(along - this.off) < OFF.along * at.h;
     if (on !== this.manned) this.dipped = g.clock;
     this.manned = on;
-    const to = on ? Math.max(-OFF.pushed, Math.min(OFF.pushed, along)) : 0;
+    // The old 26 px cap left his boots hanging past the deck. Keep the car under his actual feet for the full stumble.
+    const to = on ? along : 0;
     this.off += (to - this.off) * (1 - Math.exp(-g.dt / (on ? FOLLOWS.him : FOLLOWS.home)));
     this.at = { x: at.x + this.boots + this.off + behind, y: at.y };
     this.draw(g, this.off + behind);
@@ -116,7 +117,7 @@ class Handcar {
       this.dipped = g.clock;
     }
     const s = (g.clock - this.dipped) / 1000;
-    this.deck.y = s * 1000 > DIP.ms ? 0 : DIP.by * Math.exp(-DIP.dies * s) * Math.cos(DIP.swings * s);
+    this.deck.y = Number.isFinite(this.dipped) && s * 1000 <= DIP.ms ? DIP.by * Math.exp(-DIP.dies * s) * Math.cos(DIP.swings * s) : 0;
     this.root.position.set(this.at.x, this.at.y);
     // The rail runs under it as fast as the land goes by, less what it goes along itself.
     if (!Number.isNaN(this.way)) this.rolled += (g.way - this.way) * g.scale;

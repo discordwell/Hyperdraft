@@ -85,11 +85,13 @@ export class Bearing {
     this.ups.set(b.who, t + Math.max(STANDS_MS, hitPause(b.amount, "medium") + FORCE_PAUSE * (b.force ?? 0) + CLASS[f.weight].hold));
   }
 
-  falls(who: FigureId): void {
+  falls(who: FigureId, t = 0): void {
     this.ups.delete(who);
     this.rears.delete(who);
     this.due.delete(who);
-    this.stumbles.clear(who);
+    // A fall takes over from the visible stumble. Let that motion fade beneath the fall so its first frame starts
+    // where the player last saw the foe, while clear remains reserved for a page change.
+    this.stumbles.stop(who, t);
   }
 
   gains(who: FigureId, glyph: string, delta: number, at: () => { readonly x: number; readonly y: number; readonly w: number } | null, marks: Marks, k: number): void {
