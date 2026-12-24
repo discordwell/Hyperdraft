@@ -75,7 +75,7 @@ describe("the Typewriter", () => {
     expect([turn.signs.map((x) => x.n), turn.does, turn.heads]).toEqual([[7], "shut", 2]);
   });
 
-  it("lands as loud as it landed: nothing raises it again, and it is no big noise and no sound of the turn", () => {
+  it("lands as loud as it landed: nothing raises it again, and it counts in no turn's Loud and is no sound of the turn", () => {
     const f = playIn(foeFight(["typewriter", "security"], ["lights_out"], { before: (_es, c) => void (c.louder = 1) }), 0);
     expect(fright(f, 1)).toBe(10);
     const now = cageOf(f);

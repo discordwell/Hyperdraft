@@ -12,13 +12,16 @@ export const VOLUME_KINDS = {
   // B2 (synthesis 3): a big card itself, so the turn it goes down is not a dead place, and a draw for its floor (draft-1
   // 146). 2026-12-22: what its better face adds to every noise makes no panic, where it was one Loud more. Copies stack: `amp` is P-rules' (rules.ts).
   make_noise: { name: "Make Some Noise!", group: "volume", route: "volume", role: "multiplier", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(3, c("amp"), c("draw", 1)), upgraded: face(3, c("amp"), c("softNoise"), c("draw", 1)) },
+  // 2026-12-24: it, Wall of Sound and Stage Dive count every Loud of the turn, where they counted cards of Loud 3 or more
+  // (a player played Stage Dive a whole run for its bare 4). Read in 268 recorded fights on Hard: 3.5 to 4.3 Loud at the
+  // moment each was played, where 3.0 to 4.3 had counted, so a Loud gives one less than it did (Stage Dive+ two less).
   // T5 r7 (LN354): quiet, so its Fright reaches only what is loose. At Loud 2 it panicked a cage the big cards had
   // filled, and the reading's players held it in hand on 35 of the 71 turns the big noise stood: a reader the cage could
   // not afford to play. A3 r1 (synthesis 9.6, draft-1 142): it stays in hand at the turn's end (core `pocket`), so it is
   // held for the loud turn.
-  air_horn: { name: "Air Horn", group: "volume", route: "volume", role: "reader", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("scareLoose", 3), c("scareByNoise", 4)), upgraded: face(0, c("scareLoose", 3), c("scareByNoise", 5)) },
+  air_horn: { name: "Air Horn", group: "volume", route: "volume", role: "reader", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("scareLoose", 3), c("scareByNoise", 3)), upgraded: face(0, c("scareLoose", 3), c("scareByNoise", 4)) },
   // A3 r1 (synthesis 9.6, draft-1 143): stays in hand, as Air Horn does.
-  wall_of_sound: { name: "Wall of Sound", group: "volume", route: "volume", role: "reader", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("bars", 6), c("barsByNoise", 3)), upgraded: face(0, c("bars", 6), c("barsByNoise", 4)) },
+  wall_of_sound: { name: "Wall of Sound", group: "volume", route: "volume", role: "reader", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("bars", 6), c("barsByNoise", 2)), upgraded: face(0, c("bars", 6), c("barsByNoise", 3)) },
   // B3, TT-0.1 (synthesis 3, 10): copies stack. `louder` is P-rules' (rules.ts). 2026-12-22 (the cards round): copies of it
   // and of Make Some Noise! add and never multiply, and its better face counts twice more: two of them make a Loud 3 land
   // as 15, where multiplied it was 27.
@@ -34,7 +37,7 @@ export const VOLUME_KINDS = {
   // The route's aimed reader (draft-2 340), for a boss: its floor is a scare, and the turn's Loud lands on one thing.
   // 2026-12-22: common, so the Volume starts on more than rares; and never past its thing's nerve, so the biggest noise ends
   // in a clean break.
-  stage_dive: { name: "Stage Dive", group: "volume", route: "volume", role: "reader", aimed: true, rarity: "common", base: face(0, c("scare", 4), c("aimByNoise", 4), c("stopAtNerve")), upgraded: face(0, c("scare", 4), c("aimByNoise", 6), c("stopAtNerve")) },
+  stage_dive: { name: "Stage Dive", group: "volume", route: "volume", role: "reader", aimed: true, rarity: "common", base: face(0, c("scare", 4), c("aimByNoise", 3), c("stopAtNerve")), upgraded: face(0, c("scare", 4), c("aimByNoise", 4), c("stopAtNerve")) },
   // The bridge into the Dread (draft-2 342): a share of the turn's Loud, more at its better face, as Creeped Out on what is
   // loose (TT: the rule computes exactly the share it says), with a floor in its own coin (the fixer's F2).
   ringing_ears: { name: "Ringing Ears", group: "volume", route: "volume", role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("creepLoose", 1), c("creepLooseByNoise", 33)), upgraded: face(0, c("creepLoose", 2), c("creepLooseByNoise", 50)) },
