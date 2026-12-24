@@ -447,3 +447,7 @@
 - 11:53 ADDENDUM-272 done (lane answers). 273 and 274: nothing to do, both hunts stay. 275: trunk with the reload mend is merged; the next build is tried with a reload in Chrome before it is named.
 - 11:53 COUNT after the twelve: cards differ by about 15 where it was 7; parted another way both say 10. The Whale is not above her neighbours in the bots' hands, which never keep the floor empty. A person plays her before anything is changed.
 - 11:57 link 79 named: aa7fa108f7 (eight of the twelve new cards, hints, WIKI button, cover, YOU WIN pressable).
+- 12:07 Says Who? landed (a5193a4985). All twelve cards are in.
+- 12:20 Two lanes began: played (two whole runs on Hard with the twelve cards, changes nothing) and small (six small points of the fight's page).
+- 12:24 Landed on yard-trunk bb1c77ec69 (fast-forward), yardkit told.
+- 12:28 link 80 named: 80e72c2c43 (Says Who?). All twelve cards of ADDENDUM-269 are up.

@@ -57,3 +57,6 @@ parts | Man o' War | no strike harder for the fallen; a fallen body stays down; 
 blinds | The Flasher | blinds to nothing next turn; this turn's stays | blind -> not
 splits | The Fire Body | does not break this round; broken: nothing to cross out, a fallen half stays down | breaks -> does not
 A mark on health passed in a hushed round is passed as the next round without a hush starts (own test).
+
+12:10 Says Who? LANDED on pelagic/screen a5193a4985 (read back). Page: client/board/crossed.tsx (ring, bar, struck words, comes back), sign.tsx, OwnRule in water.tsx; HandView.hushes, OwnView.hushed = rounds left. Played: Humpback at three places (mouse, finger), Man o' War (finger, with a fall), Fire Body under half (28 + 28 a turn later in place of 44 + 44), Hooded Seal asleep and awake, Oarfish with a thrown Moray (23 in place of 4). Tests: 14 game files 1506 passed; 26 client files 525 passed, 1 red that was red before (facts: fight-rise). Browser and server closed.
+Not done: the bots' look ahead does not know that a practised one still holds next turn (value.ts), so they rate it a little low.
