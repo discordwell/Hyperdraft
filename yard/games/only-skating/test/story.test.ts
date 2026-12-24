@@ -350,7 +350,7 @@ describe("the lines the slice reads aloud (T7 r5)", () => {
   // LN633, ask T3-park-bailiffs: whom the Last Park's Bailiffs collect for is the rules' fork (DEBT_TUNING.park.bailiffs),
   // so the story's picture and lines there name no account, and read true under either arm.
   it("puts Bailiffs on the Last Park's rails without saying whom they collect for", () => {
-    const park = scene(story.spine.bosses[3]!.scene);
+    const park = scene(story.spine.bosses.find((b) => b.act === 4)!.scene);
     const all = [...linesOf(park).flatMap((l) => [l.text, l.when ?? ""]), ...(park.drawn ?? []).map((d) => d.what), parties.collectors.want, parties.collectors.glance];
     expect(all.some((t) => /\bBailiffs\b[^;.]*\brails\b/.test(t))).toBe(true);
     expect(all.filter((t) => /\b(account|every run|whatever (she|Scuff) owes|for each debt)\b/i.test(t))).toEqual([]);

@@ -113,6 +113,9 @@ export const HOLD = {
   receiver: 1400,
 } as const;
 
+/** The Town Clock's strike, in ms from its cue at Normal: when the hammer is on the bell, and when what it costs is with her. */
+export const STRUCK = { on: 209, there: 640 } as const;
+
 /** Velvet's pose at 1 (the pose plan's `hang`, style/poses.json); a stage with no move for it shows her hit. */
 export const HANG_POSE = "hang";
 
@@ -343,6 +346,8 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /**
     "": { sounds: [{ sound: "foe.breech", rate: 0.7, after: 215 }, { sound: "foe.block", rate: 0.62, after: 480 }], ms: 780 },
     plate: { sounds: [{ sound: "foe.block", rate: 0.84 }], ms: 150 },
   },
+  // The iron man has the bell, and it comes over the square to her (skin/clock.ts `ON`; spot-board.tsx `Struck`).
+  "a1-clock": { bell: { sounds: [{ sound: "clock.strikes", after: STRUCK.on }], ms: STRUCK.there } },
   // The next pot is pushed in along the road and set down on the fire.
   "a2-boss": { "": { sounds: [{ sound: "foe.breech", rate: 0.55, gain: -4 }, { sound: "case.floor", rate: 0.55, after: 500 }], ms: 640 } },
   // His floor: the marks count as the turn ends, and a cart of sand goes over all of them.
@@ -363,6 +368,8 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /**
     cart: (n) => ({ sounds: [{ sound: "foe.breech", rate: Math.max(0.42, 0.76 - 0.08 * n), gain: Math.min(0, n - 5) }, { sound: "mark.sanded", rate: Math.max(0.4, 0.9 - 0.1 * n), gain: Math.min(3, n - 2), after: 240 }, ...(n > 2 ? [{ sound: "case.floor", rate: 0.5, gain: Math.min(2, n - 4), after: 420 } as const] : [])], ms: 420 }),
   },
 };
+/** The fight whose place this is, by its key. */
+const keyAt = (at: At): string | undefined => mechOf(at.before ?? null)?.line.spot.trick?.key;
 /** A Crawler's meal (the shell's cinema/figure/crawl.ts), ms at Normal: how long, when its teeth close on it, and how far one's is behind the next one's. */
 const EATS = "eats", MEAL = { ms: 720, taken: 230, apart: 70 } as const;
 /** The place does something by itself: a boss's own move, else the floor under what came down; and Old No's hammer on his floor, for a sign to come up. */
@@ -374,11 +381,11 @@ function movedBeats(e: Mech, at: At): readonly Beat[] {
     return [{ beat: "turn", who }, { beat: "pose", who, pose: STRIKES, as: "attack", ms: HAMMER }, { beat: "sound", sound: "case.floor", rate: 0.62, after: HAMMER * STRIKES_AT, dip: 6 }, hold(HAMMER * STRIKES_AT, at.level)];
   }
   // The Crawlers she left up eat of the steps, all at once: that is what they do in place of a bite at her.
-  if (thing === undefined && mechOf(at.before ?? null)?.line.spot.trick?.key === "a2-rubble") {
+  if (thing === undefined && keyAt(at) === "a2-rubble") {
     const up = (at.view.encounter?.enemies ?? []).filter((x) => x.hp > 0).map((x) => x.uid as number), eat = foesIn(at.before ?? at.obs).filter((x) => x.enemy === "crawler" && up.includes(x.uid as number));
     if (eat.length > 0) return [...eat.map((x, i): Beat => ({ beat: "pose", who: FIG.foe(x.uid as number), pose: EATS, as: "idle", after: i * MEAL.apart, ms: MEAL.ms })), { beat: "sound", sound: "foe.bite", after: MEAL.taken }, { beat: "sound", ...PLACE, after: MEAL.taken }, hold(MEAL.ms, at.level)];
   }
-  const own = BOSS_MOVES[mechOf(at.before ?? null)?.line.spot.trick?.key ?? ""]?.[thing ?? ""];
+  const own = BOSS_MOVES[keyAt(at) ?? ""]?.[thing ?? ""];
   if (own !== undefined) {
     const { sounds, ms } = typeof own === "function" ? own(e.n) : own;
     return [...sounds.map((s): Beat => ({ beat: "sound", ...s })), hold(ms, at.level)];
@@ -945,7 +952,8 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       // The card is there: from here the page's line and what a landing would do are with it.
       const play = cue.within.findLast((b) => b.block === "play");
       const card = e.about?.card;
-      return play !== undefined && card !== undefined && goesOnLine(play, card) ? [{ beat: "cut", same: true }] : [];
+      const tick: readonly Beat[] = keyAt(at) === "a1-clock" ? [{ beat: "sound", sound: "foe.breech", rate: 1.5, gain: -7 }] : [];
+      return play !== undefined && card !== undefined && goesOnLine(play, card) ? [{ beat: "cut", same: true }, ...tick] : tick;
     }
     case LINE_EV.hand:
       return handBeats(e, at);
