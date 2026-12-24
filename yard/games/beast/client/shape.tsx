@@ -733,6 +733,8 @@ export const GLYPHS = [
   "hit", "cut", "noBars", "call", "lost", "unread",
   // The Hard tuning (2026-12-22): the Doorman's door swinging back on him where his Block takes the move, and the keys on his ring
   "swing", "key",
+  // 2026-12-24: a chain that comes off SCP-2317
+  "chain",
   // 2026-12-22: a move that takes Fright off the thing itself (SCP-914 on 1:1)
   "mend",
   // a thing that holds some of his cards
@@ -807,6 +809,9 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   leaves: "raised",
   winds: "winds",
   windsLong: "winds",
+  chainOff: "chain",
+  leans: "cut",
+  breaksIn: "hit",
 };
 /** A pool family's mark's chip, by its count's id (`FamilyMark.id`). */
 export const FAMILY_GLYPH: Readonly<Record<FamilyMark["id"], GlyphName>> = { creeped: "creeped", jittery: "jittery", onCamera: "onCamera", guest: "guest" };

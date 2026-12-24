@@ -103,13 +103,14 @@ export type ThingData = {
  * choice: walk away or go in), SCP-3125's part (`part`), the terminal Ruth reaches (`terminal`), the portal (`portal`)
  * and the spider entity (`spider`); and the run flags the script sets: `won` as it is survived (the ending reads it) and
  * `kept` where a spider is shut in on its last turn. The gate's own rules are in cage/gate.ts. `comes`: which of the three
- * ways he fights his second form is (2026-12-24; content/act3/ways.ts).
+ * ways he fights his second form is (2026-12-24; content/act3/ways.ts). `with`: what comes in with his second form.
  */
 export type GateWay = "queue" | "chains" | "fire";
 export const GATE_WAYS: readonly GateWay[] = ["queue", "chains", "fire"];
 export type GateData = {
   readonly comes: GateWay;
   readonly risen: string;
+  readonly with?: string;
   readonly door: string;
   readonly part: string;
   readonly terminal: string;
@@ -935,7 +936,7 @@ export const CAGE_EVENTS: readonly CageEvent[] = [
  * Count, Reaction Shot and Mixed Company played where they do nothing said nothing, where A Hundred Days is refused with
  * its reason). Each is said in words.ts `IDLE_SAID`.
  */
-export const IDLE_WHY = ["emptyCage", "noPanic", "noPush", "noBars", "noHype", "noCard", "noStatus", "noFright", "shutEmpty", "shutShort", "fewHype"] as const;
+export const IDLE_WHY = ["emptyCage", "noPanic", "noPush", "noBars", "noHype", "noCard", "noStatus", "noFright", "shutEmpty", "shutShort", "fewHype", "shutStays"] as const;
 export type IdleWhy = (typeof IDLE_WHY)[number];
 
 // ---- the things that ask a question of their own (cage/foes; 2026-12-22) ----------------------------------------------
@@ -968,6 +969,8 @@ export type FoeState = {
   memory?: number;
   /** The slip he holds out (cage/foes/scp_049.ts). */
   slip?: Slip;
+  /** The chains it hangs on (cage/foes/scp_2317.ts): how many are off, of how many, and how much harder it pushes for each. */
+  chains?: { readonly off: number; readonly of: number; readonly each: number };
   /** It slips a door in this room (`CaseData.slips`). */
   slips?: true;
   /** Its rule is done for this fight, and its hover says so (cage/foes `spent`). */
@@ -1027,6 +1030,9 @@ export const ACT_KINDS = [
   "leaves",
   "winds",
   "windsLong",
+  "chainOff",
+  "leans",
+  "breaksIn",
 ] as const;
 export type SignKind = OutKind | (typeof ACT_KINDS)[number];
 

@@ -266,7 +266,9 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   takes: "card.discard", leaves: "card.discard", handsBack: "card.draw", givesBack: "card.draw", misses: "card.back",
   doubles: "card.shuffle", refines: "status.star", wrecks: "card.spent", halves: "bars.cut",
   // The bars and the cells.
-  noBars: "bars.down", burns: "bars.broken",
+  noBars: "bars.down", burns: "bars.broken", leans: "bars.broken",
+  // SCP-2317: a chain off it, and what the bars could not hold (2026-12-24).
+  chainOff: "bars.rod", breaksIn: "thing.lunge",
   // The noise, eaten.
   eatsInside: "show.hush", eatsOutside: "show.hush",
   // SCP-106: behind another card of the hand, and down into the wall with one.

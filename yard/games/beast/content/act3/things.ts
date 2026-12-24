@@ -42,6 +42,8 @@
 //   frightens him (`allOne`). Each card put to work in either form hangs a key on his ring, and unlocked he turns one a
 //   turn, each worth more than the last (`ring`; mechanics/cage/ring.ts). Shut that one in and it is over for good
 //   (mechanics/cage/gate.ts).
+//   In another of the three ways he fights he comes back with SCP-2317 instead (2026-12-24, asked for so; ways.ts): the huge
+//   old thing on seven chains that the Foundation keeps behind a door of its own, and he takes them off one a turn.
 // - SCP-3125's part (LN697, LN699): the optional last fight, behind the door of its room. Only a part of a vast spider-
 //   like thing: shut it in, and the script plays. Its field (LN698: a card discarded from the hand at random for each
 //   card played) is the one rule with two strengths (LN741; mechanics/cage/field.ts); its strength is
@@ -77,7 +79,7 @@ import { LAST_TURN_SHOWN, PORTAL_SAYS, SPINNER } from "./script.ts";
 /** Act 3's kinds, by key: the enemy id is `beast_a3_<key>`. */
 export const ACT_THREE_THING_KEYS = [
   "kennel_dog", "crawler", "fence_walker", "big_moth", "storm_arm", "gate_guard", "extra_dog", "pole", "runner",
-  "scp_079", "scp_035", "scp_682", "gate_one", "gate_two", "scp_3125", "spider", "door", "terminal", "portal",
+  "scp_079", "scp_035", "scp_682", "gate_one", "gate_two", "gate_chains", "scp_2317", "scp_3125", "spider", "door", "terminal", "portal",
 ] as const;
 export type ActThreeThingKey = (typeof ACT_THREE_THING_KEYS)[number];
 export const actThreeThingId = (k: ActThreeThingKey): EnemyId => enemyId(`${PREFIX}a3_${k}`);
@@ -337,6 +339,21 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
       OUT_AGAIN,
     ],
   },
+  // His second form where he comes with the chains (2026-12-24, asked for so; ways.ts): he lets in one thing, which stays in
+  // the cage and asks for bars at every turn's end (mechanics/cage/foes/scp_2317.ts). So he hits every second turn alone, with
+  // the hit over his head for the turn between, and pushes less than half of what he does unlocked: the last door holds them both.
+  gate_chains: {
+    name: "The Doorman at the Chains", role: "boss", nerve: 210, push: 20, cls: "keter", bag: FREE_CARDS, wanes: true,
+    opener: [windsFor("The First Lock", PAST_PRESENT_FUTURE), PAST_PRESENT_FUTURE],
+    moves: [windsFor("One Lock More", EVERY_DOOR), EVERY_DOOR],
+    traits: [
+      { name: "Seven Chains", says: "Each turn he takes one more chain off SCP-2317. Shut him in, and it goes back behind his door." },
+      HUNDRED_DAYS_ON.gate_two,
+    ],
+    rules: [SWINGS_BACK, bagTrait(FREE_CARDS), OUT_AGAIN],
+  },
+  // What he opens his door to there. It has no nerve to lose and makes no move: its push is all of it, and its chains' alone.
+  scp_2317: { name: "SCP-2317", role: "regular", nerve: 5, push: 0, cls: "keter", moves: [still("Pull at Its Chains")] },
   // SCP-3125's part (LN697, LN723): fives. 125 nerve, 45 push; 15, five fives, then 25.
   scp_3125: {
     name: "SCP-3125", role: "boss", nerve: 125, push: 45, cls: "keter",
