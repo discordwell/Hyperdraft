@@ -246,10 +246,11 @@ Files: `run/hub/Office.tsx` (the case file), `run/LeadCard.tsx`, `shared/app/App
 
 **6. The way home and the morning (25, 36).**
 Now: 1600 of dots, then the office with the next day already on the wall.
-Shall be: 900. The dots come one by one. The map shrinks onto the office wall in 240. Then the calendar's leaf tears off and falls, 320. Then the new pins drop, 90 apart.
-Sound: `step` at each dot, `leaf`, `pin` at each pin.
-Why: a day has gone and leads have come. He should see both.
-Files: `run/hub/Close.tsx`, `Office.tsx`, `run/Calendar.tsx`.
+Shall be: one thing is carried all the way. He takes his card: the others drop, the case's folder is seen to shut, and what was found is drawn out of its back as it shuts, growing to its place in 240; the shut folder goes off by the lower edge in 160 (`run/Reward.tsx` `Shuts`, kept over the next page for 260 by `shared/app/App.tsx`). He goes on: the city lies under it, its light coming up in 240, and in the same 240 the found picture goes small and round onto the case's pin (`run/hub/Close.tsx` `toPin`); where the case tells no scene the folder itself does. The first of the dots leaves as it sits, the last at 600. The map shrinks onto the office's wall in 240, alone.
+There is one pad and one deck. They lie over every page outside a fight, each page says where, and no moving page has them printed on it: while the map goes up, the pad goes from its corner to the calendar's nail and the deck to its place on the desk, and back as the map comes off the wall (`run/hub/HisGoes.tsx`). The pad keeps the day of the case until its leaf is torn off, and the leaf that falls is the pad's own. Then the new pins drop, 90 apart.
+Sound: `fileShuts` on the frame it is shut, `fileGoes` as it leaves, `pin` as the picture sits, `step` at each dot, `leaf`, `pin` at each pin.
+Why: a day has gone and leads have come. He should see both, and where what he found has gone to.
+Files: `run/Reward.tsx`, `run/hub/Close.tsx`, `Carry.tsx`, `HisGoes.tsx`, `Office.tsx`, `shared/ui/His.tsx`, `shared/app/App.tsx`.
 
 **7. The office, the map and back.**
 Shall be: the map on the wall grows into the page in 280 and goes back the same way. Its pins light 60 apart. Today it is a cut.
@@ -265,8 +266,9 @@ Files: `shared/ui/Drawer.tsx`, `run/drawers/Drawers.tsx`, `run/Settings.tsx`.
 
 **9. Rest and study (11, 8).**
 Now: the rest shows a corner of the cot enlarged, then a page of numbers. An upgraded card is simply another.
-Shall be: the whole cot. Dark in 300, straight to the night picture. Its light turns to morning over 1500 while his bar fills, and the slip in the corner counts up with it, number for number. On a phone the bar lies over UNDO, not under it. Then the office and its leaf. Study: the card is picked up, the stamp falls on it, the words change on that frame, the card goes back in 160.
-Sound: `stamp`.
+Shall be: each comes out of its thing in the office in 240 and goes back into it in 160 (`run/Laid.tsx` `Out`): the study as a circle of light that opens from the desk's lamp, the cot as itself, drawn nearer. His pad and his deck come to their corners in the same time. His cards are dealt from his deck to their places from 160 on, all of them lying there by 480, the one that stands large after them (`run/goods.ts`); a second look the same day finds them there. A press while they are dealt has them all lie there, and takes none. Where the night ends and the lamp goes out, it is heard (`run/hub/Dawn.tsx`).
+Then the whole cot. Dark in 300, straight to the night picture. Its light turns to morning over 1500 while his bar fills, and the slip in the corner counts up with it, number for number. On a phone the bar lies over UNDO, not under it. Then the office and its leaf. Study: the card is picked up, the stamp falls on it, the words change on that frame, the card goes back in 160.
+Sound: `stamp`, `lampOff`; the page turns with the first of his cards.
 Why: these are his two rewards for a day not worked.
 Files: `run/Rest.tsx`, `run/hub/Close.tsx`, `run/Study.tsx`, `run/PickedUp.tsx`.
 
@@ -277,8 +279,9 @@ Why: somebody comes in from outside. One hears that before one sees it.
 Files: `run/hub/Office.tsx`, `AtTheDoor.tsx`, `Caller.tsx`.
 
 **11. The shop (6).**
-Shall be: coins fly from the purse to the counter and the purse falls with them. The thing flies to the deck or the shelf in 320. SOLD falls as a stamp. Today the price is gone and SOLD is there.
-Sound: `coin`, `fly`, `stamp`.
+Shall be: the shop grows out of its sign on the map in 240, whoever keeps it behind the counter, and goes back into it in 160; the city stays under it. The bell rings on the frame it stands. Then the wares are laid out: six cards from the right, 35 apart, the four things up from under the counter onto the shelf, REMOVE A CARD last, by 480 (`run/goods.ts`). The buttons stand at their places from the first frame and take a press when they did (500); only what is drawn in them is on its way.
+Coins fly from the purse to the counter and the purse falls with them. The thing flies to the deck or the shelf in 320. SOLD falls as a stamp. Today the price is gone and SOLD is there.
+Sound: `shop`, `laid` with the first ware to land and the last, `coin`, `fly`, `stamp`.
 Why: money is short in this game, and today one does not see it go.
 Files: `run/Fence.tsx`, with `Flights.tsx`.
 
