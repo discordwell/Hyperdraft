@@ -458,8 +458,8 @@ const MORE_GOLD = `${saidOnce(`To gain more gold, ${[...new Set(roles.makes(T.go
  * upgrade, poison), by the page that answers it. A phrase finds its page over a term said in passing; one word does not.
  */
 const ASKS: Readonly<Record<string, readonly string[]>> = {
-  [`t:${T.guard}`]: ["shield", "armor", "armour", "defend", "defence", "defense"],
-  [`t:${T.dark}`]: ["through my shield", "through my guard", "ignored my guard", "can't see", "hidden intent", "hidden move"],
+  [`t:${T.guard}`]: ["shield", "armor", "armour", "defend", "defence", "defense", "through my shield", "through my guard", "ignored my guard"],
+  [`t:${T.dark}`]: ["can't see", "hidden intent", "hidden move"],
   [`t:${T.rise}`]: ["strength", "hit harder", "hits harder", "stronger", "more damage"],
   [`t:${T.undermined}`]: ["vulnerable", "take more damage", "takes more damage"],
   [`t:${T.blinded}`]: ["weak", "weaker", "less damage"],
@@ -899,7 +899,7 @@ export const terms: GameTerms = {
       // Only a hit's reach: "the Work reaches it" and "the noise reaches 3" are other senses (W1 r1 p1, looker-rules F1,
       // LN450), so a form is the keyword's own phrase.
       forms: ["Reach", "reach(?:es)? past", "(?<=hits? that )reach(?:es)?"],
-      short: "A hit that reaches passes your walls. Your Guard still takes it, unless the meadow's dark hides the foe.",
+      short: "A hit that reaches passes your walls. Your Guard still takes it.",
       page: [
         "To stop it at your walls, lay Get Behind the Wall, for one turn, or stand a Gatepost to their left.",
         "A foe's move that reaches says so: \"reaches past your walls\".",
@@ -929,7 +929,7 @@ export const terms: GameTerms = {
       page: [
         `${listed(SNAPS)} ${SNAPS.length === 1 ? "snaps" : "snap"}. Each one's page says for how much.`,
         "Only a card laid this Work makes it snap, not a thing that stood before. A foe the hit fells or stops still does not snap.",
-        "The snap is a hit of its own: it meets your Guard even from the dark, its Rise does not add to it, and a Hard Hat takes nothing off it.",
+        "The snap is a hit of its own: it meets your Guard, its Rise does not add to it, and a Hard Hat takes nothing off it.",
         "A wall laid to the left of the hits stands before they land. The Den Mother snaps past any wall, and only Guard meets it.",
       ],
       rules: ["course.snaps"],

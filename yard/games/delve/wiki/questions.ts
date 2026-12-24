@@ -69,14 +69,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "light-this-turn",
       q: "Does a light help on the turn I lay it?",
-      a: "Yes. The foes act after the Work, so they are lit when they hit: on the meadow your Guard takes their hits, and in the caves no night thing is Ravenous.",
+      a: "Yes. The foes act after the Work, so they are lit by then: on the meadow a night thing that stood in the dark loses its move, and in the caves none is Ravenous.",
       also: [
         "Does a Lampstone work right away?",
         "Does a light work the same turn?",
         "Can I still lay a light this turn to see them?",
         "Does a light start at once?",
         "When does a light start to work?",
-        "Will a light stop them hitting through my Guard this turn?",
       ],
     },
   ],

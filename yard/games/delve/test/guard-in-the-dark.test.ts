@@ -3,14 +3,15 @@
 // health. Read in the real pack, lit and unlit, with the Hard Hat and without; what is shown before Work is what is played.
 
 import { describe, expect, it } from "vitest";
+import { observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import type { CourseKeepsake } from "../mechanics/course/keepsakes.ts";
 import { KEEP, keepsakeId } from "../mechanics/course/keepsakes.ts";
 import { COURSE } from "../mechanics/types.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
-import { flat, read, work } from "./helpers/course-fixture.ts";
+import { flat, work } from "./helpers/course-fixture.ts";
 import type { Row } from "./helpers/foe-fight.ts";
-import { asShown, foeFight } from "./helpers/foe-fight.ts";
+import { asShown, foeFight, press } from "./helpers/foe-fight.ts";
 
 /** Two Diggers' Strike on Hard. */
 const STRIKE = 11;
@@ -27,9 +28,10 @@ function turn(o: { readonly lit: boolean; readonly hat: boolean; readonly guard:
       es.enc.player.block = o.guard;
     },
   });
-  const seen = (read(f.s, game).enc.mech?.[COURSE] as unknown as CourseView | undefined)?.foes.map((x) => x.lit);
+  const seen = (observe(game, f.s).screen as unknown as { readonly mech: Readonly<Record<string, CourseView>> }).mech[COURSE]!.foes.map((x) => x.lit);
   const hits = flat(work(f.s, f.payload, game).events).flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [[e.amount, e.absorbed]] : []));
-  return { seen, hits, lost: asShown(f).lost };
+  // From the dark a hit has no number on the page, so what gets past Guard of it is held to the fight only where it is lit.
+  return { seen, hits, lost: (o.lit || o.guard >= 2 * STRIKE ? asShown(f) : press(f)).lost };
 }
 
 describe("Guard meets a hit from the dark on the meadow", () => {
@@ -38,7 +40,7 @@ describe("Guard meets a hit from the dark on the meadow", () => {
       it(`${lit ? "lit" : "unlit"}, ${hat ? "with" : "without"} the Hard Hat`, () => {
         // The hat takes more off a hit from the dark than off any other.
         const back = STRIKE - (!hat ? 0 : lit ? KEEP.hardhat.every : KEEP.hardhat.less), front = STRIKE - (hat ? KEEP.hardhat.every : 0);
-        expect(turn({ lit, hat, guard: 2 * STRIKE })).toEqual({ seen: undefined, hits: [[front, front], [back, back]], lost: 0 });
+        expect(turn({ lit, hat, guard: 2 * STRIKE })).toEqual({ seen: [true, lit], hits: [[front, front], [back, back]], lost: 0 });
         expect(turn({ lit, hat, guard: front + 4 })).toMatchObject({ hits: [[front, front], [back, 4]], lost: back - 4 });
       });
 
