@@ -397,8 +397,8 @@ export default defineGame<PokemonBoard>({
   saysGone: (step) => step.beats.some((b) => b.kind === 'ko'), // its line says who is Knocked Out
   // Their Energy is a bead that flies to its Pokémon: it says itself what it is, no card is held up for it.
   reads: (step) => (step.kind === 'energy' || step.kind === 'alone' ? null : true),
-  // What their card or Ability asks them is one deed with it. Your blow has its time all the same.
-  goesOn: (step, last) => (step.by === 'foe' && last.by === 'foe' && /^(pick|part|stop)$/.test(step.kind) && /^(play|ability|stadium|pick|part)$/.test(last.kind) ? true : undefined),
+  // What their card or Ability asks them is one deed with it, and so is one Ability used again and again (Psychic Embrace). Your blow has its time all the same.
+  goesOn: (step, last) => (step.by === 'foe' && last.by === 'foe' && ((/^(pick|part|stop)$/.test(step.kind) && /^(play|ability|stadium|pick|part)$/.test(last.kind)) || (step.kind === 'ability' && last.kind === 'ability' && step.source === last.source)) ? true : undefined),
   // An evolution is seen to its end; who comes to the front has come there; and Energy lies on its Pokémon before that one attacks with it.
   leaves: (step, before, next) => Math.max(rolls(step.n, step.board) * (COMMON_MS / PACES[readPace()]), growsFor(before, step.board, step, !next || next.kind === 'turn'), /^(retreat|promote)$/.test(step.kind) ? DOWN_MS : 0, next?.kind === 'attack' && energyCame(before, step.board).length ? BEAD_MS + 90 : 0) / COMMON_MS,
   turnName: (board) => (board.turn ? `Turn ${Math.ceil(board.turn / 2)}` : 'Setting up'), // the rules count both sides' turns: "Turn 4" stood over my second (critic-11b, 2026-12-24)

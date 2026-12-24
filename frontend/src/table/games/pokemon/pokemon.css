@@ -373,7 +373,9 @@
   .pk-spread[data-gives] .pk-spread-cards.pk-spread-cards { padding-block: calc(8 * var(--u)) calc(10 * var(--u)); }
   .pk-spread:is([data-n=many], [data-n=all]):not([data-aside]) { top: calc(404 * var(--u)); max-height: calc(792 * var(--u)); } /* from the strip to Undo */
   /* What is chosen is taken where a turn is ended, as everything else is. */
-  .pk-spread-head .t-main:not(.pk-yes) { display: none; }
+  .pk-spread:not([data-stops]) .pk-spread-head .t-main:not(.pk-yes) { display: none; }
+  .pk-spread[data-stops] .pk-spread-head .t-main { visibility: hidden; } /* where "None" stood its place is kept: no card slides away under the pointer */
+  .pk-spread[data-stops] .pk-spread-head .t-button:last-child { min-width: calc(128 * var(--u)); }
   .pk:has(.pk-spread[data-marked]) .pk-end { z-index: 26; }
   .pk:has(.pk-spread[data-marked]) .pk-end .t-end.t-end { visibility: visible; min-width: 0; font-size: calc(19 * var(--u)); line-height: 1.1; white-space: normal; }
 }

@@ -161,6 +161,18 @@ describe.each(['mouse', 'touch'])('with a %s, the Ability of a Benched Pokémon'
     await waitFor(() => expect(sent).toEqual([move]));
   });
 
+  // A second one came up under it, its Hit Points a white strip at its feet, until the server had answered (2026-12-24).
+  it('is used where it stands: no second one is taken along meanwhile', async () => {
+    waits = true;
+    const move = await bench();
+    press(tag(), by);
+    await later(400);
+    press(tag(), by);
+    await waitFor(() => expect(sent).toEqual([move]));
+    await later(50);
+    expect(document.querySelector<HTMLElement>('.t-held')!.hidden).toBe(true);
+  });
+
   it('is used by the big button, or let be by a press elsewhere', async () => {
     const move = await bench();
     press(tag(), by);

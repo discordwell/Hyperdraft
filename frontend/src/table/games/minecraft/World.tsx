@@ -8,7 +8,7 @@ import { Here, type Play } from '../../here';
 import type { Who } from '../../types';
 import { Controls, Hand, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from '../../kit';
 import { say as sound } from '../../audio';
-import { Bit, Bits, CRACKED, Picture, Sign, drawn, landOf } from './art';
+import { Bit, Bits, CRACKED, Picture, Price, Sign, drawn, landOf } from './art';
 import { armored, meets, soonOf } from './beats';
 import { BED_MS, LAST_MS, MOBS, STUFFS, bare, known, other, standsAt, wakes, type BedAt, type Mats, type McBoard, type McCard, type Side, type Stuff } from './board';
 import type { Mark, P3 } from './scene/gl.js';
@@ -22,7 +22,8 @@ import { useCovered } from '../../../turning';
 import { flies } from '../../kit/flies';
 import { fromNow, still, type Lands } from '../../kit/motion';
 import words from './words.json';
-import { blowOf, figOf, rowOf, viewOf, wornBy, type View } from './scene/view';
+import { plateOn } from './scene/crowd';
+import { blowOf, figOf, rowOf, upOf, viewOf, wornBy, type View } from './scene/view';
 
 const LANES = [0, 1, 2] as const;
 const SIDES = ['you', 'foe'] as const;
@@ -152,14 +153,13 @@ function Piece({ id, card, at, places, line = null, room = Infinity }: { id: str
   const ghost = id.startsWith(GHOST);
   const real = ghost ? id.slice(1) : id;
   const mob = MOBS.has(card.kind);
-  const { wide, high } = extentOf(figOf(card));
+  const fig = figOf(card), { wide, high } = extentOf(fig), up = upOf(card, fig);
   const size = mob ? places.size.folk : places.size.built;
-  const flies = card.keywords.includes('Flies');
-  const box = places.round([at[0], at[1] + (flies ? 0.35 : 0), at[2]], Math.max(mob ? 13 : 15, wide) * size, Math.min(high, mob ? 30 : 20) * (mob ? size : places.phone ? 0.52 : 1));
+  const box = places.round([at[0], at[1] + up, at[2]], Math.max(mob ? 13 : 15, wide) * size, Math.min(high, mob ? 30 : 20) * (mob ? size : places.phone ? 0.52 : 1));
   const style = useBox(box);
   const foot = box.top + box.height;
   const { whole, least } = PLATE[places.phone || places.tight ? 'small' : 'large'];
-  const under = line !== null ? line + 4 - foot : !mob && places.phone ? Math.min(0, places.floor - 7 - foot) : 0;
+  const under = line !== null ? line + 4 - foot : !places.phone ? 0 : mob ? plateOn(places, at, up).top + 8 - foot : Math.min(0, places.floor - 7 - foot); // from where the styles have it
   return (
     <Thing id={real} ghost={ghost} className="mc-body" data-own-way="" data-kind={mob ? 'mob' : 'thing'} data-side={card.side} data-met={!ghost && met(real) ? '' : undefined} data-meant={!ghost && mob && meant(real, card.side) ? '' : undefined} data-tired={card.tired ? '' : undefined} data-frozen={card.frozen ? '' : undefined} data-over={card.side === 'you' && /foe\.mobs/.test(preview?.fate(real)?.to ?? '') ? '' : undefined} data-crowd={room >= whole ? undefined : room < least ? 'bare' : ''} style={{ ...style, '--under': `${under}px`, '--room': `${room}px`, '--falls': `${mob ? fallsFor(table.pace) : BREAKS}ms` } as CSSProperties}>
       <i className="mc-hit" />
@@ -184,7 +184,7 @@ function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: 
   const out = LANES.find((n) => board.lanes[n].name === side.stands) ?? 1; // at home you stand before the hills
   const line = places.line(out);
   // its number in one line with the others of the lane; seen from behind it lies on the player's own legs, not on who stands before them
-  const under = line !== null ? line + 4 - box.top - box.height : side.stands !== 'home' && board.lanes[out][who].mobs.length ? -14 : 0;
+  const foot = box.top + box.height, under = line !== null ? line + 4 - foot : side.stands !== 'home' ? plateOn(places, at, 0).top + 8 - foot : 0;
   const style = { ...useBox(box), '--under': `${under}px` } as CSSProperties;
   const says = standsSo(who, side);
   // what your own blow costs you is said at you too, not only at the heart: also when the armor takes all of it
@@ -482,7 +482,7 @@ function Crafts({ side }: { side: Side }) {
       {CRAFTS.map(([id, name]) => (
         <Thing key={id} id={id} className="mc-niche mc-craft" label={`Craft: ${name}`}>
           <Picture of={name} />
-          <span className="mc-cost"><Bits of={side.crafts?.[id] ?? {}} lack={lacks(side, side.crafts?.[id])} /></span>
+          <span className="mc-cost"><Price of={side.crafts?.[id] ?? {}} lack={lacks(side, side.crafts?.[id])} /></span>
         </Thing>
       ))}
     </div>
@@ -637,7 +637,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
       const lane = n < 0 ? null : board.lanes[n];
       const raiders = lane ? rowOf(board, places, 'foe', n).mobs : [];
       if (raiders.length) {
-        const [mx, my] = places.out('you', n, aimed.kind === 'mine', board.lanes[n].you.mobs.length);
+        const [mx, my] = places.out('you', n, board.lanes[n].you.mobs.length);
         const z = L.spot(n, 0.5, places.phone ? 0.5 : 0.3)[2];
         const from = Math.min(...raiders.map((m) => m.at[0]));
         for (let x = from - 0.5; x > mx + 0.5; x -= 0.42) out.push({ kind: 3, at: [x, my + 0.045, z], ux: [-0.2, 0, 0], uy: [0, 0, 0.2], col: RED, a: 0.7 });

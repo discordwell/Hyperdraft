@@ -162,13 +162,14 @@ export interface PokemonBoard extends Board {
 /** One thing inside a step (`Pokemon.beats`). `on` and `by` are Pokémon in play. */
 export interface PkBeat {
   kind: 'strike' | 'flip' | 'damage' | 'counters' | 'poison' | 'burn' | 'recoil' | 'heal' | 'status' | 'shrug' | 'well' | 'ko'
-    | 'first' | 'look' | 'find' | 'recover' | 'discard' | 'draw' | 'prize' | 'mulligan' | 'nothing';
+    | 'first' | 'look' | 'find' | 'recover' | 'discard' | 'draw' | 'prize' | 'mulligan' | 'nothing' | 'volley';
   seat?: Who;
   on?: string;
   by?: string;
-  /** Of a strike: the attack's name, and all it hits. */
+  /** Of a strike: the attack's name, and all it hits. Of a volley (the page's own: damage counters that you have laid out, as they leave): whom, and what each gets. */
   name?: string;
   at?: string[];
+  ns?: number[];
   n?: number;
   left?: number;
   weak?: boolean;

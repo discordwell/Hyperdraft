@@ -186,7 +186,7 @@ def test_sizzle_and_bellows():
 def test_skyfork():
     st = strike(scene("skyfork", "capelet", foe_bench=["capelet", "sip"], lights=["ember"] * 2), 0, "y10")
     assert (left(st, "x1"), left(st, "y10"), left(st, "y11")) == (6 - 2, 6 - 2, 4), "a Hide of 2 against the 4, and nothing off the 2"
-    st = strike(scene("skyfork", "acornguard", foe_bench=["sip"], lights=["ember"] * 2), 0, "y10")
+    st = strike(scene("skyfork", "acornguard", foe_bench=["sip"], lights=["ember"] * 2), 0)
     assert left(st, "y10") == 4
 
 
@@ -662,7 +662,7 @@ def test_the_loners():
 def test_acornguard():
     st = step(scene("sip", "acornguard", bench=["sip"], foe_bench=["sip"], hand=["firecracker", "munch"]), "y00")
     assert left(st, "y00") == 2
-    assert left(play(st, "firecracker", "y10"), "y10") == 4
+    assert [m.targets for m in able(st, "firecracker")] == [("x1",)], "nobody behind it is there to be hurt"
     st.sides[0].front = None
     st.sides[0].bench = []
     assert left(lay(st, "munch"), "h1") == 3

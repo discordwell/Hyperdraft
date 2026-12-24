@@ -352,7 +352,7 @@ STEAMCORE_WEIRD = make_pokemon(
     weakness_type=PokemonType.LIGHTNING.value,
     retreat_cost=1,
     text=("A pressure-vessel weird with a habit of whistling when nervous. "
-          "Tea kettles in Izzet labs are often actually weirds in disguise."),
+          "Half the safety valves in the Izzet labs are really weirds in disguise."),
     rarity="uncommon",
 )
 

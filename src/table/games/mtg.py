@@ -21,7 +21,7 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
              warped: "{2}{R}" (what it was cast for: it leaves at end of turn, and may be cast from exile later), art, face}     absent means none or no
     Item    {id (a spell's is its card's), card, name, by: "you" | "foe", kind: "spell|ability|trigger", text, targets: [id], x}
     Combat  {by: "you" | "foe", stage: "placing|attacked|blocked|done",
-             lanes: [{attacker, at: id of a player or planeswalker, blockers: [id], dies: bool, kills: [id], through: n}],
+             lanes: [{attacker, at: id of a player or planeswalker, blockers: [id], dies: bool, kills: [id], through: n}],   through: null and result: null while how it ends is not told
              result: {you: life, foe: life, dies: [id]}     once it is over, if nobody does anything more
              (the draft adds, where something is still open: lanes most, maybe, open; result between, maybe, comes)
              strikes: [{step: 1 | 2, from, to, amount}]     how it gets there

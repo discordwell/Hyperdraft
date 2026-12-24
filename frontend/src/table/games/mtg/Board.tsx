@@ -406,7 +406,7 @@ function Banners({ lanes, fight, shown, short, bare, full }: { lanes: Lane[]; fi
             <i className="ty-rod" />
           </div>
           {/* The number speaks for itself, and is no part of the creature whose banner it is. */}
-          {now.through > 0 && !bare && !(full && now.through === board.cards[lane.attacker]?.power && !now.blockers.length /* it stands on its plate */) && <div className="ty-gets" style={hangs}><span className="ty-through" role="img" data-big={big ? '' : undefined} data-down={down ? '' : undefined} aria-label={`${now.through} damage gets through`} data-say={throughSays(board, now, fight.by, open)}><Blade />{now.through}</span></div>}
+          {!!now.through && !bare && !(full && now.through === board.cards[lane.attacker]?.power && !now.blockers.length /* it stands on its plate */) && <div className="ty-gets" style={hangs}><span className="ty-through" role="img" data-big={big ? '' : undefined} data-down={down ? '' : undefined} aria-label={`${now.through} damage gets through`} data-say={throughSays(board, now, fight.by, open)}><Blade />{now.through}</span></div>}
         </Fragment>);
       })}
     </>
@@ -621,7 +621,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
   // From here on to the right nobody stands: what is laid out to choose from hides no fight there.
   const asks = askedAt(board, offers(board, table).length > 0 || table.moves.some((m) => m.kind === 'choose' && m.placement !== null)), free = Math.max(l.W - 520, Math.min(l.W - 350, 12 + Math.max(...stands.map((s) => s.spot.x + (sizeOf(card(s.id)).w * s.spot.k) / 2), ...lanes.map((b) => b.x + b.w / 2))));
   const first = board.step === 'mulligan' && !!board.ask; // the hand is kept, given back, or a part of it goes to the bottom: one page
-  const undone = table.over ? SIDES.filter((who) => table.over!.won !== (who === 'you')) : [];
+  const undone = table.ended ? SIDES.filter((who) => table.ended!.won !== (who === 'you')) : [];
   // On a full table a fight has some twenty pairs of numbers: whoever has no part in it any more keeps theirs to themselves until they are asked.
   const full = mode === 'full' && stands.length >= 12, may = flown?.could ?? [];
   const quiet = ({ id, who, fights }: Stand) => full && !fights && looking?.id !== id && (flown?.by === who || flown?.stage === 'blocked' || !!card(id)?.tapped || (may.length > 0 && !may.some((c) => c.blocker === id)));
