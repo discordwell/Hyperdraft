@@ -71,7 +71,7 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
     const c = body(b.hunter.fig);
     if (c !== null) out.set(`fig:${b.hunter.fig}`, { x: c.x, y: c.y, fade: c.fade });
     // Of several bodies its own has its numbers on it, as each of the others has.
-    if (c !== null && b.hunter.body !== null) out.set(`plate:${b.hunter.fig}`, { x: c.x - c.w * 0.5, y: c.y + c.h * 0.36, fade: c.fade });
+    if (c !== null && b.hunter.body !== null) out.set(`plate:${b.hunter.fig}`, { x: c.x + c.w * 0.44, y: c.y + c.h * 0.36, fade: c.fade });
     // On the lower wall of its belly, and over what is written of its life however full that hangs.
     if (c !== null && b.hunter.own?.count?.what === "toughness") {
       const q = belly(c);

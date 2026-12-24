@@ -16,7 +16,7 @@ import { FIG } from "../shape.tsx";
 const HANGS: Readonly<Record<string, { readonly at: (m: Measure) => Pt; readonly stem: readonly [from: number, to: number]; readonly ink: string }>> = {
   war_mouth: { at: (m) => ({ x: m.front - 196, y: m.y(436) }), stem: [-0.34, 0.7], ink: "#7a7ce6" },
   war_sting: { at: (m) => ({ x: m.front - 22, y: m.y(476) }), stem: [-0.04, 0.12], ink: "#5f68dc" },
-  war_brood: { at: (m) => ({ x: m.W - 176, y: m.y(574) }), stem: [0.36, 0.04], ink: "#6f74e0" },
+  war_brood: { at: (m) => ({ x: m.W - 176, y: m.y(560) }), stem: [0.36, 0.04], ink: "#6f74e0" },
 };
 const hangOf = (k: Pick<Kin, "art">) => HANGS[subjectOf(k.art)?.id ?? ""];
 export const hangsAt = (k: Pick<Kin, "art">, m: Measure): Pt | null => hangOf(k)?.at(m) ?? null;

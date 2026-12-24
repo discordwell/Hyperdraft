@@ -101,10 +101,11 @@ const KEEPSAKES: Readonly<Record<string, readonly Test[]>> = {
     [{ floor: ["big"], health: 12, deck: Array(12).fill("big") as string[] }, (w) => w.end([["big", "s"]]), { hand: ["big", "big"] }],
     [{ floor: ["big"], health: 10, deck: Array(12).fill("still") as string[] }, (w) => w.end([["big", "s"]]).end(), { hand: Array(2 + 3 + 2).fill("still") as string[] }],
   ],
-  // The first of a turn grows all that are left, and the second of the same turn nobody.
+  // For one turn and by 1, however many sank; one that joins in that turn has it too.
   "blue-string": [
-    [{ hand: ["drown"], floor: ["wee", "plain", "big"] }, (w) => w.cast("drown", { name: ["wee"] }), { floor: ["plain 3/3", "big 6/6"] }],
-    [{ hand: ["drown", "drown"], floor: ["wee", "plain", "big"] }, (w) => w.cast("drown", { name: ["wee"] }).cast("drown", { name: ["plain"] }), { floor: ["big 6/6"] }],
+    [{ hand: ["drown", "drown", "plain"], floor: ["wee", "plain", "big"] }, (w) => w.cast("drown", { name: ["wee"] }).cast("drown", { name: ["plain"] }), { floor: ["big 5/5"] }],
+    [{ hand: ["drown", "drown", "plain"], floor: ["wee", "plain", "big"] }, (w) => w.cast("drown", { name: ["wee"] }).cast("drown", { name: ["plain"] }).end().cast("plain"), { floor: ["big 6/5", "plain 3/2"] }],
+    [{ hand: ["drown"], floor: ["wee", "big"] }, (w) => w.cast("drown", { name: ["wee"] }).end().end(), { floor: ["big 5/5"] }],
   ],
   "pink-sail": [
     [{ floor: ["wee", "wee", "wee", "wee"], deck: Array(12).fill("still") as string[] }, (w) => w.end(), { hand: Array(3).fill("still") as string[] }],
