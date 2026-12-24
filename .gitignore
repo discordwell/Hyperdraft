@@ -154,3 +154,5 @@ art-runs/yard-pelagic/**/*.png
 art-runs/yard-pelagic/**/*.webp
 art-runs/yard-pelagic/**/*.jpg
 art-runs/yard-pelagic/**/*.jpeg
+# The large drawings render.ts makes on the way to final/vigil: made again by one command, kept nowhere.
+art-runs/yard-only-skating/style/vigil/render/

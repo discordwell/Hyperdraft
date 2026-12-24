@@ -6,9 +6,9 @@ import { noise, type Grain, type Raster } from "./voxels.ts";
 
 // The hall turns the same way as the court. The copy sits against
 // quieter dressed stone. A wide landing runs out towards the viewer.
-function vault(r: Raster, threshold: number) {
+function vault(r: Raster, threshold: number, middle: number) {
   r.fill(0,0,r.w,r.h,I.slateDeep);
-  const span = Math.ceil(r.w/24)+5;
+  const span = Math.ceil(Math.max(middle, r.w-middle)/12)+5;
   for (let i=-span;i<=span;i++) {
     const x = i*12, back = Math.floor(i/2)+threshold;
     const focus = x+back*7.5 > 0;
@@ -29,14 +29,19 @@ function vault(r: Raster, threshold: number) {
 // even at the narrowest design width (1024 by 768).
 export const titleHero = { x: .73, y: .846, height: .47 };
 
-/** `jumps`: how far the gate's bars are up, in its cells. */
+/**
+ * How far from her middle, in cells, the ground is told from and the two lamps stand. Until 2026-12-23 they were shares of the
+ * page, so no two shapes of window had one picture, and the one that stood before the script jumped as the script drew its own.
+ */
+const ROUND_HER = { ground: -52, lamps: [-54, 49] } as const;
+/** `jumps`: how far the gate's bars are up, in its cells. A wider one is the same, with more of the vault at its sides. */
 export function entrance(w: number, h: number, jumps = 0) {
-  const r=land(w,h);
-  const c = Math.round(w*titleHero.x);
-  const marks = [Math.round(w*.49),Math.round(w*.949)].map(a=>groundAt(r,a,17,1));
+  const c = Math.round(w*titleHero.x), middle = c+ROUND_HER.ground;
+  const r=land(w,h,0,middle), stands = (u: number, v: number) => groundAt({ w: 0 }, u-middle, v, 1);
+  const marks = ROUND_HER.lamps.map(a=>stands(c+a,17));
   for (const {x,z} of marks) r.lamp(x,24,z,43);
-  vault(r,16);
-  const {x,z}=groundAt(r,c,74,1);
+  vault(r,16,middle);
+  const {x,z}=stands(c,74);
   gate(r,x,0,z,2,jumps);
   for (const a of [-68,56]) pillar(r,x+a,-16,z-5,112);
   for (const {x,z} of marks) lampPost(r,x,0,z,2);

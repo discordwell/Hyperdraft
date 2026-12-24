@@ -2,12 +2,11 @@
 // Unit: case track (U3).
 
 import type { EffectCtx, EffectSource, Effect, EncSim, StepKey } from "@yard/core";
-import { blowsToCome, caseDef, comeBackOnStep, defeatEnemy, drive, endsWith, fireHook, lifeLeaves, lying, lyingLeave, mechState, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging, takeAway } from "@yard/core";
+import { blowsToCome, caseDef, comeBackOnStep, defeatEnemy, drive, endsWith, fireHook, lifeLeaves, lying, lyingLeave, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging, takeAway } from "@yard/core";
 import type { HookEvent } from "@yard/core";
 import { stepComplete, stepDone } from "./progress.ts";
 import { placeHeld } from "./spend.ts";
-import { caseModule } from "./module.ts";
-import { ruleOf } from "./rooms/index.ts";
+import { ruleOf, ruleState } from "./rooms/played.ts";
 
 /**
  * Marks a step filled and emits `stepFilled`; then rule 138 its on-fill effect
@@ -34,7 +33,7 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
     es.log.open("caseStep", o.def.name);
     es.log.emit({ e: "stepFilled", step: key, optional: true });
     resolveAtOnce(es, o.def.reward, { src: "optional", step: key });
-    if (es.enc.outcome === null) isolated(es, () => ruleOf(es)?.stepFilled?.(es, mechState(es, caseModule), key));
+    if (es.enc.outcome === null) isolated(es, () => ruleOf(es)?.stepFilled?.(es, ruleState(es), key));
     fireAtOnce(es, { on: "playerStepFilled", optional: true });
     // Rule 139 at once, as for a step: an optional's reward may swap an action (Act 3's Talk Dot down, Harrow Endures).
     if (es.enc.outcome === null) refreshSwappedIntents(es);
@@ -67,7 +66,7 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
     es.log.emit({ e: "meter", delta: -page.filled, after: null, page: true });
   }
   resolveAtOnce(es, lost ? [{ op: "summon", enemy: life.rises, count: 1, upTo: null }] : s.def.onFill, { src: "step", step: key });
-  if (es.enc.outcome === null) isolated(es, () => ruleOf(es)?.stepFilled?.(es, mechState(es, caseModule), key));
+  if (es.enc.outcome === null) isolated(es, () => ruleOf(es)?.stepFilled?.(es, ruleState(es), key));
   const goesOn = openSteps(es.enc.progress).length > 0;
   if (!lost && es.enc.outcome === null && (goesOn || blowsToCome(es))) {
     fireAtOnce(es, { on: "anyStepFilled" }, (source) => source.src !== "enemy" || stood.has(source.enemy));
@@ -109,7 +108,7 @@ export function settle(es: EncSim): void {
 export function checkVictory(es: EncSim): void {
   if (es.enc.outcome !== null || es.enc.progress.beats.length === 0) return;
   for (const b of es.enc.progress.beats) for (const s of b.steps) if (!s.filled) return;
-  if (blowsToCome(es) || ruleOf(es)?.holds?.(es, mechState(es, caseModule)) === true) return;
+  if (blowsToCome(es) || ruleOf(es)?.holds?.(es, ruleState(es)) === true) return;
   es.enc.outcome = "victory";
 }
 

@@ -42,6 +42,7 @@ function ChipNumber(props: { readonly chip: IntentChip }) {
   return (
     <span>
       {c.times > 1 && <span style={{ fontSize: `max(0.7em, ${phone ? 11 : least}px)` }}>{c.times}×</span>}
+      {c.plus === true && "+"}
       {c.n}
     </span>
   );
@@ -53,7 +54,7 @@ export function IntentChipView(props: { readonly chip: IntentChip; readonly u: n
   const title = useGlyphTitle(c.glyph);
   const tip = useTip({ title, line: c.tip }, c.page === undefined ? {} : { page: c.page });
   return (
-    <ChipFace glyph={c.glyph} u={props.u} label={chipSaid(c, title)} attrs={{ ...tip, ...chipAttrs(c) }}>
+    <ChipFace glyph={c.glyph} u={props.u} dashed={c.later === true} label={chipSaid(c, title)} attrs={{ ...tip, ...chipAttrs(c) }}>
       <ChipNumber chip={c} />
     </ChipFace>
   );

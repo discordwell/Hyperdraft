@@ -33,6 +33,7 @@ import { useSea } from "./sea.tsx";
 import { useTurning } from "./turning.ts";
 import { otherOf, pipOn, sideOf } from "./water.ts";
 import { paintShore, spotsOf } from "./skin/shore.ts";
+import { installBoardCss } from "./skin/boards.ts";
 import { installPageCss } from "./skin/pages.ts";
 import { useCalm } from "./phone/calm.ts";
 import { overWindow, windowIn } from "./phone/edges.ts";
@@ -42,6 +43,7 @@ import { berthOf } from "./berth.ts";
 import { topOf } from "./table.tsx";
 
 installPageCss();
+installBoardCss();
 
 type Box = ViewProps<Shape>["box"];
 

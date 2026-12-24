@@ -120,8 +120,10 @@ made for any other reason would publish each game's unfinished trunk head.
    `VITE_YARD_COMMIT` set (fixes D1). `shelf:build` is new and lives in the yard workspace, so a game's build steps
    travel with the game. It refuses a manifest with no client, and writes the page, `save-format.json`, the wiki, the
    audio, the cover and `entry.json`. The audio is every track the game's table names (`games/<id>/audio/table.ts`),
-   made before the client from downloads kept once in `YARD_AUDIO_CACHE`. A track that cannot be made is said on lines
-   that start with `!!`, and the build goes on (2026-12-22: two games were hosted silent and the build said nothing).
+   made before the client from downloads kept once in `YARD_AUDIO_CACHE`. A bed a game plays from a score of its own is
+   kept there too, in `composed/`, for as long as nothing that makes it has changed; one no build has used for thirty days
+   goes. A track that cannot be made is said on lines that start with `!!`, and the build goes on (2026-12-22: two games
+   were hosted silent and the build said nothing).
 2. The first game's own client has its music checked as today (`yard-beds-built.mjs`).
 3. A build is kept by its pin and settings, so only a moved pin is built.
 

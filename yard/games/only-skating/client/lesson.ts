@@ -114,6 +114,9 @@ const lost = (now: At, was: At): number => was.obs.run.hp - now.obs.run.hp;
 /** What landing the line would do to the first foe. */
 const lands = (now: At): number => mechOf(now.obs)!.line.lands[0]!.landing.deals;
 
+/** What the plain cards on the line put on top. */
+const plain = (now: At): number => mechOf(now.obs)!.line.points.plain;
+
 const LAND = LAND_WORD.toUpperCase();
 const RIDE = RIDE_ON.toUpperCase();
 /** Any card in the hand, and either way to end the turn. */
@@ -185,12 +188,13 @@ export function steps(): readonly Step<At>[] {
     },
     {
       over: by,
-      state: laid(position({ foes: [{ foe: "trooper", shows: 1, hp: 9 }, { foe: "knight", shows: 2 }], line: ["ollie_flip"], hand: ["ollie", "boneless", "brace"], energy: 1 })),
+      // The line of the steps before, and a front man whom its hit leaves up by less than a plain card adds.
+      state: laid(position({ foes: [{ foe: "sergeant", shows: 1, hp: once + 3 }, { foe: "knight", shows: 2 }], line: ["ollie_flip", "ollie_180"], hand: ["ollie", "boneless", "brace"], energy: 1 })),
       moves: CARD_OR_LAND,
       given: (now) => enc(now).energy === 0,
       also: LANDS,
       asks: "One energy. Drop the front one, and don't let the other one hurt me.",
-      then: [`${LAND} it on the front one.`],
+      then: [(now) => `${plain(now) > 0 ? `The white ${plain(now)} isn't multiplied. ` : ""}${LAND} it on the front one.`],
       good: (now, was) => down(now, was) > 0 && lost(now, was) === 0,
       answer: "He's down, and I blocked the other one.",
       wrong: (now, was) => (down(now, was) > 0 ? `He's down, but the other one got me for ${lost(now, was)}.` : "He's still up."),

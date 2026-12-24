@@ -12,7 +12,7 @@ export const tint = (hex: string): Tint => {
   return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
 
-const SHAPES = ["dot", "orb", "star", "ring", "smoke", "shard", "slash", "moth", "flame", "drop", "streak", "pane", "ember", "burst", "bubble", "hook", "glass", "fire"] as const;
+const SHAPES = ["dot", "orb", "star", "ring", "smoke", "shard", "slash", "moth", "flame", "drop", "streak", "pane", "ember", "burst", "bubble", "hook", "glass", "fire", "clod"] as const;
 export type Shape = (typeof SHAPES)[number];
 const CODE = Object.fromEntries(SHAPES.map((s, i) => [s, i])) as Readonly<Record<Shape, number>>;
 
@@ -74,6 +74,10 @@ const QUAD = {
         float heat = (1. - pow(abs(p.x) / (1. - .72 * y * y), 2.)) * (1.05 - .8 * y) + (n - .5) * 1.35 - .22 * y;
         heat *= smoothstep(0., .1, y);
         cover = smoothstep(.05, .34, heat); white = smoothstep(.62, 1.15, heat) * .8; dye *= mix(vec3(.82, .2, .07), vec3(1.), smoothstep(.1, .62, heat)); }
+      else if (k == 18) {
+        // A lump of earth, lit from above.
+        float r = .6 + .38 * noise(p * 2.2 + u * 7.); cover = smoothstep(r, r - .1, d);
+        dye *= .42 + .95 * smoothstep(-.7, .8, p.y * .8 - p.x * .4 + (noise(p * 5. + u * 3.) - .5) * .9); }
       else if (k == 12) { vec2 b = abs(p); float s = 1. - max(b.x, b.y); cover = smoothstep(0., .35, s); white = smoothstep(.5, .95, s) * .7; }
       else if (k == 13) { float a = atan(p.y, p.x) / 6.2831853 + .5, n = floor(a * 17.), l = .34 + .66 * hash(vec2(n, floor(u * 97.))); float f = abs(fract(a * 17.) - .5) * 2.;
         cover = smoothstep(l, l * .3, d + f * f * .35) + exp(-d * d * 16.); white = exp(-d * d * 9.) + .3 * smoothstep(l * .7, 0., d); }

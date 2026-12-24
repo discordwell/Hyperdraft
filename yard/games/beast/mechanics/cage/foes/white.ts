@@ -4,13 +4,13 @@ import type { Foe } from "./foe.ts";
 import { waitsADay } from "./tomorrow.ts";
 
 export const white: Foe = {
-  says: () => "When its nerve goes, it waits until tomorrow and runs in with your next turn's first card.",
+  says: () => "When it breaks, it waits and runs in with your next turn's first card.",
   more: [
     "Until then it stays out of the cage, and it still makes its moves.",
-    "No Fright panics it until it's in the cage: what goes past its nerve before that is gone.",
+    "No Fright adds to its push until it's in the cage: what goes past breaking before that is gone.",
     "It runs in as that first card is done, whatever the card is. If you play no card that turn, it goes on waiting.",
     "That card is the one that ran it in: Lights Flicker as your first card puts up bars equal to its push.",
-    "If it gets out of the cage, it waits again the next time its nerve goes.",
+    "If it gets out of the cage, it waits again the next time it breaks.",
   ],
   ...waitsADay(() => true),
 };

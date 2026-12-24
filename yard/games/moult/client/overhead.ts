@@ -2,21 +2,15 @@
 // turn ends now is one sign. One that stands there alone has its other blow beside it, or over it where the row has no room;
 // signs that do not fit are drawn smaller last. In the tank room two men's signs lay over one another, and in every room with
 // such men on their foreheads; and three men carried a dozen signs between them (two players, 2026-12-23).
+// A sign and its number, and no word: what it means is said where it is pointed at (the owner, 2026-12-23).
 
 import type { Intent, IntentChip, Rect } from "../../../packages/shell/src/game.ts";
-
-/** What a sign says in words, before its number or alone, in place of a picture; and a blow that will find nobody, in place of its number (fight.tsx `NEXT_CSS`). */
-export const MISSES = "misses";
-export const SAYS: Readonly<Record<string, string>> = { winds: "later", looks: "later", behind: "later", ropes: "later", feelers: "later", lies: "on its back", busy: "eating", still: "no move", goes: "leaves", past: "past Shell", over: "past the cast" };
 
 type Form = "desk" | "phone";
 /** A foe's sign on the page, px, a hair more than measured there: its edges, a picture, what is between a picture and its number, each figure of it, the 2× before it, and what is between two things in it. */
 const SIGN = { edges: 21, picture: 26, number: 3, figure: 15, times: 20, between: 9, high: 35 };
-/** Of a word in it. */
-const WORD = { desk: 16, phone: 14 } as const;
-const words = (says: string, px: number): number => px * (0.47 * says.length + 0.5 * (says.match(/[mw]/g)?.length ?? 0));
-/** The other blow, how she ends the turn before it in a picture and a word: its pictures, each figure of its numbers, its height. */
-const OTHER = { desk: { bare: 78, figure: 10.5, high: 33, px: 16 }, phone: { bare: 60, figure: 9, high: 22, px: 13 } } as const;
+/** The other blow, how she ends the turn before it in a sign: its edges, its signs, what is between them, between one and its number, each figure of that, its height. */
+const OTHER = { desk: { edges: 17, sign: 26, apart: 5, number: 2, figure: 11.5, times: 16, high: 33 }, phone: { edges: 17, sign: 18, apart: 5, number: 2, figure: 9, times: 13, high: 22 } } as const;
 /** Between the two, and between their rows. */
 export const GAP = 6;
 const CLOSE = 3;
@@ -33,23 +27,20 @@ export const SWELLS = 1.3;
 const SCALES = Array.from({ length: 10 }, (_, i) => 1 - i * 0.04);
 
 /** What stands over a foe: where its head is, and the lowest edge of its sign over it. */
-export type Over = { readonly id: string; readonly x: number; readonly foot: number; readonly intent: Intent; /** The blow it makes if she ends the turn the other way, of one that stands there alone. */ readonly other: Intent | null; /** The one that comes is for a turn she ends Soft. */ readonly bare: boolean };
+export type Over = { readonly id: string; readonly x: number; readonly foot: number; readonly intent: Intent; /** The blow it makes if she ends the turn the other way, of one that stands there alone. */ readonly other: Intent | null };
 /** Where it stands: the middle of what comes, its foot, how large; where the other blow is, and so far over the foot it begins there before they are made smaller; and how much larger they could be. */
 export type Stands = { readonly x: number; readonly foot: number; readonly scale: number; readonly other: "beside" | "over"; readonly second: number; readonly most: number };
 export type Sky = { readonly from: number; readonly to: number; readonly top: number };
 
 const figures = (n: number | null): number => (n === null ? 0 : String(n).length);
-function wide(c: IntentChip, form: Form): number {
-  const says = SAYS[c.glyph] ?? (c.glyph === "hit" && c.n === null ? MISSES : undefined);
-  return (says === undefined || c.glyph === "hit" ? SIGN.picture : 0) + (says === undefined ? 0 : words(says, WORD[form])) + (c.n === null ? 0 : SIGN.number + SIGN.figure * figures(c.n)) + (c.times > 1 ? SIGN.times : 0);
-}
+const wide = (c: IntentChip): number => SIGN.picture + (c.n === null ? 0 : SIGN.number + SIGN.figure * figures(c.n)) + (c.times > 1 ? SIGN.times : 0);
 
 /** A foe's signs at full size: how far they go to each side of the middle of its own, and up; how wide its own is. */
 type Block = { readonly left: number; readonly right: number; readonly high: number; readonly own: number };
 function blockOf(o: Over, other: Stands["other"], form: Form): Block {
-  const its = OTHER[form], chips = o.intent.chips, own = SIGN.edges + (o.intent.unread ? SIGN.picture : chips.reduce((n, c) => n + wide(c, form), SIGN.between * (chips.length - 1)));
+  const its = OTHER[form], chips = o.intent.chips, own = SIGN.edges + (o.intent.unread ? SIGN.picture : chips.reduce((n, c) => n + wide(c), SIGN.between * (chips.length - 1)));
   if (o.other === null) return { left: own / 2, right: own / 2, high: SIGN.high, own };
-  const across = o.other.chips.reduce((n, c, i) => n + (i === 0 ? its.bare : its.bare / 2) + its.figure * figures(c.n), words(o.bare ? "in Shell" : "Soft", its.px));
+  const across = o.other.chips.reduce((n, c) => n + its.apart + its.sign + (c.n === null ? 0 : its.number + its.figure * figures(c.n)) + (c.times > 1 ? its.times : 0), its.edges + its.sign);
   return other === "beside" ? { left: own / 2, right: own / 2 + GAP + across, high: SIGN.high, own } : { left: own / 2, right: Math.max(own / 2, across - own / 2), high: SIGN.high + CLOSE + its.high, own };
 }
 

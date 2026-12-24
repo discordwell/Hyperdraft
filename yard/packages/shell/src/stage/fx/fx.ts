@@ -17,6 +17,7 @@
 
 import type { Beat, CardPlayed, Clock, Delivered, FigureId, GameEvent, GameShape, MotionLevel, Point, Rect, Replayer, Size } from "../../game.ts";
 import { ATTR, attrIs } from "../../page.ts";
+import type { HandMoves } from "../../ui/hand/way.ts";
 import { CROSSES, HOME_MS } from "../timing.ts";
 import type { NumberLook, NumberOf, NumberSaid } from "./numbers.ts";
 
@@ -58,7 +59,7 @@ export type Locate = (selector: string) => Rect | null;
 export type Capture = (selector: string) => Element | null;
 
 /** What the page and its readers find a thing by: the contract's marks, and those of the shell's own that say what a thing does or is of. */
-const FOUND_BY = new Set<string>([...Object.values(ATTR), "data-selected", "data-flies", "data-thing", "data-term", "data-setting", "data-offer", "data-opens", "id", "role", "tabindex"]);
+const FOUND_BY = new Set<string>([...Object.values(ATTR), "data-selected", "data-flies", "data-thing", "data-term", "data-setting", "data-offer", "data-opens", "data-raised", "id", "role", "tabindex"]);
 const FOUND_UNDER = ["aria-", "data-tip", "data-hand", "data-peek", "data-drag"] as const;
 
 /** Takes off an element and all in it what a reader or the page finds it by, for a picture of a thing. What a sheet draws it by stays: its kind, a mark's colour. */
@@ -180,6 +181,9 @@ function strikesAt(card: Rect, him: Rect, from: Rect | null): { readonly held: R
   return { held: put(back, STRIKES.larger), on: put(at, 1) };
 }
 
+/** How far a card is raised out of its place in the hand to wait there for its blow, in its own heights. */
+const RAISED = 0.3;
+
 /** Where a card lands in a zone: its centre, scaled down to fit the zone if the zone is smaller. */
 function landIn(card: Rect, zone: Rect): Rect {
   const k = Math.min(1, zone.w / Math.max(1, card.w), zone.h / Math.max(1, card.h));
@@ -211,6 +215,8 @@ export type EffectsOptions = {
   readonly stands?: (who: FigureId) => Rect | null;
   /** How long a card played flies to where it acts, ms at Normal (ui/hand/way.ts `HandMoves.plays`). Absent: none flies. */
   readonly plays?: () => number;
+  /** Where it waits for a blow that comes later than that (`HandMoves.waits`). Absent: there. */
+  readonly waits?: HandMoves["waits"];
   /** A game's own numbers (`GameClient.numbers`), and the page drawn now, which one that outlives its replay stands on. */
   readonly numbers?: Pick<NumberLook, "stands" | "place" | "then">;
   readonly page?: () => string | null;
@@ -226,6 +232,7 @@ export class Effects {
   private readonly level: () => MotionLevel;
   private readonly letGo: (uid: number) => Rect | null;
   private readonly stands: (who: FigureId) => Rect | null;
+  private readonly waits: HandMoves["waits"];
   private readonly numbers: EffectsOptions["numbers"];
   private readonly page: () => string | null;
   private items: Item[] = [];
@@ -247,6 +254,7 @@ export class Effects {
     this.level = opts.level ?? (() => "light");
     this.letGo = opts.letGo ?? (() => null);
     this.stands = (who) => opts.stands?.(who) ?? this.locate(attrIs(ATTR.plateOf, who));
+    this.waits = opts.waits ?? "there";
     this.numbers = opts.numbers;
     this.page = opts.page ?? (() => null);
     this.off = replay.subscribe((d) => this.onCue(d));
@@ -455,9 +463,15 @@ export class Effects {
     const until = goes + homes;
     // With no pile to lie in it goes into whom it acts on. The hand has it back where it draws it by then (`resolve`).
     const last = back ? place : pile === null ? { x: at.x + at.w / 4, y: at.y + at.h / 4, w: at.w / 2, h: at.h / 2 } : landIn(at, pile);
-    // With time for it, it is held before him until the blow comes.
-    const blow = p.acts?.at ?? 0, darts = strikes !== null && blow - p.there >= 2 * STRIKES_MS * factor ? [{ t: t0 + p.there, r: strikes.held }, { t: t0 + blow - STRIKES_MS * factor, r: strikes.held }, { t: t0 + blow, r: strikes.on }] : null;
-    const keys = [{ t: t0, r: from }, ...(there === null ? [] : [...(darts ?? [{ t: t0 + p.there, r: there }]), { t: goes, r: there }]), { t: until, r: last }];
+    // With time for it, it waits for the blow: in the hand, or held before him.
+    const blow = p.acts?.at ?? 0, late = blow - p.there >= 2 * STRIKES_MS * factor, sets = blow - p.there;
+    const raised = shown ?? { ...place, y: place.y - place.h * RAISED };
+    const comes =
+      there === null ? []
+      : late && this.waits === "hand" ? [{ t: t0 + Math.min(p.there, sets), r: raised }, { t: t0 + sets, r: raised }, { t: t0 + blow, r: there }]
+      : late && strikes !== null ? [{ t: t0 + p.there, r: strikes.held }, { t: t0 + blow - STRIKES_MS * factor, r: strikes.held }, { t: t0 + blow, r: strikes.on }]
+      : [{ t: t0 + p.there, r: there }];
+    const keys = [{ t: t0, r: from }, ...comes, ...(there === null ? [] : [{ t: goes, r: there }]), { t: until, r: last }];
     this.items.push({ kind: "card", id: this.id("card"), uid: p.uid, keys, clone: this.capture(shown === null ? here : large), size, goes: t0, lands: back ? here : null, wait: null, until, played: true, ...(pile === null && !back ? { fades: goes } : {}) });
   }
 

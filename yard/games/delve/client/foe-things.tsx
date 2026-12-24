@@ -118,7 +118,9 @@ export function thingsOn(course: Pick<CourseView, "foes" | "blocks">, covered: R
     }
   });
   const cut = cutStones(course);
-  const stones = stonesNow(course, signs).map(({ from, at: block, falls }): Thing => ({ key: `stone-${from}`, thing: cut ? "step" : "stone", block, layer: "front", x: .46, y: .27, from: "face", ...(falls === undefined ? {} : { falls }) }));
+  // 2026-12-23, as asked: "It must be SEEN on turn three that a card on a step breaks it". The halves lie there from the moment a card is held over it.
+  const broken = (block: number): boolean => will.some((s) => s.kind === "breaks" && "block" in s.on && s.on.block === block);
+  const stones = stonesNow(course, signs).map(({ from, at: block, falls }): Thing => ({ key: `stone-${from}`, thing: !cut ? "stone" : broken(block) ? "step-broken" : "step", block, layer: "front", x: .46, y: .27, from: "face", ...(falls === undefined ? {} : { falls }) }));
   // 2026-12-23, as asked: "his mark stands on the block he will take" before Work, faint; then he climbs down onto it, stands there with his pick, and goes when he is felled.
   const man = (uid: number, block: number) => ({ key: `man-${uid}`, thing: "man", block, layer: "front", from: "hangs", y: 0, over: true, ...(high(block) ? { x: .74, tall: MAN } : { x: .55, ...MAN_BARE }) }) as const;
   const men = [...menOn(course, signs)].filter(([, m]) => has(m.block)).map(([uid, m]): Thing => ({ ...man(uid, m.block), ...(m.came ? { falls: true } : {}), ...(m.gone ? { goes: true } : {}) }));

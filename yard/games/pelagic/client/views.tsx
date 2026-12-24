@@ -1,156 +1,26 @@
-// Pelagic's pages (packages/shell/src/game.ts `Views`): where the run is (`route`), the run page between fights, the
-// map's drawer, and the picture an act begins on, over its first page. The fight is fight.tsx's;
-// the ending is ended.tsx's; the reward, the Rest, an Unknown, the Treasure and the cleaners are the stops' (stops.tsx, rest.tsx, shop.tsx); the Gang page,
-// its drawer is gang.tsx's; the bar is bar.tsx's.
-//
-// The run page is the slope drawn as a thing of the sea (B5.27): the act's map going down toward the whale, over the
-// picture of the slope (`map/act<n>`), with the way taken, the ways open now and the ways shut, every stop's kind ahead
-// by its mark and word, and each harder fight's pay in its tooltip (the shell's RunMap; LN22, B5.24-harder-shown). A key
-// to the marks stands beside it.
-// On a phone the map scrolls down in its own box, the key at its foot, so every stop stays a finger's size.
+// Pelagic's pages (packages/shell/src/game.ts `Views`): the title and the fight, the pages between two hunts out of their
+// part of the script (pages.tsx), and the picture an act begins on, over its first page. Where the run is, is route.ts's.
+// The title waits for this file, so what is drawn after it is never imported here (packages/shell/test/first-script.test.ts).
 
-import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef } from "react";
-import type { Observation } from "../../../packages/core/src/index.ts";
-import type { ActionKey, DesignBox, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
-import type { MapFacts } from "../../../packages/shell/src/page.ts";
+import type { ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useLater } from "../../../packages/shell/src/app/later.ts";
+import { SKIN_INKS, Waiting } from "../../../packages/shell/src/app/waiting.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
-import { game } from "../content/index.ts";
-import { KEEPSAKE_DRAWER, KeepsakesDrawer, MAP_DRAWER, RunBar, barHeight } from "./bar.tsx";
+import { GANG_DRAWER, KEEPSAKE_DRAWER, MAP_DRAWER } from "./drawers.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
-import { Ended } from "./ended.tsx";
-import { GANG_DRAWER, GangDrawer } from "./gang.tsx";
-import { MapKey, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
-import { Fight, fightKeys, sceneOf } from "./later.tsx";
+import { layerOf } from "./grid.tsx";
+import { Again, Fight, PAGES, type Pages, SettingsPage, fightKeys, sceneOf } from "./later.tsx";
+import type { Dressed } from "./pages.tsx";
+import { SERVICE, route } from "./route.ts";
 import { ScenePage } from "./scenes.tsx";
 import type { ActBegun, Model, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
-import { Rest, Slept } from "./rest.tsx";
-import { Shop } from "./shop.tsx";
-import { Reward } from "./reward.tsx";
-import { SCROLL_BAR, Slope, keyUnder, mapHeight } from "./slope.tsx";
-import { Treasure, Unknown, isWide } from "./stops.tsx";
 import { Title } from "./title.tsx";
-
-type Props = ViewProps<Shape>;
-/** A page drawn as the game's dress says (dress.tsx), or plain with none. */
-type Dressed = Props & { readonly dress: Dress | null };
-
-/** The services by name (`Route.service`): the cleaners (core's fence), an Unknown's ways, and the Treasure's keepsakes. */
-export const SERVICE = { fence: "fence", unknown: "unknown", treasure: "treasure" } as const;
-
-// ---- where the run is ---------------------------------------------------------------------------------------------------
-
-/**
- * What the stop the player stands on does while it is being chosen at (core run/map.ts `choosingAt`, `eventAt`): `either`
- * at a Rest (rest or practise, `offDuty`), `prize` at an Unknown (its ways, the fall's forced offers). Null once a way on
- * is open (`next`), and off the board.
- */
-function choosing(o: Observation): "either" | "prize" | null {
-  const map = o.run.map;
-  if (o.screen.view !== "board" || map === undefined || map.at === null || map.next.length > 0) return null;
-  const here = map.stops.find((s) => s.id === map.at);
-  const does = here === undefined ? undefined : game.content.map?.kinds[here.kind]?.does.does;
-  return does === "either" || does === "prize" ? does : null;
-}
-
-/**
- * Where the model says the page is: the presented observation's screen. The board is the run page, but at a Rest being
- * chosen at (the Rest page, and its practice after it) and at an Unknown (its ways). A reward of the Treasure's
- * keepsakes is the Treasure's page.
- */
-export function route(m: Pick<Model, "obs" | "shown">): Route {
-  const o = pageObs(m);
-  if (o === null) return { view: "run" };
-  const s = o.screen;
-  switch (s.view) {
-    case "encounter":
-      return { view: "fight" };
-    case "reward":
-      return s.choice.choice === "prizeRelic" ? { view: "service", service: SERVICE.treasure } : { view: "reward", ...(s.choice.choice === "card" ? {} : { part: "keepsake" }) };
-    case "fence":
-      return { view: "service", service: SERVICE.fence };
-    case "study":
-      return { view: "rest" };
-    case "over":
-      return { view: "ending" };
-    case "board": {
-      const at = choosing(o);
-      return at === "either" ? { view: "rest" } : at === "prize" ? { view: "service", service: SERVICE.unknown } : { view: "run" };
-    }
-  }
-}
-
-// ---- the run page ---------------------------------------------------------------------------------------------------------
-
-/** The frame's window for a page of the run, or null with no dress. */
-const windowOf = (dress: Dress | null, box: DesignBox): Rect | null => (dress === null ? null : dress.frame.window(box));
-
-/** A page's body: the frame's window, else the whole page under the bar. */
-function bodyOf(dress: Dress | null, box: DesignBox, o: Observation | null): Rect {
-  const bar = barHeight(box, o, dress);
-  return windowOf(dress, box) ?? { x: 0, y: bar, w: box.size.w, h: box.size.h - bar };
-}
-
-const at = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h });
-
-/**
- * The run page's parts, in the body: the map, and the key to its marks beside it on a desk (on a phone it stands at the
- * map's foot, inside the box that scrolls).
- */
-export function runLayout(box: DesignBox, body: Rect): { readonly map: Rect; readonly key: Rect | null } {
-  const phone = box.form === "phone";
-  const pad = phone ? PHONE.edge : 16;
-  const gap = phone ? PHONE.gap : 12;
-  const keyW = 168;
-  const top = { x: body.x + pad, y: body.y + pad, w: body.w - 2 * pad, h: body.h - 2 * pad };
-  return {
-    map: { ...top, w: phone ? top.w : top.w - keyW - gap },
-    // Under where the note of who stays home comes (deck.tsx).
-    key: phone ? null : { x: top.x + top.w - keyW, y: top.y + 124, w: keyW, h: top.h - 124 },
-  };
-}
-
-/** The run page: the bar; the slope's map with the stops open now; and the key to its marks. */
-function Run(props: Dressed) {
-  const o = pageObs(props.model);
-  if (o === null) return null;
-  const layer = layerOf(props.model);
-  const body = bodyOf(props.dress, props.box, o);
-  const l = runLayout(props.box, { x: 0, y: 0, w: body.w, h: body.h });
-  return (
-    <>
-      <RunBar m={props.model} box={props.box} send={props.send} dress={props.dress} />
-      <div data-region="run" style={{ ...at(body), isolation: "isolate" }}>
-        {layer.map !== undefined && <Slope key={o.run.act} map={layer.map} open={stopsOpen(props.model.legal)} act={o.run.act} foot={o.foot} rect={{ x: 0, y: 0, w: body.w, h: body.h }} inside={l.map} level={levelOf(props.model.shell.settings.motion)} />}
-        {layer.map !== undefined && l.key !== null && (
-          <div style={{ ...at(l.key), pointerEvents: "none", display: "flex", alignItems: "flex-start", justifyContent: "flex-end" }}>
-            <MapKey map={layer.map} />
-          </div>
-        )}
-      </div>
-      <Slept m={props.model} o={o} box={props.box} />
-    </>
-  );
-}
-
-/** The act's map, opened over any page (the Gang page's kin): looked at, nothing taken from it, scrolled in the drawer. */
-function MapDrawer(props: Props) {
-  const map = layerOf(props.model).map;
-  if (map === undefined) return null;
-  const phone = props.box.form === "phone";
-  // The drawer is a column at the page's side (the shell's Drawer: at most 384 wide on a desk, a sheet on a phone) whose
-  // body scrolls: the map is drawn to its width, every row a finger apart, its key under it.
-  const w = phone ? Math.round(Math.max(360, props.box.size.w * 0.64)) - 2 * PHONE.edge - SCROLL_BAR : 320;
-  const h = Math.max(mapHeight(map) + keyUnder(w), phone ? 0 : props.box.size.h - 140);
-  const o = pageObs(props.model);
-  return <RunMap map={map} open={{}} w={w} h={h} glyphs={mapGlyphs()} backdrop={ART.slope(o?.run.act ?? 1, o?.foot)} direction="down" />;
-}
 
 // ---- the picture an act begins on, over its first page --------------------------------------------------------------------
 
@@ -161,7 +31,7 @@ export function begunNow(m: Pick<Model, "obs" | "shown" | "local">): ActBegun | 
 }
 
 /** The picture an act begins on, over the whole window; a press anywhere, CONTINUE or a key goes on to its slope. */
-function Begun(props: Dressed) {
+function Begun(props: ViewProps<Shape>) {
   const act = begunNow(props.model);
   const go = useRef<HTMLButtonElement>(null);
   // CONTINUE takes the focus, so Enter and Space go on; Escape does by the slice's `cancel`.
@@ -187,48 +57,40 @@ function Begun(props: Dressed) {
 
 // ---- the pages -------------------------------------------------------------------------------------------------------------
 
-/** Whether a page is on its way out: it still presents what it stood for, and the game is on another page already. */
-function leaves(m: Model): boolean {
-  if (m.shown === null || m.obs === null || m.shown === m.obs) return false;
-  const [now, next] = [route(m), route({ obs: m.obs, shown: null })];
-  return now.view !== next.view || (now.view === "service" && next.view === "service" && now.service !== next.service);
+/** A page between two hunts. Come to before its part of the script, it says that the game is on its way, as the shell says it of a fight. */
+function Between(props: Dressed & { readonly page: keyof Pages["pages"] }) {
+  const { it, lost } = useLater(PAGES);
+  const { title } = useStore().game.words;
+  if (it === null) return lost ? <Again part={PAGES} /> : <Waiting title={title} inks={SKIN_INKS} at="absolute" />;
+  const { page, ...rest } = props, Page = it.pages[page];
+  return <Page {...rest} />;
 }
-
-/**
- * A stop's page goes as it stood. What may be done by then is the next page's: with no place of its own here, each of the
- * ways on would get a button in the foot (stops.tsx `othersOf`) while the page turns.
- */
-const stop = (V: (p: Props) => ReactNode) =>
-  function Stop(p: Props) {
-    const stood = useRef(p.model.legal);
-    if (leaves(p.model)) return <V {...p} model={{ ...p.model, legal: stood.current }} />;
-    stood.current = p.model.legal;
-    return <V {...p} />;
-  };
-const PAGES = { reward: stop(Reward), rest: stop(Rest), shop: stop(Shop), unknown: stop(Unknown), treasure: stop(Treasure) };
 
 /** The pages, dressed as `dress` says (dress.tsx), or plain with none. */
 export function viewsOf(dress: Dress | null): Views<Shape> {
-  const dressed = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
-  // Made once, so the picture is not drawn again at every change of the page.
-  const begun = dressed(Begun);
+  const between = (page: keyof Pages["pages"]): Views<Shape>["run"] => (p) => <Between {...p} dress={dress} page={page} />;
+  const drawer = (name: keyof Pages["drawers"]): Views<Shape>["run"] => function Drawer(p) {
+    const Here = useLater(PAGES).it?.drawers[name];
+    return Here === undefined ? null : <Here {...p} />;
+  };
   return {
     // One page to React, so Maren goes on without a cut from the title to how hard and back.
     title: Title,
     newRun: Title,
-    run: dressed(Run),
+    run: between("run"),
     layer: layerOf,
     fight: Fight,
-    reward: PAGES.reward,
-    rest: PAGES.rest,
-    services: { [SERVICE.fence]: PAGES.shop, [SERVICE.unknown]: PAGES.unknown, [SERVICE.treasure]: PAGES.treasure },
-    ending: Ended,
-    drawers: { [GANG_DRAWER]: GangDrawer, [MAP_DRAWER]: MapDrawer, [KEEPSAKE_DRAWER]: KeepsakesDrawer },
+    reward: between("reward"),
+    rest: between("rest"),
+    services: { [SERVICE.fence]: between("shop"), [SERVICE.unknown]: between("unknown"), [SERVICE.treasure]: between("treasure") },
+    ending: between("ending"),
+    drawers: { [GANG_DRAWER]: drawer(GANG_DRAWER), [MAP_DRAWER]: drawer(MAP_DRAWER), [KEEPSAKE_DRAWER]: drawer(KEEPSAKE_DRAWER) },
+    settings: SettingsPage,
     route,
     // The picture is a page of its own: `scene:<act>` (page.ts SCENE_OVER).
     over: (m) => {
       const act = begunNow(m);
-      return act === null ? null : { name: `${SCENE_OVER}:${act}`, view: begun };
+      return act === null ? null : { name: `${SCENE_OVER}:${act}`, view: Begun };
     },
     stage: sceneOf,
     keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),

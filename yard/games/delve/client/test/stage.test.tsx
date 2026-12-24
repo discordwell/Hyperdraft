@@ -464,11 +464,11 @@ describe("the last foe of a fight falls", () => {
   const heardAt = (seen: ReturnType<typeof played>["seen"], sound: string) => seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" && b.sound === sound ? [c.t + (b.after ?? 0)] : [])));
   const cutAt = (seen: ReturnType<typeof played>["seen"]) => seen.find((c) => c.beats.some((b) => b.beat === "cut"))!.t;
   /** The fight worked to its end: what was told, and when its music ended. */
-  function won(foes: readonly FoePut[], row: Row) {
+  function won(foes: readonly FoePut[], row: Row, hard = false) {
     let now = 0;
     const ends: number[] = [];
     takeBeds({ sink: () => {}, end: () => void ends.push(now), again: () => {}, play: () => {} });
-    const { state, seen } = played(lay(foeFight(foes, row, { lit: true, len: 5 })), (_, t) => void (now = t));
+    const { state, seen } = played(lay(foeFight(foes, row, { lit: true, len: 5, hard })), (_, t) => void (now = t));
     expect(engine.observe(state).inner.screen.view).not.toBe("encounter");
     return { seen, ends };
   }
@@ -493,13 +493,15 @@ describe("the last foe of a fight falls", () => {
   });
 
   // Found 2026-12-23 in a film: she walked off, and the number of a wound stayed hanging in the air. Asked for: "gone before she takes the first step".
-  it.each([["a wolf", [{ key: "wolf", hp: 2 }], ["pick"]], ["two wolves", [{ key: "wolf", hp: 2 }, { key: "wolf", hp: 2 }], ["pick", "brace", "pick"]], ["one who strikes her first", [{ key: "eel", hp: 2 }, { key: "wolf", hp: 2 }], ["pick", null, null, "pick"]], ["a boss", [{ key: "tor", hp: 2 }], ["pick"]]] as const)("has no number hang over the stage as she walks off from %s, and has her home as the page turns", (_, foes, row) => {
-    const s = lay(foeFight(foes, row, { lit: true, len: 5 })), page = standing(s), home = page.stage.actor.ground.home;
+  it.each([["a wolf", [{ key: "wolf", hp: 2 }], ["pick"]], ["two wolves", [{ key: "wolf", hp: 2 }, { key: "wolf", hp: 2 }], ["pick", "brace", "pick"]], ["one who strikes her first", [{ key: "eel", hp: 2 }, { key: "wolf", hp: 2 }], ["pick", null, null, "pick"]], ["a boss", [{ key: "tor", hp: 2 }], ["pick"]], ["a Crawler that drops on her as it falls", [{ key: "crawler", hp: 2 }], [null, null, null, "pick"], true], ["an Eel that shocks her as it falls", [{ key: "eel", hp: 2 }], ["pick", null, null, null, "cairn"], true], ["an Eel whose shock runs back over three blocks", [{ key: "eel", hp: 2 }], [null, "cairn", "cairn", "pick"], true], ["an Eel whose shock her Guard meets in part", [{ key: "eel", hp: 2 }], [null, "brace", "brace", "pick"], true], ["a Watch who hurls his spear as he falls", [{ key: "watch", hp: 2 }], ["pick", null, null, null, "brace"], true]] as const)("has no number hang over the stage as she walks off from %s, and has her home as the page turns", (_, foes, row, strikes: boolean = false) => {
+    const s = lay(foeFight(foes, row, { lit: true, len: 5, hard: strikes })), page = standing(s), home = page.stage.actor.ground.home;
     const fx = new Effects(page.replay as never, { now: page.now, loop: () => {}, frozen: () => false } as never, { level: () => "light", numbers: { stands: numbers.stands, then: numbers.then!, place: (said) => (said.n > 0 ? { x: 0, y: 0, w: 1, h: 1 } : null) }, locate: (what) => (what.includes("card") ? null : { x: 0, y: 0, w: 9, h: 9 }) });
     const told: { readonly t: number; readonly x: number; readonly hang: number }[] = [];
     page.works(s, ({ actor }, t) => void told.push({ t, x: actor.x(page.stage.driver.time.now()), hang: fx.active().length }));
     const blow = hits(page.seen, (who) => !who.startsWith(HERO)).at(-1)!, after = told.filter((x) => x.t > blow + STEP), out = after[0]!.x;
     const cut = page.seen.find((c) => c.beats.some((b) => b.beat === "cut"))!.t;
+    // It is on Hard alone that a foe strikes as it falls.
+    expect(hits(page.seen, (who) => who.startsWith(HERO)).some((t) => t > blow)).toBe(strikes);
     expect(told.some((x) => x.hang > 0)).toBe(true);
     expect(Math.abs(out - home)).toBeGreaterThan(100);
     const sets = after.find((x) => x.x !== out)!;
@@ -508,13 +510,16 @@ describe("the last foe of a fight falls", () => {
     expect(told.findLast((x) => x.t < cut)!.x).toBe(home);
   });
 
-  it.each([["crawler", [null, null, null, "pick"]], ["eel", [null, "brace", "brace", "pick"]], ["watch", ["pick", null, null, null, "brace"]]] as const)("lets a %s do the last thing it does before the chime, and turns the page no later for it than its act takes", (key, row) => {
-    const { seen, ends } = won([{ key, hp: 2 }], row), blow = hits(seen, (who) => !who.startsWith(HERO)).at(-1)!, chimes = heardAt(seen, "fight.won");
+  it.each([["crawler", [null, null, null, "pick"]], ["eel", [null, "brace", "brace", "pick"]], ["watch", ["pick", null, null, null, "brace"]]] as const)("lets a %s strike her as it falls before the chime, and turns the page 1.5 s after that blow", (key, row) => {
+    const { seen, ends } = won([{ key, hp: 2 }], row, true), blow = hits(seen, (who) => !who.startsWith(HERO)).at(-1)!, chimes = heardAt(seen, "fight.won");
     near(ends[0]!, blow);
     expect(ends).toHaveLength(1);
     expect(chimes).toHaveLength(1);
-    for (const t of hits(seen, (who) => who.startsWith(HERO))) expect(chimes[0]!).toBeGreaterThan(t);
-    expect(cutAt(seen)).toBeGreaterThanOrEqual(chimes[0]!);
+    const [struck] = hits(seen, (who) => who.startsWith(HERO));
+    expect(struck).toBeGreaterThan(blow);
+    expect(chimes[0]!).toBeGreaterThan(struck!);
+    // The Eel's meets her Guard, and what goes through it is told a moment later (skin/struck.ts `THROUGH`).
+    expect(Math.abs(cutAt(seen) - struck! - 1515 - (key === "eel" ? 120 : 0))).toBeLessThanOrEqual(15 + STEP);
     expect(cutAt(seen) - blow).toBeLessThanOrEqual(2600);
   });
 });

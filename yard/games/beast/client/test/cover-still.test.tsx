@@ -98,12 +98,12 @@ describe("the cover's past videos and the Site's book", () => {
 
   it("draws each once the device holds something for it, with its tooltip", async () => {
     const { historyOf } = await import("../history.tsx");
-    const { endingLost, endingWon } = await import("../facts.tsx");
+    const { finished } = await import("./scripted.ts");
     // A lost run that shut nothing in: its video, and no page of the book yet.
-    const lostOnly = await coverOn(new ManualClock(), "full", historyOf([endingLost(null)]));
+    const lostOnly = await coverOn(new ManualClock(), "full", historyOf([finished("lost")]));
     expect(control(lostOnly, CONTROL.videos)).toMatch(/data-tip="Past videos"/);
     expect(control(lostOnly, CONTROL.book)).toBeUndefined();
-    const both = await coverOn(new ManualClock(), "full", historyOf([endingLost(null), endingWon(null)]));
+    const both = await coverOn(new ManualClock(), "full", historyOf([finished("lost"), finished("won")]));
     expect(control(both, CONTROL.videos)).toMatch(/data-tip="Past videos"/);
     expect(control(both, CONTROL.book)).toMatch(/data-tip="The Site&#x27;s book"/);
   });
