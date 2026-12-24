@@ -819,30 +819,47 @@ export class Stage {
   /** Where stands what it will fire and when: under what it burns, or before its bow. It looked for a free place in every picture, and hopped about (asked for so, 2026-12-23). Null: it lies before a rib, or is no ship. */
   /** `under`: the so manieth line there, 0 the first. */
   private loads(f: Foe, under = 0): Spot | null {
-    const at = this.loadsAt(f); return at === null || under === 0 ? at : { x: at.x, y: at.y + under * (this.phone ? 17 : 31 * this.z) };
+    const at = this.loadsAt(f), row = at === null ? null : this.overHeld(f, at)?.[under]; if (row != null) return row;
+    return at === null || under === 0 ? at : { x: at.x, y: at.y + under * (this.phone ? 17 : 31 * this.z) };
   }
   private loadsAt(f: Foe): Spot | null {
     if (this.rowed(f)) return this.overIt(f, "loads");
     if (!this.inRow(f)) return null;
     const m = this.mark(f), p = this.p(f.id); if (this.beforeGlass(f) !== null) return { x: m.x - 14 * this.z, y: m.y + 58 * this.z };
-    if (this.phone) {
-      const at = inRing(this.nudged(f), this.radius(f.id)).loads, v = this.view as Fight;
-      if (this.trial && this.behindIt.get(f.id) !== v.turn && v.things.some((q) => q.home === null && !this.drags(q.id) && [0, 1, 2].some((i) => this.covers(q.id, { x: at.x + i * HAND, y: at.y }, 0.5 * HAND)))) this.behindIt.set(f.id, v.turn);
-      return this.behindIt.get(f.id) === v.turn ? { x: at.x + 0.8 * this.radius(f.id), y: at.y } : at;
-    }
+    if (this.phone) return inRing(this.nudged(f), this.radius(f.id)).loads;
     return this.leftOf(f) === null ? { x: p.x - this.radius(f.id) - 24 * this.z, y: p.y - (/* in two lines it stood on the grip number of the one below it */ this.twoLines && f.slot % 2 === 0 ? 38 : 6) * this.z } : { x: m.x, y: m.y + (this.great(f) ? 103 : 74) * this.z };
   }
-  /** Whether a container or a wreck that is not in her lies there, as large as it is drawn. */
-  private covers(id: string, at: Spot, more = 0): boolean { const p = this.p(id); return Math.abs(p.x - at.x) < 0.5 * this.crate(id) + more && Math.abs(p.y - at.y) < 0.5 * this.deep(id) + more; }
-  /** On a phone the ships are close over what blocks: where a container lies under the bow, what the ship will fire stands behind that. It keeps its place for the turn (asked for so, 2026-12-23). */
-  private readonly behindIt = new Map<string, number>();
+  /** On a phone the ships are close over what is held out over her bays. Where that lies under any line of what a ship will strike with, all of it stands side by side in one line over it: a second line stood on the container and on its number. It keeps its height for the turn (asked for so, 2026-12-23 and 2026-12-24). Null: nothing lies there. */
+  private overHeld(f: Foe, at: Spot): readonly Spot[] | null {
+    const row = this.sideBySide(f, at); if (row === null) return null;
+    // It begins where it began, or as near to that as it is clear of the grip of each hand on the ship and of what the ship burns.
+    const { px, lines, held, over, drawn } = row, wide = lines.reduce((sum, q) => sum + q.left + q.right, 0), first = at.x - (lines[0]?.left ?? 0), reads = (n: Spot, half: number): readonly { readonly from: number; readonly to: number }[] => (Math.abs(n.y - drawn - over) < 1.2 * px ? [{ from: n.x - half * px, to: n.x + half * px }] : []);
+    const shut = [...handsOn(this.asSeen, f.id).flatMap((a) => reads(this.onWrist(a) ?? this.p(a.id), 0.6)), ...(grazes(f) > 0 ? reads(this.burns(f), 1.4) : [])];
+    const left = [first, ...shut.flatMap((q) => [q.from - wide, q.to])].filter((x) => shut.every((q) => x + wide <= q.from + 0.1 || x >= q.to - 0.1)).reduce((best, x) => (Math.abs(x - first) < Math.abs(best - first) ? x : best), Infinity);
+    const high = Math.min(over, ...held.filter((q) => q.right > left && q.left < left + wide).map((q) => q.top)); this.overIts.set(f.id, { turn: (this.view as Fight).turn, y: high });
+    let from = left; return lines.map((q) => { const spot = { x: from + q.left, y: high + drawn }; from += q.left + q.right; return spot; });
+  }
+  /** Whether it stands in one line, and how high, before anybody asks where its hands have their numbers: those keep clear of the ship's, and this of them. `at`: where the first line would stand. */
+  private sideBySide(f: Foe, at: Spot): { readonly px: number; readonly lines: readonly { readonly left: number; readonly right: number }[]; readonly held: readonly { readonly left: number; readonly right: number; /** Where the middle of a line stands that is just over it. */ readonly top: number }[]; readonly over: number; /** How far the ship is from where it rests. */ readonly drawn: number } | null {
+    if (!this.phone || !this.trial || !this.inRow(f)) return null;
+    const v = this.view as Fight, px = 25 * this.z, half = 0.64 * px, had = this.overIts.get(f.id), rests = this.homeOf(f.id), now = this.nudged(f), drawn = now.y - rests.y;
+    // As they are written: the icon, the number in the middle, and a stroke for each blow or a dot for each turn.
+    const lines = [...this.blowsOf(f).map((q) => ({ n: `${q.n}${q.of.rib === null ? "?" : ""}`, more: q.times > 1 ? q.times : 0 })), ...f.acts.flatMap((a) => (a.t === "load" && a.n !== undefined ? [{ n: `${a.n}`, more: a.in ?? 1 }] : []))].map(({ n, more }) => ({ left: (1.48 + 0.28 * n.length) * px, right: (0.28 * n.length + 0.42 * (more + 1)) * px }));
+    // Where things rest, and not where they fly by.
+    const held = v.things.flatMap((q) => { if (q.home !== null || this.drags(q.id)) return []; const p = this.homeOf(q.id), deep = 0.5 * this.deep(q.id) + half; return [{ left: p.x - 0.5 * this.crate(q.id), right: p.x + 0.5 * this.crate(q.id), top: p.y - deep - 1, foot: p.y + deep }]; });
+    const x = at.x - now.x + rests.x, y = at.y - drawn, under = held.filter((q) => lines.some((l, i) => q.left < x + l.right && q.right > x - l.left && q.top < y + 17 * i && q.foot > y + 17 * i));
+    return under.length === 0 && had?.turn !== v.turn ? null : { px, lines, held, drawn, over: Math.min(had?.turn === v.turn ? had.y : Infinity, ...under.map((q) => q.top)) };
+  }
+  /** How high that line stands, and since which turn. */
+  private readonly overIts = new Map<string, { readonly turn: number; readonly y: number }>();
   /** There are more than six, and they lie in two lines. */
   private twoLines = false;
   /** Where the same stands beside a ship before a rib, from its middle, and how far something else reached into it when it was put there. */
   private readonly settled = new Map<string, Spot & { readonly over: number; readonly turn: number }>();
   /** The room that is taken by the numbers of a ship: its hull and what is left of it, what it burns, what it will fire. */
-  private numbers(f: Foe): Mark[] {
-    const k = this.small(f) * this.z, m = this.mark(f), l = f.acts.some((a) => a.t === "load" && a.n !== undefined) ? this.loads(f) : null, line = (at: Spot, xs: readonly number[], y: number, r: number, z = this.z): Mark[] => xs.map((x) => ({ x: at.x + x * z, y: at.y + y * z, r: r * z }));
+  /** `grips`: for the number of a hand, to which what stands over a container gives way. */
+  private numbers(f: Foe, grips = false): Mark[] {
+    const k = this.small(f) * this.z, m = this.mark(f), at = f.acts.some((a) => a.t === "load" && a.n !== undefined) ? this.loadsAt(f) : null, l = at === null || (grips && this.sideBySide(f, at) !== null) ? null : this.loads(f), line = (at: Spot, xs: readonly number[], y: number, r: number, z = this.z): Mark[] => xs.map((x) => ({ x: at.x + x * z, y: at.y + y * z, r: r * z }));
     return [...line(m, [0, 58], 0, 27, k), ...line(m, [f.hull > 99 ? 98 : 84], 0, 24, k), ...(grazes(f) > 0 ? line(this.burns(f), [-26, 0, 26], 0, 14) : []), ...(l === null ? [] : this.phone ? line(l, [0, 40, 80, 120], 0, 14) : line(l, [-24, 0, 24], 9, 18))];
   }
   /** So far the number of a ship that is dragged steps aside of the numbers that keep their place. */
@@ -1286,7 +1303,7 @@ export class Stage {
   private wristOf(a: Hand): Spot | null {
     const at = this.trial && this.grasped(a.on) !== undefined ? (this.arms.heel?.(a.id) ?? this.p(a.id)) : null; if (at === null) return null;
     // An arm that passes another ship on its way does not put its number on that ship's, nor on a wreck's, nor on the name or the number of a resting hand: it stands nearer to the palm, or further down the arm.
-    const { foes, arms, things } = this.asSeen, others = [...foes.flatMap((f) => (/* on a phone those of its own ship are on the ship */ (f.id === a.on && !this.phone) || this.felled.has(f.id) ? [] : this.numbers(f))), ...this.callMarks(), ...arms.flatMap((q) => (q.on === null && !this.drags(q.id) ? [{ ...this.p(q.id), r: 14 * this.z }] : [])), ...things.flatMap((q) => (q.home === null && !this.drags(q.id) ? [{ ...this.p(q.id), r: 14 * this.z }] : []))], p = this.p(a.id); if (others.every((n) => Math.hypot(n.x - at.x, n.y - at.y) > n.r + 14 * this.z)) return at;
+    const { foes, arms, things } = this.asSeen, others = [...foes.flatMap((f) => (/* on a phone those of its own ship are on the ship */ (f.id === a.on && !this.phone) || this.felled.has(f.id) ? [] : this.numbers(f, true))), ...this.callMarks(), ...arms.flatMap((q) => (q.on === null && !this.drags(q.id) ? [{ ...this.p(q.id), r: 14 * this.z }] : [])), ...things.flatMap((q) => (q.home === null && !this.drags(q.id) ? [{ ...this.p(q.id), r: 14 * this.z }] : []))], p = this.p(a.id); if (others.every((n) => Math.hypot(n.x - at.x, n.y - at.y) > n.r + 14 * this.z)) return at;
     return clearest([at, { x: (at.x + p.x) / 2, y: (at.y + p.y) / 2 }, p, ...[24, 48, 72].flatMap((q) => this.arms.along?.(a.id, q * this.z) ?? [])], others, 44 * this.z);
   }
   /** The fight as its hands are seen: one that waits is at the ship it takes hold of next turn (`laid.ts`). */

@@ -2559,6 +2559,35 @@ test("in the new look no sentence stands on the board, and every icon says what 
   expect(said.size).toBeGreaterThan(40);
 }, 120_000);
 
+test("on a phone nothing that is said of a ship lies on a container held out over a bay, nor on the grip of a hand on the ship", async () => {
+  // What a ship strikes with stood on the container under it, and on that one's number, on every second board like these (2026-12-24).
+  const bad: string[] = []; let boards = 0, seen!: { p(id: string): Spot; z: number; crate(id: string): number; deep(id: string): number; hulls: unknown; icons: readonly (Spot & { readonly w: number; readonly h: number; readonly id: string; readonly says: string })[] };
+  // The wrist of a hand on a ship is a little under its middle, to the right or to the left.
+  heel = (id) => { const q = seen.p(id); return { x: q.x + (id === "a1" ? 27 : -32) * seen.z, y: q.y + 37 * seen.z }; };
+  // As large as they are drawn there: a rack of hers says how large.
+  cargo.set("rack:0", { x: 554, y: 215, r: 12, wide: 26, high: 20 } as Spot & { readonly r: number });
+  rests = painted = whole = true;
+  try {
+    const rows = [["picket"], ["boom", "tick"], ["leastSaid", "boom", "picket"], ["cutter", "boom", "kettle"], ["picket", "loft", "hospital", "boom"], ["tick", "boom", "picket", "bouncer", "tick"]];
+    for (const kinds of rows) for (const many of [1, 2]) for (const ribs of [[0], [1], [2], [3], [4], [0, 1, 2, 3, 4]]) for (const held of ribs.length > 1 ? [false] : [false, true]) {
+      // The second blow is one that is still loading.
+      const acts = (i: number): Act[] => Array.from({ length: many }, (_, n) => (n === 1 ? { t: "load", n: 9 + i, in: 2 } : { t: "shot", n: 4 + i, rib: i }) as Act);
+      const s = board({ hand: ["palm:3", "palm:77", "palm:78", "palm", "palm"], foes: kinds.map((kind, i) => ({ kind, pull: 400, acts: acts(i) })), things: ribs.map((rib, i) => ({ kind: "crate", n: 7, in: `a${i}`, rib })), on: held ? { a1: "f1", ...(kinds.length > 1 ? { a2: "f2" } : {}) } : {}, turn: 2 });
+      const stage = up(844, 390, true); seen = stage as unknown as typeof seen; seen.hulls = { draw: () => undefined, way: () => null, gun: () => null, breaks: () => undefined, size: () => undefined, dispose: () => undefined, great: () => false };
+      await lies(stage, s); boards++;
+      const taken = [...s.things.filter((q) => q.home === null).map(({ id }) => ({ what: "a container", x: seen.p(id).x - seen.crate(id) / 2, y: seen.p(id).y - seen.deep(id) / 2, w: seen.crate(id), h: seen.deep(id) })), ...written.filter((q) => held && (q.s === "77" || q.s === "78")).map((q) => ({ ...q, what: "a grip" }))];
+      if (held) expect(taken.length, kinds.join()).toBe(3);
+      for (const c of taken) for (const q of seen.icons.filter((i) => s.foes.some((f) => f.id === i.id))) {
+        const w = Math.min(q.x + q.w, c.x + c.w) - Math.max(q.x, c.x), h = Math.min(q.y + q.h, c.y + c.h) - Math.max(q.y, c.y);
+        if (w > 4 && h > 4) bad.push(`${kinds.join()}, ${many} each, containers over ${ribs.join()}${held ? ", held" : ""}: "${q.says}" of ${q.id} at ${Math.round(q.x)},${Math.round(q.y)} lies ${Math.round(w)}x${Math.round(h)} on ${c.what}`);
+      }
+      stage.dispose();
+    }
+  } finally { heel = null; rests = painted = whole = false; cargo.delete("rack:0"); }
+  expect(boards).toBeGreaterThan(120);
+  expect(bad).toEqual([]);
+});
+
 test("in the new look every act of every ship has an icon, and its number is what then comes of it", () => {
   const does_ = (kind: string, act: Act): State => board({ hand: ["palm", "palm"], foes: [{ kind, acts: [act] }, "picket"], crates: 3, on: { a0: "c1" } }), asks_ = (s: State): ReturnType<typeof rules.signs> => rules.signs(s as unknown as Fight, s.foes[0] as unknown as Fight["foes"][number], rules.ends(s as unknown as Fight));
   // Whatever a ship does by itself, also what it comes to only once, and what the fight knows for all of them.
