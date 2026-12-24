@@ -116,7 +116,7 @@ const facts: Bible["facts"] = [
   { id: "boss-1.tie", says: "The Hangman Express is the Devil's, and he sends it after her.", tie: { from: "boss-1", to: "villain", how: "serves" } },
   { id: "boss-1.harm", says: "The Hangman Express took the back carriage with Buck in it.", harm: { by: "boss-1", to: "ox" } },
   { id: "boss-2.tie", says: "The Company Town is the Devil's works, and he sets it on her.", tie: { from: "boss-2", to: "villain", how: "serves" } },
-  { id: "bright.wheel", says: "Buck's partner Bright walks a wheel in the Steerworks, and comes aboard as the train goes by." },
+  { id: "bright.works", says: "Buck's partner Bright walks a wheel in the Steerworks, and comes aboard as the train goes by." },
   { id: "boss-2.makes", says: "The Company Town builds what is sent after the train, and each model is worse than the last." },
   { id: "turn.mask", says: "In the last act the Devil drops the cattleman: no joke, no offer and no \"ma'am\". He rides beside the train without a word, as tall as the engine, until he comes for the cab." },
   { id: "world.rim", says: "At the rim the cows who walked all the way up stand at the cattle guard, and not one will step on it." },
@@ -244,7 +244,7 @@ const act2: Scene[] = [
   // speaks of it here, and Bright is no prisoner of its (the owner, 2026-12-24).
   {
     key: "a2-open", act: 2, day: 0, slot: "cutscene", title: "Slag Flats", fight: false,
-    meets: meet(["yokemate", "ox"]), states: ["bright.wheel"],
+    meets: meet(["yokemate", "ox"]), states: ["bright.works"],
     showsBoss: true,
     lines: [say("ox", "That's the Steerworks. My partner Bright's in there somewhere, walking a wheel.")],
   },
@@ -269,7 +269,7 @@ const act2: Scene[] = [
   // Bright in the wheel by the line, with the other half of Buck's yoke on. He gets out of it and climbs aboard.
   {
     key: "a2-late", act: 2, day: 10, slot: "late", title: "Company Property", fight: false,
-    meets: meet(["yokemate", "ox"]), states: ["bright.wheel"],
+    meets: meet(["yokemate", "ox"]), states: ["bright.works"],
     showsBoss: true,
     opening: say("ox", "That's Bright, in the wheel by the line."),
     lines: [say("yokemate", "Buck? You took your time."), say("ox", "I had to wait for a train.")],
