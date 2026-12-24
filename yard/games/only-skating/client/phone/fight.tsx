@@ -18,21 +18,23 @@
 
 import { cardLabel } from "../../../../packages/core/src/index.ts";
 import type { FoeTrait } from "../../../../packages/core/src/index.ts";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ComponentProps, ReactNode } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import type { ActionKey, DesignBox, FigureId, Intent, Point, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 import { asksToRead } from "../../../../packages/shell/src/lesson/lead.ts";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../../packages/shell/src/ui/DragLayer.tsx";
 import { drags, startDrag } from "../../../../packages/shell/src/ui/drag.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { InPlay } from "../../../../packages/shell/src/ui/InPlay.tsx";
+import { useTextFactor } from "../../../../packages/shell/src/ui/text-px.ts";
 import { TIP_STANDS, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { Card } from "../card.tsx";
 import { game } from "../../content/index.ts";
 import { wayOf } from "../../content/keys.ts";
 import { Chipper, feedOf, mealOf } from "../chipper.tsx";
@@ -40,7 +42,7 @@ import { BoardSign, noLanding } from "../board-sign.tsx";
 import type { Over, Seen } from "../costs.ts";
 import { OverHim, overSays, overWide } from "../does.tsx";
 import { Pile, Undo, Wheel } from "../grip.tsx";
-import { Asked, LandComes, LandMark, NoLanding, SkateMark, holdsOf, landHigh, landLook, landOut, landWide } from "../land.tsx";
+import { Asked, LandComes, LandMark, NoLanding, SkateMark, holdsOf, landHigh, landLook, landOut, landUp, landWide } from "../land.tsx";
 import { Board, RideOn } from "../tail.tsx";
 import { u, unit, unitOf } from "../unit.ts";
 import { BossName, bossName } from "../boss-name.tsx";
@@ -83,7 +85,7 @@ import { Carried, HerLight, inTheAir, teaches } from "../hand-moves.tsx";
 import type { Lifts } from "../hand-on.ts";
 import { HAND_PLACE, liftedFrom, useHandOn } from "../hand-on.ts";
 import { SlimFace } from "../hand-slim.tsx";
-import type { FightLayout, LineView, Shape, SkateObs } from "../shape.tsx";
+import type { Fallen, FightLayout, LineView, Shape, SkateObs } from "../shape.tsx";
 import { DROP, END, ZONE, mechOf, pageObs } from "../shape.tsx";
 import { endsOnTheCook } from "../stop-figure.tsx";
 import { FightEnds } from "../last.tsx";
@@ -297,7 +299,7 @@ function SaidBeside(props: { readonly lines: ReturnType<typeof saidLines>; reado
       {says.map((s, i) => (
         <div key={i} data-region="captions" style={{ position: "absolute", ...place(i), boxSizing: "border-box", padding: "3px 8px 4px", borderRadius: "var(--radius)", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))", fontSize: "var(--fs-sm)", lineHeight: 1.2 }}>
           {s.by !== null && (
-            <span data-words="line" className="display" style={{ display: "block", fontSize: PHONE.rules, lineHeight: 1.2, opacity: 0.85 }}>
+            <span data-words="line" className="display" style={{ display: "block", fontSize: asText(PHONE.rules), lineHeight: 1.2, opacity: 0.85 }}>
               {s.by}
             </span>
           )}
@@ -318,12 +320,20 @@ function roomBefore(l: Pick<FightLayout, "hero" | "foes" | "kerb">, f: FightLayo
   return { to: from - f.plate.x, room: from - Math.max(...[l.hero, ...l.foes].filter((o) => o.feet.x < f.feet.x).map((o) => body(o).x + body(o).w)) };
 }
 
+/** Where the words over a foe that fell stand, `size` large: over his signs, and before one who gets up on legs of his own, who is no higher than they are while he kneels. */
+function besideFallen(l: FightLayout, fallen: Fallen | null, size: number): ComponentProps<typeof FallenWords>["at"] {
+  const at = overFallen(l, fallen, { signs: l.kerb.iron + MARK_H.phone, size });
+  if (at === null || fallen?.ms === undefined) return at;
+  const f = placeOf(l, fallen.uid);
+  return { ...at, x: figureRect(f.feet, f.height, l.kerb.y).x, ends: true };
+}
+
 /** How wide the ring at a foe's feet is while what is held can go on him, in px. */
 const AIM_RING = 46;
 
 export function PhoneFight(props: Props) {
   const { model: m, send, box } = props;
-  const on = useHandOn();
+  const on = useHandOn(), text = useTextFactor();
   /** The card the last press of a finger was on. */
   const pressed = useRef<number | null>(null);
   /** She points at riding on, or at landing on the place's thing. */
@@ -355,7 +365,6 @@ export function PhoneFight(props: Props) {
   const mech = lessOff(mechOf(o), m.crumpled);
   const crowd = mech?.line.crowd ?? null;
   const chipper = mech?.line.chipper ?? null;
-  const opening = openingLines(enc, mech?.line ?? null, boardLine(o, deal));
   const name = (uid: number): string => ((e) => e?.cast ?? e?.name ?? "one of them")(laid.enemies.find((e) => (e.uid as number) === uid));
   const act = (key: ActionKey) => send({ kind: "act", key });
   const openPile = (drawer: string) => send({ kind: "drawer", open: drawer });
@@ -366,6 +375,8 @@ export function PhoneFight(props: Props) {
   const lands = landings(o.turn);
   const skate = skateEnd(o.turn);
   const theirs = m.shell.replayKind === "other", rides = rideLeaves(o, asksRide && !theirs);
+  // Gone as they set out: whoever comes over to her passes where it hangs.
+  const opening = theirs ? [] : openingLines(enc, mech?.line ?? null, boardLine(o, deal));
   const aim = m.aim;
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
   const held = presentedHand(m)!;
@@ -375,7 +386,7 @@ export function PhoneFight(props: Props) {
   const pointed = asked === null ? undefined : o.turn?.ends.find((e) => e.key === asked);
   // Where the words of what lies under the iron stand that is weighed against the foes: LAND's, RIDE ON's and a held card's.
   const herSide = { [TIP_STANDS]: `foot ${overIron(l)} ${10 * l.u} ${400 * l.u}` };
-  const look = landLook(l, { phone: true, w: box.size.w, to: box.size.w }, holdsOf([...lands.values()], costs, would));
+  const look = landLook(l, { phone: true, w: box.size.w, to: box.size.w }, holdsOf([...lands.values()], costs, would), text);
   // What each will do, over his head: nobody's over another's.
   const { does, rows } = overRows(l, foes.map((e) => ({ uid: e.uid as number, intent: overHead(e, enc, { costs, lost, moves }), over: costs.blows.get(e.uid as number), stops: stops.has(e.uid as number) })), box.size.w);
   const asking = asksOver(foes.map((e) => e.uid as number).filter((uid) => debtOn(mech, uid) !== null), does, box.size.w);
@@ -475,7 +486,7 @@ export function PhoneFight(props: Props) {
         const dropRect = foeDropRect(f);
         const k = aimKeys.find((x) => x.target === uid)?.key ?? null;
         const taking = mark(DROP.foe(uid));
-        const then = end === undefined ? undefined : endThen(would, end.key), strip = { x: Math.round(f.plate.x + f.plate.w / 2), y: landTop(l) };
+        const then = end === undefined ? undefined : endThen(would, end.key), strip = { x: Math.round(f.plate.x + f.plate.w / 2), y: landTop(l) - Math.round(landUp(look) * l.u) };
         const comes = landsWith(would, `endTurn:land:${uid}`), none = mech === null ? null : noLanding(mech.line, uid);
         const mayLand = end !== undefined && legal.has(end.key) && !theirs, says = mayLand || (end === undefined && (comes !== null || (none !== null && plate.hp > 0 && !theirs)));
         // A card that is up lies over all of the page. What it would lie over of his column goes up onto its head, his health and the landing on him as they stand one over the other.
@@ -533,7 +544,7 @@ export function PhoneFight(props: Props) {
       <CarriedCard taken={m.taken ?? null} layout={l} />
       <SignAnswers draws={m.draws ?? null} />
       <ThrownCards flung={m.flung ?? null} deck={o.run.deck} l={l} phone />
-      <FallenWords fallen={m.fallen ?? null} short={shortOf(trick)} at={overFallen(l, m.fallen ?? null, { signs: l.kerb.iron + MARK_H.phone, size: 20 })} size={20} wide={box.size.w} />
+      <FallenWords fallen={m.fallen ?? null} short={shortOf(trick)} at={besideFallen(l, m.fallen ?? null, 20)} size={20} wide={box.size.w} />
       <div data-goes="all-out" style={{ display: "contents" }}>
       <Stopped fired={m.fired ?? null} faces={held.inPlay} />
       <MakesRoom landed={counted.landed} obs={counted.obs}>

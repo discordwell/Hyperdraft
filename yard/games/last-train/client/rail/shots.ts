@@ -10,8 +10,8 @@ import type { Marks, Pen, Point } from "./marks.ts";
 import { out, over, scrap, star } from "./marks.ts";
 import { chip } from "./pot.ts";
 
-/** All that flies on its own: what the train throws, a ladle's slag, the Ice Car's block, the Riverboat Queen's chips, Doctor Sulfur's bottles and his weight, and the Devil's gravy. */
-export type Missile = Shot | "slag" | "ice" | "chips" | "bottle" | "weight" | "gravy";
+/** All that flies on its own: what the train throws, a ladle's slag, the Ice Car's block, the Riverboat Queen's chips, Doctor Sulfur's bottles and his weight, the Devil's gravy, the plate Model Two rolls out, the Gun Van's parcels, the Mail Engine's burning letters, and the peal of the Chair's bell. */
+export type Missile = Shot | "slag" | "ice" | "chips" | "bottle" | "weight" | "gravy" | "plate" | "parcels" | "letters" | "peal";
 
 /** How long the mouth it leaves shows a flash, and how long its streak takes to run in once it has landed. */
 const MOUTH_MS = 60;
@@ -55,9 +55,38 @@ export function weight(pen: Pen, r: number, line: number): void {
   for (const side of [-1, 1]) pen.dot(side * 2.2 * r, 0, r, DRAW.iron, line).dot(side * 2.2 * r - 0.3 * r, -0.34 * r, 0.28 * r, DRAW.steel);
 }
 
+/** A plate still hot from between two rollers, seen along its edge: flat, square before and drawn out behind. */
+function plate(pen: Pen, l: number, h: number, line: number): void {
+  pen.poly([-2.2 * l, -0.1 * h, -0.9 * l, -0.8 * h, l, -h, 1.12 * l, -0.5 * h, 1.12 * l, 0.8 * h, l, h, -0.9 * l, 0.7 * h], DRAW.lamp, line);
+  pen.poly([-1.7 * l, -0.2 * h, -0.8 * l, -0.6 * h, 0.94 * l, -0.76 * h, 0.94 * l, -0.05 * h, -0.8 * l, -0.05 * h], DRAW.white);
+}
+
+/** A round parcel tied both ways with red ribbon, its bow on top. */
+function parcel(pen: Pen, x: number, y: number, r: number, line: number, k: number): void {
+  pen.poly([x, y - 0.95 * r, x - 0.75 * r, y - 1.6 * r, x - 0.85 * r, y - 0.95 * r], DRAW.devil, line).poly([x, y - 0.95 * r, x + 0.75 * r, y - 1.6 * r, x + 0.85 * r, y - 0.95 * r], DRAW.devil, line);
+  pen.dot(x, y, r, DRAW.paper, line / k);
+  pen.poly([x - 0.18 * r, y - 0.98 * r, x + 0.18 * r, y - 0.98 * r, x + 0.18 * r, y + 0.98 * r, x - 0.18 * r, y + 0.98 * r], DRAW.devil).poly([x - 0.98 * r, y - 0.18 * r, x + 0.98 * r, y - 0.18 * r, x + 0.98 * r, y + 0.18 * r, x - 0.98 * r, y + 0.18 * r], DRAW.devil);
+}
+
+/** A letter on fire, its flame behind it. */
+function letter(pen: Pen, x: number, y: number, r: number, line: number): void {
+  pen.poly([x - 0.7 * r, y - 0.6 * r, x - 2.4 * r, y - 0.75 * r, x - 1.7 * r, y - 0.2 * r, x - 2.9 * r, y + 0.15 * r, x - 1.6 * r, y + 0.3 * r, x - 2 * r, y + 0.8 * r, x - 0.7 * r, y + 0.6 * r], DRAW.lamp, line);
+  pen.poly([x - r, y - 0.62 * r, x + r, y - 0.62 * r, x + r, y + 0.62 * r, x - r, y + 0.62 * r], DRAW.paper, line).poly([x - r, y - 0.62 * r, x + r, y - 0.62 * r, x, y + 0.16 * r], DRAW.white, line * 0.7);
+}
+
+/** What a bell sends out: rings of it, one behind another, each wider than the one before. */
+function peal(pen: Pen, r: number, n: number, line: number): void {
+  for (let i = n; i >= 0; i--) {
+    const wide = r * (1 + 0.34 * i), at = -0.95 * r * i, thick = r * (0.3 - 0.04 * i);
+    const bow = (out: number): number[] => Array.from({ length: 9 }, (_, j) => [at + out * Math.cos((j / 8 - 0.5) * 2) - wide, out * Math.sin((j / 8 - 0.5) * 2)]).flat();
+    const inner = bow(wide - thick);
+    pen.poly([...bow(wide), ...Array.from({ length: 9 }, (_, j) => [inner[16 - 2 * j]!, inner[17 - 2 * j]!]).flat()], i % 2 === 0 ? DRAW.white : DRAW.lamp, line);
+  }
+}
+
 /**
  * How large each is by its blow's size, px at scale 1: iron's half length and half height, how round a puff, an ember, a
- * lump of slag, a block of ice, a ball and a bottle are, how far apart a handful flies, and how thick the streak behind them is. A
+ * lump of slag, a block of ice, a ball and a bottle are, a parcel, half a letter's length and a bell's first ring, how far apart a handful flies, and how thick the streak behind them is. A
  * heavy one is half as large again as a hit, and a crushing one twice that: 17 and 60 are told apart before they land
  * (2026-12-24).
  */
@@ -69,6 +98,12 @@ const BALL = [3.6, 4.6, 6.5, 9] as const;
 const CHIP = [13, 15, 18, 24] as const;
 const BOTTLE = [12, 15, 20, 30] as const;
 const WEIGHT = [14, 17, 22, 32] as const;
+const PLATE = [[24, 6], [32, 8], [46, 12], [84, 21]] as const;
+const PARCEL = [11, 13, 16, 24] as const;
+const LETTER = [11, 13, 16, 23] as const;
+const PEAL = [20, 26, 35, 54] as const;
+/** Where each parcel or letter of a post is, in halves of its width: one, and one more for each size of the blow. */
+const POST = [[0, 0], [-3.1, -1.1], [-3.6, 1.5], [-6.2, 0.2]] as const;
 /** Where each chip of a handful is, in halves of its width: so many of them as the blow is heavy. */
 const CHIPS = [[0, 0], [-1.7, -0.75], [-1.9, 0.95], [-3.5, 0.1], [0.5, -1.35], [-3.7, -1.5], [-0.4, 1.6], [-5.2, 0.7]] as const;
 const APART = [1, 1, 1.25, 1.75] as const;
@@ -89,6 +124,10 @@ function thing(pen: Pen, kind: Missile, n: Size, k: number, chips: string): void
   else if (kind === "ice") ice(pen, ICE[n], line);
   else if (kind === "bottle") bottle(pen, BOTTLE[n], line);
   else if (kind === "weight") weight(pen, WEIGHT[n], line);
+  else if (kind === "plate") plate(pen, PLATE[n][0], PLATE[n][1], line);
+  else if (kind === "peal") peal(pen, PEAL[n], 1 + Math.min(n, 2), line);
+  else if (kind === "parcels") for (const [x, y] of POST.slice(0, n + 1)) parcel(pen, x * PARCEL[n], y * PARCEL[n], PARCEL[n], line, k);
+  else if (kind === "letters") for (const [x, y] of POST.slice(0, n + 1)) letter(pen, x * LETTER[n], y * LETTER[n], LETTER[n], line);
   else if (kind === "chips") for (const [x, y] of CHIPS.slice(0, 2 * n + 2)) chip(pen, x * CHIP[n], y * CHIP[n], CHIP[n], line, chips);
   else if (kind === "shot") {
     for (const [x, y] of [[0, 0], [-16, -11], [-13, 12], [-32, -2], [10, -8]] as const) pen.dot(x * APART[n], y * APART[n], BALL[n], DRAW.ironDeep, line / k);
@@ -99,8 +138,10 @@ function thing(pen: Pen, kind: Missile, n: Size, k: number, chips: string): void
   }
 }
 
-/** The ink of the streak behind it, or none behind steam, which is its own. */
-const STREAK: Readonly<Record<Missile, string | null>> = { iron: DRAW.white, shot: DRAW.white, ember: DRAW.lamp, slag: DRAW.lamp, ice: DRAW.white, steam: null, chips: DRAW.white, bottle: DRAW.white, weight: DRAW.white, gravy: DRAW.patch };
+/** The ink of the streak behind it, or none behind steam and a bell's peal, which are their own. */
+const STREAK: Readonly<Record<Missile, string | null>> = { iron: DRAW.white, shot: DRAW.white, ember: DRAW.lamp, slag: DRAW.lamp, ice: DRAW.white, steam: null, chips: DRAW.white, bottle: DRAW.white, weight: DRAW.white, gravy: DRAW.patch, plate: DRAW.lamp, parcels: DRAW.white, letters: DRAW.lamp, peal: null };
+/** The inks of the scraps it knocks out, by turns, where they are not of the iron it struck. */
+const SCRAPS: Readonly<Partial<Record<Missile, readonly [string, string]>>> = { slag: [DRAW.white, DRAW.lamp], ice: [DRAW.white, DRAW.white], bottle: [DRAW.moon, DRAW.moon], gravy: [DRAW.patch, DRAW.patch], plate: [DRAW.lamp, DRAW.white], parcels: [DRAW.paper, DRAW.devil], letters: [DRAW.paper, DRAW.lamp] };
 
 /** What is left where it lands: chips of what was struck, or a breath of steam, going on the way the blow went. */
 function leaves(marks: Marks, kind: Missile, n: Size, lands: number, at: () => Point, turn: number, k: number, chips: string): void {
@@ -117,13 +158,14 @@ function leaves(marks: Marks, kind: Missile, n: Size, lands: number, at: () => P
     return;
   }
   if (n === 0) return;
+  const inks = kind === "chips" ? ([chips, DRAW.paper] as const) : (SCRAPS[kind] ?? ([DRAW.steel, DRAW.lamp] as const));
   marks.add(lands, lands + LEAVES_MS, (pen, t) => {
     const u = over(t, lands, LEAVES_MS);
     const p = at();
     for (let i = 0; i < 1 + n; i++) {
       const a = turn + (i - n / 2) * 0.7;
       const d = (20 + (60 + 16 * n) * out(u)) * k;
-      pen.at(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d + 46 * k * u * u, a + u * 5, k * (1 - 0.6 * u)).poly(scrap(i, 7 + 1.5 * n), kind === "chips" ? (i % 2 === 1 ? DRAW.paper : chips) : kind === "gravy" ? DRAW.patch : kind === "ice" ? DRAW.white : kind === "bottle" ? DRAW.moon : i % 2 === 1 ? DRAW.lamp : kind === "slag" ? DRAW.white : DRAW.steel, 2.5 * k);
+      pen.at(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d + 46 * k * u * u, a + u * 5, k * (1 - 0.6 * u)).poly(scrap(i, 7 + 1.5 * n), inks[i % 2 as 0 | 1], 2.5 * k);
     }
   });
 }

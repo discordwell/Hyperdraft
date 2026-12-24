@@ -1014,13 +1014,13 @@
   },
   "chair": {
    "name": "The Chair",
-   "like": "imp",
-   "who": "The Chair, the head of the committee that runs the Devil's works",
-   "look": "An enormous wing-backed armchair, as tall as two men, overstuffed and deep-buttoned, on four small castor wheels; and far down in the middle of its seat, hardly bigger than one of its cushions, sits a tiny, very old imp, the chairman. His little boots stick straight out in front of him and do not reach the edge of the seat. He has a large bald head with two worn-down horns, white side whiskers wider than his shoulders, a stiff collar and a very severe look, and his hands lie folded on his waistcoat. Nearly the whole picture is chair. It is read by its silhouette: a giant winged armchair with somebody very small in it. The chair's leather is a deep slate plum with a few big buttons, a bone-white lace cloth hangs over its headrest, and its castors are pale steel; the chairman's skin is grey-green like dead grass and his suit charcoal slate; the fat seat cushion under him, and the piping along the chair's edges, are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "like": "machine",
+   "who": "The Chair, chairman of the Steering Committee of the Devil's works, driven alongside in his chair to call her to order",
+   "look": "The old chairman never gets up, so his chair has been bolted to a wagon: a short low iron wagon on four small flanged rail wheels, and on it, facing forward, one very tall, narrow boardroom chair of dark wood, twice as high as the man in it, the two posts of its back ending at the top in a pair of long curved cow's horns. Close behind the chair stands the little upright boiler that drives it, with one thin stack. In the chair sits a small, stiff, very old imp with a large bald head, two worn-down horns, white side whiskers wider than his shoulders, a high stiff collar and a most severe look. On his knees, in both hands, he holds a steel hand bell nearly as big as himself. It is read by its silhouette: a tall horned chair on a little wagon, with a small whiskered man in it. His skin is grey-green, his suit charcoal slate, the bell pale steel, the wood deep plum, wagon and boiler slate iron; the padded back and seat of the chair are deep raspberry pink, a cool bluish pink and never scarlet.",
    "poses": {
-    "idle": "the armchair standing square on its four castors, the tiny chairman bolt upright in the middle of the seat with his hands folded",
-    "attack": "the motion being carried: the armchair has sprung open as a reclining chair does, its back dropped flat toward screen-right and a thick padded footrest shot out from under the seat toward screen-left like a kicking boot, a lemon-white flash at its end; the tiny chairman lies flat on his back on it, his hands still folded, his whiskers blown back",
-    "hit": "the armchair tipped back on its two back castors with the front ones in the air; one fat pale steel spring has burst up through the seat cushion, and the tiny chairman is bounced into the air on top of it, boots up, whiskers on end, still scowling"
+    "idle": "the wagon level on its wheels, the chairman bolt upright in his chair with the great bell standing mouth down on his knees, glaring toward the left edge of the picture",
+    "attack": "the call to order: the chairman, still in his seat, has leaned far out over the front of the wagon and swung the great bell in both hands down toward the left edge of the picture, a sharp lemon-white flash at its rim; the wagon has tipped forward with its back wheels off the ground, and his whiskers and the tails of his coat fly out behind him",
+    "hit": "the wagon rocked back on its back wheels with the front ones in the air; the great bell has come down over the chairman's head and shoulders, and under its rim only the two ends of his white whiskers stick out; his arms are flung wide and his little boots kick straight up"
    }
   },
   "cold_front": {
@@ -1074,12 +1074,12 @@
   "cow_tipper": {
    "name": "Cow Tipper",
    "like": "imp",
-   "who": "Cow Tipper, one of a crew who tip over whatever stands still",
-   "look": "A short, enormously broad imp built like a barrel, with a strongman's chest and shoulders, thick arms and two short bowed legs, in an old-time circus strongman's striped one-piece costume with a wide belt and soft laced boots. He has two small horns, a flat nose, a waxed moustache curled up at both ends and a very small cowboy hat tipped over one eye. He is never upright: his whole body always slants, stiff and comfortable, at half a right angle toward screen-left, his shoulder resting on empty air as if the air were solid. He is quite alone: there is nothing beside him that he could be leaning on. It is read by its silhouette: a barrel of a man leaning at an impossible slant on nothing at all. His skin is grey-green like dead grass; the little hat is slate, the belt and the boots deep plum; the costume has broad stripes, bone white and deep raspberry pink, a cool bluish pink and never scarlet.",
+   "who": "Cow Tipper, a farm lout who climbs aboard at night to tip over carriages, as others of his kind tip sleeping cows",
+   "look": "A huge slab of a farm boy, nearly as broad as he is tall, with an enormous round back and shoulders, long heavy arms, open palms as big as shovels, and short bowed legs on big bare feet. His head is small and sits low between his shoulders: big ears, small lemon-yellow eyes, a slow, pleased, gap-toothed grin, and one long stalk of straw in the corner of his mouth. Two short horns come up through the crown of his ragged straw hat. He wears baggy farm overalls rolled up to the knee, one strap undone and hanging down, with one big square patch on the knee, and under them a long-sleeved undershirt, the sleeves pushed up to the elbow. It is read by its silhouette: a round hill of shoulders, two great open hands, and a straw sticking out under a ragged hat. His skin is grey-green like dead grass, his overalls slate blue, the patch dusty sage green, his hat and the straw pale bone; the whole undershirt is deep raspberry pink, a cool bluish pink and never scarlet.",
    "poses": {
-    "idle": "leaning far over toward screen-left with one shoulder against the empty air, his arms folded, his legs crossed at the ankle and all his weight on one foot, his eyes half shut",
-    "attack": "the tip: both broad flat palms shoved out together toward screen-left at the full stretch of his arms, his whole body behind them in one long slanting line down to the toes, his cheeks puffed out, a lemon-white flash in front of his palms, the little hat jumping up off his head",
-    "hit": "tipped over the other way: he topples backward toward screen-right as stiff as a plank, on his heels, his toes up and his arms still folded, the little hat left hanging in the air where his head was, one eye open"
+    "idle": "feet wide apart and knees bent, leaning well forward, rubbing his two huge palms together, grinning toward the left edge of the picture at what he is just about to push",
+    "attack": "the shove: he has thrown his whole weight forward toward the left edge of the picture in one long slanting line, one shoulder and both flat palms rammed out ahead of him, a broad lemon-white flash all along them; his head is tucked down, his cheeks are puffed out, his bare toes dig in far behind him and the loose strap flies up. Nothing stands in front of him",
+    "hit": "tipped over himself, as stiff as a sleeping cow: he falls backward toward the right edge of the picture, straight as a plank, only his heels still down, both arms stretched stiffly out in front of him, his eyes wide open, the straw still in his mouth, his hat left hanging in the air where his head was"
    }
   },
   "coyote": {
@@ -1169,12 +1169,12 @@
    "name": "The Fence",
    "like": "machine",
    "wide": true,
-   "who": "The Fence, a stretch of barbed wire with something to sell",
-   "look": "A short stretch of cattle fence, a little wider than it is tall: three stout wooden posts with three thick strands of wire stretched tight between them, and on the wire a few big barbs, each as large as a cow's horn. The middle post is the tallest, and on it hangs a long heavy overcoat, with a wide hat set on the post's top above the empty collar. The coat's two sides have caught on the barbs and are held wide open, so that its lining shows, and there, as a dealer in stolen goods shows his wares, three things are pinned in a row: a big spoon, a cowbell and a horseshoe. Nobody is in the coat: between collar and hat is only bare wood, with no face. It is read by its silhouette: a fence, and in the middle of it a hat and a coat held open. The posts are silver-grey wood, the wire and the three things pale steel, the hat and the coat charcoal slate, and the whole lining of the coat is deep raspberry pink, a cool bluish pink and never scarlet.",
+   "who": "The Fence, a stretch of the Devil's own barbed wire, just now put up across her line",
+   "look": "A short stretch of barbed-wire fence, nearly twice as wide as it is high. Three thick, rough wooden fence posts have been nailed in a hurry onto one long heavy railway sleeper, which lies flat on the ground under all three; the middle post stands straight, and the outer two lean outward, each its own way. From post to post goes thick steel wire, three strands, one above the other, drawn tight, and on it sit a few big barbs, each as large as a cow's horn. On the top strand, left of the middle post, hangs a cow's leather collar with its bell, caught on a barb and torn open: somebody tried it before. The posts are bare wood, with no iron on them. It is read by its silhouette: three rough posts leaning three ways, spiked wire between them, and one bell hanging in it. Posts and sleeper are silver-grey wood, wire, barbs and bell pale steel; the collar, and the top of each post, dipped in the Devil's paint, are deep raspberry pink, a cool bluish pink and never scarlet.",
    "poses": {
-    "idle": "standing square across the way, the wires tight, the coat hanging wide open with the three things on its lining in plain sight",
-    "attack": "the sting: the wires have sprung far out toward screen-left like the string of a bow let go, their big barbs thrust forward with three small lemon-white flashes at the points; the coat is blown out wide on both sides like a pair of wings, and the hat is tipped forward",
-    "hit": "the wires pushed in deep toward screen-right and the posts leaning back after them, the coat folded shut over its goods like a man hit in the stomach, the hat jumped off its post into the air and the spoon flying out"
+    "idle": "standing square across the way, the posts planted, the wire drawn tight, the collar and its bell hanging still",
+    "attack": "the sting: the three strands of wire have sprung far out toward the left edge of the picture, like bowstrings let go, their big barbs leading, with three small lemon-white flashes at the foremost points; the posts lean after them, and the bell swings out on its collar",
+    "hit": "the wires are pushed in deep toward the right edge of the picture and the three posts bent back after them, their feet still nailed to the sleeper; one big barb has snapped off and flies up, and the collar with its bell is flung high over the top strand"
    }
   },
   "fence_rider": {
@@ -1201,15 +1201,15 @@
    }
   },
   "gun_car": {
-   "name": "Gun Car",
+   "name": "Gun Van",
    "like": "train",
    "wide": true,
-   "who": "Gun Car, the second car of the Night Mail, whose parcel is plainly a cannon",
-   "look": "A short flatcar on two small four-wheeled trucks, carrying a big field gun done up whole as a parcel, and nobody could take it for anything else: a long fat barrel pointing forward and up toward screen-left, two round cartwheels and the trail behind them, all wrapped close in thick paper with big neat folds, the muzzle closed with a flat round of paper tied on with string, like a jam pot. More string crosses the barrel, and one enormous bow is tied on top of its thick back end. It is a machine, not an animal or a person: no face, no eyes, no mouth, and nothing on it that could read as a face. It is read by its silhouette: a cannon wrapped in paper on a flatcar, with a bow on it. The paper is a pale bone grey, plain and blank all over, the flatcar's frame slate iron with pale steel wheels; the string, the great bow and one stripe along the flatcar's side are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "who": "Gun Van, the second car of the Devil's Night Mail, which delivers its parcels by cannon",
+   "look": "A short, low mail van built of thick riveted iron plates, with sloping ends, on two small four-wheeled trucks, a coupler at each end. On its flat roof sits a low round iron turret, and out of the turret sticks one long fat gun barrel, more than half as long as the van, pointing forward and a little upward toward screen-left. Low in the van's side is one broad mail slot with an iron flap, shut. At the right-hand end is a small open platform, and on it stands a thin imp in a postman's peaked cap, holding in both arms, as carefully as a baby, one big parcel, round as a cannonball, wrapped in plain paper and tied crosswise with string; two more lie at his feet. It is read by its silhouette: a low iron box, a long gun on its roof, and a man with a round parcel at its tail. The van is slate iron, the gun pale steel, the paper bone white and blank, the imp grey-green, his cap and jacket deep plum; the turret and the parcels' string are deep raspberry pink, a cool bluish pink and never scarlet.",
    "poses": {
-    "idle": "side-on and level on its wheels, the wrapped barrel raised toward screen-left, the paper round smooth over its muzzle, its bow neatly tied",
-    "attack": "the salvo: it has fired straight through its paper: the round over the muzzle has burst into big pointed flaps about a lemon-white flash, and three round pale steel balls fly ahead, one behind another, toward screen-left and up; the barrel has kicked back and the bow is thrown up in the air",
-    "hit": "rocked back on its back wheels with the front ones in the air, the wrapped barrel knocked up to point almost at the sky, its paper torn open along the side on bare slate iron, the string snapped and the bow hanging off by one end"
+    "idle": "side-on and level on its wheels, the gun raised a little toward screen-left, the postman standing very still with the round parcel in his arms",
+    "attack": "the salvo: a big lemon-white flash bursts from the muzzle and the barrel has kicked back; ahead of it three round paper parcels fly toward screen-left, one behind another, the ends of their string streaming behind them; on the platform the postman, his arms empty, has clapped both hands over his ears, and his cap jumps off his head",
+    "hit": "rocked back with its left-hand wheels in the air, the gun knocked up to point at the sky; the round parcel has jumped out of the postman's arms and he dives after it off the platform with both hands stretched out, his mouth wide open and his cap flying"
    }
   },
   "hangman": {
@@ -1275,24 +1275,24 @@
    "name": "Mail Engine",
    "like": "train",
    "wide": true,
-   "who": "Mail Engine, the engine of the Night Mail, which somebody has sent by post",
-   "look": "A small stubby locomotive, about twice as long as it is high, done up whole as a parcel: thick wrapping paper is folded close round it from end to end, and its shape gives it away at once, the round boiler, the tall stack, the dome and the square cab, each neatly wrapped, with big plain folds at the corners. String goes round it lengthwise and crosswise, and one enormous bow is tied on the top of its stack. Only what it runs on is left bare: three big spoked driving wheels and one small pair in front, and a slanted cowcatcher of pale steel bars toward screen-left. The front of the boiler is smooth paper, with no face, no lamp and nothing that could read as one. It is read by its silhouette: a locomotive wrapped in paper, with a bow on its stack. The paper is a pale bone grey, plain and blank all over, its frame slate iron; the string, the great bow and the driving wheels are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "who": "Mail Engine, the engine of the Devil's Night Mail, which burns the mail for coal and is told to run her down",
+   "look": "A small, high express engine, about twice as long as it is high, built round one single giant spoked driving wheel: it stands in the middle of the near side and rises higher than the boiler, under a round iron hood. One small wheel runs before it and one behind. The boiler is slim, with one tall thin stack, and low in front a sharp iron plough points toward screen-left. The boiler's front is one plain plate, with no face. Behind the boiler is a small open cab, and in it stands an imp in a postman's peaked cap, holding a coal shovel, and on the shovel, for coal, lies a heap of sealed envelopes. Behind the cab, where coal should be, fat mail sacks are piled high. It is read by its silhouette: a little engine round one giant wheel, with a heap of sacks at its tail. Its iron is slate, the sacks bone grey, the envelopes bone white and quite blank, the imp grey-green, his cap and jacket deep plum; the whole giant wheel is deep raspberry pink, a cool bluish pink and never scarlet.",
    "poses": {
-    "idle": "side-on and level on its wheels, heading toward screen-left, its paper smooth and its bow neatly tied",
-    "attack": "the delivery: charging toward screen-left, the round slate iron front of its boiler has burst out through the paper with a lemon-white flash, the torn paper curling back round it in big pointed flaps, the ends of the bow streaming, a jet of pale blue steam out of a split in the paper at the stack",
-    "hit": "rocked back with its front wheels in the air, the paper split open along its side on bare slate iron, the string snapped and its two ends flying up, the bow knocked crooked over the side of the stack"
+    "idle": "side-on and level on its wheels, heading toward screen-left, the postman in his cab holding the shovelful of envelopes ready for the fire",
+    "attack": "the delivery: charging toward screen-left at full speed, tipped forward over its sharp plough, with a broad lemon-white flash at the plough's point; from its stack a jet of pale blue steam streams back, and four envelopes whirl in it, their corners burning lemon-white; the postman leans out of the cab to see it land",
+    "hit": "stopped dead and rocked back, its plough and its front wheel up in the air; the mail sacks have slid forward and burst over the cab, the postman is buried up to his neck in envelopes with his cap over his eyes, and five more envelopes flutter in the air above him"
    }
   },
   "mail_van": {
    "name": "Mail Van",
    "like": "train",
    "wide": true,
-   "who": "Mail Van, the last car of the Night Mail, with a present for everybody",
-   "look": "A short, high railway van that is one huge square parcel on two small four-wheeled trucks: flat sides and a flat top of thick wrapping paper, folded at each end into two neat triangles, string round it both ways, and on top a truly enormous bow, as wide as the van is long. In the middle of its near side is one plain square flap of the paper, shut, held with a round blob of sealing wax. It has no windows and no door. It is a machine, not an animal or a person: no face, no eyes, no mouth, and nothing on it that could read as a face. It is read by its silhouette: a great square parcel on wheels under a giant bow. The paper is a pale bone grey, plain and blank all over, its frame slate iron with pale steel wheels; the string, the giant bow and the blob of wax are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "who": "Mail Van, the last car of the Devil's Night Mail, which brings what nobody wants to get",
+   "look": "A tall, narrow, closed mail van of upright planks under a high round roof, nearly as high as it is long, on two small four-wheeled trucks, a coupler at each end. From the top of its front end one thick pale steel arm slants up and out ahead of it toward screen-left: the mail hook, such as takes sacks off a post in passing. From the hook, clear of the van, hangs one huge fat mail sack, tied at the neck and as heavy as a boulder. In the middle of the van's near side is one broad mail slot under an iron hood, and half way out of it sticks one very big envelope, bone white with a broad dark plum border, as for a death, and quite blank. It has no windows, and no face. It is read by its silhouette: a tall round-roofed box holding a great sack out on one arm. The planks are deep slate plum, roof, frame and trucks slate iron, the sack bone grey; one broad band along the planks, and one broad stripe round the sack, are deep raspberry pink, a cool bluish pink and never scarlet.",
    "poses": {
-    "idle": "side-on and level on its wheels, a coupler at each end, its paper smooth, the flap shut and the giant bow standing up on its top",
-    "attack": "the special delivery: the square flap in its side has burst open with bright lemon-white light behind it, and a small square parcel with a small bow of its own has shot out of it and forward toward screen-left, striking there in the air with a sharp lemon-white flash; the giant bow is flung back",
-    "hit": "rocked back on its back wheels with the front ones in the air, its front corner crumpled in like a box somebody has kicked, the wax popped off, and the giant bow come undone into two long loose ends high in the air"
+    "idle": "side-on and level on its wheels, the arm held up and out toward screen-left, the great sack hanging straight down from it, clear of the ground",
+    "attack": "the delivery: the arm has swung down and forward at full reach and brought the great mail sack down toward screen-left like a sledgehammer, a broad lemon-white flash under it; the sack has split at its seam, and four white envelopes with dark borders fly out of it; the van leans forward after its blow, its right-hand wheels just off the ground",
+    "hit": "rocked back with its left-hand wheels in the air; the arm has been flung up and back over the van, and its own great sack has come down on the round roof and dented it; the neck of the sack is open and a few dark-edged envelopes tumble down the van's side"
    }
   },
   "medicine_show": {
@@ -1323,12 +1323,12 @@
    "name": "Model Two",
    "like": "machine",
    "wide": true,
-   "who": "Model Two, the machine the Devil's foundries built after Model One, and no improvement",
-   "look": "A squat iron steam machine on four small flanged rail wheels: a short fat riveted boiler with a short stack, and in front of it, carried on two short thick iron arms, one enormous rolling pin, a baker's, made for a giant's kitchen. The pin lies across the machine's front from side to side, thicker than the boiler: a smooth heavy roller with a round knobbed handle at each end, the near handle sticking out toward the viewer. Round the boiler a cook's apron is tied, with a neat bow at the back. It is a machine, not an animal or a person: no face, no eyes, no mouth, and nothing on it that could read as a face. It is read by its silhouette: a small machine behind a huge rolling pin. Its iron is a muted grey-blue slate with pale steel rivets, the rolling pin is smooth pale bone-grey wood with slate handles, the apron is bone white, and one broad band round the boiler and one round each end of the roller are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "who": "Model Two, the second machine the Devil's steelworks built to stop a stolen train: a rolling mill, to roll it flat",
+   "look": "A rolling mill on rail wheels. On a short iron frame with four small flanged wheels stand two massive square iron posts, joined across the top by one heavy crossbeam, like a gate. Between the posts, filling the gate from side to side, lie two huge smooth steel rollers, one close above the other, each as thick as a barrel; a screw with a hand wheel on top of the crossbeam presses them together. From between them, toward the left edge of the picture, comes one thick flat plate of white-hot steel, as wide as the rollers. Behind the gate sits the short boiler that turns them, with a stub of a stack. It is a machine, not an animal or a person: no face, no eyes, no mouth. It is read by its silhouette: a heavy square gate, two fat rollers in it, and a flat slab coming out of it. Its iron is slate with pale steel rivets, the rollers are bright pale steel, the plate lemon-white; the crossbeam and one broad band round the boiler are deep raspberry pink, a cool bluish pink and never scarlet.",
    "poses": {
-    "idle": "standing level on its four wheels, the rolling pin held out in front just clear of the ground, the apron hanging straight",
-    "attack": "the roll: both arms flung down and forward at full reach toward screen-left and the whole rolling pin come down with all the machine's weight on it, a broad flat lemon-white flash bursting out from under its front; the back wheels are lifted off the ground and the apron flies out behind",
-    "hit": "rocked back onto its back wheels, both arms thrown up so that the rolling pin stands crooked in the air above the boiler, one handle high and one low; the apron is blown up over the stack, and one rivet is popping off"
+    "idle": "standing level on its four wheels, the rollers at rest, and only the short square end of the white-hot plate sticking out between them",
+    "attack": "the roll: the rollers have spun and shot the white-hot plate out toward the left edge of the picture, flat and straight as a battering ram, half as long as the whole machine, a broad lemon-white flash at its far end; the back wheels have jumped off the ground behind it",
+    "hit": "thrown back onto its back wheels with the front ones in the air; the white-hot plate has been driven back against the rollers and has buckled into three big folds, the upper roller has jumped up crooked between its posts, and the hand wheel has flown off its screw into the air"
    }
   },
   "night_herd": {
@@ -1473,23 +1473,23 @@
    "name": "Model T-Bone",
    "like": "machine",
    "wide": true,
-   "who": "Model T-Bone, the newest thing out of the Company Town, built in a hurry, and the next one will be worse",
-   "look": "A small, high, narrow horseless carriage of sheet iron on four thin spoked wheels: a short square bonnet in front, behind it one empty buttoned seat with a tall folding hood standing up over it, and at the back a short bent stack. Across its front, on the ends of two thick iron arms, it carries in place of a bumper one enormous clean white bone, as wide as the carriage is high, with two round knobs at each end, such as a very big dog would bury. It has been put together too fast: one front wheel is smaller than the other three, and the bonnet is tied shut with a rope. It is a machine, not an animal or a person: its front is one plain smooth plate, with no lamps and no face. It is read by its silhouette: a tall little motor carriage behind a great bone. Its iron is a muted grey-blue slate with pale steel rivets, the hood charcoal slate, the seat deep plum, the bone bone white; the wheels and one broad band round the bonnet are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "who": "Model T-Bone, the newest model out of the Company Town, a stamping press sent to stamp her carriages flat",
+   "look": "A stamping press on rail wheels, tall and top-heavy. One squat iron arch stands on four small flanged wheels. Down through the top of the arch goes one thick upright steel screw, and across the head of the screw, high above the arch, lies one long heavy bar, twice as wide as the arch, which whirls round to drive the screw down. For weight the bar has two round knobs side by side at each of its ends, so that it has the very shape of one enormous clean bone, and bar and screw together make a great T. At the foot of the screw, under the arch, hangs the stamp: one solid square iron block with a plain flat foot. It is a machine, not an animal or a person: no face, no eyes, no mouth. It is read by its silhouette: a giant bone lying across the top of a post, over a squat arch on wheels. Its iron is slate with pale steel rivets, the screw pale steel, the bone-shaped bar smooth bone-white enamel; the arch's broad top and the stamp are deep raspberry pink, a cool bluish pink and never scarlet.",
    "poses": {
-    "idle": "standing level on its four wheels, the great bone held out in front just clear of the ground, the hood up",
-    "attack": "the crash: it has charged with its front wheels off the ground and driven the great bone out toward screen-left at the full reach of its two arms, with one broad lemon-white flash all along it; the hood is blown back flat and a round puff of pale blue steam stands at the stack",
-    "hit": "thrown back onto its two back wheels, the bone knocked up crooked over the bonnet, one front wheel come off and spinning in the air, the rope snapped, the bonnet sprung open and the hood clapped shut over the seat"
+    "idle": "standing level on its four wheels, the bone-shaped bar lying level across the top from left to right, the stamp drawn up under the arch",
+    "attack": "the stamp: it has thrown itself forward onto its front wheels toward the left edge of the picture, its back wheels high in the air, and the square stamp has shot out of the arch at the full length of its steel screw and struck down low in front, a broad flat lemon-white flash bursting out all round its foot; the bone-shaped bar has whipped round and stands aslant",
+    "hit": "rocked back onto its back wheels with the front ones in the air, the stamp hanging crooked under the arch; the bone-shaped bar has jumped clean off its screw and spins in the air above it, end over end, and two rivets pop off after it"
    }
   },
   "trestle_foreman": {
-   "name": "Trestle Foreman",
+   "name": "The Foreman",
    "like": "imp",
-   "who": "Trestle Foreman, who has the timbers of the Devil's high bridges sawn through",
-   "look": "A big heavy imp with a great drooping moustache, mounted like a cavalry officer, in dead earnest, on a carpenter's wooden sawhorse: one thick plain beam on four splayed legs, with no head, saddled like a charger, the reins looped round the beam's front end and a frayed rope's end nailed on behind for a tail. His big spurred boots stand in two stirrups and nearly reach the ground. In one fist he holds a long carpenter's saw with a few big teeth, upright, as an officer holds his sabre; the other fist holds the reins. Two small horns come up through his wide hat, which is pinned up at one side. It is read by its silhouette: a stout officer with a raised saw, astride a four-legged wooden trestle. His skin is grey-green like dead grass, his coat slate blue with pale steel buttons, his hat bone grey and his moustache white; the sawhorse is silver-grey wood, the blade pale steel; the saddle cloth and a broad sash across his chest are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "who": "The Foreman, boss of the Trestle Gang, the bridge carpenter who is sawing through the bridge she has to cross",
+   "look": "A big, stout, slow old bridge carpenter, with a round belly, sloping shoulders, thick bare forearms and a great drooping moustache. On his head, square between two short horns, sits a carpenter's little box-shaped cap folded out of plain paper, and behind one long ear sticks a flat pencil. Over a shirt with rolled sleeves he wears a carpenter's heavy apron, from his chest down to his shins, and out of its one wide pocket sticks a folding rule, in a zigzag. Over one shoulder he carries a bridge saw: one straight broad blade as long as he is tall, with big teeth along its lower edge and an upright wooden handle at each end. It is read by its silhouette: a stout man in a long apron with an enormous saw across his shoulder. His skin is grey-green like dead grass, moustache and cap bone white, his shirt slate blue, trousers and boots deep plum, the blade pale steel, the rule and handles silver-grey wood; the whole apron is deep raspberry pink, a cool bluish pink and never scarlet.",
    "poses": {
-    "idle": "sitting very upright in the saddle, the saw straight up before his shoulder, the reins short and his chin in the air; the sawhorse stands square on its four legs",
-    "attack": "the charge: the sawhorse pitched forward on its two front legs with its rope tail flying, he leaning out low over the end of the beam with the saw thrust straight ahead toward screen-left at full reach, a lemon-white flash at its tip, his moustache blown back",
-    "hit": "the sawhorse rears up on its two back legs like a frightened horse, stiff wooden legs and all; he hangs on to the reins with one fist, one boot out of its stirrup, his hat off in the air and the saw, bent like a bow, springing out of his other hand"
+    "idle": "standing with his boots apart, one fist holding the long saw across his shoulder, the other thumb hooked in his apron, one eye half shut, measuring something at the left edge of the picture",
+    "attack": "the cut: he has swung the long saw down off his shoulder with both fists on its near handle and drives it straight out flat toward the left edge of the picture at the full reach of his arms, a long thin lemon-white flash all along its teeth; one boot is stamped forward, the apron flies round his legs, and his face is as calm as before",
+    "hit": "knocked back on his heels with both hands thrown up; the long saw has sprung out of his fist and hums in the air above him, bent like a bow, the folding rule has shot out of his pocket to its whole zigzag length, and the paper cap is squashed down over his eyes"
    }
   },
   "tuba": {
@@ -1507,12 +1507,12 @@
    "name": "The Turntable",
    "like": "machine",
    "wide": true,
-   "who": "The Turntable, a railway turntable from the Devil's works, which turns whole trains end for end",
-   "look": "A giant wind-up gramophone on rail wheels: a low square iron box on four small flanged wheels, with a crank handle on its near side, and on top of the box one huge flat round disc, wider than the box. The disc is a railway turntable: straight across it, from edge to edge, is bolted one short length of track, and nothing else is on it. From the back of the box rises a thick bent neck that carries an enormous horn, open like a flower, as wide as the disc, its mouth turned toward screen-left; and from the same neck a heavy pale steel needle arm reaches down onto the disc. It is a machine, not an animal or a person: no face, no eyes, no mouth, and nothing on it that could read as a face. It is read by its silhouette: a great flower of a horn over a wide flat disc. Its iron is a muted grey-blue slate with pale steel rivets, the disc is charcoal slate with pale steel track, and the horn is pale steel outside and, inside its mouth, deep raspberry pink, a cool bluish pink and never scarlet.",
+   "who": "The Turntable, a locomotive turntable from the Devil's works, which swings whatever runs onto it round, end for end",
+   "look": "A railway turntable that has been put on wheels, to go and fetch her: a round pit of thick iron plates, shallow as a tub, on four small rail wheels; and across it, turning on a post in its middle, one stout iron bridge with two straight pale steel bars along its deck for an engine to stand on, longer than the pit is wide, so that both its ends stick out over the rim. Over its middle stands one tall narrow iron arch, a pair of long steer's horns bolted on its top, and from the arch one straight slanting rod runs down to each end of the bridge. At the bridge's right-hand end stands the turner, a small wiry imp in a flat cap, both hands on a tall iron lever. Machine and turner are one figure; the machine has no face. It is read by its silhouette: a low wide triangle with horns on top, over a round tub on wheels. Its iron is slate with pale steel rivets, the horns bone white, the imp grey-green; the arch and the rim of the pit are deep raspberry pink, a cool bluish pink and never scarlet.",
    "poses": {
-    "idle": "standing level on its four wheels, the disc flat with its track pointing toward screen-left, the needle arm down on it, the horn's mouth wide open",
-    "attack": "the turn: the disc tilted up steeply toward screen-left and swung round so that its track stands aslant, its front edge thrust out with a lemon-white flash; the horn has dipped low over it and blows one broad round blast of pale blue air toward screen-left; the crank stands straight up",
-    "hit": "rocked back on its two back wheels, the horn crumpled at the neck and knocked round so that its mouth points at the sky, the needle arm jumped off the disc into the air, the disc hanging crooked, the crank handle flown off"
+    "idle": "the pit level on its wheels, seen a little from above, the bridge lying across it from left to right with nothing on it, the turner leaning on his lever and looking toward the left edge of the picture",
+    "attack": "the swing: the whole bridge has whipped round in its pit and its front end is flung far out over the rim toward the left edge of the picture, a broad lemon-white flash all across its end; at the other end the turner has been swept off his feet and flies out straight behind his lever, hanging on with both hands, his cap gone",
+    "hit": "the bridge has jumped off its post and stands across the pit like a seesaw: its left end knocked right down to the ground, its right end high in the air, and from the lever up there the turner dangles by both hands, his boots kicking; the pit rocks on its wheels and one rivet pops off"
    }
   },
   "vulture": {
@@ -2142,13 +2142,7 @@
    "char.car_wrecking_crane.idle": "48d7685d697d",
    "char.car_yardmaster.attack": "a36756bc99a3",
    "char.car_yardmaster.idle": "d48a878df684",
-   "char.chair.attack": "9c24662cb339",
-   "char.chair.hit": "5d252933e4f0",
-   "char.chair.idle": "10a5a623ab71",
    "char.cow_on_the_line.idle": "8403564fd3c7",
-   "char.cow_tipper.attack": "f7a3554a800c",
-   "char.cow_tipper.hit": "904d026cd86a",
-   "char.cow_tipper.idle": "b031b6f0f441",
    "char.devil_aboard.attack": "3b8b88a8f271",
    "char.devil_aboard.hit": "3ba55ce3b154",
    "char.devil_aboard.idle": "3ad3f0f6e397",
@@ -2156,18 +2150,12 @@
    "char.drum.hit": "d2ba7a1c3b11",
    "char.drum.idle": "97792b28a21e",
    "char.ezra.idle": "2a98c6c2fca0",
-   "char.fence.attack": "3ca08f9e6bf4",
-   "char.fence.hit": "704cbe733495",
-   "char.fence.idle": "fcaec5ac8001",
    "char.fence_rider.attack": "92dad46941c3",
    "char.fence_rider.hit": "a5b3702ae1dc",
    "char.fence_rider.idle": "676a639f4cb1",
    "char.gandy_dancer.attack": "13f6f379befb",
    "char.gandy_dancer.hit": "6b514f1a986c",
    "char.gandy_dancer.idle": "1c56ebfda229",
-   "char.gun_car.attack": "6e8db31f10ae",
-   "char.gun_car.hit": "5cf7470e39b4",
-   "char.gun_car.idle": "cc3ce0531be9",
    "char.hangmans_widow.attack": "0141597fa959",
    "char.hangmans_widow.hit": "1f659b604af0",
    "char.hangmans_widow.idle": "8c47175f2044",
@@ -2180,18 +2168,9 @@
    "char.lamplighter.idle": "545651acfb84",
    "char.lookout.idle": "7ed4866cd992",
    "char.mabel.idle": "2da3f7e77a17",
-   "char.mail_engine.attack": "7284d5019623",
-   "char.mail_engine.hit": "532b1e97b3c3",
-   "char.mail_engine.idle": "a488bf0d3df4",
-   "char.mail_van.attack": "553e84982f20",
-   "char.mail_van.hit": "0552826af29c",
-   "char.mail_van.idle": "d581bb3a934d",
    "char.milk_train.attack": "f220f49f97e0",
    "char.milk_train.hit": "408fd860058a",
    "char.milk_train.idle": "2a60dbe24e72",
-   "char.model_two.attack": "a0d3ecc8a1cd",
-   "char.model_two.hit": "448fe3227e57",
-   "char.model_two.idle": "de1b9f3aa412",
    "char.nell.idle": "4896d7853f04",
    "char.night_herd.attack": "8326dfa6ff9c",
    "char.night_herd.hit": "33057be3165e",
@@ -2214,18 +2193,9 @@
    "char.sawyer.hit": "7caa61bca64c",
    "char.sawyer.idle": "ec51e13ade8b",
    "char.top_pen.idle": "20099740ce96",
-   "char.town_model.attack": "3f81fd3fb702",
-   "char.town_model.hit": "e4ae1cde66a7",
-   "char.town_model.idle": "74cfc71d26fd",
-   "char.trestle_foreman.attack": "e77e130a63b1",
-   "char.trestle_foreman.hit": "53b007208a92",
-   "char.trestle_foreman.idle": "e54815799578",
    "char.tuba.attack": "5586b1c99200",
    "char.tuba.hit": "3eb6ad73f8fb",
    "char.tuba.idle": "c95332cdc798",
-   "char.turntable.attack": "84df88d8d8ed",
-   "char.turntable.hit": "419b37c219fb",
-   "char.turntable.idle": "3df7c1526a93",
    "char.vulture.attack": "7bcb6199407f",
    "char.vulture.hit": "7e15993017df",
    "char.vulture.idle": "034f02a577ed",
@@ -2472,6 +2442,11 @@
    "char.car_whistle_stop.idle": "dfcf41fd10c7",
    "char.car_youre_hired.attack": "12a7ef06ae21",
    "char.car_youre_hired.idle": "912fb08f2ac9",
+   "char.chair.attack": "a5b878b26d17",
+   "char.chair.hit": "204b25b79ca9",
+   "char.chair.idle": "1cc0c782299b",
+   "char.cold_front.attack": "f05a74671b4b",
+   "char.cold_front.hit": "73f0571b2a8d",
    "char.cold_front.idle": "2b64018cb856",
    "char.committee_man.attack": "d1f259a883c5",
    "char.committee_man.hit": "ef556a4a5ad6",
@@ -2479,6 +2454,9 @@
    "char.company_town.attack": "b53d09714df6",
    "char.company_town.hit": "31782ad32732",
    "char.company_town.idle": "dcde21ad2d13",
+   "char.cow_tipper.attack": "43faf62e29b6",
+   "char.cow_tipper.hit": "90b41ab39a01",
+   "char.cow_tipper.idle": "a09c187ff765",
    "char.coyote.attack": "933defa1e9e3",
    "char.coyote.hit": "e206c0b85e29",
    "char.coyote.idle": "52050dc62941",
@@ -2491,12 +2469,27 @@
    "char.drover.attack": "970c3d1d300a",
    "char.drover.hit": "7ce96902fa1a",
    "char.drover.idle": "19b26c43c665",
+   "char.fence.attack": "3c2dc2d9e033",
+   "char.fence.hit": "9150d0ffd772",
+   "char.fence.idle": "b19105d5403a",
+   "char.gun_car.attack": "54e67c858216",
+   "char.gun_car.hit": "b7afa6847b41",
+   "char.gun_car.idle": "158e92132ec4",
    "char.hangman.attack": "5e907e48faa1",
    "char.hangman.hit": "49dc43cab226",
    "char.hangman.idle": "4dedb5934245",
    "char.hook_car.attack": "8fcfc3758217",
    "char.hook_car.hit": "2bb18928ef48",
    "char.hook_car.idle": "e22c7c7670e7",
+   "char.mail_engine.attack": "267a3a84e6bd",
+   "char.mail_engine.hit": "894054f9cc14",
+   "char.mail_engine.idle": "d2d0688930a4",
+   "char.mail_van.attack": "561cf4c48893",
+   "char.mail_van.hit": "6ca540c932ac",
+   "char.mail_van.idle": "1a034b5c871b",
+   "char.model_two.attack": "851271951fcc",
+   "char.model_two.hit": "003afead2f24",
+   "char.model_two.idle": "7d01623d6fb9",
    "char.outrider.attack": "15d85990d14d",
    "char.outrider.hit": "875a913c7182",
    "char.outrider.idle": "29cd46d04d21",
@@ -2512,6 +2505,15 @@
    "char.tie_burner.attack": "109e83ac3bf7",
    "char.tie_burner.hit": "c72c4ce77f59",
    "char.tie_burner.idle": "e065946e3e79",
+   "char.town_model.attack": "bc9a9603943a",
+   "char.town_model.hit": "3f7e2fee7b14",
+   "char.town_model.idle": "8fc4d97f6c2a",
+   "char.trestle_foreman.attack": "c567f5331a72",
+   "char.trestle_foreman.hit": "c97b8a77c0d6",
+   "char.trestle_foreman.idle": "3971f1c8e35a",
+   "char.turntable.attack": "826e81efcc8d",
+   "char.turntable.hit": "810a84bafab0",
+   "char.turntable.idle": "2f5f0a0f1c80",
    "char.yard_bull.attack": "ad3a2781a1d4",
    "char.yard_bull.hit": "204189da14ff",
    "char.yard_bull.idle": "5c84376b2aec",

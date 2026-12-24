@@ -5,7 +5,7 @@ import { wildRow } from "../../src/encounter/SpendClip.tsx";
 
 const rule = { threshold: 4, wilds: 1, allFive: 2 };
 const floorRule = { minSpent: 2, wilds: 1 };
-const row = (o: Partial<Parameters<typeof wildRow>[0]> = {}) => wildRow({ comes: 0, near: null, kinds: new Set(), floor: false, rule, floorRule, phone: false, ...o });
+const row = (o: Partial<Parameters<typeof wildRow>[0]> = {}) => wildRow({ comes: 0, near: null, kinds: new Set(), wild: false, floor: false, rule, floorRule, phone: false, ...o });
 
 describe("the wild's row under the slots", () => {
   test("it stands empty as a turn begins, and says that the four come in one turn", () => {
@@ -19,6 +19,11 @@ describe("the wild's row under the slots", () => {
     expect(row({ kinds: new Set(["book", "ear"]) as never })!.tip.title).toBe("2 of 4 for a wild");
     expect(row({ near: { card: 3, wilds: 1, name: "Jab" } })!.is).toBe("near");
     expect(row({ comes: 1, kinds: new Set(["book", "ear", "fist", "eye"]) as never })!.is).toBe("comes");
+  });
+  test("a wild he spends is none of the different ones, and the count's words say so where one lies there", () => {
+    const three = new Set(["book", "ear", "fist"]) as never;
+    expect(row({ kinds: three, wild: true })!.tip).toMatchObject({ title: "3 of 4 for a wild", line: expect.stringContaining("The wild you spend is none of them.") as string });
+    expect(row({ kinds: three })!.tip.line).not.toContain("none of them");
   });
   test("a bad hand's wild says itself, and a fight without one does not name it", () => {
     expect(row({ floor: true })).toBeNull();

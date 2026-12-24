@@ -10,7 +10,7 @@ import type { SymbolName } from "../shared/theme/symbols.ts";
 import { STATUS_SYMBOL, SYMBOLS } from "../shared/theme/symbols.ts";
 import { stepsOf } from "./beats.ts";
 import type { Chip } from "./chips.ts";
-import { intentChips } from "./chips.ts";
+import { intentChips, waitsInLine } from "./chips.ts";
 
 const STATUS = new Set<SymbolName>(Object.values(STATUS_SYMBOL));
 const first = (line: string): string => /^.*?[.](?= [A-Z]|$)/.exec(line)?.[0] ?? line;
@@ -60,5 +60,5 @@ export function meantOver({ screen: enc }: Observation, foe: number): readonly M
   const e = enc.view === "encounter" ? enc.enemies.find((x) => x.uid === foe) : undefined;
   if (enc.view !== "encounter" || e === undefined || e.intent === null) return null;
   if (e.justIn) return [{ glyph: "justIn", n: null, times: 1, say: enc.turn === 1 ? "Nothing, on your first turn." : "It has only just come in, so it does nothing this turn.", tone: "quiet" }];
-  return intentChips(e.intent, { actor: e.statuses, you: enc.statuses, meter: enc.meter, steps: stepsOf(enc.beats) }).flatMap(meantBy);
+  return intentChips(e.intent, { actor: e.statuses, you: enc.statuses, meter: enc.meter, steps: stepsOf(enc.beats), inLine: waitsInLine(enc, foe) }).flatMap(meantBy);
 }
