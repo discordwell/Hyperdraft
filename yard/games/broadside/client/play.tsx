@@ -75,6 +75,8 @@ export function Game(props: ViewProps<Shape>) {
   const frame = useRef<HTMLIFrameElement>(null);
   /** The run the page has been given last. */
   const seen = useRef<Run | null>(null);
+  /** The page is asking for a step or an undo of its own just now. */
+  const own = useRef(false);
 
   useEffect(() => {
     if (!front) {
@@ -97,15 +99,24 @@ export function Game(props: ViewProps<Shape>) {
     const win = at.contentWindow as PageWindow;
     const doc = at.contentDocument!;
     const now = (): Run => (seen.current = store.obs()!);
+    /** What the page itself asks for is drawn by the page: the shell may draw what an undo leaves before `send` is back. */
+    const sent = (action: Parameters<typeof store.send>[0]): string | null => {
+      own.current = true;
+      try {
+        return store.send(action);
+      } finally {
+        own.current = false;
+      }
+    };
     const host: Host = {
       run: now,
       step(key) {
-        const why = store.send({ kind: "act", key: key as ActionKey });
+        const why = sent({ kind: "act", key: key as ActionKey });
         if (why !== null) console.error(`The run did not take ${key}: ${why}`);
         return why === null ? now() : null;
       },
       undo() {
-        const back = store.send({ kind: "undo" }) === null;
+        const back = sent({ kind: "undo" }) === null;
         now();
         return back;
       },
@@ -149,7 +160,7 @@ export function Game(props: ViewProps<Shape>) {
   // Another run has begun, or something outside the page has moved this one. `back`: it was taken back, and what stands now
   // is shown without the way there.
   useEffect(() => {
-    if (front || seen.current === null || store.obs() === null || store.obs() === seen.current) return;
+    if (front || own.current || seen.current === null || store.obs() === null || store.obs() === seen.current) return;
     if (snap.shell.back === true) pageNow()?.road?.shows();
     else pageNow()?.road?.back();
   }, [store, front, snap.shell.revision, snap.shell.session, snap.obs]);
