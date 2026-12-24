@@ -194,7 +194,7 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
 }
 
 /** How wide the hook's bubble may be, at u = 1: in four rows as any line is, in three, or in two, which on a phone stand under the heads and over the numbers. */
-const HOOK_W: readonly number[] = [MAX_W, 460, 620];
+const HOOK_W: readonly number[] = [MAX_W, 460, 520];
 /** A bubble as it comes out drawn at most `max` wide. */
 type Shape = { readonly max: number; readonly w: number; readonly h: number };
 /** How far a line that is put in a clear place keeps from what it must not touch, at u = 1. */
@@ -207,8 +207,9 @@ const OVER = 300;
 /**
  * Where the run's hook stands (hook.ts), a line twice as long as any other, said while everything a case opens on is up,
  * its odd rule at its largest too: of the places clear of every text, sign, number, face and card, its tail as well, the
- * one nearest to his mouth, in whichever of `shapes` comes nearest. Null where there is none. `keep`: what the page draws
- * that it stands on none of. Regression (2026-12-24, seen on a phone at the Night Court): of the few places `bubblePlace`
+ * one nearest to his mouth, in whichever of `shapes` comes nearest. Where the smallest phones leave none, it may hide
+ * another's face, and still nothing that is read. Null where there is none. `keep`: what the page draws that it stands on
+ * none of. Regression (2026-12-24, seen on a phone at the Night Court): of the few places `bubblePlace`
  * tries none was clear, and it lay on the rule.
  */
 export function clearPlace(m: EncounterModel, shapes: readonly Shape[], keep: readonly Rect[]): (BubblePlace & Shape) | null {
@@ -219,7 +220,6 @@ export function clearPlace(m: EncounterModel, shapes: readonly Shape[], keep: re
   const others = [...l.enemyFeet.map((f, i) => ({ x: f.x, top: f.y - l.enemyDrawn[i]!, h: l.enemyDrawn[i]! })), ...m.extras.map((e) => ({ x: e.feet.x, top: e.box.y, h: e.box.h }))];
   const faces = others.map((o) => faceBox(o.x, o.top, o.h));
   const things = [...keep, ...l.chips.map((c) => chipBox(c, u)), ...l.enemyPlates, l.playerPlate, ...(l.health === undefined ? [] : [l.health]), l.runBar, l.hand];
-  const off = [...things.map(wide), ...faces, faceBox(head.x, head.top, head.h)];
   const bodies = [...others, { x: head.x, top: l.augie.feet.y - l.augie.height, h: l.augie.height }].map((o): Rect => ({ x: o.x - 0.2 * o.h, y: o.top, w: 0.4 * o.h, h: o.h }));
   // His mouth, or the part of his face that is left under what hangs over it: on a phone the rule's slip may.
   const mouth = (x: number): number => things.filter((r) => x > r.x && x < r.x + r.w && r.y <= head.top + 0.12 * head.h).reduce((y, r) => Math.max(y, r.y + r.h + 1), head.top + 0.12 * head.h);
@@ -233,22 +233,26 @@ export function clearPlace(m: EncounterModel, shapes: readonly Shape[], keep: re
     return { side, from: inside(mouth(tip) - y, 12 * u, h - 12 * u), to: { x: tip - x, y: mouth(tip) - y } };
   };
   const shared = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-  let best: { readonly at: BubblePlace & Shape; readonly far: number } | null = null;
   const step = 5 * u;
-  for (const s of shapes)
-    for (let y = 6 * u; y + s.h <= Math.min(l.playerPlate.y, l.hand.y); y += step)
-      for (let x = 8; x + s.w <= l.backdrop.w - 8; x += step) {
-        const tail = tailAt(x, y, s);
-        if (tail === null) continue;
-        const r = { x, y, w: s.w, h: s.h };
-        const foot = tail.side === "bottom" ? { x: tail.from, y: s.h } : { x: tail.side === "left" ? 0 : s.w, y: tail.from };
-        const far = Math.hypot(tail.to.x - foot.x, tail.to.y - foot.y) + (tail.side === "right" ? BEHIND * u : 0) + (OVER * u * bodies.reduce((n, b) => n + shared(r, b), 0)) / (s.w * s.h);
-        if ((best !== null && far >= best.far) || off.some((o) => overlaps(r, o))) continue;
-        const wedge = tailWedge(tail, s.w, s.h, u).map((q) => ({ x: x + q.x, y: y + q.y }));
-        if ([...things, ...faces].some((o) => triangleMeetsRect(wedge, o))) continue;
-        best = { at: { x, y, tail, ...s }, far };
-      }
-  return best?.at ?? null;
+  const nearest = (faces: readonly Rect[]): (BubblePlace & Shape) | null => {
+    const off = [...things.map(wide), ...faces, faceBox(head.x, head.top, head.h)];
+    let best: { readonly at: BubblePlace & Shape; readonly far: number } | null = null;
+    for (const s of shapes)
+      for (let y = 6 * u; y + s.h <= Math.min(l.playerPlate.y, l.hand.y); y += step)
+        for (let x = 8; x + s.w <= l.backdrop.w - 8; x += step) {
+          const tail = tailAt(x, y, s);
+          if (tail === null) continue;
+          const r = { x, y, w: s.w, h: s.h };
+          const foot = tail.side === "bottom" ? { x: tail.from, y: s.h } : { x: tail.side === "left" ? 0 : s.w, y: tail.from };
+          const far = Math.hypot(tail.to.x - foot.x, tail.to.y - foot.y) + (tail.side === "right" ? BEHIND * u : 0) + (OVER * u * bodies.reduce((n, b) => n + shared(r, b), 0)) / (s.w * s.h);
+          if ((best !== null && far >= best.far) || off.some((o) => overlaps(r, o))) continue;
+          const wedge = tailWedge(tail, s.w, s.h, u).map((q) => ({ x: x + q.x, y: y + q.y }));
+          if ([...things, ...faces].some((o) => triangleMeetsRect(wedge, o))) continue;
+          best = { at: { x, y, tail, ...s }, far };
+        }
+    return best?.at ?? null;
+  };
+  return nearest(faces) ?? nearest([]);
 }
 
 /** The tail's wedge in the bubble's frame: its foot's two corners on the bubble's edge and its point on the face. */

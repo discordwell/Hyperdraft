@@ -7,10 +7,12 @@ import { noir } from "@yard/content-noir";
 import { bubblePlace, chipBox, clearPlace, faceBox, speakerHead, tailWedge } from "../../src/encounter/LineBubble.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { slipAt } from "../../src/encounter/Says.tsx";
+import { faceShows, nameAt } from "../../src/encounter/Standers.tsx";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { PAYS, SLIP, slipTall } from "../../src/shared/layout/encounter.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { frameOf, triangleMeetsRect } from "../../src/shared/layout/screens.ts";
+import { isProperName } from "../../src/shared/ui/NameUnder.tsx";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, frameAt } from "./helpers.ts";
 
@@ -190,7 +192,7 @@ it.each([[1728, 934], [844, 390], [667, 375]] as const)("nobody's line lies on t
 });
 
 // The run's hook, said over its first case (hook.ts), at two of the four with the odd rule out. Regression (2026-12-24, on
-// the page): on a phone at the Night Court it lay on the rule and on a man's sign.
+// the page): on a phone at the Night Court it lay on the rule and on a man's sign, and on the smallest on his health.
 it.each([[1728, 934], [1440, 900], [1024, 768], [844, 390], [750, 340]] as const)("Augie's line over a run's first case lies on no text, no sign, no number, nobody's face and no card (%i by %i)", async (w, h) => {
   await assets();
   const on: string[] = [];
@@ -210,14 +212,22 @@ it.each([[1728, 934], [1440, 900], [1024, 768], [844, 390], [750, 340]] as const
     const size = phone ? SLIP.phone : SLIP.size * u;
     const at = says === undefined ? null : slipAt(m, [], says.line.length, size, file, phone ? 1.6 * PAYS.bare * u : PAYS.tabs * u);
     const slip: Rect[] = at === null ? [] : [{ x: l.band.x + at.x, y: l.band.y + at.y, w: at.w, h: slipTall(says!.line.length, at.w, size, at.top) }];
-    const p = clearPlace(m, [[330, 105], [430, 82], [590, 60]].map(([w, h]) => ({ max: w! * u, w: w! * u, h: h! * u })), [file, ...slip]);
+    // The names of the people in the picture, as they stand there the first time he meets them.
+    const names = m.extras.filter((e) => e.kind === "person" && isProperName(e.name) && faceShows(m, e)).map((e): Rect => {
+      const s = nameAt(m, e) as { readonly left: number; readonly top: number; readonly transform?: string };
+      const [nw, nh] = [e.name.length * 6.5 * Math.max(1, u) + 12, 20];
+      return { x: s.transform === undefined ? s.left : s.left - nw / 2, y: s.top, w: nw, h: nh };
+    });
+    const p = clearPlace(m, [[330, 105], [460, 82], [520, 60]].map(([w, h]) => ({ max: w! * u, w: w! * u, h: h! * u })), [file, ...slip, ...names]);
     if (p === null) {
       on.push(`${id}: no place`);
       continue;
     }
     const r = { x: p.x, y: p.y, w: p.w, h: p.h };
-    const heads = [...l.enemyFeet.map((feet, i) => faceBox(feet.x, feet.y - l.enemyDrawn[i]!, l.enemyDrawn[i]!)), ...m.extras.map((e) => faceBox(e.feet.x, e.box.y, e.box.h))];
-    const met = [file, ...slip, ...heads, ...l.chips.map((c) => chipBox(c, u)), ...l.enemyPlates, l.playerPlate, ...(l.health === undefined ? [] : [l.health]), l.hand].filter((x) => overlaps(r, x));
+    const his = speakerHead(m, { who: { by: "augie" } })!;
+    // On the smallest phone it may hide another's face where there is no room beside them.
+    const others = w === 750 ? [] : [...l.enemyFeet.map((feet, i) => faceBox(feet.x, feet.y - l.enemyDrawn[i]!, l.enemyDrawn[i]!)), ...m.extras.map((e) => faceBox(e.feet.x, e.box.y, e.box.h))];
+    const met = [file, ...slip, ...names, faceBox(his.x, his.top, his.h), ...others, ...l.chips.map((c) => chipBox(c, u)), ...l.enemyPlates, l.playerPlate, ...(l.health === undefined ? [] : [l.health]), l.hand].filter((x) => overlaps(r, x));
     if (met.length > 0) on.push(`${id}: ${JSON.stringify(r)} on ${JSON.stringify(met)}`);
   }
   expect(on).toEqual([]);
