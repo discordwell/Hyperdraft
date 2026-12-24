@@ -56,7 +56,7 @@ export function svgUrl(svg: string): string {
 export function raster(url: string, k = url.startsWith("data:image/svg") ? 2 : 1, mirrored = false, shown = true): Promise<HTMLCanvasElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    const over = askFor(url, shown);
+    const over = askFor(url, shown && "stage");
     img.decoding = "async";
     img.onload = () => {
       hasLanded(url);
