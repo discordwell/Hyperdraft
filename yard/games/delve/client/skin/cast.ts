@@ -42,6 +42,7 @@ const cast: Record<string, Person | Creature> = {
   hound: animal("beast", I.slate, I.iron),
   thief: animal("beast", I.folk, I.lamp),
   stowe: person(I.mantleDeep, I.crown, I.slate, "staff"),
+  kinggold: person(I.gold, I.crown, I.slate, "staff"),
   toll: person(I.tile, I.oak, I.mask, "cudgel"),
   hornblower: person(I.copper, I.brass, I.mask, "horn"),
   bearer: person(I.iron, I.wine, I.mask, "shield"),
@@ -780,6 +781,20 @@ function heap(m: Model, kings: boolean) {
   if (kings) cloth(m, 14,2,4);
 }
 
+/** The King in gold as a dark cut-out of the shape and size he will have, till his figure is there (2026-12-24, as asked). */
+function gilded(m: Model, s: Stance) {
+  const b = (x: number, y: number, z: number, w: number, h: number, d: number, light = 0) => m.add(I.brass, x,y,z, w,h,d, "steel", light-5);
+  b(-18,0,-6, 53,10,24);
+  b(-13,10,-4, 43,7,20, 1);
+  b(-8,17,-2, 33,9,16);
+  m.joint(s.reach,s.rise,0, () => {
+    b(-11,22,3, 9,12,4, 1);
+    b(20,20,3, 9,12,4, 1);
+    b(1,26,2, 16,8,11, -1);
+    b(1,34,1, 17,15,12, 1);
+  });
+}
+
 /** A whole figure, as part of a model. */
 export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   const id = nameOf(key), p = look(key), lies = pose === "defeat" && key.endsWith(`+${LIES}`) && p.family === "person";
@@ -788,7 +803,8 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   if (lies) return m.joint(-19,1,0, () => about(m, 13,0, 86, () => miner(m, id, p as Person, { ...s, reach: 0, rise: 0, arm: -34 }, true)));
   if (s.doing === "under") return heap(m, id === "delver2");
   about(m, 7,9, s.spin, () => m.joint(0,s.up,0, () => {
-  if (p.family === "person") miner(m, id, p, s, pose === "empty" || (id !== "stowe" && s.doing.startsWith("laden")) || s.doing === "horn");
+  if (id === "kinggold") gilded(m, s);
+  else if (p.family === "person") miner(m, id, p, s, pose === "empty" || (id !== "stowe" && s.doing.startsWith("laden")) || s.doing === "horn");
   else if (p.family === "stone") crag(m, id, p, s);
   else if (p.family === "serpent" || p.family === "crawler" || p.family === "shell") lake(m, id, p, s);
   else beast(m, id, p, s);

@@ -25,7 +25,7 @@ function gold(x: FoeCtx, n: number, what: FoeSign["on"]): boolean {
   return false;
 }
 
-function hangs(x: FoeCtx, more: number, as: "hangs" | "patched"): void {
+function hangs(x: FoeCtx, more: number, as: "gilds" | "patched"): void {
   x.me.n = goldOn(x) + more;
   x.sign(as, { foe: x.foe }, x.me.n);
 }
@@ -45,7 +45,7 @@ function patched(x: FoeCtx): void {
 }
 
 export const kinggold: Foe = {
-  says: (hard, n = GOLD.starts[on(hard)]) => `Less than ${n} does not hurt him, but knocks a piece off: the number falls by 1. His blow is as hard as the number.`,
+  says: () => "A hit for less than the number on him does nothing but knock a piece of gold off, and the number falls by 1. He hits as hard as the number.",
   more: [
     `The number on his breastplate is ${GOLD.starts[0]} as he comes in, ${GOLD.starts[1]} on Hard. After each of his moves he hangs more gold on: ${GOLD.each[0]} more, ${GOLD.each[1]} on Hard.`,
     "What does as much as the number or more gets in whole, and the number stays as it is.",
@@ -66,7 +66,7 @@ export const kinggold: Foe = {
   after: (x) => {
     // What was no hit of hers, the Cracks above all, may have brought him past a notch.
     patched(x);
-    hangs(x, GOLD.each[on(x.hard)], "hangs");
+    hangs(x, GOLD.each[on(x.hard)], "gilds");
   },
   // What his moves strike for in the content is his number as he comes in.
   blows: (x) => goldOn(x) - GOLD.starts[on(x.hard)],

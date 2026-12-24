@@ -18,7 +18,8 @@ import VOXEL from "../../../../art-runs/yard-delve/final/voxel/manifest.json" wi
 import { game } from "../content/index.ts";
 import { ORE_OFF_BREAK } from "../mechanics/course/foes/maren.ts";
 import { IDS as ACT_ONE } from "../content/act1/index.ts";
-import { KING } from "../content/act3/index.ts";
+import { GOLD, KING } from "../content/act3/index.ts";
+import { bareBlow, goldAhead } from "./gold.tsx";
 import { RISE } from "../content/statuses.ts";
 import { cardData, cardWidth } from "../mechanics/course/data.ts";
 import { BEHIND, behindWall, fromBehind } from "../mechanics/course/behind.ts";
@@ -233,6 +234,7 @@ const CHARACTERS: Readonly<Record<string, { readonly height: number } | undefine
  * undefined for a figure the art run has not built (a stand-in, sized as a foe is).
  */
 export function tallOf(enemy: string): number | undefined {
+  if (enemy === GILDED) return 1.1;
   const hero = CHARACTERS["player"]?.height;
   const it = CHARACTERS[enemy]?.height;
   return hero === undefined || it === undefined || hero <= 0 ? undefined : it / hero;
@@ -1436,7 +1438,7 @@ export function closingMark(noise: NoiseView | null, uid: number): Mark[] {
  * the notch at which he steps in front of him, "the same notch as The King's" (as asked, 2026-12-23), whose lowest it is.
  */
 export const cutOf = (f: CourseView["foes"][number] | undefined, max: number, low?: number): { readonly part?: number } =>
-  f?.ask === "serpent" && f.n !== undefined ? { part: f.n } : f?.ask === "stowe" ? { part: max / KING.parts } : low !== undefined && low > 0 ? { part: max / Math.round(max / low) } : {};
+  f?.ask === "serpent" && f.n !== undefined ? { part: f.n } : f?.ask === "stowe" ? { part: max / KING.parts } : f?.ask === "kinggold" ? { part: max / GOLD.parts } : low !== undefined && low > 0 ? { part: max / Math.round(max / low) } : {};
 
 /** A move whose hits pass Wren's walls: `whole` when each of its hits does, not only some (the King's Great Blow). */
 export type Reaching = { readonly name: string; readonly whole: boolean };
@@ -1526,7 +1528,7 @@ export function figuresOf({ inner: o, turn }: Pick<DelveObs, "inner" | "turn">):
     { figure: HERO, statuses: held(e.statuses), intent: null },
     ...e.enemies.map((x) => {
       const { over } = headOf(intentOf(bothSides(x.intent, course), x.intentHidden === true, x.justIn, x.intentHidden === true ? nextInDark(x.enemy, x.moves) : undefined));
-      const i = withSnaps(over, turn?.after.foes.find((f) => f.uid === (x.uid as unknown as number))?.snaps);
+      const i = withSnaps(bareBlow(over, goldAhead(course?.foes.find((f) => f.uid === (x.uid as unknown as number)), [])), turn?.after.foes.find((f) => f.uid === (x.uid as unknown as number))?.snaps);
       return { figure: foeFigure(x.uid as unknown as number), statuses: held(x.statuses), intent: i === null ? null : { unread: i.unread, chips: i.chips.map((c) => ({ glyph: c.glyph, n: c.n, times: c.times })) } };
     }),
   ];
@@ -1704,6 +1706,8 @@ export function lineFits(items: readonly LineItem[], line: Pick<Rect, "w" | "h">
   return widths.every((x) => x <= line.w) && lines * row + (lines - 1) * LINE_GAP <= line.h;
 }
 
+/** The King in gold, who is built of the page's own cells and has no picture of his own height among the finals. */
+export const GILDED = "delve_kinggold";
 /** The villain, the King (content id `delve_stowe`), whose health bar takes the skin's villain ink. */
 export const VILLAIN = "delve_stowe";
 

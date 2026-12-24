@@ -49,7 +49,7 @@ import { COSTS, choseAt, dugBeats, dugBy } from "./place-times.ts";
 import { raiseBeats } from "./raise.tsx";
 import { handedBeats } from "./stall-times.ts";
 import { oreBeats } from "./ore-flies.tsx";
-import { VILLAIN, courseOf, reachHeld } from "./table.tsx";
+import { GILDED, VILLAIN, courseOf, reachHeld } from "./table.tsx";
 import { gainBeats, leftBeats } from "./taken.tsx";
 import { walkBeats } from "./walk.tsx";
 import { goldLands } from "./won.tsx";
@@ -465,6 +465,8 @@ function strikesIn(act: Block<DelveEvent>, uid: number, at: At, struck?: number)
   const d = actDef(uid, act, at);
   if (hits === 0 && !acts && !(d?.id === VILLAIN && onlyCalls(d, uid, at))) return [];
   const blow = { beat: "attack", who, at: hits > 0 ? [HERO] : [], hits, swing: swingOfDef(d), weight: weightOfDef(d) } as const;
+  // He in gold is too heavy to go to her, and his number stays with him.
+  if (d?.id === GILDED) return [hits > 0 ? { ...blow, swing: "sweep" } : blow];
   const move = "level" in at && at.level === "off" ? undefined : bossMove(d, evs, uid, at);
   if (move === undefined) return [blow];
   const stays = hits > 0 ? FROM_HOME.get(move) : undefined;
@@ -568,6 +570,7 @@ const takesNothing = (foe: number, at: At, breaks?: keyof typeof BREAKS): readon
 /** What such a blow may break all the same (2026-12-23), as hard as a blow of `n` (stage.ts), and what it is heard as: the edge that splits a stone was the same dull thud as the two that stuck, and a ring of a shell broke unheard. */
 const BREAKS = {
   ring: { n: 14, heard: [{ beat: "sound", sound: "body.shell" }, { beat: "sound", sound: "course.broke", rate: 1.35, gain: -5 }] },
+  gold: { n: 12, heard: [{ beat: "sound", sound: "hit.guarded" }, { beat: "sound", sound: "course.broke", rate: 1.7, gain: -6 }] },
   stone: { n: 23, heard: [{ beat: "sound", sound: "hit.foe" }, { beat: "sound", sound: "course.broke", rate: 0.8 }] },
 } as const satisfies Readonly<Record<string, { readonly n: number; readonly heard: readonly Beat[] }>>;
 
@@ -802,7 +805,7 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   if (sign.kind === "cracks") return [{ beat: "own", move: GOES_UNDER, who: foeFigure(sign.foe), ms: off ? 0 : HOLD.under }];
   if (stoppedBy(e) !== null) {
     const next = list[i + 1], then = next === undefined || isBlock(next) || next.e !== "mech" ? null : signIn(next);
-    return takesNothing(sign.foe, at, sign.kind === "ring" ? "ring" : then?.kind === "splits" && then.foe === sign.foe ? "stone" : undefined);
+    return takesNothing(sign.foe, at, sign.kind === "ring" ? "ring" : sign.kind === "chips" ? "gold" : then?.kind === "splits" && then.foe === sign.foe ? "stone" : undefined);
   }
   if (!strikes(sign)) return [];
   // What one does as it falls is on its way since it fell (`lastBeats`), and lands now. With motion off it is seen on Wren alone, after a moment to read its line.
@@ -1013,7 +1016,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
 
 /** The quiet before the act's boss, on the ground he will stand on (foe-looks.ts `NEARS`); a press goes on to his coming. */
 function bossNears(id: CaseId, at: At): readonly Beat[] {
-  const c = game.content.cases[id], act = 1 + [TOR, MASON, VILLAIN].findIndex((boss) => c?.enemies.some((e) => (e.enemy as string) === boss)), n = NEARS[act - 1];
+  const c = game.content.cases[id], act = 1 + [[TOR], [MASON], [VILLAIN, GILDED]].findIndex((bosses) => c?.enemies.some((e) => bosses.includes(e.enemy as string))), n = NEARS[act - 1];
   if (n === undefined || ("level" in at && at.level === "off")) return [];
   const asks = (sound: DelveSound, after: number): Beat => ({ beat: "sound", sound, after });
   return [...n.drips.map((t) => asks("far.drip", t)), asks("move.trickle", n.runs[0]!), asks("move.pebble", n.last), { beat: "hold", ms: n.ms, press: "ends" }];

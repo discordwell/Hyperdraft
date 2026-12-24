@@ -40,7 +40,7 @@ describe("the King in gold", () => {
   it("each piece is said with the card that knocked it off and the number he has then", () => {
     const f = fight(["pick", "hail"]), turn = asShown(f);
     const chip = (i: number, n: number) => ({ foe: f.foes[0], kind: "chips", on: { card: f.uids[i] }, n });
-    expect(turn.signs).toEqual([chip(0, 19), chip(1, 18), chip(1, 17), { foe: f.foes[0], kind: "hangs", on: { foe: f.foes[0] }, n: 17 + GOLD.each[HARD] }]);
+    expect(turn.signs).toEqual([chip(0, 19), chip(1, 18), chip(1, 17), { foe: f.foes[0], kind: "gilds", on: { foe: f.foes[0] }, n: 17 + GOLD.each[HARD] }]);
     expect(turn.said).toEqual(["Pick knocks a piece of gold off The King: 19 now.", "Hail of Stones knocks a piece of gold off The King: 18 now.", "Hail of Stones knocks a piece of gold off The King: 17 now.", `The King hangs more gold on: ${17 + GOLD.each[HARD]} now.`]);
   });
 
@@ -61,7 +61,7 @@ describe("the King in gold", () => {
   });
 
   it("a wall that strikes back at him goes by the same rule", () => {
-    const back = (n: number) => { const f = fight([{ stands: { kind: "buttress", tier: 3, health: 90 } }], { n }), turn = asShown(f); return [HP - he(turn.next).hp, turn.signs.filter((s) => s.kind === "chips").length]; };
+    const back = (n: number) => { const f = fight([{ stands: { kind: "buttress", tier: 3 } }, { stands: { kind: "wall", tier: 1, health: 90 } }], { n }), turn = asShown(f); return [HP - he(turn.next).hp, turn.signs.filter((s) => s.kind === "chips").length]; };
     const [through] = back(1) as [number, number];
     expect(through).toBeGreaterThan(1);
     expect(back(through)).toEqual([through, 0]);
@@ -79,7 +79,7 @@ describe("the King in gold", () => {
     it("his menders hang more on him in the middle of her Work, and the next hit meets it", () => {
       const f = atNotch(false), turn = asShown(f);
       expect(he(f.s).hp - he(turn.next).hp).toBe(24);
-      expect(turn.signs.map((s) => [s.kind, s.n])).toEqual([["patched", 20 + GOLD.patch[HARD]], ["chips", 19 + GOLD.patch[HARD]], ["hangs", 19 + GOLD.patch[HARD] + GOLD.each[HARD]]]);
+      expect(turn.signs.map((s) => [s.kind, s.n])).toEqual([["patched", 20 + GOLD.patch[HARD]], ["chips", 19 + GOLD.patch[HARD]], ["gilds", 19 + GOLD.patch[HARD] + GOLD.each[HARD]]]);
     });
     it("but not where she has their bucket", () => {
       const f = atNotch(true), turn = asShown(f);
@@ -88,7 +88,7 @@ describe("the King in gold", () => {
     });
     it("and once a notch, however long the fight goes on", () => {
       const f = atNotch(false), next = nextTurn(f, asShown(f).next, []);
-      expect(asShown(next).signs.map((s) => s.kind)).toEqual(["hangs"]);
+      expect(asShown(next).signs.map((s) => s.kind)).toEqual(["gilds"]);
     });
   });
 
