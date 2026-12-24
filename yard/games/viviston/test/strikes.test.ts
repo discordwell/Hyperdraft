@@ -7,6 +7,7 @@ import { book } from "../content/index.ts";
 import { DICE, costOf, leftOf } from "../fight/cost.ts";
 import { KINDS } from "../content/foes.ts";
 import type { Door } from "../fight/door.ts";
+import { fullHull } from "../fight/types.ts";
 import { meetingOf } from "../rules/reckon.ts";
 import type { Difficulty } from "../rules/types.ts";
 import { begin } from "./quick.ts";
@@ -39,8 +40,8 @@ test("the same ships have more hull in a later act, those that are called in the
     const first = door.start({ ...meets(group, 1), seed: 1 }).foes.map((f) => [f.kind, f.hull]);
     for (const act of [2, 3]) {
       const share = book.numbers.hulls[act - 1]! / book.numbers.hulls[0]!, now = door.start({ ...meets(group, act), seed: 1 }).foes;
-      expect(now.map((f) => [f.kind, f.hull]), group).toEqual(first.map(([kind, hull]) => [kind, Math.round(Number(hull) * share)]));
-      expect(most(act).every((n) => Object.values(KINDS).some((k) => Math.round(k.hull * book.numbers.hulls[act - 1]!) === n)), group).toBe(true);
+      expect(now.map((f) => [f.kind, f.hull]), group).toEqual(first.map(([kind, hull]) => [kind, KINDS[kind!]?.tally === true ? hull : Math.round(Number(hull) * share)]));
+      expect(most(act).every((n) => Object.values(KINDS).some((k) => fullHull(k, book.numbers.hulls[act - 1]!) === n)), group).toBe(true);
     }
   }
 });

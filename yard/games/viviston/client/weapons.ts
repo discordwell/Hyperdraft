@@ -28,7 +28,7 @@ const TAKE: Readonly<Record<Takes, readonly string[]>> = {
 /** Those with no hold: what they took stays in the tool, whichever it is. */
 export const NO_HOLD: readonly string[] = ["relief"];
 /** Those that never strike us. */
-export const UNARMED: readonly string[] = ["bumboat", "hospital", "cable", "relief", "blockship"];
+export const UNARMED: readonly string[] = ["bumboat", "hospital", "cable", "relief", "blockship", "appeal"];
 
 const by = <T extends string>(all: Readonly<Record<T, readonly string[]>>): ReadonlyMap<string, T> => new Map((Object.keys(all) as T[]).flatMap((w) => all[w].map((id) => [id, w] as const)));
 const WEAPON = by(STRIKE), TAKES = by(TAKE);
