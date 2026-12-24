@@ -42,6 +42,8 @@ export interface Lit {
   /** The strip lights, by their place in `lamps`: they start when the picture is first seen, and stutter when `shift` changes. */
   strips?: number[];
   shift?: string;
+  /** Counts the draughts through the house: each time it grows, every curtain that hangs moves in one, one after the other. */
+  draught?: number;
   /** All of it changes in one blow. */
   struck?: boolean;
 }
@@ -103,7 +105,7 @@ void main(){
 
 /** One curtain, laid over its cell. */
 const CURTAIN = `${HEAD}
-uniform vec2 Z;uniform vec3 V,F;uniform vec4 R,K;uniform float t;
+uniform vec2 Z,W;uniform vec3 V,F;uniform vec4 R,K;uniform float t;
 vec3 ramp(float v){
  vec4 S[7]=vec4[7](vec4(0,13,4,8),vec4(.12,52,7,18),vec4(.3,128,13,36),vec4(.52,208,36,58),vec4(.74,247,104,100),vec4(.95,255,190,168),vec4(1.25,255,244,228));
  v=clamp(v,0.,1.249);vec3 c=S[0].yzw;for(int i=0;i<6;i++)if(v>=S[i].x)c=mix(S[i].yzw,S[i+1].yzw,(v-S[i].x)/(S[i+1].x-S[i].x));return c/255.;}
@@ -111,17 +113,20 @@ void main(){
  vec2 p=(vec2(gl_FragCoord.x,Z.y-gl_FragCoord.y)-V.xy)/V.z;float w=(R.z-R.x)*K.x,shade=1.-.5*smoothstep(26.,0.,p.x-(R.x+w));
  if(p.x>R.x+w){o=vec4(0,0,0,1.-shade);return;}
  float warm=F.z*.55*exp(-dot(p-F.xy,p-F.xy)/9000.),u=(p.x-R.x)/w,v=(p.y-R.y)/(R.w-R.y),s=K.z,sag=.3+.7*v,wide=(R.z-R.x)/(R.w-R.y);
- float folds=10.*min(1.6,wide*.9)*mix(.62,1.,K.x);
- float a=TAU*(folds*u+.24*sin(TAU*(u*1.3+s*.31))+.13*sin(TAU*(u*3.1+s*.7))*sag+.035*v*sin(TAU*(v*1.1+u*2.3+s))+.03*v*sin(t*.8+u*5.+s));
+ float folds=10.*min(1.6,wide*.9)*mix(.62,1.,K.x),blown=W.y*exp(-(u-W.x)*(u-W.x)*14.);   // a draught: the folds it reaches come forward and swing
+ float a=TAU*(folds*u+.24*sin(TAU*(u*1.3+s*.31))+.13*sin(TAU*(u*3.1+s*.7))*sag+.035*v*sin(TAU*(v*1.1+u*2.3+s))+.03*v*sin(t*.8+u*5.+s)-.6*blown*(.15+.85*v));
  float q=2.*a+1.1+.9*sin(v*2.+s),hh=cos(a)+.3*cos(q),dh=-sin(a)-.6*sin(q),len=sqrt(1.+2.4*dh*dh);
  float T1=exp(-.62*(len-1.))*(.8+.2*hh),weave=.965+.07*hash(floor(p*2.))+.02*sin(p.y*3.4);
  vec2 l=vec2(u-.5,v-.8);float E=1./(1.+4.6*l.x*l.x+2.1*l.y*l.y);E*=.42+.58*min(1.,v*1.7);
  vec2 st=vec2(u-(.5+.27*sin(t*.23+s*2.)),(v-(.72+.05*sin(t*.41+s)))*.62);E*=1.-.55*exp(-dot(st,st)*22.);
  float val=E*T1*weave*K.y,top=.45+.55*min(1.,v/.13);if(v>.955&&v<.967)val*=.55;if(v>.985)val=K.y*.9;
- float fr=(K.w+warm)*(.62-.38*dh)*(.55+.45*hh)*weave*top*(1.-.35*v),k=smoothstep(0.,1.2,R.x+w-p.x)*smoothstep(0.,.8,p.y-R.y);
+ float fr=(K.w+warm)*(1.+blown)*(.62-.38*dh)*(.55+.45*hh)*weave*top*(1.-.35*v),k=smoothstep(0.,1.2,R.x+w-p.x)*smoothstep(0.,.8,p.y-R.y);
  o=vec4(min(ramp(val*top)+vec3(.92,.2,.29)*fr,1.)*k,1.-shade*(1.-k));}`;
 
 const values = ({ lamps, doors = [], curtains = [], spill = [] }: Lit): number[] => [...lamps.flat(), ...doors.flat(), ...curtains.flat(), ...spill];
+/** How long a draught takes through the house: past a curtain in a second and a half, and from one to the next. */
+const DRAUGHT_MS = 2600;
+
 const near = (a: number, b: number) => Math.abs(a - b) < 0.004;
 
 /** A program, and where its values go. It is only handed over here: the graphics card makes it beside the page, and whoever asks anything of it waits. */
@@ -202,6 +207,9 @@ export class Glow {
   /** The flame's light: it flares when it is struck and dies down where it was. */
   private burns = 0;
   private flameAt = { x: 0, y: 0 };
+  /** When the draught began, and how strong it is: it dies down at once when there is something else to look at. */
+  private blows = -1e9;
+  private wind = 0;
   ready = false;
 
   constructor(private canvas: HTMLCanvasElement, private baked: Baked, private plan: Plan, private fittings?: Fittings) {
@@ -332,12 +340,16 @@ export class Glow {
   }
 
   set(lit: Lit) {
-    const { flame, shift } = this.lit ?? {};
+    const { flame, shift, draught } = this.lit ?? {};
     if (lit.flame && !this.slow) {
       if (!flame) this.burns = calm() ? 1 : 2.1; // it is struck
       this.flameAt = lit.flame;
     }
     if (shift !== undefined && lit.shift !== shift) this.stutter();
+    if (lit.draught && lit.draught !== draught && !this.slow && this.tired < 1) {
+      this.blows = performance.now();
+      this.wake();
+    }
     this.lit = this.slow ? { ...lit, flame: null } : lit; // a glow of the style sheet's stands for the flame
     const was = this.goal;
     this.goal = values(lit);
@@ -413,11 +425,13 @@ export class Glow {
     const { goal } = this, blinking = ms - this.blinks < 700, moving = !!this.lit.flame || this.burns > 0 || blinking || this.now.some((v, i) => v !== goal[i]);
     const again = this.on && (moving || (this.tired < 4 && !calm()));
     // Water and cloth move a little when nothing else does, unless this machine finds it hard.
-    if (this.last && ms - this.last < (moving ? 0 : 60)) return void (this.frame = requestAnimationFrame(this.tick));
+    const blowing = !!this.lit.draught && ms - this.blows < DRAUGHT_MS;
+    if (this.last && ms - this.last < (moving ? 0 : blowing || this.wind > 0 ? 30 : 60)) return void (this.frame = requestAnimationFrame(this.tick));
     const dt = this.last ? Math.min(200, ms - this.last) : 16, k = 1 - Math.exp(-dt / 110);
     this.now = this.now.map((v, i) => (near(v, goal[i]) ? goal[i] : v + (goal[i] - v) * k));
     const burn = this.lit.flame ? 1 : 0;
     this.burns = near(this.burns, burn) ? burn : this.burns + (burn - this.burns) * (1 - Math.exp(-dt / 75));
+    this.wind = near(this.wind, blowing ? 1 : 0) ? (blowing ? 1 : 0) : this.wind + ((blowing ? 1 : 0) - this.wind) * k;
     this.tired = dt > 140 ? this.tired + 1 : Math.max(0, this.tired - 0.25);
     this.last = again ? ms : 0;
     this.sharp(moving && this.tired > 2 ? 0.4 : 1);
@@ -485,6 +499,7 @@ export class Glow {
       if (cloths[4 * i] < 0.02) return;
       g.uniform4fv(p.u('R'), r);
       g.uniform4fv(p.u('K'), cloths.slice(4 * i, 4 * i + 4));
+      g.uniform2f(p.u('W'), -0.5 + (2 * (ms - this.blows - i * 220)) / 1500, this.wind);
       only(r);
     });
   }
