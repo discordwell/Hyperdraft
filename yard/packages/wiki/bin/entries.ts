@@ -81,6 +81,9 @@ async function sourceOf(m: Manifest): Promise<Source> {
   return packSource({ title: m.title, game: await packGame(m) }, data, (await loadTermsFile(m))?.terms);
 }
 
+/** A sign's words: the line the wiki has for it, under the name its page's own table gives it. */
+const signWords = (wiki: ReturnType<SignWords>, page: ReturnType<SignWords>): ReturnType<SignWords> => (wiki === null || page === null ? (wiki ?? page) : { ...wiki, name: page.name });
+
 /** Everything a game's entries are made of. `odds: false` leaves out how likely one sees each thing, which takes the longest. */
 export async function entriesFrom(m: Manifest, { odds = true } = {}): Promise<EntriesFrom> {
   const { game, own: wikiOwn, art, comesBack } = await sourceOf(m);
@@ -97,7 +100,7 @@ export async function entriesFrom(m: Manifest, { odds = true } = {}): Promise<En
   return {
     id: m.id, title: m.title, ...(m.hook === undefined ? {} : { hook: m.hook }), game,
     terms: { ...all, terms: all.terms.filter((t) => !unmet.has(t.id)) }, ...(given?.rules === undefined ? {} : { rules: given.rules }),
-    wiki: { own: wikiOwn, signWords: (sign) => art.glyphWords(sign) ?? glyphs(sign), ...(comesBack === undefined ? {} : { comesBack }) },
+    wiki: { own: wikiOwn, signWords: (sign) => signWords(art.glyphWords(sign), glyphs(sign)), ...(comesBack === undefined ? {} : { comesBack }) },
     own: { ...own, ...(events === undefined ? {} : { events }), ...(eventKinds === undefined ? {} : { eventKinds }), ...(stops === undefined ? {} : { stops: stops.map((s) => ({ ...own.stops?.find((x) => x.id === s.id), ...s })) }) },
     ...(hints === undefined ? {} : { hints }), ...(plan === undefined ? {} : { plan }), read, draws,
   };

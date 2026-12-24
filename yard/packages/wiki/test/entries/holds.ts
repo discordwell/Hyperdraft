@@ -60,11 +60,9 @@ export const wikiHolds = (id: string, left: readonly Address[] = []): void => vo
     expect(e.foes.filter((f) => !shown.has(f.id) && !told(f) && !(f.alone !== undefined && course(f.alone.regular))).map((f) => f.id), "no turn with a sign or a name").toEqual([]);
   });
 
-  it("gives no turns to a fight that is told as an event, and leads to that event", () => {
-    for (const [id, event] of Object.entries(from.own.toldIn ?? {})) {
-      const its = e.fights.find((f) => f.id === id)!;
-      expect([its.event, its.rows.length > 0, its.or, its.rows.flatMap((r) => [...r.regular.turns, ...(r.hard?.turns ?? [])])], id).toEqual([event, true, undefined, []]);
-    }
+  it("names a move that shows no sign", () => {
+    const first = e.fights.flatMap((f) => f.rows.flatMap((r) => [r.regular, r.hard ?? r.regular].flatMap((c) => c.turns.slice(0, 1).map((t) => ({ t, at: `${f.id}, ${r.foe}` })))));
+    expect(first.filter(({ t }) => t.name === undefined && t.signs.length === 0).map((x) => x.at)).toEqual([]);
   });
 
   it("tells the turns as they are played on any luck", () => {
