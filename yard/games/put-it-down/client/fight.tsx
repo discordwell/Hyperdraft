@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import type { PointerEvent, ReactNode } from "react";
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import type { Rect, Size } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -39,6 +39,12 @@ import { pointsAt } from "./lesson.ts";
 import { leavesOff } from "./music.ts";
 import type { Props } from "./parts.tsx";
 import { BAR_H, Bar, Behind, faceOf, floorNow, key, uidOf, useWhole } from "./parts.tsx";
+
+/**
+ * Whom a key can go to: a gold board under his feet, and light rising from it while the arrow is on him. The shell's dashed frame round a whole person went through
+ * the number beside him. An end of the piano keeps that frame: nothing stands beside it.
+ */
+const spotlit = (place: string, lit: boolean): CSSProperties => (place.startsWith("who-") ? { borderWidth: 0, borderRadius: 0, background: `linear-gradient(var(--focus), var(--focus)) 50% 100% / 100% 6px no-repeat${lit ? ", radial-gradient(ellipse 48% 80% at 50% 100%, var(--focus), transparent)" : ""}` } : {});
 
 const HAND = { h: 250, w: 186, whole: 140, gap: 3 } as const;
 /** A key pointed at, whole and larger: its words are read there. */
@@ -282,6 +288,7 @@ export function FightPage(props: Props) {
         spots={spots}
         table={{ rect: table, says: "the piano" }}
         places={places}
+        ring={spotlit}
         draw={({ face }, at, how) => <Key face={face} now={comes.get(face.uid)} w={at.w} h={at.h} zone="hand" playable={how.playable && !dear.has(face.uid)} selected={how.up || how.picked} tips sight={at.narrow ? at.inSight : undefined} />}
         look={(card, how, close, place) => {
           if (on !== null) return <Raised uid={card.uid} up={how.up} at={raisedAt(card.uid, on.raised)} close={close}><Key face={{ ...card.face, uid: -1 }} now={comes.get(card.uid)} w={on.raised.w} h={on.raised.h} zone="peek" playable={how.playable} selected={how.up || how.picked} tips /></Raised>;
