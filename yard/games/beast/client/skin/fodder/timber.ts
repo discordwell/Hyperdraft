@@ -40,6 +40,12 @@ export function board(wide: number, high: number, thick: number, edge = min(wide
   return faces(all);
 }
 
+/** The same with nothing at its sides but the slope of its edges, for the many small ones that lie side by side: a brick, a shingle, a cut stone. */
+export function tile(wide: number, high: number, thick: number, edge = min(wide, high, thick) * .3): THREE.BufferGeometry {
+  const X = wide / 2, Y = high / 2, x = X - edge, y = Y - edge, front: Point[] = [[-x, -y, thick], [x, -y, thick], [x, y, thick], [-x, y, thick]], foot: Point[] = [[-X, -Y, 0], [X, -Y, 0], [X, Y, 0], [-X, Y, 0]];
+  return faces([front, ...[0, 1, 2, 3].map(k => [foot[k]!, foot[(k + 1) % 4]!, front[(k + 1) % 4]!, front[k]!])]);
+}
+
 /** Turns a shape and sets it down: about x, then y, then z, as it is said, and then to `at`. */
 export function set(g: THREE.BufferGeometry, at: Point, x = 0, y = 0, z = 0): THREE.BufferGeometry {
   if (x !== 0) g.rotateX(x);
@@ -57,8 +63,8 @@ export function between(left: number, right: number, low: number, high: number, 
 }
 
 /** A feather or a leaf along +y from 0, `long` by `wide`, with a ridge down its middle and its end bent out by `curl`. Closed, so it is seen from both sides; `root`: how dark it is where it comes out from under the next one. */
-export function feather(long: number, wide: number, curl = .2, blunt = .6, thick = wide * .22, root = .62): THREE.BufferGeometry {
-  const rows = 6, points: number[] = [0, 0, 0], index: number[] = [], tints: number[] = [.55, .55, .55];
+export function feather(long: number, wide: number, curl = .2, blunt = .6, thick = wide * .22, root = .62, rows = 5): THREE.BufferGeometry {
+  const points: number[] = [0, 0, 0], index: number[] = [], tints: number[] = [.55, .55, .55];
   for (let r = 1; r < rows; r++) {
     const u = r / rows, w = wide / 2 * sin(PI * min(1, u ** blunt * .93 + .04)) ** .7, y = long * u, z = curl * long * u * u, t = thick * (1 - .7 * u);
     points.push(-w, y, z - .15 * w, 0, y, z + t, w, y, z - .15 * w, 0, y, z - t * .4);

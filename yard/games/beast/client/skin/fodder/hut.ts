@@ -42,7 +42,7 @@ export const hut: Build = kit => {
     const roll = dice(5 + who);
     for (const { drum, shank, foot, toes, side } of legs) {
       put.rigid(drum, dark, loft([[3, 4, 4.4], [0, 7, 7.4], [-5, 5.8, 6], [-10, 3.4, 3.6], [-14.4, 1.9, 2]], { round: 18, steps: 3 }));
-      for (let row = 0; row < 8; row++) { const y = 1.5 - row * 1.95, r = 6.9 - row * .7, many = 11 - Math.floor(row / 2); for (let k = 0; k < many; k++) { const a = (k + (row % 2) / 2 + .25 * roll()) / many * 2 * PI; put.rigid(drum, (k * 3 + row) % 5 === 0 ? dark : light, feather(5.6 - row * .28 + roll(), 4 - row * .22, -.12, .5).rotateX(PI - .3 - .14 * roll()).rotateY(BACK - a), [r * cos(a), y, r * sin(a)], () => .84 + .26 * roll()); } }
+      for (let row = 0; row < 8; row++) { const y = 1.5 - row * 1.95, r = 6.9 - row * .7, many = 11 - Math.floor(row / 2); for (let k = 0; k < many; k++) { const a = (k + (row % 2) / 2 + .25 * roll()) / many * 2 * PI; put.rigid(drum, (k * 3 + row) % 5 === 0 ? dark : light, feather(5.6 - row * .28 + roll(), 4 - row * .22, -.12, .5, .9, .62, 4).rotateX(PI - .3 - .14 * roll()).rotateY(BACK - a), [r * cos(a), y, r * sin(a)], () => .84 + .26 * roll()); } }
       put.rigid(shank, skin, scaled([[1.6, 1, 1.1], [0, 2.3, 2.6, -.1], [-2, 2, 2.2], [-8, 1.55, 1.75], [-15, 1.7, 1.9], [-SHANK, 2, 2.2]], 11, .13));
       put.rigid(shank, claw, loft([[0, .9, .9], [-1.6, .55, .55, -1.4], [-2.4, .1, .1, -3]], { round: 8, steps: 2 }), [-side * .8, -11, -1.4]);
       put.rigid(foot, skin, new THREE.SphereGeometry(2.3, 16, 10).scale(1.05, .82, 1.1), [0, 0, 0]);

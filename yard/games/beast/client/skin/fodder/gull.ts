@@ -34,6 +34,8 @@ function quill(long: number, wide: number, tip: number): readonly THREE.BufferGe
 
 /** Lays a feather that is shaped along +y, its face to +z: along `way`, its face to `out`, at a place. */
 const laid = (g: THREE.BufferGeometry, at: Point, way: Point, out: Point): THREE.BufferGeometry => { const y = new THREE.Vector3(...way).normalize(), z = new THREE.Vector3(...out).addScaledVector(y, -new THREE.Vector3(...out).dot(y)).normalize(), x = new THREE.Vector3().crossVectors(y, z); return g.applyMatrix4(new THREE.Matrix4().makeBasis(x, y, z)).translate(...at); };
+/** Has it take the light as the skin under it does, but for a share of its own: down, and no scales. */
+const soft = (g: THREE.BufferGeometry, [x, y, z]: Point, own: number): THREE.BufferGeometry => { const n = g.getAttribute('normal'), l = Math.hypot(x, y, z) || 1; for (let i = 0; i < n.count; i++) n.setXYZ(i, n.getX(i) * own + x / l * (1 - own), n.getY(i) * own + y / l * (1 - own), n.getZ(i) * own + z / l * (1 - own)); return g; };
 /** A place on its body at `x`, `a` round it from its back, and which way its skin looks there. */
 const onBody = (x: number, a: number): readonly [Point, Point] => { let i = 0; while (i < BODY.length - 2 && BODY[i + 1]![0] < x) i++; const u = (x - BODY[i]![0]) / (BODY[i + 1]![0] - BODY[i]![0]), of = (k: 1 | 2 | 3 | 4): number => BODY[i]![k] + (BODY[i + 1]![k] - BODY[i]![k]) * u, c = cos(a), h = c > 0 ? of(2) : of(3), w = of(4); return [[x, of(1) + c * h, sin(a) * w], [0, c / h, sin(a) / w]]; };
 
@@ -57,7 +59,7 @@ export const gull: Build = kit => {
     const round = (y: number, z: number): number => Math.atan2(z, y);
     put.rigid(body, DOWN, hide(BODY, 70, 48, (a, x) => .16 * sin(x * 2.3 + 5 * sin(a * 4.5)) * (cos(a) < .5 ? 1 : .3)), [0, 0, 0], (x, y, z, _nx, ny) => { const grey = y > 3.4 && x > -11; return grey ? mixed(0x9ba4ae, 0x7f8995)(.5 + .5 * sin(x * 2 + z), .9) : white(x, round(y, z), .1 + .5 * max(0, -ny)); });
     // Small feathers over its breast and its flanks, one over the other to its tail.
-    for (let row = 0; row < 13; row++) for (let k = 0; k < 15; k++) { const x = -12.6 + row * 2.4 + roll() * .6, a = PI + ((k + (row % 2) / 2) / 14.5 - .5) * 3.5, [at_, out] = onBody(x, a), long = 4.6 + .8 * roll(); put.rigid(body, DOWN, laid(feather(long, 4, .02, .4, .26, .93), [at_[0], at_[1] - out[1] * .3, at_[2] - out[2] * .3], [1, -.5 * out[1] * .4, 0], out), [0, 0, 0], (_x, y) => { const t = (.86 + .16 * roll()) * (y < -4 ? .9 : 1); return [.92 * t, .9 * t, .87 * t]; }); }
+    for (let row = 0; row < 13; row++) for (let k = 0; k < 15; k++) { const x = -12.6 + row * 2.4 + roll() * .6, a = PI + ((k + (row % 2) / 2) / 14.5 - .5) * 3.5, [at_, out] = onBody(x, a), long = 4.6 + .8 * roll(); put.rigid(body, DOWN, soft(laid(feather(long, 4.2, -.02, .4, .2, .95, 4), [at_[0], at_[1] - out[1] * .4, at_[2] - out[2] * .4], [1, -.2 * out[1] - .08 * (row - 5) * out[1], -.05 * row * out[2] * .5], out), out, .22), [0, 0, 0], (_x, y) => { const t = (.86 + .16 * roll()) * (y < -4 ? .9 : 1); return [.92 * t, .9 * t, .87 * t]; }); }
     // Its neck, in one skin from the breast to under the head.
     const at = (y: number): Hangs => { const u = min(5.999, max(0, (y - HIGH - 3) / (NECK * .5))), k = floor(u); return [[neck[k]!, 1 - (u - k)], [neck[k + 1]!, u - k]]; };
     { const g = hide(THROAT.map((r, k): Rib => [k * NECK * .5 + (k === 0 ? -2 : 0), 0, r, r, r]), 34, 36, (a, x) => .12 * sin(x * 3 + 4 * sin(a * 4))); g.rotateZ(BACK).translate(-10, HIGH + 3, 0); put.soft(DOWN, g, (_x, y) => at(y), (x, y, z) => white(y * .9, Math.atan2(z, x + 10), .12)); }
@@ -83,12 +85,12 @@ export const gull: Build = kit => {
         if (first && u > .3) put.rigid(bone, SPOT, new THREE.SphereGeometry(1, 10, 6).scale(1.5, .16, 1), [long * .93, -long * .03, side * -.5]);
       });
       // Open: rows of small feathers lie over the roots of the long ones, above and below.
-      const over = (bone: THREE.Bone, from: number, to: number, many: number, long: number, lean: number): void => { for (const [row, l, w] of [[0, 1, 0], [1, .66, .5], [2, .42, .25]] as const) for (let k = 0; k < many; k++) { const x = from + (to - from) * (k + w) / many, size = long * l * (.92 + .16 * roll()); for (const top of [1, -1]) put.rigid(bone, top < 0 ? SPOT : (k + row) % 3 === 0 ? SLATE : GREY, laid(feather(size, (to - from) / many * 1.9, -.02, .4, .4), [x, top * (.35 + .32 * (row + 1)), side * (row === 2 ? .9 : -.3)], [lean, -.03 * top, side * -1], [0, top, 0]), [0, 0, 0], () => .88 + .18 * roll()); } };
+      const over = (bone: THREE.Bone, from: number, to: number, many: number, long: number, lean: number): void => { for (const [row, l, w] of [[0, 1, 0], [1, .66, .5], [2, .42, .25]] as const) for (let k = 0; k < many; k++) { const x = from + (to - from) * (k + w) / many, size = long * l * (.92 + .16 * roll()); for (const top of [1, -1]) put.rigid(bone, top < 0 ? SPOT : (k + row) % 3 === 0 ? SLATE : GREY, laid(feather(size, (to - from) / many * 1.9, -.02, .4, .4, .62, 4), [x, top * (.35 + .32 * (row + 1)), side * (row === 2 ? .9 : -.3)], [lean, -.03 * top, side * -1], [0, top, 0]), [0, 0, 0], () => .88 + .18 * roll()); } };
       over(arm, -2, ARM + 1, 6, 13, .05); over(fore, 0, FORE, 8, 11.5, .05); over(hand, -1, HAND + 1, 6, 11, .5);
     }
     // Shut: the same wing lies along its side, feather over feather, its long black ones crossed over its tail.
     for (const { side, shut } of wings) {
-      for (let row = 0; row < 7; row++) for (let k = 0; k < 7; k++) { const x = -9.6 + row * 3, a = side * (.42 + (k + (row % 2) / 2) * .185 * (1 - .035 * row)), [at_, out] = onBody(min(x, 14), a), long = 5.4 + row * .95, off = .5 + .16 * (7 - row); put.rigid(shut, (k * 2 + row) % 5 === 0 ? SLATE : GREY, laid(feather(long, 3.5 + row * .14, .02, .38, .5), [x, at_[1] + out[1] * off * 6, at_[2] + out[2] * off * 6], [1, .02 + .045 * (k - 3), side * -.1], out), [0, 0, 0], () => .84 + .2 * roll()); }
+      for (let row = 0; row < 7; row++) for (let k = 0; k < 7; k++) { const x = -9.6 + row * 3, a = side * (.42 + (k + (row % 2) / 2) * .185 * (1 - .035 * row)), [at_, out] = onBody(min(x, 14), a), long = 5.4 + row * .95, off = .5 + .16 * (7 - row); put.rigid(shut, (k * 2 + row) % 5 === 0 ? SLATE : GREY, laid(feather(long, 3.5 + row * .14, .02, .38, .5, .62, 4), [x, at_[1] + out[1] * off * 6, at_[2] + out[2] * off * 6], [1, .02 + .045 * (k - 3), side * -.1], out), [0, 0, 0], () => .84 + .2 * roll()); }
       for (let k = 0; k < 6; k++) { const long = 14 + k * .8; put.rigid(shut, k % 2 ? GREY : SLATE, laid(feather(long, 4, .01, .36, .45), [6.6 + k * .5, 5.6 - k * 1.05, side * (6.7 - k * .02)], [1, -.03 + .035 * k, side * -.23], [0, .5 - .12 * k, side]), [0, 0, 0], (_x, y) => (y > long * .86 ? 1.55 : .92)); }
       for (let k = 0; k < 5; k++) { const long = 18.5 - k * 2.2, at_: Point = [14 + k * .3, 4.6 - k * .7 + side * .2, side * (5.2 + .1 * k)]; put.rigid(shut, BLACK, laid(feather(long, 2.9, 0, .34, .5), at_, [1, .03, side * -.2], [0, .6, side])); put.rigid(shut, SPOT, laid(feather(3, 1.7, 0, .5, .5), [at_[0] + (long - 3.2) * .98, at_[1] + long * .03 + .35, at_[2] - side * long * .185 + side * .3], [1, .03, side * -.2], [0, .6, side])); }
     }
@@ -141,8 +143,8 @@ export const gull: Build = kit => {
 
     // Shut, each wing lies along its side; it opens all at once, and stands out as wide as he is tall.
     for (const { side, arm, fore, hand, quills, shut: lies_ } of wings) {
-      const o = ease(open_, .3, .9), beat = flap * .95 + .16, late_ = still || holds ? 0 : sin(time * rate + who - .9), there = o > .02 ? .35 + .65 * o : .0001;
-      lies_.scale.setScalar(o > .02 ? .0001 : 1);
+      const o = ease(open_, .2, .8), beat = flap * .95 + .16, late_ = still || holds ? 0 : sin(time * rate + who - .9), there = o > .3 ? .5 + .5 * o : .0001;
+      lies_.scale.setScalar(o > .3 ? .0001 : 1);
       arm.scale.setScalar(there); arm.rotation.set(-side * beat * o, side * -(.4 + .82 * o), .1 * o, 'XYZ');
       fore.rotation.set(0, side * (1.6 - 2.1 * o), -.3 * late_ * o + .1); hand.rotation.set(0, side * (-1.2 + 1.5 * o), -.42 * late_ * o);
       quills.forEach(({ bone, u, first: far }, k) => { bone.position.set(far ? HAND * u : FORE * (u * .94 + .03), -.03 * k, side * -.5); bone.rotation.set(side * .05, side * (far ? 1.34 - 1.22 * u ** 1.15 : 1.62 - .24 * u) * (.35 + .65 * o), -.05 * late_ * o * (far ? 1 + u : .4), 'YXZ'); });
