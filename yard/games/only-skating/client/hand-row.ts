@@ -67,6 +67,15 @@ const largeOf = (p: HandPlace, r: HandRules): number => Math.round(laidW(p) * r.
 /** The card at `at` come up large: where it stands and how wide, and how far each of the others goes aside for it. */
 export const madeWay = (row: HandRow, at: number): Aside | null => (row.spots[at] === undefined ? null : goAside(row.spots, at, largeOf(row.spots[at], row.rules), { left: 0, right: row.room }));
 
+/**
+ * Which card stands at `x` as the row lies with the one at `at` come up, by its place, or -1: that one, which lies over the
+ * others, or one where it has gone aside to. Told by where each is to stand, so that none on its way there is mistaken for it.
+ */
+export function seenAt({ row, at, way }: { readonly row: HandRow; readonly at: number; readonly way: Aside | null }, x: number): number {
+  if (way !== null && x >= way.x && x < way.x + way.w) return at;
+  return row.spots.findLastIndex((p, i) => i !== at && x >= p.x + (way?.by[i] ?? 0) && x < p.x + (way?.by[i] ?? 0) + p.w);
+}
+
 /** How much wider than its place the shell makes a card that is covered in the row, at the least (`goAside`). */
 const AT_LEAST = 1.2;
 /** The least of a card in sight while the row lies round another. */
@@ -86,3 +95,5 @@ export function seenOn(row: HandRow, at: number, x: number): HandRow {
   const p = row.spots[at]!, to = p.x + inSight(row.spots, at) - IN;
   return onAt(row, x) === at ? row : { ...row, off: Math.max(p.x + IN, Math.min(to, x)) - x };
 }
+/** Where the pointer at `x`, seen on the card at `at`, would be on that one's place: a card come up large reaches out over its place. */
+export const inPlace = (row: HandRow, at: number, x: number): number => (row.spots[at] === undefined ? x : x + (seenOn(row, at, x).off ?? 0) - (row.off ?? 0));
