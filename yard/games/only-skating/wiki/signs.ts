@@ -3,11 +3,14 @@
 
 import type { ChipFamily, HitGlyph, MechChips } from "../../../packages/wiki/src/intents.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
-import { MECH_GLYPH, MECH_NUMBERED, hitGlyphOf } from "../client/foe-signs.ts";
+import { IF_SHE_RIDES, MECH_GLYPH, MECH_NUMBERED, hitGlyphOf } from "../client/foe-signs.ts";
 
 export const hitGlyph: HitGlyph = (flags) => hitGlyphOf(flags);
 
-export const mechChips: MechChips = (op) => [{ glyph: MECH_GLYPH[op.ev] ?? "unknown", n: MECH_NUMBERED.has(op.ev) && typeof op.n === "number" ? String(op.n) : "", family: "harm" }];
+export const mechChips: MechChips = (op) => {
+  const glyph = MECH_GLYPH[op.ev] ?? "unknown", n = MECH_NUMBERED.has(op.ev) && typeof op.n === "number" ? String(op.n) : "";
+  return [{ glyph, n, family: "harm" }, ...(IF_SHE_RIDES.has(glyph) ? [{ glyph: "ride", n: "", family: "harm" as const }] : [])];
+};
 
 export const partGlyphs: NonNullable<PackWikiData["partGlyphs"]> = { hit: "hit", block: "armour", heal: "mend", arrives: "arrive", call: "arrive", flees: "flee", junk: "junk", card: "sign", grows: "grows" };
 
@@ -23,7 +26,8 @@ export const glyphs: NonNullable<PackWikiData["glyphs"]> = {
   grows: { line: "How much more the hit beside it is each round." },
   whistle: { line: "You can't ride next turn." },
   penance: { line: "Damage for each trick you played this turn." },
-  seized: { line: "It takes a trick of yours. Its move says which, and whether you get it back." },
+  seized: { line: "If you ride, it takes a trick of yours. Its move says which, and whether you get it back." },
+  kept: { line: "It takes a card of yours and keeps it. Beat it to get the card back." },
   roped: { line: "You can't play grinds next turn." },
   grabbed: { line: "It holds you: you can land on nobody else, and riding on costs you to tear loose." },
   marked: { line: "Your next landing is a fifth smaller." },

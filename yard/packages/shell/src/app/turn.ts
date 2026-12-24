@@ -281,7 +281,7 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
     // What lies over a page is something to read meanwhile.
     const here = !other || next.stands.over !== null || listeners.size === 0 || clock.frozen() ? null : (needs?.(next.stands.page, next.snap.obs) ?? null);
     if (here !== null) return wait(here);
-    const how = world === null || cuts || listeners.size === 0 || clock.frozen() || world.hidden() || levelOf(settings.motion) === "off" ? null : jumps ? backTurn(store.game as unknown as GameClient<GameShape>, shown.stands, next.stands, settings.speed) : turnOf(store.game as unknown as GameClient<GameShape>, shown.stands, next.stands, settings.speed);
+    const how = world === null || listeners.size === 0 || clock.frozen() || world.hidden() || levelOf(settings.motion) === "off" ? null : jumps ? backTurn(store.game as unknown as GameClient<GameShape>, shown.stands, next.stands, settings.speed) : cuts ? null : turnOf(store.game as unknown as GameClient<GameShape>, shown.stands, next.stands, settings.speed);
     if (how !== null) return turn(how);
     shown = next;
     tell();

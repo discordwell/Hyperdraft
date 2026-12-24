@@ -7,16 +7,10 @@
 //   asks whose Bailiff is not on the stage (asks.tsx). It is the zone a trick flies to (`data-zone="line"`) and the control a landing's
 //   drag starts on (`data-control="line"`): dragged onto a foe, it lands there, and while it is held every foe it can land
 //   on is ringed (LN503).
-// - `LandMark`, under a foe's health: the button that lands the line on it, with what it deals there and what that leaves the
-//   foe at, the word Ultimate on it when it lands four of a kind (LN509); lit
-//   once nothing is left to play. Its tooltip says
-//   the line's own words for it (promise 3); its claims (`data-says`) are the engine's own step on a copy (turn.tsx).
-// - `SkateMark`, beside Velvet's landing at the Last Park while it is listed: Skate with her (LN622; bible `fight/redeem`).
-// - `Sticker`, the kicktail at the band's right: "Ride on" and what that takes off her, with a glyph for each thing it
-//   costs past health (a Grip spent, a wipe-out, a hit Dead Hang holds), and the line's whole price of the ride behind its
-//   hover (LN502: "Ride on: you take 14 and spend 1 Grip. Decay takes a spin."). Off, with why, while she cannot ride.
+// - The words of an end of the turn, and its claims (`data-says`), the engine's own step on a copy (turn.tsx): what LAND
+//   (land.tsx) and RIDE ON (tail.tsx) say under the pointer.
 //
-// Words at rest: the counter's and the sticker's two. Every number is the engine's, every other sentence behind a hover.
+// Words at rest: the counter's. Every number is the engine's, every other sentence behind a hover.
 //
 // T7 r5 (the fight unit, 2026-12-20; LN496, LN606): each thing of the line that has a meaning anchors its term (shape.tsx
 // `TERM`, wiki/terms.ts): each kind on the bar, whose popout says first what the kind is for, as a small tutorial would
@@ -25,44 +19,39 @@
 // popout carries the way to it (`useTermTip`). The counter's words mark the rule words they hold (the shell's `Words`).
 
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { Fragment, useContext, useId, useLayoutEffect, useRef } from "react";
-import { andList, capitalize } from "../../../packages/core/src/index.ts";
-import type { ActionKey, CardFace, FigureId, PlateModel, Point, Rect } from "../../../packages/shell/src/game.ts";
+import { useLayoutEffect, useRef } from "react";
+import type { ActionKey, CardFace, FigureId, PlateModel, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
-import { ATTR, saysAttrs } from "../../../packages/shell/src/page.ts";
-import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
-import { arrivedStyle, useAlong } from "../../../packages/shell/src/ui/presence.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { TipProps, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { Words } from "../../../packages/shell/src/ui/Words.tsx";
+import { TAKES_CLICKS, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { termPage, useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
-import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
-import { part } from "../content/keys.ts";
 import { story } from "../bible/story.ts";
 import { staleLine } from "../mechanics/line/stale.ts";
-import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
-import type { Lot, SpotArrival, SpotMark, SpotPay, Symbols, TimesPart } from "../mechanics/types.ts";
+import { KIND_WORD } from "../mechanics/line/words.ts";
+import type { Lot, SpotArrival, SpotMark, Symbols, TimesPart } from "../mechanics/types.ts";
 import { FoeSign } from "./stop-figure.tsx";
 import { GOD_TRICK_OF } from "../mechanics/types.ts";
+import { PicturePlus } from "./card-plus.tsx";
 import type { KindPart } from "./sum.tsx";
-import { SumParts, figure, partsSaid, said, whole, wholeFigure } from "./sum.tsx";
+import { SumParts, figure, partsSaid, whole, wholeFigure } from "./sum.tsx";
 import { FRAMED_EDGE, KIND_INK } from "./skin.tsx";
-import type { Aside, N, Takes, Worse } from "./num.tsx";
-import { ARROW, Foretold, Num, ON_PAPER, UNSURE, WORSE_INK, WORSE_ON_PAPER, WOULD_GO, WOULD_INK, useLater, wayInk, wouldCome } from "./num.tsx";
-import { PACE, comesDown, pageRate } from "./pace.ts";
-import { markGlyph, payMark, thingGlyph } from "./place-marks.ts";
-import { marginOf } from "./margins.ts";
-import type { EndNumbers, Numbers } from "./would.ts";
+import type { Aside, N, Takes } from "./num.tsx";
+import { Num, UNSURE, WORSE_ON_PAPER, wayInk, wouldCome } from "./num.tsx";
+import { PACE, pageRate } from "./pace.ts";
+import { markGlyph } from "./place-marks.ts";
+import { cornerSizes, marginOf } from "./margins.ts";
+import type { Numbers } from "./would.ts";
 import type { End, FightLayout, GlyphName, Kind, LineTurn, LineView, Took } from "./shape.tsx";
-import { ART, CONTROL, DROP, FIG, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph } from "./shape.tsx";
+import { CONTROL, DROP, FIG, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph, ultimatesOn } from "./shape.tsx";
 
 /** The uid the line's drag carries: no card of a run has it (core numbers cards from 1). */
 export const LINE_UID = 0;
@@ -76,6 +65,11 @@ export const ULTIMATE = bibleWord("feat/four-of-a-kind", "Ultimate");
 export const SKATE_WITH_HER = bibleWord("fight/redeem", "Skate with her");
 /** The turn's two ends, as their buttons say them: the line landed on a foe, or her riding on through their turn (bible `fight/end-on-a-foe`, `fight/end-turn`). */
 export const LAND = bibleWord("fight/end-on-a-foe", "Land");
+/**
+ * A press on LAND lands though an explanation is open, which closes with it (ui/Tip.tsx `tapWhilePinned`): the button says
+ * what it does, and nobody presses it to be rid of the words. Regression (played by thumb, 2026-12-24): it only closed them.
+ */
+export const LANDS_THROUGH = { "data-tip-through": "" } as const;
 export const RIDE_ON = bibleWord("fight/end-turn", "Ride on");
 
 /** Each kind's name, one and many, as the line's words say it (line/words.ts `KIND_WORD`), and as a title. */
@@ -141,7 +135,7 @@ export function useTermTip(term: string | null, words: (t: { readonly name: stri
         tip.onPointerDown(e);
       },
       onClick: (e: ReactMouseEvent<HTMLElement>) => {
-        if (by.current.type !== "mouse" || liftedAt > by.current.lift || e.currentTarget.parentElement?.closest(LABEL_OF) != null) return;
+        if (by.current.type !== "mouse" || liftedAt > by.current.lift || e.currentTarget.parentElement?.closest(LABEL_OF) != null || e.currentTarget.closest(`[${TAKES_CLICKS}]`) !== null) return;
         e.stopPropagation();
         openWiki(page);
       },
@@ -209,8 +203,8 @@ export function blockThen(now: number, then: N | undefined): Pick<PlateModel, "b
 /** How many they are, all these lots together. */
 const heads = (lots: readonly Lot[]): number => lots.flat().reduce((n, x) => n + x.n, 0);
 
-/** What one who steps in does, by the sign his own kind wears for it (foe-signs.ts `MECH_GLYPH`). */
-const DEED_GLYPH: Readonly<Record<SpotArrival["does"], GlyphName>> = { lift: "shorthanded", rope: "roped", collect: "collect", frame: "framed", fee: "fee", hush: "hush", heckle: "heckled", grab: "grabbed", throw: "deck" };
+/** What one who steps in does, by the sign his own kind wears for it (foe-signs.ts `MECH_GLYPH`). A rope with no kind yet is on none of the four. */
+const DEED_GLYPH: Readonly<Record<SpotArrival["does"], GlyphName>> = { lift: "shorthanded", rope: "no-trick", collect: "collect", frame: "framed", fee: "fee", hush: "hush", heckle: "heckled", grab: "grabbed", throw: "deck" };
 /** Those that say how much, and those that each of several does. */
 const COUNTED_DEEDS: ReadonlySet<SpotArrival["does"]> = new Set(["lift", "collect", "fee"]);
 const EACH_DEEDS: ReadonlySet<SpotArrival["does"]> = new Set(["lift", "fee"]);
@@ -240,15 +234,34 @@ export function lotsIn(l: NextLine, room: number, phone: boolean): number {
 }
 
 /** Who is next in along a desk's top: how far down it reaches, the least and the most it takes on a narrow page and on a wide one; how high a foe's signs stand over their foot and what his debt asks over those, and how far they reach to a side where they are four; in px. */
-const NEXT_IN = { down: 53, room: [226, 283], row: 27, asks: 24, half: 104 } as const;
+const NEXT_IN = { off: 14, down: 53, room: [226, 283], row: 72, asks: 24, half: 104 } as const;
+/** How much lower a foe's row of signs may stand than 6 over his crown to clear who is next in (4 of it are his crown's), and the air it leaves under them where that is enough. */
+const LOWERS = 10, AIR = 4;
 /**
- * Where who is next in stands along a desk's top: how far off the page's right edge, and what it may take from there. At
- * the page's right; left of a foe whose signs stand as high there (2026-12-23: it lay over a Bailiff's, and over what his
+ * Where a foe's row of signs has its foot: a row that is in the way of who is next in by no more than `LOWERS` stands that
+ * much lower (2026-12-23, The Brooms and the Oathless at 1024 by 768: 3 px of a row sent who is next in onto the place's
+ * sentence).
+ */
+export function clearOfNext(y: number, asks: boolean): number {
+  const clear = NEXT_IN.down + NEXT_IN.row + (asks ? NEXT_IN.asks : 0);
+  return y < clear + AIR && y >= clear - LOWERS ? Math.max(clear, Math.min(clear + AIR, y + LOWERS)) : y;
+}
+const nextRoom = (wide: number): number => {
+  const [few, most] = NEXT_IN.room;
+  return Math.round(Math.max(few, Math.min(most, few + ((wide - 1024) * (most - few)) / 704)));
+};
+/** What it keeps of a desk's top, before the signs at the page's corner, with the air at both its ends. */
+export const nextKept = (wide: number): number => nextRoom(wide) + 2 * NEXT_IN.off;
+/** Where that begins, and what is said at the page's left ends (spot-sign.tsx). */
+export const nextFrom = (wide: number): number => cornerSizes(wide, false).x - nextKept(wide);
+/**
+ * Where who is next in stands along a desk's top: how far off the page's right edge, and what it may take from there.
+ * Before the signs at the page's corner; left of a foe whose signs stand as high there (2026-12-23: it lay over a Bailiff's, and over what his
  * debt asks). `from`: where the place's sentence ends while it stands.
  */
 export function nextAt(wide: number, foes: FightLayout["foes"], next: NextLine | null, from: number = marginOf(wide, false)): { readonly right: number; readonly room: number } {
-  const [few, most] = NEXT_IN.room, has = Math.round(Math.max(few, Math.min(most, few + ((wide - 1024) * (most - few)) / 704)));
-  let end = wide - marginOf(wide, false);
+  const has = nextRoom(wide);
+  let end = cornerSizes(wide, false).x - NEXT_IN.off;
   if (next === null || next.next.length === 0) return { right: wide - end, room: Math.min(has, end - from) };
   const least = nextWide(next, 0, false), high = foes.filter((f) => f.intent.y - NEXT_IN.row - (f.asks === true ? NEXT_IN.asks : 0) < NEXT_IN.down).map((f) => f.intent.x);
   for (const x of high.sort((a, b) => b - a)) {
@@ -332,6 +345,14 @@ const sumW = (sum: Sum): number => {
   return Math.max(SUM_W, parts.reduce((n, w) => n + w + GAP, 27 - GAP));
 };
 const SUM_W = 156;
+/** Four of a kind in the line (LN509): landed, whoever on, that is an Ultimate. Its sign stands before the total, and the words are the line's own. */
+export function UltimateSign(props: { readonly bar: LineView["bar"]; readonly px: number }) {
+  const kinds = ultimatesOn(props.bar, ULTIMATE_AT);
+  return kinds.length === 0 ? null : <span data-ultimate-sign={kinds.join(" ")} style={{ display: "inline-flex", flex: "none", color: "var(--game-spin)" }}><Glyph name="ultimate" size={props.px} /></span>;
+}
+/** What the line says of it. */
+export const ultimateWords = (bar: LineView["bar"]): string => ultimatesOn(bar, ULTIMATE_AT).map((k) => ` Four ${KIND_NAME[k].many}: landed, that is an ${ULTIMATE}.`).join("");
+const ULTIMATE_PX = 26;
 /** The size the counts are written at, which the widths of a figure and a sign are for. */
 const COUNT_PX = 20;
 
@@ -339,8 +360,8 @@ const COUNT_PX = 20;
  * The room the row takes beside its chips: its padding, and the points with their multiplier and the plain
  * cards' once dealt. Every number has a longest form (sum.tsx `figure`), so it has a most.
  */
-export function countsW(v: Pick<LineView, "times" | "points">, dealt: boolean): number {
-  return 24 + (dealt ? sumW(sumOf(v)) : 32) + GAP;
+export function countsW(v: Pick<LineView, "times" | "points" | "bar">, dealt: boolean): number {
+  return 24 + (dealt ? sumW(sumOf(v)) + (ultimatesOn(v.bar, ULTIMATE_AT).length > 0 ? ULTIMATE_PX + GAP : 0) : 32) + GAP;
 }
 /** The room of what stands past the sum: Grip while it matters, what Dead Hang holds, and the sand. */
 export const marksW = (v: Pick<LineView, "held" | "marks" | "grip">, grips: boolean): number =>
@@ -367,7 +388,7 @@ const addsOn = (s: { readonly line: number; readonly after: number }): readonly 
 const Adds = (props: { readonly adds: ReturnType<typeof addsOn> }) => props.adds.map(({ text, ink }) => <span key={ink} style={{ color: ink, whiteSpace: "nowrap" }}>{text}</span>);
 
 /** One card of the line as its chip draws it: its uid, name, points, whether it is plain, the kind its card is filed under, what it put on the bar (`put`) and what of that lies there no more (`off`), what it does from the line (`says`), and who has it in a frame (`framed`). */
-export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly kind: Kind | null; readonly put: LineView["cards"][number]["put"]; readonly off?: Symbols; /** Its picture. */ readonly art?: string | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number; /** Riding on, which is pointed at, takes it off the line. */ readonly goes?: true; /** What the line as it stands costs her of it for good, were it landed. */ readonly loses?: { readonly mark: SpotMark; readonly says: string } };
+export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly kind: Kind | null; readonly put: LineView["cards"][number]["put"]; readonly off?: Symbols; /** Its picture. */ readonly art?: string | null; /** It is a fixed card. */ readonly fixed?: true; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number; /** Riding on, which is pointed at, takes it off the line. */ readonly goes?: true; /** A foe has just taken it off the line. */ readonly wiped?: true; /** What the line as it stands costs her of it for good, were it landed. */ readonly loses?: { readonly mark: SpotMark; readonly says: string } };
 
 /**
  * The cards drawn as chips in `room` px, oldest first, and the newest the row has no room for, drawn as one chip with
@@ -442,7 +463,7 @@ export function sumWords(v: Pick<LineView, "times" | "points" | "lands">): strin
 }
 /** What the plain cards add, after the multiplier: bone, where what is multiplied is gold with it. */
 function Plain(props: { readonly ink: string; readonly n: number; readonly would?: string | undefined }) {
-  const tip = useTip({ title: `+${whole(props.n)}`, line: "Damage from your plain cards. The multiplier doesn't touch it." }, { focusable: false });
+  const tip = useTip({ title: `+${whole(props.n)}`, line: "Damage from your plain cards. The multiplier doesn't touch it." }, { focusable: false, page: "t:line" });
   return (
     <span {...tip} className="display" style={{ fontSize: TIMES_PX.least, marginLeft: 6, color: "var(--game-bone)", lineHeight: 1, whiteSpace: "nowrap" }}>
       <Num now={`+${figure(props.n)}`} would={props.would} by={overIt(TIMES_PX.least)} takes={RUNS_UP} ink={props.ink} holds attrs={{ "data-value-of": wholeFigure(props.n) ? VALUE.linePlain : undefined }} />
@@ -483,7 +504,7 @@ function Times(props: { readonly ink: string; readonly line: LineView; readonly 
   const said = figure(props.line.times.n);
   const parts = props.line.times.parts;
   const look = timesLook(props.line.times.n, TIMES_PX.least, TIMES_PX.most);
-  const tip = useTip({ title: `×${said}`, line: `${partsSaid(parts)}. Your tricks' points are multiplied by it when you land.${props.line.points.plain > 0 ? ` The ${props.line.points.plain} damage of your plain cards isn't.` : ""}` }, { focusable: false });
+  const tip = useTip({ title: `×${said}`, line: `${partsSaid(parts)}. Your tricks' points are multiplied by it when you land.${props.line.points.plain > 0 ? ` The ${props.line.points.plain} damage of your plain cards isn't.` : ""}` }, { focusable: false, page: "t:bar" });
   return (
     <span {...tip} data-line-times={said} role="img" aria-label={`times ${said}: ${partsSaid(parts)}`} className="display" style={{ position: "relative", fontSize: look.px, textShadow: look.light, lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-spin)" }}>
       <Num now={`×${said}`} would={written(props.then, "×")} by={overIt(look.px)} {...(typeof props.then === "number" ? { size: timesLook(props.then, TIMES_PX.least, TIMES_PX.most).px } : {})} takes={TIMES} ink={props.ink} holds />
@@ -495,15 +516,18 @@ function Times(props: { readonly ink: string; readonly line: LineView; readonly 
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
 export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true };
 
+/** What a stamp says on a card whose trick would score nothing now. */
+export const NOTHING = "0";
 /**
  * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: on a
- * phone's narrow card its number alone, but for one that takes something from her, which says what.
+ * narrow card its number alone, but for one that takes something from her, which says what, and one that scores nothing,
+ * whose sign says why: the 0 stands where its points do (signs.tsx `scoringNothing`), and never over what it costs.
  */
 export function HandStamp(props: { readonly stamp: Stamp; readonly left: number; readonly top: number; readonly brief?: boolean }) {
   return (
     <span data-stale="" aria-hidden="true" className="display" style={{ position: "absolute", left: props.left, top: props.top, display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--hot)", fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
-      {(props.brief !== true || props.stamp.says === null || props.stamp.says.startsWith("\u2212")) && <Glyph name={props.stamp.glyph} size={props.brief === true ? 14 : 18} />}
-      {props.stamp.says}
+      {(props.brief !== true || props.stamp.says === null || props.stamp.says === NOTHING || props.stamp.says.startsWith("\u2212")) && <Glyph name={props.stamp.glyph} size={props.brief === true ? 14 : 18} />}
+      {props.brief === true && props.stamp.says === NOTHING ? null : props.stamp.says}
     </span>
   );
 }
@@ -574,7 +598,7 @@ export function Stuck(props: { readonly card: LineChip; readonly w: number; read
   const put = signs.map(({ k, n }, i) => {
     const off = (t.off?.[k] ?? 0) >= signs.slice(0, i + 1).reduce((m, x) => m + (x.k === k ? x.n : 0), 0);
     return (
-      <span key={i} data-puts={`${k}:${n}`} {...(off ? { "data-off": "" } : {})} style={{ display: "inline-flex", alignItems: "center", fontSize: sign * 0.9, ...(off ? { opacity: 0.35, filter: "saturate(0)" } : {}) }}>
+      <span key={i} data-puts={`${k}:${n}`} {...(off ? { "data-off": "" } : {})} style={{ display: "inline-flex", alignItems: "center", fontSize: sign * 0.9, ...(off ? { opacity: 0.45, filter: "saturate(0)" } : {}) }}>
         <Glyph name={kindGlyph(k)} size={sign} />
         {n > 1 && `×${n}`}
       </span>
@@ -584,6 +608,7 @@ export function Stuck(props: { readonly card: LineChip; readonly w: number; read
   return (
     <>
       {t.art != null && <span style={{ position: "absolute", inset: 0 }}><Art artKey={t.art} w={w} h={h} fit="cover" /></span>}
+      {t.fixed === true && <PicturePlus h={h} {...(t.loses === undefined ? {} : { style: { right: "auto", left: 0 } })} />}
       {!beside && put.length > 0 && <span style={{ ...row, bottom: px + 1, filter: "drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 2px var(--ink))" }}>{put}</span>}
       <span data-adds={adds.map((x) => x.text).join("")} style={{ ...row, bottom: 0, minHeight: px + 1, flexDirection: apart ? "column" : "row", background: "color-mix(in srgb, var(--ink) 78%, transparent)", fontSize: px }}>
         {beside && put}
@@ -598,8 +623,10 @@ export function Stuck(props: { readonly card: LineChip; readonly w: number; read
     </>
   );
 }
+/** One a foe takes off it: knocked off the iron to his side, and gone. */
+const WIPED: CSSProperties = { opacity: 0, translate: "26px 18px", rotate: "38deg", transition: "translate var(--short) ease-in, rotate var(--short) ease-in, opacity var(--short) ease-in" };
 /** How a card stuck on the iron lies: its edge, and which way it leans. `same`: the very card lies in her hand again, and she looks at it there: this is where it was used. */
-export const stuckLook = (t: LineChip, w: number, h: number, same: boolean): CSSProperties => ({ position: "relative", display: "block", flex: "none", boxSizing: "border-box", width: w, height: h, overflow: "hidden", borderRadius: 3, background: "var(--chip)", lineHeight: 1, transition: "width var(--short) var(--ride-ease)", border: t.framed === undefined ? "2px solid var(--game-bone)" : FRAMED_EDGE, rotate: `${((t.uid * 7) % 5) - 2}deg`, ...(t.stale === undefined ? {} : wornLook(t.stale)), ...(same ? SAME_CARD : {}), ...(t.goes === true ? { opacity: 0.4, filter: "grayscale(1)" } : {}) });
+export const stuckLook = (t: LineChip, w: number, h: number, same: boolean): CSSProperties => ({ position: "relative", display: "block", flex: "none", boxSizing: "border-box", width: w, height: h, overflow: "hidden", borderRadius: 3, background: "var(--chip)", lineHeight: 1, transition: "width var(--short) var(--ride-ease)", border: t.framed === undefined ? "2px solid var(--game-bone)" : FRAMED_EDGE, rotate: `${((t.uid * 7) % 5) - 2}deg`, ...(t.stale === undefined ? {} : wornLook(t.stale)), ...(same ? SAME_CARD : {}), ...(t.goes === true ? { opacity: 0.4, filter: "grayscale(1)" } : {}), ...(t.wiped === true ? WIPED : {}) });
 /** One card in the line on a desk, its name behind the hover. */
 function CardChip(props: { readonly card: LineChip; readonly w: number; readonly same: boolean }) {
   const t = props.card;
@@ -684,7 +711,7 @@ export function Line(props: { readonly line: LineView; /** How far along the pag
   const sum = sumOf(v);
   const tip = useTip({
     title: named,
-    line: open ? (ends.size > 0 ? "Drag it onto the one you want to hit to land it there, or ride on." : "Ride on to end your turn.") : "Every card you play goes in here. Nothing hits until you land it.",
+    line: open ? (ends.size > 0 ? "Drag it onto the one you want to hit to land it there, or ride on." : "Ride on to end your turn.") + ultimateWords(v.bar) : "Every card you play goes in here. Nothing hits until you land it.",
   });
   const lift = (e: ReactPointerEvent<HTMLDivElement>) => {
     tip.onPointerDown(e);
@@ -732,6 +759,7 @@ export function Line(props: { readonly line: LineView; /** How far along the pag
           {piled.length > 0 && <MoreChip cards={piled} />}
           {gets !== null && !props.cards.some((c) => c.uid === gets.uid) && <Place key="next" gets={gets} w={shown.w} />}
         </span>
+        {props.dealt && <UltimateSign bar={v.bar} px={ULTIMATE_PX} />}
         {props.dealt ? (
           <span style={{ display: "inline-flex", alignItems: "center", gap: 5, flex: "none", minWidth: sumW(sum), boxSizing: "content-box" }}>
             {showsTricks(sum) ? <Tricks line={v} then={then?.points} /> : <Comes n={then?.points} not={0} sign="" />}
@@ -813,655 +841,21 @@ export function afterLine(end: Pick<End, "after">, hp: number | null = null): st
   return `${takes}${grip}${wipe}${coin}.`;
 }
 
-/** The kinds a landing lands four or more of, as its sentence opens ("Four spins, four hand tricks and four flips"). */
-const ultimateWords = (ks: readonly Kind[]): string => capitalize(andList(ks.map((k) => `four ${KIND_NAME[k].many}`)));
 
-/**
- * What their turn does to her after an end, in one row on the button that ends it: the health it takes, "15 → 0" where that
- * is all she has, what Bail Money stands her up at for all her coin, 0 beside a shield where her Block holds all of it; a
- * question mark where a move of theirs is hidden, after what is sure whatever he does (`own`).
- */
-function harmOf(a: End["after"], hp: number | null, own = 0): { readonly sign: GlyphName; readonly says: string; readonly pays?: true } {
-  if (a === null) return own === 0 ? { sign: "health", says: "−?" } : { sign: "health", says: `−${own} − ?` };
-  if (a.bail !== undefined) return { sign: "health", says: `0 → ${a.bail}`, pays: true };
-  if (hp !== null && hp > 0 && a.takes >= hp) return { sign: "health", says: `${hp} → 0` };
-  if (a.takes === 0) return { sign: a.blocked > 0 ? "guard" : "health", says: "0" };
-  return { sign: "health", says: `−${a.takes}` };
-}
-type HarmSaid = ReturnType<typeof harmOf>;
-/** A row with `Harm` in it moves to the right for what it took until now, so that both stand in its middle, `wide` px at most with what stands after them (`beside`). */
-function harmMoves(now: HarmSaid, then: HarmSaid | null, glyph: number, font: number, wide = Number.POSITIVE_INFINITY, beside = 0): CSSProperties {
-  const moves = then !== null && (now.sign !== then.sign || now.says !== then.says);
-  const was = moves ? (now.says.length + ARROW) * EM.digit * 0.85 * font + 4 + (now.sign === then.sign ? 0 : glyph) : 0;
-  const is = glyph + 4 + (moves ? then : now).says.length * EM.digit * font;
-  const k = Math.min(1, wide / (was + is + beside));
-  if (!moves) return k === 1 ? {} : { transform: `scale(${k})` };
-  return { transform: `translateX(${(k * was) / 2}px) scale(${k})` };
-}
-/** `then`: what it does with the card looked at, where the end is still hers to take. */
-function Harm(props: { readonly after: End["after"]; readonly own?: number | undefined; readonly thenOwn?: number | undefined; readonly hp: number | null; readonly glyph: number; readonly ink?: CSSProperties; readonly then?: End["after"] | undefined }) {
-  const { hp, glyph } = props;
-  const now = harmOf(props.after, hp, props.own);
-  const then = props.then === undefined ? now : harmOf(props.then, hp, props.thenOwn);
-  const anew = then.sign !== now.sign;
-  // More of her health than before is no gain, and is not written in the light of one.
-  const ink = props.then != null && props.after !== null && props.then.takes > props.after.takes ? WORSE_INK : undefined;
-  // What it was goes to the left of its sign.
-  const by: Aside = { to: "left", size: 0.85, gap: glyph + 4 };
-  return (
-    <>
-      <Glyph key={then.sign} name={then.sign} size={glyph} {...(anew ? { style: wouldCome(ink) } : props.ink === undefined ? {} : { style: props.ink })} />
-      <Num now={now.says} would={then.says} by={by} anew={anew} {...(ink === undefined ? {} : { ink })} sign={anew && <Glyph name={now.sign} size={glyph} style={{ marginRight: 2, verticalAlign: "-0.1em", ...props.ink }} />} />
-      {then.pays === true && <Glyph name="gold" size={glyph + 2} />}
-    </>
-  );
-}
 
-/**
- * At the foot of a landing's button, in RIDE ON's own iron: what those it leaves standing do to her this turn (`Harm`), or
- * that it leaves none. Where the place or a gift takes a price for the landing and they hit her too, the two stand
- * after the whole (`partsOf`), each with the picture of where it comes from: her board coming down, their sword. Regression (2026-12-23, a fresh player): a landing said what it did
- * to them alone, and one that stopped at Velvet's 1 let the four beside her kill the player unsaid.
- */
-export function LandHarm(props: { readonly end: Pick<End, "goesOn" | "wins" | "after" | "own" | "cards">; readonly hp: number | null; readonly phone: boolean; readonly wide: number; readonly then?: EndNumbers | null | undefined }) {
-  const { end: e, phone } = props;
-  const glyph = phone ? 11 : 14;
-  const then = props.then == null ? undefined : sureAfter(props.then.after);
-  const wins = props.then == null || props.then.wins === UNSURE ? e.wins : props.then.wins;
-  const thenOwn = props.then == null || props.then.own === UNSURE ? undefined : props.then.own;
-  const now = harmOf(e.after, props.hp, e.own);
-  const look: CSSProperties = wins && e.wins ? {} : { background: "var(--game-iron)", color: "var(--paper)" };
-  // What it takes off her though nobody is left to do it (Blood In). Regression (2026-12-23, a fresh player): the seal
-  // said that all of them were down, and the landing took the last of her health.
-  const asks = (then ?? e.after)?.takes ?? 0;
-  const size = phone ? 11 : 16;
-  const wide = props.wide - (phone ? 14 : 22);
-  // The two are written smaller than the whole, as large as the row has room for: while a card changes it, it says that change.
-  const parts = then === undefined || harmOf(then, props.hp, thenOwn).says === now.says ? partsOf(e, props.hp) : null;
-  const em = parts === null ? 0 : parts.reduce((n, x) => n + 1 + (1 + String(x.n).length) * EM.digit, -EM.digit);
-  const small = parts === null ? 0 : Math.min(phone ? 11 : 14, Math.floor((wide - glyph - 4 - now.says.length * EM.digit * size - TWO_GAP) / em));
-  const two = small >= TWO_LEAST ? parts : null;
-  const besides = small * em + TWO_GAP;
-  const says = 1.3 + (asks === 0 ? 0 : 1.4 + String(asks).length * EM.digit);
-  const fits = Math.min(1, (props.wide - (phone ? 10 : 18)) / (says * size));
-  return (
-    <span className="display" data-land-takes={e.wins && e.after?.takes === 0 ? "none" : (e.after?.takes ?? (e.own === undefined ? "unknown" : `${e.own}+`))} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 4, boxSizing: "border-box", alignSelf: "stretch", margin: phone ? "0 3px" : "0 5px", padding: phone ? "0 2px" : "2px 4px", borderRadius: phone ? 5 : 6, fontSize: size, lineHeight: 1, ...look }}>
-      {wins ? (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: "inherit", ...(fits < 1 ? { transform: `scale(${fits})` } : {}), ...(e.wins ? {} : wouldCome()) }}>
-          {/* Nobody is left to do anything back. */}
-          <Glyph name="over" size={Math.round(size * 1.15)} {...(e.wins ? { style: ON_LIT } : {})} />
-          {asks > 0 && <Glyph name="health" size={glyph} style={{ marginLeft: 2, ...(e.wins ? ON_LIT : {}) }} />}
-          {asks > 0 && `−${asks}`}
-        </span>
-      ) : (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: "inherit", ...harmMoves(now, then === undefined ? null : harmOf(then, props.hp, thenOwn), glyph, size, wide, two === null ? 0 : besides) }}>
-          <Harm after={e.after} own={e.own} thenOwn={thenOwn} hp={props.hp} glyph={glyph} then={then} />
-          {two !== null && (
-            <span data-land-two={two.map((x) => x.n).join("+")} style={{ display: "inline-flex", alignItems: "center", marginLeft: TWO_GAP - 4, fontSize: small }}>
-              {two.map((x, i) => (
-                <Fragment key={x.glyph}>
-                  {i > 0 && (x.glyph === "hit" ? "+" : <span style={{ width: `${EM.digit}em` }} />)}
-                  <Glyph name={x.glyph} size={small} />
-                  {x.n}
-                </Fragment>
-              ))}
-            </span>
-          )}
-        </span>
-      )}
-    </span>
-  );
-}
-
-/** Between a landing's harm and what it is made of, and the smallest that is written, in px. */
-const TWO_GAP = 6, TWO_LEAST = 10;
-type Part = { readonly glyph: GlyphName; readonly n: number };
-/**
- * What an end's harm is made of, where that is more than one thing: the price of the landing itself, and their hits; at the
- * Last Park, in the price's place, how many cards hit her of those she lands and of those in her hand. Not where it ends her.
- */
-function partsOf(e: Pick<End, "after" | "cards">, hp: number | null): readonly Part[] | null {
-  const hitBy: readonly Part[] = e.cards === undefined ? [] : ([{ glyph: "landed", n: e.cards.landed }, { glyph: "inhand", n: e.cards.hand }] as const).filter((x) => x.n > 0);
-  const a = e.after;
-  // A move of theirs nobody has seen: what the landing itself takes is known all the same (`End.own`).
-  if (a === null) return hitBy.length === 0 ? null : hitBy;
-  if (a.bail !== undefined || (hp !== null && a.takes >= hp)) return null;
-  const hits: readonly Part[] = a.price === undefined ? [] : [{ glyph: "hit", n: a.takes - a.price }];
-  return hitBy.length > 0 ? [...hitBy, ...hits] : a.price === undefined ? null : [{ glyph: "land", n: a.price }, ...hits];
-}
-
-/** An end's harm as it can be known: null where a move of theirs, or a card nobody has seen, decides it. */
-export const sureAfter = (a: EndNumbers["after"]): End["after"] => (a === UNSURE || a === null || (Object.values(a) as readonly unknown[]).includes(UNSURE) ? null : a);
-
-/** The heart is the lit button's own colour: on it, it is drawn dark. */
-const ON_LIT: CSSProperties = { filter: "brightness(0)" };
-const PULSE = "@keyframes skate-land-ready { 0%, 100% { box-shadow: 0 0 0 0 var(--hot); } 50% { box-shadow: 0 0 14px 5px var(--hot); } }";
 
 /** The health the foe it is landed on gets back up with after it, or null where he stands or stays down. */
 export const upAt = (e: Pick<End, "foe" | "took">): number | null => e.took.find((x) => x.uid === e.foe)?.up ?? null;
 
-/** The others an end puts down for good, by what a landing carries on, her Bailiffs' hands or anything else of its step. */
-export const alsoFall = (e: Pick<End, "foe" | "took">): readonly number[] => e.took.filter((t) => t.uid !== e.foe && (t.goes === true || (t.falls && (t.up === undefined || t.twice === true)))).map((t) => t.uid);
+
+/** Whether he is out of the fight with it: gone, or down and not up again. */
+export const outOf = (t: Took): boolean => t.goes === true || (t.falls && (t.up === undefined || t.twice === true));
 
 /** What a landing leaves the foe it is landed on at, as it hits (what their turn mends comes after). */
 export const leavesAt = (e: Pick<End, "foe" | "took">, hp: number): number => {
   const t = e.took.find((x) => x.uid === e.foe);
   return t === undefined ? hp : t.falls ? 0 : Math.max(0, hp - t.hp - (t.healed ?? 0));
 };
-
-/** What a landing leaves each of the others it runs on to at, by uid: the rest of a hit after a kill, and whatever else reaches them. */
-export const runsOnTo = (e: End | undefined, hpOf: (uid: number) => number): ReadonlyMap<number, number> => new Map((e?.took ?? []).flatMap((t) => (t.uid === e!.foe || t.hp <= 0 ? [] : [[t.uid, leavesAt({ took: e!.took, foe: t.uid }, hpOf(t.uid))] as const])));
-
-/** Whether the foe an end is on is out of the fight with it though he hasn't fallen (`Took.goes`): what he has left says nothing then. */
-export const goesWith = (e: Pick<End, "foe" | "took">): boolean => e.took.some((t) => t.uid === e.foe && t.goes === true);
-
-/**
- * A foe's landing sign stands on the stone right under the health it changes, as wide as his part of it, and hangs a little
- * over its foot, so that he stands on his boots in the street: `down` is where it starts, of the stone's height. Two rows
- * where his part is `flat` px wide, what it deals beside what that leaves him; a narrower one has three, and starts higher.
- */
-const LAND_SIGN = { flat: 180, two: { h: 57, down: 0.535 }, three: { h: 68, down: 0.46 } } as const;
-export const isFlat = (wide: number, phone: boolean): boolean => !phone && wide >= LAND_SIGN.flat;
-/** Between the two things in a flat sign's first row. */
-const FLAT_GAP = 12;
-
-/** The widths of what a landing button says, in em of the plain face the narrow one falls back to. */
-const EM = { digit: 0.57, letter: 0.7, arrow: 1.6, land: 2.8 } as const;
-/** What a landing deals, as its button writes it: on a phone's there is no room for "million". */
-export const dealt = (deals: number, phone: boolean): string => (phone ? figure(deals) : said(deals));
-/** The smallest a landing's numbers are written, in px. */
-const LEAST = 11;
-/** The room whoever else goes with a landing takes on its sign ("+2" and the sign for falling), in px. */
-const alsoW = (phone: boolean): number => (phone ? 24 : 38);
-/** What a landing's button has beside its numbers, in px: its edge and the air inside it. */
-const signPad = (phone: boolean): number => (phone ? 10 : 18);
-
-/**
- * The sizes a landing button writes its numbers at, so that they stay inside it however many figures they have (`wide`:
- * the button's own width). What it deals, the foe's health now and what is left of it are always there: the health on his
- * plate is too far from the sign to be read with it. What gives way to them, in this order: the heart before his health,
- * how large what it deals is, the word "Land" (`word`), how large his health is. Those who go with him (`also`) stand beside
- * his health, and beside what it deals where that leaves his health small (`alsoUp`). One who falls, gets up and falls
- * again has the first "→ 0" left out where it would make the rest small (`brief`). `over`: the sign lies over his health on
- * the stone, and has no heart.
- */
-export function landSizes(wide: number, deals: number, from: number, to: number, up: number | null, phone: boolean, also = 0, twice = false, over = false): { readonly deals: number; readonly word: boolean; readonly leaves: number; readonly heart: boolean; readonly alsoUp: boolean; readonly brief: boolean } {
-  const figures = (n: number): number => String(n).length * EM.digit;
-  const room = wide - signPad(phone);
-  const beside = (phone ? 12 : 16) * EM.land + (phone ? 4 : 7);
-  // Of three rows, what it deals is a little smaller: at 26 the row under it ran into what it costs her.
-  const big = phone ? 15 : isFlat(wide, phone) ? 26 : 22, most = phone ? 11 : 16, withWord = phone ? LEAST : 17;
-  const glyph = phone ? 13 : 19, gets = up === null ? 0 : phone ? 13 : 20;
-  const whole = figures(from) + EM.arrow + figures(to) + (up === null ? 0 : figures(up) + (twice ? EM.arrow + EM.digit : 0));
-  const short = up !== null && twice ? whole - EM.arrow - EM.digit : whole;
-  const em = [...dealt(deals, phone)].reduce((n, c) => n + (/[a-z]/i.test(c) ? EM.letter : EM.digit), 0);
-  /** As large as `of` em can be written in what is left of the row, at most `at`. */
-  const fit = (left: number, of: number, at: number): number => Math.min(at, Math.floor(left / of));
-  if (isFlat(wide, phone)) {
-    const left = room - FLAT_GAP - gets;
-    for (const way of [{ heart: true, word: true, least: most, deals: 20 }, { heart: false, word: true, least: 13, deals: withWord }, { heart: false, word: false, least: LEAST, deals: withWord }])
-      for (let leaves = most; leaves >= way.least; leaves--) {
-        const size = fit(left - (way.heart ? glyph : 0) - (way.word ? beside : 0) - whole * leaves, em, big);
-        if (size >= way.deals) return { deals: size, word: way.word, leaves, heart: way.heart, alsoUp: false, brief: false };
-      }
-    const size = fit(left, em + short, most);
-    return { deals: size, word: false, leaves: size, heart: false, alsoUp: false, brief: short < whole };
-  }
-  const goes = also === 0 ? 0 : alsoW(phone);
-  const his = (others: number): number => fit(room - gets - others, short, most);
-  const its = (others: number): number => fit(room - others, em, big);
-  const heart = !over && fit(room - gets - goes - glyph, whole, most) >= most;
-  const alsoUp = goes > 0 && his(goes) < (phone ? LEAST : 13) && Math.min(its(goes), his(0)) > Math.min(its(0), his(goes));
-  const second = room - gets - (heart ? glyph : 0) - (alsoUp ? 0 : goes);
-  const brief = short < whole && fit(second, whole, most) < LEAST;
-  const first = alsoUp ? goes : 0;
-  const word = its(first + beside) >= withWord;
-  return { deals: its(first + (word ? beside : 0)), word, leaves: fit(second, brief ? short : whole, most), heart, alsoUp, brief };
-}
-
-/** The least room on a phone that a landing's sign on a foe who had `most` health to begin with says all of it in, with its word on it. */
-export const signLeast = (most: number): number => Math.max(62, signPad(true) + Math.ceil((2 * String(most).length * EM.digit + EM.arrow) * LEAST));
-
-/** Where a foe's landing button stands on a desk: in his part of the stone (`plate`), under his health. */
-export function landRect(plate: Rect): Rect {
-  const { h, down } = isFlat(plate.w, false) ? LAND_SIGN.two : LAND_SIGN.three;
-  return { x: plate.x, y: plate.y + Math.round(plate.h * down), w: plate.w, h };
-}
-
-/**
- * A landing sign's rows, the button's and the one that only stands there while a card is looked at: what it deals, what that
- * leaves the foe, who goes `also` (`alsoUp`: in the first row), and what it costs her (`harm`, and what the Receiver `collects`).
- */
-function LandRows(props: { readonly wide: number; readonly phone: boolean; readonly alsoUp: boolean; readonly deals: ReactNode; readonly leaves: ReactNode; readonly also: ReactNode; readonly harm: ReactNode; readonly collects?: ReactNode }) {
-  const { deals, leaves, also, harm, collects } = props;
-  const row: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", gap: props.phone ? 2 : 4 };
-  const chips = (
-    <>
-      <span style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>{harm}</span>
-      {collects}
-    </>
-  );
-  if (!isFlat(props.wide, props.phone))
-    return (
-      <>
-        <span style={row}>
-          {deals}
-          {props.alsoUp && also}
-        </span>
-        <span style={row}>
-          {leaves}
-          {!props.alsoUp && also}
-        </span>
-        {collects && collectsBeside(props.wide, props.phone) ? <span style={{ ...row, gap: 0, alignSelf: "stretch" }}>{chips}</span> : harm}
-        {!collectsBeside(props.wide, props.phone) && collects}
-      </>
-    );
-  return (
-    <>
-      <span style={{ ...row, gap: FLAT_GAP }}>
-        {deals}
-        {leaves}
-      </span>
-      <span style={{ ...row, gap: 0, alignSelf: "stretch" }}>
-        {chips}
-        {also}
-      </span>
-    </>
-  );
-}
-
-/**
- * A foe's landing (`rect`, over its plate): the button that lands the line on it, with what the line deals there and what
- * that leaves the foe at; the word Ultimate on its top edge for each Ultimate it lands (LN509). `ready`: there is nothing left to play, so it is lit; `ringed` while the line is dragged (LN503).
- * `then`: what it would come to with the card looked at, or null where that card leaves no such landing.
- */
-/**
- * What a landing takes its new number after, once a card is on the line: the line's own have come by then, and the foes'
- * follow each other, the nearest first. `KILLS`: one that now fells its foe comes down from higher, and its edge is thicker.
- */
-const LANDS = { after: 120, each: 40, slam: 1.15, kills: 1.35 } as const;
-const fells = (e: End): boolean => goesWith(e) || e.took.some((t) => t.uid === e.foe && t.falls);
-
-export function LandMark(all: LandProps) {
-  const { end, nth = 0 } = all;
-  const fell = fells(end);
-  // It takes its new number whole, with every word of it, and not before its turn.
-  const props = useLater(all, `${end.deals}|${end.took.map((t) => `${t.uid}:${t.hp}:${t.falls}`).join()}|${end.key}`, LANDS.after + LANDS.each * nth);
-  const box = useRef<HTMLSpanElement>(null);
-  const said = useContext(Foretold);
-  const was = useRef<{ readonly n: number | null; readonly fell: boolean } | null>(null);
-  const deals = props.end.deals;
-  useLayoutEffect(() => {
-    const [had, now] = [was.current, { n: deals, fell: fells(props.end) }];
-    was.current = now;
-    if (had !== null && had.n === now.n && had.fell === now.fell) return;
-    comesDown(box.current?.closest("button") ?? null, now.fell && had?.fell !== true ? LANDS.kills : LANDS.slam, had === null && !said ? LANDS.after + LANDS.each * nth : 0);
-  }, [deals, props.end]);
-  return <LandFace {...all} {...(props.end === end ? {} : { end: props.end, foeHp: props.foeHp, then: undefined })} fell={props.end === end ? fell : fells(props.end)} mark={box} />;
-}
-
-/**
- * How much lower a landing's button reaches on a desk for the row that says what the Receiver takes, in px, where that has
- * no room beside what it costs her. On a phone it stands only where it has that room, and is under the finger elsewhere:
- * a row of its own pushed the sign up over the line's counts on the iron, and neither was read (2026-12-23).
- */
-const COLLECTS_H = 21;
-const collectsBeside = (wide: number, phone: boolean): boolean => wide >= (phone ? 108 : 150);
-/** Under what a landing costs her: the Block it leaves her that the Receiver takes, and what its next turn hits for then, in the signs that stand over its head. */
-function LandCollects(props: { readonly of: NonNullable<End["collects"]>; readonly phone: boolean; readonly style?: CSSProperties }) {
-  const { of, phone } = props;
-  const glyph = phone ? 11 : 15;
-  return (
-    <span className="display" data-land-collects={of.n} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 4, boxSizing: "border-box", alignSelf: "stretch", margin: phone ? "0 3px" : "0 5px", padding: phone ? "0 2px" : "1px 4px", borderRadius: phone ? 5 : 6, fontSize: phone ? 11 : 15, lineHeight: 1, background: "var(--game-iron)", color: "var(--paper)", ...props.style }}>
-      <Glyph name="collect" size={glyph} />
-      {figure(of.n)}
-      {of.blow !== null && <Glyph name="grows" size={glyph} style={{ marginLeft: phone ? 2 : 6 }} />}
-      {of.blow !== null && `${of.blow.times === 1 ? "" : `${of.blow.times}×`}${of.blow.n}`}
-    </span>
-  );
-}
-
-type LandProps = { readonly end: End; readonly then?: EndNumbers | null | undefined; readonly rect: Rect; readonly foeHp: number; readonly name: (uid: number) => string; readonly hp?: number | null; readonly ringed?: boolean; readonly ready?: boolean; readonly phone?: boolean; /** Whether there is room over it for what else it does, under what its foe is about to do. */ readonly tags?: boolean; /** How far over it they stand, where it has no room for them right on its top edge (a phone's, on the stone: over the iron). */ readonly tagsOver?: number; /** It lies over its foe's health (a crowd's on a phone), so it says that itself. */ readonly over?: boolean; /** A card held can be played on this foe: a press on him, wherever on him, plays it and never ends the turn, so the sign stands back. */ readonly aimed?: boolean; /** Its place among them, the nearest foe first. */ readonly nth?: number };
-function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { readonly current: HTMLSpanElement | null } }) {
-  const e = props.end;
-  const deals = e.deals ?? 0;
-  const took = tookWords(e.took, props.name);
-  const collects = props.phone === true && !collectsBeside(props.rect.w, true) ? undefined : e.collects;
-  const more = collects === undefined || collectsBeside(props.rect.w, props.phone === true) ? 0 : COLLECTS_H;
-  const ult = e.ultimates.length === 0 ? "" : ` ${ultimateWords(e.ultimates)}: ${e.ultimates.length === 1 ? `an ${ULTIMATE}` : `${e.ultimates.length} ${ULTIMATE}s`}.`;
-  const tip = useTip({ title: `Land on ${props.name(e.foe ?? 0)}: ${whole(deals)} damage`, line: `${e.words}${ult}${took === "" ? "" : ` ${took}.`}${e.goesOn === true ? "" : ` ${afterLine(e, props.hp ?? null)}`}` });
-  // Its foe first: a mark never stands at an empty spot (ui/presence.ts). It goes along with it, as its plate and its intent do.
-  const arrived = useAlong(FIG.foe(e.foe ?? 0));
-  const phone = props.phone === true, over = props.over === true;
-  // One that does nothing at all to anybody has no light and no word of praise. Regression (2026-12-23, seen on film: four
-  // spins on a line of no points): every sign said ULTIMATE and LAND 0 in the colour of what is worth doing.
-  const idle = deals === 0 && e.took.length === 0 && e.letsGo === 0 && e.trick === undefined && !e.wins && !e.brings;
-  const fatal = endsHer(e.after, props.hp ?? null), aimed = props.aimed === true, ready = props.ready === true && !fatal && !aimed && !idle;
-  const lit = ready || props.ringed === true;
-  const also = alsoFall(e);
-  const twice = e.took.some((x) => x.uid === e.foe && x.twice === true);
-  const then = props.then ?? null;
-  /** What it leaves him at, the health he gets up with and who goes with him, as they are or as the card makes them. */
-  const row = { leaves: then?.leaves ?? leavesAt(e, props.foeHp), up: then === null ? upAt(e) : then.up, also: then?.also ?? also.length };
-  const known = (n: N | null): number | null => (n === UNSURE ? 0 : n);
-  const size = landSizes(props.rect.w, deals, props.foeHp, known(row.leaves) ?? 0, known(row.up), phone, Math.max(also.length, known(row.also) ?? 0), then === null ? twice : then.down === true && row.up !== null, over);
-  const thenDeals = then === null || then.deals === null ? undefined : then.deals === UNSURE ? UNSURE : dealt(then.deals, phone);
-  const steps = (thenDeals !== undefined && thenDeals !== dealt(deals, phone)) || props.then === null;
-  const thenSize = then === null || typeof then.deals !== "number" ? size.deals : Math.min(size.deals, landSizes(props.rect.w, then.deals, props.foeHp, 0, null, phone).deals);
-  const wasBy: Aside = { to: "left", size: 0.68, gap: phone ? 3 : 6 };
-  // With no word to give way, both are drawn small enough for the button, in its middle.
-  const both = ((): CSSProperties => {
-    if (!steps || size.word || typeof thenDeals !== "string") return {};
-    const [was, is] = [dealt(deals, phone).length * EM.digit * size.deals, thenDeals.length * EM.digit * thenSize];
-    const left = was * wasBy.size + ARROW * wasBy.size * size.deals + (wasBy.gap ?? 0);
-    const k = Math.min(1, (props.rect.w - signPad(phone) - (size.alsoUp ? alsoW(phone) : 0)) / (left + is));
-    return { transform: `translateX(${(k * (was - is + left)) / 2}px) scale(${k})` };
-  })();
-  /** What a landing the card takes away would have done. */
-  const gone: CSSProperties = props.then === null ? { opacity: 0.35 } : {};
-  const told = (now: number | null, n: N | null, worse: Worse = "more"): CSSProperties => (now === n ? {} : wouldCome(wayInk(now ?? 0, n ?? 0, worse, ON_PAPER)));
-  const goes = then === null ? goesWith(e) : then.goes === true;
-  const sign = (n: N | null): ReactNode => (n === UNSURE ? <Glyph name="unknown" size={phone ? 11 : 15} /> : n);
-  return (
-    <ActionButton
-      actionKey={e.key}
-      tip={tip}
-      // No tooltip lies over it, the line's own above all: it is what she reads the line for (shell `placeTip`).
-      attrs={{ "data-tip-clear": "", "data-land": FIG.foe(e.foe ?? 0), [ATTR.goesWith]: FIG.foe(e.foe ?? 0), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(ready ? { "data-ready": "true" } : {}), ...(idle ? { "data-idle": "true" } : {}), ...(props.ringed === true ? { "data-ringed": "true" } : {}) }}
-      style={{ ...at({ ...props.rect, h: props.rect.h + more }), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, background: lit ? "var(--hot)" : idle ? "color-mix(in srgb, var(--paper) 55%, var(--game-iron))" : "var(--paper)", color: lit ? "var(--on-hot)" : "var(--on-paper)", border: `${phone ? "2px" : "var(--stroke-heavy)"} solid ${lit ? "var(--ink)" : aimed || idle ? "var(--game-iron)" : fatal ? WORSE_INK : "var(--hot)"}`, display: "flex", flexDirection: "column", gap: phone ? 1 : isFlat(props.rect.w, phone) ? 2 : 0, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: aimed ? "none" : "auto", ...(props.fell && !aimed ? { outline: `${phone ? 2 : 3}px solid ${lit ? "var(--ink)" : "var(--hot)"}`, outlineOffset: phone ? 0 : -1 } : {}), ...(ready ? { animation: "skate-land-ready 1.5s ease-in-out infinite" } : {}), ...(props.ringed === true ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}), ...arrivedStyle(arrived), ...(aimed ? { opacity: 0.5 } : {}) }}
-    >
-      {ready && <style>{PULSE}</style>}
-      <span ref={props.mark} hidden />
-      <LandRows
-        wide={props.rect.w}
-        phone={phone}
-        alsoUp={size.alsoUp}
-        deals={
-          <span className="display" style={{ display: "inline-flex", alignItems: "baseline", gap: phone ? 4 : 7, fontSize: phone ? 12 : "var(--fs-md)", lineHeight: 1, ...both }}>
-            {size.word && <span style={steps ? { opacity: 0 } : {}}>{LAND}</span>}
-            {/* What it deals now goes where the word stood. */}
-            <Num now={dealt(deals, phone)} would={props.then === null ? "" : thenDeals} by={wasBy} ink={wayInk(deals, then?.deals ?? undefined, "less", ON_PAPER)} size={thenSize} attrs={{ "data-value-of": e.foe === null || dealt(deals, phone) !== String(deals) ? undefined : VALUE.lands(e.foe) }} style={{ fontSize: size.deals, lineHeight: 1 }} />
-          </span>
-        }
-        leaves={
-          /* On Velvet at 1 no health moves: what the landing does is let the Receiver out of her. */
-          <span className="display" data-leaves={leavesAt(e, props.foeHp)} style={{ ...gone, display: "inline-flex", alignItems: "center", gap: phone ? 2 : 4, fontSize: size.leaves, lineHeight: 1, whiteSpace: "nowrap" }}>
-            {e.brings ? (
-              <Glyph name={thingGlyph("receiver")} size={phone ? 16 : 26} />
-            ) : (
-              <>
-                {size.heart && <Glyph name="health" size={phone ? 11 : 15} {...(lit ? { style: ON_LIT } : {})} />}
-                {props.foeHp} {!size.brief && <>→ <span key={`${row.leaves}${goes}`} {...(goes ? { "data-goes": "" } : {})} style={told(leavesAt(e, props.foeHp), row.leaves)}>{goes ? <Glyph name="falls" size={phone ? 11 : 15} {...(lit ? { style: ON_LIT } : {})} /> : sign(row.leaves)}</span></>}
-                {row.up !== null && (
-                  <span data-up={upAt(e) ?? undefined} style={{ display: "inline-flex", alignItems: "center", gap: phone ? 1 : 2, marginLeft: phone ? 2 : 4, ...told(upAt(e), row.up) }}>
-                    <Glyph name="gets_up" size={phone ? 10 : 14} />
-                    {sign(row.up)}
-                    {(then === null ? twice : then.down === true) && " → 0"}
-                  </span>
-                )}
-              </>
-            )}
-          </span>
-        }
-        also={
-          (also.length > 0 || row.also !== 0) && (
-            <span className="display" data-also-falls={also.length > 0 ? also.length : undefined} style={{ ...ALSO_LOOK(phone), ...gone, ...(row.also === 0 ? WOULD_GO : told(also.length, row.also, "less")) }}>
-              +{row.also === 0 ? also.length : sign(row.also)}
-              <Glyph name="falls" size={phone ? 10 : 14} />
-            </span>
-          )
-        }
-        harm={<LandHarm end={e} hp={props.hp ?? null} phone={phone} wide={harmWide(props.rect.w, phone, also.length > 0 || row.also !== 0, collects !== undefined)} then={then} />}
-        collects={collects !== undefined && <LandCollects of={collects} phone={phone} style={gone} />}
-      />
-      {/* One that does nothing says nothing of itself, and on a phone they go where there is no room for them. */}
-      {!idle && props.tags !== false && (
-        <span style={phone ? { position: "absolute", left: 0, right: 0, bottom: `calc(100% + ${props.tagsOver ?? 0}px)` } : { position: "absolute", left: 0, right: 0, top: `calc(100% + ${UNDER_OFF}px)`, display: "flex", justifyContent: "center", alignItems: "center" }}>
-          <EdgeMarks end={e} then={then} phone={phone} inRow={!phone} beside={props.tagsOver === undefined ? undefined : 0} />
-        </span>
-      )}
-      {e.goesOn === true && <GoesOn size={phone ? 18 : 30} />}
-      {claimsOf(e).map((s, i) => (
-        <Claim key={i} says={s} />
-      ))}
-    </ActionButton>
-  );
-}
-
-/**
- * Under a foe's health while the line is empty and a card is looked at: the landing that will stand there once it is
- * played, in the same place and the same words, in the light of what is not yet. It is pressed by nothing.
- */
-export function LandComes(props: { readonly then: EndNumbers | null; readonly rect: Rect; readonly foeHp: number; readonly hp: number | null; readonly phone?: boolean; readonly over?: boolean }) {
-  const { then, rect, foeHp } = props;
-  const phone = props.phone === true;
-  if (then === null) return null;
-  const n = (x: N, most: number): number => (x === UNSURE ? most : x);
-  const deals = n(then.deals ?? 0, 0);
-  const also = n(then.also, 0);
-  const size = landSizes(rect.w, deals, foeHp, n(then.leaves, foeHp), then.up === null ? null : n(then.up, foeHp), phone, also, then.down === true && then.up !== null, props.over === true);
-  const sign = (x: N): ReactNode => (x === UNSURE ? <Glyph name="unknown" size={phone ? 11 : 15} /> : x);
-  const end = { goesOn: then.goesOn === true, wins: then.wins === true, after: sureAfter(then.after), ...(then.own === UNSURE || then.own === 0 ? {} : { own: then.own }) };
-  return (
-    <span aria-hidden="true" data-would-land="" data-tip-clear="" className="display" style={{ ...at(rect), boxSizing: "border-box", borderRadius: 10, background: "var(--game-iron)", color: "var(--paper)", border: `2px dashed ${WOULD_INK}`, display: "flex", flexDirection: "column", gap: phone ? 1 : isFlat(rect.w, phone) ? 2 : 0, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", lineHeight: 1, zIndex: "var(--z-live)", pointerEvents: "none", animation: wouldCome().animation }}>
-      <LandRows
-        wide={rect.w}
-        phone={phone}
-        alsoUp={size.alsoUp}
-        deals={
-          <span style={{ display: "inline-flex", alignItems: "baseline", gap: phone ? 4 : 7, fontSize: phone ? 12 : "var(--fs-md)" }}>
-            {size.word && <span>{LAND}</span>}
-            <span style={{ fontSize: size.deals, color: WOULD_INK }}>{then.deals === UNSURE ? sign(UNSURE) : dealt(deals, phone)}</span>
-          </span>
-        }
-        leaves={
-          <span style={{ display: "inline-flex", alignItems: "center", gap: phone ? 2 : 4, fontSize: size.leaves }}>
-            {size.heart && <Glyph name="health" size={phone ? 11 : 15} />}
-            {foeHp} {!size.brief && <>→ <span style={{ color: WOULD_INK }}>{then.goes === true ? <Glyph name="falls" size={phone ? 11 : 15} /> : sign(then.leaves)}</span></>}
-            {then.up !== null && (
-              <>
-                <Glyph name="gets_up" size={phone ? 10 : 14} />
-                {sign(then.up)}
-                {then.down === true && " → 0"}
-              </>
-            )}
-          </span>
-        }
-        also={
-          also > 0 && (
-            <span style={{ ...ALSO_LOOK(phone), color: WOULD_INK }}>
-              +{also}
-              <Glyph name="falls" size={phone ? 10 : 14} />
-            </span>
-          )
-        }
-        harm={<LandHarm end={end} hp={props.hp} phone={phone} wide={harmWide(rect.w, phone, also > 0, false)} />}
-      />
-    </span>
-  );
-}
-
-/** How the others who go with a landing are counted on its sign. */
-const ALSO_LOOK = (phone: boolean): CSSProperties => ({ display: "inline-flex", alignItems: "center", gap: 1, fontSize: phone ? 11 : 16, lineHeight: 1, marginRight: phone ? 0 : 5 });
-/** What a landing costs her stands in a flat sign's second row beside whoever else is in it, and is written as wide as they leave it. */
-const harmWide = (wide: number, phone: boolean, also: boolean, collects: boolean): number => wide - (isFlat(wide, phone) && also ? 40 : 0) - (collects && collectsBeside(wide, phone) ? (phone ? 58 : 84) : 0);
-
-const longestThen = (e: Pick<End, "longest">, then: EndNumbers | null): number => (then === null || then.longest === UNSURE ? (e.longest ?? 0) : (then.longest ?? 0));
-const bestLine = (e: Pick<End, "longest">, then: EndNumbers | null): number => Math.max(e.longest ?? 0, longestThen(e, then));
-
-/** The part that leaves her turn going on after this landing, on the button's corner. */
-function GoesOn(props: { readonly size: number }) {
-  const { size } = props;
-  return (
-    <span aria-hidden="true" data-goes-on="" style={{ position: "absolute", left: -size / 3, top: -size / 3, display: "inline-flex", pointerEvents: "none" }}>
-      <ThingHeld thing={{ picture: ART.part(part("double_set")), name: "", text: "" }} size={size} />
-    </span>
-  );
-}
-
-/** How far what stands on a button's top edge is off it, or on a desk's landing off its foot; and how high it is on a phone. */
-const EDGE_OFF = 5, UNDER_OFF = 3, EDGE_H = 17;
-
-/**
- * The row of what else an end does is as wide as its button and no wider: one that has no room there wraps away under it
- * and is left to the button's tooltip, the spot's trick last of them. With five foes standing, one's star lay under the
- * next one's trick (2026-12-23).
- */
-const ON_EDGE = { display: "flex", flexWrap: "wrap", alignItems: "center", rowGap: 12, width: "max-content", maxWidth: "100%", overflow: "clip", overflowClipMargin: 4 } as const satisfies CSSProperties;
-/**
- * What else an end of the turn does, a picture each, on the top edge of its button: the spot's trick, by the place's own
- * thing, with what it does and pays where that has a number of its own; the run's longest line, with how many tricks
- * (`mechanics/line/hand.ts`: the golden hand comes for it); and an Ultimate it lands, by its star. They are explained by the
- * button's own tooltip. `beside`: they end this far in from the button's right, where something stands over it. `inRow`:
- * they hang in a row, under a landing's sign on the stone. `then`: with the card looked at, which may spoil one or bring it.
- * Regression (2026-12-23, by finger at 844 by 390): "Down the stairs" lay over half of UNDO, whose word read "NDO"; and an
- * Ultimate stood in a phone's button as a row of its own, which pushed what the landing costs her out under the foe's plate.
- */
-export function EdgeMarks(props: { readonly end: Pick<End, "trick" | "longest"> & Partial<Pick<End, "ultimates">>; readonly then?: EndNumbers | null; readonly phone?: boolean; readonly beside?: number | undefined; readonly inRow?: boolean; /** How far over the button they stand, past their own distance. */ readonly up?: number }) {
-  const { end: e, then = null } = props, p = props.phone === true, px = p ? 13 : 19;
-  const best = bestLine(e, then), was = e.longest ?? 0, will = longestThen(e, then), stars = e.ultimates?.length ?? 0;
-  if (e.trick === undefined && best === 0 && stars === 0) return null;
-  const chip = (more: CSSProperties, goes = false, comes = false): CSSProperties => ({ position: "relative", display: "inline-flex", alignItems: "center", gap: p ? 2 : 4, boxSizing: "border-box", height: p ? EDGE_H : 25, padding: p ? "0 3px" : "0 6px", borderRadius: 4, border: "2px solid var(--ink)", whiteSpace: "nowrap", ...more, ...(goes ? { opacity: 0.45 } : {}), ...(comes ? { animation: wouldCome().animation } : {}) });
-  return (
-    <span className="display" data-edge="" style={{ ...ON_EDGE, justifyContent: props.beside === undefined ? "center" : "flex-end", height: p ? EDGE_H : 25, columnGap: p ? 2 : 4, fontSize: p ? PHONE.text : "var(--fs-sm)", lineHeight: 1, zIndex: 1, ...(props.inRow === true ? {} : { position: "absolute", bottom: `calc(100% + ${EDGE_OFF + (props.up ?? 0)}px)`, ...(props.beside === undefined ? { left: "50%", transform: "translateX(-50%)" } : { right: props.beside }) }) }}>
-      {e.trick !== undefined && (
-        <span data-does-trick={e.trick.thing} style={chip({ background: "var(--paper)", color: "var(--on-paper)", borderColor: "var(--hot)" }, then?.trick === false)}>
-          <Glyph name={thingGlyph(e.trick.thing)} size={px + 2} />
-          {e.trick.mark !== undefined && <Glyph name={markGlyph(e.trick.mark)} size={px} />}
-          {e.trick.mark?.n}
-          {e.trick.pays?.map((x, i) => <Pay key={i} pay={x} size={px} />)}
-        </span>
-      )}
-      {best > 0 && (
-        <span data-best-line={best} style={chip({ background: "var(--game-brass)", color: "var(--ink)" }, will < was, will > was)}>
-          <Glyph name="trick" size={px} />
-          {best}
-        </span>
-      )}
-      {stars > 0 && (
-        <span data-stars={stars} style={chip({ background: "var(--game-spin)", color: "var(--ink)" })}>
-          <Glyph name="ultimate" size={px} />
-          {stars > 1 && `×${stars}`}
-        </span>
-      )}
-    </span>
-  );
-}
-/** One pay as its pictures and its number. */
-function Pay(props: { readonly pay: SpotPay; readonly size: number }) {
-  const { glyphs, n } = payMark(props.pay);
-  return (
-    <>
-      {glyphs.map((g) => (
-        <Glyph key={g} name={g} size={props.size} />
-      ))}
-      {n}
-    </>
-  );
-}
-
-/**
- * Skate with her (LN621, LN622): at the Last Park while it is listed (Velvet stands at 1, and the run has earned it); it
- * replaces the hit and ends the run. `topLeft` stands it there instead (a phone, where the foes' part has no room beside her ring).
- */
-export function SkateMark(props: { readonly end: End; readonly at?: Point; readonly topLeft?: Point }) {
-  const e = props.end;
-  const tip = useTip({ title: SKATE_WITH_HER, line: "Instead of the last hit. It ends the fight." });
-  // On the desk it stands in the band beside RIDE ON, flat as the kicktail (packet section 6; T7 r6, looker-screen 10:
-  // it stood on the stage over the first Bailiff's head); `at` or `topLeft` stand it on the stage (a phone's band has no room).
-  const where: CSSProperties = props.topLeft !== undefined ? { position: "absolute", left: props.topLeft.x, top: props.topLeft.y } : props.at !== undefined ? { position: "absolute", left: props.at.x + 34, top: props.at.y - 22 } : { position: "relative" };
-  return (
-    <ActionButton actionKey={e.key} tip={tip} control="skate" attrs={{ "data-skate": FIG.foe(e.foe ?? 0) }} style={{ ...where, minHeight: 44, padding: "0 12px", display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", textTransform: "none", background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke-heavy) solid var(--game-uv, var(--hot))", zIndex: "var(--z-live)" }}>
-      <Glyph name="skate" size={24} />
-      <span className="display">{SKATE_WITH_HER}</span>
-    </ActionButton>
-  );
-}
-
-/** The sticker's width: the band's right column holds it beside UNDO (table.tsx `END_W`). */
-export const STICKER_W = 150;
-
-/**
- * What a ride comes to, under the pointer: a line for each thing that takes of her health, which add up to the number the
- * sticker says; what it takes besides; and what else it does, in the line's own words. Where a move of theirs is hidden it
- * says that, and where the ride takes all she has, what becomes of her.
- */
-export function rideLines(end: Pick<End, "after" | "made" | "rides">, hp: number | null, anyway = false): readonly string[] {
-  const a = end.after, more = end.rides?.more ?? "";
-  if (a === null || a.bail !== undefined) return [afterLine(end, hp), ...(a === null || more === "" ? [] : [more])];
-  const said = (end.made ?? []).map(({ why, n, name }): string => {
-    switch (why) {
-      case "hits": return `Hits take ${n}${a.blocked > 0 ? " past your Block" : ""}.`;
-      case "closes": return `They close in for ${n}. It doubles each turn${anyway ? ", and Block doesn't stop it" : " you don't land"}.`;
-      case "falls": return `You wipe out: ${n} more.`;
-      case "hangs": return `What was hanging over you lands: ${n}.`;
-      case "asks": return `${name ?? "The ride"} takes ${n}.`;
-      case "mends": return `You get ${n} back.`;
-    }
-  });
-  const fell = a.wipeOut && !(end.made ?? []).some((x) => x.why === "falls");
-  const energy = end.rides?.energy ?? null;
-  return [
-    ...(said.length > 0 ? said : [a.blocked > 0 ? "Your Block holds all of it." : "You take nothing."]),
-    ...(fell ? [energy === null ? "You wipe out, at no cost this time." : "You wipe out."] : []),
-    ...(energy === null ? [] : [`You have ${energy} energy next turn.`]),
-    ...(a.grip > 0 ? [`You lose ${a.grip === 1 ? "a Grip" : `${a.grip} Grip`}.`] : []),
-    ...(a.coin > 0 ? [`You lose ${a.coin} coin.`] : []),
-    ...(more === "" ? [] : [more]),
-    ...(endsHer(a, hp) ? [afterLine(end, hp)] : []),
-  ];
-}
-
-/** What riding on takes off them, as the sticker says it: each kind of foe it takes as much from, with how much off each, how many they are, and how many of those it puts down. */
-export type RideHurts = readonly { readonly foe: string; readonly n: number; readonly of: number; readonly down: number }[];
-export function rideHurts(e: Pick<End, "took">, foeOf: (uid: number) => string): RideHurts {
-  const out: { foe: string; n: number; of: number; down: number }[] = [];
-  for (const t of e.took) {
-    const n = t.hp + (t.healed ?? 0), foe = foeOf(t.uid);
-    if (n <= 0) continue;
-    const down = t.goes === true || (t.falls && (t.up === undefined || t.twice === true)) ? 1 : 0;
-    const same = out.find((x) => x.foe === foe && x.n === n);
-    if (same === undefined) out.push({ foe, n, of: 1, down });
-    else Object.assign(same, { of: same.of + 1, down: same.down + down });
-  }
-  return out;
-}
-
-/**
- * That in a landing's own paper, which is theirs as its iron is hers: his picture, what it takes off him and the sign for
- * one who falls. It stands in the sticker over what the ride takes off her, and on its top edge on a phone (`style`),
- * where the sticker has no room for a third row. `then`: with the card looked at.
- */
-function RideHurtsRow(props: { readonly now: RideHurts; readonly then: EndNumbers["hurts"] | undefined; readonly wide: number; readonly most: number; readonly style?: CSSProperties | undefined }) {
-  const { now, most } = props;
-  const then = props.then === undefined ? now : props.then;
-  const said = then !== UNSURE && then.length === 0 ? now : then;
-  if (said !== UNSURE && said.length === 0) return null;
-  const falls = (x: RideHurts[number]): string => (x.down === 0 || x.of === 1 ? "" : String(x.down));
-  const many = (x: RideHurts[number]): string => `−${figure(x.n)}${x.of === 1 ? "" : ` ×${x.of}`}`;
-  const em = said === UNSURE ? 1 : said.reduce((n, x) => n + 1.9 + (many(x) + falls(x)).length * EM.digit + (x.down === 0 ? 0 : 1.2), 0);
-  const size = Math.min(most, Math.floor((props.wide - 8) / em));
-  const look: CSSProperties = then === UNSURE || JSON.stringify(then) === JSON.stringify(now) ? {} : then.length === 0 ? WOULD_GO : wouldCome(ON_PAPER.would);
-  return (
-    <span className="display" data-ride-hurts="" style={{ display: "inline-flex", alignItems: "center", gap: "0.35em", whiteSpace: "nowrap", lineHeight: 1, padding: "1px 4px", borderRadius: 5, background: "var(--paper)", color: "var(--on-paper)", fontSize: size, ...props.style, ...look }}>
-      {said === UNSURE ? (
-        <Glyph name="unknown" size={size} />
-      ) : (
-        said.map((x, i) => (
-          <span key={i} data-hurts={`${x.foe}:${x.n}:${x.of}:${x.down}`} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-            <FoeSign foe={x.foe} size={Math.round(size * 1.4)} />
-            {many(x)}
-            {falls(x)}
-            {x.down > 0 && <Glyph name="falls" size={size} />}
-          </span>
-        ))
-      )}
-    </span>
-  );
-}
-
-/** Whether an end of the turn takes all the health she has: what does that never stands in the colour of what she wants, however little else is left to do. */
-const endsHer = (a: End["after"], hp: number | null): boolean => a !== null && hp !== null && hp > 0 && (a.takes >= hp || a.bail !== undefined);
 
 /**
  * Why she cannot ride, as the sign that hangs over the sticker while it is off: the whistle, or the landing that has to
@@ -1475,105 +869,3 @@ export function offSign(line: (Pick<LineView, "marks"> & Partial<Pick<LineView, 
 
 /** Whether somebody waits for her answer before anything else is done (the last fight's crowd). */
 export const asksFirst = (line: Partial<Pick<LineView, "crowd">> | null): boolean => (line?.crowd?.asks ?? null) !== null;
-
-/** How a turn with a line open ends while she cannot ride: the line landed on one of them. */
-export const LAND_TO_END = `Drag your line onto one of them, or press ${LAND} by its health, to end your turn.`;
-
-/** The god trick a ride takes, by the line's lead (2.5; line/words.ts `GOD_TRICK_NAME`), named on the sticker's tooltip: spin's, the 720, is a landing's. */
-const RIDE_TRICK = (k: Kind): string | null => (k === "spin" ? null : GOD_TRICK_NAME[GOD_TRICK_OF[k]]);
-
-/** Why she can't ride on: its picture over the button that is off, with the button's own words. */
-function OffSign(props: { readonly id: string; readonly glyph: GlyphName; readonly says: string; readonly size: number; readonly style: CSSProperties }) {
-  const tip = useTip({ title: "Not now", line: props.says }, { focusable: false });
-  return (
-    <span {...tip} id={props.id} data-off-sign={props.glyph} role="img" aria-label={props.says} style={props.style}>
-      <Glyph name={props.glyph} size={props.size} />
-    </span>
-  );
-}
-
-/**
- * The kicktail sticker: the end of the turn that is not a landing, riding on. It carries `turn.sticker` (the newest
- * turn's: the control is what is legal now), says "Ride on" and, in one number and the sign a landing's is in, all the
- * health she loses by it, over it what it takes off them (`rideHurts`); what hers is made of, and what else the ride does, are behind its hover (`rideLines`, LN502),
- * and it claims what the step takes off her. Regression (2026-12-23, a stranger's report): "-13 and -4 with a different
- * sign for each. I read 13 and lost 17." `ready`: there is nothing left to play, so it is lit. While she cannot ride it is off, and why stands
- * over it (L100); `noteBeside` (a phone) stands why beside what stands over the sticker instead, that many px in from its
- * right edge, on at most two lines: on a phone UNDO stands right over the sticker, and the words over it took UNDO from a
- * finger (T7 r5, the verifier's finding 1: UNDO gave 48 by 14 under "Whistled: land the line").
- *
- * While a card waits for her to choose (`choosing`), that is what holds it.
- *
- * While the turn she ended plays out (`playing`) it says nothing of what comes after, whether that is her next turn or
- * the fight won: it is drawn quiet, without a number, and with no turn to come it is a picture of itself alone.
- */
-export function Sticker(props: { readonly turn: LineTurn | null; /** Those who stand against her, for what the ride takes off them. */ readonly foes?: readonly { readonly uid: number; readonly name: string; readonly foe: string }[]; /** They have had enough of her, and close in though she lands (`LineView.closing`). */ readonly anyway?: boolean; /** What the ride would come to with the card looked at (`LandMark`). */ readonly then?: EndNumbers | null | undefined; readonly open: boolean; readonly lead?: Kind | null; readonly offSign?: GlyphName | null; readonly choosing?: boolean; /** Somebody waits for her answer (`asksFirst`). */ readonly asked?: boolean; readonly over?: boolean; readonly playing?: boolean; readonly ready?: boolean; readonly hp?: number | null; readonly noteBeside?: { readonly right: number; readonly gap: number; readonly room: number } }) {
-  const whyId = useId();
-  const key = props.turn?.sticker ?? null;
-  const end = key === null ? null : (props.turn?.ends.find((x) => x.key === key) ?? null);
-  // While the fight's last landing replays, the newest state holds no fight.
-  const over = props.over === true && key === null;
-  const quiet = over || props.playing === true;
-  const why = props.turn?.noRide ?? "You can't ride now.";
-  const off = quiet ? null : key === null && props.choosing === true ? "Finish choosing first, then ride or land." : key === null && props.asked === true ? why : key === null && props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
-  const hp = props.hp ?? null;
-  const trick = props.lead === undefined || props.lead === null ? null : RIDE_TRICK(props.lead);
-  const fatal = end !== null && endsHer(end.after, hp);
-  const foe = (uid: number) => props.foes?.find((x) => x.uid === uid);
-  const hurts = end === null ? [] : rideHurts(end, (uid) => foe(uid)?.foe ?? "");
-  const line = off ?? (end === null ? "Ends your turn." : [...(hurts.length === 0 || end.trick !== undefined ? [] : [`${capitalize(tookWords(end.took, (uid) => foe(uid)?.name ?? "one of them"))}.`]), ...rideLines(end, hp, props.anyway), ...(trick === null || end.words.includes(trick) ? [] : [`${trick} covers it.`])].join("\n"));
-  const tip = useTip({ title: `${RIDE_ON}: ends your turn`, line, key: "E" });
-  const takes = end?.after?.takes ?? null;
-  const priced = quiet ? null : end;
-  const then = priced === null ? undefined : props.then;
-  const thenAfter = then == null ? undefined : sureAfter(then.after);
-  const thenOwn = then == null || then.own === UNSURE ? undefined : then.own;
-  // What it took until now steps aside to the left, where the bolts are.
-  const moves = priced === null ? {} : harmMoves(harmOf(priced.after, hp, priced.own), thenAfter === undefined ? null : harmOf(thenAfter, hp, thenOwn), 15, 18, STICKER_W - 20);
-  const lit = off === null && !quiet && !fatal && props.ready !== false;
-  // With what it takes off them it has three rows, which the least height of it has no air for.
-  const rows = priced !== null && props.noteBeside === undefined && (hurts.length > 0 || (then?.hurts ?? []).length > 0);
-  const look: CSSProperties = { position: "relative", boxSizing: "border-box", width: STICKER_W, minWidth: STICKER_W, minHeight: 64, padding: `${rows ? 6 : 0}px 8px ${rows ? 6 : 0}px 24px`, display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", borderRadius: "34px 10px 10px 34px", ...(off !== null ? { background: "var(--ink)", color: "var(--hot)", border: "var(--stroke) dashed var(--hot)" } : lit ? { background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke) solid var(--ink)" } : { background: "var(--game-iron)", color: "var(--paper)", border: fatal && !quiet ? `2px solid ${WORSE_INK}` : "var(--stroke) solid var(--game-iron-edge)" }) };
-  const body = (
-    <>
-      {/* The kicktail's two truck bolts. */}
-      <span aria-hidden="true" style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", display: "flex", flexDirection: "column", gap: 10, ...(moves.transform === undefined ? {} : { opacity: 0 }) }}>
-        <span style={{ width: 6, height: 6, borderRadius: "50%", background: "currentColor" }} />
-        <span style={{ width: 6, height: 6, borderRadius: "50%", background: "currentColor" }} />
-      </span>
-      <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 5, lineHeight: 1 }}>
-        <Glyph name={off === null ? "ride" : "no-ride"} size={18} />
-        {RIDE_ON}
-      </span>
-      {priced !== null && props.noteBeside === undefined && <RideHurtsRow now={hurts} then={then?.hurts} wide={STICKER_W - 36} most={16} style={{ marginLeft: -4 }} />}
-      {priced !== null && (
-        <span className="display" data-ride-takes={takes ?? "unknown"} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", lineHeight: 1, ...(fatal ? { color: WORSE_INK } : {}), ...moves }}>
-          <Harm after={priced.after} own={priced.own} thenOwn={thenOwn} hp={hp} glyph={15} {...(lit ? { ink: ON_LIT } : {})} then={thenAfter} />
-        </span>
-      )}
-      {priced?.trick !== undefined && <EdgeMarks end={{ trick: priced.trick }} then={then ?? null} phone={props.noteBeside !== undefined} beside={props.noteBeside?.right} />}
-      {priced !== null && props.noteBeside !== undefined && <RideHurtsRow now={hurts} then={then?.hurts} wide={props.noteBeside.room} most={PHONE.text} style={{ position: "absolute", right: props.noteBeside.right, bottom: `calc(100% + ${EDGE_OFF + (priced.trick === undefined ? 0 : EDGE_H + 2)}px)` }} />}
-      {priced !== null && claimsOf(priced).map((s, i) => <Claim key={i} says={s} />)}
-    </>
-  );
-  if (over)
-    return (
-      <span data-sticker-picture="" aria-hidden="true" style={look}>
-        {body}
-      </span>
-    );
-  const button = (
-    <ActionButton actionKey={key} tip={tip} reason={off ?? undefined} moveOn="end-turn" control={CONTROL.endTurn} attrs={off === null || props.offSign === null ? undefined : { "aria-describedby": whyId }} style={look}>
-      {body}
-    </ActionButton>
-  );
-  if (off === null) return button;
-  return (
-    <span style={{ position: "relative", display: "inline-flex" }}>
-      {button}
-      {props.offSign !== null && (
-        <OffSign id={whyId} glyph={props.offSign ?? "land"} says={off} size={props.noteBeside === undefined ? 26 : 16} style={{ position: "absolute", ...(props.noteBeside === undefined ? { right: 0, bottom: "calc(100% + 8px)", padding: "2px 8px" } : { right: props.noteBeside.right, bottom: `calc(100% + ${props.noteBeside.gap}px)`, padding: "1px 5px" }), display: "inline-flex", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 6 }} />
-      )}
-    </span>
-  );
-}

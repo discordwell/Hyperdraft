@@ -5,30 +5,28 @@ import { skeletalLimb } from './bones.ts';
 import { changes } from './changes.ts';
 import { bought, huntsman, privateer } from './front.ts';
 import { boot, hand, join, limb } from './limbs.ts';
-import { critic, mummer, seer } from './masks.ts';
+import { seer } from './masks.ts';
 import { both, box, finish, group, loft, v, weather, type Pt } from './materials.ts';
 import { officer, sister, wright } from './orders.ts';
 import { P, type Step } from './palette.ts';
-import { bent, blend, treads, type Move, type Steps } from './poses.ts';
-import { board } from './props.ts';
+import { bent, blend, treads, type Does, type Move, type Steps } from './poses.ts';
+import { board, pipe } from './props.ts';
 import { shrine } from './shrine.ts';
-import { heap } from './teeming.ts';
 
 const cloth = {
   provost:P.velvet, marshal:P.velvet, sister:P.silk, wright:P.stone, bought:P.slate,
-  privateer:P.blue, huntsman:P.fern, mummer:P.ochre, critic:P.tyre, seer:P.dusk,
+  privateer:P.blue, huntsman:P.fern, seer:P.dusk,
 };
 type Person = keyof typeof cloth;
-type Party = Person | 'shrine_walker' | 'crawler' | 'swarm_mother';
+type Party = Person | 'shrine_walker';
 export function isParty(name:string): name is Party {
-  return Object.hasOwn(cloth,name) || name==='shrine_walker' || name==='crawler' || name==='swarm_mother';
+  return Object.hasOwn(cloth,name) || name==='shrine_walker';
 }
 
 export function partyRig(key:string, id:Party, rank:number, step:Step) {
   const root=new T.Group(), base=group(root);
   root.name=key;
-  const {joints,pose}=id==='shrine_walker' ? shrine(base,rank)
-    : id==='crawler' || id==='swarm_mother' ? heap(base,rank,id==='swarm_mother') : person(base,id,rank);
+  const {joints,pose}=id==='shrine_walker' ? shrine(base,rank) : person(base,id,rank);
   const animate=(t:number,a:number,h:number)=>pose('idle',t,a,h);
   animate(0,0,0);
   weather(base);
@@ -65,11 +63,6 @@ function stance(id:Person, k:number, h:number, breath:number, fit:number): Stanc
       const x=-1-19*k+17*h,y=54+14*k-7*h;
       return [[x-24*Math.sin(angle),y+24*Math.cos(angle),angle],[x,y,angle]];
     }
-    case 'mummer':
-      return [[-23-27*k+14*h,52+7*k+7*h,.47+1.27*k-.31*h],
-        [17-17*k-22*k*(1-k)+12*h,46+14*k+4*h,-2.96+1.86*k-.55*h]];
-    case 'critic':
-      return [[-24-26*k+20*h,52+6*k+4*h,.22+1.3*k-.7*h],[17-6*k+12*h,56+5*k+16*h,-.12+.05*breath-.3*k-.8*h]];
     case 'seer':
       return [[-21-15*k+21*h,58-2*k-3*h,.28+1.18*k-.6*h],[12-21*k+16*h,50+9*k+22*h,-.21-.95*h]];
   }
@@ -79,13 +72,20 @@ function stance(id:Person, k:number, h:number, breath:number, fit:number): Stanc
 const drawn:Partial<Record<Person,Stance>>={
   marshal:[[-2,74,-1.2],[2,52,.4]], provost:[[-2,72,-1.2],[2,52,.4]],
   sister:[[-3,76,-.78],[-8,52,.3]], wright:[[-2,78,-.7],[-10,60,.4]],
-  bought:[[2,56,-1.9],[34,86,-.5]], mummer:[[0,80,-.72],[-10,54,-2.2]],
-  critic:[[2,64,1.2],[-12,62,.3]], seer:[[2,76,-.6],[-14,56,.2]],
+  bought:[[2,56,-1.9],[34,86,-.5]],
+  seer:[[2,76,-.6],[-14,56,.2]],
 };
 
+// What an officer's two hands do that is no blow (poses.ts `Does`); a whistle he holds where his mouth is.
+const does:Readonly<Record<Does['what'],Stance>>={
+  aims:[[-53,70,.09],[17,50,-.5]], whistles:[[-19,46,.98],[0,0,0]], orders:[[-24,64,-1.24],[50,84,0]],
+};
+// The kick of his pistol: his arm up and back, in the same three.
+const KICKS:Pt=[12,13,-.66];
+
 function person(base:T.Group,id:Person,rank:number) {
-  const nun=id==='sister', priest=id==='wright', skater=id==='bought', dancer=id==='mummer',
-    thin=id==='seer'||id==='critic', hunter=id==='huntsman', chief=id==='marshal';
+  const nun=id==='sister', priest=id==='wright', skater=id==='bought',
+    thin=id==='seer', hunter=id==='huntsman', chief=id==='marshal';
   const fit=Math.sin(rank*2.41);
   const pistol=chief||id==='provost';
   // Leave a strip of light between adjacent robes and their raised tools.
@@ -100,29 +100,37 @@ function person(base:T.Group,id:Person,rank:number) {
     case 'huntsman': huntsman(coat,head,weapon); break;
     case 'privateer': privateer(coat,head,weapon,other,fit); break;
     case 'bought': bought(coat,head); break;
-    case 'mummer': mummer(coat,head,weapon,other,fit); break;
-    case 'critic': critic(coat,head,weapon,other); break;
     case 'seer': seer(coat,head,weapon); break;
   }
-  coat.scale.x=(dancer||skater?.84:1)*(1+.07*fit);
+  coat.scale.x=(skater?.84:1)*(1+.07*fit);
   const cape=coat.getObjectByName('mantle'), string=coat.getObjectByName('string');
   const deck=skater ? board(base) : null;
   const joints:T.Object3D[]=[body,coat,head,weapon,other];
-  if(pistol) group(weapon,-27,6.6,0).name='muzzle';
+  const jaws=priest ? weapon.children.filter(part=>part.name==='jaw') : [];
+  joints.push(...jaws);
+  weapon.name='weapon';
+  // The grip of it runs up through his hand, and its mouth ends it where he strikes with it too.
+  if(pistol) {
+    const muzzle=group(weapon,-27,6.6,0); muzzle.name='muzzle';
+    // What is no joint is made one with what it hangs on, and an empty mark was gone with that: the flash hung before his hips.
+    joints.push(muzzle);
+    // His whistle, in his hand for as long as it is at his mouth, from the lips to the palm.
+    const held=pipe(group(other,0,3,0)); held.scale.setScalar(1.7); held.rotation.x=-1.1;
+  }
   if(string) joints.push(string);
   if(cape) joints.push(cape);
   if(deck) joints.push(deck);
   const sides=both.map(s=>{
-    const r=thin?3.23:dancer?3.52:skater?3.98:4.58;
-    const dye=dancer&&s>0?P.blue:cloth[id];
+    const r=thin?3.23:skater?3.98:4.58;
+    const dye=cloth[id];
     function part(arm:boolean, lower:boolean) {
       if(nun) {
         const g=harness(base,arm,lower);
         g.scale.x=g.scale.z=.63;
         return g;
       }
-      if(priest && lower) return skeletalLimb(base,arm,lower,false);
-      const g=limb(base,arm?dye:lower&&!skater?P.boot:P.asphalt,r*(arm?.93:1)*(lower?.89:1),arm,lower,false);
+      if(priest && lower) return skeletalLimb(base,arm,lower);
+      const g=limb(base,arm?dye:lower&&!skater?P.boot:P.asphalt,r*(arm?.93:1)*(lower?.89:1),arm,lower);
       if(priest && arm) loft(g,P.stone,[[0,6,6],[12,7,7],[22,9,9]],.86,.071,2);
       if(skater && !arm && lower) box(g,P.rubber,0,2,4,8,8,4,1.41);
       return g;
@@ -133,11 +141,12 @@ function person(base:T.Group,id:Person,rank:number) {
       gauntlet(fist); fist.scale.setScalar(.79);
       sabaton(shoe); shoe.scale.setScalar(.74);
     } else {
-      hand(fist,priest?P.brass:skater?P.skin:thin||dancer?P.linen:P.boot,skater||thin&&s>0,priest?1.55:thin||dancer?.91:1.15);
-      boot(shoe,skater,priest,false,skater);
-      shoe.scale.set(thin||dancer?.72:.91,1,thin?.76:.9);
+      hand(fist,priest?P.brass:skater?P.skin:thin?P.linen:P.boot,skater||thin&&s>0,priest?1.55:thin?.91:1.15);
+      boot(shoe,skater,priest,skater);
+      shoe.scale.set(thin?.72:.91,1,thin?.76:.9);
     }
     joints.push(leg,shin,sleeve,fore,fist,shoe);
+    shoe.name='shoe'+s;
     return {s,leg,shin,sleeve,fore,fist,shoe};
   });
   const debt=skater?changes(base,head,sides,['flip','hands']):undefined;
@@ -145,14 +154,17 @@ function person(base:T.Group,id:Person,rank:number) {
 
   function pose(move:Move,t:number,a=+(move==='attack'),h=+(move==='hit'),_trick:unknown=null,steps:Steps|null=null) {
     const down=move==='defeat', k=move==='recover'?.22:bent(a);
-    const breath=Math.sin(t*(dancer?3.25:1.96)+fit);
+    const act=steps?.does, acts=(what:Does['what'])=>act?.what===what ? act.by : 0;
+    const aims=acts('aims'), whistles=acts('whistles'), orders=acts('orders'), kicks=act?.kicks??0;
+    const breath=Math.sin(t*1.96+fit);
     const hover=skater?Math.sin(t*2.4)*2.3:0;
-    const hips=thin?57:hunter?54:skater?60:chief?53:dancer?45:49;
-    const bank=down?(priest?.55:.88):(priest?.18:dancer?.2:skater?.13:.04)+.34*k-(nun||priest?.36:.53)*h;
+    const hips=thin?57:hunter?54:skater?60:chief?53:49;
+    const bank=down?(priest?.55:.88):(priest?.18:skater?.13:.04)+.34*k-(nun||priest?.36:.53)*h
+      -.05*aims-.13*aims*kicks+whistles*(.46*kicks-.17)-.06*orders;
     const yaw=thin?-.26:priest?-.35:hunter?-.33:-.48;
-    const recoil=nun||priest?2:dancer?5:10;
+    const recoil=nun||priest?2:10;
     const pelvis=down?(priest?34:29):hips-7*k-6*h+.47*breath+hover;
-    body.position.set(down?-1:-12*k+recoil*h,pelvis,0);
+    body.position.set(down?-1:-12*k+recoil*h+3*aims*kicks-6*whistles*kicks,pelvis,0);
     body.rotation.set(.06,yaw+.12*fit,bank,'ZXY');
     body.updateMatrix();
     const point=(x:number,y:number,z:number):Pt=>v([x,y,z]).applyMatrix4(body.matrix).toArray();
@@ -162,9 +174,9 @@ function person(base:T.Group,id:Person,rank:number) {
       cape.scale.y=down?.78:1-.18*h;
     }
     if(string) string.rotation.z=-bank+.19*breath;
-    head.scale.setScalar((thin?.85:skater||dancer?.91:.83)*(1-.048*fit));
+    head.scale.setScalar((thin?.85:skater?.91:.83)*(1-.048*fit));
     head.position.set(0,down?30:thin?42:38,priest?6:3);
-    head.rotation.set((down?.64:.065)+.038*breath-.24*h,-.15+fit*.21,-bank*.57+.087*fit);
+    head.rotation.set((down?.64:.065)+.038*breath-.24*h,-.15+fit*.21+1.25*orders-.5*aims,-bank*.57+.087*fit);
     if(deck) {
       // The skateboard keeps its own contact. Both shoes hang clear of the grip.
       deck.scale.setScalar(.94);
@@ -173,13 +185,24 @@ function person(base:T.Group,id:Person,rank:number) {
       deck.position.set(-10*k+6*h,.94*(axle+3.47),0);
       deck.rotation.set(0,-.16,tilt);
     }
+    const resting=():Stance=>stance(id,0,h,breath,fit);
     const [near,far]:Stance=down ? [
       [-32,priest?15:12,pistol?.16:Math.PI/2],
       [hunter?-8:9,nun?30:priest?19:12,nun?0:priest?-Math.PI/2:Math.PI/2]
-    ] : a<0 && drawn[id] ? stance(id,0,h,breath,fit).map((rest,i)=>blend(rest,drawn[id]![i]!,-a)) as Stance : stance(id,k,h,breath,fit);
+    ] : act ? resting().map((rest,i)=>blend(rest,does[act.what][i]!,act.by)) as Stance : a<0 && drawn[id] ? resting().map((rest,i)=>blend(rest,drawn[id]![i]!,-a)) as Stance : stance(id,k,h,breath,fit);
+    if(aims) near.forEach((n,i)=>{ near[i]=n+KICKS[i]!*aims*kicks; });
+    // The far hand to his mouth, wherever that is by now.
+    if(whistles) {
+      head.updateMatrix();
+      const mouth=v([-1,-5.5,14]).applyMatrix4(head.matrix).applyMatrix4(body.matrix);
+      far[0]+=mouth.x*whistles; far[1]+=mouth.y*whistles;
+    }
+    if(pistol) other.visible=whistles>.4;
+    // Its jaws open about their pin.
+    for(const jaw of jaws) { const open=-jaw.scale.x*.42*(steps?.opens??0); jaw.rotation.z=open; jaw.position.set(28*Math.sin(open),28-28*Math.cos(open),0); }
     for(const {s,leg,shin,sleeve,fore,fist,shoe} of sides) {
       const hip=point(s*5.7,0,0);
-      const width=thin?8:dancer?16:skater?13:11;
+      const width=thin?8:skater?13:11;
       const lift=skater?(down?11:18+hover+7*k+9*h+s*(4-5*k)):0;
       const ankle:Pt=[s*(width+6*k)-(skater?10*k-6*h:0),(nun?5.106:4.1)+lift,-s*3];
       const lifts=steps && !deck ? treads(steps,s,ankle) : null;
@@ -202,6 +225,8 @@ function person(base:T.Group,id:Person,rank:number) {
       elbow[0]+=s*4+(hunter?6:1);
       elbow[1]-=hunter||thin?8:5;
       elbow[2]+=s>0?5:-2;
+      // An arm bent up to his mouth has its elbow out beside him and down.
+      if(whistles && s>0) { elbow[0]+=9*whistles; elbow[1]-=11*whistles; elbow[2]+=5*whistles; }
       join(sleeve,shoulder,elbow); join(fore,elbow,target);
       fist.position.set(...target); fist.position.z+=1.25;
       fist.rotation.z=gear.rotation.z;

@@ -253,7 +253,6 @@ const CSS = `
 [data-form="phone"] ${SHEET} { width: 86% !important; }
 [data-form="phone"] .shore { overflow: visible; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 [data-form="phone"] .shore :is(button.go, button.quiet) { min-height: ${TAP}; padding: 0 20px; font-size: 16px; }
-[data-form="phone"] .shore .ways-notes { font-size: 13px; }
 /* More below: the row at the foot of what scrolls fades out. */
 [data-form="phone"] .shore .deal[data-scrolls] { -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent); mask: linear-gradient(#000 calc(100% - 18px), transparent); padding-bottom: 18px; overscroll-behavior: contain; }
 [data-form="phone"] .shore[data-region="ending"] h1 { font-size: 26px; line-height: 1.2; }
@@ -269,9 +268,18 @@ const CSS = `
 [data-form="phone"] .harbour nav button { min-height: ${TAP}; }
 /* With runs behind Pip the name went over the glass's top edge (2026-12-23): how the last ones went stands beside their row. */
 [data-form="phone"] .harbour .title-side { gap: 8px; padding-bottom: 0; }
-[data-form="phone"] .harbour .before { grid-auto-flow: column; justify-content: start; align-items: center; min-height: 0; gap: 0 14px; }
+[data-form="phone"] .harbour .before { grid-template-columns: max-content minmax(0, 1fr); justify-content: start; align-items: center; min-height: 0; gap: 0 14px; }
 [data-form="phone"] .harbour .before p { text-wrap: nowrap !important; }
 [data-form="phone"] .harbour .before [data-region="record-notice"] { grid-row: 2; grid-column: 1 / -1; }
+/* A glass as low as a small phone's under the browser's bars has no height for the run that waits and for how the last ones went. */
+@media (max-height: 350px) {
+  [data-form="phone"] .harbour .title-side { gap: 4px; }
+  [data-form="phone"] .harbour nav { gap: 6px; }
+  [data-form="phone"] .harbour nav > .onward { min-height: 48px; margin-bottom: 0; padding-top: 4px; padding-bottom: 8px; }
+  [data-form="phone"] .harbour .starts { gap: 4px; }
+  [data-form="phone"] .harbour nav .starts button { height: 44px; }
+  [data-form="phone"] .harbour nav:has(> .onward) ~ .before { display: none; }
+}
 /* Three deals under the choice of Hard: clear of the glass's sides and of the button, since a press on one sets out. */
 [data-form="phone"] .setting-out[data-deals] { gap: 10px; box-sizing: border-box; padding: 0 12px 14px; }
 [data-form="phone"] :is([data-region="page-rules"], .left-corner) button { min-width: 64px; min-height: 48px; }

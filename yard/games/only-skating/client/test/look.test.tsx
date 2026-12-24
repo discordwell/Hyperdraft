@@ -35,12 +35,12 @@ import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
 import { paceVars } from "../pace.ts";
 import type { Shape } from "../shape.tsx";
+import { looksLike } from "../../content/keys.ts";
 import { ART, GLYPHS, KINDS, PARTY_FACES, PLATE, SEVEN_TWENTY, cardSlug, heroArt, placeOfFight } from "../shape.tsx";
 import { FIGURE_INKS, KIND_INK, PALETTE, skins, vigil } from "../skin.tsx";
 import { Theatre } from "../skin/theatre.tsx";
 import { godMark, icons } from "../skin/ui.ts";
 import { SPANS } from "../spans.ts";
-import { FIGURE_IDS, partyOfFoe, standIn } from "../standins.tsx";
 
 const FINALS_DIR = join(import.meta.dirname, `../../../../../art-runs/yard-only-skating/final/${STYLE}`);
 const ENEMIES = game.content.enemies as Readonly<Record<string, { readonly role: string }>>;
@@ -137,29 +137,28 @@ describe("the title", () => {
   };
 
   // Regression (2026-12-22): after a won run CONTINUE came first, and all it did was play the ending again.
-  it("puts a new run over CONTINUE once the saved run is won, and under it while the run goes on", () => {
+  it("puts a new run before a won one's ending, and CONTINUE first while the run goes on", () => {
     const storage = memoryStore();
     store(storage).newRun("regular", { seed: 1 });
     const going = title(store(storage));
-    const first = (html: string) => /data-control="(new-run|continue)"/.exec(html)?.[1];
+    const first = (html: string) => /data-control="(new-regular|continue)"/.exec(html)?.[1];
     expect(first(going)).toBe("continue");
     const at = storageKey(client.ns, KEY.save);
     const env = JSON.parse(storage.data.get(at)!);
     storage.data.set(at, JSON.stringify({ ...env, state: { ...env.state, screen: { screen: "over", result: "won" } }, won: true }));
     const won = title(store(storage));
     expect(won).toContain('data-control="continue"');
-    expect(first(won)).toBe("new-run");
+    expect(first(won)).toBe("new-regular");
   });
 
   // Regression (2026-12-22): a browser with no 3D had the box of a missing picture where Scuff rides, her final named by
   // a key the table has none under.
-  it("has the city's plate and her own final under the 3D, and her drawing until it comes", () => {
+  it("has the city's plate and her own final under the 3D, and nobody in her place until it comes", () => {
     const html = title(store(null));
     const keys = [...html.matchAll(/data-art="([^"]+)"/g)].map((m) => m[1]!);
     expect(keys).toHaveLength(2);
     for (const key of keys) expect(art.picture(key), key).not.toBeNull();
-    const size = { w: 400, h: 400 };
-    expect(art.standIn(keys[1]!)(size)).toBe(art.standIn("hero")(size));
+    expect(art.standIn(keys[1]!)({ w: 400, h: 400 })).not.toContain("<path");
   });
 
   // Regression (2026-12-23): the hand that came up with her was a gray box with a line through it until its picture came.
@@ -282,8 +281,8 @@ describe("the finals", () => {
     for (const id of ["bailiff_spin", "bailiff_grind", "bailiff_hands", "bailiff_flip", "rails_bailiff"]) expect(loadsFinal(art.figure(ART.foe(id), "idle")!, "char.bailiff.idle"), id).toBe(true);
   });
 
-  it("lends no final to another figure: every foe is drawn by its own key", () => {
-    for (const id of Object.keys(ENEMIES)) expect(look.figureArt(id), id).toBe(ART.foe(id));
+  it("lends no final to another figure: every foe is drawn by its own key, and one man who fights two ways by the one he has", () => {
+    for (const id of Object.keys(ENEMIES)) expect(look.figureArt(id), id).toBe(ART.foe(looksLike(id)));
   });
 
   it("puts a card's picture on its face only where the art run rendered that card", () => {
@@ -303,48 +302,13 @@ describe("the finals", () => {
 });
 
 describe("the figures", () => {
-  it("draws every foe of the pack in each of its poses, idle first, as a final or a stand-in", () => {
-    for (const id of Object.keys(ENEMIES)) {
-      const key = look.figureArt(id);
+  // Regression (2026-12-24): without 3D, and in the wiki, whoever was rendered in no pose stood there as a flat doll of another make.
+  it("draws everybody in each pose he has, idle first, by a render of the body he has and never by a drawing", () => {
+    for (const key of ["hero", "mentor", "villain", ...Object.keys(ENEMIES).map(look.figureArt)]) {
       const poses = stage.poses(key);
-      expect(poses[0], id).toBe("idle");
-      for (const p of ["idle", "attack", "hit"]) expect(poses, id).toContain(p);
-      for (const p of poses) expect(art.figure(key, p), `${id} ${p}`).not.toBeNull();
+      expect(poses[0], key).toBe("idle");
+      for (const p of poses) expect(art.figure(key, p), `${key} ${p}`).toMatch(/\.webp$/);
     }
-  });
-
-  it("draws each pose of a stand-in as its own drawing, never one drawing leaned", () => {
-    for (const id of FIGURE_IDS) {
-      const drawn = ["idle", "attack", "hit"].map((p) => standIn(`enemy/${id}`, p));
-      expect(new Set(drawn).size, id).toBe(3);
-    }
-  });
-
-  it("draws no two parties' stand-ins alike", () => {
-    const byParty = new Map<string, string>();
-    for (const id of Object.keys(ENEMIES)) {
-      const party = partyOfFoe(id);
-      expect(party, id).not.toBeNull();
-      const svg = standIn(`enemy/${id}`, "idle")!;
-      for (const [other, seen] of byParty) if (other !== party) expect(seen === svg, `${id} drawn as ${other}`).toBe(false);
-      byParty.set(party!, svg);
-    }
-  });
-
-  // Packet section 1: a dark shape against the war light, a thin rose rim along its back edge, and nobody wears rose.
-  it("draws every stand-in figure dark, rimmed in the war's rose along its back", () => {
-    for (const id of FIGURE_IDS) {
-      const svg = standIn(`enemy/${id}`, "idle")!;
-      expect(svg, id).toContain(`.rim *{fill:${FIGURE_INKS.rose};stroke:${FIGURE_INKS.rose}}`);
-      expect(lab(FIGURE_INKS.key).L, "the line").toBeLessThan(10);
-    }
-    // Scuff's parka is verdigris and Wheels's shawl sulphur: no stand-in's cloth is the light's ink.
-    expect(standIn("hero", "idle")).toContain(FIGURE_INKS.verdigris);
-  });
-
-  // LN520, LN524: what the metal dead hold is a weapon of its kind, never a household thing.
-  it("arms the Attendants' stand-in with a staff whose blade is lit cold white, never a broom", () => {
-    for (const id of ["attendant"]) for (const pose of ["idle", "attack", "hit"]) expect(standIn(`enemy/${id}`, pose), `${id} ${pose}`).toContain(FIGURE_INKS.ice);
   });
 
   // Regression (T7 r5): the stage stands each pose on its own alpha's foot, and the look renders her air on one feet
