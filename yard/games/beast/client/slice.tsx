@@ -125,6 +125,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   }
   if (e.e !== "mech" || e.by !== CAGE) return told;
   const was = told ?? { ran: [], burst: false };
+  if (e.ev === "crowd:letsIn") return { ...was, pizza: true };
   if (e.ev === "unlocked") return { ...was, gate: "changes", gateAt: d.at ?? 0 };
   // Where nothing moves, nothing holds this cue, and all of it is there at once.
   if (e.ev === "entered") return { ...was, gate: d.beats?.length === 0 ? "stands" : "in", gateAt: d.at ?? 0 };

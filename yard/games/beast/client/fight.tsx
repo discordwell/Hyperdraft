@@ -98,7 +98,7 @@ import type { Raised } from "./raised.tsx";
 import { Fingers, Rot, behindAt } from "./behind.tsx";
 import { FitsMark, fitsSlip } from "./slip.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
-import type { CageTold, BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, Over, PlayPreview, Shape, TakenBack, ThingAfter, ThingStand, WithNone, EndOffer } from "./shape.tsx";
+import type { Arrival, CageTold, BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, Over, PlayPreview, Shape, TakenBack, ThingAfter, ThingStand, WithNone, EndOffer } from "./shape.tsx";
 import { barsDrawn, CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, lostBy, thingFigure, rodsOf } from "./shape.tsx";
 import { BarOff, StripEnd } from "./black-bar.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
@@ -119,7 +119,7 @@ import { goAside, placeAt } from "../../../packages/shell/src/ui/hand/row.ts";
 import { KeptRow, moved } from "../../../packages/shell/src/ui/hand/use-row.ts";
 import { blowOf, blowOn, withSteps } from "./from-far.ts";
 import type { BeastFace, CardNumber, Comer, FightLayout, HandCard, Stand } from "./table.tsx";
-import { faceDef, INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, fightLayout, framedOf, heroPlate, broodLine, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownKey, unfolding, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder, PILE_W, inForGood, sprungNow, offFilm, endPaid, hisLamps, signGoes, overCage, type HisLamps, sceneWith, strikesNow } from "./table.tsx";
+import { faceDef, INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, expectedFigure, expectedOf, faceOf, fallenOf, fightCut, fightLayout, framedOf, heroPlate, broodLine, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownKey, unfolding, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder, PILE_W, inForGood, sprungNow, offFilm, endPaid, hisLamps, signGoes, overCage, type HisLamps, sceneWith, strikesNow } from "./table.tsx";
 import { ChipNumber } from "./phone/marks.tsx";
 import { pointedAt } from "./engine.tsx";
 import { useSaid } from "./phone/words.tsx";
@@ -974,10 +974,12 @@ const atDoor = (m: Pick<Model, "obs" | "shown" | "view" | "told">): boolean => m
  */
 export function shutOn(c: CageTurn["cage"], taken: number): CageTurn["cage"] {
   const { at: heads, rungs, shut } = c.pays;
-  const price = rungs[heads - 1];
+  // A cage with nobody in it but those a card of his let in pays nothing, and its cell says so (FREE PIZZA!, 2026-12-24).
+  const unpaid = heads === 0 && c.things.some((x) => x.inCage && x.letIn === true), free = c.things.filter((x) => !x.inCage && x.letIn === true).length;
+  const price = unpaid ? { least: 0, most: 0 } : rungs[heads - 1];
   // What it stood at is what its cell pays, and the cards it would have given are the cell's (2026-12-22): they show as the
   // things in it go down, not as the next turn is dealt.
-  const pays = price === undefined ? c.pays : { at: 0, rungs: rungs.every((p) => p.least === p.most) ? rungs.slice(0, rungs.length - heads) : [], shut: price.least === price.most ? [...shut, price.least] : shut };
+  const pays = price === undefined ? c.pays : { at: 0, rungs: rungs.every((p) => p.least === p.most) ? rungs.slice(0, rungs.length - heads) : [], shut: price.least === price.most ? [...shut, price.least] : shut, ...(free === 0 ? {} : { free }) };
   const offer = c.offer?.on === "cage" && price !== undefined ? { ...c.offer, on: shut.length } : c.offer;
   const none = { heads: 0, short: 0, press: "none", hold: null, holdOff: null, takes: 0 } as const;
   // Nothing is in it that lets only some of the bars count.
@@ -1041,8 +1043,11 @@ export function cardClick(c: { readonly keyboard: boolean; readonly choosing: bo
  * it said where its Fright stood too, which its bar says.
  */
 export function figureLine(stand: ThingStand, x: CageThing | null, name = x?.name ?? ""): string {
-  return asWho(name, standLine(stand, x));
+  return asWho(name, `${standLine(stand, x)}${x?.letIn === true ? ` ${UNPAID}` : ""}`.trim());
 }
+
+/** What one a card of his let in says beside that (FREE PIZZA!; 2026-12-24). */
+const UNPAID = "It came for the pizza, and brings no prize money.";
 
 /** What the dark figure of a thing still to come says, and the hit its sign shows: null for one that waits for the room to be shut in (mechanics/cage/words.ts `CageView.coming`). */
 export function comingLine(cage: Pick<CageView, "coming"> | null, next: { readonly enemy: string; readonly name: string }): { readonly line: string; readonly hit: number | null } {
@@ -1125,6 +1130,25 @@ export function FigureTip(props: { readonly box: Rect; /** A card is held (`OVER
 
 /** How long whoever waited at the side door takes to its place, as the stage walks it there (ms at Normal speed). */
 const STEPS_IN_MS = 350;
+
+/** What one says whom the card held would let in: as asked, 2026-12-24, pointed at, the place says why it is lit. */
+export const expectedSays = (x: Arrival): { readonly title: string; readonly line: string } => ({ title: x.name, line: asWho(x.name, "It comes in with this card. It brings no prize money, and hits you from your next turn on.") });
+
+/**
+ * One whom the card held would let into the room (FREE PIZZA!): as asked, 2026-12-24, a dashed ring round its dark figure
+ * where it will stand and its plate, with what breaks it and its push; whole while the card is over the room.
+ */
+function Expected(props: { readonly x: Arrival; readonly body: Rect; readonly plate: Rect; readonly over: boolean; readonly turn: number }) {
+  const { x, body, plate } = props;
+  const figure = expectedFigure(x.uid), says = expectedSays(x);
+  return (
+    <>
+      <FigureTip box={body} held id={figure} {...pageOf(x.enemy)} title={says.title} line={says.line} />
+      <ThingLine figure={figure} thing={x.x} enemy={null} onBody={[]} turn={props.turn} box={plate} held preview={null} own={null} gives={0} calming={false} pick={null} signs={[]} play={undefined} />
+      <AimRing figure={figure} box={ringAround(body, plate)} over={props.over} />
+    </>
+  );
+}
 
 type ComerSigns = { readonly comer: Comer; readonly says: ReturnType<typeof comingLine>; /** Where the signs' foot stands, in the middle. */ readonly over: { readonly x: number; readonly y: number }; readonly size?: number };
 const nextTip = (props: Pick<ComerSigns, "comer" | "says">): TipWords => ({ title: `Next: ${props.comer.name}`, line: props.says.line });
@@ -1210,10 +1234,10 @@ export function AimRing(props: { readonly figure: FigureId | "cage" | "played"; 
  * Where a card that aims at no thing does what it does, each lit while it is held as a thing is for a scare (asked for so,
  * 2026-12-23: "as strongly as a foe is lit"): the cage and the loose things as the card itself says (mechanics/cage/lights.ts),
  * of those each it touches; the cards of this turn that come back to him; him for the Block or the health it gives him
- * beside that, and for all else. `inside`: who is lit in the cage, by what the door then does (`Lights.door`): all who wait
+ * beside that, and for all else but whoever comes in by it. `inside`: who is lit in the cage, by what the door then does (`Lights.door`): all who wait
  * in it, the one whose push counts, or all the burst frightens (as asked, 2026-12-24).
  */
-export function goesOn(lights: Pick<Lights, "cage" | "caged" | "loose" | "heard" | "played" | "door">, pv: PlayPreview | null, cage: Pick<CageView, "things"> | null, now: { readonly block: number; readonly hp: number }): { readonly cage: boolean; readonly him: boolean; readonly things: readonly number[]; readonly inside: readonly number[]; readonly cards: boolean } {
+export function goesOn(lights: Pick<Lights, "cage" | "caged" | "loose" | "heard" | "played" | "door"> & Partial<Pick<Lights, "floor">>, pv: PlayPreview | null, cage: Pick<CageView, "things"> | null, now: { readonly block: number; readonly hp: number }): { readonly cage: boolean; readonly him: boolean; readonly things: readonly number[]; readonly inside: readonly number[]; readonly cards: boolean } {
   const byDoor = (x: CageView["things"][number]): boolean => {
     const then = pv?.things[String(x.uid)];
     return lights.door === "waits" ? x.inCage : lights.door === "counts" ? (x.inCage || x.leans === true) && then !== undefined && then.idle !== true : then?.burst === true;
@@ -1224,7 +1248,9 @@ export function goesOn(lights: Pick<Lights, "cage" | "caged" | "loose" | "heard"
   const onCage = cage !== null && (lights.cage || (lights.caged && caged.length > 0) || (lights.heard && caged.some((x) => touched(x, pv?.things[String(x.uid)]))));
   const gives = pv !== null && (pv.block > now.block || pv.hp > now.hp);
   const cards = lights.played && pv?.comesBack !== undefined;
-  return { cage: onCage, him: gives || (!onCage && !cards && things.length === 0), things, inside, cards };
+  // The places of those who come in are lit by themselves (`Expected`).
+  const floor = lights.floor === true && pv?.arrives !== undefined;
+  return { cage: onCage, him: gives || (!onCage && !cards && !floor && things.length === 0), things, inside, cards };
 }
 const touched = (x: CageView["things"][number], then: ThingAfter | undefined): boolean => then !== undefined && (then.inCage !== x.inCage || then.fright !== x.fright || (then.pulls ?? 0) !== (x.pulls ?? 0) || then.move !== undefined || Object.entries(then.marks ?? {}).some(([id, n]) => (x.marks.find((m) => m.id === id)?.n ?? 0) !== n));
 
@@ -2327,6 +2353,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {comers.map((c) => {
         const s = l.stands.get(thingFigure(c.into ?? c.uid));
         return s === undefined ? null : <ComingSpot key={`next-${c.uid}`} comer={c} says={comingLine(cageOf(o), c)} box={figureBox(s, c.enemy, played)} over={s.intent} />;
+      })}
+      {dealt && expectedOf(m).map((x) => {
+        const s = l.stands.get(thingFigure(x.uid)), plate = l.lines.get(x.uid);
+        return s === undefined || plate === undefined ? null : <Expected key={`expected-${x.uid}`} x={x} body={figureBox(s, x.enemy, played)} plate={plate} over={overRoom} turn={v?.turn ?? enc.turn} />;
       })}
       {/* What he carries, at his feet; no plate stands empty there (the coordinator, 2026-12-23). */}
       {heroModel.statuses.length > 0 && <div className="plate" style={{ ...at(l.heroPlate), height: undefined, width: undefined, padding: 4, zIndex: "var(--z-live)" }}><StatusRow figure={HERO} statuses={heroModel.statuses} u={1} /></div>}

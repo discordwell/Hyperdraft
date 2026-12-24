@@ -348,6 +348,13 @@ function comesBackIn(game: Game, was: GameState, then: GameState): Pick<PlayPrev
     }),
   };
 }
+/** Whom a play lets into the room (`PlayPreview.arrives`): as asked, 2026-12-24, the places where they will stand are lit while the card is held. */
+function arrivesIn(was: GameState, then: GameState, cage: CageView): Pick<PlayPreview, "arrives"> {
+  if (was.screen.screen !== "encounter" || then.screen.screen !== "encounter") return {};
+  const here = new Set(was.screen.enc.enemies.map((e) => e.uid as unknown as number)), now = then.screen.enc.enemies;
+  const arrives = cage.things.flatMap((x) => (x.letIn !== true || here.has(x.uid) ? [] : [{ uid: x.uid, enemy: now.find((e) => (e.uid as unknown as number) === x.uid)!.enemy as string, name: x.name, x }]));
+  return arrives.length === 0 ? {} : { arrives };
+}
 /** The steps a thing still has to go in a state (`ThingAfter.away`). */
 const awayIn = (state: GameState | null, uid: number): Pick<ThingAfter, "away"> => {
   const away = state === null ? undefined : cageStateOf(state)?.foes?.[uid as EnemyUid]?.away;
@@ -404,6 +411,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       ...swapIn(encSim({ game, state: tried.state, log: createLog(false) }), l.action.card, l.action.target),
       ...(r.state.screen.enc.piles.hand.some((h) => h.uid === (l.action as { readonly card: CardUid }).card) ? { back: true as const } : {}),
       ...comesBackIn(game, tried.state, r.state),
+      ...arrivesIn(tried.state, r.state, cage),
       does,
       takes: takenIn(r.events),
       things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { ...((to) => (to === undefined ? { fright: t.fright, panic: t.panic } : { fright: to, panic: 0, burst: true as const }))(wild[String(t.uid)]), push: t.push, inCage: t.inCage, ...awayIn(end?.state ?? null, t.uid), marks: stacksOn(t), ...(t.family.length === 0 ? {} : { titles: Object.fromEntries(t.family.map((m) => [m.id, m.title])) }), ...(handUp(t) ? { waits: true as const } : {}), ...(dueOf(t) === null ? {} : { due: dueOf(t)! }), ...(t.leans === true ? { leans: true as const } : {}), ...(t.pulls === undefined ? {} : { pulls: t.pulls }), ...(t.idle === true ? { idle: true as const } : {}), ...(t.foe?.card === undefined ? {} : { works: worksOf(t, next.signs)! }), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...(walks.has(t.uid) ? { walks: walks.get(t.uid)! } : {}), ...((pair) => (pair === undefined ? {} : { pair }))(t.marks.find(isPairing)), ...moved(t) }])),

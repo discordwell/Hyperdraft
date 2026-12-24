@@ -21,7 +21,7 @@ import { oneHandOf } from "../mechanics/cage/one-hand.ts";
 import { famsFilled } from "../mechanics/cage/ops/index.ts";
 import { stepOf } from "../mechanics/cage/steps.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
-import { cellPay } from "../mechanics/cage/value.ts";
+import { cellPay, paidHeads } from "../mechanics/cage/value.ts";
 import { cageAmounts } from "../mechanics/cage/words.ts";
 import type { CageRun, CageState, DareRun } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
@@ -170,7 +170,7 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   const now = runRow(played(state), state.run);
   let at = cells.length;
   while (at > 0 && cells[at - 1]!.row === now) at--;
-  const shut = cells.slice(at).map((c) => ({ heads: c.heads, pays: cellPay(c) }));
+  const shut = cells.slice(at).map((c) => ({ heads: c.heads, pays: cellPay(c), ...(c.letIn === undefined ? {} : { paid: paidHeads(c) }) }));
   const pay = shut.reduce((n, c) => n + c.pays, 0);
   // A Hard fight's and an act's boss's own pay (core rewards.ts `closeCase`, the pack's `economy.gold`; LN540): the
   // number its close drew from the tier's range (`caseGold`), on the fight's key, as the plan entered it (run/map.ts

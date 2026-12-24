@@ -1061,15 +1061,20 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   idle: () => [],
 };
 
+/** FREE PIZZA!'s box (skin/pizza_box.ts): when it is heard to land, and how long the first of them waits for its lid to be up, in ms. */
+const PIZZA = { lands: 170, opens: 480 } as const;
+
 /**
  * What a family's own event shows, where no other event shows it (2026-12-22; every other says its line alone). Take
  * Cover: the Block that stays, on his guard as his turn starts; where it grows, the Block after it shows it instead.
  */
-const FAMILY_BEATS: Readonly<Record<string, (e: Mech, cue: EventCue) => readonly Beat[]>> = {
+const FAMILY_BEATS: Readonly<Record<string, (e: Mech, cue: EventCue, at: At) => readonly Beat[]>> = {
   "turn:kept": (e, cue) => {
     const { list, i } = placeOf(cue);
     return list[i + 1]?.e === "block" ? [] : [{ beat: "guard", who: HERO, amount: e.n }];
   },
+  // FREE PIZZA! (2026-12-24): the box is on the floor, its lid up, before the first of them walks in.
+  "crowd:letsIn": (_e, _cue, at) => [{ beat: "sound", sound: "vend.drops", ...(at.level === "off" ? {} : { after: PIZZA.lands }) }, hold(PIZZA.opens, at)],
 };
 
 /**

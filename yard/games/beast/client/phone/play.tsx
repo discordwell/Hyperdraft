@@ -58,7 +58,7 @@ import { OwnDoor } from "../own-door.tsx";
 import { floorOf, litBy } from "../skin/brush.ts";
 import { givenBack } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
-import { goesFrom, goesOn, ringInside, openDoorBox, AimRing, ChoicePrompt, DrawnBox, FloorOn, ForfeitNote, Ghost, HeroAfter, LeftBehind, OutCards, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, asksWhy, choiceSays, deadLine, dropKey, endsNow, figureLine, comingLine, ComingSigns, playSays, playsOf, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace, InFront, saysWhyAt, staysOutOn, ringAround } from "../fight.tsx";
+import { goesFrom, goesOn, ringInside, openDoorBox, AimRing, ChoicePrompt, DrawnBox, FloorOn, ForfeitNote, Ghost, HeroAfter, LeftBehind, OutCards, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, asksWhy, choiceSays, deadLine, dropKey, endsNow, figureLine, comingLine, expectedSays, ComingSigns, playSays, playsOf, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace, InFront, saysWhyAt, staysOutOn, ringAround } from "../fight.tsx";
 import { Fear } from "../low-health.tsx";
 import type { FreePlay, HandChoice, LensSpot, Places, Rings } from "../fight.tsx";
 import { RowName } from "../plus.tsx";
@@ -69,7 +69,7 @@ import { blowOf, blowOn, withSteps } from "../from-far.ts";
 import type { HandCard, comersOf, comingOf } from "../table.tsx";
 import { NO_WIN, NO_WIN_W, NoWinTab, noWinOf } from "../dare-no-win.tsx";
 import type { NoWin } from "../dare-no-win.tsx";
-import { OUT_CARD, atTheDoor, betOf, platesRule, cageOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, handNumbers, intentOf, keeperOf, hushedNow, loudNow, hoverSays, traitsLine, thingNow, caughtByEvery, signAfter, withTaken, changing, hisCell, withHarder, sprungNow, offFilm, endPaid, hisLamps, signGoes, cardGlyph } from "../table.tsx";
+import { OUT_CARD, atTheDoor, betOf, platesRule, cageOf, encounterOf, enemyShown, expectedFigure, expectedOf, faceOf, fallenOf, fightCut, handNumbers, intentOf, keeperOf, hushedNow, loudNow, hoverSays, traitsLine, thingNow, caughtByEvery, signAfter, withTaken, changing, hisCell, withHarder, sprungNow, offFilm, endPaid, hisLamps, signGoes, cardGlyph } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 import { END_ROW, HELD_PX, TAB_IN, TAB_LINE, TAB_PAD, TAB_SAYS_W, TAB_TOP, captionHolds, cornerOf, endRow, halfRow, heldFace, phoneFallenSpot, phoneHandSlots, tabName, tabNamePx } from "./fight.tsx";
 import type { LineChip } from "./marks.tsx";
@@ -520,6 +520,17 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           </div>
         );
       })}
+      {/* As asked, 2026-12-24: where those stand whom the card held would let in, each with its plate in a dashed ring (../fight.tsx `Expected`). */}
+      {b.dealt && expectedOf(m).map((x) => {
+        const s = l.stands.get(thingFigure(x.uid)), plate = l.lines.get(x.uid), col = thingCol(x.uid), figure = expectedFigure(x.uid);
+        if (s === undefined || plate === undefined || col === null) return null;
+        return (
+          <div key={figure} data-read-by-column="" style={{ pointerEvents: "none" }}>
+            <PhoneLine figure={figure} thing={x.x} rises={false} onBody={[]} turn={m.view?.encounter?.turn ?? b.enc.turn} held page={foePage(x.enemy)} box={plate} preview={null} gives={0} chips={lineChips(x.x, null, blockWords, null, null, false, [])} />
+            <AimRing figure={figure} box={ringAround(figureBox(s, x.enemy, b.played), col, 0)} over={b.overRoom} />
+          </div>
+        );
+      })}
       {b.dealt && (
         <div data-read-by-column="" style={{ pointerEvents: "none" }}>
           {b.comers.map((c) => {
@@ -778,10 +789,10 @@ export const gateInLine = (w: number, x: Pick<CageThing, "fright" | "nerve" | "p
  * its statuses, what the card held makes of it; its push on a narrow line) stand over its top edge. A finger on
  * any of them reads it alone (`Column`).
  */
-function PhoneLine(props: { readonly thing: CageThing; readonly rises: boolean; readonly onBody: readonly ThingMark["id"][]; readonly turn: number; /** A card is held, so a tap on it is a play and not a question. */ readonly held: boolean; readonly page: string | null; readonly box: Rect; readonly preview: LinePreview; readonly gives: number; readonly chips: readonly LineChip[] }) {
+function PhoneLine(props: { readonly thing: CageThing; /** The figure it is the plate of, where that is not the thing's own (fight.tsx `Expected`). */ readonly figure?: FigureId; readonly rises: boolean; readonly onBody: readonly ThingMark["id"][]; readonly turn: number; /** A card is held, so a tap on it is a play and not a question. */ readonly held: boolean; readonly page: string | null; readonly box: Rect; readonly preview: LinePreview; readonly gives: number; readonly chips: readonly LineChip[] }) {
   const up = useRises(props.rises);
   const x = rising(props.thing, up);
-  const fig = thingFigure(x.uid);
+  const fig = props.figure ?? thingFigure(x.uid);
   const arrived = useAlong(fig);
   const tip = useTip({ title: "Fright", line: frightLine(x) });
   const push = useTip({ title: `Push: ${x.push}`, line: pushOfLine(x) });
@@ -878,6 +889,11 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
     const next = b.coming.find((x) => x.uid === t.uid);
     if (next !== undefined) {
       cols.push({ id: t.figure, r: col, words: { title: `Next: ${next.name}`, line: comingLine(b.cage, next).line }, key: free?.key ?? null, drop: null, page: foePage(next.enemy) });
+      continue;
+    }
+    const expected = expectedOf(m).find((x) => x.uid === t.uid);
+    if (expected !== undefined) {
+      cols.push({ id: expectedFigure(t.uid), r: col, words: expectedSays(expected), key: free?.key ?? null, drop: DROP.stage, page: foePage(expected.enemy) });
       continue;
     }
     // A thing the page has not shown yet (a fight just entered, its things still coming in) has no column yet, as the

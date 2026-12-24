@@ -144,7 +144,7 @@ function does(card: string): readonly string[] {
     calm: has(/^(calm\w*|soothe|mosh|hypeByPanic)$/),
     "stops a move": has(/^(prize|prizeAll|edge)$/),
     "shuts the door": has(/^(shutNow|holdNow|lockOne)$/),
-    "brings them in": has(/^(runNow|runAll|swap|swapNear|payIn)$/),
+    "brings them in": has(/^(runNow|runAll|swap|swapNear|payIn|letIn|letInByHeads)$/),
     noise: loudOf(`c:${card}`) >= 3 || has(/^(louder|loudUp|amp|saves|takeBack|takeBetter)$/),
     money: has(/^dared$/),
     marks: has(/^(star|starLoose|spook|spookLoose|jitter|jitterLoose|guest|onCamera\w*)$/),
@@ -158,7 +158,7 @@ const STUFF: readonly { readonly makes: readonly [RegExp, string]; readonly uses
   { makes: [/^(hype(?!Block|Loud)\w*|stream|wild|onCamera\w*)$/, "These use Hype"], uses: [/ByHype$|^(reveal|cooldown|megaphone|hypeBlock|hypeLoud|premiere|doubleHype)$/, "These give Hype"] },
   { makes: [/^(louder|loudUp|amp|takeBack|takeBetter)$/, "These count noise"], uses: [/ByNoise$|^stack$/, "These are loud"], loud: 3 },
   { makes: [/^(creep|creepLoose|creepBy\w+|creepLooseBy\w+|haunt|contagion)$/, "These make more of Chills"], uses: [/ByCreep$|^(doubleCreep\w*|tickNow|creepGrows|doubleTick|copyCreep)$/, "These give Chills"] },
-  { makes: [/^(guest|runNow|runAll|scareRun|passOn)$/, "These count what is in your cage"], uses: [/ByHeads$|^barsByClasses$/, "These fill your cage"] },
+  { makes: [/^(guest|runNow|runAll|scareRun|passOn|letIn|letInByHeads)$/, "These count what is in your cage"], uses: [/ByHeads$|^barsByClasses$/, "These fill your cage"] },
   { makes: [/^(exhaustFromHand|giveAll)$/, "These count used-up cards"], uses: [/ByUsed$|^giveaway$/, "These use up cards"] },
   { makes: [/^(star|starLoose|spook|spookLoose|jitter|jitterLoose|guest|onCamera\w*)$/, "These count marks"], uses: [/^(scareByStatuses|hypeByMarks)$/, "These put marks on"] },
 ];

@@ -22,6 +22,9 @@ export const BURNING = "enemy/beast_a3_scp_457";
 /** The side door one more waits behind on Hard (../side-door.ts; side_door.ts builds it). */
 export const SIDE_DOOR = "enemy/beast_side_door";
 
+/** The box on the floor while those who came for FREE PIZZA! stand at it (../let-in.ts; pizza_box.ts builds it). */
+export const PIZZA_BOX = "enemy/beast_pizza_box";
+
 /** The first cast's figures by the short names Act 1 has for them. */
 export const FIRST_NAMES: Readonly<Record<string, string>> = {
   moth: "hall_moth", hands: "drain_hands", rats: "rat_swarm", chair: "office_chair",

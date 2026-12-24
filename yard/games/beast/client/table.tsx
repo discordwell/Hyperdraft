@@ -54,7 +54,7 @@ import { cardPicture } from "./pictured.tsx";
 import { besideWide, signsLaid, sleeps } from "./one-hand.tsx";
 import type { Feet, RoomNow } from "./one-hand.tsx";
 import { SIDE_DOOR_HALF, atSideDoor, doorNeeds, sideDoor } from "./side-door.ts";
-import { BURNING, ROOM_DOOR_ART, SIDE_DOOR } from "./skin/names.ts";
+import { BURNING, PIZZA_BOX, ROOM_DOOR_ART, SIDE_DOOR } from "./skin/names.ts";
 import { type Fire457, eaten } from "./skin/fire-now.ts";
 import { IN_THE_DOOR, ROOM_DOOR } from "./room-door.ts";
 import { DOORMAN_READY, eyesShut, halvedWeight, inLine, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
@@ -67,7 +67,7 @@ import { AT_LAPTOP, ENTER_KEY, closing, cutOf, enterStands, scriptNow } from "./
 import type { Cut } from "./script-shots.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import type { Dress } from "./dress.tsx";
-import type { BeastObs, CageThing, CageTold, CageTurn, CageView, CardPick, Fallen, FoeSign, GlyphName, Layout, LayoutOf, LostBy, Model, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
+import type { Arrival, BeastObs, CageThing, CageTold, CageTurn, CageView, CardPick, Fallen, FoeSign, GlyphName, Layout, LayoutOf, LostBy, Model, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
 import { ART, HERO, SCENE_FIGURE, dueOf, handUp, thingFigure } from "./shape.tsx";
 import { fallenColumn, fallenFigures, fallenLaid } from "./fallen.tsx";
 import { CAGE_BODY, HAND_ON, HUDDLE, backToFront, cageLeast, cagedLines, halfIn, barsRound, cellReach, closesUp, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "./shares.ts";
@@ -250,9 +250,9 @@ export function cagedOf(m: Pick<Model, "obs" | "shown" | "view">): readonly { re
  * walks a thing into the cage at its cue, while the page is still busy. Off the cage's view (a replay's moment the view
  * has not reached), a thing on the board is loose.
  */
-export function standOf(m: Pick<Model, "obs" | "shown" | "view" | "told">, uid: number): ThingStand {
+export function standOf(m: AsHeld & Pick<Model, "told">, uid: number): ThingStand {
   const inCage = inTheCage(m, uid);
-  if (uid >= COMING_UID) return "coming";
+  if (uid >= COMING_UID || expectedOf(m).some((x) => x.uid === uid) || onTheirWay(m).some((x) => x.uid === uid)) return "coming";
   if (cagedOf(m).some((c) => c.uid === uid)) return inCage && ((wonByThisStep(m) && !carriedOff(m)) || ownKey(m)?.out === false || inForGood(m) === "still") ? "cage" : "shut";
   return inCage ? "cage" : "loose";
 }
@@ -407,6 +407,8 @@ export function outOfTheDark(m: Pick<Model, "obs" | "shown" | "view">): Readonly
   const left = [...toCome(m)];
   const out = new Map<number, number>();
   for (const e of cameIn(m)) {
+    // One who came for a pizza is none of those who stood there.
+    if (lineOf(cageOf(m.obs), e.uid as unknown as number)?.letIn === true) continue;
     const i = left.findIndex((x) => x.enemy === (e.enemy as string));
     if (i >= 0) out.set(e.uid as unknown as number, left.splice(i, 1)[0]!.uid);
   }
@@ -440,11 +442,29 @@ function toCome(m: Pick<Model, "obs" | "shown">): readonly Coming[] {
   return next.comes.flatMap((c) => Array.from({ length: c.count }, () => ({ enemy: c.enemy as string, name: c.name }))).map((c, i) => ({ uid: COMING_UID + i, ...c }));
 }
 
-/** Every thing of the page's fight the stage has a home for: the page's things, those the view has folded in, the shut, and those still to come. */
-function placesOf(m: Pick<Model, "obs" | "shown" | "view">): readonly { readonly uid: number; readonly enemy: string }[] {
+/** The model with the play a card held would make, where the page knows one (shape.tsx `Local.play`). */
+type AsHeld = Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "play">>;
+
+/**
+ * Whom the card held would let into the room (FREE PIZZA!), by the uid each has once it is played. As asked, 2026-12-24:
+ * the places where they will stand are lit while it is held, so each has its home in the row from then on, and nothing in
+ * the row moves as it is played.
+ */
+export const expectedOf = (m: AsHeld): readonly Arrival[] => (m.play == null ? [] : (turnShown(m)?.previews[m.play]?.arrives ?? []));
+
+/** Whom a card of his has let in and who is not in the room yet, as the step plays: their homes are kept for them. */
+function onTheirWay(m: Pick<Model, "obs" | "shown" | "view">): readonly { readonly uid: number; readonly enemy: string }[] {
+  const now = encounterOf(m.obs), page = encounterOf(pageObs(m));
+  if (now === null || page === null || now === page || now.case.id !== page.case.id) return [];
+  const here = new Set([...page.enemies, ...standing(m)].map((e) => e.uid as unknown as number));
+  return now.enemies.flatMap((e) => ((uid) => (here.has(uid) || lineOf(cageOf(m.obs), uid)?.letIn !== true ? [] : [{ uid, enemy: e.enemy as string }]))(e.uid as unknown as number));
+}
+
+/** Every thing of the page's fight the stage has a home for: the page's things, those the view has folded in, the shut, those a card of his lets in, and those still to come. */
+function placesOf(m: AsHeld): readonly { readonly uid: number; readonly enemy: string }[] {
   const enc = encounterOf(pageObs(m));
   const all = [...(enc?.enemies ?? []), ...standing(m)].map((e) => ({ uid: e.uid as unknown as number, enemy: e.enemy as string }));
-  return [...all, ...cagedOf(m), ...comingOf(m)];
+  return [...all, ...cagedOf(m), ...expectedOf(m), ...onTheirWay(m), ...comingOf(m)];
 }
 
 /**
@@ -454,7 +474,7 @@ function placesOf(m: Pick<Model, "obs" | "shown" | "view">): readonly { readonly
  * loop's start spec at motion off, round 1, 2026-12-11: the first thing stood in a roster of one, then moved). What is in
  * the cage for good has none: it stands where the cage does (chained.tsx).
  */
-export function rosterOf(m: Pick<Model, "obs" | "shown" | "view">): readonly number[] {
+export function rosterOf(m: AsHeld): readonly number[] {
   return [...new Set<number>(placesOf(m).flatMap((x) => (staysIn(x.enemy) ? [] : [x.uid])))].sort((a, b) => a - b);
 }
 
@@ -993,7 +1013,7 @@ function cameraSpot(win: Rect, ground: number, hero: Stand): Rect {
 const HALVED = [1, 0.78, 0.6, 0.46] as const;
 
 /** Each place's figure's size: its height beside the Beast's as the style stood it, and its reach (art.tsx). */
-function sizesOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "told">>): ReadonlyMap<number, FigureSize> {
+function sizesOf(m: AsHeld & Partial<Pick<Model, "told">>): ReadonlyMap<number, FigureSize> {
   const g = gameAt(pageObs(m));
   return new Map([
     ...(deskWaits(m) ? [[DESK, sizeOf(BOSSES_LATER.enemies.terminal, g)] as const] : []),
@@ -1326,6 +1346,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const he = changing(m);
     if (own !== null && he !== null) dark.set(he, own.uid);
     const shut = new Set(cagedOf(m).map((c) => thingFigure(c.uid)));
+    const onWay = new Set(onTheirWay(m).map((x) => x.uid));
     // Which of those one door shut in it is: they go down one just after another (skin/foe-bodies.ts).
     const nth = (figure: FigureId): number => Math.max(0, (l.cells.find((c) => c.includes(figure)) ?? l.things.filter((x) => x.stand === "cage").map((x) => x.figure)).indexOf(figure));
     for (const t of l.things) {
@@ -1342,7 +1363,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
         continue;
       }
       // A shut thing is down in its cell; the door that wins the fight shuts it down where it stands in the cage.
-      if (t.stand === "coming") figures.splice(1, 0, { id: t.figure, art: look.figureArt(enemy), faces: "left", feet: onItsFeet(local(s.feet), enemy, s.height), height: s.height, weight: weightOf(enemy, g), kind: "waiting", dark: true });
+      if (t.stand === "coming" && onWay.has(t.uid)) continue;
+      if (t.stand === "coming") figures.splice(1, 0, { id: t.uid >= COMING_UID ? t.figure : expectedFigure(t.uid), art: look.figureArt(enemy), faces: "left", feet: onItsFeet(local(s.feet), enemy, s.height), height: s.height, weight: weightOf(enemy, g), kind: "waiting", dark: true });
       // His own cell has no gate standing open beside him, so he is in the middle of it; and nor has the cage once the last
       // door is shut, so its things are in its middle too, but for one that is never seen to move (SCP-1471). Regression (filmed, 2026-12-23): a leg stood out at its left.
       else if (t.stand === "shut" || (t.stand === "cage" && shut.has(t.figure))) figures.push({ id: t.figure, art: stanced(look.figureArt(enemy), shutAs(nth(t.figure))), faces: "left", feet: own?.uid === t.uid ? { ...local(s.feet), x: l.stood!.x - l.stage.x + l.stood!.w / 2 } : { ...local(s.feet), x: local(s.feet).x + (t.stand === "cage" && sizeOf(enemy, g).lies?.whole !== true ? ((1 - CAGE_BODY) / 2) * l.cage.w : 0) }, height: s.height, weight: weightOf(enemy, g), kind: "down", dark: false });
@@ -1364,6 +1386,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
         else figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: halvedWeight(weightOf(enemy, g), now(t.uid)?.foe?.halved), kind: "fighter", dark: enemy === GREY_MAN && unlit(m), ...(was === undefined ? {} : { was: thingFigure(was) }) });
       }
     }
+    // The box on the floor by the first who came for it, from when the card is played for as long as one of them is loose.
+    const first = l.things.filter((t) => (t.stand === "loose" && now(t.uid)?.letIn === true) || (m.told?.pizza === true && onWay.has(t.uid))).sort((a, b) => a.uid - b.uid)[0];
+    if (first !== undefined) figures.push(pizzaBoxAt(l.stands.get(first.figure)!, first.uid, local));
     // The side door: shut in front of whoever waits at it, and open behind whoever has stepped in.
     const waiting = new Set(comersOf(m).flatMap((c) => (c.door && c.into === null ? [thingFigure(c.uid)] : [])));
     for (const d of l.doors) {
@@ -1415,6 +1440,13 @@ export function sceneWith(dress: Dress | null): SceneOf {
     return { rect: l.stage, ...(sign === null ? {} : { scenery: { sign } }), ...(cut === null ? {} : { shot: cut.shot }), ...(hisLast ? { quiet: { alive: [], end: ends } } : close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : gate?.stage), figures: unseen.length === 0 ? figures : figures.filter((f) => !unseen.includes(f.id)), acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, ...(it === null ? {} : { chains: { ...it.chains, ...throwing } }), ...(fire === null ? {} : { fire }), ...(won === null ? {} : { won }), ...(watched ? { gaze: true as const } : {}), ...(shutLast === null ? {} : { lights: shutLast === "boss" ? ("low" as const) : ("dim" as const) }) } satisfies CagedScene;
   };
 }
+
+/** One the card held would let in, dark where it will stand: a figure of its own, so that whoever then comes walks in from the side everybody comes in from. */
+export const expectedFigure = (uid: number): FigureId => `expected:${thingFigure(uid)}`;
+
+/** Where the pizza box lies, in the heights of the first who came for it: how far before him, and how tall it is with its lid up. */
+const PIZZA = { before: 0.5, tall: 0.36 };
+const pizzaBoxAt = (s: Stand, uid: number, local: (p: Point) => Point): StageFigure => ({ id: `pizza:${uid}`, art: PIZZA_BOX, faces: "left", feet: ((p) => ({ x: p.x - PIZZA.before * s.height, y: p.y + 1 }))(local(s.feet)), height: PIZZA.tall * s.height, weight: "small", kind: "bystander", dark: false });
 
 /** The cut the fight's stage stands in, while a scene of the last room's script is told (script-shots.ts), or null. */
 export function fightCut(m: Model, l: Pick<FightLayout, "stage" | "stands">): Cut | null {

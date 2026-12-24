@@ -788,12 +788,15 @@ export function paidTitle(p: Paid): string {
  */
 export function paidLine(p: Paid): string {
   if (p.rungs === true) return cageLine("paidRungs", p.pay)!;
-  const fullest = [...p.cells].sort((a, b) => b.heads - a.heads || b.pays - a.pays)[0];
-  const each = fullest === undefined ? "" : `: a cell of ${fullest.heads} pays ${fullest.pays}`;
+  const fullest = [...p.cells].sort((a, b) => paidIn(b) - paidIn(a) || b.pays - a.pays)[0];
+  const each = fullest === undefined ? "" : `: a cell of ${paidIn(fullest)} pays ${fullest.pays}`;
+  const unpaid = p.cells.some((c) => paidIn(c) < c.heads) ? " Whoever came for the pizza is not counted." : "";
   const t = p.tier;
   const tier = t === undefined ? "" : t.lo === t.hi ? ` A ${TIER_SAID[t.of]} pays ${t.n} more.` : ` A ${TIER_SAID[t.of]} pays ${t.lo} to ${t.hi} more, and this one paid ${t.n}.`;
-  return `A cell pays the square of how many are in it${each}.${tier}`;
+  return `A cell pays the square of how many are in it${each}.${unpaid}${tier}`;
 }
+/** How many in a cell are paid for: all, but for those a card of his let in (FREE PIZZA!, 2026-12-24). */
+export const paidIn = (c: Paid["cells"][number]): number => c.paid ?? c.heads;
 
 /** How large what a fight paid in all is drawn, with its glyph: the first number the page is read for (end-screen.tsx). */
 const PAID_ALL = 36;
@@ -823,8 +826,8 @@ export function CellsPaid(props: { readonly paid: Paid; /** The fight is just wo
           {i > 0 && <span style={{ marginRight: 8 }}>+</span>}
           <Glyph name="shut" size={22} />
           <span>
-            {c.heads}×{c.heads}
-            {c.pays > c.heads * c.heads ? "×2" : ""}
+            {paidIn(c)}×{paidIn(c)}
+            {c.pays > paidIn(c) ** 2 ? "×2" : ""}
           </span>
         </span>
       ))}

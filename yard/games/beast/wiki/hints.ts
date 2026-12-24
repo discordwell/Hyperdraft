@@ -148,6 +148,7 @@ export const hints: Hints = {
     beast_hold_it_in: { cards: cards("encore", "air_horn"), line: "Hold it while things are in the cage: your loud cards make none of them push harder. Play it when the cage is empty, and every loose thing takes all that Loud at once. Echo counts it too, if you play Echo after it." },
     beast_just_a_rehearsal: { cards: cards("found_you", "conga_line"), line: "Play the rest of your hand first. It gives back only what you have already played this turn, so keep it for the turn that holds your best cards, and play that turn twice." },
     beast_pay_you_to_get_in: { cards: cards("surprise", "traffic_jam"), line: "It asks for less the closer a thing is to breaking. Frighten the hardest one first and pay for the rest: it walks in without panic, so it pushes with its own number and no more." },
+    beast_leave_the_light_on: { cards: cards("last_to_leave", "winner_takes", "peer_pressure"), line: "Play it when a bet asks for more things than the room has left. The ones who come are easy to break, but they push like any other: have the bars for them, or they hit you from the next turn on." },
     beast_deluxe_cage: { cards: cards("wall_of_sound", "crowd_barrier"), line: "It adds half again to every card that puts up bars, so the largest gain most." },
   },
 };

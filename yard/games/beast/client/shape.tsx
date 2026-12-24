@@ -176,6 +176,8 @@ export type ThingAfter = { readonly fright: number; readonly panic: number; read
 /** A card he played this turn that a play gives back to him, as it is then: what its horn says, what Hold It In keeps in of that, and whether it is a tier better. */
 export type TakenBack = { readonly uid: number; readonly loud: number; readonly hushed?: number; readonly better?: true };
 
+/** One who would come into the room: who, and its line in the cage's view as it stands there. */
+export type Arrival = { readonly uid: number; readonly enemy: string; readonly name: string; readonly x: CageThing };
 /**
  * What one card would do if played now, read by playing it on a copy of the state (2.4: the push a thing will have is on
  * the screen before the play that pushes it past its nerve). The cage's numbers and his Block only: a card that draws
@@ -211,6 +213,8 @@ export type PlayPreview = {
   readonly shutsIn: readonly number[];
   /** Who changes places, of a card that swaps two: the one that runs in and the one that gets out for it (mechanics/cage/index.ts `swapsAt`). */
   readonly swaps?: { readonly in: number; readonly out: number };
+  /** Whom the card lets into the room (FREE PIZZA!), by the uids they then have, each as it stands there. Absent where nobody comes. */
+  readonly arrives?: readonly Arrival[];
   /** The card is in his hand again once it is done (Got Your Nose!, the Thing in Gold). */
   readonly back?: true;
   /** The cards of this turn that come back to his hand with it (Just a Rehearsal), in the order played. Absent where none does. */
@@ -352,7 +356,7 @@ export type WithNone = { readonly glyph: "scare" | "hype"; readonly n: number };
  * fight. `extra`: every other coin the fight brought, by the name of what brought it (a trophy, the room's bonus, the
  * dares won), less than none for pay given back for the bonus; absent for none. `rungs`: the pay is a one-hand room's, by its signs, and no cell's. `glyph`: its mark on a phone.
  */
-export type Paid = { readonly rungs?: true; readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly tier?: { readonly n: number; readonly of: "elite" | "boss"; readonly lo: number; readonly hi: number }; readonly extra?: readonly { readonly name: string; readonly n: number; readonly glyph: GlyphName }[] };
+export type Paid = { readonly rungs?: true; readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number; /** How many of them are paid for, where a card of his let some in (FREE PIZZA!). */ readonly paid?: number }[]; readonly tier?: { readonly n: number; readonly of: "elite" | "boss"; readonly lo: number; readonly hi: number }; readonly extra?: readonly { readonly name: string; readonly n: number; readonly glyph: GlyphName }[] };
 
 // ---- what the views hold (slice.tsx) ----------------------------------------------------------------------------------
 
@@ -497,6 +501,8 @@ export type CageTold = {
   readonly plays?: number;
   /** The card that was made better as it was played (Same Again Porridge): its black bar comes off it where it lies (fight.tsx `OutCards`). */
   readonly better?: number;
+  /** A card of his has let somebody in since the step began (FREE PIZZA!, 2026-12-24): the box is on the floor, and they are on their way to it. */
+  readonly pizza?: true;
   /** The cards SCP-106 has taken since the step began (mechanics/cage/foes/scp_106.ts; 2026-12-23), and the things that have given back all they had. */
   readonly sunk?: readonly number[];
   readonly gaveBack?: readonly number[];
@@ -1072,6 +1078,8 @@ export type CagePlateProps = { readonly cage: CageView; readonly box: Rect; read
  */
 export type ThingLineProps = {
   readonly thing: CageThing;
+  /** The figure it is the plate of, where that is not the thing's own (fight.tsx `Expected`). */
+  readonly figure?: FigureId;
   /** It is standing up on the page: its nerve is counted up as it does (door.tsx `useRises`). */
   readonly rises?: boolean;
   readonly enemy: EncounterView["enemies"][number] | null;

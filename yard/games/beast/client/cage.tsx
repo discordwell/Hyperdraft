@@ -875,7 +875,7 @@ export function ThingLine(props: ThingLineProps) {
   const x = rising(props.thing, up);
   const e = props.enemy;
   const pv = props.preview;
-  const fig = thingFigure(x.uid);
+  const fig = props.figure ?? thingFigure(x.uid);
   const arrived = useStood(useAlong(fig), props.box);
   const block = useStore().game.words.block;
   const tip = useTip({ title: x.name, line: frightLine(x) });

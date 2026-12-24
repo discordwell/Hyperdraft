@@ -1440,6 +1440,8 @@ export type CageThing = {
   /** What of that is neither its own number nor its panic: each trophy's and card's part by its name, and its own rule's (`by` null). Absent with none. */
   readonly pushed?: readonly { readonly by: string | null; readonly n: number }[];
   readonly inCage: boolean;
+  /** A card of his let it in (FREE PIZZA!; let-in.ts), so it brings no prize money. Absent for any other. */
+  readonly letIn?: true;
   /** How many times it got out of the cage this fight (its Cornered). */
   readonly out: number;
   readonly marks: readonly ThingMark[];
@@ -1657,6 +1659,7 @@ export function cageView(
       ...(pushed.length === 0 ? {} : { pushed }),
       ...(pair === null ? {} : { pair }),
       inCage: inCage(s, th.uid),
+      ...(isLetIn(s, th.uid) ? { letIn: true as const } : {}),
       out: s.cornered[key(th.uid)] ?? 0,
       marks,
       family: family.get(th.uid) ?? [],

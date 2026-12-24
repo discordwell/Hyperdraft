@@ -30,8 +30,15 @@ const PAID = "You get it when you win the fight.";
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 const amount = (p: Pay): string => (p.least === p.most ? String(p.least) : `${p.least} to ${p.most}`);
 
-/** The tag's words: what each number of things pays while the cage is empty, then what one more would make it. */
-export function payTip(pays: CageView["pays"]): TipWords & { readonly line: string } {
+/** Those a card of his lets in (FREE PIZZA!): as asked, 2026-12-24, they bring no prize money, and the pay says so. */
+const UNPAID = `Whoever comes for the pizza brings no ${MONEY}.`;
+
+/** The tag's words: what each number of things pays while the cage is empty, then what one more would make it. `free`: how many of those here bring nothing. */
+export function payTip(pays: CageView["pays"], free = pays.free ?? 0): TipWords & { readonly line: string } {
+  if (free > 0) {
+    const { free: _, ...paid } = pays, words = payTip(paid, 0);
+    return pays.rungs.length === 0 ? { title: "What the cage pays", line: UNPAID } : { ...words, line: `${words.line} ${UNPAID}` };
+  }
   const { at, rungs } = pays;
   if (at === 0) {
     const each = rungs.slice(0, 3).map((p, i) => (i === 0 ? `1 thing shut in it pays ${amount(p)} ${MONEY}` : i === 1 ? `2 together pay ${amount(p)}` : `${i + 1} pay ${amount(p)}`));
@@ -44,7 +51,7 @@ export function payTip(pays: CageView["pays"]): TipWords & { readonly line: stri
 /** The same, what the cells shut so far pay, and the room's bonus while it can be had, as the rows a phone's cage lists under a tap. */
 export function payRows(pays: CageView["pays"], step?: CageView["step"]): readonly { readonly title: string; readonly line: string }[] {
   const shut = pays.shut.reduce((n, x) => n + x, 0);
-  return [...(pays.rungs.length === 0 ? [] : [payTip(pays)]), ...(shut === 0 ? [] : [{ title: `Your shut cells pay ${shut}`, line: PAID }]), ...(step === undefined || !bonusShown(step, false) ? [] : [bonusTip(step)])];
+  return [...(pays.rungs.length === 0 && pays.free === undefined ? [] : [payTip(pays)]), ...(shut === 0 ? [] : [{ title: `Your shut cells pay ${shut}`, line: PAID }]), ...(step === undefined || !bonusShown(step, false) ? [] : [bonusTip(step)])];
 }
 
 /** The prices a phone's short tag has room for: where the cage stands, and the next two. */
@@ -170,10 +177,12 @@ export function BonusSign(props: { readonly step: Step; readonly won: boolean; r
 function PayTag(props: { readonly tag: RefObject<HTMLDivElement | null>; readonly pays: CageView["pays"]; readonly preview: PlayPreview | null; readonly rect: Rect; readonly tight: boolean; readonly clear: boolean; readonly over: boolean; readonly gate: boolean }) {
   const phone = useForm() === "phone";
   const { at, rungs: now } = props.pays;
-  const words = payTip(props.pays);
-  const tip = useTip(words, { focusable: false });
-  if (now.length === 0) return null;
   const after = props.preview?.pays;
+  // Those who bring nothing have a price of their own, after all the others: 0, dashed while a card held would let some in.
+  const free = props.pays.free ?? 0, freeThen = after?.free ?? free;
+  const words = payTip(props.pays, Math.max(free, freeThen));
+  const tip = useTip(words, { focusable: false });
+  if (now.length === 0 && free === 0 && freeThen === 0) return null;
   const then = after?.at ?? at;
   const same = (k: number, p: Pay): boolean => p.least === now[k - 1]!.least && p.most === now[k - 1]!.most;
   const rungs = after === undefined || then === 0 ? now : now.map((p, i) => after.rungs[i] ?? p);
@@ -201,6 +210,11 @@ function PayTag(props: { readonly tag: RefObject<HTMLDivElement | null>; readonl
           </span>
         );
       })}
+      {(free > 0 || freeThen > 0) && (
+        <span data-pays-none={Math.max(free, freeThen)} {...(freeThen > free ? { "data-preview": "" } : {})} style={{ display: "inline-flex", alignItems: "center", gap: phone ? 1 : 2, padding: phone ? "1px 3px" : "2px 5px", borderRadius: 4, border: freeThen > free ? `1.5px dashed ${PALETTE.ink}` : "1.5px solid transparent" }}>
+          <Glyph name="loose" size={phone ? 12 : 17} />0
+        </span>
+      )}
     </div>
   );
 }

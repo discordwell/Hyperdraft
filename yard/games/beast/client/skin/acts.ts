@@ -77,6 +77,7 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   stampede: { motion: "duck", stand: "door", fly: "dust" },
   just_a_rehearsal: { motion: "wave", hand: "megaphone", stand: "cage", fly: "none" },
   pay_you_to_get_in: { motion: "gift", hand: "cheque", stand: "front", fly: "money" },
+  leave_the_light_on: { motion: "gift", hand: "pizza", stand: "home", fly: "none" },
 
   // ---- the cage and the marks
   last_one: { motion: "point", hand: "wands", stand: "cage", fly: "none" },
