@@ -1274,6 +1274,16 @@ test("a hand led up to a ship has another arm once: as its wrist passes her back
   } } finally { herBack.at = herBack.belly = () => null; }
 });
 
+// Found on film as the arms were made whole (2026-12-24): on a phone the hand that was pointed at rose towards her, and that was taken for the way past her: it stood there with its fingers up and its arm bent back.
+test("a hand that is pointed at rises and hangs as it did, at the desk and on a phone", async () => {
+  try { for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+    rests = whole = true; off = shape; const { under } = lying(w, h); herBack.at = (x) => under(x).y; herBack.belly = (x) => under(x).y + 0.12 * w;
+    const s = board({ hand: ["palm:3", "greatArm"], foes: [{ kind: "picket", acts: [] }], turn: 3 }), stage = up(w, h, phone, false), seam = stage as unknown as Pulls; await lies(stage, s); let now = 9000;
+    for (const id of ["a0", "a1"]) { const home = { ...seam.p(id) }; stage.move(home); for (let i = 0; i < 30; i++) frame?.((now += 16)); expect(seam.p(id).y, `${w}, ${id}: it rises`).toBeLessThan(home.y - 1); expect(reached.find((q) => q.id === id)!.passes, `${w}, ${id}`).toBeLessThan(0.05); }
+    stage.dispose();
+  } } finally { herBack.at = herBack.belly = () => null; }
+});
+
 // "I pulled a hand off the Raider to take the Lurker with it. The Raider stayed as it was, and then it came loose" (a stranger, 2026-12-24).
 test("a hand pulled off a caught ship shows that ship loose while it is in the air, over the dark and over one that will not have it, and what that puts out of reach; back on it all is as before", async () => {
   rests = whole = true; off = shape;

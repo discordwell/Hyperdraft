@@ -2127,7 +2127,7 @@ export class Stage {
   /** On which side of her an empty hand has its arm, and how far its fingers are up (asked for so, 2026-12-24). Null: it holds something, or she is not there. */
   private ledBy(a: Hand, p: Spot, over: Spot | null, below: Spot | null, from: number, till: number): Led | null {
     if (a.on !== null || a.stuck != null || over === null || below === null || this.overBay(a) !== null) { this.led.delete(a.id); return null; }
-    const size = this.palm(a.id), last = this.drawn.get(a.id), it = ledPast(this.led.get(a.id) ?? (last?.out === undefined ? null : { under: last.out.y > 0, fresh: false, before: false, at: last.palm }), { at: { x: p.x, y: p.y }, her: { from, till, top: (x) => herBack.at(x) ?? over.y, foot: (x) => herBack.belly(x) ?? below.y }, alone: !this.drags(a.id), size, hangs: restOf("under", 1, this.phone).y * LONG * this.u * this.shrunk });
+    const size = this.palm(a.id), last = this.drawn.get(a.id), it = ledPast(this.led.get(a.id) ?? (last?.out === undefined ? null : { under: last.out.y > 0, fresh: false, before: false, at: last.palm }), { at: { x: p.x, y: /* that it rises a little while it is pointed at does not bring it past her: it stood on its head on a phone (2026-12-24) */ p.y - (this.raised.get(a.id)?.y ?? 0) }, her: { from, till, top: (x) => herBack.at(x) ?? over.y, foot: (x) => herBack.belly(x) ?? below.y }, alone: !this.drags(a.id), size, hangs: restOf("under", 1, this.phone).y * LONG * this.u * this.shrunk });
     this.led.set(a.id, it); return it;
   }
   private readonly led = new Map<string, Led>();
