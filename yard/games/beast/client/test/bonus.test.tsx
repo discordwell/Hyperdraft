@@ -24,7 +24,7 @@ import client from "../index.tsx";
 import { BonusSign, payRows } from "../pay.tsx";
 import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
 import { turnOf } from "../turn.tsx";
-import { bonusTaken, rewardParts } from "../views.tsx";
+import { bonusTaken, bonusAsks, rewardParts } from "../views.tsx";
 
 const [DEV] = seedsOf("dev", 1);
 const CASE = (key: string): CaseId => caseId(`beast_${key}`);
@@ -137,7 +137,10 @@ describe("a room's bonus on the reward page", () => {
     expect(parts.plain.map((l) => l.action.t)).not.toContain("mech");
     const markup = page(state);
     expect(markup).toContain('data-region="bonus"');
-    expect(markup).toContain(html(`For ${parts.bonus[0]!.price}: ${parts.bonus[0]!.gives}`));
+    // What it pays, and at its end what it asks, on the tag its button grows out of.
+    expect(markup).toContain(html(parts.bonus[0]!.gives!));
+    expect(parts.bonus[0]!.price).toContain(` ${bonusAsks(parts.bonus[0]!)} prize money`);
+    expect(/data-bonus-price="".*?<\/span><\/span>/.exec(markup)?.[0]).toContain(`${bonusAsks(parts.bonus[0]!)}<`);
     expect(markup).not.toContain(">MECH<");
     // Its popout goes on to the bonus's page in the wiki, on a desk and on a phone.
     for (const drawn of [markup, page(state, { w: 844, h: 390 }, "phone")]) expect(/data-region="bonus"[\s\S]*?<button[^>]*>/.exec(drawn)?.[0]).toContain('data-thing="t:bonus"');

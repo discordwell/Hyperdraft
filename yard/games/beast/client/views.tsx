@@ -38,6 +38,7 @@ import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/u
 import { ASKS, WhyLost } from "../../../packages/shell/src/lookback/WhyLost.tsx";
 import { useLostFight } from "../../../packages/shell/src/lookback/asking.ts";
 import { AgainButton, OtherButton, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
+import type { Taken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { wideDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
 import { DealOffer, RUN_DEAL_H, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
@@ -617,6 +618,9 @@ export const takenWords = (b: BonusTaken): { readonly says: string; readonly tit
 /** A bonus's place on the reward page, offered or taken: the same height, so nothing over it moves as it is taken. A button's lines are of their own height, so the plate names it. */
 const BONUS_PLATE: CSSProperties = { lineHeight: "normal", display: "flex", alignItems: "center", gap: 10, padding: "6px 14px 6px 8px", minHeight: 0, maxWidth: 520, ...HOLDS, whiteSpace: "normal", textAlign: "left", borderWidth: "var(--stroke-hair)", boxSizing: "border-box" };
 
+/** The prize money a bonus asks for, of its price in words ("this room's 20 prize money"). */
+export const bonusAsks = (b: Pick<BonusOffered, "price">): number => Number(/\d+/.exec(b.price)?.[0] ?? 0);
+
 function BonusWords(props: { readonly name: string; readonly says: string }) {
   return (
     <>
@@ -631,18 +635,34 @@ function BonusWords(props: { readonly name: string; readonly says: string }) {
   );
 }
 
+/** The room at a bonus's end for its price, and for the button that it becomes. */
+const BONUS_TAG = 124;
+
 /**
  * A room's bonus on its reward page (ask A1-optional-steps, built by A4 r1's fixer, 2026-12-19): the crowd's thumbs-up,
- * its name, and what it costs and pays, the whole the button that takes it. Taking it ends no choice: the card or the
- * trophy above is still to pick. Regression: with no drawing of its own, the offer stood as a plain button reading "MECH".
+ * its name, what it pays, and its price. A press takes it up, and its price becomes the button that gives the prize money,
+ * in the price's own place (as asked, 2026-12-24: what costs something is done by that button alone). Taking it ends no
+ * choice: the card or the trophy above is still to pick. Regression: with no drawing of its own, the offer stood as a plain
+ * button reading "MECH".
  */
-function BonusOffer(props: { readonly b: BonusOffered }) {
-  const b = props.b;
+function BonusOffer(props: { readonly b: BonusOffered; readonly taken: Taken }) {
+  const { b, taken } = props, at = `bonus:${b.name}`, up = taken.up === at, asks = bonusAsks(b);
   const tip = useTip(bonusTip(b));
+  const end: CSSProperties = { position: "absolute", right: 8, top: 0, bottom: 0, width: BONUS_TAG, display: "flex", alignItems: "center", justifyContent: "center" };
   return (
-    <ActionButton actionKey={b.k} tip={tip} attrs={thingAttr("t:bonus")} style={BONUS_PLATE}>
-      <BonusWords name={b.name} says={`For ${b.price}${b.gives === null ? "" : `: ${b.gives}`}`} />
-    </ActionButton>
+    <span {...(b.k === null ? {} : taken.on(at))} style={{ position: "relative", display: "inline-flex", maxWidth: "100%", ...(up ? { outline: `3px solid ${PALETTE.pink}`, outlineOffset: 2 } : {}) }}>
+      <ActionButton goods actionKey={b.k} tip={tip} attrs={thingAttr("t:bonus")} label={`${b.name}. ${bonusTip(b).line}`} style={{ ...BONUS_PLATE, paddingRight: BONUS_TAG + 16 }}>
+        <BonusWords name={b.name} says={b.gives ?? ""} />
+        {!up && <span data-bonus-price="" style={end}><Price n={asks} /></span>}
+      </ActionButton>
+      {up && (
+        <span style={end}>
+          <ActionButton pays actionKey={b.k} control="give" tip={null} style={{ ...MAIN_FACE, display: "inline-flex", alignItems: "center", gap: 6, minHeight: 0, minWidth: 0, height: 40, padding: "0 12px", whiteSpace: "nowrap" }}>
+            <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>GIVE <Price n={asks} /></span>
+          </ActionButton>
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -897,7 +917,7 @@ function Reward(props: Dressed) {
   const o = pageObs(props.model);
   const head = rewardHeading(o);
   const shut = shutInOf(o);
-  const taken = bonusTaken(props.model);
+  const taken = bonusTaken(props.model), taking = useTaken(props.model.obs);
   // Whether a card is pointed at: the deck's own number says what it comes to with it.
   const [over, setOver] = useState(false);
   const healed = props.model.won?.healed ?? 0;
@@ -949,7 +969,7 @@ function Reward(props: Dressed) {
             <div data-region="bonus" className="row" style={{ ...ON_PICTURE, justifyContent: "center", gap: 10, flex: "none" }}>
               {taken !== null && <BonusDone b={taken} />}
               {parts.bonus.map((b) => (
-                <BonusOffer key={b.k ?? b.name} b={b} />
+                <BonusOffer key={b.k ?? b.name} b={b} taken={taking} />
               ))}
             </div>
           )}
@@ -1031,7 +1051,7 @@ function Shop(props: Dressed) {
   const [gone, setGone] = useState<Gone | null>(null);
   // The tray under the pointer, for what the deck comes to with its cards.
   const [over, setOver] = useState<string | null>(null);
-  // The first press on a tray takes it up, and only its BUY, or a second press on it, buys it (2026-12-23).
+  // A press on a tray takes it up, and only its BUY buys it (2026-12-23; 2026-12-24).
   const taken = useTaken(props.model.obs);
   return (
     <Page {...props} region="fence" style={SHOP_BODY}>
@@ -1156,7 +1176,7 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
           const { face } = cards.find((c) => c.uid === uid)!, at = document.querySelector("[data-take-out-large]")?.getBoundingClientRect() ?? null, [w, h] = [200, 279];
           props.onTaken({ name: titleOf(face), card: { w, h, from: at, face: <Card face={face} w={w} h={h} zone="chute" /> } });
         }}
-        twice
+        holds
         list={{ sizes: LIST, tabLeast: SAID_TAB.least, tab: (c, at) => <SaidTab face={c.face} n={at.n} selected={at.selected} /> }}
         draw={({ face }, at) => (at.large ? <><DeckStep by={-1} /><Card face={face} w={at.w} h={at.h} zone={at.zone} tips read /></> : <ListFace face={face} n={at.n ?? 1} at={at} zone={at.zone} selected={at.selected} />)}
       />
