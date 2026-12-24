@@ -3,7 +3,7 @@ import { light as shines, orbit, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk, placed } from "./strokes.ts";
 
-// The Moth Catcher (2026-12-23): the iron stair between the floors of the block. A night guard hung his coat over the
+// The Moth Catcher (2026-12-23): the iron stair between the floors of the block. A Site Security hung his coat over the
 // landing's rail, under the only lamp, and went to get his net: by now there is more hole than coat, and the light comes
 // through every one.
 // It is the first room of all (asked for, 2026-12-23): the open cage, its money, the moth and the first hand are the lightest

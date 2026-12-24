@@ -29,7 +29,7 @@ import { HERO, VALUE } from "./shape.tsx";
 export const WON = { first: 260, kinds: 110, pieces: 45, ms: 460 } as const;
 /**
  * What a fight pays comes in while the fight still stands and he who fell last lies there (2026-12-24, as asked: "the first
- * press is taken as soon as the last blow has landed and the pay has flown"): from the chime on, or so long into a boss's fall,
+ * press is taken as soon as the last blow has landed and the pay has flown"): from the chime on, or so long into a boss's fall or a little more (beats.tsx `fall`),
  * in the same, and all of it is in `by` after that, before the page turns (beats.tsx `HOLD`).
  */
 export const PAYS = { kinds: 60, pieces: 40, ms: 440, by: 860, boss: 1500 } as const;
@@ -107,7 +107,7 @@ export function payOf(gained: Gained | null, pays: DelveObs["paid"], from: numbe
 /** How long after a cue's beats begin the pay comes out of him who falls last, ms; null for a cue that wins nothing. */
 export function paysAfter(beats: readonly Beat[]): number | null {
   const won = beats.find((b): b is Extract<Beat, { readonly beat: "own" }> => b.beat === "own" && (b.move === FIGHT_WON || b.move === BOSS_FALLS));
-  return won === undefined ? null : won.move === BOSS_FALLS ? PAYS.boss : (won.n ?? 0);
+  return won === undefined ? null : (won.n ?? 0);
 }
 /** Each piece of it is heard as it lands, a little higher each time, from the step's own replay. */
 export const paySounds = (pieces: readonly Piece[]): readonly Beat[] => pieces.map((p) => ({ beat: "sound", sound: p.to === "gold" ? "gold.lands" : "ore.lands", rate: 1 + 0.045 * p.i, after: p.at + p.ms }));

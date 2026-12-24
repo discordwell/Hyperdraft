@@ -81,4 +81,21 @@ describe("a drawing laid over several tasks", () => {
     expect(log).toEqual(["createGain", "Gain1.connect(out)"]);
     await expect(spread(ctx, () => { throw new Error("no such sound"); })).rejects.toThrow("no such sound");
   });
+
+  // Regression (2026-12-24): a loop that holds its context lays its notes while it is rendered, and was silent from its first note on.
+  it("makes at once what a drawing lays after it was laid, on nodes of before too", async () => {
+    const { ctx, log } = told();
+    let page = ctx, out = ctx.createGain();
+    log.length = 0;
+    await spread(ctx, (c) => {
+      page = c;
+      out = c.createGain();
+      out.connect(c.destination);
+    });
+    const note = page.createOscillator();
+    note.frequency.value = 220;
+    note.connect(out);
+    note.start(1);
+    expect(log).toEqual(["createGain", "Gain2.connect(out)", "createOscillator", "Oscillator3.frequency.value=220", "Oscillator3.connect(Gain2)", "Oscillator3.start(1)"]);
+  });
 });

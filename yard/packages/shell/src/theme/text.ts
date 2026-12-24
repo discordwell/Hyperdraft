@@ -1,3 +1,4 @@
+/// <reference lib="dom" />
 // How large the words stand, as the player has it (game.ts `Settings.text`): every size of the shell's (theme/css.ts
 // `--fs-*`), and any size a game says by `asText`. A card's words are none of them: they go by the card's own fitting.
 // The title's first script and the wiki's frame read this too, so it hangs on nothing.

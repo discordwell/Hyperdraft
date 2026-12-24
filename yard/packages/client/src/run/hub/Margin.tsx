@@ -72,7 +72,8 @@ export function Margin() {
   // Between two acts the whole page is a picture's, a heal's or an act card's (App.tsx): a note is about what is under it.
   // Regression (a player's log, 2026-12-22): the kit's note lay on Act 2's closing painting, its arrow at nothing.
   const away = snap.seam !== null || snap.cutscene !== null;
-  const off = away || snap.mode !== "run" || snap.prologue !== null || snap.caseName !== null || snap.drawer !== null || !notesWanted();
+  // Nor over the case's name, nor while Augie says the run's hook (encounter/hook.ts): one line over the picture at a time.
+  const off = away || snap.mode !== "run" || snap.prologue !== null || snap.caseName !== null || snap.hook || snap.drawer !== null || !notesWanted();
   useLayoutEffect(() => {
     if (off) {
       setPlaced(null);
@@ -96,7 +97,8 @@ export function Margin() {
       if (el === null) continue;
       const apart = (e: Element) => !e.contains(el) && !el.contains(e) && e !== box.current;
       // A thing with its own label hanging off it (an office plaque, a pin's tag) is read with the label.
-      const thing = [...el.querySelectorAll(".hot-label, [data-pin-tag]")].filter(shown).map(boxOf).reduce(union, boxOf(el));
+      const parts = [boxOf(el), ...[...el.querySelectorAll(".hot-label, [data-pin-tag]")].filter(shown).map(boxOf)];
+      const thing = parts.reduce(union);
       const covers = [...document.querySelectorAll(COVERS)].filter((e) => apart(e) && shown(e)).map(boxOf);
       if (coveredShare(thing, covers) > 0.5) continue;
       const keep = [...document.querySelectorAll(KEEP_CLEAR)].filter((e) => apart(e) && shown(e)).map(boxOf);
@@ -111,7 +113,7 @@ export function Margin() {
       const by = [n.id, thing.x, thing.y, thing.w, thing.h, size.w, size.h].map((v) => (typeof v === "number" ? Math.round(v) : v)).join(" ");
       // Where it stands it stays, while its thing does and nothing has come under it: it does not hop as labels come and go.
       if (placed !== null && placed.by === by && placed.el === el && placed.line === line && !never.some((k) => cross(placed.note, k))) return;
-      const at = placeNote(thing, size, keep, { x: EDGE, y: EDGE, w: appW - 2 * EDGE, h: appH - 2 * EDGE }, never);
+      const at = placeNote(thing, size, keep, { x: EDGE, y: EDGE, w: appW - 2 * EDGE, h: appH - 2 * EDGE }, never, parts);
       if (at === null) continue;
       const next: Placed = { by, n, line, el, ...at, note: { ...at.note, y: at.note.y + tilt / 2 } };
       setPlaced((was) => (was !== null && same(was, next) ? was : next));

@@ -77,6 +77,11 @@ function Blow(props: { readonly blow: Seen; readonly uid: number; readonly chip:
   return <BlowSplash {...seenStar(blow, props.uid)} n={hidden ? null : blow.n} h={props.h} attrs={{ ...tip, ...(unread ? { "data-intent-unread": "true", "data-chip-glyph": UNREAD_GLYPH } : chip === undefined ? {} : chipAttrs(chip)), role: "img", "aria-label": hidden ? `${UNREAD_TIP.title}. ${UNREAD_TIP.line}` : `${title}${none ? "" : ` ${blow.n}`}. ${line}` }} />;
 }
 
+/** What he does without the card held for him, before what he would do with it: "45 →". */
+const WAS_OF = 0.62;
+const wasSays = (was: Over["was"]): string => (typeof was === "number" ? `${was} →` : "? →");
+const Was = (props: { readonly was: Over["was"]; readonly h: number }) => <Deed h={props.h * WAS_OF} attrs={{ "data-blow-was": props.was }}>{wasSays(props.was)}</Deed>;
+
 /** The number of turns beside a struck-out splash: how high it is of that, and how far off. */
 const TURNS_OFF = { of: 0.62, gap: 4 } as const;
 /** He doesn't hit her this turn: his splash struck out, and for how many turns where that is more than one. */
@@ -110,7 +115,7 @@ function drawnOf(i: Intent, over: Over | undefined, stops: boolean) {
   ];
   const does = i.chips.filter((c) => !HITS.has(c.glyph) && c.glyph !== SPARES && c.glyph !== PENANCE).slice(0, Math.max(0, MOST - about.length));
   // What riding makes of it is half of what the turn costs her: it takes no other sign's place.
-  const rides: Beside[] = ride !== undefined ? [{ glyph: "ride", says: rideSays(blow!.n, ride.n), tip: hit?.tip ?? "Riding changes how hard it hits you.", pale: ride.pale, would: ride.would }] : stops ? [{ glyph: "ride", says: "×0", tip: STOPS }] : [];
+  const rides: Beside[] = ride !== undefined ? [{ glyph: "ride", says: rideSays(blow!.n, ride.n), tip: hit?.tip ?? "Riding changes how hard it hits you.", pale: ride.pale, would: ride.would }] : blow?.ifRides === true && blow.n !== 0 ? [{ glyph: "ride", says: "", tip: hit?.tip ?? "", pale: blow.pale }] : stops ? [{ glyph: "ride", says: "×0", tip: STOPS }] : [];
   // Whose turn comes later has it in the words of that number alone.
   const waits = spares !== undefined && turnsOff(spares) > 1 && hit?.later === true ? { ...spares, tip: `${spares.tip} ${hit.tip}` } : spares;
   return { hit, spares: waits, blow, about: [...rides, ...about], does };
@@ -128,11 +133,12 @@ export function overWide(i: Intent | null, over: Over | undefined, stops: boolea
   const { spares, blow, about, does } = drawnOf(i, over, stops), n = blow?.n === 0 ? 1 : figureOf(blow?.n ?? null).length;
   const signs = [...about.map((b) => deedWide(deed, 1, b.says.length + (b.less === true ? 1 : 0))), ...does.map((c) => deedWide(deed, IF_SHE_RIDES.has(c.glyph) ? 2 : 1, said(c).length))];
   const off = turnsOff(spares) > 1 ? TURNS_OFF.gap + deedWide(h * TURNS_OFF.of, 0, String(turnsOff(spares)).length) : 0;
-  return (i.unread || blow !== undefined || spares !== undefined ? (h * (n > 2 ? 100 : n > 1 ? 86 : 78)) / 68 : -between(h)) + off + signs.reduce((w, x) => w + between(h) + x, 0);
+  const was = blow?.was === undefined ? 0 : deedWide(h * WAS_OF, 0, wasSays(blow.was).length) + between(h);
+  return was + (i.unread || blow !== undefined || spares !== undefined ? (h * (n > 2 ? 100 : n > 1 ? 86 : 78)) / 68 : -between(h)) + off + signs.reduce((w, x) => w + between(h) + x, 0);
 }
 
-/** What stands over one of them: its middle, its foot, how wide and how high it is, and how far to the left it may reach. */
-export type Row = { readonly uid: number; readonly x: number; readonly foot: number; readonly wide: number; readonly high: number; readonly from: number };
+/** What stands over one of them: its middle, its foot, how wide and how high it is, how far to the left it may reach, and how far to the right, where that is less than the page. */
+export type Row = { readonly uid: number; readonly x: number; readonly foot: number; readonly wide: number; readonly high: number; readonly from: number; readonly to?: number };
 /** Where the middle of each stands, so that none lies over another's: over his head, or as little beside that as keeps them `gap` apart and before `to`. */
 export function rowsApart(rows: readonly Row[], to: number, gap: number): ReadonlyMap<number, number> {
   const row = [...rows].sort((a, b) => a.x - b.x), at = row.map((r) => Math.max(r.x, r.from + r.wide / 2));
@@ -140,7 +146,7 @@ export function rowsApart(rows: readonly Row[], to: number, gap: number): Readon
   const off = (i: number, j: number): number => (row[i]!.wide + row[j]!.wide) / 2 + gap;
   for (let j = 1; j < row.length; j++) for (let i = 0; i < j; i++) if (meet(row[i]!, row[j]!)) at[j] = Math.max(at[j]!, at[i]! + off(i, j));
   for (let i = row.length - 1; i >= 0; i--) {
-    at[i] = Math.min(at[i]!, to - row[i]!.wide / 2);
+    at[i] = Math.min(at[i]!, (row[i]!.to ?? to) - row[i]!.wide / 2);
     for (let j = i + 1; j < row.length; j++) if (meet(row[i]!, row[j]!)) at[i] = Math.min(at[i]!, at[j]! - off(i, j));
   }
   return new Map(row.map((r, i) => [r.uid, at[i]!]));
@@ -157,7 +163,7 @@ export function OverHim(props: { readonly figure: FigureId; readonly uid: number
   return (
     <div role="group" data-intent-of={props.figure} aria-label={i.unread ? UNREAD_TIP.title : "Intent"} {...whole} style={{ display: "flex", alignItems: "center", gap: u(between(h)), ...props.style, ...arrivedStyle(arrived) }}>
       <Whole.Provider value={whole !== undefined}>
-      {i.unread ? <Blow blow={{ n: null, pale: false, would: false }} uid={uid} chip={undefined} h={h} unread /> : blow !== undefined ? <Blow blow={blow} uid={uid} chip={hit} h={h} unread={false} /> : spares !== undefined && <Spares chip={spares} uid={uid} h={h} />}
+      {i.unread ? <Blow blow={{ n: null, pale: false, would: false }} uid={uid} chip={undefined} h={h} unread /> : blow !== undefined ? <>{blow.was !== undefined && <Was was={blow.was} h={h} />}<Blow blow={blow} uid={uid} chip={hit} h={h} unread={false} /></> : spares !== undefined && <Spares chip={spares} uid={uid} h={h} />}
       {about.map((b) => <With key={b.glyph} {...b} h={deed} />)}
       {does.map((c, k) => (
         <Does key={k} chip={c} h={deed} lit={sign !== undefined && sign.is.does === c.glyph && !sign.pale && !sign.would} />

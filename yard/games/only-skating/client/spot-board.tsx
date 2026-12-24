@@ -5,7 +5,8 @@
 
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import type { EnemyView } from "../../../packages/core/src/index.ts";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Point, Rect } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
@@ -29,8 +30,8 @@ import { payMark } from "./place-marks.ts";
 import type { Priced, SeenPart } from "./costs.ts";
 import { ThingMark } from "./land.tsx";
 import { figure } from "./sum.tsx";
-import type { FightLayout, Landed, LineTurn, LineView, Paid, PlacePaid, Share, SkateObs } from "./shape.tsx";
-import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, FIG, VALUE } from "./shape.tsx";
+import type { End, FightLayout, Landed, LineTurn, LineView, Paid, PlacePaid, Share, SkateObs } from "./shape.tsx";
+import { CONTROL, DRAWN_SHARE, DROP, FEET_DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
 import { type Chalk, type Where, asked, chalk, play, run, strike } from "./spot-play.ts";
 import { signOf, spotOfFight } from "./spots.ts";
@@ -84,13 +85,13 @@ const SEEN_ELSEWHERE: ReadonlySet<SpotPay["pays"]> = new Set<SpotPay["pays"]>(["
  * the pointer; on the page that is there for one of them, that one alone. What she has now or has coming flies from here to where it
  * goes (takings.tsx).
  */
-export function PlacePays(props: { readonly paid: PlacePaid; readonly large?: boolean; readonly phone?: boolean }) {
+export function PlacePays(props: { readonly paid: PlacePaid; readonly large?: boolean; /** It has little room across: the pays stand under the name where they do not fit beside it. */ readonly narrow?: boolean; readonly phone?: boolean }) {
   const { paid } = props;
   const px = props.phone === true ? 16 : props.large === true ? 26 : 20;
   const here = paid.pays.filter((_, i) => paid.here === null || paid.here === i);
   const tip = useTip({ title: paid.place, line: `Its trick paid ${here.map((p) => payOf(p).words).join(" and ")}.` }, { focusable: false });
   return (
-    <span {...tip} data-place-pays="" className="display" style={{ ...PAY_STAMP, display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 12, fontSize: px, whiteSpace: "nowrap", flexShrink: 0 }}>
+    <span {...tip} data-place-pays="" className="display" style={{ ...PAY_STAMP, display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 12, fontSize: px, whiteSpace: "nowrap", flexShrink: 0, ...(props.narrow === true ? { flexWrap: "wrap", justifyContent: "center", rowGap: 4, boxSizing: "border-box", maxWidth: "100%", borderRadius: 12, whiteSpace: "normal" } : {}) }}>
       <span style={{ opacity: 0.7 }}>{paid.place}</span>
       {paid.pays.map((p, i) => {
         if (paid.here !== null && paid.here !== i) return null;
@@ -136,11 +137,14 @@ export function guardOf(key: string, foes: readonly { readonly uid: unknown; rea
 
 /**
  * The things of a place that go by what the page shows at this moment, and not by the fight as it rests: the Two Brothers'
- * plank goes over as her landing hits, by their health while a turn plays; and the Giant lifts the hammer for the end of
- * the turn she points at (`asked`, by its key).
+ * plank goes over as her landing hits, by their health while a turn plays; and the Giant lifts the hammer that would hit her
+ * by the `end` of the turn she points at: none where he falls by it.
  */
-export const liveThings = (trick: Pick<SpotTrickView, "key" | "who">, foes: Parameters<typeof liesNow>[1], shown: Parameters<typeof liesNow>[2] | undefined, asked: string | null): SpotTrickView["things"] => {
-  if (trick.key === "a1-giant") return { asks_lands: +(asked !== null && asked !== END.ride), asks_rides: +(asked === END.ride) };
+export const liveThings = (trick: Pick<SpotTrickView, "key" | "who">, foes: readonly Pick<EnemyView, "uid" | "enemy" | "maxHp">[], shown?: Parameters<typeof liesNow>[2], end?: Pick<End, "kind" | "took">): SpotTrickView["things"] => {
+  if (trick.key === "a1-giant") {
+    const he = foes.find((f) => f.enemy === "giant")?.uid, hits = end !== undefined && !end.took.some((t) => t.falls && t.uid === he);
+    return { asks_lands: +(hits && end.kind !== "ride"), asks_rides: +(hits && end.kind === "ride") };
+  }
   if (trick.key !== "a2-plank" || shown === undefined) return {};
   const lies = liesNow(trick.who, foes, shown);
   return { plank: lies, plank2: lies };
@@ -210,6 +214,12 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
   useEffect(() => {
     if (down !== null && !asked.has(LOOSE)) run(LOOSE, 0.9);
   }, [down]);
+  // Regression (2026-12-24): with motion off the stage draws only a new scene, and pointing at an end of the turn makes none: the
+  // Giant held up the hammer of the end she had pointed at before.
+  const still = levelOf(useSnap().shell.settings.motion) === "off", store = useStore();
+  useEffect(() => {
+    if (still) store.stageApi?.draw();
+  }, [still, things, turn, places, mark, when, down]);
   if (paid === null) return null;
   const tower = paid.thing === "bell" ? foes.find((f) => f.uid === paid.foe) : undefined;
   if (tower !== undefined) return <Struck paid={paid} from={dialOf(tower)} to={{ x: props.l.hero.feet.x, y: props.l.hero.feet.y - props.l.hero.height * 0.55 }} size={stage.h * 0.1} />;

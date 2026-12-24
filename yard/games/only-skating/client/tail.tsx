@@ -42,14 +42,18 @@ const ON = {
   phone: { w: 124, h: 138, right: -2, top: 253, word: { x: 24, w: 84, y: 20, f: 27 }, price: { x: 20, w: 88, y: 49, h: 46, f: 31 }, parts: { x: 27, w: 82, y: 99, h: 20, gap: 8, least: 0.9 }, tape: { x: 4, right: 8, y: 51, h: 17 }, why: { y: 74, h: 26 }, two: { price: { x: 20, w: 88, y: 46, h: 38, f: 26 }, parts: 88 } },
 } as const;
 
+/** Parts whose number stands bare, in no splash. */
+const NO_SPLASH: ReadonlySet<SeenPart["part"]["why"]> = new Set(["grip", "line", "learns", "mends", "energy"]);
+/** The lowest row, a splash last where it has one: the tail's round end cuts into what stands there, and a bare number is not to be read then (2026-12-24, "−3" with the rim through it). */
+const clearOfRim = (row: readonly SeenPart[]): readonly SeenPart[] => [...row.filter((p) => NO_SPLASH.has(p.part.why)), ...row.filter((p) => !NO_SPLASH.has(p.part.why))];
 /** One row of parts as large as they are drawn, smaller where they need that, and in two rows before they are too small to read. */
 function partsIn(parts: readonly SeenPart[], z: { readonly w: number; readonly h: number; readonly gap: number; /** Under so much of their size they lie in two rows. */ readonly least: number }, comes: Comes | null = null): { readonly rows: readonly (readonly SeenPart[])[]; readonly h: number } {
   const wide = (row: readonly SeenPart[]): number => row.reduce((n, p) => n + partWide(p, z.h, isAll(p, comes, parts)), z.gap * (row.length - 1));
   const one = Math.min(1, z.w / Math.max(1, wide(parts)));
-  if (one >= z.least || parts.length < 2) return { rows: [parts], h: z.h * one };
+  if (one >= z.least || parts.length < 2) return { rows: [clearOfRim(parts)], h: z.h * one };
   // The wider of them above, since the tail's round end takes of the lower one.
   const cut = Math.ceil(parts.length / 2), rows = [parts.slice(0, cut), parts.slice(cut)].sort((a, b) => wide(b) - wide(a));
-  return { rows, h: z.h * Math.min(0.8, z.w / Math.max(...rows.map(wide))) };
+  return { rows: [rows[0]!, clearOfRim(rows[1]!)], h: z.h * Math.min(0.8, z.w / Math.max(...rows.map(wide))) };
 }
 
 const centred = (at: { readonly x: number; readonly w: number; readonly y: number }): CSSProperties => ({ position: "absolute", left: u(at.x), width: u(at.w), top: u(at.y), display: "flex", alignItems: "center", justifyContent: "center" });

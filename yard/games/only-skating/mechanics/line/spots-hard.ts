@@ -18,7 +18,7 @@ import { paysFor } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import { landsNow } from "./landing.ts";
 import type { SpotAt, SpotRow } from "./spot-verbs.ts";
-import { PLACE, bad, costs, empties, figure, isHard, kindOf, lotsLeft, moved, placeCostsHer, placeHitsHer, stepped, stepsIn, theirs, wordsOnly } from "./spot-verbs.ts";
+import { PLACE, bad, costs, empties, figure, isHard, kindOf, leavesDown, lotsLeft, moved, placeCostsHer, placeHitsHer, stepped, stepsIn, theirs, wordsOnly } from "./spot-verbs.ts";
 
 /** The stone hand has five fingers. */
 const FINGERS = 5;
@@ -136,7 +136,7 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
     },
     does: (at, end) => {
       if (end.t !== "land" || end.landing.endsFight) return null;
-      const kind = nextSign(at, at.s.printed, end.landing.fells);
+      const kind = nextSign(at, at.s.printed, end.landing.fells.filter((uid) => leavesDown(end, uid)));
       return kind === null || kind === nextSign(at, at.s.printed) ? null : { n: 1, later: true, name: capitalize(nextNo(kind)), says: signSays(kind) };
     },
     // Half of what he came with each time, and not of what he last got up with.

@@ -6,7 +6,7 @@
 
 import { SLEEPS } from "../foe-looks.ts";
 import { INK as I } from "../skin.tsx";
-import { Boss, burst, corner, part, put, sprite, turned, type Body, type Hall, type Sprite, type Stands, type Thrown } from "./boss.ts";
+import { Boss, burst, corner, part, put, sprite, turned, type Body, type Hall, type Rests, type Sprite, type Stands, type Thrown } from "./boss.ts";
 import { modelOf, plain, tallOf } from "./cast.ts";
 import { STILL, type Blow } from "./foes.ts";
 import { poseAt, type Motion } from "./motions.ts";
@@ -118,14 +118,15 @@ const seen = (p: Pic): Sprite => ({ img: surface(p.raster), x: p.x, y: p.raster.
 const bed = cached(2, k => [seen(behind(`4:${k}`)), seen(rim(`4:${k}`))] as const);
 
 /** What is left of him, for the room he was felled in (rock.ts) and the pictures of a run (cut.ts): the mound he lies under, its middle over the picture's and its foot at the picture's, `k` cells to one of his own. */
-export const grave = cached(6, key => {
+export const grave = cached(6, (key): Pic => {
   const k = Number(key), p = fallsAt(FALL.all, "enemy/delve_badger", k, false), { w, h, pixels } = p.raster, mid = p.x+Math.round((MID+1)*k), wide = Math.ceil(33*k), foot = p.y-Math.ceil(9*k), r = new Raster(2*wide, Math.ceil(40*k));
   pixels.forEach((ink, i) => { const x = i%w-mid+wide, y = h-1-Math.floor(i/w)-foot; if (ink !== "" && x >= 0 && x < r.w && y >= 0 && y < r.h) r.fill(x, y, 1, 1, ink); });
-  return r;
+  return { raster: r, x: wide-Math.round((MID+1)*k), y: Math.ceil(9*k) };
 });
 
 export class Badger extends Boss {
   protected override readonly falls = FALL.all;
+  protected override readonly thrown = [0, FALL.opens] as const;
   private cell = 0;
   override stands(height: number, gone: number, unit: number, now: number) {
     this.cell = Math.max(1, Math.round(height/unit))/tallOf("enemy/delve_badger");
@@ -139,8 +140,12 @@ export class Badger extends Boss {
     super.goesDown({ ...body, art: parts.filter((x) => x !== SLEEPS).join("+") }, t);
   }
 
-  /** The earth takes longer to draw than his fall has for a frame, so it is drawn while he still stands. */
+  /** The earth takes longer to draw than his fall has for a frame, so it is drawn while he still stands: as large as he is, and as he will lie. */
   override paints() { if (this.cell > 0) mound(String(this.cell)); }
+  override willRest(at: Rests | null, unit: number) {
+    super.willRest(at, unit);
+    if (at !== null) mound(String(Math.max(1, Math.round(at.height/unit))/tallOf("enemy/delve_badger")));
+  }
 
   /** Her blocks jump as his back meets the ground, the nearest first. */
   override shaken(spots: readonly number[], unit: number, now: number): ReadonlyMap<number, Thrown> {
@@ -153,7 +158,7 @@ export class Badger extends Boss {
   }
 
   override fallen(v: Hall, stands: Stands, front: boolean) {
-    const f = this.fell;
+    const f = this.goingTo(v.t);
     if (f === null || !front) return;
     const e = v.t-f.t0, k = Math.max(1, Math.round(f.height/v.unit))/tallOf(f.art), c = k*v.unit, foot = corner(plain(f.art), k);
     const home = f.x+foot.x*v.unit, floor = f.y-foot.up*v.unit, mid = home+(MID+1)*c;

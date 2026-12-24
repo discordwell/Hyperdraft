@@ -191,6 +191,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   wakes: { svg: line("M2.4 9.6H12.6L2.4 21.6H12.6", 3) + line("M14.4 2.4H21.6L14.4 10.8H21.6", 2.6) + line("M1.8 2.4L22.2 21.6", 2.8), title: "Wakes him" },
   thrown: { svg: `<g transform="rotate(-20 12 7)">${solid("M4.8 2.4H19.2V11.4H4.8Z")}</g>` + solid("M12 23.4L4.2 16.2H9V13.2H15V16.2H19.8Z"), title: "Thrown down" },
   // A card half sunk in a stone.
+  // The Risen Stone broken apart, its two halves leaning from each other on the ground (2026-12-24, as asked: "the sign itself becomes the Risen Stone in two halves on the ground").
+  halves: { svg: `<g transform="translate(0.6 0) rotate(-10 5.4 22.8)">${solid("M5.4 22.8V7.2H4.2V1.8H12.6L10.6 6.4L13.6 10.8L10.4 15.6L12.4 22.8Z")}</g><g transform="translate(-0.6 0) rotate(10 18.8 22.8)">${solid("M18.8 22.8V7.2H20V1.8H12.6L10.6 6.4L13.6 10.8L10.4 15.6L12.4 22.8Z")}</g>`, title: "Breaks apart" },
   stuck: { svg: solid("M7.8 1.2H18V10.8H7.8Z") + solid("M1.8 22.8L3.6 13.2H6.6L9 15.6L13.2 13.2L18 14.4L21 12.6L22.2 22.8Z"), title: "Sticks" },
   "foe-pick": { svg: line("M6 21.6L15.6 8.4", 3.2) + `<path d="M3.6 6C10.2 1.8 18 3.6 21.6 15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="butt"/>`, title: "His pick" },
 

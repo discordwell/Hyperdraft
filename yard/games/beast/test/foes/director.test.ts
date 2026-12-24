@@ -36,7 +36,7 @@ describe("O-5", () => {
 
   it("brings the shutters down on her own man too, who makes no move that turn", () => {
     const turn = asShown(foeFight([{ key: "director", move: "Shutters Down" }, "security"]));
-    expect([turn.lost, moveOf(turn.after, 1)]).toEqual([21, "Bolt Cutters 10"]);
+    expect([turn.lost, moveOf(turn.after, 1)]).toEqual([21, "The Red Hand 10"]);
     expect(asShown(foeFight([{ key: "director", move: "Hold Him" }, "security"])).lost).toBe(16);
   });
 

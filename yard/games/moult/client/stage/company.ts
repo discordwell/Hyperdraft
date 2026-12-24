@@ -22,7 +22,7 @@ import type { Hers } from "./reach.ts";
 import { AWAY, castsAt, fromAbove, opensAt, reachOf, risesOf, roomOf, standsAt, tallAs } from "./reach.ts";
 import type { Bent, Shape } from "./shape.ts";
 import { REST, add, clamp, dice, ease, mix, part, seedOf, settle, shape } from "./shape.ts";
-import { COMES, GREAT, HANGS, HARDENS, HERS, LANDS, LANDS_MS, MOULT, SAME, liesFor, SQUIRTS, cardBlow, comingOf, type Coming, early, grown, moveBlow, readMove, wordAt } from "./told.ts";
+import { COMES, GREAT, HANGS, HARDENS, HERS, LANDS, LANDS_MS, MOULT, SAME, liesFor, SQUIRTS, cardBlow, comingOf, type Coming, early, setsOut, grown, moveBlow, readMove, wordAt } from "./told.ts";
 import type { Moulting } from "./told.ts";
 
 export const HERO: FigureId = "player";
@@ -178,6 +178,8 @@ type Actor = {
   /** How many of its kind stood before it when the fight began. */
   kin: number;
   fallen: boolean; gone: boolean;
+  /** The last of them to go down: its drawing stays on the leaf until that is turned. */
+  last?: boolean;
   /** When a dead one goes down into the leaves, out of the way of those that stand. */
   leaves: number;
   readonly rank: string;
@@ -273,8 +275,10 @@ const MAN = "loy";
 /** Let go, he gets up, stoops, puts the old gauntlet down, straightens, and walks out: when each is done, ms. */
 const MEAL = { lifts: 300, bites: [400, 580, 760] };
 const GOES = { up: 700, stoops: 1250, lays: 1450, straight: 2000, out: 4800 }, HIS_STEP = 370;
-/** The second and third of a kind in a fight that have no picture of their own: a little shorter or taller, and in more shade. */
-const KIN: readonly (readonly [tall: number, dark: number])[] = [[1, 0], [0.955, 0.1], [1.035, 0.04], [0.975, 0.07], [1.015, 0.12]];
+/** The second and third of a kind in a fight that have no picture of their own: a little shorter or taller, in more shade, and each holds itself its own way. */
+const KIN: readonly (readonly [tall: number, dark: number, stands: Bent])[] = [
+  [1, 0, {}], [0.955, 0.1, { rear: 0.06, lean: -0.05, sx: 0.98 }], [1.035, 0.04, { lean: 0.05, sy: 0.955, sx: 1.03 }], [0.975, 0.07, { rear: 0.03, bend: 0.04, sx: 0.97 }], [1.015, 0.12, { lean: -0.05, sy: 1.02 }],
+];
 /** A dead beast lies for so long while others stand, and then goes down into the leaves. */
 const LIES_MS = 700, SINKS_MS = 900;
 /** How far her blue has gone over to a cooked red, by how much Red she has: at 8 she is done. */
@@ -354,6 +358,7 @@ export const dirOf = (foe: string): string => {
   return `foe/${PICTURES[`foe/${id}/rest`] === undefined && PICTURES[`foe/${boss}/rest`] !== undefined ? boss : id}`;
 };
 
+const kinOf = (f: StageFigure): number => f.mood?.["kin"] ?? 0;
 /** Where the pictures of the second or third of a kind are, where it has a face of its own (`foe/chucker-out-2`). */
 const faceOf = (foe: string, kin: number): string | null => {
   const dir = `${dirOf(foe)}-${kin + 1}`;
@@ -478,7 +483,7 @@ export class Company {
       const was = this.actors.get(f.id);
       const a = was ?? this.enter(f, now, k);
       if (f.id !== HERO) {
-        if (was === undefined && this.opening && !this.still) this.due.push({ t: now + 40 * k + this.coming.from + this.coming.ms + SHOWS_MS, who: f.id });
+        if (was === undefined && this.opening && !this.still) this.due.push({ t: now + setsOut(k, kinOf(f)) + this.coming.from + this.coming.ms + SHOWS_MS, who: f.id });
         k += 1;
       }
       const m = f.mood ?? {}, turned = m["then"] === undefined ? undefined : { foe: wordAt(m["then"]), x: m["thenAt"]!, y: m["thenOn"]!, tall: m["thenTall"]!, ...(m["leftAt"] === undefined ? {} : { left: { x: m["leftAt"], tall: m["leftTall"]! } }) };
@@ -546,6 +551,8 @@ export class Company {
     const [, move = ""] = wordAt(a.next).split(":");
     if (this.suit(a)?.doing?.is === "blow") return;
     if (a.shut || a.beast === null || move === "") return void a.swells.push({ t, ms: 420, to: { sy: 0.94, sx: 1.03 } });
+    // The second of two alike looks up as the first one shows its blow.
+    if (a.kin % 2 === 1 && this.face(a) === null) return void a.swells.push({ t, ms: 560, to: { rear: 0.13, lean: -0.07, sy: 1.05 } });
     const { draw, hit, poses, at } = moveBlow({ foe: a.foe, move, hits: 1, most: 6, through: false });
     this.strike(a, { draw: more(draw), hit: { ...more(hit), x: 1.9 * (hit.x ?? 0) + 0.1 }, poses, at, ...SHOWS }, t, null);
   }
@@ -604,15 +611,15 @@ export class Company {
   /** As a fight opens she comes from behind the left border and they from behind the right one; a great beast in fewer steps, a small one in more. */
   private walksOn(f: StageFigure, foe: string): { readonly far: number; readonly steps: number; readonly heavy?: number } {
     if (foe === "") return { far: this.sides[0] - f.feet.x - 0.5 * f.height, steps: COMES.steps };
-    return { far: this.sides[1] - f.feet.x + reachOf(foe)[0] * f.height, steps: f.weight === "boss" ? 2 : f.weight === "heavy" ? 3 : 5, ...(f.weight === "medium" ? {} : { heavy: this.coming.heavy }) };
+    return { far: this.sides[1] - f.feet.x + reachOf(foe)[0] * f.height, steps: f.weight === "boss" ? 2 : f.weight === "heavy" ? 3 : kinOf(f) % 2 === 0 ? 5 : 4, ...(f.weight === "medium" ? {} : { heavy: this.coming.heavy }) };
   }
   private enter(f: StageFigure, now: number, k: number): Actor {
     const foe = f.art.startsWith("enemy/") ? f.art.slice(6) : "";
     const a: Actor = {
       who: f.id, kind: f.id === HERO ? "hero" : "foe", foe, beast: foe === "" ? null : beastOf(foe),
       x: f.feet.x, y: f.feet.y, tall: f.height, face: f.faces === "right" ? 1 : -1,
-      doing: this.still ? null : this.opening ? { is: "enter", ...(foe === "" ? { t: now + COMES.from, ms: COMES.ms } : { t: now + this.coming.from + 40 * k, ms: this.coming.ms }), how: foe === "grub" ? "ground" : fromAbove(foe) ? "down" : "walks", ...this.walksOn(f, foe) } : { is: "enter", t: now + 60 * k, ms: ENTER_MS, how: foe === "grub" ? "ground" : "side", ...this.leftBy(foe, f.feet.x) },
-      knocks: [], swells: [], pose: "", put: null, next: 0, stands: 0, health: f.mood?.["health"] ?? 1, runsFor: [0, 0], kin: f.mood?.["kin"] ?? 0, fallen: false, gone: false, leaves: Number.POSITIVE_INFINITY, rank: f.weight, slid: { from: 0, t: Number.NEGATIVE_INFINITY }, lit: Number.NEGATIVE_INFINITY, shut: false, cracked: false, numb: false, leaking: false, seed: seedOf(f.id + foe),
+      doing: this.still ? null : this.opening ? { is: "enter", ...(foe === "" ? { t: now + COMES.from, ms: COMES.ms } : { t: now + this.coming.from + setsOut(k, kinOf(f)), ms: this.coming.ms }), how: foe === "grub" ? "ground" : fromAbove(foe) ? "down" : "walks", ...this.walksOn(f, foe) } : { is: "enter", t: now + 60 * k, ms: ENTER_MS, how: foe === "grub" ? "ground" : "side", ...this.leftBy(foe, f.feet.x) },
+      knocks: [], swells: [], pose: "", put: null, next: 0, stands: 0, health: f.mood?.["health"] ?? 1, runsFor: [0, 0], kin: kinOf(f), fallen: false, gone: false, leaves: Number.POSITIVE_INFINITY, rank: f.weight, slid: { from: 0, t: Number.NEGATIVE_INFINITY }, lit: Number.NEGATIVE_INFINITY, shut: false, cracked: false, numb: false, leaking: false, seed: seedOf(f.id + foe),
     };
     this.actors.set(f.id, a);
     if (a.doing?.is === "enter" && (a.doing.heavy ?? 0) > 0) this.treads(a, a.doing);
@@ -792,7 +799,8 @@ export class Company {
     if (f.force > 0.1) this.kicks(t + f.ms * f.lands, a.x, a.y, 0, f.force, a.tall);
     // The last of them is down: she draws herself up, once she is home.
     const her = this.actors.get(HERO), d = her?.doing, home = d?.is === "blow" ? d.t + Math.max(lead(d.blow), ...landings(d)) + d.blow.stop + d.blow.stay + d.blow.back * 0.7 : t;
-    if (her !== undefined && !this.standing()) her.swells.push({ t: Math.max(home, t + f.ms * f.lands + 100), ms: UP_MS, to: this.soft ? { sy: 1.07, lean: -0.1, bend: -0.1 } : { sy: 1.075, lean: -0.13, bend: -0.06, sx: 0.98 }, stays: true });
+    a.last = !this.standing();
+    if (her !== undefined && a.last) her.swells.push({ t: Math.max(home, t + f.ms * f.lands + 100), ms: UP_MS, to: this.soft ? { sy: 1.07, lean: -0.1, bend: -0.1 } : { sy: 1.075, lean: -0.13, bend: -0.06, sx: 0.98 }, stays: true });
   }
 
   /** The empty shell he left comes down, on her: its head end lands where she stands. */
@@ -1376,7 +1384,7 @@ export class Company {
   }
   private face(a: Actor): string | null { return faceOf(a.foe, a.kin); }
   /** What sets it apart from the first of its kind. */
-  private apart(a: Actor): readonly [tall: number, dark: number] {
+  private apart(a: Actor): (typeof KIN)[number] {
     return a.kin === 0 || this.face(a) !== null ? KIN[0]! : KIN[a.kin % KIN.length]!;
   }
   /** How far one of them stands behind a shut door, 0 to 1: it steps in as the door comes to, and out to strike. */
@@ -1429,13 +1437,13 @@ export class Company {
   private readonly standsBy = (a: Actor): number => this.castsOf(a).stands - a.x;
 
   private resting(a: Actor, t: number): Shape {
-    const s = shape();
+    const s = shape(a.kind === "foe" && !a.fallen && !a.shut && a.pose === "" ? this.apart(a)[2] : {});
     if (this.still) return s;
     const [ms, deep] = a.kind === "hero" ? (this.soft ? [1150, 0.011] : [3300, 0.013]) : a.beast!.breath;
-    const k = Math.sin(((t + a.seed % 5000) / ms) * Math.PI * 2);
+    const k = Math.sin(((t + a.seed % 5000) / (ms * (1 + 0.14 * a.kin))) * Math.PI * 2);
     const end = this.actors.get(HERO)?.doing, quick = end?.is === "dies" ? 1 - part(t, end.t, end.t + HERS.down) : 1;
     s.breath = quick * deep * (0.6 + 0.6 * k);
-    s.lean = quick * 0.006 * Math.sin((t + a.seed % 7000) / (ms * 0.6));
+    s.lean += quick * 0.006 * Math.sin((t + a.seed % 7000) / (ms * 0.6));
     if (a.kind === "hero" && this.soft) {
       // Bare: folded over her belly, off square, and never quite still.
       const looks = Math.sin(t / 1700) > 0.55 ? 1 : 0;
@@ -1858,7 +1866,7 @@ export class Company {
       return { hard: [1, 1], would: 0, done: left, drawn: left, scraped: 2 * (1 - part(on, 0, 0.35)), lag: [x, y], cracked: false, numb: false, leaking: false, dice: a.seed % 97 };
     }
     const wakes = hers && !sheds ? this.wakes : null;
-    return { hard: hers && wakes === null ? this.hardness(t) : [1, 1], would: hers && !sheds && wakes === null ? this.would : 0, done: wakes ?? (hers ? has : 1), drawn: wakes ?? (hers ? (sheds ? has : Math.min(has, this.colour(t - LINES_MS))) : 1), scraped: part(t, lands, lands + SCRAPES_MS[0]) + (this.lives(a) ? 0 : part(t, lands + SCRAPES_MS[1], lands + SCRAPES_MS[2])), lag: [x, y], cracked: a.cracked, numb: a.numb, leaking: a.leaking, dice: a.seed % 97 };
+    return { hard: hers && wakes === null ? this.hardness(t) : [1, 1], would: hers && !sheds && wakes === null ? this.would : 0, done: wakes ?? (hers ? has : 1), drawn: wakes ?? (hers ? (sheds ? has : Math.min(has, this.colour(t - LINES_MS))) : 1), scraped: part(t, lands, lands + SCRAPES_MS[0]) + (this.lives(a) || a.last === true ? 0 : part(t, lands + SCRAPES_MS[1], lands + SCRAPES_MS[2])), lag: [x, y], cracked: a.cracked, numb: a.numb, leaking: a.leaking, dice: a.seed % 97 };
   }
 
   private look(a: Actor, t: number): Look {

@@ -626,7 +626,7 @@ describe("Hunch (rules 2, 7, 26)", () => {
     endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
     const order = t.events.map((e) => e.e).filter((e) => e === "hunch" || e === "placed" || e === "floor");
     expect(order).toEqual(["hunch", "placed"]);
-    expect(t.eventsOf("placed")).toEqual([{ e: "placed", step: k("a"), optional: false, n: 1, after: 1 }]);
+    expect(t.eventsOf("placed")).toEqual([{ e: "placed", step: k("a"), optional: false, n: 1, after: 1, symbols: [], wilds: 1 }]);
   });
 
   it("rule 2: Little Black Book's books are wild and do not count as a kind for Hunch", () => {

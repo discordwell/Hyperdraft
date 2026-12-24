@@ -6,7 +6,8 @@
 // browser mirror make the same choices.
 
 import type { Action, Game, GameState, Observation } from "@yard/core";
-import { legalAction, observe, step } from "@yard/core";
+import { legalAction, observe, parseSpendPayload, spendPayload, step } from "@yard/core";
+import { firstKey } from "../src/shared/session/first.ts";
 import { SearchBot, defaultsFor, publicModel } from "@yard/sim";
 
 export type OffDuty = "rest" | "study" | "fence";
@@ -41,7 +42,7 @@ export class Player {
       return deed ?? legal((a) => a.t === "leaveFence")!;
     }
     const d = this.bot.decide(obs, publicModel(this.game, state));
-    const chosen = legalAction(this.game, state, d.key);
+    const chosen = this.asPut(state, obs, legalAction(this.game, state, d.key));
     if (chosen === null) throw new Error(`bot chose ${d.key}, not legal`);
     let pick = chosen;
     if (chosen.action.t === "offDuty" && this.offDutyUsed < this.plan.offDuty.length) {
@@ -55,6 +56,14 @@ export class Player {
       return legal((a) => a.t === "offDuty" && a.what === "rest") ?? pick;
     }
     return pick;
+  }
+
+  /** A spend for the side step first is two things at the client: a press puts that step first, and then the turn ends. */
+  private asPut(state: GameState, obs: Observation, chosen: { readonly key: string; readonly action: Action } | null): { readonly key: string; readonly action: Action } | null {
+    const spend = chosen?.action.t === "endTurn" ? parseSpendPayload(chosen.action.payload) : null;
+    if (spend?.optionalFirst !== true || obs.screen.view !== "encounter") return chosen;
+    const side = obs.screen.optional!.key;
+    return legalAction(this.game, state, obs.screen.first === side ? `endTurn:${spendPayload(spend.spend, false, spend.sent)}` : firstKey(side));
   }
 
   /** What it does next at the Fence: one card out in a run, then the cheapest relic, then the cheapest card; null to leave. */

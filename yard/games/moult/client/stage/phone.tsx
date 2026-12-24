@@ -65,6 +65,8 @@ const END_H = 2 * TAP + 6;
 const COUNTERS_H = 50;
 /** Her Shell, her limbs and the moult's control: as tall as they need, and the least they can do with. */
 const SHELL_H = 158, SHELL_LEAST = 136;
+/** With less than that they stand closer and a little smaller: at 712 by 300 her energy lay under the control, and her relics over her Shell (yardkit, 2026-12-24). */
+export const lowOn = (shell: Rect): boolean => shell.h < SHELL_H;
 
 /** Where the page's parts stand: those of the fight's `Layout`, and where the card picked up is read (`hero`, over herself). */
 type Parts = {
@@ -283,14 +285,14 @@ ${F} [data-intent-of] { justify-content: center; gap: 3px !important; width: max
 ${F} :not([data-over]) > [data-intent-of] { flex-wrap: wrap; max-width: ${slot}px; }
 ${F} [data-intent-of][style*="outline"] { outline-width: 2px !important; outline-offset: 2px !important; box-shadow: 0 0 0 5px var(--paper) !important; }
 ${F} [data-region="other-blow"] { padding: 1px 5px !important; font-size: 16px !important; }
-${F} [data-region="moult"] { gap: 5px !important; padding: 5px 7px 7px !important; height: ${p.shell.h}px !important; box-sizing: border-box; justify-content: space-between; }
+${F} [data-region="moult"] { gap: ${lowOn(p.shell) ? 1 : 5}px !important; padding: ${lowOn(p.shell) ? "1px 7px 0" : "5px 7px 7px"} !important; height: ${p.shell.h}px !important; box-sizing: border-box; justify-content: space-between; }
 ${F} [data-region="shell"] .display { font-size: 34px !important; }
 ${F} [data-region="shell"] .display > span[style*="fs-lg"] { font-size: 16px !important; }
 ${F} [data-region="shell"] > span:first-child > span:first-child { font-size: 15px !important; }
 ${F} [data-region="shell"] > span > span:has(+ .display > :nth-child(3)), ${F} [data-region="shell"] > span > span:has(+ .display > [data-range]), ${F} [data-region="shell"] [data-range] ~ [data-most] { display: none !important; }
-${F} [data-control="moult"] { padding: 2px 8px !important; }
-${F} [data-control="moult"] .display { font-size: 21px !important; }
-${F} [data-control="moult"] .display[class] + [aria-label] .display { font-size: 26px !important; }
+${F} [data-control="moult"] { padding: ${lowOn(p.shell) ? "0 8px" : "2px 8px"} !important; }
+${F} [data-control="moult"] .display { font-size: ${lowOn(p.shell) ? 18 : 21}px !important; }
+${F} [data-control="moult"] .display[class] + [aria-label] .display { font-size: ${lowOn(p.shell) ? 22 : 26}px !important; }
 ${F} [data-region="band"] > .col { flex-direction: row; align-items: center; padding: 0 3px !important; }
 ${F} [data-region="band"] > .col > span { min-height: 46px; min-width: 44px; gap: 3px !important; justify-content: center; }
 ${F} [data-region="band"] > .col > span:first-child { font-size: 26px !important; }

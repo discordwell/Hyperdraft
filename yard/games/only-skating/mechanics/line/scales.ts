@@ -18,6 +18,8 @@ export const SCALES_SAID: Readonly<Record<string, string | RegExp>> = Object.fro
     // Coin for a wound is said as one amount.
     if (k === "lost") return [COUNTS[k].scale, /\bfor each health you lose\b|\bthat much coin\b/i];
     if (k === "spins") return [COUNTS[k].scale, /\bfor each spin on (?:the bar|it)\b|\bfor every \d+ spins on the bar\b/i];
+    // A sentence that has just named the line says "it".
+    if (k === "tricksInLine") return [COUNTS[k].scale, /\bfor each trick in (?:the line|it)\b/i];
     // What is put on the bar for each thing there names it once: "put a spin on the bar for each grind on it".
     // And where the whole bar has just been made one kind: "turn the bar into grinds, each adding 1 to the multiplier".
     if (k === "flips" || k === "grinds" || k === "hands") {

@@ -7,6 +7,7 @@ import type { RunMark } from "@yard/protocol";
 import type { ActionKey, Engine, GameShape, StateOf } from "../engine.ts";
 import type { UndoHistory } from "../game.ts";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
+import { seenIn } from "../session/seen.ts";
 
 /** A fight behind the run: its name, and the health it cost. */
 export type Fought = { readonly name: string; readonly cost: number };
@@ -36,7 +37,7 @@ type Reads<G extends GameShape> = Pick<Engine<G>, "marks" | "opening" | "observe
 
 /** What a run keeps where a fight or a stop begins, after the fights `before`: nothing yet, or the fight that opens there. */
 export function keptAt<G extends GameShape>(engine: Reads<G>, state: StateOf<G>, before: FightsKept<G>["before"] = []): FightsKept<G> {
-  const opens = engine.opening?.(engine.observe(state)) ?? null;
+  const opens = engine.opening?.(seenIn(engine, state)) ?? null;
   return { now: opens === null ? null : { id: opens.id, name: opens.name, hp: opens.hp, whole: true, base: state, keys: [], before }, before };
 }
 
@@ -68,7 +69,7 @@ type Undone<G extends GameShape> = Pick<UndoHistory<G>, "base" | "keys" | "near"
  * save's undo has at hand. An undo can go back over whole fights, and one of another build may lead elsewhere in this one.
  */
 export function keptFrom<G extends GameShape>(engine: Reads<G>, state: StateOf<G>, undo: Undone<G>): FightsKept<G> {
-  const fightAt = (s: StateOf<G>) => engine.opening?.(engine.observe(s)) ?? null;
+  const fightAt = (s: StateOf<G>) => engine.opening?.(seenIn(engine, s)) ?? null;
   const inFight = fightAt(state);
   if (inFight === null) return { now: null, before: null };
   const { at, state: from } = undo?.near ?? { at: 0, state: undo?.base ?? state };

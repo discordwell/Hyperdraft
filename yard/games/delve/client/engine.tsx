@@ -11,6 +11,7 @@ import { LAST_STOP, NEW_PROFILE, SCHEMA, cardLabel, contentHash, dealTable, figh
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Did, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
+import { stopLine } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { game } from "../content/index.ts";
 import { LESSON_STEPS, lessonBoard, lessonStart } from "../content/lesson.ts";
 import { BOSS_STARTS } from "./boss-start.ts";
@@ -345,8 +346,8 @@ function atBossOf(g: Game, state: GameState): { readonly atBoss?: AtBoss } {
 function headsOf(g: Game, state: GameState): Pick<DelveObs, "heads" | "king"> {
   const { map } = state.run;
   if (map === undefined) return {};
-  const king = kingAhead(g, state.run);
-  return { ...(king === null ? {} : { king }), heads: Object.fromEntries(map.stops.flatMap((s) => {
+  const king = kingAhead(g, state.run), beaten = state.screen.screen === "over" && state.screen.result === "won";
+  return { ...(king === null ? {} : { king: beaten ? { ...king, says: stopLine({ been: "taken" }) } : king }), heads: Object.fromEntries(map.stops.flatMap((s) => {
     const who = waitingAt(g, state.run, s);
     return who === null ? [] : [[s.id, who] as const];
   })) };
@@ -454,7 +455,7 @@ const fellOf = (g: Game, s: DelveState, o: Observation): Pick<DelveObs, "fell"> 
 
 /** On the run's last page, her way through it; on every other, her way through the act, which its map shows. */
 const digSeen = (g: Game, state: GameState): Pick<DelveObs, "dig" | "dug"> =>
-  state.screen.screen === "over" ? { dig: digOf(g, state.run) } : { dug: dugHere(g, state.run) };
+  state.screen.screen === "over" ? { dig: digOf(g, state.run) } : { dug: dugHere(g, state.run, state.screen.screen === "encounter" ? state.screen.enc : null) };
 
 /** The foes that stand on a page, from the left. */
 const standingOn = (o: Observation): readonly number[] => (o.screen.view === "encounter" ? o.screen.enemies.map((e) => e.uid as unknown as number) : []);
@@ -594,9 +595,20 @@ export function whatIf(o: DelveObs, key: ActionKey): DelveObs | null {
   if (known !== undefined) return known;
   const a = actionOf(at.state, key);
   const r = a === null || (a.t !== "lay" && a.t !== "lift" && a.t !== "move") ? null : stepOf(at.state, a);
-  const made = r === null || !r.ok ? null : { ...o, row: r.state.row, turn: turnOf(gameOf(at.state), r.state.inner, r.state.row, "forecast") };
+  const made = r === null || !r.ok ? null : { ...o, row: r.state.row, turn: forecastIf(r.state) };
+  // What would show then may be asked the same: with one card in the air, where the next would lie (hand-lifts.tsx).
+  if (made !== null && r?.ok === true) seen.set(made, { state: r.state, ifs: new Map() });
   at.ifs.set(key, made);
   return made;
+}
+
+/** The forecasts of a turn by the row they are of: two cards laid in either order make one row, and the row a held card would make is the one it makes. */
+const forecasts = new WeakMap<GameState, Map<string, DelveObs["turn"]>>();
+function forecastIf(s: DelveState): DelveObs["turn"] {
+  const known = forecasts.get(s.inner) ?? new Map<string, DelveObs["turn"]>(), key = payloadOf(s.row);
+  forecasts.set(s.inner, known);
+  if (!known.has(key)) known.set(key, turnOf(gameOf(s), s.inner, s.row, "forecast"));
+  return known.get(key) ?? null;
 }
 
 /** Whether `whatIf` has the answer already, so that asking it takes no time. */
@@ -748,6 +760,10 @@ export const engine: Engine<Shape> = {
   // the folded view when a replay settles, so a count left standing hid the forecast on every later turn (T7 r1 p1
   // fixer, 2026-12-09: the lookers' worst finding).
   fold: (v, e) => {
+    if (v.carries !== undefined) {
+      const { carries: _carries, ...rest } = v;
+      v = rest;
+    }
     if (e.e === "row") return { ...v, row: e.row, fired: e.card === null ? 0 : v.fired };
     if (e.e === "walk" || e.e === "left") return v;
     if (e.e === "encounterStarted") {
@@ -776,7 +792,7 @@ export const engine: Engine<Shape> = {
     const sign = signIn(e as GameEvent);
     const out = seamTakenBy(e as GameEvent, sign);
     if (out !== 0) v = { ...v, seam: { turn: turnIn(v), n: (v.seam?.turn === turnIn(v) ? v.seam.n : 0) + out } };
-    if (sign !== null) return { ...v, signs: [...(v.signs ?? []).filter((x) => x.turn >= turnIn(v) - 1), { turn: turnIn(v), sign }] };
+    if (sign !== null) return { ...v, signs: [...(v.signs ?? []).filter((x) => x.turn >= turnIn(v) - 1), { turn: turnIn(v), sign }], ...(sign.kind === "lowers" || ((sign.kind === "takes" || sign.kind === "eats") && "light" in sign.on) ? { carries: sign.foe } : {}) };
     if (e.e === "mech" && e.by === COURSE && startsFire(e.ev)) {
       const { worked: _worked, ...on } = v;
       return { ...on, fired: v.fired + 1, ...(v.wallHits === undefined ? {} : { wallHits: { ...v.wallHits, at: null } }) };
