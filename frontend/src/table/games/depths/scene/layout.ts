@@ -306,16 +306,28 @@ export class Berths {
 }
 
 type Spot = { x: number; y: number; w: number; h: number };
-/** Where the largest boat fits that touches nothing `taken`, as near to `near` as can be: on its half of the page, under the water. `goes` is how far she moves ahead, in lengths of herself. */
-export function openWater(sea: { w: number; h: number; water: number; taken: Spot[] }, thin: number, near: { x: number; y: number }, goes = 0): { x: number; y: number; w: number } {
-  const AIR = 14, STEP = 10, right = near.x > sea.w / 2;
-  for (let w = Math.min(sea.w * 0.3, 470); w > 40; w *= 0.94) {
-    const h = w / thin; let best = null, far = Infinity;
+type Sea = { w: number; h: number; water: number; taken: Spot[] };
+const AIR = 14, STEP = 10;
+/** Where a boat `thin` times as long as she is high touches nothing `taken`, `w` long or as long as she can be, as near to `near` as she can lie: on
+ * its half of the page, under the water. `goes`: she moves so far either way, in lengths of herself. */
+function openWater(sea: Sea, thin: number, near: { x: number; y: number }, long: number, goes = 0): Spot {
+  const right = near.x > sea.w / 2;
+  for (let w = long; w > 40; w *= 0.94) {
+    const h = w / thin, reach = w * (0.5 + goes) + AIR; let best: Spot | null = null, far = Infinity;
     for (let y = sea.water + AIR + h / 2; y <= sea.h - AIR - h / 2; y += STEP) for (let x = right ? sea.w / 2 : w / 2 + AIR; x <= (right ? sea.w - w / 2 : sea.w / 2); x += STEP) {
       const d = Math.hypot(x - near.x, y - near.y);
-      if (d < far && !sea.taken.some((t) => t.x < x + w / 2 + AIR && t.x + t.w > x - w * (0.5 + goes) - AIR && t.y < y + h / 2 + AIR && t.y + t.h > y - h / 2 - AIR)) { best = { x, y, w }; far = d; }
+      if (d < far && !sea.taken.some((t) => t.x < x + reach && t.x + t.w > x - reach && t.y < y + h / 2 + AIR && t.y + t.h > y - h / 2 - AIR)) { best = { x, y, w, h }; far = d; }
     }
     if (best) return best;
   }
-  return { x: near.x, y: near.y, w: 0 };
+  return { ...near, w: 0, h: 0 };
+}
+
+/** Both Flagships in the open water of the door, about as large as each other: mine low, theirs under the light, and it goes by (`dp-goes-by`). */
+export function bothIn(sea: Sea, mine: number, theirs: number): { mine: Spot; theirs: Spot } {
+  for (let long = Math.min(sea.w * 0.36, 900); ; long *= 0.94) {
+    const a = openWater(sea, mine, { x: sea.w * 0.4, y: sea.h * 0.8 }, long);
+    const b = openWater({ ...sea, taken: [...sea.taken, { ...a, x: a.x - a.w / 2, y: a.y - a.h / 2 }] }, theirs, { x: sea.w * 0.64, y: sea.water }, long, 0.14);
+    if (b.w > a.w * 0.8 || long < 120) return { mine: a, theirs: b };
+  }
 }

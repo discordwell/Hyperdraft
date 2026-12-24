@@ -111,6 +111,7 @@ describe('from page to page', () => {
     shut();
     await later(20);
     expect(go).toHaveBeenCalledTimes(1);
+    await later(1700); // a slow machine is given longer than behind the picture of a page: a curtain opened on a blank table (2026-12-24)
     expect(screen.getByText('behind it')).toBeInTheDocument();
     board.removeAttribute('data-arriving');
     await later(60);

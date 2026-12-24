@@ -67,6 +67,37 @@ NAMED: dict[str, dict[str, Names]] = {
         "Do cats on the couch give points?": says("cats", r"on their couch.*point|every cat on it is worth"),
         "Why did the cats change houses?": says("cats", r"trade every cat|take one cat from their house|send both cats"),
     },
+    "yugioh": {
+        "What is defence for?": says("yugioh", r"Pierces defence"),
+        "How do I block?": says("yugioh", r"Pierces defence"),
+        "When does a Flip happen?": says("yugioh", r"[Tt]urn (every|all their) monsters? face-up"),
+    },
+    "mtg": {"How many lands can I play?": says("mtg", r"play an additional land")},
+    "minecraft": {
+        "Can a new mob strike at once?": says("minecraft", r"may act at once"),
+        "Why did my mob die when it attacked?": says("minecraft", r"takes no hit back"),
+    },
+    "clankers": {
+        "How many parts can a robot carry?": says("clankers", r"more mounts|takes no mount"),
+        "Can I attack more than once a turn?": says("clankers", r"you may attack again"),
+    },
+    "hearthstone": {"Can a minion attack twice?": says("hearthstone", r"may attack again|Windfury")},
+    "pokemon": {"Can I attack more than once a turn?": says("pokemon", r"use an attack it has twice")},
+    "kindling": {"Does it matter how my creature falls?": says("kindling", r"no candle goes out")},
+    "finance": {
+        "Why did I lose Capital when my Trader died?": says("finance", r"Whenever one of their Traders dies, they lose|when that one dies, they lose"),
+        "Why did all my Traders die?": says("finance", r"(to|,) every Trader"),
+        "Can I attack more than once a turn?": says("finance", r"attack once more"),
+    },
+}
+
+#: By the game and the question: the words no card of the game has, for the answer knows of no exception.
+NOBODY = {
+    ("draft", "How many lands can I play?"): r"play an additional land",
+    ("draft", "May two of mine block one attacker?"): r"can block (an additional|any number)",
+    ("mtg", "May two of mine block one attacker?"): r"can block (an additional|any number)",
+    ("kindling", "Can I attack more than once a turn?"): r"attack (again|twice)",
+    ("minecraft", "Can I get rid of oil?"): r"(lose|remove|loses|takes? off) (all|\d+)? ?(of (your|the) )?oil",
 }
 
 
@@ -77,3 +108,27 @@ def test_who_is_the_exception_is_named(game, ask):
     said = wiki(game)[0][ask]
     called = lambda name: name in said or name.split(" the ")[0].split(" ")[-1] in said.split()  # Karen
     assert [name for name in exceptions if not called(name)] == [], said
+
+
+@pytest.mark.parametrize("game, ask", NOBODY)
+def test_no_card_is_an_exception(game, ask):
+    assert ask in wiki(game)[0]
+    assert says(game, NOBODY[game, ask])() == []
+
+
+#: What a wiki says every deck of its game has: the words of the answer, one of the cards that do it, and who has none.
+IN_EVERY_DECK = {
+    ("yugioh", "Every deck has a Mirror Force", r"^Mirror Force$"): set(),
+    ("yugioh", "Every deck has a Ring of Destruction", r"^Ring of Destruction$"): set(),
+    ("yugioh", "Every deck but Burn has a Heavy Storm", r"^Heavy Storm$"): {"Burn"},
+    ("hearthstone", "Every deck has a card that hurts all minions", r"damage to (all|everyone)|Destroy all"): set(),
+}
+
+
+@pytest.mark.parametrize("game, words, card", IN_EVERY_DECK)
+def test_what_every_deck_has(game, words, card):
+    e = json.loads(entries_text(game))
+    assert any(words in _LINK.sub(r"\1", a["a"]) for a in e["asks"]), "nobody says so any more"
+    do = {c["id"] for c in e["cards"] if re.search(card, c["name"]) or re.search(card, wiki(game)[1][c["name"]])}
+    without = {d["name"] for d in e["decks"] if not do & {x["id"] for x in d["cards"]}}
+    assert without == IN_EVERY_DECK[game, words, card]

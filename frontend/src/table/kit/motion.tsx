@@ -179,6 +179,8 @@ interface Begins {
 }
 
 const PRESSES = ['pointerdown', 'keydown'] as const;
+/** So often it is looked whether what a board draws by itself (`data-arriving`) is there, and so long it is waited for at most, ms. */
+const LOOKS_MS = 30, ARRIVES_MS = 4000;
 
 class Mover extends Component<Drawn & Begins & { play: Play }> {
   private over: HTMLDivElement | null = null;
@@ -201,7 +203,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
     if (this.dealing) this.deals(null);
   }
 
-  /** The board can be seen. A game may have something to begin with (`opening`): the hand comes after it, or as soon as somebody presses. */
+  /** The board can be seen. A game may have something to begin with (`opening`), which begins when its board stands: the hand comes after it, or as soon as somebody presses. */
   private begins() {
     const { play: { game }, step } = this.props, go = () => {
       PRESSES.forEach((press) => window.removeEventListener(press, go, true));
@@ -209,7 +211,11 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
     };
     if (!game.opening || step?.n !== 0) return go();
     PRESSES.forEach((press) => window.addEventListener(press, go, true));
-    this.then.timer = setTimeout(go, game.opening);
+    const counts = (waited: number) => {
+      const late = waited < ARRIVES_MS && document.querySelector('.t-play [data-arriving]');
+      this.then.timer = setTimeout(late ? () => counts(waited + LOOKS_MS) : go, late ? LOOKS_MS : game.opening);
+    };
+    counts(0);
   }
 
   /** What is in the hand in the first picture has come there: out of the deck, one after the other, turning over on the way, each heard as it lies down. */

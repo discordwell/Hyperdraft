@@ -71,7 +71,7 @@ FIGHT = (
      "attack in the first turn", "attack twice", "how often can i attack"),
     ("Why can’t my creature attack?", "It came this turn: it can attack in your next one, or at once if it has haste. In their turn before that it can already block. Or it is tapped, or its card says that "
      "it cannot.",
-     "why cant i attack", "why cant i attack with my new guy", "why cant my creature attack yet", "creature does not attack", "cannot attack", "the creature i just played wont attack", "it came this turn and wont attack"),
+     "why cant i attack", "why cant i attack with my new guy", "why cant my creature attack yet", "creature does not attack", "cannot attack", "the creature i just played wont attack", "it came this turn and wont attack", "my <creature> wont attack"),
     ("Why is my creature tapped?", "It attacked, or you used what it can do, or one of their cards tapped it. It stands up when your next turn begins, unless a card says otherwise.",
      "why is my creature sideways", "my creature lies on its side", "how do i untap my creature", "when does my creature untap"),
     ("Can I attack a creature?", "No. You attack the player, and they choose who blocks. To hit a creature you need a spell or an ability.",
@@ -87,7 +87,7 @@ FIGHT = (
     ("Why did my creature die?", "It took damage as high as its second number, in a fight or from a spell, or a card destroyed it. In a fight both hit at once, so both can die. The"
          " clock at the top of the table shows what it was.",
      "why did my creature die when i attacked", "my creature is gone", "we both attacked and both died", "both creatures died", "my creature was killed",
-         "both died in the fight is that normal", "it died right away"),
+         "both died in the fight is that normal", "it died right away", "why did my <creature> die"),
     ("Why did a small creature kill my large one?", "It has deathtouch: any damage it does to a creature kills it. Or they added something in the fight.",
      "tiny creature killed my huge one", "small one kills big one"),
     ("Why did they lose no life when I attacked?", "One of theirs blocked: then the two creatures fight each other, and nothing reaches the player unless yours has trample. Or a "

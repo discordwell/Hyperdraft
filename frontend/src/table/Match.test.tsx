@@ -1252,6 +1252,31 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['roar']));
   });
 
+  it('a button made anew under the press, with the same word, is pressed', async () => {
+    const { useState } = await import('react');
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: function Anew() {
+      const [n, setN] = useState(0);
+      return <><Small /><div onPointerDown={() => setN(n + 1)}><MoveButton key={n} move={move('roar', { kind: 'power' })}>Roar</MoveButton></div></>;
+    } });
+    await sit();
+    point('pointerdown', screen.getByText('Roar'), 5, 5, 'touch');
+    const roar = screen.getByText('Roar');
+    point('pointerup', roar, 5, 5, 'touch');
+    fireEvent.click(roar, { detail: 1, clientX: 5, clientY: 5 });
+    await waitFor(() => expect(moves()).toEqual(['roar']));
+  });
+  it('a click that lands beside the button that was pressed, since that was made anew, is a click on it', async () => {
+    await sit();
+    const end = screen.getByRole('button', { name: 'End turn' }), bar = document.querySelector('.t-controls')!;
+    under(end);
+    point('pointerdown', bar, 5, 5);
+    fireEvent.click(bar, { detail: 1, clientX: 5, clientY: 5 });
+    expect(moves()).toEqual([]);
+    point('pointerdown', end, 5, 5);
+    fireEvent.click(bar, { detail: 1, clientX: 5, clientY: 5 });
+    await waitFor(() => expect(moves()).toEqual(['end']));
+  });
+
   // The draft on a phone, 24 December 2026: under the hand there is a free strip, and Mulldrifter, let go there to be put back, was cast.
   it.each([['on the table', 300, ['rock']], ['on the hand', 640, []], ['under the hand', 740, []]])('a card let go %s', async (_, y, made) => {
     first = page([step(0, board())], { moves: [MOVES[0], move('rock', { source: 'rock' }), MOVES[2]] });

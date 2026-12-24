@@ -43,7 +43,7 @@ export function Fx() {
     const timer = setTimeout(() => {
       timers.current.delete(timer);
       setOn((was) => was.filter((x) => x.key !== key));
-    }, decides(seen) ? ms + ENDS_MS + 900 : Math.max(seen.kind === 'look' ? READ : seen.kind === 'nothing' ? FOUND : LASTS, ms * END));
+    }, decides(seen) ? ms + ENDS_MS + 900 : Math.max(seen.kind === 'look' || seen.kind === 'mulligan' ? READ : seen.kind === 'nothing' ? FOUND : LASTS, ms * END));
     timers.current.add(timer);
   }, [coming, beat, beats.length]);
   const last = useRef(step);

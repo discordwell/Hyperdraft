@@ -140,7 +140,7 @@ MANUAL = (
          "boat wont go any deeper", "cant put my boat at the bottom", "why cant i dive", "my boat does not move",
          "my boat wont go down to where the other one is", "it does not go down to that depth",
          "it wont go down to where my other boat is",
-         "my boat wont go down to where their sub is", "wont go as deep as my other boat"),
+         "my boat wont go down to where their sub is", "wont go as deep as my other boat", "why cant <boat|flagship> go deeper", "my <boat> wont dive"),
     ), "test_rising_and_diving_as_the_wiki_tells_it"),
     ("firing", "Firing", (
         "A boat holds one torpedo. It can fire at any enemy boat you see, at any depth. The torpedo hits with the boat’s power, {ONE} less for each depth "
@@ -160,7 +160,7 @@ MANUAL = (
          "how do i attack", "how do i shoot", "how do i fire", "hit their boat", "how does firing work"),
         ("Why can’t I fire at it?", "You do not see it: find it with Sonar first. Or your boat was launched this turn or has fired. Or the distance takes all of its power, so move closer.",
          "why cant i shoot", "why cant i fire at it", "why cant i shoot the shadow", "why cant my new boat fire", "my new boat wont fire",
-         "their ship is right there but i cant hit it", "why cant i attack"),
+         "their ship is right there but i cant hit it", "why cant i attack", "why cant i shoot at <boat|flagship>"),
         ("Why did my shot do less damage?", "It loses {ONE} for each depth between your boat and the other. Fire from the same depth, and nothing is lost.",
          "why did my shot do less damage", "my shot did less damage than the number says", "what does the minus with the arrow mean",
          "my sub did less than its attack", "it hit for less than its number", "why did my torpedo only do 1 damage", "why so little damage",
@@ -168,7 +168,7 @@ MANUAL = (
         ("Why did my boat sink?", "The damage on it reached the number of its hull, and what they did to it in earlier turns still counts. A boat that guards takes the whole hit, "
          "and one that fires is hit back by the guard.",
          "why did my boat die", "my boat is gone", "i lost my boat",
-         "why did my drone die"),
+         "why did my drone die", "why did my <boat> sink"),
     ), "test_firing_as_the_wiki_tells_it"),
     ("guarding", "Guarding", (
         "A torpedo that comes at one of your boats can be taken by another. The guard must lie at a depth the torpedo passes, from the boat that fired to the "
@@ -191,7 +191,7 @@ MANUAL = (
         ("How do I guard?", "When they fire, drag a boat with a green shield into the way of the torpedo. It takes the hit for the other boat, and fires back.",
          "how do i block", "how do i defend", "how do i protect my flagship", "stop a torpedo", "step in the way"),
         ("Why can’t my boat guard?", "It has fired and has no torpedo. Or it does not lie at a depth that the shot passes. Or it is an aircraft: those never guard.",
-         "why cant my boat guard", "why cant i block", "cant block with my planes", "drones cannot guard"),
+         "why cant my boat guard", "why cant i block", "cant block with my planes", "drones cannot guard", "my <boat|flagship> wont guard", "why cant <boat> block"),
         ("Why was my boat hit when I fired?", "A loaded boat of theirs guarded, perhaps the one you fired at. It took your torpedo, and fired back at the same moment.",
          "i shot and my own boat got hit", "my boat was hit in my own turn", "they fired back",
          "i fired first and my own sub got damaged",

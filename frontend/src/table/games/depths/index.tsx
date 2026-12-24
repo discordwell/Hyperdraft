@@ -14,6 +14,7 @@ import type { Lesson } from '../../lesson-steps';
 import TERMS from './terms.json';
 import WORDS from './words.json';
 import './depths.css';
+import './door.css';
 import './read.css';
 import './lesson.css';
 

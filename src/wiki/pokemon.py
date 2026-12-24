@@ -100,7 +100,7 @@ MANUAL = (
         ("Why can’t I attack?", "The Pokémon in front lacks Energy for it: the dashed circles show what is missing, and a coloured sign needs its own kind. Or it is Asleep or "
          "Paralyzed. Whoever goes first cannot attack in the first turn.",
          "why cant i attack", "my attack is dark", "have 2 energy but it still says needs lightning", "not enough energy", "my pokemon cannot attack",
-         "my attack is grey", "it wont let me attack", "my pokemon wont attack", "the pokemon is grey", "attack button does nothing", "nobody of mine can attack", "my pokemon just stands there", "pokemon cannot attack this turn"),
+         "my attack is grey", "it wont let me attack", "my pokemon wont attack", "the pokemon is grey", "attack button does nothing", "nobody of mine can attack", "my pokemon just stands there", "pokemon cannot attack this turn", "why cant my <basic|stage> attack"),
         ("How do I give Energy?", "Drag an Energy card from your hand onto a Pokémon, once each turn. It stays there and pays for its attacks every turn.",
          "how do i put energy on", "how do i use energy", "attach energy", "what is energy for", "how do i use an energy card", "how do i attach energy"),
         ("Why can’t I give a second Energy card?", "One from your hand is all you may attach in a turn. Some cards and Abilities attach more.",
@@ -159,7 +159,7 @@ MANUAL = (
         ("How do I switch my Pokémon?", "Drag the one in front onto one on your Bench. It costs as much Energy as its Retreat Cost says, once a turn. A card like Switch does it for nothing.",
          "how do i switch my pokemon", "how do i retreat", "change the pokemon in front", "two arrows button", "swap my pokemon", "how do i swap the front one with one from the side"),
         ("Why can’t I retreat?", "It lacks Energy for its Retreat Cost, or you retreated already this turn, or your Bench is empty. Asleep and Paralyzed Pokémon cannot retreat either.",
-         "why cant i retreat", "cant swap my pokemon out", "retreat does not work"),
+         "why cant i retreat", "cant swap my pokemon out", "retreat does not work", "my <basic|stage> cant retreat"),
         ("How do I block?", "Nobody blocks here: an attack hits the Pokémon in front. Put one there that you can best lose, or that holds the most.",
          "how do i block", "how do i defend", "protect my pokemon", "protect the bench"),
         ("Why did my Pokémon come to the front?", "They played a card such as Boss’s Orders: it brings one from your Bench to the front. In your turn you can switch it back for its Retreat Cost.",
