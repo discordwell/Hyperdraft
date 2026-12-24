@@ -179,7 +179,7 @@ def test_the_signs_as_the_wiki_tells_it():
     drawing, street = client_source("games/finance/Told.tsx"), client_source("games/finance/signs.tsx")
     table_ = drawing[drawing.index("const SIGNS"):]
     assert told == set(re.findall(r"^  (\w+): ", table_[:table_.index("\n};")], re.M))
-    signs = set(re.findall(r"^export (?:function|const) ([A-Z]\w+)", street, re.M)) - {"Drawn", "Fitted"}
+    signs = set(re.findall(r"^export (?:function|const) ([A-Z]\w+)", street, re.M)) - {"Drawn", "Fitted", "TapAgain"}  # words, and what holds a drawing
     assert signs and {s for s in signs if f"<{s}" not in drawing} == set()
     words = re.findall(r"^  (\w+): \{ title", street, re.M)
     assert set(C.KEYWORDS) <= set(words) and [w for w in words if f'of="{w}"' not in drawing] == []
