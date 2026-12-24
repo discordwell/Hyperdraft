@@ -10,12 +10,15 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import type { DelveSound } from "../../audio/cues.ts";
 import { fightsIn } from "../../content/act2/fights.ts";
 import { BREATH } from "../../content/act2/foes.ts";
 import { blastOf } from "../../mechanics/course/foes/toad.ts";
 import type { Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { doingOf, gasNow } from "../foe-looks.ts";
 import client from "../index.tsx";
@@ -51,8 +54,12 @@ function page(state: DelveState, form: keyof typeof BOXES) {
   const flames = [...html.matchAll(/data-blast="([^"]*)" data-blast-n="([^"]*)"( data-sure)?/g)].map((m) => [m[1], Number(m[2]), m[3] !== undefined]);
   const clouds = [...html.matchAll(/data-gas="([^"]*)"/g)].map((m) => m[1]);
   const over = /Breathe Out: it hits you for (\d+)/.exec(html)?.[1];
-  return { flames, clouds, /** The number of its breath over its head; null with none there. */ breath: over === undefined ? null : Number(over), of: (name: string) => clouds.filter((x) => x === name).length, glyphs: [...html.matchAll(/data-glyph="blast"/g)].length };
+  return { html, flames, clouds, /** The number of its breath over its head; null with none there. */ breath: over === undefined ? null : Number(over), of: (name: string) => clouds.filter((x) => x === name).length, glyphs: [...html.matchAll(/data-glyph="blast"/g)].length };
 }
+
+type Box = { readonly top: number; readonly h: number };
+/** How high each cloud over her blocks stands and reaches, from the left. */
+const boxesOf = (html: string): readonly Box[] => [...html.matchAll(/data-gas="lies" aria-hidden="true" style="([^"]*)"/g)].map(([, css]) => ({ top: Number(/top:([-\d.]+)px/.exec(css!)![1]), h: Number(/height:([-\d.]+)px/.exec(css!)![1]) }));
 
 describe.each(["desk", "phone"] as const)("The Gas Toad's gas on a %s", (form) => {
   it("says what the blast would do to her and to it, and which block it takes next", () => {
@@ -88,6 +95,16 @@ describe.each(["desk", "phone"] as const)("The Gas Toad's gas on a %s", (form) =
     }
   });
 
+  // As asked (2026-12-24): "let the gas lie lower where something stands (up to about half the block's height), so that the wall's top stands out of it".
+  it("lies lower where a wall stands, whose top is out of it", () => {
+    const clouds = boxesOf(page(fight(3, [null, null, null, { stands: { kind: "wall", health: 20 } }]), form).html), [free, walled, last] = clouds as [Box, Box, Box];
+    expect(clouds).toHaveLength(3);
+    expect([free.top, free.h]).toEqual([last.top, last.h]);
+    expect(walled.top + walled.h).toBeCloseTo(free.top + free.h, 1);
+    expect(walled.h / free.h).toBeGreaterThan(0.4);
+    expect(walled.h / free.h).toBeLessThan(0.6);
+  });
+
   it("has no flame while the air is clear", () => {
     expect(page(fight(0, ["wall"]), form).flames).toEqual([]);
   });
@@ -98,5 +115,36 @@ describe("The Gas Toad's figure", () => {
   const told = (...signs: (readonly [string, number])[]) => ({ done: signs.map(([kind, block]) => ({ foe: 2, kind, on: { block } })) }) as unknown as Parameters<typeof doingOf>[1];
   it("holds a block of gas in its sack for each it lies over, as far as the replay has come", () => {
     expect([doingOf(foe, told()), doingOf(foe, told(["spreads", 2])), doingOf(foe, told(["burns", 3])), doingOf(foe, told(["sparks", 4])), doingOf(foe, told(["sparks", 4], ["spreads", 4]))]).toEqual(["gas-2", "gas-3", "gas-1", null, "gas-1"]);
+  });
+});
+
+// As asked (2026-12-24): "The breath, the gas spreading one block, the blast: each needs its sound". That the blast is the loudest is loudness.test.tsx's.
+describe("The Gas Toad's fight, heard", () => {
+  /** The sounds of the step Work makes of a fight, each with when it is heard, and when each of the two is struck. */
+  const work = (s: DelveState) => {
+    const r = engine.step(s, KEY.work);
+    if (!r.ok) throw new Error(r.reason);
+    const [before, after] = [engine.observe(s), engine.observe(r.state)];
+    const laid = layoutReplay<Shape>(engine.present(s), { shown: engine.shown(r.log, before, after), panels: [] }, { engine: { fold: engine.fold }, cues, obs: after, before, timing: { level: "light", reach: () => 0 } }, "normal").cues;
+    const all = laid.flatMap((c) => c.beats.map((b) => ({ at: c.at, b })));
+    return {
+      heard: (sound: DelveSound) => all.flatMap(({ at, b }) => (b.beat === "sound" && b.sound === sound ? [{ at: at + (b.after ?? 0), rate: b.rate ?? 1 }] : [])),
+      struck: (who: string) => all.flatMap(({ at, b }) => (b.beat === "hit" && b.who.startsWith(who) ? [at] : [])),
+    };
+  };
+  it("draws its breath before the breath reaches her, and puffs as its gas spreads after it", () => {
+    const { heard, struck } = work(fight(2, [null])), [breath, puff] = heard("wind.breath");
+    expect(heard("wind.breath")).toHaveLength(2);
+    expect(heard("wind.boss")).toEqual([]);
+    expect(breath!.at).toBeLessThan(struck("hero")[0]!);
+    expect(puff!.at).toBeGreaterThan(struck("hero")[0]!);
+    expect(breath!.rate).toBeLessThan(puff!.rate);
+  });
+  it.each([["a card of hers", fight(2, [null, null, null, "drive"])], ["itself", fight(5, [null])]])("goes off by %s as the blast strikes the toad", (_, s) => {
+    const { heard, struck } = work(s);
+    expect(heard("course.toppled").map((x) => x.at)).toEqual([struck("e")[0]]);
+  });
+  it("burns off a block with a rush of fire as a light is lit there", () => {
+    expect(work(fight(3, [null, null, "lamp"])).heard("night.burn")).toHaveLength(1);
   });
 });

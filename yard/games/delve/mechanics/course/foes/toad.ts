@@ -60,7 +60,7 @@ function goesOff(x: FoeCtx): void {
 }
 
 /** What it does in its blow's place with more gas out (content/act2/foes.ts, the move its order leaves out). */
-const BREATHES = "Breathe Out";
+export const BREATHES = "Breathe Out";
 /** How many blocks its breath comes from as its move comes: none once the gas has gone off, by a card or by itself. */
 const breathFrom = ({ c, data, me }: FoeCtx): number => (me.due === 1 && clear({ c, data, me }).length === 0 ? 0 : gasOf(me).length);
 const moveFor = (x: FoeCtx, order: string): string => (gasOf(x.me).length > 1 ? BREATHES : order);
