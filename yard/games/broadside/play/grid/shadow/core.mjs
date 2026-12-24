@@ -5,7 +5,7 @@
 // What goes out of her bays is ./ships.mjs, who comes at her ./foes.mjs, the numbers of the cards ./cards.mjs.
 import { board, long } from '../rules/board.mjs'
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { aboard, along, bait, bays, budge, busy, carried, clear, dodge, fits, guarded, hang, hangs, hurt, inTube, left, load, lose, mines, onward, rails, rel, restand, rounds, run, settled, shipIn, trail, work, worksOn } from './ships.mjs'
+import { aboard, along, bait, bays, budge, busy, carried, clear, dodge, fits, guarded, hang, hangs, hurt, inTube, left, load, lose, mines, onward, rails, rel, restand, rounds, run, settled, shipIn, shutBy, trail, work, worksOn } from './ships.mjs'
 import { FOES, breakOff, cellsOf, come, fid, foe, midOf, moves, settle, sizeOf, spot, theyAim, theyFire, theyGo, tight, trips, wideOf } from './foes.mjs'
 import { match, seat, them } from './duel.mjs'
 import { rule } from './ends/index.mjs'
@@ -19,6 +19,7 @@ export const RULES = {
   reach: 4, orders: 3, hand: 5, lights: 12, ahead: 2, full: 1, run: 3, told: 2, mass: 3, // mass: so near the dark mass of act 3 pulls. told: so many turns before it comes a foe is seen coming
   seen: true, // when the wheel answers at once, they choose again where to go: only who cannot leave is caught
   armor: { port: 2, starboard: 2, bow: 4, stern: 0 }, ram: 5, ramCost: 1, strips: 1, lasts: 12, twice: 1, hunts: 16, apart: 26, kept: 28, scrape: 2, // a match: ./duel.mjs. strips: so many plates a bow can lose in one turn. twice: the orders it costs to have one ship work twice
+  breaks: 1, // 1: a captain with none of his ships out breaks at the wall at half his hull (duel.mjs, alone). 0: he fights on to the last of it
   long: 8, // a fight that has no end of its own lasts so many turns: then they break off
 }
 /** her: a great ship. front, back: what one is when the rule of an end has broken it in two (ends/halves.mjs, `bound.half`): the front is her four bays before the wall behind the second one and turns about what was her middle, the back is the last two. */
@@ -245,9 +246,22 @@ export function marksOf(s, id) {
   if (now === 'again') return !s.again && s.ships.length ? ['me'] : []
   if (now === 'rerun') return !s.rerun && s.torps.some((p) => p.mine && p.kind === 'torpedo') ? ['me'] : []
   if (now === 'seal') return !s.seal ? ['me'] : []
+  if (now === 'roll') return sided(s) || K.reloads && s.guns.some(Boolean) ? ['me'] : []
   if (now === 'hold') return !s.aim && !s.fire ? ['me'] : []
   if (now === 'ahead') return !s.dash && (!s.helm || s.helm.card || s.helm.in > 1) && s.still !== 1 && !gripped(s) ? ['me'] : [] // with Swing Now in either order, and with a swing for next turn (the lead, 2026-12-23)
   return []
+}
+const ACROSS = [3, 4, 5, 0, 1, 2]
+/** Do her two sides hold something different? A bay that somebody holds shut counts, and the one the Launch Rail works on; no other part does anything where it hangs. */
+const sided = (s) => worksOn(s, 'catapult') >= 0 || [0, 1, 2].some((b) => shutBy(s, b) !== shutBy(s, b + 3) || ['bays', 'guns', 'shuts'].some((k) => JSON.stringify(s[k][b]) !== JSON.stringify(s[k][b + 3])))
+/** She rolls: each bay comes to lie across from where it was, with what lies in it, what keeps it shut and the part that hangs there. Whoever of theirs lies along her stays where it is and has the bay that comes there, and a Pod begins anew. */
+function rolls(s, K) {
+  const over = (list) => ACROSS.map((b) => list[b])
+  if (!s.chair) { s.works = Object.fromEntries(s.parts.flatMap((id) => (PARTS[id].bay === undefined ? [] : [[id, ACROSS[worksOn(s, id)]]]))); s.sits = over(s.sits ?? ACROSS.map((_, b) => s.parts[b] ?? null)) } // his are where the table has them
+  for (const k of ['bays', 'guns', 'shut', 'shuts']) s[k] = over(s[k])
+  if (K.reloads) s.guns.forEach((id, b) => { if (id) { s.bays[b] = { card: id, what: 'gun', hull: 1 }; s.guns[b] = null } })
+  them(s, () => { for (const p of s.ships) if (String(p.boards).startsWith('him')) p.boarded = 0 })
+  say({ t: 'roll', id: 'me' })
 }
 /** Card i of the hand on bay b, or at `at`, one of marksOf. far: how many spaces out from the bay a mine is to lie. */
 export function lay(s, i, b, at, far = 1) {
@@ -266,6 +280,7 @@ export function lay(s, i, b, at, far = 1) {
   else if (now === 'again') { s.again = 1; for (const p of s.ships) if (p.twice) { p.twice = 0; s.orders += RULES.twice } } // now all of them do, and none rests: the single orders come back
   else if (now === 'rerun') s.rerun = 1
   else if (now === 'seal') s.seal = K.opens ? 2 : 1 // 2: her bays open all the same
+  else if (now === 'roll') rolls(s, K)
   else if (now === 'hold') s.aim = K.stays ? 2 : 1 // 2: what fires next turn stays loaded
   else if (now === 'ahead') { s.dash = K.go; s.stuck = K.pushes ? 0 : 1; settle(s); say({ t: 'order', is: 'begins', what: 'speed', by: K.go - s.speed, in: 1, now: true }) }
   if (now === 'over') s.gone.push(c.id); else s.pile.push(c.id) // once a fight

@@ -50,6 +50,7 @@ Torpedoes of one side fly past one another. A torpedo hits everything else it me
 | Full Burn | 1 | 1 seldom | She goes four this turn. Her way shows it at once. A swing for the next turn can be ordered beside it (until 23 December only with the +); not in the turn she swings. (+) A ram does not stop her: she pushes him before her for what is left of the four, 2 a space past any armor. Bow against bow too, unless both burn |
 | Seal the Bays | 1 | 1 plain | Every side has 3 more armor this turn, in a fight against small foes too, where there is none; what it stops at the bow costs no plate. Nothing leaves the bays. (+) It does all the same |
 | Hold Fire | 1 | 1 seldom | No Fire this turn, but each loaded gun hits and stops one torpedo or small ship that strikes at its side, and stays loaded. Next turn her guns reach eight spaces and bring 1 more each. (+) And they stay loaded when they fire |
+| Barrel Roll | 0 | 2 plain | Her port and starboard bays change places, bow with bow and stern with stern, with all that lies in them and with the parts that hang at them. A shut bay stays shut on its new side; a Pod that was taking one begins again at the bay that comes round to it. Lit only when her two sides are not the same. (+) Each empty gun comes round loaded |
 | Swing Now | 2 | 1 old | She swings this turn. Once a fight |
 
 ## Parts (they are no cards; each gives something and takes something)

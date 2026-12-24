@@ -105,7 +105,7 @@ export function* thinking(M, s, T, how = HARD, first = true) {
   const fire = root.bays.some((c) => c?.what === 'gun') || M.loads(root).length > 0 || root.hand.some((c) => M.gunOf(c.id)), start = { keys: [], said: [], mid: root }
   const name = (mid, k) => { const [w, a, ...at] = k.split(':'); return w === 'card' ? `${mid.hand.find((c) => c.uid === a)?.id}:${at.join(':')}` : k }
   const more = (p, keys) => { const mid = M.clone(p.mid), said = p.said.slice(); for (const k of keys) { said.push(name(mid, k)); if (!M.act(mid, k)) return null } return { keys: [...p.keys, ...keys], said, mid } }
-  const weigh = (p) => { const c = M.clone(p.mid); M.end(c, true); stats.ends++; p.b = worth(M, c, T) - p.keys.length * 0.05; return p }
+  const weigh = (p) => { const c = M.clone(p.mid); M.end(c, true); stats.ends++; p.b = worth(M, c, T) + p.keys.length * T.does; return p }
   // 1. plans
   const seen = new Set(), all = [], add = (p, keys) => { const q = more(p, keys); if (!q) return null; const k = q.said.slice().sort().join(); if (seen.has(k)) return null; seen.add(k); all.push(weigh(q)); return q }
   all.push(weigh(start)); const engines = M.helms(root).filter((k) => /^(ring|tugs)/.test(k)) // the two parts that move the whole ship: one more order beside the wheel
@@ -138,7 +138,7 @@ export function* thinking(M, s, T, how = HARD, first = true) {
     return Math.max(...rows.map((r) => 0.5 * Math.min(...r) + (0.5 * r.reduce((a, b) => a + b, 0)) / r.length))
   }
   const list = all.sort((a, b) => b.b - a.b).slice(0, how.plans); if (!list.includes(start)) list.push(start)
-  const judge = function* (p, far) { const t = yield* table(p, far); if (T.nerve) t.A = t.A.map((r) => r.map((x) => x + (r[0] - x) * T.nerve)); const g = odds(t.A); Object.assign(p, t, { odds: g, v: 0.8 * g.v + 0.2 * p.b - p.keys.length * 0.05 }) }
+  const judge = function* (p, far) { const t = yield* table(p, far); if (T.nerve) t.A = t.A.map((r) => r.map((x) => x + (r[0] - x) * T.nerve)); const g = odds(t.A); Object.assign(p, t, { odds: g, v: 0.8 * g.v + 0.2 * p.b + p.keys.length * T.does }) }
   for (const p of list) yield* judge(p, Math.min(2, how.far))
   list.sort((a, b) => b.v - a.v)
   // 3. deeper
