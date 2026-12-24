@@ -308,7 +308,7 @@ describe('the match as the client holds it', () => {
     await later(4000);
     expect(done.mock.calls).toEqual([[null]]);
     expect([result.current.offline, result.current.yours, result.current.step?.n]).toEqual([false, true, 1]);
-    expect(new Set(asked.filter((a) => a.startsWith('/move')))).toEqual(new Set(['/move {"move":"m","at":0}']));
+    expect(new Set(asked.filter((a) => a.startsWith('/move')))).toEqual(new Set(['/move {"move":"m","at":0,"line":["m"]}']));
   });
 
   // The page stood at "is thinking" for ever: the look that had begun while it was our move was over, and none followed it (2026-12-22).

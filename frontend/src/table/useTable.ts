@@ -7,12 +7,14 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { brought } from './ahead';
+import { LOSES } from './here';
 import { TableError, table } from './api';
 import { cardOf, type Held } from './beats';
 import { markRead, wasRead } from './memory';
 import { turnOf, type GameModule } from './module';
 import { PACE_MS, atIt, inPart, printed, tellingOf, upFor, type Reader } from './pace';
 import type { Beat, Board, Move, Page, Preview, Step } from './types';
+import { beginsNowhere } from './kit/acting';
 
 /** Held up for so much of the pace, a card has been read. */
 const SEEN = 0.3;
@@ -126,7 +128,8 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const asked = useRef<readonly Move[]>([]); // what you could do when it was last your move
   const looks = useRef(new Map<string, Promise<Preview<B>>>());
 
-  const take = useCallback((answer: Page<B>) => {
+  const take = useCallback((said: Page<B>) => {
+    const answer = { ...said, moves: said.moves.map(beginsNowhere) };
     const have = held.current.length;
     const fresh = answer.steps.filter((s) => s.n >= have);
     if (fresh.length && fresh[0].n !== have) return; // a gap: the next look asks from what we hold
@@ -285,8 +288,8 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
           take(answer);
           // Sent twice, it was made the first time; or the match moved on without it, as after a deploy that changed the cards.
           const made = !!answer.over || answer.steps.some((s) => s.n > at && s.by === 'you');
-          const why = answer.refused ?? (answer.late && !made ? NOT_MADE : null);
-          setRefused(why);
+          const why = answer.refused ?? (answer.late && !made ? NOT_MADE : answer.loses ? LOSES : null);
+          setRefused(why === LOSES ? null : why);
           return why;
         } catch (e) {
           failed(e);
@@ -300,14 +303,19 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     }
   }, [take, failed]);
 
+  const warned = useRef(''); // the line that is known to lose the match, and the step it was told at
   const line = useCallback(async (ids: readonly string[]) => {
     let open: readonly Move[] | null = null;
     for (const move of ids) {
       if (open && !(open as readonly Move[]).some((m) => m.id === move && m.why_not === null)) break;
-      const why = await send((n) => table.move<B>(id, move, n).then((answer) => {
-        open = answer.turn === 'you' ? answer.moves : [];
-        return answer;
-      }));
+      const why = await send((n) => {
+        const all = JSON.stringify([n, ids]);
+        return table.move<B>(id, move, n, open || warned.current === all ? undefined : ids).then((answer) => {
+          open = answer.turn === 'you' ? answer.moves : [];
+          warned.current = answer.loses ? all : '';
+          return answer;
+        });
+      });
       if (why || left.current) return why;
     }
     return null;
@@ -375,7 +383,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     thinking, answers, open,
     yours, busy, lookingBack: back !== null, ask: yours ? page!.ask : null, moves,
     refused, over: caughtUp ? page?.over ?? null : null, ended: caughtUp && back === null ? page?.over ?? null : null,
-    act: (move) => send((n) => table.move<B>(id, idOf(move), n)),
+    act: (move) => line([idOf(move)]),
     line,
     look: (move) => {
       const key = idOf(move);
