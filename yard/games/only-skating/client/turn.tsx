@@ -18,14 +18,14 @@ import { game } from "../content/index.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { askWords, asked } from "../mechanics/feats.ts";
 import { debtRunOf, lineRunOf } from "../mechanics/state.ts";
-import type { DebtRun, Kind, LineState } from "../mechanics/types.ts";
+import type { BlessingId, DebtRun, Kind, LineState } from "../mechanics/types.ts";
 import { emptyBar } from "../mechanics/types.ts";
 import { nameOfCard } from "../mechanics/line/card-name.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import { KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, Takes, TurnOf, Took, UpgradesOf } from "./shape.tsx";
-import { ART, mechOf, planHides, readEnd } from "./shape.tsx";
+import { ART, giftArt, mechOf, planHides, readEnd } from "./shape.tsx";
 import { look } from "./art.tsx";
 import { Counted, blowsOf, withGrip } from "./bill.ts";
 import type { BillPart } from "./bill.ts";
@@ -104,7 +104,7 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
           } else {
             const asker = e.by === undefined ? {} : askerOf(e.by);
             took(r, "asks", -e.delta, asker.name);
-            r.bill.add({ why: e.by?.src === "module" ? "place" : "asks", n: -e.delta, through: true, ...asker });
+            r.bill.add({ why: e.by?.src === "module" && e.by.id === LINE ? "place" : "asks", n: -e.delta, through: true, ...asker });
           }
           r.comes = null;
         }
@@ -205,9 +205,11 @@ function lineInFight(state: GameState): LineState | null {
   return (state.screen.enc.mech?.[LINE] as unknown as LineState | undefined) ?? null;
 }
 
-/** The part or the card of hers a loss comes of, by its name and its picture; what the line takes without a word of falling off is the place's price (spot-verbs.ts `placeCostsHer`). */
+/** The one blessing that takes health of her, each time she lands (mechanics/debt/blessings.ts). */
+const BLEEDS = "bloodIn" satisfies BlessingId;
+/** The part, the card or the blessing of hers a loss comes of, by its name and its picture; what the line takes without a word of falling off is the place's price (spot-verbs.ts `placeCostsHer`). */
 function asker(g: Game, state: GameState, by: EffectSource): Asker {
-  if (by.src === "module") return { name: "This place" };
+  if (by.src === "module") return by.id === LINE ? { name: "This place" } : { name: blessingDef(BLEEDS).name, art: giftArt(BLEEDS) };
   if (by.src === "relic") {
     const name = g.content.relics[by.relic]?.name;
     return name === undefined ? {} : { name, art: ART.part(by.relic) };
