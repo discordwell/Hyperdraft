@@ -24,6 +24,7 @@ import { BAILIFF_OF } from "./gods.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
 import { foe } from "./keys.ts";
 import { LEVEL, REGULAR, STEPS_IN } from "./level.ts";
+import { asked } from "../mechanics/line/ask-on.ts";
 import { DEEP } from "../mechanics/line/deep-pool.ts";
 import { COLLECTION, LORD } from "../mechanics/line/spots-bosses.ts";
 
@@ -208,5 +209,11 @@ const ORDERS3: Orders = {
 
 /** Act 3, as the story's act card names it. Its midpoint is *The Bailiffs*, the plain fight nearest the act's middle row. */
 export function act3(): ActPack {
-  return actPackOf(3, "The Deep End", FOES3.map(foeDefOf), ROOMS3, "a3-early", { ...comeIn(WAVES3), ...LATER3 }, ORDERS3);
+  const waves = comeIn(WAVES3);
+  const quiet = (k: string): readonly Later[] => waves[k]!.map(({ onIn: _, ...w }) => w);
+  const asks: Record<string, readonly Later[]> = {
+    ...(asked("alarm") ? { "a3-hook": [...quiet("a3-hook"), { foes: ["deep_attendant", "mummer"], opensOn: AT_THEIR_WORST }] } : {}),
+    ...Object.fromEntries(["a3-hook", "a3-bids", "a3-famous", "a3-first-play"].filter((k) => asked(`door:${k}`)).map((k) => [k, quiet(k)])),
+  };
+  return actPackOf(3, "The Deep End", FOES3.map(foeDefOf), ROOMS3, "a3-early", { ...waves, ...LATER3, ...asks }, ORDERS3);
 }

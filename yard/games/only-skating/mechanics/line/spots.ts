@@ -20,6 +20,7 @@ import { evenShare } from "./data.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import type { CaseLine, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotDone, SpotFigure, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
+import { askRow } from "./asks.ts";
 import { SPOTS1 } from "./spots1.ts";
 import { SPOTS2 } from "./spots2.ts";
 import { SPOTS3 } from "./spots3.ts";
@@ -30,7 +31,7 @@ import type { Falls, Rises, Says, SpotAt, SpotBlow, SpotEnd, SpotHeard, SpotMome
 import { LICENCE_TRAIT, NO_PART, TIP_PARTS, callOff, gateOf, greatest, heHitsHer, holdsMark, homeTrait, isHard, kindOf, moved, payOf, placeCostsHer, placeHits, placeHitsHer, showing, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
 
 /** A fight's row by its key ("a2-gap"), or null for one with no trick. */
-export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? SPOTS4[key] ?? HARD_SPOTS[key] ?? BOSS_SPOTS[key] ?? null;
+export const rowOf = (key: string): SpotRow | null => askRow(key) ?? SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? SPOTS4[key] ?? HARD_SPOTS[key] ?? BOSS_SPOTS[key] ?? null;
 
 /** Whether a fight's spot has its bonus by kind: one with no trick, and the hard fights, the bosses and the last fight, whose trick is beside it. */
 export function keepsBonus(key: string | undefined): boolean {

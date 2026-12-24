@@ -40,6 +40,7 @@ import { LEVY, ROLE, actPackOf, actsOf } from "./act1.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
 import { FOES, foe } from "./keys.ts";
 import { LEVEL, REGULAR, STEPS_IN } from "./level.ts";
+import { ROAD, asked } from "../mechanics/line/ask-on.ts";
 
 // ---- a foe's moves ----------------------------------------------------------------------------------------------------
 
@@ -244,10 +245,10 @@ export const ROOMS2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a2-rubble": ["crater_attendant", "crawler", "crawler"],
   // sim `larder`, `huntsman`, `field_kitchen`, `flyover`, `teeming_grown`, `cook`.
   "a2-larder": ["brute", "brute"],
-  "a2-hunt": ["huntsman"],
+  "a2-hunt": asked("hunt") ? ["front_trooper", "front_trooper", "huntsman"] : ["huntsman"],
   "a2-pots": ["brute", "crawler", "crawler"],
   "a2-gap": ["front_trooper", "front_trooper", "front_trooper"],
-  "a2-road": ["crawler", "crawler", "crawler"],
+  "a2-road": asked("ends") ? ["crawler", "crawler", "swarm_mother"] : asked("road") ? ["swarm_mother", "crawler", "crawler", "crawler"] : ["crawler", "crawler", "crawler"],
   // The two who brought Nibs in, and himself behind the pot.
   "a2-boss": ["brute", "brute", "cook"],
   "a2-ring": ["prizefighter"],
@@ -310,6 +311,7 @@ const BIB_FIRST = does("brute", "Grab", "Bib Up", "Take a Bite");
 
 /** What each of a room does first, where it isn't his own order from its start. */
 const ORDERS2: Orders = {
+  ...(asked("road") ? { "a2-road": ["late"] as const } : {}),
   // He has hold of her as it opens (mechanics/line/spots2.ts): his bib first, so that being held is all of the first turn.
   "a2-first-scouts": [does("brute", "Bib Up", "Take a Bite", "Grab")],
   // They bite in turns: one ties his bib on while the other has his mouth full, and from there he is a move behind him.
@@ -340,5 +342,10 @@ const HARD_ORDERS2: Orders = {
 
 /** Act 2, as the story's act card names it. Its midpoint is the field kitchen, the plain fight nearest the act's middle row. */
 export function act2(): ActPack {
-  return actPackOf(2, "No Man's Land", FOES2.map(foeDefOf), ROOMS2, "a2-pots", { ...comeIn(WAVES2), ...LATER2 }, ORDERS2, HARD_ORDERS2, NAMES2);
+  const asks: Record<string, readonly Later[]> = {
+    ...(asked("crater") ? { "a2-bowl": [{ foes: ["crater_attendant"] }, { foes: ["crater_attendant"] }, { foes: ["crater_attendant"] }] } : {}),
+    ...(asked("ends") ? { "a2-road": [{ foes: ["crawler", "crawler", "crawler"] as const }, { foes: ["swarm_mother"] as const }] } : {}),
+    ...(asked("road") ? { "a2-road": Array.from({ length: ROAD.pit }, () => ({ foes: ["crawler"] as const })) } : {}),
+  };
+  return actPackOf(2, "No Man's Land", FOES2.map(foeDefOf), ROOMS2, "a2-pots", { ...comeIn(WAVES2), ...LATER2, ...asks }, ORDERS2, HARD_ORDERS2, NAMES2);
 }

@@ -12,6 +12,7 @@
 // The line's own hits (the closing-in hit and what Dead Hang held) are hits on her through core's `dealHit` with the
 // line's source, so Block, the modules' steps and `afterHit` meet them as they meet a foe's.
 
+import { HELD } from "./ask-on.ts";
 import type { CardUid, EncSim, EnemyUid, HitAnswer, IncomingHit } from "../../../../packages/core/src/index.ts";
 import { addBlock, dealHit, defOf, drive, emitMech, enemyByUid, enemyDef, gainGold, hesitate, toHabits } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
@@ -482,7 +483,7 @@ export const lineShortOf = {
 };
 
 /** What stays in her hand as her turn ends: all of it with Cargo Shorts, and the card Lost Property holds for her. */
-export const lineKeepsHand = (es: EncSim, s: LineState): readonly CardUid[] => (holds(es, "cargo_shorts") ? es.enc.piles.hand.map((h) => h.uid) : waitsNow(es, s) === null ? [] : [s.company.waits!.uid as CardUid]);
+export const lineKeepsHand = (es: EncSim, s: LineState): readonly CardUid[] => (holds(es, "cargo_shorts") ? es.enc.piles.hand.map((h) => h.uid) : HELD.uids.length > 0 ? es.enc.piles.hand.map((h) => h.uid).filter((u) => HELD.uids.includes(u as number)) : waitsNow(es, s) === null ? [] : [s.company.waits!.uid as CardUid]);
 
 /** Block kept through her next turn's start: all of it (`keepsAll`, or the Unbending Plate), or none. */
 export const lineKeepsBlock = (es: EncSim, s: LineState): number => (keepsAll(s) || holds(es, "unbending_plate") ? es.enc.player.block : 0);
