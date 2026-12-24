@@ -47,6 +47,7 @@ import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { stands } from "../hand-moves.tsx";
 import { SCUFF_SHARE, TAIL, intentOf, layoutOf, placeIn, saidRect, scaleOf } from "../table.tsx";
+import { perchOf } from "../phone/table.ts";
 import { handBoxes, lookedAtBox } from "./hand-boxes.ts";
 import { turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid as uidInHand, lay, owing, lineData, tricksOf, uidOf } from "./pack.tsx";
@@ -264,8 +265,11 @@ describe("the fight's set", () => {
           }
           expect(Math.max(l.hero.height, ...l.foes.map((f) => f.height)), `the tallest: ${at}`).toBeGreaterThanOrEqual(FIGURE_LEAST * box.size.h);
         }
-      // Each set's perch takes a foe somewhere on the grid.
-      if (set.perches.length > 0) expect(perched, place).toBeGreaterThan(0);
+      // Each set's perch takes a foe somewhere: on the grid, or on a phone. A boss as high as the body of his file may have
+      // no room over his head on a desk's perch (Velvet, Lord Alabaster), and stands on the floor before it.
+      const phone = boxFor({ w: 844, h: 390 }, "phone");
+      if (!phone.ok) throw new Error("a phone has no box");
+      if (set.perches.length > 0) expect(perched + fights.filter((kinds) => perchOf(phone.box, kinds.map((enemy, i) => ({ uid: i + 1, enemy })), place) !== null).length, place).toBeGreaterThan(0);
     });
 
   // T7 r5 integrator: three crawlers leave Scuff the tallest, and the stage draws her picture about 0.92 of her layout
