@@ -91,7 +91,7 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
   wire_stringer: () => expect(ACT2_FOES.wire_stringer.data.calls.foe).toBe("fence"),
   fence: () => expect([on("fence", "hit"), ACT2_FOES.fence.data.inWay]).toEqual([[], true]),
   repo_man: () => expect([on("repo_man", "board", "third"), on("repo_man", "car-hit", "stands on")]).toEqual([[1], [2, 4, 6, 8]]),
-  bailiff: () => expect([on("bailiff", "rob"), numbers("bailiff", "rob")]).toEqual([[1, 3, 5, 7], ["1"]]),
+  bailiff: () => expect([on("bailiff", "rob"), numbers("bailiff", "rob")]).toEqual([[1, 3, 5, 7], ["2"]]),
   tuba: () => expect([on("tuba", "board", "back"), on("tuba", "car-hit", "stands on")]).toEqual([[1], [3, 5, 7]]),
   vulture: () => {
     for (const k of [0, 1, 2]) {
