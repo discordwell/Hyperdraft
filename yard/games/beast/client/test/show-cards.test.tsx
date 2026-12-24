@@ -86,7 +86,7 @@ describe("how loud a card is now", () => {
     expect(loud(after)).toBe(5);
   });
 
-  it("beside three Kennel Dogs a loud card wears the Loud printed on it: the barking is no part of it", () => {
+  it("beside three Foxhounds a loud card wears the Loud printed on it: the barking is no part of it", () => {
     const s = room([["encore", 0], ...REST], "a3_dogs");
     const loud = (k: KindKey): number | null => loudNow(engine.observe(s), { card: kindId(k), tier: 0, uid: uidOf(s, k) } as never);
     expect([loud("encore"), loud("duck")]).toEqual([3, null]);

@@ -104,9 +104,9 @@ describe.each(["regular", "hard"] as const)("Cell Nine on %s", (difficulty) => {
       s = endTurn(s);
     }
     const blow = signs(enter("cell_nine", difficulty))[0]!.winds!;
-    expect(texts[0]).toEqual([`Feel for You: winds up, and hits for ${blow} next turn`, `Feel for You: winds up, and hits for ${blow} the turn after next`]);
-    expect(texts[1]).toEqual([`Grab and Pull ${blow}`, `Feel for You: winds up, and hits for ${blow} next turn`]);
-    expect(texts[2]![1]).toBe(`Grab and Pull ${blow}`);
+    expect(texts[0]).toEqual([`Brace the Shield: winds up, and hits for ${blow} next turn`, `Brace the Shield: winds up, and hits for ${blow} the turn after next`]);
+    expect(texts[1]).toEqual([`Bash and Shoot ${blow}`, `Brace the Shield: winds up, and hits for ${blow} next turn`]);
+    expect(texts[2]![1]).toBe(`Bash and Shoot ${blow}`);
     expect(coming.slice(0, 2)).toEqual([0, blow]);
     expect(coming[2]).toBeLessThanOrEqual(20);
   });
@@ -144,7 +144,7 @@ describe.each(["regular", "hard"] as const)("one after the other on %s", (diffic
 });
 
 // 2026-12-22: a moth and a walker hit for 15 there on turn one. Now the crawler alone does, for what a Duck stops, and the
-// Thing in the Old Wing says its blow two turns ahead, so both are for the wall that has to stand by the third.
+// SCP-4975 says its blow two turns ahead, so both are for the wall that has to stand by the third.
 describe.each(["regular", "hard"] as const)("The Old Watchtower on %s", (difficulty) => {
   it("has the crawler hit for 5 on turn one, and the old one say from then on the blow it lands on turn three", () => {
     const first = enter("a3_watchtower", difficulty);
@@ -154,9 +154,9 @@ describe.each(["regular", "hard"] as const)("The Old Watchtower on %s", (difficu
     const blow = signs(third)[0]!.hits;
     expect(blow).toBeGreaterThan(10);
     expect([first, second, third].map((s) => view(s).enemies[0]!.intent!.text)).toEqual([
-      `Uncurl: winds up, and hits for ${blow} the turn after next`,
-      `Uncurl: winds up, and hits for ${blow} next turn`,
-      `Every Finger It Has ${blow}`,
+      `Click, Click: winds up, and hits for ${blow} the turn after next`,
+      `Click, Click: winds up, and hits for ${blow} next turn`,
+      `The Clicking Stops ${blow}`,
     ]);
   });
 });
@@ -164,7 +164,7 @@ describe.each(["regular", "hard"] as const)("The Old Watchtower on %s", (difficu
 // Regression (the players' runs, 2026-12-22): on First One Out's second turn the big one rolled over as the moth dived, 25
 // at once with no more warning than any move has. The room cost 18 health and ended 12 of the 113 runs that met it.
 describe.each(["regular", "hard"] as const)("First One Out on %s", (difficulty) => {
-  it("has the Thing from the Bottom say its roll a whole turn before it, in a turn only the moth hits in", () => {
+  it("has SCP-2662 say its roll a whole turn before it, in a turn only the moth hits in", () => {
     const seen: (readonly [string, number, number | null])[] = [];
     let s = enter("a3_first_out", difficulty);
     for (let t = 0; t < 3; t++) {
@@ -172,7 +172,7 @@ describe.each(["regular", "hard"] as const)("First One Out on %s", (difficulty) 
       seen.push([big.name, big.hits, big.winds]);
       s = endTurn(s);
     }
-    expect(seen).toEqual([["Squeeze Past", 8, null], ["Heave Itself Up", 0, 15], ["Roll Over", 15, null]]);
+    expect(seen).toEqual([["Squeeze Past", 8, null], ["Stretch", 0, 15], ["Arms Everywhere", 15, null]]);
   });
 });
 
@@ -185,7 +185,7 @@ describe("a thing that winds up", () => {
 
   it("goes round its own order from the start once the blow is done, and says the wind-up on the screen", () => {
     let s = enter("guards", "regular");
-    expect(view(s).enemies.map((e) => e.intent!.text)).toEqual(["next turn", "the turn after next"].map((when) => `Roll Up His Sleeves: winds up, and hits for 15 ${when}`));
+    expect(view(s).enemies.map((e) => e.intent!.text)).toEqual(["next turn", "the turn after next"].map((when) => `Shake Out the Net: winds up, and hits for 15 ${when}`));
     expect(view(s).incoming).toMatchObject({ total: 0 });
     const names: string[] = [];
     for (let t = 0; t < 4; t++) {
@@ -213,9 +213,9 @@ describe.each(["regular", "hard"] as const)("Act 3's first room on %s", (difficu
   });
 });
 
-// 2026-12-23: the Clerk was the only thing in it, and no deck lost more than a health or two to him.
+// 2026-12-23: Law's Left Hand was the only thing in it, and no deck lost more than a health or two to him.
 describe.each(["regular", "hard"] as const)("No Such Department on %s", (difficulty) => {
-  it("has the Clerk alone hit on turn one, and both swarms next turn for just what their signs said", () => {
+  it("has Law's Left Hand alone hit on turn one, and both swarms next turn for just what their signs said", () => {
     const first = enter("a2_department", difficulty);
     expect(signs(first, true).map((x) => [x.hits, x.winds])).toEqual([[0, 9], [4, null], [0, 9]]);
     expect(signs(endTurn(first), true).slice(0, 3).map((x) => x.hits)).toEqual([9, 4, 9]);

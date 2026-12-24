@@ -15,22 +15,22 @@ const name = (): string => "Surprise!";
 const aimed = (f: FoeFight, at: number, on = at) => aimSays(turn(f), turn(f).previews[`play:${f.hand[0]}:e${f.things[at]}`] ?? null, f.things[on]!, name);
 
 describe("what a card held says of the things' rules", () => {
-  it("Left Shoes in the air say that it misses, and those on the floor do not", () => {
+  it("says that every second card misses SCP-966, and which", () => {
     const f = foeFight(["shoes", "shoes"], ["surprise"]);
-    expect([aimed(f, 0), aimed(f, 1)]).toEqual([{ misses: false, line: "" }, { misses: true, line: `Your card misses ${lineOf(f, 1).name}, up out of its reach.` }]);
+    expect([aimed(f, 0), aimed(f, 1)]).toEqual([{ misses: false, line: "" }, { misses: true, line: `Your card misses ${lineOf(f, 1).name}.` }]);
   });
 
-  it("an Office Chair says what rolls on, and to whom", () => {
+  it("a Researcher says what he passes on, and to whom", () => {
     const f = foeFight([{ key: "chair", fright: 7 }, "monitor"], ["surprise"]);
-    expect(aimed(f, 0).line).toBe("Office Chair rolls 5 Fright on to The Hall Monitor.");
+    expect(aimed(f, 0).line).toBe("Researcher passes 5 Fright on to The Hall Monitor.");
     expect(playIn(f, 0, 0).said).toEqual([aimed(f, 0).line]);
   });
 
-  it("the first card says that the Thing in Gold hands it back, and again that it will hit harder", () => {
+  it("the first card says that SCP-738 hands it back, and again that it will hit harder", () => {
     const f = foeFight(["gold", "monitor"], ["surprise"]);
-    expect(aimed(f, 1).line).toBe("The Thing in Gold hands Surprise! back to you.");
+    expect(aimed(f, 1).line).toBe("SCP-738 hands Surprise! back to you.");
     const g = playIn(f, 0, 1);
-    expect(aimed(g, 1).line).toBe("The Thing in Gold hits 1 harder from now on.");
+    expect(aimed(g, 1).line).toBe("SCP-738 hits 1 harder from now on.");
   });
 
   it("a card nobody's rule touches says nothing more", () => {

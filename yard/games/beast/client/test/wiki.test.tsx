@@ -199,14 +199,14 @@ describe("the ask box, asked in a player's own words", () => {
       ["t:hold-the-door", "Can I pay health to shut the door?"],
       ["u:cage.hand", "How many cards do I draw?", "Is there mana or energy?", "What does a card cost?"],
       ["u:cage.win", "How do I win a fight?"],
-      ["e:beast_moth", "What does the moth do?"],
+      ["e:beast_moth", "What does the prisoner do?"],
       ["e:beast_guard", "What does the guard do?"],
       ["e:beast_scp_173", "How do I beat SCP 173?", "what is 173"],
       ["e:beast_grey", "How much health does the grey man have?"],
     ] as const)
       for (const q of asked) expect([q, first(q).pages[0], first(q).named], q).toEqual([q, page, true]);
     // A thing is answered with what it does. Regression (2026-12-22): "Nerve 8." was all of it.
-    for (const [q, id] of [["What does the moth do?", "beast_moth"], ["How do I beat SCP 173?", "beast_scp_173"]] as const) for (const a of game.content.enemies[id as keyof typeof game.content.enemies]!.pattern.actions) expect(first(q).answer).toContain(`\n${a.name}: `);
+    for (const [q, id] of [["What does the prisoner do?", "beast_moth"], ["How do I beat SCP 173?", "beast_scp_173"]] as const) for (const a of game.content.enemies[id as keyof typeof game.content.enemies]!.pattern.actions) expect(first(q).answer).toContain(`\n${a.name}: `);
     expect(first("How do I heal?").answer).toContain(`${game.content.economy.restHeal / 100}%`);
   });
 });
@@ -321,8 +321,8 @@ describe("the signs the answers name, as the pages draw them", () => {
 
   it("next-move: a hit's fist has its number, and 2×4 is what two hits of 4 say", () => {
     for (const [on, markup] of drawnOn(onOwnMoves(roomWith("third_chair", FIVE("put_up_bars"))))) {
-      expect(signOver(markup, "e1"), on).toEqual({ glyph: "hit", n: "4", times: "2", said: "2×4" });
-      expect(signOver(markup, "e2"), on).toEqual({ glyph: "hit", n: "5", times: "1", said: "5" });
+      expect(signOver(markup, "e2"), on).toEqual({ glyph: "hit", n: "4", times: "2", said: "2×4" });
+      expect(signOver(markup, "e3"), on).toEqual({ glyph: "hit", n: "5", times: "1", said: "5" });
     }
     expect(answerOf("next-move")).toContain("2×4 is two hits of 4");
   });
@@ -333,7 +333,8 @@ describe("the signs the answers name, as the pages draw them", () => {
     if (!r.ok) throw new Error("the turn did not end");
     const next = drawnOn(r.state);
     drawnOn(s).forEach(([on, markup], i) => {
-      for (const e of ["e1", "e2"]) {
+      // The Fox Captain, behind a D-Class who shoves on turn one.
+      for (const e of ["e2"]) {
         const [now, then] = [signOver(markup, e), signOver(next[i]![1], e)];
         expect([now.glyph, then.glyph], `${on}, ${e}`).toEqual(["winds", "hit"]);
         expect(now.n, `${on}, ${e}`).toBe(then.n);
@@ -347,7 +348,7 @@ describe("the signs the answers name, as the pages draw them", () => {
   });
 
   it("hiding-mark: the question mark is over a hiding thing until a card is aimed at it", () => {
-    // The Office Chair, third among the crates, hides as they come in.
+    // The Researcher, third among the crates, hides as they come in.
     for (const [on, markup] of drawnOn(onOwnMoves(roomWith("crates", FIVE("under_bed"))))) expect(signOver(markup, "e3").glyph, on).toBe("unread");
     for (const [on, markup] of drawnOn(onOwnMoves(roomWith("crates", FIVE("under_bed"), [["under_bed", 3]])))) expect(signOver(markup, "e3").glyph, on).toBe("hit");
   });
@@ -385,7 +386,7 @@ describe("the signs the answers name, as the pages draw them", () => {
   });
 
   it("hold-or-burst: under Hold Door stands the health it takes, under End Turn the health its hits take if the cage bursts", () => {
-    // A moth pushing 8 on no bars: held, 16 health; burst, its Batter for 6.
+    // A moth pushing 8 on no bars: held, 16 health; burst, its Shove for 6.
     for (const [on, markup] of drawnOn(roomWith("tenant", ["surprise", "surprise", "duck", "duck", "duck"], [["surprise", 1], ["surprise", 1]]))) {
       const under = (payload: string): string => {
         const from = markup.slice(markup.indexOf(`data-end-under="${payload}"`));
