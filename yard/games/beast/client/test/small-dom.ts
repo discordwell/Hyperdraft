@@ -71,6 +71,13 @@ class El extends Leaf {
   setAttribute(name: string, value: string): void {
     this.attributes.set(name, String(value));
   }
+  getAttribute(name: string): string | null {
+    return this.attributes.get(name) ?? null;
+  }
+  toggleAttribute(name: string, on: boolean): void {
+    if (on) this.setAttribute(name, "");
+    else this.removeAttribute(name);
+  }
   removeAttribute(name: string): void {
     this.attributes.delete(name);
   }
