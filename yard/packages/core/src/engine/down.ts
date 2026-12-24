@@ -11,10 +11,11 @@ import { mulBps } from "../math.ts";
 import { endsWith, openBeatIndex, progressSteps } from "../query.ts";
 import { noStatuses, statusTableOf } from "../statuses.ts";
 import { caseDef, enemyDef } from "./lookup.ts";
-import type { DefeatTarget, EnemyDef } from "../content.ts";
+import type { Content, DefeatTarget, EnemyDef } from "../content.ts";
 import { dealRule } from "../content.ts";
 import { runPushed } from "./interpreter.ts";
-import { fireHook, hasStatic } from "./triggers.ts";
+import { hasStatic } from "./in-force.ts";
+import { fireHook } from "./triggers.ts";
 
 /** The most times one person goes down in a fight before he stays there. */
 export const FALLS_MOST = 12;
@@ -30,6 +31,20 @@ export const everybodyRises = (es: EncSim): boolean => dealRule(es.game, "everyb
 
 /** Whether anybody beaten here gets up at all: `getsUpOf`, unless something you carry keeps them all down. */
 export const mayGetUp = (es: EncSim, enemy: EnemyId): boolean => getsUpOf(es, enemy) !== undefined && !hasStatic(es, "staysDown");
+
+/** What has somebody up with your next turn on Hard, in words that end a sentence; null for whoever keeps his own time. */
+export function soonerWhen(content: Content, up: NonNullable<EnemyDef["getsUp"]>): string | null {
+  if (up.soon === undefined) return null;
+  const { name } = enemyDef(content, up.soon.who);
+  return up.soon.stands ? `while a ${name} stands` : `once no ${name} is left`;
+}
+
+/** What getting up is, for the sign on him and for the wiki. `health`: what he stands up with ("97 health"). */
+export function getsUpSays(content: Content, up: NonNullable<EnemyDef["getsUp"]>, health: string, hard: boolean): string {
+  const turns = up.after === 1 ? "turn" : `${up.after} turns`;
+  const sooner = hard ? soonerWhen(content, up) : null;
+  return sooner === null ? `Beaten, lies still for your next ${turns}, then stands with ${health}.` : `Beaten, stands up again with ${health}: as your next turn starts ${sooner}, else after ${turns}.`;
+}
 
 /** The health he stands up with. */
 export function standingHealth(es: EncSim, e: Pick<EnemyState, "enemy" | "maxHp">): number {
@@ -66,22 +81,29 @@ export function beatenHere(es: EncSim, target: DefeatTarget): boolean {
   return es.enc.defeated.some(is) || (everybodyRises(es) && lying(es).some((d) => is(d.enemy)));
 }
 
-/** Lays down a person already off the row, until your next `after` turns are over. Returns the turn he stands on. */
+/** Lays down a person already off the row, until your next `after` turns are over, or, falling while they act, with your next turn if who is here then has him up. Returns the turn he stands on. */
 export function layDown(es: EncSim, e: EnemyState): number {
-  const up = es.enc.turn + 1 + (getsUpOf(es, e.enemy)?.after ?? 0);
+  const next = es.enc.turn + 1;
+  const up = es.enc.phase !== "player" && upSoon(es, e.enemy) ? next : next + (getsUpOf(es, e.enemy)?.after ?? 0);
   const { nextStopped: _, ...he } = e;
-  (es.enc.down ??= []).push({ enemy: { ...he, hp: 0, block: 0, statuses: noStatuses(statusTableOf(es.game)), intent: null, justIn: false, exposedFresh: false, falls: (e.falls ?? 0) + 1 }, up });
-  return up;
+  const d: DownState = { enemy: { ...he, hp: 0, block: 0, statuses: noStatuses(statusTableOf(es.game)), intent: null, justIn: false, exposedFresh: false, falls: (e.falls ?? 0) + 1 }, up };
+  (es.enc.down ??= []).push(d);
+  return upOf(es, d);
 }
 
-/** Whether he is up with your next turn, whatever his own time is (content `EnemyDef.getsUp.soonWithout`). */
-function upSoon(es: EncSim, enemy: EnemyId): boolean {
-  const who = getsUpOf(es, enemy)?.soonWithout;
-  return who !== undefined && es.run.difficulty === "hard" && !es.enc.enemies.some((e) => e.enemy === who);
+/** Whether who is here has him up with your next turn, whatever his own time is (content `EnemyDef.getsUp.soon`). */
+export function upSoon(es: EncSim, enemy: EnemyId): boolean {
+  const soon = getsUpOf(es, enemy)?.soon;
+  return soon !== undefined && es.run.difficulty === "hard" && es.enc.enemies.some((e) => e.enemy === soon.who) === soon.stands;
 }
 
 /** The turn one of those lying stands on, as things are now. */
-export const upOf = (es: EncSim, d: DownState): number => (upSoon(es, d.enemy.enemy) ? Math.min(d.up, es.enc.turn + 1) : d.up);
+export const upOf = (es: EncSim, d: DownState): number => (es.enc.phase === "player" && upSoon(es, d.enemy.enemy) ? Math.min(d.up, es.enc.turn + 1) : d.up);
+
+/** As your turn ends, who is here now settles when each of those lying stands: the turn you were told, whoever comes in or goes while they act. */
+export function settleUp(es: EncSim): void {
+  if (es.enc.down !== undefined) es.enc.down = es.enc.down.map((d) => ({ ...d, up: upOf(es, d) }));
+}
 
 /** Those lying now. */
 export const lying = (es: EncSim): readonly DownState[] => es.enc.down ?? [];
@@ -120,7 +142,7 @@ export function lyingLeave(es: EncSim, on: "anyStepFilled"): void {
 
 /** At the end of the enemy turn: whoever's turn is the next one stands, at his old place in the row (uids rise as people arrive). */
 export function standUp(es: EncSim): void {
-  for (const d of lying(es).filter((x) => upOf(es, x) <= es.enc.turn + 1)) if (es.enc.outcome === null) stand(es, d, standingHealth(es, d.enemy));
+  for (const d of lying(es).filter((x) => x.up <= es.enc.turn + 1)) if (es.enc.outcome === null) stand(es, d, standingHealth(es, d.enemy));
 }
 
 /** One of those lying stands, with this much health. */

@@ -1,18 +1,16 @@
 /// <reference lib="dom" />
-// The words of every card face, measured in the game's own fonts (early slice, verifier r1 finding 1), for the client's
-// face sizes test (client/test/faces.test.tsx): each card's rules text at every tier a run reaches, its height at the
-// shell's least text size (11 px) in a text box of each width the client draws a face at, with the picture window
-// whole (line box 1.22) and cut (1.15), as the shell's Card sets them; and its title's width at 10 px, which the test
-// scales. The text is wrapped as the Card wraps it: each of the game's terms it says (wiki/terms.ts) in small caps.
+// The words of every card, measured on its ticket (client/ticket.tsx) in the game's own letters, for the client's test
+// that every card's words stand whole wherever one is drawn (client/test/faces.test.tsx).
 //
-// It also measures the fonts themselves (`metrics`): each character's advance in the rules text, in a marked term's small
-// caps and in a title, so a card whose words are tuned after the last measure is read by a conservative estimate
-// (`estimateText`, `estimateTitle`) and never fails for want of a measure (the slice's architect, 2026-12-15: the
-// probes tune cards while the screen is built, LN381). The test holds the estimate to every face measured here.
+// What is measured is the letters (`metrics`): each character's width in the rules text, in a marked term, in a part's
+// name and in a title, as a share of the type's size. `wordsHigh` and `titleWide` read a card's words by them, a little
+// wide, so a card whose words are tuned after the last measure needs no new one (LN381: the probes tune cards while the
+// screen is built). `CHECKS` holds that reading to the browser: every card's words as tall as it draws them, at a few
+// widths and sizes.
 //
-// The fonts are the served build's (a page of the game, `--url`), measured in one browser (the machine's browser slot,
-// `slots.browsers`), on a Mac: the game's faces are its Avenir Next, and anywhere else this measures a fallback. Run from yard/ whenever the client's face sizes or its fonts change, and to replace estimates by
-// measures once the words settle:
+// The letters are the served build's own files (a page of the game, `--url`), so the measure is the same on every
+// machine; it is taken in one browser (the machine's browser slot, `slots.browsers`). Run from yard/ whenever the
+// game's letters or a ticket's look change:
 //
 //   pnpm yard play --game last-train --build --port 0     serve the build, then
 //   node games/last-train/art/faces.ts --url <its address>
@@ -22,6 +20,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { cardTextAt } from "../../../packages/core/src/index.ts";
 import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
+import { cardSides } from "../client/sides.ts";
 import { game } from "../content/index.ts";
 import { terms } from "../wiki/terms.ts";
 
@@ -33,23 +32,19 @@ export type Mark = readonly [start: number, end: number];
 
 const COMPILED = compileTerms(terms);
 
-/** What a face marks in small caps: each use of a term of the game's, as the shell's Card finds them (`findTerms`). */
+/** What a face marks: each use of a term of the game's, as the shell's Card finds them (`findTerms`). */
 export const marksOf = (text: string): readonly Mark[] => findTerms(COMPILED, text).map((h) => [h.start, h.end]);
 
-/** The face widths measured: the client's (hand, drawer, crate, reward, shed) at the grid's sizes, and the template's old ones. */
-export const WIDTHS = [96, 104, 111, 120, 121, 126, 128, 134, 141, 149, 150, 167, 188] as const;
+/** Where the reading is held to the browser: the words' width and their size. The first is a ticket's of a hand of five at 1728 by 934. */
+export const CHECKS = [
+  { w: 206, px: 15.5 },
+  { w: 167, px: 15.5 },
+  { w: 132, px: 13.5 },
+  { w: 106, px: 10 },
+] as const;
 
-/** A face's padding, as the shell's Card draws it: a narrow face (under 136) 5 px, a wider 7. */
-export const padOf = (w: number): number => (w < 136 ? 5 : 7);
-
-/** What an upgraded face's words keep clear of the line inside its frame (Card.tsx `PLUS_CLEAR`): at each side, and at the foot. */
-export const PLUS_CLEAR = { side: 3, foot: 2 } as const;
-
-/** How wide a face's words stand at a tier. */
-export const wordsWide = (w: number, tier: number): number => w - 2 * padOf(w) - (tier > 0 ? 2 * PLUS_CLEAR.side : 0);
-
-/** The text's line boxes at 11 px, as the shell's Card sets them: the picture window whole, and cut. */
-export const LINE_AT_11 = { whole: 11 * 1.22, cut: 11 * 1.15 } as const;
+/** A ticket's words round their lines (client/cardwords.ts `CARD_CSS`), as shares of their size: a line, what stands over and under each part, and after a part's name; and the line drawn over the first, in px. */
+const TICKET = { line: 1.17, play: 0.42 + 0.48, stub: 2 * 0.56, name: 0.3, rule: 2.5 } as const;
 
 export type FaceWords = {
   readonly card: string;
@@ -57,25 +52,18 @@ export type FaceWords = {
   readonly rarity: string;
   readonly title: string;
   readonly text: string;
-  /** What was in small caps when it was measured: a face whose marks have changed since is measured no more. */
   readonly marks: readonly Mark[];
-  /** The title's width on one line at 10 px. */
-  readonly titleAt10: number;
-  /** The text's height at 11 px, by face width: with the window whole, and cut. */
-  readonly at: Readonly<Record<string, { readonly whole: number; readonly cut: number }>>;
 };
+/** A card as it was measured: its title's width, a share of its size, and its words' height at each of `CHECKS`. */
+export type Measured = FaceWords & { readonly titleWide: number; readonly high: readonly number[] };
 
-/**
- * The fonts as the faces draw them, character by character: the advance of each of `chars` in the rules text at 11 px
- * (`text`), in a marked term's small caps at 11 px (`keyword`, its letter spacing in it) and in a title at 10 px (`title`,
- * set in the display face's capitals and its tracking).
- */
-export type FaceMetrics = { readonly chars: string; readonly text: readonly number[]; readonly keyword: readonly number[]; readonly title: readonly number[] };
+/** The letters as the tickets draw them: the width of each of `chars`, a share of its size, in each of the four. */
+export type FaceMetrics = { readonly chars: string; readonly text: readonly number[]; readonly keyword: readonly number[]; readonly name: readonly number[]; readonly title: readonly number[] };
 
 /** Every card face a run can deal: its title, rarity and words at each tier. */
-export function faceTexts(): Pick<FaceWords, "card" | "tier" | "rarity" | "title" | "text" | "marks">[] {
+export function faceTexts(): FaceWords[] {
   const top = game.content.tuning.topTier ?? 1;
-  const out: Pick<FaceWords, "card" | "tier" | "rarity" | "title" | "text" | "marks">[] = [];
+  const out: FaceWords[] = [];
   for (const def of Object.values(game.content.cards))
     for (let tier = game.content.tuning.starterTier ?? 0; tier <= top; tier++) {
       const text = cardTextAt({ game, combat: null }, def, tier);
@@ -93,54 +81,66 @@ export function metricChars(faces: readonly { readonly title: string; readonly t
   return [...set].join("");
 }
 
-// ---- the estimate --------------------------------------------------------------------------------------------------
+// ---- the reading ---------------------------------------------------------------------------------------------------
 
-/**
- * What the estimate adds to every advance: it sums characters where the browser kerns and rounds, so it reads each a
- * little wide. The test holds it to every face this tool measured (an estimate under a measure fails there).
- */
-export const ESTIMATE_SLACK = 0.04;
+/** What is added to every width: characters are summed where the browser kerns and rounds. */
+const SLACK = 0.02;
 
-/** A character's advance in a table of `m`, the widest of the table's where the font was not measured at it. */
+/** A character's width in a table of `m`, the widest of the table's where the font was not measured at it. */
 function advance(m: FaceMetrics, table: readonly number[], ch: string): number {
   const i = m.chars.indexOf(ch);
-  return (i >= 0 ? table[i]! : Math.max(...table)) * (1 + ESTIMATE_SLACK);
+  return (i >= 0 ? table[i]! : Math.max(...table)) * (1 + SLACK);
 }
 
 /**
- * A text's lines in a box `width` px wide at 11 px, wrapped as a browser wraps it: at its spaces (a hyphen is taken for
- * no break, which can only add a line), each of `marks` in small caps. Its widest
- * line comes with it: a word wider than the box stands past it.
+ * How tall a card's words stand at `px` in `w`, both parts and the room round them: each wrapped as a browser wraps it,
+ * at its spaces (a hyphen is taken for no break, which can only add a line), its name before it and each mark heavier.
+ * Infinity where a word is wider than its line.
  */
-export function estimateText(m: FaceMetrics, text: string, width: number, marks: readonly Mark[]): { readonly lines: number; readonly widest: number } {
+export function wordsHigh(m: FaceMetrics, { text, marks }: Pick<FaceWords, "text" | "marks">, w: number, px: number): number {
   const kw = new Array<boolean>(text.length).fill(false);
   for (const [start, end] of marks) kw.fill(true, start, end);
-  const words: number[] = [];
-  let at = 0;
-  for (const part of text.split(" ")) {
-    let w = 0;
-    for (let i = 0; i < part.length; i++) w += advance(m, kw[at + i] === true ? m.keyword : m.text, part[i]!);
-    words.push(w);
-    at += part.length + 1;
-  }
+  const sides = cardSides(text);
+  const width = w / px;
   const space = advance(m, m.text, " ");
-  let lines = 1;
-  let line = -1;
-  let widest = 0;
-  for (const w of words) {
-    if (line < 0) line = w;
-    else if (line + space + w <= width) line += space + w;
-    else {
-      widest = Math.max(widest, line);
-      lines += 1;
-      line = w;
+  let lines = 0;
+  let at = 0;
+  for (const p of sides ?? [{ name: "", mark: "", text }]) {
+    let line = -1;
+    if (p.name !== "") {
+      line = TICKET.name - space;
+      for (const ch of p.name.toUpperCase()) line += advance(m, m.name, ch);
     }
+    at += p.name.length + p.mark.length;
+    lines += 1;
+    for (const word of p.text.trimEnd().split(" ")) {
+      let long = 0;
+      for (let i = 0; i < word.length; i++) long += advance(m, kw[at + i] === true ? m.keyword : m.text, word[i]!);
+      at += word.length + 1;
+      if (long > width) return Infinity;
+      if (line < 0) line = long;
+      else if (line + space + long <= width) line += space + long;
+      else {
+        lines += 1;
+        line = long;
+      }
+    }
+    at += p.text.length - p.text.trimEnd().length - 1;
   }
-  return { lines, widest: Math.max(widest, line) };
+  return (lines * TICKET.line + roundOf(text)) * px + TICKET.rule;
 }
 
-/** A title's width on one line at 10 px, in the display face's capitals. */
-export function estimateTitle(m: FaceMetrics, title: string): number {
+/** The room round a card's parts, a share of its words' size. */
+function roundOf(text: string): number {
+  const sides = cardSides(text);
+  return sides === null ? TICKET.stub : TICKET.play + (sides.length > 1 ? TICKET.stub : 0);
+}
+
+/** The lines a card's words take, both parts together, that stand `high` at `px`. */
+export const linesOf = (text: string, high: number, px: number): number => Math.round(((high - TICKET.rule) / px - roundOf(text)) / TICKET.line);
+
+/** A title's width on one line, a share of its size. */
+export function titleWide(m: FaceMetrics, title: string): number {
   let w = 0;
   for (const ch of title.toUpperCase()) w += advance(m, m.title, ch);
   return w;
@@ -156,87 +156,85 @@ async function main(): Promise<void> {
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await page.goto(values.url);
-    await page.waitForSelector("[data-region=app]");
+    await page.waitForSelector("[data-region=app]", { timeout: 120_000 });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    const faces = faceTexts();
+    const faces = faceTexts().map((f) => ({ ...f, sides: cardSides(f.text) }));
     const chars = metricChars(faces);
     const measured = await page.evaluate(
-      ({ faces, widths, chars, clear }) => {
+      ({ faces, checks, chars }) => {
         const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!);
-        const host = document.querySelector("[data-region=app]")!;
-        const box = document.createElement("div");
-        box.style.cssText = "position:absolute;left:0;top:0;visibility:hidden";
-        host.appendChild(box);
-        const kw = document.createElement("style");
-        kw.textContent = ".measure-kw{font-variant-caps:all-small-caps;letter-spacing:0.03em;border-bottom:1px dotted currentColor}";
-        document.head.appendChild(kw);
-        const out = faces.map((f) => {
+        /** A ticket's words with nothing in them, at `px` in `w`. */
+        const ticket = document.createElement("div");
+        ticket.setAttribute("data-ticket", "");
+        ticket.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;--side:0px";
+        const words = document.createElement("div");
+        words.className = "card-text";
+        ticket.appendChild(words);
+        document.querySelector("[data-region=app]")!.appendChild(ticket);
+        /** The text from one character to another, its marks marked. */
+        const run = (f: { readonly text: string; readonly marks: readonly (readonly [number, number])[] }, from: number, to: number): string => {
           let html = "";
-          let done = 0;
+          let done = from;
           for (const [start, end] of f.marks) {
-            html += `${esc(f.text.slice(done, start))}<span class="measure-kw">${esc(f.text.slice(start, end))}</span>`;
+            if (start < from || end > to) continue;
+            html += `${esc(f.text.slice(done, start))}<span class="kw">${esc(f.text.slice(start, end))}</span>`;
             done = end;
           }
-          html += esc(f.text.slice(done));
-          const at: Record<string, { whole: number; cut: number }> = {};
-          for (const w of widths) {
-            const pad = w < 136 ? 5 : 7;
-            const read = (line: number): number => {
-              const d = document.createElement("div");
-              d.className = "card-text";
-              d.style.cssText = `width:${w - 2 * pad - (f.tier > 0 ? 2 * clear : 0)}px;font-size:11px;line-height:${line};text-align:center`;
-              d.innerHTML = `<div>${html}</div>`;
-              box.appendChild(d);
-              const h = d.getBoundingClientRect().height;
-              d.remove();
-              return Math.ceil(h * 10) / 10;
-            };
-            at[String(w)] = { whole: read(1.22), cut: read(1.15) };
-          }
+          return html + esc(f.text.slice(done, to));
+        };
+        const title = (text: string, px: number): number => {
           const t = document.createElement("span");
           t.className = "display";
-          t.style.cssText = "font-size:10px;line-height:1.15;white-space:nowrap";
-          t.textContent = f.title;
-          box.appendChild(t);
-          const titleAt10 = Math.ceil(t.getBoundingClientRect().width * 10) / 10;
+          t.setAttribute("data-card-name", "");
+          t.style.cssText = `position:absolute;font-size:${px}px;white-space:pre`;
+          t.textContent = text;
+          ticket.appendChild(t);
+          const w = t.getBoundingClientRect().width / px;
           t.remove();
-          return { ...f, titleAt10, at };
-        });
-        // Each character's advance: ten of it in a row, set as the faces set it, over ten. `holder` is what is put on
-        // the page, `span` what is measured.
-        const advances = (make: () => { readonly holder: HTMLElement; readonly span: HTMLElement }): number[] =>
-          [...chars].map((ch) => {
-            const { holder, span } = make();
-            span.style.whiteSpace = "pre";
-            span.textContent = ch.repeat(10);
-            box.appendChild(holder);
-            const w = span.getBoundingClientRect().width / 10;
-            holder.remove();
-            return Math.round(w * 1000) / 1000;
-          });
-        const inText = (cls: string | null) => () => {
-          const holder = document.createElement("div");
-          holder.className = "card-text";
-          holder.style.cssText = "position:absolute;font-size:11px;line-height:1.22";
-          const span = document.createElement("span");
-          if (cls !== null) span.className = cls;
-          holder.appendChild(span);
-          return { holder, span };
+          return w;
         };
-        const text = advances(inText(null));
-        const keyword = advances(inText("measure-kw"));
-        const title = advances(() => {
-          const span = document.createElement("span");
-          span.className = "display";
-          span.style.cssText = "font-size:10px;line-height:1.15";
-          return { holder: span, span };
+        const out = faces.map(({ sides, ...f }) => {
+          let html = "";
+          let from = 0;
+          for (const [i, s] of (sides ?? []).entries()) {
+            const [name, rest] = [from + s.name.length, from + s.name.length + s.mark.length];
+            html += `<div data-side="${i}"><span data-side-name>${run(f, from, name)}</span><span style="font-size:0">${esc(s.mark)}</span>${run(f, rest, rest + s.text.length)}</div>`;
+            from = rest + s.text.length;
+          }
+          words.innerHTML = sides === null ? `<div data-side="one">${run(f, 0, f.text.length)}</div>` : html;
+          const high = checks.map(({ w, px }) => {
+            words.style.width = `${w}px`;
+            words.style.fontSize = `${px}px`;
+            return Math.ceil(words.getBoundingClientRect().height * 10) / 10;
+          });
+          return { ...f, titleWide: Math.ceil(title(f.title, 100) * 1000) / 1000, high };
         });
-        return { faces: out, metrics: { chars, text, keyword, title } };
+        // Each character's width: ten of it in a row, set as the faces set it, over ten.
+        const each = (wide: (ten: string) => number): number[] => [...chars].map((ch) => Math.round(wide(ch.repeat(10)) * 100) / 1000);
+        const inWords = (as: "kw" | "name" | null, side: number) => (ten: string): number => {
+          const span = document.createElement("span");
+          if (as === "kw") span.className = as;
+          if (as === "name") span.setAttribute("data-side-name", "");
+          span.style.whiteSpace = "pre";
+          span.textContent = ten;
+          const part = document.createElement("div");
+          part.setAttribute("data-side", String(side));
+          part.appendChild(span);
+          words.replaceChildren(part);
+          words.style.cssText = "width:max-content;font-size:100px";
+          return span.getBoundingClientRect().width / 100;
+        };
+        // The stub's words are a little heavier than the painting's.
+        const wider = (a: number[], b: number[]): number[] => a.map((x, i) => Math.max(x, b[i]!));
+        const metrics = { chars, text: wider(each(inWords(null, 0)), each(inWords(null, 1))), keyword: wider(each(inWords("kw", 0)), each(inWords("kw", 1))), name: wider(each(inWords("name", 0)), each(inWords("name", 1))), title: each((ten) => title(ten, 100)) };
+        ticket.remove();
+        return { faces: out, metrics };
       },
-      { faces, widths: [...WIDTHS], chars, clear: PLUS_CLEAR.side },
+      { faces, checks: [...CHECKS], chars },
     );
-    writeFileSync(FACES_FILE, `${JSON.stringify({ widths: WIDTHS, metrics: measured.metrics, faces: measured.faces }, null, 1)}\n`);
-    console.log(`faces.ts: ${measured.faces.length} faces at ${WIDTHS.length} widths, ${chars.length} characters -> ${FACES_FILE}`);
+    // A line a face, so that a change to one card is a line of the file's difference.
+    writeFileSync(FACES_FILE, `{"checks":${JSON.stringify(CHECKS)},\n"metrics":${JSON.stringify(measured.metrics)},\n"faces":[\n${measured.faces.map((f) => JSON.stringify(f)).join(",\n")}\n]}\n`);
+    console.log(`faces.ts: ${measured.faces.length} faces, ${chars.length} characters -> ${FACES_FILE}`);
   } finally {
     await browser.close();
   }

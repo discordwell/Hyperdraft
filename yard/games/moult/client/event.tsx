@@ -11,7 +11,7 @@ import { Choice } from "./pages/choice.tsx";
 import { Bare } from "./pages/entry.tsx";
 import type { Props } from "./pages/page.tsx";
 import { tradeOf } from "./pages/trade.ts";
-import { WhereAt } from "./pages/where.tsx";
+import { leafOf } from "./pages/where.tsx";
 import { actNow, Heading, Page, Way, onPhone, relicsOf } from "./pages/page.tsx";
 
 /** The event the page stands at, or null on any other page. */
@@ -28,8 +28,7 @@ export function Event(props: Props) {
   if (at === null) return null;
   const phone = onPhone(props.box), took = tradeOf(props.model)?.label;
   return (
-    <Page {...props} region="event" className="m-event">
-      <WhereAt box={props.box} act={actNow(props.model)} id={at.id} />
+    <Page {...props} region="event" className="m-event" leafed={leafOf(at.id, props.box, actNow(props.model))}>
       <Heading line={<>{whoLine(at)}<span data-words="story">{at.says}</span></>}>{at.name}</Heading>
       <Bare />
       <div data-region="choices" data-took={took === undefined ? undefined : ""}>

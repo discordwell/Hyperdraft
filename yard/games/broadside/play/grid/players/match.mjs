@@ -36,12 +36,12 @@ function rams(M, a, b) {
 }
 /** Torpedoes on their way to b, by the turn and the side they arrive on: what of it comes past the armor, how many come with others, how many alone. */
 function arriving(M, s, torps, b) {
-  const by = new Map(), then = M.next(b, s.mass), after = M.next(then, s.mass), at = [b, then, after]
+  const by = new Map(), then = M.next(b, s), after = M.next(then, s), at = [b, then, after]
   for (const p of torps) for (const [x, y, turn, face] of M.flies(s, p)) { if (M.on(at[turn - 1], x, y)) { const k = `${turn}:${(face - at[turn - 1].face + 4) % 4}`, e = by.get(k) ?? { n: 0, l: 0, armor: faced(M, at[turn - 1], face) }; e.n += p.n ?? 4; e.l++; by.set(k, e); break } }
   let past = 0, together = 0, alone = 0; for (const e of by.values()) { past += Math.max(0, e.n - e.armor); if (e.l > 1) together += e.l; else alone++ } return { past, together, alone }
 }
 /** What the mines of one side bring that b comes over if it goes on as it goes. Next turn it can hardly get out of the way any more, for a swing comes a turn late; the turn after it can. */
-const mined = (M, s, b, mine) => { const lie = s.torps.filter((q) => q.kind === 'mine' && !!q.mine === mine); if (!lie.length) return 0; const then = M.next(b, s.mass), after = M.next(then, s.mass); return lie.reduce((n, q) => n + q.n * (M.on(then, q.x, q.y) ? 0.8 : M.on(after, q.x, q.y) ? 0.3 : 0), 0) }
+const mined = (M, s, b, mine) => { const lie = s.torps.filter((q) => q.kind === 'mine' && !!q.mine === mine); if (!lie.length) return 0; const then = M.next(b, s), after = M.next(then, s); return lie.reduce((n, q) => n + q.n * (M.on(then, q.x, q.y) ? 0.8 : M.on(after, q.x, q.y) ? 0.3 : 0), 0) }
 /** What small ships could bring to one side of b next turn, past the armor of a long side: one alone does nothing, and three that are out together do. */
 const pressing = (M, l, b) => { let n = 0; for (const p of l) { const K = M.shipOf(p.card), k = K.works || (p.load > 0 ? K.once : 0); if (k && (p.fuel === null || p.fuel > 1) && Math.abs(p.x - b.x) + Math.abs(p.y - b.y) <= K.go + 4) n += k } return Math.max(0, n - 2) }
 /** How far those that can hit are from where they could: a ship that is on its way is worth more than one that waits beside its own. */
@@ -55,7 +55,7 @@ function posture(M, a, b, T) {
 export function worth(M, s, T) {
   if (s.over) return s.over === 'won' ? LOST + s.lights * T.care - s.turn : s.over === 'lost' ? -LOST + s.turn : (s.lights * T.care - M.him(s).lights * T.bite) / 2 - (T.away ?? 0) // away: too far apart, or the twelfth turn is over
   const h = M.him(s), mine = M.ships(s, 1), his = M.ships(s, 0), calm = (q) => (q.aimed ? { ...q, aimed: 0 } : q), s0 = calm(s), h0 = calm(h) /* what Hold Fire adds is gone with the turn it is for */; let v = (s.lights - (s.worn ?? 0) * T.plate) * T.care - (h.lights - (h.worn ?? 0) * T.plate) * T.bite + outWorth(M, mine) * T.ships - outWorth(M, his) * T.hunt
-  for (const f of s.foes) v -= (M.FOES[f.kind].worth ?? 5) * 1.5
+  for (const f of s.foes) v -= f.hull === undefined ? (M.FOES[f.kind].worth ?? 5) * 1.5 : f.hull * T.bite // half of him is worth what is left of its hull (../shadow/ends/halves.mjs)
   const a = arriving(M, s, M.torps(s, 1), h), b = arriving(M, s, M.torps(s, 0), s); v += a.past * T.bite * 0.45 + a.together * T.salvo + a.alone * T.alone - b.past * T.care * 0.45 - b.together + mined(M, s, h, true) * T.bite - mined(M, s, s, false) * T.care
   if (T.home) v += waiting(M, s, T.waits) * T.ships * T.home - waiting(M, h, T.waits) * T.hunt * T.home // as many as may be are out: it waits in its bay and goes when one is lost
   if (T.home) for (const c of s.hand) if (/\.h\d/.test(c.uid)) v += shipWorth(M, c.id) * T.ships * T.home // who came home lies in the hand, whole and with fuel
@@ -63,7 +63,7 @@ export function worth(M, s, T) {
   for (let b = 0; b < 6; b++) { if (s.guns[b]) v += M.gunOf(s.guns[b]) * T.guns * 0.2; if (h.guns[b]) v -= M.gunOf(h.guns[b]) * 0.2 }
   v -= T.reach * apart(M, mine, h); v += pressing(M, mine, h) * T.bite * 0.3 - pressing(M, his, s) * T.care * 0.3
   // How they lie to each other now, after the turn that is certain, and after one more straight on: a ship this heavy is judged by where she is going.
-  let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * (posture(M, me, you, T) + (T.wish ? wished(M, s, me, you, T.wish) : 0)); me = M.next(calm(me), s.mass); you = M.next(calm(you), s.mass) }
+  let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * (posture(M, me, you, T) + (T.wish ? wished(M, s, me, you, T.wish) : 0)); me = M.next(calm(me), s); you = M.next(calm(you), s) }
   return v
 }
 
@@ -84,7 +84,7 @@ export function quick(M, s, keep = 0) {
   if (s.over) return s
   const [best] = strikes(M, s); if (best && best.n > 0) for (const k of best.keys) M.act(s, k)
   for (const p of M.ships(s, 1)) if (!p.sent) { const K = M.shipOf(p.card); if (K.beside && !p.load && [2, 3].slice(0, K.beside).some((off) => [[2, -off], [0, -off], [-2, -off], [2, off], [0, off], [-2, off]].some(([t, o]) => { const [x, y] = M.cell(s, t, o); return M.act(s, `send:s${p.id}:c${x + s.ox},${y + s.oy}`) }))) continue; if (!K.stays && ((p.fuel !== null && p.fuel <= 1) || (K.once && !p.load))) for (let b = 0; b < 6; b++) if (!s.bays[b] && M.act(s, `send:s${p.id}:b${b}`)) break }
-  const h = M.him(s), [t, o] = M.rel(M.next(s, s.mass), h.x, h.y), before = t > 0 && t < 14 && Math.abs(o) < 3 /* he lies ahead: a torpedo leaves by the bow */, bays = o < 0 ? [1, 0, 2, 4, 3, 5] : [4, 3, 5, 1, 0, 2], g = bears(M, s, h) ?? bears(M, M.next(s, s.mass), M.next(h, s.mass))
+  const h = M.him(s), [t, o] = M.rel(M.next(s, s), h.x, h.y), before = t > 0 && t < 14 && Math.abs(o) < 3 /* he lies ahead: a torpedo leaves by the bow */, bays = o < 0 ? [1, 0, 2, 4, 3, 5] : [4, 3, 5, 1, 0, 2], g = bears(M, s, h) ?? bears(M, M.next(s, s), M.next(h, s))
   if (g?.k > g?.armor && s.orders > keep) M.act(s, 'fire')
   const load = () => { for (const b of bays) if (s.orders > keep) M.act(s, `load:${b}`) }
   for (const c of s.hand.slice().sort((a, b) => (shipWorth(M, b.id) || 6) - (shipWorth(M, a.id) || 6))) { const cost = M.costs(s, c); if (M.isOrder(c.id) || (cost && s.orders - cost < keep)) continue; if (!M.isShip(c.id)) load(); if (M.CARDS[c.id].mine) { const [l] = M.lays(s, c); if (l) M.act(s, l[0]); continue } if (before && M.CARDS[c.id].torp && M.act(s, `card:${c.uid}:bow`)) continue; for (const b of bays.filter((b) => !s.guns[b]).concat(bays.filter((b) => s.guns[b]))) if (!s.bays[b] && M.act(s, `card:${c.uid}:${b}`)) break }

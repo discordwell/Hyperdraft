@@ -101,13 +101,13 @@ describe("T5 r7: the screen's defects the lookers found", () => {
   // was never told.
   it("S2: a Hype total is told only where a screen shows Hype; with no reader the line says none reads it; the Tin's Hype is told as the fight starts", () => {
     const alone = playKind(handOf(packFight([...STARTER, "reaction_shot"]), ["reaction_shot"]), "reaction_shot");
-    expect(alone.lines).toContain("You gain 2 Hype. No card in your deck reads Hype yet.");
+    expect(alone.lines).toContain("You gain 4 Hype. No card in your deck reads Hype yet.");
     expect(renderObservation(observe(pack, alone.state))).not.toMatch(/Hype: \d/);
     const read_ = playKind(handOf(packFight([...STARTER, "reaction_shot", "unboxing"]), ["reaction_shot"]), "reaction_shot");
-    expect(read_.lines).toContain("You gain 2 Hype, to 2.");
-    expect(cageLines(read_.state)).toContain("  Hype: 2.");
+    expect(read_.lines).toContain("You gain 4 Hype, to 4.");
+    expect(cageLines(read_.state)).toContain("  Hype: 4.");
     // Teleprompter reads it with no card that does.
-    expect(playKind(handOf(packFight([...STARTER, "reaction_shot"], { relics: ["teleprompter"] }), ["reaction_shot"]), "reaction_shot").lines).toContain("You gain 2 Hype, to 2.");
+    expect(playKind(handOf(packFight([...STARTER, "reaction_shot"], { relics: ["teleprompter"] }), ["reaction_shot"]), "reaction_shot").lines).toContain("You gain 4 Hype, to 4.");
     const log = createLog(true);
     packFight(STARTER, { relics: ["biscuit"], log });
     expect(flat(log.take()).flatMap((e) => (e.e === "mech" && e.by === CAGE ? [`${e.ev}:${e.n}`] : []))).toContain(`tinHype:${CAGE_TUNING.tin}`);
@@ -115,7 +115,6 @@ describe("T5 r7: the screen's defects the lookers found", () => {
 
   // S3: a trophy changed a number and no line named it.
   it("S3: each trophy that changes a number names itself where it changes it", () => {
-    // T5 r9: The Bullhorn lifts a big card (looker-rules finding 3): Jump Scare's 3. A3 r1 (B14): every big card.
     expect(playKind(handOf(packFight([...STARTER, "jump_scare"], { relics: ["bullhorn"] }), ["jump_scare"]), "jump_scare").lines).toContain(`The Bullhorn: this card is Loud ${3 + CAGE_TUNING.bullhorn}.`);
     expect(playKind(handOf(packFight(STARTER, { relics: ["indoor"] }), ["surprise"]), "surprise").lines).toContain("Indoor Voice: a card of Loud 1 makes no noise.");
     const confetti = ed(handOf(packFight([...STARTER, "cool_down"], { relics: ["confetti"] }), ["cool_down"]), (_es, c) => void (c.hype = 7));
@@ -198,7 +197,7 @@ describe("T5 r7: the screen's defects the lookers found", () => {
       for (const e of es.enc.enemies) putIn(es, c, e.uid);
       c.bars = 40;
     });
-    expect(told(s, (k) => k === "endTurn:press").lines).toContain("Your cells pay 9 prize money: each pays the square of its head count.");
+    expect(told(s, (k) => k === "endTurn:press").lines).toContain("Your cells pay 9 prize money: each pays the square of how many are in it.");
   });
 
   // F11: "takes 2 Fright past its nerve, and pushes 2 harder in the cage" came before "runs into the cage".

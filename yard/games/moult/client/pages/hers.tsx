@@ -11,7 +11,7 @@ import { INK } from "../inks.ts";
 import { faceOf } from "../table.tsx";
 import type { Owned } from "./deck.tsx";
 import { likeness, pilesOf } from "./deck.tsx";
-import { Initial, Penwork, nameOf } from "./entry.tsx";
+import { Initial, Named, Penwork, nameOf } from "./entry.tsx";
 import { usePace } from "./goes.tsx";
 import { pictureOf } from "./page.tsx";
 import { saidAt } from "./said.tsx";
@@ -35,7 +35,7 @@ export function linesOf(deck: readonly Owned[], could: Owned | null): readonly L
   });
 }
 
-/** `writes`: she has taken it, and the page is held for the pen. `onNear`: one of hers is pointed at. `narrow`, on a phone: a press on the list opens her deck, where every card is whole; and what is said of `could` lies here, under its line (`useSaidHere`), all the width there is. `says`: that is being said. Its line then goes to the head of the list, and those after it make room. */
+/** `writes`: she has taken it, and the page is held for the pen. `onNear`: one of hers is pointed at. What is said of `could` lies here, at its line (`useSaidHere`), all the width there is, and so over none of the others offered. `narrow`, on a phone: a press on the list opens her deck, where every card is whole. `says`: that is being said. Its line then goes to the head of the list, and those after it make room. */
 export function Hers(props: { readonly deck: readonly Owned[]; readonly could: Owned | null; readonly writes: boolean; readonly laid: Laid; readonly h: number; readonly k: number; readonly narrow: boolean; readonly says: boolean; readonly onNear: (face: CardFace) => void }): ReactNode {
   const pace = usePace(), store = useStore(), { deck, could, writes, narrow, laid: { pitch, rows, fill, cols, colW, gap }, h, k } = props;
   const lines = linesOf(deck, could), list = useRef<HTMLDivElement>(null), col = (i: number): number => Math.min(cols - 1, Math.floor(i / fill));
@@ -57,7 +57,7 @@ export function Hers(props: { readonly deck: readonly Owned[]; readonly could: O
     return () => goes.cancel();
   }, [open, cut, says]);
   const wide = cols * colW + (cols - 1) * gap;
-  useSaidHere(list, open < 0 || !narrow ? null : { x: -MARGIN * k, row: Math.min(open, 1), w: colW + MARGIN * k, pitch, e: 15 });
+  useSaidHere(list, open < 0 ? null : { x: -MARGIN * k, y: (el) => (narrow ? Math.min(open, 1) * pitch : (open - col(open) * fill) * pitch - el.scrollTop), w: wide + MARGIN * k, pitch, e: narrow ? 15 : Math.max(15, 20 * k) });
   useWrites(list, writes, k);
   const her = pictureOf("page/her");
   return (
@@ -78,11 +78,11 @@ export function Hers(props: { readonly deck: readonly Owned[]; readonly could: O
 }
 
 /** What is said of the open line lies at it on her list, as wide as `w`, in letters of `e` px. Read by offsets, for the leaf may be turning. */
-function useSaidHere(list: RefObject<HTMLElement | null>, of: { readonly x: number; readonly row: number; readonly w: number; readonly pitch: number; readonly e: number } | null): void {
+function useSaidHere(list: RefObject<HTMLElement | null>, of: { readonly x: number; readonly y: (list: HTMLElement) => number; readonly w: number; readonly pitch: number; readonly e: number } | null): void {
   useLayoutEffect(() => {
     const app = list.current?.closest<HTMLElement>('[data-region="app"]');
     if (of === null || app == null) return;
-    let x = of.x, y = of.row * of.pitch;
+    let x = of.x, y = of.y(list.current!);
     for (let el = list.current; el !== null && el !== app; el = el.offsetParent as HTMLElement | null) { x += el.offsetLeft; y += el.offsetTop; }
     saidAt(app, { x, y, w: of.w, h: of.pitch, e: of.e });
   });
@@ -99,7 +99,7 @@ const smaller = (name: string, many: boolean, { colW, pitch, letters }: Laid): n
 function OneLine(props: { readonly line: Line; /** It stands in another column than before: it does not fly there. */ readonly jumps: boolean; readonly writes: boolean; readonly k: number; readonly laid: Laid; readonly onNear: (() => void) | null; readonly style: React.CSSProperties }): ReactNode {
   const { line: { face, n, opens }, writes, k } = props;
   const small = smaller(nameOf(face), n > 1, props.laid), many = (x: number): ReactNode => x > 1 && <b>×{x}</b>;
-  const own = (x: number, count: ReactNode = many(x)): ReactNode => <><Initial cost={face.cost} /><span style={{ fontSize: `${small}em` }}>{nameOf(face)}</span>{count}</>;
+  const own = (x: number, count: ReactNode = many(x)): ReactNode => <><Initial cost={face.cost} /><span style={{ fontSize: `${small}em` }}><Named face={face} /></span>{count}</>;
   return (
     <li onPointerEnter={props.onNear ?? undefined} className="m-line" data-kind={face.kind} data-opens={opens ?? undefined} data-jumps={props.jumps ? "" : undefined} data-writes={writes ? "" : undefined} style={props.style}>
       {opens === null ? own(n) : opens === "count" ? own(n, <b><s>{many(n - 1)}</s><em className="m-lead">×{n}</em><em className="m-ink">×{n}</em></b>) : <><span className="m-lead">{own(1)}</span><span className="m-ink">{own(1)}</span></>}
