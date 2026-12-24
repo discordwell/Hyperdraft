@@ -22,8 +22,8 @@ const PHONE = (() => {
 type Sent = readonly [who: string, kind: OrderKind, at?: string];
 const manOWar = new Water({ hunt: "boss-1d", floor: ["sperm-whale", "moray", "rockfish"], health: 55 });
 const uid = (key: string): number => Number(manOWar.foe(`kin-${key}-1`));
-const board = (...sent: readonly Sent[]) => planned(manOWar, ...sent.map(([who, kind, at]) => [who, kind, ...(at === undefined ? [] : [uid(at)])] as const));
-function planned(water: Water, ...sent: readonly (readonly [who: string, kind: OrderKind, at?: number])[]) {
+const board = (...sent: readonly Sent[]) => planned(manOWar, ...sent.map(([who, kind, at]) => [who, kind, at === undefined ? undefined : uid(at)] as const));
+function planned(water: Water, ...sent: readonly (readonly [who: string, kind: OrderKind, at?: number | undefined])[]) {
   const orders = sent.map(([who, kind, at]) => ({ follower: water.follower(who).id, kind, ...(at === undefined ? {} : { at }) }));
   const state: PgState = { inner: water.state, draft: { ...NO_DRAFT, orders }, spending: false };
   const m = modelOf(state);
