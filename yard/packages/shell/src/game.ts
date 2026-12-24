@@ -67,7 +67,10 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
  */
 export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood", told: "told", next: "next", sought: "sought", lesson: "lesson" } as const;
 
-export const storageKey = (ns: Namespace, name: string): string => `yard.${ns}.${name}`;
+/** A trial (`?trial` in the address, one of the engine's `starts` opened by its name) keeps what it keeps apart, so that it never lies over a run that somebody plays (2026-12-24). */
+const APART = new URLSearchParams(globalThis.location?.search ?? "").has("trial") ? "trial." : "";
+
+export const storageKey = (ns: Namespace, name: string): string => `yard.${APART}${ns}.${name}`;
 
 /** What every key a game's page keeps starts with: the site's build compares these between games (shelf:build's entry). */
 export const storagePrefix = (ns: Namespace): string => storageKey(ns, "");
@@ -2096,6 +2099,8 @@ export type GameClient<G extends GameShape> = {
    * (`fx` and `between()` stop at 1440). Absent: the box stops at 1440 by 900 and stands in the middle, as it always did.
    */
   readonly fillsWindow?: boolean;
+  /** One of the engine's `starts` that the page opens on where its address names none: a trial, whose keys lie apart (`storageKey`). */
+  readonly opensOn?: string;
   /**
    * Whether its phone pages draw their scenery out to the window's edges: the box then says what lies past it
    * (`DesignBox.bleed`) and does not clip. Absent: the box is clipped, and the page's ground stands round it.

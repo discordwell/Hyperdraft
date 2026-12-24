@@ -26,12 +26,14 @@ type Draw = typeof import("../src/app/early-draw.tsx");
 /**
  * The boxes a title is drawn at, form by form: layout/screens.ts `boxOf` gives every window one between them, and those
  * a player's window most often gives are among them, for a layout bends between any two. `fills`: a desk page that fills
- * the window's width.
+ * the window's width. Such a game may lay its page out another way from the desk's wide size on, so the width just under
+ * it is drawn too: between two ways there is nothing to go by (2026-12-24: at 1280 by 692, a box 1420 wide, one title was
+ * drawn 1440 wide and moved by 17 px as the script came).
  */
 export const gridOf = (form: Form, fills: boolean): Grid =>
   form === "phone"
     ? { w: [712, 734, 750, 780, 814, 844, 932], h: [300, 331, 340, 360, 390, 430] }
-    : { w: [1024, 1152, 1280, 1366, 1440, ...(fills ? [1512, 1665, 1800] : [])], h: [768, 800, 860, 900] };
+    : { w: [1024, 1152, 1280, 1366, ...(fills ? [1439, 1440, 1512, 1665, 1800] : [1440])], h: [768, 800, 860, 900] };
 
 /** The boxes a drawing that follows its box is drawn at, at the height most windows give: it stands a moment, and is stretched to its place. */
 const DRAWN: Readonly<Record<Form, Grid>> = { desk: { w: [1024, 1280, 1440, 1665, 1800], h: [900] }, phone: { w: [712, 844, 932], h: [340] } };
@@ -327,6 +329,7 @@ export async function earlyTitle(m: Manifest, built: Built): Promise<EarlyTitle 
   let faces: readonly Face[];
   try {
     const { client, other, sheets: all } = await clientForEarly(m);
+    if (client.opensOn !== undefined) return { none: `it opens on "${client.opensOn}" and not on its title` };
     titles = titlesOf(client, other, m.title, built, await stillsOf(client, other));
     css = other.lookOf(client).css;
     const { worn, bare } = dressFor(titles, css, all);
@@ -379,10 +382,8 @@ function faceCss(face: Face, urlOf: (file: string) => string | null): { readonly
 
 /**
  * A built page with the title before the script in it: its look in the head, and after the app's element, which holds
- * the waiting page still (node/waiting.ts), the script that puts the title in its place and then starts the app's own,
- * for whose tag a link stands (src/app/early.ts `startScript`). The app's scripts are named last of all: asked for as the
- * head was read, they took the line from the title itself, 40 KB of page that came in three seconds and not in one
- * (2026-12-23). `urlOf`: where the page has a file the skin names.
+ * the waiting page still (node/waiting.ts), the script that puts the title in its place and then starts the app's own.
+ * `urlOf`: where the page has a file the skin names.
  */
 export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string) => string | null): string {
   const root = html.indexOf('<div id="root">');
@@ -392,13 +393,22 @@ export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string
   const asked = faces.flatMap((f) => f.files).map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${f}">`);
   const sheets = (at: OwnSheet["at"]) => t.sheets.filter((s) => s.at === at).map((s) => sheetFor(s, urlOf)).join("");
   const look = `${asked.join("")}<style>${[...faces.map((f) => f.css), ...t.sheets.flatMap((s) => ownFaces(s, urlOf))].join("\n")}${t.early}</style><style id="${SKIN_STYLE}">${t.css}</style>${sheets("head")}`;
-  const scripts: string[] = [];
-  const bare = html.replace(/\s*<(?:script type="module" crossorigin src="([^"]+)"><\/script>|link rel="modulepreload"[^>]*>)/g, (tag: string, start?: string) => (scripts.push(start === undefined ? tag.trim() : `<link rel="modulepreload" crossorigin ${LATER} href="${start}">`), ""));
-  return bare.replace("</head>", () => `${look}</head>`).replace(/<\/body>(?![\s\S]*<\/body>)/, () => `${sheets("body")}<script>${t.script}</script>${scripts.join("")}\n  </body>`);
+  return withStart(html.slice(0, end) + sheets("body") + html.slice(end), t.script).replace("</head>", () => `${look}</head>`);
 }
 
-/** The script that stands them, whole in itself, as an inline script may hold it. */
-export async function scriptOf(titles: EarlyTitles): Promise<string> {
+/**
+ * A built page whose app is started, and watched until it runs, by `script` (`scriptOf`): a link stands for its tag
+ * (src/app/early.ts `startScript`). The app's scripts are named last of all: asked for as the head was read, they took
+ * the line from the title itself, 40 KB of page that came in three seconds and not in one (2026-12-23).
+ */
+export function withStart(html: string, script: string): string {
+  const scripts: string[] = [];
+  const bare = html.replace(/\s*<(?:script type="module" crossorigin src="([^"]+)"><\/script>|link rel="modulepreload"[^>]*>)/g, (tag: string, start?: string) => (scripts.push(start === undefined ? tag.trim() : `<link rel="modulepreload" crossorigin ${LATER} href="${start}">`), ""));
+  return bare.replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>${script}</script>${scripts.join("")}\n  </body>`);
+}
+
+/** The script that stands them, whole in itself, as an inline script may hold it. Null: a page that waits without a title. */
+export async function scriptOf(titles: EarlyTitles | null): Promise<string> {
   const id = "virtual:yard-early";
   const built = await build({
     root: SHELL,
@@ -408,7 +418,7 @@ export async function scriptOf(titles: EarlyTitles): Promise<string> {
       {
         name: "yard-early",
         resolveId: (x) => (x === id ? `\0${id}` : null),
-        load: (x) => (x === `\0${id}` ? `import { standEarly, startScript } from ${JSON.stringify(STAND)};\nconst root = document.getElementById("root");\ntry { standEarly(${JSON.stringify(titles)}, root); } finally { startScript(root); }` : null),
+        load: (x) => (x === `\0${id}` ? `import { standEarly, startScript } from ${JSON.stringify(STAND)};\nconst root = document.getElementById("root");\n${titles === null ? "" : `try { standEarly(${JSON.stringify(titles)}, root); } finally `}{ startScript(root); }` : null),
       },
     ],
     build: { write: false, target: "es2023", modulePreload: false, rolldownOptions: { input: id, output: { format: "iife" } } },

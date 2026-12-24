@@ -47,6 +47,9 @@ import { PANEL } from "./wiki/Layer.tsx";
 import { wantPages } from "./wiki/pages.ts";
 import { wiki } from "./wiki/store.ts";
 
+/** How long the first page waits for its faces once the script is here, ms. */
+const FACES_MS = 4000;
+
 const id = import.meta.env["VITE_YARD_GAME"] as string | undefined;
 const refused = clientRefusal(game, id);
 if (refused !== null) throw new Error(refused);
@@ -103,7 +106,7 @@ const runlogUrl = ((): string | null => {
   const at = v === undefined ? "runlog" : v;
   return at === "" || at === "off" ? null : new URL(at, document.baseURI).toString();
 })();
-const runlog = hooks && !params.has("record")
+const runlog = game.opensOn !== undefined || (hooks && !params.has("record"))
   ? null
   : new RunLogBox({
       ns: game.ns,
@@ -190,12 +193,15 @@ keepRun(store, {
 });
 
 // One of the game's starts by the page's address (`?start=<name>`): the page opens on it, and on the title for a name the game has none by.
-const start = params.get("start");
+// A trial (`opensOn`) opens on its start until a real run is kept there; then the page opens on the title, which goes on with it.
+const start = params.get("start") ?? (store.getSnapshot().shell.save.kind === "none" ? game.opensOn : undefined) ?? null;
 if (start !== null) store.openStart(start);
 
 // Every face loaded before the first layout (FontSet.load): a layout measured on a fallback face moved chips. A test's
 // `ready()` waits for the commit too, so a run it records names it.
-const ready = store.skin.fonts.load(withPageFaces(document.fonts));
+const faces = store.skin.fonts.load(withPageFaces(document.fonts));
+// A player's page goes on without one that does not come: its words stand in another face, and are fitted again when it is there.
+const ready = hooks ? faces : Promise.race([faces, new Promise<void>((on) => setTimeout(on, FACES_MS))]);
 // Before the sound, which follows the page as the turn draws it.
 const atOnce = installTurns(store, clock);
 // The game's sound, when its client gives a table the shell plays (audio/install.ts): nothing sounds before a press.

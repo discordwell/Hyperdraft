@@ -23,6 +23,7 @@ import { firstPast, readLast, readSettings } from "../session/save.ts";
 import { fingerCanTouch } from "../theme/touch.ts";
 import type { PressAt } from "../ui/again.ts";
 import { isAgain } from "../ui/again.ts";
+import { watchScript } from "./lost.ts";
 import { dropNext, nextRun } from "./newest.ts";
 import { readWindow } from "./window.ts";
 
@@ -371,6 +372,7 @@ export function startScript(root: HTMLElement): void {
     script.type = "module";
     script.crossOrigin = link.crossOrigin;
     script.src = link.href;
+    watchScript(script, root);
     document.head.append(script);
   };
   // A page nobody looks at paints nothing, and a browser that does not know the link has fetched nothing yet.
