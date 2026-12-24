@@ -23,7 +23,7 @@ const hard = (x: EnemySlot, name: string): number => {
 /** The fight with nobody able to fall and nothing of hers in the way. */
 const bare = (key: string, difficulty: "regular" | "hard") => edit(game, fightOf(game, fight(key), Array.from({ length: 12 }, () => "ollie"), { act: 3, difficulty }), (es) => void (es.run.hp = es.run.maxHp = 9000));
 
-const opens = (x: EnemySlot) => x.opensOn ?? x.opensWith?.[0] ?? moves(x).opener[0] ?? (moves(x).then as { readonly order?: readonly string[] }).order?.[0];
+const opens = (x: EnemySlot) => x.opensOn ?? (x.hardOpensWith ?? x.opensWith)?.[0] ?? moves(x).opener[0] ?? (moves(x).then as { readonly order?: readonly string[] }).order?.[0];
 
 it("has whoever stands there on her first turn open on a light move, and whoever comes later on a hard one", () => {
   expect(plain.length).toBe(15);
@@ -75,12 +75,21 @@ it("has nobody of Act 2's plain fights open on a hard one, and has them hard on 
   expect([bite("hard"), bite("regular")]).toEqual([["Take a Bite", 10 * LEVEL[2].plain.later!.hard!], ["Take a Bite", Math.round(10 * LEVEL[2].plain.hit * REGULAR.hit)]]);
 });
 
-it.each(plainOf(2))("in one turn of %s on Hard hits her for no more than 50 at the first hard moves, though nobody has fallen", (key) => {
-  let s = endTurn(game, edit(game, fightOf(game, fight(key), Array.from({ length: 12 }, () => "ollie"), { act: 2, difficulty: "hard" }), (es) => void (es.run.hp = es.run.maxHp = 9000)), "ride").state;
-  // What closes in on whoever rides twice running is the ride's own.
-  const closing = viewOf(s).closing.next;
-  s = edit(game, s, (es) => void (es.enc.player.block = 0));
-  expect(hitsOn(s).reduce((a, b) => a + b, 0) - closing).toBeLessThanOrEqual(50);
+// Counted in whole runs (2026-12-24): 16 of 37 fights of Act 2 were over in two or three turns, before the hard moves came.
+it.each(plainOf(2))("%s on Hard makes its hardest move on her second turn, and no turn of its first three is over 50 with nobody felled", (key) => {
+  let s = edit(game, fightOf(game, fight(key), Array.from({ length: 12 }, () => "ollie"), { act: 2, difficulty: "hard" }), (es) => void (es.run.hp = es.run.maxHp = 9000));
+  const turns: number[][] = [];
+  for (let t = 0; t < 3 && s.screen.screen === "encounter"; t++) {
+    s = edit(game, s, (es) => void (es.enc.player.block = 0));
+    // What closes in on whoever rides twice running is the ride's own.
+    const closing = viewOf(s).closing.next, hits = hitsOn(s);
+    if (closing > 0) hits.splice(hits.indexOf(closing), 1);
+    turns.push(hits);
+    s = endTurn(game, s, "ride").state;
+  }
+  for (const hits of turns) expect(hits.reduce((a, b) => a + b, 0), JSON.stringify(turns)).toBeLessThanOrEqual(50);
+  // The Teeming is many small ones, and in the other two the place holds her by its own rule.
+  if (!["a2-first-swarm", "a2-pots", "a2-bowl"].includes(key)) expect(Math.max(...turns[1]!), JSON.stringify(turns)).toBeGreaterThanOrEqual(20);
 });
 
 it("leaves the same men in the hard fights, before a boss and where a place holds her hitting as they did with all their moves", () => {
