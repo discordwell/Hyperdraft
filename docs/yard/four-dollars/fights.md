@@ -1405,7 +1405,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | Down Number Nine | *They're Nell's men.* | One more of the deep shift comes out of the dark every turn, three in all. Each of them on his feet when the cage goes up comes home with you: 2 more max health. The one you put down stays there. (Built 2026-12-22, rule `cage`) |
 | The Last Car Up the Hill | *The marked man's hat.* | Every turn he pushes the Chalked Hat into your hand. Put it on somebody (2 energy), and the others are on him that moment, on turn 1 as well, and have no swing left for you. Spend it, and it fills nothing. Keep it, and they are all the angrier: 2 Grit each, and you are Shaken. The hymn-singer, an Usher and a Lamplighter are on the car when you get on. (Built 2026-12-22, rule `hat`) |
 | The Civic Improvement Ball | *The mirror is a turn late.* | The first card you play each turn stands in the glass, and at the end of the next one it is played at you: its hits land on you, and its Block covers them. So play something small first. It stops once you have backed away from the mirror. (Built 2026-12-22, rule `mirror`) |
-| The Reading Room | *They've come to burn the books.* | While a Lamplighter is up the cheapest card you keep burns at the end of every turn, for good. Keep none, and one of Dot's three books burns, 10 gold each. A Hangover won't take. (Built 2026-12-22, rule `fire`) |
+| The Reading Room | *They've come to burn the books.* | While a Lamplighter is up the cheapest card you keep burns at the end of every turn, for good. Keep none, and one of Dot's three books burns, 10 gold each. A Hangover won't take. (Built 2026-12-22, rule `fire`. On Hard whoever comes in later only comes in since 2026-12-24: the lamp of the one after turn 1 made everybody's blow half heavier) |
 
 **What Act 1's old cases cost now** (built 2026-12-22; Hard, days 2 to 11, 12 to 14 fights a row, 8 where a hard case; health lost, with the old number in brackets where it was measured). Most close in three to four turns, by their steps two times in three or more.
 
@@ -1699,7 +1699,7 @@ Dot, in the doorway. *"You slept in your hat, mister. The telephone's been ringi
 The morgue, a clean sheet. *"Sit. Not there."* He comes when you are under half health.
 - **"Sew it up properly":** heal 30, and a day is gone.
 - **"Something for the pain":** heal 30 now, and a second Hangover in your deck for good.
-- **"Tell me about the drowned men":** nothing for you. The Reading Room, in Act 3, starts with *Find the missing men* 2 full.
+- **"Tell me about the drowned men":** nothing for you. In Act 3 the Reading Room starts with *Find the missing men* 2 full, and Lot Thirty-One, which half the runs have in its place, with *The first page of the roll* 2 full.
 - **The doubt:** you are at 25 health, and he is telling you something. **Wrong:** the needle, for a deck that already draws badly.
 
 #### Somebody Else's Coat

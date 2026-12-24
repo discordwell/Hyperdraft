@@ -104,7 +104,7 @@ function canPay(game: Game, run: RunState, p: CallerPrice): boolean {
   if ("maxHp" in p) return run.maxHp > p.maxHp;
   if ("hp" in p) return run.hp > p.hp;
   if ("relic" in p) return wanted(game, run) !== undefined;
-  if ("card" in p) return bestCard(game, run) !== undefined;
+  if ("card" in p) return p.card === "any" ? removable(game, run).length > 0 : bestCard(game, run) !== undefined;
   if ("favor" in p) return favorsOf(run).length > 0;
   // The act's last two days are its own.
   if ("days" in p) return run.day + p.days <= game.content.economy.daysPerAct - 2;
