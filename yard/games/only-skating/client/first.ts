@@ -1,7 +1,7 @@
 // What a fight waits for before the page gives way to it, and what is fetched ahead so that it need not: behind the title,
-// once the city is here (skin/site.tsx), come the sets of the fights a run opens with, what is still before her of the
-// story, the kerb and her first cards, in the order she sees them. Until these are here nothing of a later minute is fetched: not
-// the wiki, not the track, no other picture.
+// once the city is here (skin/site.tsx), come the map where her run opens on it, the sets of the fights a run opens with,
+// what is still before her of the story, the kerb and her first cards, in the order she sees them. Until these are here
+// nothing of a later minute is fetched: not the wiki, not the track, no other picture.
 
 import { sparing } from "../../../packages/shell/src/art/ahead.ts";
 import { hasCome } from "../../../packages/shell/src/art/coming.ts";
@@ -30,10 +30,11 @@ export const FIRST_SPOTS: readonly SpotId[] = [
 /** The first minute, nearest first. The story comes picture by picture, for she may be past it before the next; one that does not come is left to the page that draws it. */
 comesFirst(
   later(async () => {
-    await wantSets(FIRST_SPOTS);
-    if (sparing()) return true;
     const asked = new Set<string>();
     const left = (list: readonly (string | null)[]): readonly string[] => list.filter((url): url is string => url !== null && !hasCome(url) && !asked.has(url));
+    if (!sparing()) await preloadArt(left(firstPictures().map));
+    await wantSets(FIRST_SPOTS);
+    if (sparing()) return true;
     for (let url = left(firstPictures().story)[0]; url !== undefined; url = left(firstPictures().story)[0]) {
       asked.add(url);
       await preloadArt([url]);

@@ -10,7 +10,7 @@ import type { Landing } from "../types.ts";
 import { LINE_EV } from "../types.ts";
 import { numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotHeard, SpotRow } from "./spot-verbs.ts";
-import { costs, figure, goes, heHitsHer, holdsMark, isHard, kindOf, mark, moved, placeCostsHer, placeHits, showing, stepsIn, strikes } from "./spot-verbs.ts";
+import { costs, figure, goes, heHitsHer, isHard, kindOf, moved, placeCostsHer, placeHits, showing, stepsIn, strikes } from "./spot-verbs.ts";
 
 /** What a man she stops tears off the Pay Wagon. A new player has little Block, so on Regular a man is worth more. */
 export const PLATE = { hard: 40, regular: 70 } as const;
@@ -129,12 +129,6 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       if (es.enc.turn === 1) {
         now.n = enemyByUid(es, uid as EnemyUid)!.block;
         moved(es, now.n, 1, () => "The doors of the Pay Wagon slam shut.", uid);
-      }
-      // For each man she sent home at Pressed Men, one of those it has just called doesn't wait for her.
-      for (const man of kindOf(es, "unpaid")) {
-        if (holdsMark(s, "home") <= 0) return;
-        mark(s, "home", -1);
-        tears(at, man);
       }
     },
     hears: (at, heard, landing) => {
