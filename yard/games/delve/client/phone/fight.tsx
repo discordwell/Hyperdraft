@@ -4,8 +4,8 @@
 //
 // Top to bottom (the reasons are the notes' "fight"):
 //   the stage, full width, Wren at the left and the foes toward the rim, each foe's blow or its one sign over its head,
-//   its plate under its feet (health, Guard and its bar on one row; under it what changes something this turn, an "N more" for
-//   its other signs, which its column lists, and what the Work as laid leaves of it). Nothing stands over a body;
+//   its plate under its feet (health, Guard and its bar on one row; under it the one sign of its own rule, what it carries now,
+//   and what the Work as laid leaves of it). Its other signs are listed by its column. Nothing stands over a body;
 //   the course along the floor: UNDO at the left edge, the things beside the course, the blocks, WORK at the far end;
 //   the hand under it, a row of tabs, each as wide as the blocks its card takes, its name whole on it;
 //   the piles' one control on the belt under it, beside the pack.

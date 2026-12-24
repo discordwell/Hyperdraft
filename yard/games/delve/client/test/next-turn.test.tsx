@@ -186,12 +186,13 @@ describe("Wren's tag before End Turn (ADDENDUM-13 item 1, LN446)", () => {
       const f = foeFight([{ key: "wolf", hp: 60 }], row, { meadow: true, lit: true, len: 4 });
       const page = render({ inner: f.s, row: rowOf(f.payload) ?? [] });
       const head = page.split(`data-intent-of="${foeFigure(f.foes[0]!)}"`)[1]!.split("</div>")[0]!;
-      return { chips: [...head.matchAll(/data-chip-glyph="([^"]*)"(?: data-chip-n="(\d+)")?[^>]*data-chip-times="(\d+)"/g)].map((x) => x.slice(1)), plate: /data-mark="snap"/.test(page) };
+      return { chips: [...head.matchAll(/data-chip-glyph="([^"]*)"(?: data-chip-n="(\d+)")?[^>]*data-chip-times="(\d+)"/g)].map((x) => x.slice(1)), plate: /data-rule="snap"/.test(page) };
     };
     const none = heads([]), blow = none.chips[0]!;
     expect(blow[0]).toBe("hit");
-    expect(none).toEqual({ chips: [blow], plate: false });
-    expect(heads(["pick"])).toEqual({ chips: [blow, ["snap", "6", "1"]], plate: false });
+    // Its rule's own sign stands under it from the first turn on (2026-12-24).
+    expect(none).toEqual({ chips: [blow], plate: true });
+    expect(heads(["pick"])).toEqual({ chips: [blow, ["snap", "6", "1"]], plate: true });
     expect(heads(["pick", "pick"]).chips.at(-1)).toEqual(["snap", "6", "2"]);
     // A wall that stands before the hit stops it.
     expect(heads(["wall", "pick"]).chips.map((c) => c[0])).not.toContain("snap");

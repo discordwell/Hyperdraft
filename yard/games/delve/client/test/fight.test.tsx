@@ -30,7 +30,7 @@ import { figureAspect, look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, NoiseView, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
-import { TOLD_CHIP_H as PHONE_TOLD_H, TOLD_LINE_H } from "../phone/fight.tsx";
+import { HEAD_U_LEAST, TOLD_CHIP_H as PHONE_TOLD_H, TOLD_LINE_H } from "../phone/fight.tsx";
 import { WALL } from "../frame/room.ts";
 import { pinnedOf } from "../skin.tsx";
 import { COURSE_SPAN, HAND_NAMED, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, LINE_U, chipNamePx, headOf, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, metByWalls, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf, weightOf, HAND_LEAST } from "../table.tsx";
@@ -359,14 +359,13 @@ describe("the picture a card wears until its own is drawn", () => {
 describe("a foe's intent and marks", () => {
   const hit = (flags: readonly string[]): IntentView => ({ action: "a" as never, name: "Batter", text: "Batter 9", hesitate: false, nothing: null, parts: [{ part: "hit", how: null, hits: 1, perHit: 9, byThen: [], flags }] });
 
-  it("marks a hit that batters walls beside it, and one that passes them by its own sign, with its number", () => {
-    const i = intentOf(hit(["batter", "reach"]), false)!;
-    expect(i.chips.map((c) => [c.glyph, c.n])).toEqual([
-      ["reach", 9],
-      ["batter", null],
-    ]);
-    // Held to the walls by a card on the course (Get Behind the Wall), it is a plain hit.
-    expect(intentOf(metByWalls(hit(["batter", "reach"])), false)!.chips.map((c) => [c.glyph, c.n])).toEqual([["hit", 9], ["batter", null]]);
+  it("draws a hit that batters walls, and one that passes them, each by its one sign with its number", () => {
+    const chips = (i: IntentView | null) => intentOf(i, false)!.chips.map((c) => [c.glyph, c.n]);
+    expect(chips(hit(["batter"]))).toEqual([["batter", 9]]);
+    expect(chips(hit(["batter", "reach"]))).toEqual([["reach", 9]]);
+    // Held to the walls by a card on the course (Get Behind the Wall), it meets them.
+    expect(chips(metByWalls(hit(["batter", "reach"])))).toEqual([["batter", 9]]);
+    expect(intentOf(hit(["batter"]), false)!.chips[0]!.tip).toBe("Batter: it hits you for 9. The hit strikes walls twice as hard.");
   });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-screen 1 and 6, looker-rules 8, looker-first-timer F5): a foe's marks stood in one
@@ -400,9 +399,8 @@ describe("a foe's intent and marks", () => {
   it("stamps a hidden intent unread, and on the Fell says beside it that only a wall stops its hits", () => {
     expect(intentOf(null, true)).toEqual({ chips: [], unread: true });
     const dark = marksOf({ uid: 2, name: "Starving Wolf", front: false, lit: false, night: true, snaps: 6 }, "fell");
-    expect(dark.map((k) => k.glyph)).toEqual(["dark", "night", "snap"]);
+    expect(dark.map((k) => k.glyph)).toEqual(["dark", "night"]);
     expect(dark[0]!.tip.line).toContain("only a wall stops its hits");
-    expect(dark[2]!.n).toBe(6);
   });
 
   // T7 r4 fixer, 2026-12-09 (looker-first-timer F5): no mark speaks of Guard, which the starter never gives, or puts an
@@ -812,17 +810,17 @@ describe("a foe's marks, intent and statuses", () => {
     const chip = (glyph: string, n: number | null = null) => ({ glyph, n, times: 1, tip: `${glyph}.` });
     const at = (...chips: ReturnType<typeof chip>[]) => {
       const { over, rest } = headOf({ chips, unread: false });
-      return [over!.chips.map((c) => c.glyph), rest.map((k) => k.glyph), rest.filter((k) => k.now === true).map((k) => k.glyph)];
+      return [over!.chips.map((c) => c.glyph), rest.map((k) => k.glyph)];
     };
-    expect(at(chip("hit", 14), chip("batter"), chip("guard", 8), chip("rise", 2))).toEqual([["hit"], ["batter", "guard", "rise"], ["batter"]]);
+    expect(at(chip("batter", 14), chip("guard", 8), chip("rise", 2))).toEqual([["batter"], ["guard", "rise"]]);
     // One that passes walls says so there, with its number (2026-12-23), and beside one that does not as a second.
-    expect(at(chip("reach", 26), chip("rise", 2))).toEqual([["reach"], ["rise"], []]);
-    expect(at(chip("hit", 9), chip("reach", 5))).toEqual([["hit", "reach"], [], []]);
+    expect(at(chip("reach", 26), chip("rise", 2))).toEqual([["reach"], ["rise"]]);
+    expect(at(chip("hit", 9), chip("reach", 5))).toEqual([["hit", "reach"], []]);
     // From the front and from behind her: two numbers of one blow.
-    expect(at(chip("hit", 9), chip("behind", 5))).toEqual([["hit", "behind"], [], []]);
-    expect(at(chip("guard", 8), chip("rise", 2))).toEqual([["guard"], ["rise"], []]);
+    expect(at(chip("hit", 9), chip("behind", 5))).toEqual([["hit", "behind"], []]);
+    expect(at(chip("guard", 8), chip("rise", 2))).toEqual([["guard"], ["rise"]]);
     // One just in waits, and what it does after that changes nothing yet.
-    expect(at(chip("waits"), chip("reach", 14))).toEqual([["waits"], ["reach"], []]);
+    expect(at(chip("waits"), chip("reach", 14))).toEqual([["waits"], ["reach"]]);
     expect(headOf({ chips: [], unread: true })).toEqual({ over: { chips: [], unread: true }, rest: [] });
     expect(headOf(null)).toEqual({ over: null, rest: [] });
   });
@@ -1392,22 +1390,24 @@ describe("a foe's crowded line", () => {
 
   // 2026-12-23, as asked: "under its feet health and at most the marks that change something this turn; everything else opens
   // with a press or the pointer on the foe".
-  it("draws the signs that change something this turn and counts the rest, however much room there is", () => {
+  it("draws what the foe carries now and leaves the rest to its hover, however much room there is", () => {
     const held = foeLineHeld([status("rise", 4), status("cracks", 2), mark("front", null, false), mark("lit", null, false), mark("stuck", 1)], null, { w: 900, h: 32 }, false);
     expect(held.shown.map(glyphOf)).toEqual(["cracks", "stuck"]);
     expect(held.folded.map(glyphOf)).toEqual(["rise", "front", "lit"]);
     expect(held.u).toBe(LINE_U);
   });
 
-  it("leaves more of them to the count where they would not be read at their size, and never what the row leaves of it", () => {
-    const signs = [status("cracks", 12), status("ravenous", 3), mark("loosed", 6), mark("reach"), mark("closing", 3), mark("stuck", 2)];
+  // 2026-12-24, as asked: "what does not fit there is smaller plates' health bar, not the sign".
+  it("leaves out what would not be read at its size, never the sign of the foe's rule, and what the row leaves of it last", () => {
+    const rule: LineSign = { mark: { glyph: "stuck", n: 2, said: "2/3", rule: true, now: true, tip: { title: "2 of 3 stuck", line: "" } } };
+    const signs = [rule, status("cracks", 12), status("ravenous", 3), mark("ring", 6), mark("reach", null, false), mark("closing", 3), mark("ore", 2)];
     for (const [w, phone] of [[208, false], [150, false], [94, true], [74, true]] as const) {
       const held = foeLineHeld(signs, { ...left, bite: 12, hit: [{ n: 6, times: 2, glyph: "hit" } as never] }, { w, h: phone ? 22 : 32 }, false, () => true, phone);
-      expect(held.u, `${w} wide`).toBeGreaterThanOrEqual(phone ? LINE_U : READ_SCALE);
-      expect(held.after!.hp).toBe(36);
+      expect(held.u, `${w} wide`).toBeGreaterThanOrEqual(phone ? HEAD_U_LEAST : READ_SCALE);
+      expect(held.shown[0], `${w} wide`).toBe(rule);
+      // On a phone's plate of its least width (five foes and more) her health after the row is its bar's and its column's.
+      expect(held.after?.hp, `${w} wide`).toBe(w === 74 ? undefined : 36);
       expect(held.folded.length, `${w} wide`).toBeGreaterThan(0);
-      // "6 more" in words, but on the narrowest plates of a small phone.
-      expect(held.brief === true, `${w} wide`).toBe(w === 74);
       expect([...held.shown, ...held.folded].map(glyphOf).sort()).toEqual(signs.map(glyphOf).sort());
       const row = foeLineItems(held, false, () => true, phone).map((f) => f(held.u, phone ? 0 : READ));
       expect(row.reduce((a, x) => a + x + LINE_GAP, -LINE_GAP), `${w} wide`).toBeLessThanOrEqual(w);
@@ -1425,18 +1425,19 @@ describe("a foe's crowded line", () => {
     expect(line.shown.map(glyphOf)).toContain("stuck");
   });
 
-  it("keeps its numbers and what the row laid makes of it, says how many signs it leaves out, and lists them in its hover and in the figure's", () => {
+  it("keeps its numbers and what the row laid makes of it, says nothing of the signs it leaves out, and lists them in the figure's hover", () => {
     const laid = page([{ uid: STONE.uids[0]! as unknown as number, at: 0 }] as never);
     expect(laid.line).toContain('data-status="cracks"');
     // The Pick takes nothing off stone, and what its Cracks take is on their own sign: "→ 40" under a foe of 40 said nothing.
     expect(laid.line).not.toContain("→");
-    const folded = /data-lists="([^"]*)"[^>]*data-folded/.exec(laid.line)?.[1]?.split(" | ") ?? [];
-    for (const [glyph, mark] of [["front", "The front foe"], ["lit", "Lit"]] as const) expect(laid.line.includes(`data-mark="${glyph}"`) !== folded.includes(mark), mark).toBe(true);
-    // 2026-12-23, as asked: "nothing hides behind dots: a small number says how many more there are".
+    const tip = laid.html.slice(0, laid.html.indexOf(`data-figure-tip="${foeFigure(STONE.foes[0]!)}"`)), lists = tip.slice(tip.lastIndexOf("<"));
+    for (const [glyph, title] of [["front", "The front foe"], ["lit", "Lit"]] as const) expect([laid.line.includes(`data-mark="${glyph}"`), lists.includes(title)], title).toEqual([false, true]);
+    // Regression (a stranger, 2026-12-24): "4 more" under each foe was read as four more foes.
     expect(laid.html).not.toContain("…");
-    if (folded.length > 0) expect(laid.line).toMatch(new RegExp(`data-folded[^>]*>${folded.length}<span[^>]*>more</`));
-    // Its cards are seen in it, and not counted under it (2026-12-23).
-    expect([laid.line.includes('data-mark="stuck"'), folded]).toEqual([false, expect.arrayContaining(["1 of 3 cards stuck"])]);
+    expect(laid.line.replace(/<[^>]*>/g, " ")).not.toMatch(/more|\+\d/);
+    // The Pick will stick in it: that stands on him before the press, in his rule's own place.
+    expect(laid.line).toMatch(/data-sign="sticks" data-sign-n="2\/3"/);
+    expect(page([]).line).toMatch(/data-rule="stuck"[^]*>1\/3</);
     const size = /font-size:([\d.]+)px/.exec(laid.line.slice(laid.line.indexOf('data-status="cracks"')))![1];
     expect(Number(size)).toBeGreaterThanOrEqual(READ);
   });

@@ -148,7 +148,7 @@ export function namesOn(m: Pick<Model, "obs" | "shown">): Names {
 type SignLook = { readonly as: "ground" | "tag" | "range" | "seam"; readonly glyph: GlyphName; readonly title: string; readonly rank: number; readonly good?: true; readonly blow?: true };
 export const SIGN: { readonly [K in SignKind]: SignLook } = {
   takes: { as: "tag", glyph: "claim", title: "Will be taken", rank: 90 },
-  eats: { as: "tag", glyph: "claim", title: "Will be eaten", rank: 90 },
+  eats: { as: "tag", glyph: "eats-light", title: "Will be eaten", rank: 90 },
   // On its block alone: a card spent on the stone wears `SPENT`.
   breaks: { as: "ground", glyph: "boulder", title: "The stone breaks", rank: 26 },
   stops: { as: "tag", glyph: "stopped", title: "Stopped", rank: 70 },
@@ -157,7 +157,7 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   sticks: { as: "tag", glyph: "stuck", title: "Sticks", rank: 68 },
   splits: { as: "tag", glyph: "stuck", title: "Splits", rank: 69, good: true },
   throws: { as: "tag", glyph: "thrown", title: "Thrown down", rank: 66 },
-  gnaws: { as: "tag", glyph: "jaws", title: "Brought down", rank: 66 },
+  gnaws: { as: "tag", glyph: "thrown", title: "Brought down", rank: 66 },
   // The pick's number stands on the block: this says why the wall there is no help.
   past: { as: "tag", glyph: "broken", title: "Dug under", rank: 41 },
   bursts: { as: "ground", glyph: "broken", title: "Breaks open", rank: 28 },
@@ -175,28 +175,29 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   rolls: { as: "tag", glyph: "rolls", title: "Rolls here", rank: 57, blow: true },
   // 2026-12-23: his step is trodden unless a card lies on it.
   treads: { as: "tag", glyph: "boulder", title: "Treads here", rank: 57, blow: true },
-  bite: { as: "tag", glyph: "jaws", title: "Bite", rank: 59, blow: true },
-  snaps: { as: "tag", glyph: "jaws", title: "Snaps back", rank: 58, blow: true },
+  bite: { as: "tag", glyph: "bitten", title: "Bite", rank: 59, blow: true },
+  // The Den Mother's alone, which no wall meets: a wolf's stands beside his blow (table.tsx `withSnaps`).
+  snaps: { as: "tag", glyph: "snap-past", title: "Snaps back", rank: 58, blow: true },
   spear: { as: "tag", glyph: "spear", title: "Spear", rank: 58, blow: true },
   cap: { as: "tag", glyph: "coil", title: "No further", rank: 50 },
   pushes: { as: "tag", glyph: "pushed", title: "Pushed", rank: 40 },
   calls: { as: "tag", glyph: "arrive", title: "Calls", rank: 40 },
   raises: { as: "tag", glyph: "got-up", title: "Got up", rank: 40 },
-  turns: { as: "range", glyph: "turned", title: "The shield goes here", rank: 30 },
+  turns: { as: "range", glyph: "stopped", title: "The shield goes here", rank: 30 },
   lowers: { as: "range", glyph: "loosed", title: "The shield comes down", rank: 30, good: true },
   rounds: { as: "tag", glyph: "turned", title: "Goes to the back", rank: 30 },
   comes: { as: "ground", glyph: "crawler", title: "Comes here next", rank: 20 },
-  nears: { as: "ground", glyph: "jaws", title: "Comes here next", rank: 20 },
+  nears: { as: "ground", glyph: "bitten", title: "Comes here next", rank: 20 },
   digs: { as: "seam", glyph: "ore", title: "Digs your ore", rank: 9 },
   loosens: { as: "seam", glyph: "ore", title: "Shakes ore loose", rank: 9, good: true },
-  shakes: { as: "tag", glyph: "loosed", title: "Light falls out", rank: 10, good: true },
+  shakes: { as: "tag", glyph: "sack", title: "Light falls out", rank: 10, good: true },
   hands: { as: "tag", glyph: "carried", title: "Will carry it off", rank: 42 },
   gives: { as: "tag", glyph: "loosed", title: "Yours again", rank: 12, good: true },
   stone: { as: "ground", glyph: "boulder", title: "Stone", rank: 45 },
   frost: { as: "ground", glyph: "frozen", title: "Will freeze", rank: 44 },
   "laid-pick": { as: "ground", glyph: "foe-pick", title: "Pick", rank: 25 },
   "digs-under": { as: "ground", glyph: "foe-pick", title: "Pick", rank: 25 },
-  waits: { as: "ground", glyph: "jaws", title: "Waits", rank: 24 },
+  waits: { as: "ground", glyph: "bitten", title: "Waits", rank: 24 },
   faces: { as: "tag", glyph: "rolls", title: "Faces this block", rank: 23 },
   hangs: { as: "ground", glyph: "crawler", title: "Hangs here", rank: 22 },
   lamp: { as: "ground", glyph: "lit", title: "Lit next turn", rank: 4 },
@@ -221,6 +222,9 @@ const SPARED: SignLook = { as: "ground", glyph: "boulder", title: "The step brea
 const spared = (s: Sign): boolean => s.kind === "breaks" && "block" in s.on && s.n !== undefined;
 /** How a sign is drawn: by its kind, and `breaks` by whether it is the card that is spent or a step of the Mason's. */
 const lookOf = (s: Sign): SignLook => (s.kind !== "breaks" ? SIGN[s.kind] : "card" in s.on ? SPENT : spared(s) ? SPARED : SIGN.breaks);
+
+/** The glyph a sign wears. */
+export const signGlyph = (s: Sign): GlyphName => lookOf(s).glyph;
 
 /** Worst first: by kind, and of two of a kind the larger number. */
 export const worstFirst = (a: Sign, b: Sign): number => lookOf(b).rank - lookOf(a).rank || (b.n ?? 0) - (a.n ?? 0);
@@ -321,8 +325,8 @@ const TAG = { desk: { h: 38, glyph: 30, px: 28, pad: 7 }, phone: { h: 21, glyph:
 
 /** How much of its size a sign's tag is drawn at in a row whose chips are at `u`, its number no smaller than `least`; and how wide it stands. */
 export const tagScale = (phone: boolean, u: number, least: number): number => Math.max((26 * u) / TAG[phone ? "phone" : "desk"].h, least / TAG[phone ? "phone" : "desk"].px);
-export function tagWidth(sign: Sign, phone: boolean, k: number): number {
-  const t = TAG[phone ? "phone" : "desk"], n = numberOf(sign);
+export function tagWidth(sign: Sign, phone: boolean, k: number, says?: string): number {
+  const t = TAG[phone ? "phone" : "desk"], n = says ?? numberOf(sign);
   return (phone ? 3 : 4) + k * Math.max(t.h, 2 * t.pad + t.glyph + (n === null ? 0 : 3 + String(n).length * 0.62 * t.px));
 }
 

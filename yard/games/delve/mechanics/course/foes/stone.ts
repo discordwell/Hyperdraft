@@ -7,7 +7,7 @@ import type { Foe } from "./foe.ts";
 import { giveBack, intoArms } from "./holds.ts";
 
 /** The stuck cards that split it. */
-const SPLITS = 3;
+export const SPLITS = 3;
 
 export const stone: Foe = {
   says: () => "The first card to strike it each Work sticks in it and does nothing. Three stuck cards split it.",

@@ -165,9 +165,9 @@ describe("the fight page", () => {
     const o = engine.observe(s);
     const front = o.turn!.course.foes.find((f) => f.front)!;
     const page = render(s);
-    // 2026-12-23, as asked (bodies first): it stands at the front, and its plate counts that sign with the others it lists.
-    const marks = page.split(`data-marks-of="${foeFigure(front.uid)}"`)[1]!.split("</div>")[0]!;
-    expect(/data-lists="([^"]*)"[^>]*data-folded/.exec(marks)![1]).toContain("The front foe");
+    // 2026-12-24, as asked: that sign is behind the pointer only, never on its plate.
+    expect(tagsWith(page, { "data-figure-tip": foeFigure(front.uid) })[0]).toMatch(/data-lists="[^"]*The front foe/);
+    expect(page.split(`data-marks-of="${foeFigure(front.uid)}"`)[1]!.split("</div>")[0]!).not.toContain('data-mark="front"');
   });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-screen 1 and 6, looker-rules 8, looker-first-timer F5): a foe's marks stood beside

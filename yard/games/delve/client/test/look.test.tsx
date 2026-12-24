@@ -144,7 +144,7 @@ describe("the glyphs", () => {
   });
 
   it("draws each of a foe's marks with an ink of its own beside the keyline, so none reads as a letter", () => {
-    for (const name of ["front", "lit", "dark", "night", "snap"] as const) expect(coloursIn(glyphs[name].svg).filter((c) => INKS.has(c) && c !== INK.key).length, name).toBeGreaterThan(0);
+    for (const name of ["front", "lit", "dark", "night"] as const) expect(coloursIn(glyphs[name].svg).filter((c) => INKS.has(c) && c !== INK.key).length, name).toBeGreaterThan(0);
   });
 
   // LN108 (the maintainer, 2026-12-11): the laid lamp glyph was shared by the light that stays and the light that leaves.

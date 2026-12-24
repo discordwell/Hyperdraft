@@ -39,6 +39,8 @@ function page(state: DelveState, { form, size }: (typeof FORMS)[number]): string
 
 /** The signs drawn in a stretch of markup, in order. */
 const glyphs = (markup: string): string[] => [...markup.matchAll(/data-glyph="([^"]*)"/g)].map((m) => m[1]!);
+/** The opening tag that holds an attribute. */
+const tagOf = (markup: string, attr: string): string => ((i) => (i < 0 ? "" : markup.slice(markup.lastIndexOf("<", i), markup.indexOf(">", i) + 1)))(markup.indexOf(attr));
 /** The markup of a foe's part from its opening tag to the next `</div>`. */
 const partOf = (markup: string, attr: string, uid: number): string => markup.split(`${attr}="${foeFigure(uid)}"`)[1]?.split("</div>")[0] ?? "";
 
@@ -82,8 +84,8 @@ describe("what the dark does here", () => {
       for (const e of dark) {
         const uid = e.uid as unknown as number;
         const line = partOf(markup, "data-marks-of", uid), head = partOf(markup, "data-head-of", uid);
-        const under = line.split("data-folded")[0]!;
-        const lists = /data-lists="([^"]*)"[^>]*data-folded/.exec(line)?.[1] ?? "";
+        const under = line;
+        const lists = (/<span[^>]*data-lists="([^"]*)"[^>]*>/.exec(tagOf(markup, `data-figure-tip="${foeFigure(uid)}"`))?.[1] ?? "");
         const say = (what: string) => wrong.push(`${f.id}: ${e.name} ${what}; its line reads ${glyphs(under).join(" ")} and lists ${lists}`);
         if (e.justIn) continue;
         if (glyphs(head).includes("unread") !== (e.intentHidden === true)) say("says over its head that its move is hidden where it shows, or not where it is");
