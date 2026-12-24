@@ -362,7 +362,7 @@ export const NONE: Cards = {
       rule: ["cast: arm()"],
     },
     practised: {
-      text: "Maren gives an arm, 10 health: a Quick 6/6. Win while it stands, and she has it back.",
+      text: "Maren gives an arm, 10 health: a Quick 6/6, 2 bigger for each 10 she lacks, hit whenever she is. Win while it stands, and she has it back.",
       rule: ["cast: arm(1)"],
     },
   }),
