@@ -19,6 +19,7 @@ import client from "../index.tsx";
 import { rowOf, spotSays, spotSign } from "../../mechanics/line/spots.ts";
 import { signRows } from "../place-marks.ts";
 import { UNMET, layerOf, mapGlyphs, spotKindsOf, stopWords, trickOf, whoWaits, zineGeometry } from "../grid.tsx";
+import { cornerSizes } from "../margins.ts";
 import { printOf } from "../paper-map.tsx";
 import { spotsAhead } from "../sets-ahead.ts";
 import { COSTS, MAP } from "../skin/palette.ts";
@@ -216,6 +217,25 @@ describe("the run page's view of the act ahead", () => {
       }
       expect(stops.filter((x) => x.kind === "door").map((x) => x.who?.art)).toEqual([cutOut("many")]);
     }
+  });
+
+  // Regression (2026-12-24, 844 by 390): at the top stop before Act 1's boss she stood with her head under the map's sign at the page's corner.
+  it("stands nobody with their head under the four signs at a phone's corner", () => {
+    const px = (style: string, of: string): number => Number(new RegExp(`(?:^|;)${of}:(-?[0-9.]+)px`).exec(style)![1]);
+    const last = playTo(3, (_, o) => o.screen.view === "board" && (o.run.map?.next ?? []).some((id) => o.run.map!.stops.find((x) => x.id === id)!.kind === LAST_STOP), walkOn);
+    const signs = cornerSizes(844, true);
+    let under = 0;
+    for (const s of [ways, last]) {
+      const html = renderState(client, s, [844, 390], "phone");
+      for (const x of mapOf(s).stops) {
+        const from = html.indexOf(` data-stop="${x.id}"`), at = attr(tagsWith(html, { "data-stop": x.id })[0]!, "style")!, d = px(at, "width"), end = html.indexOf(" data-stop=", from + 1);
+        const who = tagsWith(html.slice(from, end < 0 ? undefined : end), {}).find((t) => t.includes("data-stands="));
+        if (who === undefined || px(at, "left") + d / 2 < signs.x) continue;
+        under++;
+        expect(px(at, "top") + d / 2 + 0.34 * d - px(attr(who, "style")!, "height"), x.id).toBeGreaterThanOrEqual(signs.foot - 0.5);
+      }
+    }
+    expect(under).toBeGreaterThan(4);
   });
 
   // "Quiet Please, Lost Property Stash, ladder up" (2026-12-23): two names ran into the next stop's.
