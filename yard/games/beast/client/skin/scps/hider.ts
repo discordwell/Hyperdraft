@@ -13,11 +13,11 @@ import { Air, Bones, Spring, between, chance, cloud, hairy, knee, lensOf, lin, l
 // basket; and in the cage behind one bar.
 const { sin, cos, PI, max, min, abs, hypot } = Math;
 
-type P = 'base' | 'mid' | 'crown' | 'shL' | 'elL' | 'wrL' | 'fiL' | 'shR' | 'elR' | 'wrR' | 'fiR';
+type P = 'base' | 'sole' | 'mid' | 'crown' | 'shL' | 'elL' | 'wrL' | 'fiL' | 'shR' | 'elR' | 'wrR' | 'fiR';
 /** Shaped with its arms held out, so that they are its own all round. L is the one on the left of the picture. */
-const REST: Stand<P> = { base: [5, 0, -16], mid: [5, 44, -16], crown: [0, 86, -12], shL: [-32, 54, -4], elL: [-64, 46, 4], wrL: [-93, 36, 10], fiL: [-101.4, 33, 11.6], shR: [42, 54, -4], elR: [74, 46, 4], wrR: [103, 36, 10], fiR: [111.4, 33, 11.6] };
-const BONES: readonly BoneOf<P>[] = [{ from: 'base', to: 'mid' }, { from: 'mid', to: 'crown' }, { from: 'shL', to: 'elL' }, { from: 'elL', to: 'wrL' }, { from: 'wrL', to: 'fiL' }, { from: 'shR', to: 'elR' }, { from: 'elR', to: 'wrR' }, { from: 'wrR', to: 'fiR' }];
-const TRUNK = 1, HAND = { L: 4, R: 7 } as const;
+const REST: Stand<P> = { base: [5, 0, -16], sole: [5, 10, -16], mid: [5, 44, -16], crown: [0, 86, -12], shL: [-32, 54, -4], elL: [-64, 46, 4], wrL: [-93, 36, 10], fiL: [-101.4, 33, 11.6], shR: [42, 54, -4], elR: [74, 46, 4], wrR: [103, 36, 10], fiR: [111.4, 33, 11.6] };
+const BONES: readonly BoneOf<P>[] = [{ from: 'base', to: 'mid' }, { from: 'mid', to: 'crown' }, { from: 'shL', to: 'elL' }, { from: 'elL', to: 'wrL' }, { from: 'wrL', to: 'fiL' }, { from: 'shR', to: 'elR' }, { from: 'elR', to: 'wrR' }, { from: 'wrR', to: 'fiR' }, { from: 'base', to: 'sole' }];
+const TRUNK = 1, FLOOR = 8, HAND = { L: 4, R: 7 } as const;
 
 function flesh(): Lump[] {
   const l: Lump[] = [
@@ -25,7 +25,9 @@ function flesh(): Lump[] {
     // Its brow hangs far out over where its mouth is.
     lump(1, [-20, 64, 8], [16, 64, 8], 10, 10, { soft: 18 }),
     // Its feet, two heaps before it.
-    lump(0, [40, 6, 6], [49, 5, 10], 13, 9, { soft: 8 }), lump(0, [-34, 6, 4], [-42, 5, 8], 12, 8, { soft: 8 }),
+    lump(0, [40, 8, 6], [50, 5, 11], 14, 9, { soft: 8 }), lump(0, [-33, 7, 4], [-42, 5, 9], 13, 8, { soft: 8 }),
+    // It lies out over the floor to both sides, wider the lower.
+    lump(0, [38, 20, -14], [62, 3, -10], 20, 9, { soft: 16 }), lump(0, [-28, 20, -14], [-52, 3, -10], 20, 9, { soft: 16 }),
   ];
   for (const [s, up, x] of [['L', 2, -1], ['R', 5, 1]] as const) {
     const sh = REST[`sh${s}`], el = REST[`el${s}`], wr = REST[`wr${s}`];
@@ -34,9 +36,11 @@ function flesh(): Lump[] {
   l.push(lump(0, [0, -3000, 0], [0, -3000, 0], 3000, 3000, { cut: true, soft: 4 }));
   return l;
 }
-const DARK = lin(0x21170f), FUR = lin(0x48382b), TIPS = lin(0x937459), RUST = lin(0x5e3c27);
+const DARK = lin(0x170f0b), FUR = lin(0x35261d), TIPS = lin(0x7a5640), RUST = lin(0x4a2a1b);
 const skin = (): THREE.BufferGeometry => sculpt('hider', () => ({
   lumps: flesh(), cell: 3.1, stiff: .34, coat: [-.8, .02, -1],
+  // However far it leans, its hem stays on the floor.
+  holds: ({ x, y }) => [FLOOR, abs(x - 5) > 76 ? 0 : 1 - smooth(y, 5, 36)],
   paint: ({ x, y, z, open }) => mixed(mixed(DARK, [0, 0, 0], .45), DARK, .6 * open * (.5 + .5 * cloud(x * .1, y * .1, z * .1))),
 }));
 /** Its hair: long, matted into locks, parted over its brow and hanging from there. */
@@ -50,26 +54,26 @@ const hair = (part: 'near' | 'under'): THREE.BufferGeometry => locks(`hider ${pa
     return null;
   }, top = part === 'near';
   return {
-    many: top ? 2300 : 1000, wide: top ? 4.7 : 7.6, seed: top ? 0 : 40, steps: top ? 6 : 4, lifts: top ? .34 : .16, falls: [0, -1.5, .12],
-    long: ({ x, y, z }) => { const a = arm(x, y, z); return a !== null ? mix(19, 7, smooth(a[1], .6, 2)) : min(top ? 25 : 17, 6 + .6 * y) * (z > 8 && y < 70 && y > 50 && abs(x + 2) < 26 ? .78 : 1); },
+    many: top ? 3300 : 1000, wide: top ? 3.7 : 7.6, seed: top ? 0 : 40, steps: top ? 6 : 4, lifts: top ? .34 : .16, falls: [0, -1.5, .12],
+    long: ({ x, y, z }) => { const a = arm(x, y, z); return a !== null ? mix(21, 11, smooth(a[1], .6, 2)) : min(top ? 25 : 17, 6 + .6 * y) * (z > 8 && y < 70 && y > 50 && abs(x + 2) < 26 ? .78 : 1); },
     lies: ({ x, y, z, n }) => {
       const a = arm(x, y, z);
       if (a !== null) { const e = REST[`sh${a[0]}`], w = REST[`wr${a[0]}`], l = 1 / 62; return [(w[0] - e[0]) * l + .8 * (cloud(x * .2, y * .2, z * .2) - .5), (w[1] - e[1]) * l - .5, (w[2] - e[2]) * l + .8 * (cloud(x * .2 + 7, y * .2, z * .2) - .5)]; }
       // Out from the top of its head, and down; heaped out over the floor at its foot.
       const from = smooth(y, 60, 90), u = x * .11, v = y * .11, w = z * .11, tousled = 1.5;
-      return [(x - 1) * .035 * from + n[0] * .3 + (x < -4 && y > 50 ? -.25 : x > 4 && y > 50 ? .25 : 0) + tousled * (cloud(u, v, w) - .5), -1 + .8 * from + .5 * (1 - smooth(y, 3, 18)) + .5 * tousled * (cloud(u + 9, v, w) - .5), .3 * from + n[2] * .3];
+      return [(x - 1) * .035 * from + n[0] * .3 + (x < -4 && y > 50 ? -.25 : x > 4 && y > 50 ? .25 : 0) + tousled * (cloud(u, v, w) - .5), -1 + .8 * from + .5 * (1 - smooth(y, 3, 18)) + .5 * tousled * (cloud(u + 9, v, w) - .5), (.3 + .03 * max(0, z + 34)) * from + n[2] * .3];
     },
-    paint: ({ x, y, z, own }): Rgb => mixed(mixed(top ? FUR : DARK, TIPS, (top ? .55 : .2) * own * smooth(cloud(x * .07, y * .07, z * .07 + 4), .3, .7)), RUST, .4 * smooth(cloud(x * .05 + 9, y * .05, z * .05), .45, .75)),
+    paint: ({ x, y, z, own }): Rgb => mixed(mixed(top ? FUR : DARK, TIPS, (top ? .6 : .2) * own * own * smooth(cloud(x * .07, y * .07, z * .07 + 4), .3, .7)), RUST, .4 * smooth(cloud(x * .05 + 9, y * .05, z * .05), .45, .75)),
   };
 });
 
-const claw = coat(0x9c9182, .3, .03, .8), hide = coat(0x2c1d15, .1, .02, .5), knuckle = coat(0x3c2a20, .12, .02, .5), tooth = coat(0xc79a52, .22, .08), pale = coat(0xe6cf98, .2, .1), hollow = coat(0x040305, -.8, 0, -1), gum = coat(0x2a0d0f, .1, .01, -.6);
+const claw = coat(0x6d6459, .32, .02, .5), hide = coat(0x23170f, .1, .01, -.2), knuckle = coat(0x33241b, .1, .01, -.2), tooth = coat(0xc79a52, .22, .08), pale = coat(0xe6cf98, .2, .1), hollow = coat(0x040305, -.8, 0, -1), gum = coat(0x1d0a0b, -.3, 0, -1);
 const plastic = coat(0x2b2b2e, .1, .02, .6), metal = coat(0x82878c, .7, .02), pot = coat(0xa2593a, -.5, .04), soil = coat(0x2a1c14, -.8, .02), stalk = coat(0x5e6b35, -.3, .04), leaf = coat(0x3f6b3a, .12, .04, .5), leaf2 = coat(0x5d8a45, .12, .05, .4), wire = coat(0x8f969c, .62, .03), sheet = coat(0xe9e6db, -.4, .1), steel_ = coat(0xb7c2ca, .72, .03, .4);
 
 /** Three long fingers and a thumb: a palm at 0, its fingers up (+y) and hooked to the lens (+z) over what it holds. */
 function paw(kit: Kit, on: Piece, side: number): (grips: number, spread: number) => void {
   on.scale.setScalar(1.3);
-  on.ball(hide, 0, 1.6, 0, 5.2, 5, 3.4); on.ball(hide, 0, -2.6, .4, 4.2, 4.6, 3.6);
+  on.ball(hide, 0, 1.6, 0, 5.2, 5, 3.4); on.ball(hide, 0, -2.6, .2, 3, 4.8, 2.7);
   const fingers = [-1, 0, 1, 2].map(k => {
     const thumb = k === 2, root = kit.joint(on, thumb ? side * 4.6 : k * 3.5, thumb ? .6 : 5 - abs(k), .6), tip = kit.joint(root, 0, thumb ? 5 : 8.4 - abs(k), 0);
     const l = thumb ? 5 : 8.4 - abs(k);
@@ -133,7 +137,7 @@ const armed = (so: Stand<P>, side: 'L' | 'R', wrist: V3, way: V3, out: V3): Stan
 const risen = (so: Stand<P>, up: number, lean: number): Stand<P> => moved(so, { mid: [lean * .35, up * .5, 0], crown: [lean, up, 0], shL: [lean * .6, up * .7, 0], shR: [lean * .6, up * .7, 0] });
 
 export const hider: Build = kit => {
-  const { mood } = kit, TURN = .2, bones = new Bones(kit, REST, BONES), { stage } = bones, geometry = skin(), body = worn(kit, 'under', { rough: 'roughnessFactor = 1.;' }).material, coat_ = hairy(kit, { strands: 6, sways: .035, gleam: .55 });
+  const { mood } = kit, TURN = .2, bones = new Bones(kit, REST, BONES), { stage } = bones, geometry = skin(), body = worn(kit, 'under', { rough: 'roughnessFactor = 1.;' }).material, coat_ = hairy(kit, { strands: 6, sways: .035, gleam: .4 });
   kit.turn(TURN);
   bones.hang(geometry, body);
   for (const part of ['under', 'near'] as const) bones.hang(hair(part), coat_.material);
