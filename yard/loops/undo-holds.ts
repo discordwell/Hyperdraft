@@ -18,11 +18,17 @@ import { endOf, fightOf, legalOf } from "./own-player.ts";
 import { openUp } from "./page-up.ts";
 import { type Browser, type Page, type Win, pastPanels, revisionOf } from "./whole.ts";
 
-export const UNDO = '[data-control="undo"]:not([disabled]):visible';
+/** A control by its name, in the page or, in a game with a page of its own (Ponderous), in that page's frame. */
+export async function named(page: Page, control: "undo" | "end-turn"): Promise<ReturnType<Page["locator"]>> {
+  const at = `[data-control="${control}"]:not([disabled]):visible`, own = page.frameLocator('iframe[data-region="play"]').locator(at);
+  return (await own.count()) > 0 ? own : page.locator(at);
+}
 /** END TURN by the page's own control, beside the keys that may end one; and how often a way is tried, half a second apart. */
 const CONTROL = "control";
 const WAYS = [CONTROL, "Space", "e"];
 const END_TRIES = 12;
+/** The same for a page of a game's own, which the shell can't call still: a press while something plays there only ends that, and the eye's way into a fight takes up to 13 seconds with no graphics card (Ponderous, 2026-12-24). */
+const OWN_TRIES = 36;
 /** The most acts made in the look for one that can be taken back, and actions of a run in the look for its first ended turn. */
 const ACTS = 12;
 const FAR = 600;
@@ -74,15 +80,19 @@ async function asked(page: Page, e: E, at: S, way: string, waitMs: number): Prom
         const g = await page.evaluate((k) => (window as unknown as Win).__yard.gesture(k), k);
         p ??= g?.kind === "click" ? await seenPoint(page, g.at) : null;
       }
-      if (p === null) return false;
-      await page.mouse.click(p.x, p.y);
+      if (p !== null) await page.mouse.click(p.x, p.y);
+      else {
+        const button = await named(page, "end-turn");
+        if ((await button.count()) === 0) return false;
+        await button.first().click();
+      }
     } else await page.keyboard.press(way);
     await still(page, waitMs);
     return (await revisionOf(page)) !== before;
   };
   /** The same, tried for some seconds: the page may still be drawing what came before. A key that UNDO's own button keeps for itself, pressed a moment ago, is no dead board. */
   const ends = async (by: readonly ActionKey[]): Promise<boolean> => {
-    const tries = way === CONTROL ? 2 : END_TRIES;
+    const tries = (await page.locator('iframe[data-region="play"]').count()) > 0 ? OWN_TRIES : way === CONTROL ? 2 : END_TRIES;
     for (let i = 0; i < tries; i++) {
       if (i === tries / 2) await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       if (await endBy(by)) return true;
@@ -104,8 +114,9 @@ async function asked(page: Page, e: E, at: S, way: string, waitMs: number): Prom
       const took = await page.evaluate((k) => (window as unknown as Win).__yard.act(k), key);
       await still(page, waitMs);
       if (!took.ok) return null;
-      if ((await page.locator(UNDO).count()) > 0) {
-        await page.locator(UNDO).first().click();
+      const undo = await named(page, "undo");
+      if ((await undo.count()) > 0) {
+        await undo.first().click();
         undone = true;
         await still(page, waitMs);
         return by;
@@ -123,6 +134,9 @@ async function asked(page: Page, e: E, at: S, way: string, waitMs: number): Prom
       y.setSpeed("normal");
     }, [at, `${MOTION_TAG}:light`] as const);
     await still(page, waitMs);
+    // Whoever plays has pressed something there: the keys go to the game's own frame, where it has one.
+    const own = page.locator('iframe[data-region="play"]');
+    if ((await own.count()) > 0) await own.first().focus();
     if (!(await ends(endsFrom(e, at)))) return "no such way";
     await pastPanels(page);
     const by = await undoneAct();
