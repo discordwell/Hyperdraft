@@ -146,13 +146,31 @@ describe("the way to a fight", () => {
     const box = boxFor({ w: 1728, h: 934 }, "desk", true);
     if (!box.ok) throw new Error("no box");
     const cars = (obs: LtObs, from: LtObs): readonly string[] => stageScene({ obs, shown: from, before: from, view: null, legal: [], shell: SHELL } as unknown as Model, box.box, "run")!.figures.filter((f) => String(f.id).startsWith("car:")).map((f) => f.art);
-    // The run played on from its first fight until she sets out for another with something on her train. (Whichever way the
-    // sim's player goes: it stood still at the first way to a fight, and failed each time that player learnt something.)
-    const player = enginePlayer(engine, game, makeBot(game, { bot: "greedy" }));
-    let c = WON as { readonly step: Committed<Shape>; readonly state: LtState };
-    const setsOut = (): boolean => c.step.before.inner.screen.view === "board" && c.step.after.inner.screen.view === "encounter" && cars(c.step.before, c.step.before).some((art) => art !== ART.flat);
-    for (let n = 0; n < 400 && !setsOut() && c.step.after.inner.screen.view !== "over"; n++) c = take(c.state, player.next(c.state)[0]!);
-    expect(setsOut()).toBe(true);
+    // Her first fight won with a card left on her front carriage: one is laid, coupled as the turn ends, and the foes, a
+    // scratch from falling, are struck.
+    // (No player of the sim's goes here: what it leaves on her train, and which way it goes, changes with what it learns.)
+    let won: { readonly step: Committed<Shape>; readonly state: LtState } = { ...WON, state: structuredClone(WON.fight) };
+    if (won.state.inner.screen.screen === "encounter") for (const e of won.state.inner.screen.enc.enemies) e.hp = 1;
+    for (const does of ["lay:", "endTurn:", "play:", "play:", "play:"]) {
+      const key = engine.observe(won.state).legal.find((l) => (l.key as string).startsWith(does))?.key;
+      if (key !== undefined) won = take(won.state, key as ActionKey);
+    }
+    expect(won.step.after.inner.screen.view).toBe("reward");
+    // On to the next, by what the pages between them offer: a way to a fight where there is one, else the first not tried yet.
+    const loaded = (c: { readonly step: Committed<Shape> }): boolean => cars(c.step.before, c.step.before).some((art) => art !== ART.flat);
+    const setsOut = (c: { readonly step: Committed<Shape> }): boolean => c.step.before.inner.screen.view === "board" && c.step.after.inner.screen.view === "encounter";
+    const goesOn = (from: LtState, left: number): { readonly step: Committed<Shape>; readonly state: LtState } | null => {
+      const ways = engine.observe(from).legal.map((l) => take(from, l.key as ActionKey));
+      const way = ways.find((w) => setsOut(w) && loaded(w));
+      if (way !== undefined || left === 0) return way ?? null;
+      for (const w of ways) {
+        const found = w.step.after.inner.screen.view === "encounter" || w.step.after.inner.screen.view === w.step.before.inner.screen.view ? null : goesOn(w.state, left - 1);
+        if (found !== null) return found;
+      }
+      return null;
+    };
+    const c = goesOn(won.state, 5)!;
+    expect(c, "a way to the next fight with a loaded train").not.toBeNull();
     const { before, after } = c.step;
     expect(cars(after, before)).toEqual(cars(before, before).map(() => ART.flat));
   });

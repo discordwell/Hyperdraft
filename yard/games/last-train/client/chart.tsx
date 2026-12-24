@@ -258,11 +258,18 @@ const FOES_DO: Readonly<Record<Trouble, string>> = { ahead: "most of them put Dr
 /** What a boss does that a train is built for on the way to him, said from the act's first stop on. */
 const BOSS_DOES: Readonly<Record<string, string>> = { devil_table: "Only the carriages beside his table can hit him, and each Highball brings up one more." } satisfies Partial<Record<FoeKey, string>>;
 
+/** The Hangman's taking of her back carriage (content/map.ts `a1-late`), said at the row where he does it and, by its day, on his own sign. */
+const TAKES = {
+  // Asked for in these words, 2026-12-24.
+  here: "The Hangman takes your back carriage as you get here. Beat him, and you have it back.",
+  on: (day: number): string => `The Hangman takes your back carriage on day ${day}. Beat him, and you have it back.`,
+} as const;
+
 /** Who tells her what stands at the Unknown stops: the rider whose rule it is. */
 const TELLS = Object.values(RIDERS).find((r) => r.rules.some((x) => x.do === "while" && x.what === "knowsUnknown"))?.name;
 
-/** What the run knows of the stops ahead (shape.tsx `RoadObs.known`), and her health, which a price there is said against. */
-export type Knows = { readonly known: NonNullable<LtObs["road"]>["known"]; readonly hp: number };
+/** What the run knows of the stops ahead (shape.tsx `RoadObs.known`), her health, which a price there is said against, and the row where whoever waits takes her back carriage while that is ahead (shape.tsx `RunTrain.takesAt`). */
+export type Knows = { readonly known: NonNullable<LtObs["road"]>["known"]; readonly hp: number; readonly takesAt?: number | undefined };
 
 /** How a stop stands on the way she plans: marked on it, how many of its stops going there would close, whether she has marked one before, and whether the chart is only looked at. */
 export type Planned = Parameters<SheetProps["said"]>[2];
@@ -292,7 +299,7 @@ export function stopSaid(map: MapFacts, act: number, id: string, state: StopStat
   const trouble = foesOf(s);
   const stand = trouble === null || !ahead ? foes : foes.map((x) => `${x}: ${FOES_DO[trouble]}`);
   const told = ahead && KNOWN(s) && TELLS !== undefined ? `${TELLS} knows what it is.` : "";
-  const line = [boss !== null ? `The boss at the end of Act ${act}. ${BOSS_DOES[boss.foe] ?? ""}`.trim() : (s.name ?? ""), s.pays === undefined && there === undefined ? cap(says) : "", told, ...stand, s.left?.says ?? "", s.waits?.says ?? "", state === "taken" || state === "shut" || s.pays?.relic !== true ? "" : FITTING_LINE, now[state]].map(sentence).filter((x) => x !== "").join(" ");
+  const line = [boss !== null ? `The boss at the end of Act ${act}. ${run?.takesAt === undefined ? (BOSS_DOES[boss.foe] ?? "") : TAKES.on(run.takesAt + 1)}`.trim() : (s.name ?? ""), s.pays === undefined && there === undefined ? cap(says) : "", told, ...stand, s.left?.says ?? "", s.waits?.says ?? "", state === "taken" || state === "shut" || s.pays?.relic !== true ? "" : FITTING_LINE, now[state]].map(sentence).filter((x) => x !== "").join(" ");
   const named = s.name === undefined || last ? word : `${word}, ${s.name}`;
   const where = foes.map((x) => `, ${x.toLowerCase()}`).join("");
   // To whoever cannot see it, the name says what is won there and what was left there too.
@@ -532,7 +539,9 @@ export function runParts(m: Model): RunParts {
     if (a?.t === "mech" && a.payload.startsWith(`${TRAIN_ACTS.buck}:`)) continue;
     plain.push(l.key);
   }
-  return { stops: stopsOpen(m.legal), berth, plain };
+  // The cards for the Berth stand as they do in her deck, as everywhere she picks one of them (bench.tsx `kindsOf`).
+  const place = (b: BerthItem): number => (b.flatcar === null ? (pageObs(m)?.inner.run.deck.findIndex((c) => (c.uid as unknown as number) === b.card) ?? -1) : -1);
+  return { stops: stopsOpen(m.legal), berth: berth.sort((a, b) => place(a) - place(b)), plain };
 }
 
 /** A control on the board beside her: lit as a stop she can go to is, the board wide. */
@@ -905,16 +914,20 @@ export function sheetOf(m: Model, o: Observation, map: MapFacts, parts: RunParts
   const said = chartWords(map, act, bosses);
   const now = m.shown === null ? null : (m.obs?.inner ?? null);
   const to = now !== null && now.run.act === act ? (mapOf(now)?.at ?? null) : null;
+  const road = pageObs(m)?.road;
+  const takesAt = road?.train.takesAt;
+  const waits = waitingAt(act, bosses);
   return {
     act,
     name: game.content.acts[act - 1]?.name ?? "",
     map: said,
     open: parts.stops,
     phone,
-    boss: { ...waitingAt(act, bosses), hauls: act === 1 && pageObs(m)?.road?.train.hauled === true },
+    boss: { ...waits, hauls: act === 1 && road?.train.hauled === true },
+    omen: takesAt === undefined ? null : { row: takesAt, mark: { glyph: "flatcar", text: "−1" }, tip: { title: waits.name, line: TAKES.here }, page: "t:carriage-short" },
     foesOf: (id) => foesOf(map.stops.find((s) => s.id === id)!),
     day: dayTip(o.run.day),
-    said: (id, state, plan) => stopSaid(said, act, id, state, plan, bosses, { known: pageObs(m)?.road?.known, hp: o.run.hp }),
+    said: (id, state, plan) => stopSaid(said, act, id, state, plan, bosses, { known: road?.known, hp: o.run.hp, takesAt }),
     runTo: to !== map.at ? to : null,
     late: () => pageLate(m),
     board: to !== null && to !== map.at ? null : boardOf(m, o, parts, phone, tx, drink),
