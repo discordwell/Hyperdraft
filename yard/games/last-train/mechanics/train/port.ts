@@ -53,7 +53,7 @@ import {
 import type { Act, Bolted, By, Drew, FoeView, HandCard, Hears, StandingName, TrainCtx, TrainPort, TrainState } from "../types.ts";
 import { TRAIN, at, carsNamed, flatActs, hearsOf } from "../types.ts";
 import { BOXCAR, CINDER } from "../../content/keys.ts";
-import { dropCinders, panOf, takeCinder } from "../ash/pan.ts";
+import { dropCinders, emptyPan, panOf, takeCinder } from "../ash/pan.ts";
 import { ashTuning } from "../ash/tuning.ts";
 import { boltedOf, foeInFight } from "./bolted.ts";
 import { cardData, dataOf, foeDataOf } from "./data.ts";
@@ -115,13 +115,13 @@ function namesOf(es: EncSim, e: EnemyState, ctx: TrainCtx, foes: readonly FoeVie
 
 /** The board's foes. */
 function foesOn(es: EncSim): FoeView[] {
-  const status = statusThat(es, "takesMore");
+  const [flag, strength] = [statusThat(es, "takesMore"), statusThat(es, "hitBonus")];
   const views: FoeView[] = [];
   for (const e of es.enc.enemies) {
     if (e.hp <= 0) continue;
     const d = foeDataOf(es.game, e.enemy);
-    const flagged = status !== null && ((e.statuses as StatusStacks)[status] ?? 0) > 0;
-    views.push({ uid: e.uid, key: e.enemy, hp: e.hp, maxHp: e.maxHp, at: d?.at ?? "alongside", role: d?.role ?? null, inWay: d?.inWay === true, flagged });
+    const has = (of: string | null): number => (of === null ? 0 : ((e.statuses as StatusStacks)[of] ?? 0));
+    views.push({ uid: e.uid, key: e.enemy, hp: e.hp, maxHp: e.maxHp, at: d?.at ?? "alongside", role: d?.role ?? null, inWay: d?.inWay === true, flagged: has(flag) > 0, strength: has(strength) });
   }
   return views;
 }
@@ -302,6 +302,7 @@ export function portOf(es: EncSim): TrainPort {
     pan: () => panOf(es),
     drop: (n) => dropCinders(es, n),
     takeCinder: () => takeCinder(es),
+    emptyPan: () => emptyPan(es),
     flag: (foe, n) => stacks(foe, "takesMore", n),
     rattle: (foe, n) => stacks(foe, "dealsLess", n),
     strength: (foe, n) => stacks(foe, "hitBonus", n),

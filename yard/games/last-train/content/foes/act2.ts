@@ -117,4 +117,11 @@ export const ACT2_FOES = {
     name: "Model T-Bone", role: "regular", hp: 40, data: { at: "ahead", role: "model", inWay: true },
     cycle: [move("Stamp", "club", [hit(11)], 2), move("Crush the Back Carriage", "club", [onCar(11, "car:rear")], 2)],
   },
+  // A furnace on wheels, a boss of its own. It has 1 Strength for each Cinder in the ash pan beside what it gains by its
+  // moves, and drops some in itself, first of all on turn 1: so a train that never pulls a Highball has to do with it too,
+  // and one that fells it on turn 3. Its moves are one big hit, two and three, so a Cinder costs 1, 2 or 3 damage by the turn.
+  bessemer: {
+    name: "Old Bessemer", role: "boss", hp: 560, data: { at: "alongside", bursts: { at: 10, step: 5, per: 10 } }, stands: { tall: 1.5, on: "rails" },
+    cycle: [move("Pig Iron", "club", [hit(12), word("ash", 4)], 2), move("Strike While It's Hot", "flame", [hit(6, 2)], 1), move("When It Rains, It Pours", "flame", [hit(4, 3)], 1)],
+  },
 } as const satisfies FoeRows;

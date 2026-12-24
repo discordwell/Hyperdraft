@@ -98,7 +98,7 @@ export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "c
   herd: {
     says: ({ herd }) =>
       `If it falls it stampedes, and you lose ${herd!.stampede} health. Beat every other foe, and ${herd!.spared === 1 ? "1 cow rides" : `${herd!.spared} cows ride`} with you for the rest of the run.`,
-    more: "Your carriages leave it alone while another foe stands, unless you set your sight on it.",
+    more: () => "Your carriages leave it alone while another foe stands, unless you set your sight on it.",
   },
   calls: { says: ({ calls }, nameOf) => `It can call in ${nameOf(calls!.foe)} with ${calls!.hp} health, one at a time.` },
   // Where the one it becomes will stand is said before it falls: that carriage sits out, and a train of one has no other.

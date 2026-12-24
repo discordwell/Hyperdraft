@@ -150,6 +150,7 @@ const TELLS: Readonly<Record<AshEvent, (n: number) => string>> = {
   dropped: (n) => `${cinders(n)} ${n === 1 ? "drops" : "drop"} into your ash pan.`,
   tipped: (n) => `Your ash pan is emptied into your draw pile: ${cinders(n)}.`,
   out: () => "",
+  gone: (n) => `Your ash pan is empty: ${cinders(n)} gone.`,
   // The chassis says the health on the next line.
   burned: (n) => (n === 1 ? "The Cinder still in your hand burns you." : `The ${n} Cinders still in your hand burn you.`),
 };
