@@ -119,6 +119,8 @@ export const rngKeys = {
   places: (enc: EncounterKey) => key(`places/${enc}`),
   /** The order something a room calls out comes in, `round` by round (mechanics case/rooms: the Starlight's band). */
   calls: (enc: EncounterKey, round: number) => key(`calls/${enc}/${round}`),
+  /** The cards a module lays out for a list alone (mechanic.ts `picks.lays`), the `time`th of the fight. */
+  laid: (enc: EncounterKey, time: number) => key(`laid/${enc}/${time}`),
   /** A public sample's order of the unseen draw pile (engine/public-sample.ts), never a roll of the game itself. */
   sampleUnseen: () => key("sample/unseen"),
   /** A public sample's further tries at an intent the screen shows as nothing (engine/public-sample.ts). */

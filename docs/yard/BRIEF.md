@@ -5882,3 +5882,13 @@ And of the pictures (caramel fur, horns, turquoise hoodie):
   people alone. At most eight kinds of people stay in the whole game (the guard with the net for
   certain), and they are best where they deal with an SCP in the same room.
 - The good rules of the people who go find an SCP that does just that by its own page.
+
+### 5.157 SCP-3125: less Block, a heal first, one turn to prepare (2026-12-24)
+
+> minor thing with the last boss SCP: it probably shouldn't give *that* much block when it takes a card, you should get a heal first, and you effectively get two turns to prepare--you should only get one (the portal appears right away, but what's in it doesn't come out right away, hence the delay)
+
+- A card its field takes gives 2 Block, not 5.
+- He goes into its room at full health; the reset at the portal (5.69) stays.
+- Turn 1 of the script is a cutscene, as 5.69 says, and no turn to play: the reset and the portal come
+  with it, and that is the one turn to prepare. The next turn is a combat turn: the first spider comes
+  out and hits as it ends.

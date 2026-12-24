@@ -22,7 +22,7 @@
 // from there (from-elsewhere.page.js).
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, relative } from "node:path";
+import { basename, dirname, join, posix, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 
 /** What of a build is asked for there, by its name in the build. */
@@ -70,14 +70,24 @@ const bothFaces = (page, there) =>
   page.replace(/@font-face\s*\{[^{}]*\}/g, (face) =>
     face.replace(/url\((["']?)\.\/(assets\/[^"')]+)\1\)(\s*format\([^)]*\))?/g, (own, _, file, format = "") => `url("${there}${file}")${format},${own}`));
 
+/** A sheet the page links to, by its name in the build. */
+const SHEET = /<link rel="stylesheet"[^>]*\shref="\.\/(assets\/[^"]+)"[^>]*>/g;
+export const linkedSheets = (html) => [...html.matchAll(SHEET)].map((m) => m[1]);
+/** The words of the sheet `name` as they read inside the page: what it names beside itself is named from there. */
+const fromPage = (css, name) => css.replace(/url\((["']?)(?![a-z]+:|[/#])([^"')]+)\1\)/g, (_, quote, file) => `url(${quote}./${posix.join(posix.dirname(name), file)}${quote})`);
+/** The page with the sheets it links to inside it. The link stays, switched off: a part of the script that needs the sheet finds it there and does not link it once more, behind the script's own. */
+const sheetsIn = (html, read) => html.replace(SHEET, (link, name) => `<style>${fromPage(read(name), name)}</style>${link.replace("<link ", "<link disabled ")}`);
+
 /**
  * The page `html` with its files at `there`. `first` is the file asked for before any other, by its name in the build: the
- * page's first script.
+ * page's first script. `read` gives the words of a sheet the page links to, which go into the page: no browser draws a frame
+ * while one is on its way, and Safari's engine drew none at all of a page with few words whose sheet never came, though the
+ * script, come from here by then, had long stood its title up.
  */
-export function secondPage(html, there, first) {
+export function secondPage(html, there, first, read) {
   const scripts = [], maps = [];
   // Nothing may be asked for before the page's part stands, and a map has both addresses in it: taken out first.
-  const page = bothFaces(html, there)
+  const page = bothFaces(sheetsIn(html, read), there)
     .replace(/<script type="module"[^>]*\ssrc="\.\/assets\/[^"]*"[^>]*><\/script>/g, (tag) => (scripts.push(attributes(tag.replace("./assets/", `${there}assets/`))), ""))
     .replace(/(<script type="importmap"[^>]*>)([\s\S]*?)(<\/script>)/g, (_, open, map, close) => `${open}\0${maps.push(bothMaps(map, there)) - 1}\0${close}`)
     .replace(/(,url\(["']?)?\.\/assets\//g, (found, second) => (second === undefined ? `${there}assets/` : found))
@@ -106,7 +116,7 @@ export function secondFiles(build, address) {
   const first = JSON.parse(read("build.json")).page;
   if (typeof first !== "string" || !existsSync(join(build, first))) throw new Error(`${join(build, "build.json")} names no first script of the build`);
   return {
-    "index.html": secondPage(read("index.html"), there, first),
+    "index.html": secondPage(read("index.html"), there, first, read),
     "build.json": secondBuildFile(read("build.json"), there),
     ...(existsSync(join(build, "importmap.json")) ? { "importmap.json": bothMaps(read("importmap.json"), there) } : {}),
   };
