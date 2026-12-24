@@ -3622,8 +3622,8 @@ export class Stage {
     const now = line(v, this.o.rules, this.grab?.id ?? null, new Map([...this.dropped].flatMap(([id, { what, turn }]) => (turn === v.turn ? [[id, what] as const] : []))), crates(v) < this.cargo, s.act, this.turned?.n === this.played ? this.turned.hand : null);
     if (this.said !== null && this.grab === null && !stays(this.said, now, v.turn)) { learnt(this.said.what); this.said = null; }
     this.said = this.said !== null ? asNow(this.said, now) : now === null || known(now.what) ? null : { ...now, turn: null };
-    // Beside a piece that is still under way it would run along.
-    if (this.said === null || this.grab !== null || this.hot !== null || this.sails(this.said.at)) this.o.note(null);
+    // Beside a piece that is still under way it would run along, and of a wall nothing is left to hold before that has come down.
+    if (this.said === null || this.grab !== null || this.hot !== null || this.sails(this.said.at) || this.rubble(this.said.at) < 1) this.o.note(null);
     else if (this.speak(v, this.said, true)) {
       this.said = { ...this.said, turn: this.said.turn ?? v.turn }; saw(this.said.what);
       // Among several hands and things it is this one that is meant (asked for so by the lead, 2026-12-22).
