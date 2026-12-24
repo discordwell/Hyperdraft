@@ -1558,7 +1558,7 @@ export function faceSizes(phone: boolean, own: FaceSize | undefined, wide = 0): 
  * `drawn`: how much larger they are drawn from there, to stand as the card itself does (`CardSlots.upgrade`); null for a
  * game that leaves them to the shell.
  */
-type Faces = { readonly at: number; readonly size: FaceSize; readonly drawn: number | null; readonly larger: (() => void) | undefined };
+export type Faces = { readonly at: number; readonly size: FaceSize; readonly drawn: number | null; readonly larger: (() => void) | undefined; /** Each says its pluses alone (`CardSlots.upgradePlus`). */ readonly plus?: boolean };
 
 /** How many times `own` a card `wide` screen px wide stands at, on a page drawn at `scale`: never less than once. */
 export const drawnAs = (own: { readonly w: number }, wide: number, scale: number): number => (wide > 0 && scale > 0 ? Math.max(1, wide / scale / own.w) : 1);
@@ -1582,7 +1582,7 @@ export const against = (card: CardFace, ups: readonly CardFace[]): readonly Card
  * explanation, sideways. Regression (LN528, 2026-12-22): on a phone each stood at 96 by 134 whatever it said, and the
  * last lines of one game's longer cards, a third of them, were cut off inside the face with no way to read them.
  */
-function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonly faces: Faces; readonly letters: CSSProperties }) {
+export function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonly faces: Faces; readonly letters: CSSProperties }) {
   const { size } = props.faces;
   const drawn = props.faces.drawn ?? 1;
   return (
@@ -1590,7 +1590,7 @@ function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonly faces
       {props.ups.map((u, i) => (
         <div key={i} data-upgrade={i + 1} style={{ flex: "none", ...(drawn === 1 ? {} : { width: size.w * drawn, height: size.h * drawn }) }}>
           <div style={drawn === 1 ? undefined : { width: size.w, height: size.h, transform: `scale(${drawn})`, transformOrigin: "0 0" }}>
-            <Card face={u} w={size.w} h={size.h} tips kindWord={props.faces.drawn !== null} onCut={props.faces.larger} readAt={PHONE.rules} />
+            <Card face={u} w={size.w} h={size.h} tips kindWord={props.faces.drawn !== null} onCut={props.faces.larger} readAt={PHONE.rules} {...(props.faces.plus === true ? { reads: { title: "" } } : {})} />
           </div>
         </div>
       ))}
@@ -1747,7 +1747,7 @@ function Explanation(props: {
     marked?.setAttribute("data-held-card", "");
     return () => marked?.removeAttribute("data-held-card");
   }, [marked]);
-  const faces: Faces = { at, drawn, size: sizes[Math.min(at, sizes.length - 1)] ?? sizes[0], larger: at + 1 < sizes.length ? () => setGrown({ of, at: at + 1 }) : undefined };
+  const faces: Faces = { at, drawn, size: sizes[Math.min(at, sizes.length - 1)] ?? sizes[0], larger: at + 1 < sizes.length ? () => setGrown({ of, at: at + 1 }) : undefined, plus: props.phone && store?.skin.card?.upgradePlus === true };
   const widest = widthFor(ups?.length ?? 0, faces.size.w * (drawn ?? 1), o.words.extra?.wide);
   const style: CSSProperties = {
     position: "absolute",
