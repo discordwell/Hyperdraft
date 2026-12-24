@@ -46,6 +46,18 @@ const RunCorner = ({ model }: Props) => <Corner deck={{ n: model.obs.run.deck.le
   the rect is an ordinary drawer there: `(box) => (box.form === "phone" ? rect : null)` takes the page on a phone alone.
 - A map that is a strip needs neither: it is a drawer at the right, and what one chooses between stays in sight beside it.
 
+**The offered cards stay in sight under it** (the owner, 2026-12-24: he looks at the map while he takes a card). While the page
+under the map offers cards, the shell stands them small in a column at the page's left (`src/ui/Offered.tsx`): picture, name and
+cost, each with its explanation, and none can be taken there. The map has the rest of the page: `views.full` and the drawer's
+view are given a `box` that much narrower, so draw to `props.box` and read no size from the window. A game does nothing for it.
+
+- The cards are those with a `data-card-zone` of `reward`, `offer` or `shop`, or in a `data-zone` of that name. The shell's
+  `<Card zone>` says it; a card the game draws itself puts `<CardOf face>` (`src/ui/card/page.tsx`) in it.
+- A map in an ordinary drawer leaves the page beside it, and the column stands there only where the drawer covers one of the cards.
+- `views.keepsOffers: (model, box) => true`: the map leaves the page's cards in sight itself, as Delve!'s does on a desk where there is room beside them,
+  or draws them in a place of its own with `useOffered()` and `<OfferedCards faces lay draw>`, as Moult's (`client/pages/map-offers.tsx`).
+- The column's ground is `.ink`; a game dresses it at `[data-region="offered"]`.
+
 A drawer hangs under the corner on a desk; on a phone its title stands in the corner's row. So a `wide` one passes the corner's
 height: `wideDrawer(box, under)`. Whole ones: `RunCorner` and `MapDrawer` in `harness/scaffold/client/views.tsx`.
 

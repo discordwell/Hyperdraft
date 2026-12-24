@@ -62,7 +62,7 @@ const HOW_TO_PLAY: NonNullable<PackWikiData["differ"]> = {
     },
     {
       title: "Whatever sinks leaves food",
-      text: `When a creature sinks, yours or theirs, it leaves food for its toughness, ${numberWord(t.deathMost)} at most. All of it lies in one heap, the fall. A follower told to eat takes up to ${numberWord(t.eat)} and grows 1 for each, and it stays that big. The hunt eats from the same heap, after you.`,
+      text: `When a creature sinks, yours or theirs, it leaves food for its toughness, ${numberWord(t.deathMost)} at most. All of it lies in one heap on the sand. A follower told to eat takes up to ${numberWord(t.eat)} and grows 1 for each, and it stays that big. The hunt eats from the same heap, after you.`,
       rules: rules("sink", "eat", "fed", "hunt-eats"),
     },
     {
@@ -86,8 +86,8 @@ const HOW_TO_PLAY: NonNullable<PackWikiData["differ"]> = {
       rules: rules("opening", "draw", "spent"),
     },
     {
-      title: "A full floor still takes one more",
-      text: `Your floor has ${numberWord(t.floor)} places. A follower cast on a full floor joins and does what it does as it joins. Then one sinks to make room: a ghost or a fry that has not grown, or else your smallest.`,
+      title: "On a full floor you say who goes",
+      text: `Your floor has ${numberWord(t.floor)} places. When all are taken, let a follower go on one of yours: it joins, does what it does as it joins, and then the one it was let go on sinks. A ghost from your ink takes a place in the same way.`,
       rules: rules("floor", "full-floor"),
     },
     {

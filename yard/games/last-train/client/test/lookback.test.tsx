@@ -171,28 +171,27 @@ describe("a lost fight looked back at", () => {
     expect(t.lines.length).toBeLessThanOrEqual(4);
     expect(t.show!.state).toEqual(startOf(turns[says[0]!.at]!));
     // Meanwhile both are named, before either has been gone into.
-    if (says.length === 2) expect(all.map((x) => x.lines[0]!)).toContainEqual(expect.stringContaining(`Turn ${one!.n} or turn ${two!.n} decided this fight.`));
+    if (says.length === 2) expect(all.flatMap((x) => x.lines)).toContain(`Turn ${one!.n} or turn ${two!.n} decided this fight.`);
   });
 
   // Regressions (a game's lead, 2026-12-24): "the game still wins 1 of 4" was said after "it was not what you did in it", and
   // "This fight was lost when it began" of one that was still won 2 times in 8.
+  // What he could have done stands first, and why the fight was lost is one line under it (a game's lead, 2026-12-24).
   it("says that it was not the turn only as far as the plays show it, on more of them where few were won", async () => {
     const { fight, turns } = plantedTwice(), at = turns[1]!.at;
     const said = async (own: number, later: number = own) => (await toldBy(fight, (job) => (job.turn > at ? 0 : job.keys.length === 0 ? 5 : job.shuffle < 8 ? own : later))).at(-1)!;
-    const well = await said(5);
-    expect([well.end, well.lines[1]]).toEqual(["nothing", "It was not what you did in it, but what came after: done your way, with other cards to come, the game still wins 4 of 8."]);
-    const few = await said(4);
-    expect(few.lines[1]).toMatch(/^What you did in it cost you little: played on from its start with other cards to come, your way wins (\d+) of 18, the game's own way (\d+) of 14\.$/);
+    const { n } = turns[1]!, well = await said(5);
+    const could = expect.stringMatching(/^In your last turn you were \d+ health short: had you .+, you would have lived through it\.$/);
+    expect([well.end, well.lines]).toEqual(["nothing", [could, `You played turn ${n} well, but bad cards came after it.`]]);
+    expect((await said(4)).lines).toEqual([could, `Turn ${n} decided this fight, but what you did in it cost you little.`]);
     // The more plays show that it was the turn after all: nothing is said of what came after it.
-    const turn = await said(4, 0);
-    expect(turn.lines.join(" ")).not.toMatch(/not what you did|cost you little/);
-    expect(turn.lines[1]).toBe("Nothing you did in it stands out: no one thing done otherwise wins much more often.");
+    expect((await said(4, 0)).lines).toEqual([could, `Turn ${n} decided this fight, but no one thing done otherwise in it wins much more often.`]);
   });
 
   it("calls a fight lost when it began only where none was won", async () => {
-    const { fight } = plantedTwice(), said = async (tenths: number) => (await toldBy(fight, () => tenths)).at(-1)!.lines[0];
-    expect(await said(3)).toMatch(/^This fight was as good as lost when it began\. .* and won 2\.$/);
-    expect(await said(0)).toMatch(/^This fight was lost when it began\. .* and won none\.$/);
+    const { fight } = plantedTwice(), said = async (tenths: number) => (await toldBy(fight, () => tenths)).at(-1)!.lines.at(-1);
+    expect(await said(3)).toBe("This fight was as good as lost when it began.");
+    expect(await said(0)).toBe("This fight was lost when it began.");
   });
 
   // Regression (a game's lead, 2026-12-24): "You kept two of X and Y in your hand. Had you played X twice and played Y on Z".
@@ -203,7 +202,7 @@ describe("a lost fight looked back at", () => {
     const [hits, shovels, brace] = [keysOfCard("Headbutt", /^play:/), keysOfCard("Coal Shovel", /^play:/), keysOfCard("Brace", /^lay:/)];
     const uids = (xs: typeof hits) => xs.map((x) => cardOf(legal.find((l) => l.key === x.key)!.action)!);
     const none = { won: 0, of: 10 }, all = { won: 10, of: 10 };
-    const said = (now: typeof hits, was: typeof hits = []) => say.found([3], { kind: "turn", part: 0, keys: [], was, now, about: was.length > 0 ? [] : uids(now) }, "you would have won the fight that turn", none, all).slice(0, 2);
+    const said = (now: typeof hits, was: typeof hits = []) => say.found([3], { change: { kind: "turn", part: 0, keys: [], was, now, about: was.length > 0 ? [] : uids(now) }, stood: on, comes: "you would have won the fight that turn", goesOn: false }, none, all).slice(0, 2);
     const foe = engine.name(engine.observe(on), hits[0]!.key).replace(/^Play Headbutt/, "");
     const place = engine.name(engine.observe(on), brace[0]!.key).replace(/^Couple Brace/, "");
     expect(said([...hits, ...brace])).toEqual(["Turn 3. You kept two Headbutts and Brace in your hand.", `Had you played both Headbutts${foe} and coupled Brace${place}, you would have won the fight that turn.`]);
@@ -220,8 +219,7 @@ describe("a lost fight looked back at", () => {
     const f = FIGHT_KEYS.find((k) => wins(made(k, 1), [], 4) === 0)!, base = made(f, 1);
     const t = await told(kept(base, line(base).keys, [{ name: "The Water Stop", cost: 9 }, { name: "The Long Grade", cost: 31 }, { name: "The Yard", cost: 0 }]));
     expect(t).toMatchObject({ end: "nothing" });
-    expect(t.lines[0]).toMatch(/^This fight was lost when it began\. The game played on from there 8 times, .* and won none\.$/);
-    expect(t.lines[1]).toBe("On the way here The Long Grade cost you the most: 31 health.");
+    expect(t.lines).toEqual(["This fight was lost when it began.", "On the way here The Long Grade cost you the most: 31 health."]);
     expect(t.show).toBeUndefined();
   });
 
