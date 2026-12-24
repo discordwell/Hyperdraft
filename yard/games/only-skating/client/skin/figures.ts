@@ -101,12 +101,10 @@ export async function fetchFirstCopy(id: BodyId): Promise<void> {
 const pause = (ms: number) => new Promise(done => setTimeout(done, ms));
 /** How long a line that failed is left before it is asked again, longer every time, and at the most, ms. */
 const AGAIN = { first: 1000, most: 15_000 } as const;
-/** The bodies of a fight are asked for one behind the other (site.tsx), the next as the last is here: by then it is, ms. */
-const NEXT_IN = 250;
-/** A body somebody stands on the stage without: asked for once the line is free of others, his own first copy among them, and again until it is here. */
+/** A body somebody stands on the stage without: asked for once the line is free of others, and again until it is here. Those of a fight, or their first copies, come one behind the other (site.tsx `wantBodiesSoon`), the next asked for as the last is here and before this one looks. */
 async function fetchUntilHere(id: BodyId): Promise<void> {
   for (let again: number = AGAIN.first; !here.has(id);) {
-    if (under.size > 0 && !under.has(wholeOf(id))) await Promise.race(under.values()).catch(() => {}).then(() => pause(NEXT_IN));
+    if (under.size > 0 && !under.has(wholeOf(id))) await Promise.race(under.values()).catch(() => {}).then(() => pause(0));
     else await fetchBody(id).catch(() => pause(again).then(() => { again = Math.min(AGAIN.most, again*2); }));
   }
 }
