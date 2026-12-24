@@ -67,6 +67,21 @@ export function moorings(g: CanvasRenderingContext2D, v: Fight, e: Eye, alpha: (
   if (any) { g.fillStyle = "#e9dfcf"; g.strokeStyle = "#07090c"; g.lineWidth = 2.5 * z; g.beginPath(); g.arc(post.x, post.y, 10 * z, 0, 7); g.fill(); g.stroke(); }
 }
 
+/** One taut line from the ship a hand holds to each of those that pull no more than it does (Convoy Line: asked for so, 2026-12-24). `since`: when it went out to that one; a line that would only be there if one let go is pale. */
+export function convoy(g: CanvasRenderingContext2D, all: readonly { readonly from: string; readonly to: string; readonly since: number | null }[], e: Eye, alpha: (id: string) => number): void {
+  const { z } = e;
+  for (const { from, to, since } of all) {
+    const a = e.p(from), b = e.p(to), far = Math.hypot(b.x - a.x, b.y - a.y) || 1, x = (b.x - a.x) / far, y = (b.y - a.y) / far, age = e.calm || since === null ? 9 : e.now - since, out = Math.min(1, age / 0.16);
+    // From ring to ring; it goes out, catches, and hums.
+    const p = { x: a.x + x * e.r(from), y: a.y + y * e.r(from) }, q = { x: b.x - x * e.r(to) * 0.55, y: b.y - y * e.r(to) * 0.55 }, end = { x: p.x + (q.x - p.x) * out, y: p.y + (q.y - p.y) * out };
+    const hums = age < 0.16 ? 0 : 15 * z * Math.exp(-4.5 * (age - 0.16)) * Math.sin(46 * (age - 0.16)), mid = { x: (p.x + end.x) / 2 - y * hums * 2, y: (p.y + end.y) / 2 + x * hums * 2 };
+    g.save(); g.globalAlpha = Math.min(alpha(from), alpha(to)) * (since === null ? 0.6 : 1); g.lineCap = "round";
+    for (const [w, c] of [[7, "#07090c"], [4, "#8b98a6"], [1.4, "rgba(232,242,250,.8)"]] as const) { g.lineWidth = w * z; g.strokeStyle = c; g.beginPath(); g.moveTo(p.x, p.y); g.quadraticCurveTo(mid.x, mid.y, end.x, end.y); g.stroke(); }
+    if (out === 1) { g.fillStyle = "#8b98a6"; g.strokeStyle = "#07090c"; g.lineWidth = 2 * z; g.beginPath(); g.arc(q.x, q.y, 6 * z, 0, 7); g.fill(); g.stroke(); }
+    g.restore();
+  }
+}
+
 /** What is written at a ship besides its number: who it is, and the little it takes from her whatever she does. */
 /** `by`: who has just called it. `n`: what it burns off her this turn, in a word: a drop with "−2" at a ship was read as what the ship loses (2026-12-22). `up`: so much higher stands what is under it. */
 export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: string | null, held: boolean, n: number, phone: boolean, e: Eye, far: string | null = null, up = 0): void {

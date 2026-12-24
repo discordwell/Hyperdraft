@@ -33,6 +33,8 @@ const SOON: Readonly<Record<string, readonly [its: string, until: string]>> = {
   breastbone: ['arm-breastbone', 'arm-settling-copy'],
   cargoVise: ['cargo-vise', 'jaw'],
   inTow: ['in-tow', 'pair-line'],
+  deadAhead: ['arm-dead-ahead', 'arm-locking-tendon'], falseRib: ['arm-false-rib', 'arm-training-fibre'],
+  pileUp: ['pile-up', 'wound-plug'], convoyLine: ['convoy-line', 'pair-line'], burningGlass: ['burning-glass', 'reprisal'],
 };
 /**
  * Those that are painted, in dots of the picture; every one of them lies in its file with its forearm coming from below, and all their hands are of one size (asked for so, 2026-12-23):

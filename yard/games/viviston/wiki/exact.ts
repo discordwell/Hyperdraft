@@ -100,11 +100,36 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     own: "Until that hand lets go.",
     metal: "It starts again when it takes hold of something else.",
   },
+  deadAhead: {
+    as: "As the turn ends, after the squeeze and before any ship strikes. Two of them both ram. A container in a hand, in front of a bay or adrift is not in its place, so it adds nothing then. One that you stow again in time does.",
+    own: "A wreck that lies in one of your bays. One in a hand or adrift adds nothing.",
+    metal: "The first turn it rams as before, and from then on each turn harder. It starts again when this hand holds another ship, or when the ship stands elsewhere as a turn ends.",
+  },
+  falseRib: {
+    as: "It is each ship's blows there as this turn ends. A blow that comes in a later turn is not among them, and neither is one of a ship that is caught, held still or under a Heavy Lid. A missile that lands there is a blow of the ship that let it go. Each ship is hit by all that another strikes with there, in the same moment. Of three, each is hit by the next. Laid on a bay, the hand is spent.",
+    own: "Blows at three bays meet then, whatever stands in front of the two outer ones. Only the one it is laid on has to be unguarded.",
+    metal: "In the turn after this one. Whatever else they do this turn, they still do.",
+  },
   // Taken, common.
+  pileUp: {
+    as: "Whichever hand throws, for as long as this one is out and has not let go, holding something or not. It works, too, when it was itself on the ship that is thrown. Usually one of the two breaks, and the other is kept still. If neither breaks, both are.",
+    own: "What those two would strike with as this turn ends, at the moment of the throw. A blow that comes in a later turn is not among them. If neither breaks, each is hit by the other's.",
+    metal: "If neither breaks, both do nothing for two turns.",
+  },
   readingLamp: {
     as: "At once: the lines on the page move. It is the bay of the wound it holds, or the one that what it holds stands in front of. If that stands nowhere, nothing changes. Holding a hand, it goes by what that hand holds. A missile goes where the Lure Magnet pulls as it is let go. Of two Lure Magnets, only the one that took hold first draws the blows.",
     own: "For the rest of the fight, until a Lure Magnet holds something else.",
     metal: "Once for each blow, before it lands. A ship that breaks by it does not strike that blow.",
+  },
+  convoyLine: {
+    as: "Their pull is that of the held ship at any moment, whatever makes it smaller or larger. If that ship breaks or this hand lets go, each has its own pull again at once. A pull that no grip reaches stays as it is, and on a ship with such a pull the line does nothing.",
+    own: "As the first turn on which it holds ends, and each turn after that. A ship that comes later has it from the end of its first turn.",
+    metal: "As the turn ends, each by what its own pull is above that of the held ship. What Long Convoy took for good is added.",
+  },
+  burningGlass: {
+    as: "It has to have held that ship as a turn ended. The ship need not be caught. The call is this hand's act for the turn, and it holds on. The three lights are out for the rest of the run. With no light left there is nothing to call.",
+    own: "The lights that burned when the run began and do not burn now.",
+    metal: "If no ship stands further right, only its own is hurt.",
   },
   cargoVise: {
     as: "What stands there or is held there at that moment. What drifts adds nothing, nor does a missile that still flies. It is once a turn: a squeeze that a Command or a Squeeze Engine adds has only the grip of the hand. It is no grip: it doesn't help to catch. Nothing of it is used up.",

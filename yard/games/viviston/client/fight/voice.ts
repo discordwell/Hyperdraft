@@ -173,6 +173,10 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       case "blank": touches(e.by); return sound.stops(rams(e.by) ? { gain: 3, rate: 0.8, dip: 9 } : {});
       // It has set out, and touches her in `n` ms: nothing of it is heard before.
       case "looms": looms = e.by ?? null; return sound.thins(n);
+      // She goes for a ship with all she has: her breath, held.
+      case "ram": return sound.brace({ gain: -2 });
+      // A line goes out from ship to ship and is taut at once.
+      case "strung": return sound.taut({ gain: -3 });
       // The city asks for a quarter of itself, over the radio; the ship it hits says the rest.
       case "city": return sound.word();
       // What holds is heard as a weight that she takes in the bone; what does not says so as it is gone (asked for so, 2026-12-23).
@@ -184,6 +188,7 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
         const k = Math.min(1, n / 22), heft = { rate: 1.22 - 0.42 * k, gain: -9 + 10 * k, dip: n >= 6 ? 3 + 4 * k : 0 };
         // A ship thrown at a ship: the blow itself, the one that is hit, and a little after it the one that was thrown.
         if (id === thrown) return sound.dent(n, { ...whose(id), ...heft, after: 70, gain: -7 });
+        if (e.by === "ram") sound.blow("ram", n, { ...heft, gain: 2 });
         if (e.by === thrown && thrown?.[0] === "f") sound.blow("ram", n, { ...whose(thrown), gain: -6 + 5 * k });
         return sound.dent(n, { ...whose(id), ...heft });
       }

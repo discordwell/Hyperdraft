@@ -68,6 +68,8 @@ export interface Rules {
   gripOn(f: Fight, id: string): number;
   /** The grip that catches a foe; null when nothing does. */
   pull(f: Fight, foe: Foe): number | null;
+  /** The ships that lie on one line with one that a hand holds, and have no more pull than that one, though their own is more (Convoy Line: asked for so, 2026-12-24). */
+  tows(f: Fight): readonly { readonly from: string; readonly to: string }[];
   /** Nothing catches it for as long as another ship guards it. */
   guarded(f: Fight, foe: Foe): boolean;
   caught(f: Fight, foe: Foe): boolean;

@@ -718,6 +718,8 @@ export class Fight implements C {
     y = Math.max(0, Math.floor(y));
     f.hull -= y;
     f.lost += y;
+    // Two of them come a long way, and are seen before they land: the city's fire, and she herself.
+    if (who === "city" || who === "ram") this.ev.push({ t: who, to: f.id, n: y });
     this.ev.push({ t: "hurt", id: f.id, n: y, by: who, left: Math.max(0, f.hull) });
     const was = this.squeezing;
     this.squeezing = squeeze;
@@ -808,6 +810,10 @@ export class Fight implements C {
       this.ev.push({ t: "gun", id: f.id, to: g.id, n: act.n });
       this.hurt(g, act.n, f.id);
     }
+  }
+  cross(rib: number, blows: readonly { readonly by: string; readonly at: string; readonly n: number }[]): void {
+    for (const { by, at, n } of blows) this.ev.push({ t: "gun", id: by, to: at, n, rib });
+    for (const { by, at, n } of blows) { const g = this.foe(at); if (g) this.hurt(g, n, by); }
   }
   enter(kind: string, /** The place that was kept for it. */ kept?: number, /** What it cost her in this run, where it comes back, and how much harder it hits now. */ blood?: number, harder = 0): Foe | undefined {
     const { s } = this;
@@ -2067,7 +2073,6 @@ export class Fight implements C {
       // The ship it has always fired at, and not a window of it that has more hull left (2026-12-22).
       const [f] = s.foes.filter((x) => !this.kind(x).meek).sort((p, q) => q.hull - p.hull);
       if (f) {
-        this.ev.push({ t: "city", to: f.id, n: s.city });
         this.hurt(f, s.city, "city");
       }
     }
