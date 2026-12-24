@@ -13,7 +13,8 @@ import { EMPTY } from "../../look/holds.ts";
 import { shownOf } from "../../look/parts.ts";
 import { wanted } from "../../look/wanted.ts";
 import type { Hers } from "../../wiki/hers.ts";
-import { FAR_SAY, HERS_SAY, PARTS_SAY, TIP_SAY, percent } from "../../wiki/words.ts";
+import { QUESTIONS } from "../../wiki/questions.ts";
+import { BOOK, FAR_SAY, HERS_SAY, PARTS_SAY, TIP_SAY, percent } from "../../wiki/words.ts";
 import { Craft, Piece } from "../craft.tsx";
 import { painted, partPicture } from "../art.ts";
 import { Grain, Grip, Hide, Kin, TALL, picOf } from "../card.tsx";
@@ -226,6 +227,14 @@ export function Leaf({ id, way = null, w, linked = false, foot }: { readonly id:
 
 /** What the words leave open: the rule in full, then the smaller questions, a line each. */
 export const Answers = ({ line, more, own }: { readonly line?: string | undefined; readonly more?: readonly string[] | undefined; readonly own: string }) => <>{line !== undefined && <p><Say text={line} own={own} inFight /></p>}{(more ?? []).map((m) => <p key={m} className="hb-ruled"><Say text={m} own={own} inFight /></p>)}</>;
+
+/** What players ask of a page (`wiki/questions.ts`), each with its answer: under its heading, or as the lines alone. */
+export function Asked({ of, inFight = false, bare: plain = false }: { readonly of: string; readonly inFight?: boolean; readonly bare?: boolean }) {
+  const asked = QUESTIONS[of] ?? [];
+  if (asked.length === 0) return null;
+  const lines = <dl>{asked.map((q) => <div key={q.id}><dt>{q.q}</dt><dd><Say text={q.a} own={of} inFight={inFight} /></dd></div>)}</dl>;
+  return plain ? lines : <section className="hb-asked"><h2>{BOOK.asked}</h2>{lines}</section>;
+}
 
 // ---------------------------------------------------------------------------
 // Numbers.

@@ -4,13 +4,11 @@ import { TURN } from "../../wiki/fight.ts";
 import { RULED_ALL } from "../../wiki/rulings.ts";
 import { BEGIN_RULES, FIGHT_RULES, RULE_LIST } from "../../wiki/pages.ts";
 import type { Rule } from "../../wiki/words.ts";
-import { BEGINS, GROUPS_SAY, HOW_SAY, QUESTIONS } from "../../wiki/words.ts";
-import { RuleMark, Say } from "./bits.tsx";
-
-const questionsOf = (id: string): readonly { readonly id: string; readonly q: string; readonly a: string }[] => QUESTIONS[id as keyof typeof QUESTIONS] ?? [];
+import { BEGINS, GROUPS_SAY, HOW_SAY } from "../../wiki/words.ts";
+import { Asked, RuleMark, Say } from "./bits.tsx";
 
 function RuleOf({ r }: { readonly r: Pick<Rule, "id" | "name" | "short"> & { readonly more?: readonly string[] } }) {
-  const asked = questionsOf(r.id), own = `t:${r.id}`, inFight = FIGHT_RULES.some((x) => x.id === r.id);
+  const own = `t:${r.id}`, inFight = FIGHT_RULES.some((x) => x.id === r.id);
   return (
     <article className="hb-rule" id={`rule-${r.id}`}>
       <span className="hb-rule-mark"><RuleMark id={r.id} size={30} /></span>
@@ -18,7 +16,7 @@ function RuleOf({ r }: { readonly r: Pick<Rule, "id" | "name" | "short"> & { rea
         <h3>{r.name}</h3>
         <p className="hb-short"><Say text={r.short} own={own} inFight={inFight} /></p>
         {(r.more ?? []).map((m) => <p key={m}><Say text={m} own={own} inFight={inFight} /></p>)}
-        {asked.length > 0 && <dl>{asked.map((q) => <div key={q.id}><dt>{q.q}</dt><dd><Say text={q.a} own={own} inFight={inFight} /></dd></div>)}</dl>}
+        <Asked of={own} inFight={inFight} bare />
       </div>
     </article>
   );

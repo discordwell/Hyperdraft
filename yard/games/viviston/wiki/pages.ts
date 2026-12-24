@@ -11,11 +11,12 @@ import { RULES as LAW } from "../fight/engine.ts";
 import { EXACT_ARMS, EXACT_PARTS, EXACT_PEOPLE } from "./exact.ts";
 import { FORMER } from "./former.ts";
 import { BEGIN_MORE, WORDS } from "./fight.ts";
+import { QUESTIONS } from "./questions.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "./rulings.ts";
 import { ACT_NAMES, BERTH, STOP_NAMES, TITLE, actsOf, besideLast, book, calledBy, exactOf, nameOf, sheetOf, signalName, tongue } from "./source.ts";
 import { STORIES } from "./signals.ts";
 import type { Rule, Shelf } from "./words.ts";
-import { BEGINS, FOLLOWS_SAY, HANDS_BY, PARTS_SAY, QUESTIONS, RULES, SHIPS_SAY, STOPS_SAY, STOP_LINES } from "./words.ts";
+import { BEGINS, FOLLOWS_SAY, HANDS_BY, PARTS_SAY, RULES, SHIPS_SAY, STOPS_SAY, STOP_LINES } from "./words.ts";
 
 export type Kind = "part" | "person" | "arm" | "foe" | "stop" | "signal" | "rule";
 export type Entry = {
@@ -38,7 +39,8 @@ export type Entry = {
 
 const { numbers, cards, people, arms, foes, groups, signals } = book;
 export const ACTS: readonly string[] = ACT_NAMES;
-const asked = (id: string): string[] => (QUESTIONS[id as keyof typeof QUESTIONS] ?? []).flatMap((q) => [q.q, q.a, ...q.also]);
+/** What a page is found by beside its own lines: its questions with their answers, and the other ways to ask them, which nobody sees. */
+const asked = (page: string): string[] => (QUESTIONS[page] ?? []).flatMap((q) => [q.q, q.a, ...(q.also ?? [])]);
 
 /** How many of this part she sets out with. */
 export const startsWith = (id: string): number => book.starter.filter((x) => x === id).length;
@@ -91,7 +93,7 @@ const calledOf = (foe: string): string => (holdsBack(foe) === "all" ? SHIPS_SAY.
 const toldOf = (foe: string): string => {
   const s = sheetOf(foe), held = holdsBack(foe), where = actsOf(foe).map((a) => ACTS[a - 1]);
   if (held === "all") return where.join(" ");
-  return [...(held === null ? [s.rule, ...s.always, ...exactOf(foe), ...s.rounds.flatMap((r) => r.moves.map((m) => m.words.hard))] : []), ...(foes[foe]?.parts ?? []).map(nameOf), ...where].join(" ");
+  return [...(held === null ? [s.rule, ...s.always, ...exactOf(foe), ...s.rounds.flatMap((r) => r.moves.map((m) => m.words.hard))] : []), ...(foes[foe]?.parts ?? []).map(nameOf), ...where, ...asked(`e:${foe}`)].join(" ");
 };
 /** The ship somebody is locked up in; undefined for whoever is met elsewhere. */
 export const cellOf = (person: string): string | undefined => Object.keys(foes).find((f) => foes[f]?.frees === person);
@@ -118,17 +120,17 @@ export const entries = once((): readonly Entry[] => [
   ...PART_IDS.map((id) => {
     const faces = [null, ...(tongue.more(id) ? (["own", "metal"] as const) : [])].map((way) => tongue.card(id, way).text);
     const c = cards[id] as (typeof cards)[string];
-    return entry({ id: `c:${id}`, kind: "part", shelf: "parts", title: nameOf(id), short: faces[0] ?? "", text: [...faces, exactly(EXACT_PARTS[id]), ...Object.values(RULED_PARTS[id] ?? {}).flat(), PARTS_SAY.rarity[c.rarity], c.family, ...carriersOf(id).map(nameOf), ...(rests(id) ? [PARTS_SAY.rests] : [])].join(" ") });
+    return entry({ id: `c:${id}`, kind: "part", shelf: "parts", title: nameOf(id), short: faces[0] ?? "", text: [...faces, exactly(EXACT_PARTS[id]), ...Object.values(RULED_PARTS[id] ?? {}).flat(), PARTS_SAY.rarity[c.rarity], c.family, ...carriersOf(id).map(nameOf), ...(rests(id) ? [PARTS_SAY.rests] : []), ...asked(`c:${id}`)].join(" ") });
   }),
-  ...Object.keys(people).map((id) => entry({ id: `r:${id}`, kind: "person", shelf: "people", title: nameOf(id), short: tongue.personWords(id), text: [tongue.personWords(id), EXACT_PEOPLE[id] ?? "", ...(RULED_PEOPLE[id] ?? [])].join(" "), later: people[id]?.tier === "signal" && signalsWith(id).every((g) => signals[g]?.after !== undefined) })),
-  ...Object.keys(arms).filter((id) => id !== "plain").map((id) => entry({ id: `a:${id}`, kind: "arm", shelf: "people", title: nameOf(id), short: tongue.personWords(id), text: [tongue.personWords(id), EXACT_ARMS[id] ?? "", ...(RULED_ARMS[id] ?? [])].join(" ") })),
+  ...Object.keys(people).map((id) => entry({ id: `r:${id}`, kind: "person", shelf: "people", title: nameOf(id), short: tongue.personWords(id), text: [tongue.personWords(id), EXACT_PEOPLE[id] ?? "", ...(RULED_PEOPLE[id] ?? []), ...asked(`r:${id}`)].join(" "), later: people[id]?.tier === "signal" && signalsWith(id).every((g) => signals[g]?.after !== undefined) })),
+  ...Object.keys(arms).filter((id) => id !== "plain").map((id) => entry({ id: `a:${id}`, kind: "arm", shelf: "people", title: nameOf(id), short: tongue.personWords(id), text: [tongue.personWords(id), EXACT_ARMS[id] ?? "", ...(RULED_ARMS[id] ?? []), ...asked(`a:${id}`)].join(" ") })),
   ...Object.keys(foes).map((id) => entry({ id: `e:${id}`, kind: "foe", shelf: "ships", title: calledOf(id), short: holdsBack(id) === null ? sheetOf(id).rule : holdsBack(id) === "all" ? SHIPS_SAY.press : SHIPS_SAY.besideLast, text: toldOf(id), later: besideLast(id) })),
-  ...STOPS.map((k) => entry({ id: `t:${k}`, kind: "stop", shelf: "stops", title: STOP_NAMES[k], short: linesOf[k][0] ?? "", text: linesOf[k].join(" "), forms: STOP_FORMS[k] })),
+  ...STOPS.map((k) => entry({ id: `t:${k}`, kind: "stop", shelf: "stops", title: STOP_NAMES[k], short: linesOf[k][0] ?? "", text: [...linesOf[k], ...asked(`t:${k}`)].join(" "), forms: STOP_FORMS[k] })),
   // What a signal says, costs and gives is a surprise: it is found by its name, and read on its page.
   ...Object.keys(signals).map((id) => entry({ id: `u:${id}`, kind: "signal", shelf: "stops", title: signalName(id), short: STOPS_SAY.press, later: signals[id]?.after !== undefined })),
-  ...RULE_LIST.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more, ...asked(r.id)].join(" "), forms: r.forms })),
-  ...FIGHT_RULES.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more, ...asked(r.id)].join(" "), forms: r.forms, inFight: r.inFight })),
-  ...BEGIN_RULES.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more].join(" "), forms: null })),
+  ...RULE_LIST.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more, ...asked(`t:${r.id}`)].join(" "), forms: r.forms })),
+  ...FIGHT_RULES.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more, ...asked(`t:${r.id}`)].join(" "), forms: r.forms, inFight: r.inFight })),
+  ...BEGIN_RULES.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more, ...asked(`t:${r.id}`)].join(" "), forms: null })),
 ]);
 const byId = once(() => new Map(entries().map((e) => [e.id, e])));
 export const entryAt = (id: string): Entry | undefined => byId().get(id);
