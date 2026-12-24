@@ -158,11 +158,10 @@ export const playerRules: Readonly<Record<number, string>> = {
   163: "A spent card counts as Paired if it was Paired when it left your hand.",
 
   // Encounters and the run
-  95: "A case starts in this order: the opening line, if any, is said; your deck is shuffled into your draw pile; the card that comes along is in your hand (rule 198); your Drunk, Block and statuses are cleared; start-of-case effects happen in the order you got them; every enemy and the Scene show their first intents; your first turn starts.",
+  95: "A case starts in this order: the opening line, if any, is said; your deck is shuffled into your draw pile; your Drunk, Block and statuses are cleared; start-of-case effects happen in the order you got them; every enemy and the Scene show their first intents; your first turn starts.",
   175: "A case may open with a line, a beat may say one as it opens, and a step may say one as it fills, unless its speaker is an enemy neither on the board nor waiting to come in. A line shows until your next action and is never a turn.",
   96: "When you close a case, you heal 5 HP, gain its money, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.",
   97: "When a case ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.",
-  198: "**The last card comes along:** the last card of your deck that you play before a case closes is in your hand as the next case begins, beside the cards you draw. It costs nothing, and stays there until you use it. Spending a card is not playing it, and a favor does not count. If the card has left your deck by then, nothing comes.",
   98: "Your HP carries over between cases and cannot go above your max HP of 70.",
   99: "When your HP reaches 0 the run is lost, and the next run starts from the beginning.",
   100: `A case pays ${GOLD.normal}. A hard case pays ${GOLD.elite}, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own, or neither, and 1 of 5 cards: a power, a rare and 3 more (soured: a power, 2 rares). A boss case pays ${GOLD.boss}. A few cases pay by how they end, and say so.`,
@@ -226,7 +225,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   134: "On Hard, every wave's turn comes 1 turn earlier, never before turn 2.",
   135: "On Hard, your starting deck holds Hangover, a Junk card that can never be removed.",
   136: "On Hard, in Acts 2 and 3 most steps ask for more symbols, hard cases and long steps the most. A step that asks for 1 symbol asks for 1 on Hard too.",
-  137: "On Hard, bosses and the men of hard cases have 10% more HP in Act 1, rounded up, and most more than that later. From Act 2 on most others have more too, most hit harder, and an ordinary case, all steps filled, waits for whoever showed a blow as your turn began: he lands it as it ends, after what the fill does. Act 3's later arrivals do something as they come.",
+  137: "On Hard, bosses and the men of hard cases have 10% more HP in Act 1, rounded up, and most more than that later. In Act 3 most others have more. From Act 2 on most hit harder, and an ordinary case, all steps filled, waits for whoever showed a blow as your turn began: he lands it as it ends, after what the fill does. Act 3's later arrivals do something as they come.",
 
   // Steps, names and leads
   138: "A step may have an **on-fill** effect, which happens the moment the step fills and before your remaining symbols move on: named enemies flee, enemies arrive, the next wave comes in (rule 176), a later step is Rewritten, or an action in a pattern is swapped (rule 139).",

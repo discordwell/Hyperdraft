@@ -74,8 +74,6 @@ export const PHONE_PILES = {
 } as const;
 
 const GAP = 4;
-/** The card that comes along lies on the cleared table as a whole card, this much of a raised one: larger than the tab it is in the next hand, so it is known. */
-const ALONG_K = 0.75;
 /**
  * How far a head reaches ahead of its feet on a phone, where whatever a man will do stands beside it: enough for the strongman at the bell, chin up
  * (0.12). Regression (a first half hour, 2026-12-24): his fist lay on his face.
@@ -361,7 +359,6 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
     leftColumn,
     hand,
     handCards,
-    along: rect(handX, H_ - E.edge - card.h * ALONG_K, card.w * ALONG_K, card.h * ALONG_K),
     raisedTop: handY - E.stands,
     raisedW: card.w,
     card,
