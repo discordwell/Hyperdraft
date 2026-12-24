@@ -99,7 +99,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hits-count",
       q: "Does a card that frightens a thing three times count as three cards?",
-      a: "Each time counts as a card you aim at it. So the more Fright it takes when aimed at, Star Power's Fright and the Hype a thing gives come each time, and Got You Again counts each time too. Its Loud lands once.",
+      a: "Each time counts as a card you aim at it. So the more Fright it takes when aimed at, Star Power's Fright and the Hype a thing gives come each time. Its Loud lands once.",
       also: ["Does Over Your Shoulder count twice?", "Does Peekaboo count as three cards?", "Does more Fright when aimed at work on each hit?", "Does Star Power work on every hit of a card?", "What does each time counts as a card you aim at it mean?"],
     },
   ],

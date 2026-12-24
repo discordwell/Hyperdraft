@@ -1399,7 +1399,7 @@ function choiceOf(o: Observation, route: readonly string[], picky = false): Acti
 }
 
 /** The cards the frames' player takes from a reward, best first: bars, Block, then the hardest scares. */
-const PICKS: readonly CardId[] = (["steel_bars", "take_cover", "found_you", "jump_scare", "lean_in_hard", "lean_on_it", "hold_still"] as const).map((k) => kindId(k));
+const PICKS: readonly CardId[] = (["steel_bars", "take_cover", "found_you", "jump_scare", "lean_on_it", "hold_still"] as const).map((k) => kindId(k));
 
 /** Lost: the opening, every turn ended with nothing played until he falls. */
 export function endingLost(variant: string | null): S {

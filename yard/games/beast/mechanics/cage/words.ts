@@ -62,7 +62,7 @@ import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
 import type { AtDoor, OneHandView, OneMore, RungView } from "./one-hand.ts";
 import type { HoldRefused } from "./rules.ts";
-import { NOBODY_TO_SHUT, barsLeftBy, barsLeftStanding, cagePush, frightOf, halvedBy, holdPrice, holdRefused, inCage, keepsSpare, loose, panicIn, pickCalm, pickLock, pickRunners, pullOf, pushOf, pairOf, pairsIn, short, shutsOn, slipping, spareShare, spookedOn, wornOut, kitOf } from "./rules.ts";
+import { NOBODY_TO_SHUT, barsLeftBy, barsLeftStanding, cagePush, frightOf, halvedBy, holdPrice, holdRefused, inCage, keepsSpare, loose, panicIn, pickCalm, pickLock, pickRunners, pullAs, pullOf, pushOf, pairOf, pairsIn, short, shutsOn, slipping, spareShare, spookedOn, wornOut, kitOf } from "./rules.ts";
 import type { CagePays } from "./pays.ts";
 import { fullestCell, paysOf } from "./pays.ts";
 import { CAGE_POOL, CAGE_TUNING, CRISP, STORAGE, burstFright, cageTuning, popperRule } from "./tuning.ts";
@@ -1198,7 +1198,7 @@ export type DoorForecast = {
   /** Who of the cage slips the door and is not in its cell (cage/foes; 2026-12-22): the one that shuts as the turn ends, or, with the bars short, the one he would hold; absent with none. */
   readonly slips?: readonly number[];
   /** The cage as the door will judge it, where something walks in or is taken out before it (cage/foes; 2026-12-22): its bars, its push and who is in it. Absent: as it is now. */
-  readonly then?: { readonly bars: number; readonly push: number; readonly inside: readonly number[] };
+  readonly then?: { readonly bars: number; readonly push: number; readonly inside: readonly number[]; /** `CageView.pull` at that door. */ readonly pull?: number };
 };
 
 /** The door's forecast from the cage and the board, read through the rules. */
@@ -1230,8 +1230,9 @@ export function endForecast(es: EncSim): (DoorForecast & { readonly spare: numbe
   const door = atTheDoor(es);
   const [s, port, ctx] = [stateOf(door)!, cagePort(door, null), ruleCtx(door)];
   const push = cagePush(s, port, ctx);
-  const moved = s.bars !== now.bars || push !== cagePush(now, cagePort(es, null), ctx) || s.inCage.join() !== now.inCage.join();
-  return { ...doorForecast(s, port, ctx), spare: Math.max(0, s.bars + pullOf(s, port, ctx) - push), ...(moved ? { then: { bars: s.bars, push, inside: s.inCage } } : {}) };
+  const pull = pullOf(s, port, ctx);
+  const moved = s.bars !== now.bars || push !== cagePush(now, cagePort(es, null), ctx) || pull !== pullOf(now, cagePort(es, null), ctx) || s.inCage.join() !== now.inCage.join();
+  return { ...doorForecast(s, port, ctx), spare: Math.max(0, s.bars + pull - push), ...(moved ? { then: { bars: s.bars, push, inside: s.inCage, ...(pull === 0 ? {} : { pull }) } } : {}) };
 }
 
 /** The panic in the cage as the door at this turn's end will judge it (a dare on a clean break reads it beside the door's forecast). */
@@ -1403,6 +1404,8 @@ export type CageThing = {
   readonly keptBy?: string;
   /** It is loose and its push is on the bars all the same, for something is in the cage (cage/foes `outside`). */
   readonly leans?: true;
+  /** What it pulls for at your door while it is loose (Tug of War, rules.ts `pullAs`; 2026-12-24). Absent: nothing. */
+  readonly pulls?: number;
 };
 
 /** The cage as a player sees it (13.1 `observe`; asks T3-cage-screen, T3-noise-count, T4-cage-marks). */
@@ -1410,6 +1413,8 @@ export type CageView = {
   readonly bars: number;
   /** Where a thing here lets only some of the bars up count at its door (cage/foes `counts`): how many do, the thing's name, and whether it is in the cage, so that the door is judged on them. Absent where all of them count. */
   readonly counted?: { readonly bars: number; readonly by: string; readonly inside: boolean };
+  /** What the loose things' push counts for as bars at your door this turn (Tug of War; 2026-12-24), beside the bars that stand. Absent with none. */
+  readonly pull?: number;
   /** What everything in the cage pushes with, summed: the plate's "bars 6 / push 7". */
   readonly push: number;
   /** Under Same Again Porridge: the cards of his hand that playing now makes better, by uid (deals.ts). Absent: none. */
@@ -1600,6 +1605,7 @@ export function cageView(
       ...(wornOut(s, th.uid) ? { worn: true as const } : {}),
       ...waitsOf(foeKeeps(s, port, th), th.uid),
       ...(leaning.has(th.uid) ? { leans: true as const } : {}),
+      ...((n) => (n === 0 ? {} : { pulls: n }))(inCage(s, th.uid) ? 0 : pullAs(s, port, ctx, th)),
     };
   });
   const pairs = pairsIn(s, port, ctx);
@@ -1624,8 +1630,10 @@ export function cageView(
   turn.push(...pool.turn);
   const counted = foesCount(s).filter((x) => x.bars < s.bars).sort((a, b) => Number(inCage(s, b.uid)) - Number(inCage(s, a.uid)) || a.bars - b.bars)[0];
   const gap = inTheGap(s);
+  const pull = pullOf(s, port, ctx);
   return {
     bars: s.bars,
+    ...(pull === 0 ? {} : { pull }),
     ...(counted === undefined ? {} : { counted: { bars: counted.bars, by: names.get(counted.uid) ?? "A thing here", inside: inCage(s, counted.uid) } }),
     push: cagePush(s, port, ctx),
     door: doorForecast(s, port, ctx),
@@ -1768,6 +1776,7 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
       ? `Cage: empty, ${v.bars} ${barsNoun(v.bars)} up.`
       : `Cage: ${nameList(inside.map((x) => x.name))}, pushing ${v.push} against ${v.bars} ${barsNoun(v.bars)}${v.door.short > 0 ? `: ${v.door.short} short` : ""}.`,
     ...(v.counted === undefined ? [] : [`  Only ${v.counted.bars} of the ${v.bars} ${barsNoun(v.bars)} up ${v.counted.bars === 1 ? "counts" : "count"} for ${v.counted.by}. The rest went up this turn.`]),
+    ...(v.pull === undefined ? [] : [`  What is loose pulls with them for ${v.pull} at this turn's door.`]),
   ];
   const up = v.door.then?.bars ?? v.bars;
   const takes = (n: number): string => (n === 0 ? "" : n === up ? `, and the cell takes every bar` : `, and the cell takes ${n} ${barsNoun(n)}`);
@@ -1776,7 +1785,7 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   if (then !== undefined) {
     const [come, go] = [v.things.filter((x) => !x.inCage && then.inside.includes(x.uid)), inside.filter((x) => !then.inside.includes(x.uid))].map((xs) => nameList(xs.map((x) => x.name)));
     const moved = [come === "" ? "" : `${come} will be in`, go === "" ? "" : `${go} will be out`].filter((w) => w !== "").join(", and ");
-    lines.push(`  As the turn ends${moved === "" ? "" : `, ${moved}`}: pushing ${then.push} against ${then.bars} ${barsNoun(then.bars)}${v.door.short > 0 ? `, ${v.door.short} short` : ""}.`);
+    lines.push(`  As the turn ends${moved === "" ? "" : `, ${moved}`}: pushing ${then.push} against ${then.bars} ${barsNoun(then.bars)}${then.pull === undefined ? "" : ` and a pull of ${then.pull}`}${v.door.short > 0 ? `, ${v.door.short} short` : ""}.`);
   }
   if (v.door.press === "none") lines.push("  End of turn: the cage is empty, and its bars stay up.");
   else if (v.door.press === "holds") lines.push(`  End of turn: the bars hold${v.door.takes === 0 ? "" : `, and ${v.door.takes === up ? "every bar breaks" : `${v.door.takes} ${v.door.takes === 1 ? "bar breaks" : "bars break"}`}`}.`);
