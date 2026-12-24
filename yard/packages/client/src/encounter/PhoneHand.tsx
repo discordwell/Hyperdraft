@@ -12,6 +12,7 @@ import { useSnap, useStore } from "../shared/app/context.tsx";
 import { useInputKind } from "../shared/app/input.ts";
 import { keyOf } from "../shared/app/legal.ts";
 import type { Rect } from "../shared/layout/screens.ts";
+import { asText } from "../shared/theme/text.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import type { CardMarks } from "../shared/ui/card/Card.tsx";
@@ -124,7 +125,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
   const name = cardName(raw);
   if (slot.staged)
     return (
-      <button type="button" className="enc-ghost" data-ghost-uid={uid} onClick={() => store.unstage(uid as CardUid)} aria-label={`${name} is in a spend slot. Return it to the hand.`} style={at(r, { zIndex: 1, minHeight: 0, minWidth: 0, padding: "2px 4px", borderRadius: 6, fontSize: 12, lineHeight: 1.1, overflow: "hidden", textAlign: "left" })}>
+      <button type="button" className="enc-ghost" data-ghost-uid={uid} onClick={() => store.unstage(uid as CardUid)} aria-label={`${name} is in a spend slot. Return it to the hand.`} style={at(r, { zIndex: 1, minHeight: 0, minWidth: 0, padding: "2px 4px", borderRadius: 6, fontSize: asText(12), lineHeight: 1.1, overflow: "hidden", textAlign: "left" })}>
         <TabName face={raw} size={12} room={`${r.w}`} style={{ display: "block", width: "100%", height: "100%", opacity: 0.7 }} />
       </button>
     );
@@ -197,7 +198,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
         <TabName face={raw} size={beside ? PHONE.text : r.w >= 84 ? 14 : 13} room={`${r.w}|${r.h}|${lines.symbols}`} data={{ "data-tab-name": name }} style={beside ? { flex: 1, paddingLeft: 2 } : { flex: "0 1 auto", ...(r.w >= 84 ? { paddingLeft: disc + 3 } : onPicture ? {} : { textIndent: disc + 3 }) }} />
         {!beside && (
           <span data-tab-symbols={raw.symbols.join(" ")} aria-hidden="true" style={{ display: "flex", alignItems: "center", paddingLeft: r.w >= 84 ? disc + 3 : 0, height: 16, color: "var(--ink)" }}>
-            {picking !== null ? <span className="display" style={{ fontSize: 12 }}>{picking === "topdeck" ? "ON TOP" : "EXHAUST"}</span> : <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} lit={m.serves.lit} />}
+            {picking !== null ? <span className="display" style={{ fontSize: asText(12) }}>{picking === "topdeck" ? "ON TOP" : "EXHAUST"}</span> : <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} lit={m.serves.lit} />}
           </span>
         )}
       </div>
@@ -296,7 +297,7 @@ export function RaisedFace(props: { readonly m: EncounterModel; readonly slot: H
           </ActionButton>
         )}
         {!aiming && !now && control.kind === "none" && (
-          <span className="paper" data-cannot-play={uid} style={{ padding: "4px 6px", fontSize: 12, lineHeight: 1.2, border: "var(--stroke-hair) dashed var(--ink)", pointerEvents: "auto" }}>
+          <span className="paper" data-cannot-play={uid} style={{ padding: "4px 6px", fontSize: asText(12), lineHeight: 1.2, border: "var(--stroke-hair) dashed var(--ink)", pointerEvents: "auto" }}>
             <Words text={cannotPlay(face)} />
           </span>
         )}

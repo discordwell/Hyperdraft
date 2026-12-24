@@ -35,6 +35,8 @@ import type { Frame, Point, Rect } from "./screens.ts";
 import { between, bottom, rect, right, spare } from "./screens.ts";
 import { STAGE, markLift, seatAt, standAt } from "./stand.ts";
 import { skin } from "../theme/skin.ts";
+import type { TextSize } from "../theme/text.ts";
+import { textPx } from "../theme/text.ts";
 import { phoneEncounterLayout } from "./encounter-phone.ts";
 import { hisPlaces } from "./his.ts";
 
@@ -67,6 +69,8 @@ export type EncounterCounts = {
   readonly rowK?: number;
   /** How much of the floor between them the enemies' row has crossed, 0 to 1 (a room rule's `near`: dummies who walk while nobody looks). */
   readonly near?: number;
+  /** How many lots of enemies have come into the emptied room before those who stand there (shared/app/store.ts `KnownEnemy.floor`): they take other places than the last. */
+  readonly floor?: number;
   /**
    * The run carries the last act's kit (rule 189): the phone's fight bar draws its four slots beside the relics, and
    * takes that much more of the top strip from the case band (encounter-phone.ts).
@@ -82,6 +86,8 @@ export type EncounterCounts = {
   readonly pays?: number;
   /** How many letters the odd rule has while its slip lies under the band (Says.tsx); none after the first turn, and none on a phone. */
   readonly says?: number;
+  /** How large he has the words: the slip's letters. */
+  readonly text?: TextSize;
   /** A band plays (Tune.tsx): on a phone its sign hangs first under the file. */
   readonly tune?: true;
   /** How many people owe you one: each a calling card (Favors.tsx). None: no ground is kept for them. */
@@ -245,8 +251,15 @@ export function rowFit(row: readonly RowFigure[]): number {
  * The enemies' centres as shares of the width; the first at `clear` or right of it, the row then drawn together toward
  * its right end (screen look 3, defect 8, 2026-12-05: with four in a row the first stood 0.14 of the width from Augie, and
  * his boot or jab landed in that enemy's face). `near`: how much of the way from there to `clear` the whole row has come.
+ * `floor`: one or two who come into the emptied room leave free the one of the three places where the last man fell, and
+ * one alone keeps his feet off the head he lies with that way. Nobody rises out of him (2026-12-24).
  */
-export function enemyCentres(n: number, clear = 0, near = 0): number[] {
+export function enemyCentres(n: number, clear = 0, near = 0, floor = 0): number[] {
+  if (floor > 0 && near === 0 && (n === 1 || n === 2)) {
+    const [first, second, third] = enemyCentres(3, clear) as [number, number, number];
+    const odd = floor % 2 === 1;
+    return n === 1 ? [odd ? second + (third - second) / 5 : first] : odd ? [second, third] : [first, third];
+  }
   const base = n <= STAGE.enemyX.length ? STAGE.enemyX.slice(0, n) : Array.from({ length: n }, (_, i) => CROWD.from + (i * (CROWD.to - CROWD.from)) / (n - 1));
   const from = base[0];
   const to = base[base.length - 1];
@@ -685,7 +698,7 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const augieX = spot.x;
   const augieH = figureH * spot.scale;
   const clear = markLift(c.augie) > 0 ? 0 : (augieX + AUGIE_AHEAD[c.pose ?? "idle"] * W_ * (augieH / ((STAGE.feet - STAGE.head) * unit)) + ENEMY_AHEAD * figureH * Math.max(1, c.heights[0] ?? 1) * Math.min(1, c.rowK ?? 1) + ROW_CLEAR * u) / W_;
-  const shares = enemyCentres(c.heights.length, clear, c.near).map((at, i) => (seats[i] ? seats[i].x / W_ : at));
+  const shares = enemyCentres(c.heights.length, clear, c.near, c.floor).map((at, i) => (seats[i] ? seats[i].x / W_ : at));
   const slotW = slotShare(Math.max(1, c.heights.length), clear) * W_;
   const enemySlots = shares.map((s) => rect(s * W_ - slotW / 2, below, slotW, feetY - below));
   const enemyFeet = shares.map((s, i) => ({ x: s * W_, y: seats[i]?.y ?? feetY }));
@@ -752,7 +765,7 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   // who stands by, and before the detective under the row of badges, where there is no room over it.
   const ip = { x: x(N.inPlay.x, W.inPlay.x), w: x(N.inPlay.w, W.inPlay.w) };
   const lines = c.pays ?? 0;
-  const slip = c.says === undefined ? 0 : slipTall(c.says, SLIP.widths[0] * u, SLIP.size * u, PAYS.tabs * u);
+  const slip = c.says === undefined ? 0 : slipTall(c.says, SLIP.widths[0] * u, textPx(SLIP.size, c.text ?? "normal") * u, PAYS.tabs * u);
   const paysFoot = lines === 0 ? 0 : bottom(band) + (PAYS.tabs + 2 * PAYS.pad + lines * PAYS.line + (lines - 1) * PAYS.gap) * u;
   const railTop = Math.max(below, bottom(band) + slip, paysFoot + slip) + 8;
   const standBy = (c.by ?? []).map((mark) => {
