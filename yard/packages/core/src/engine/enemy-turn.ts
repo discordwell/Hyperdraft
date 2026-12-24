@@ -6,7 +6,7 @@ import type { EnemyUid } from "../ids.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { enemyByUid, enemyDef } from "./lookup.ts";
 import { bleed, decayStatuses } from "./statuses.ts";
-import { aboutToAttack, actionDef, patternOf, showEnemyIntent, showIntents } from "./intents.ts";
+import { aboutToAttack, aboutToSwing, actionDef, patternOf, showEnemyIntent, showIntents } from "./intents.ts";
 import { drive, runEffect } from "./interpreter.ts";
 import { fireHook } from "./triggers.ts";
 import { wavesOnTheirTurn } from "./waves.ts";
@@ -78,13 +78,13 @@ export function closesAfterBlows(es: EncSim): boolean {
 }
 
 /**
- * Whether somebody still has a blow to land before a case with every step filled closes. In your turn that is whoever
- * shows one, so the rest of the turn is there to put up Block, to beat him down or to spoil his swing, and with nobody
+ * Whether somebody still has a blow to land before a case with every step filled closes, at you or at somebody you keep
+ * (intents.ts `aboutToSwing`). In your turn that is whoever shows one, so the rest of the turn is there to put up Block, to beat him down or to spoil his swing, and with nobody
  * left to swing it closes at once. A case whose last step fills while they act closes there, as any other does.
  */
 export function blowsToCome(es: EncSim): boolean {
   if (!closesAfterBlows(es)) return false;
-  return es.enc.closing === true || (es.enc.phase === "player" && es.enc.enemies.some((e) => aboutToAttack(es, e)));
+  return es.enc.closing === true || (es.enc.phase === "player" && es.enc.enemies.some((e) => aboutToSwing(es, e)));
 }
 
 function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
@@ -96,7 +96,7 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
     if (e === null) continue;
     const actor: IntentActor = { actor: "enemy", uid };
     // Whoever shows no blow as the case closes has his block all the same, empty: the page and the logs tell who acts by its place in the row.
-    if (enc.closing === true && !aboutToAttack(es, e)) {
+    if (enc.closing === true && !aboutToSwing(es, e)) {
       log.open("enemyAct", enemyDef(es.game.content, e.enemy).name);
       log.close();
       continue;

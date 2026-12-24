@@ -1,7 +1,7 @@
 // After Hours at Lindauer's (docs/yard/four-dollars/fights.md, 63): three mannequins who only move while nobody looks. A lens
 // holds one of them for a turn and does nothing for the case, so when to look, and at whom, is the fight.
 
-import type { EnemyDef } from "@yard/core";
+import type { ActionDef, EnemyDef } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
 import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
@@ -14,7 +14,8 @@ const DUMMY = enemyId("window_dummy");
 /** How many steps off they stand as the night begins. */
 const STEPS = 2;
 const nearer = action("comes_a_step_nearer", "Comes a Step Nearer", []);
-const swing = action("has_you_by_the_lapels", "Has You by the Lapels", [attack(16)], "reach");
+/** Whoever takes his last step shows it with the step: the blow is seen a whole turn before it lands. */
+const swing: ActionDef = { ...action("has_you_by_the_lapels", "Has You by the Lapels", [attack(16)], "reach"), ahead: true };
 const stiff = action("stands_stiff", "Stands Stiff", []);
 
 const people: readonly EnemyDef[] = [
@@ -35,7 +36,7 @@ const inTheWay: EnemyDef = {
 export const lindauers: Fight = {
   kase: {
     id: CASE, name: "After Hours at Lindauer's", act: 3, tier: "normal", street: false,
-    mech: says("They come a step nearer every turn. Each lens you spend holds one of them still, and a scry holds them all, the one in the doorway too.", "A lens holds one, a scry all", { rule: { id: "stiff", steps: STEPS, nearer: nearer.id, swing: swing.id, stiff: stiff.id } }),
+    mech: says("They step nearer every turn. Each lens you spend holds one still; a scry holds all, the doorway too.", "A lens holds one, a scry all", { pic: "steps_off" }, { rule: { id: "stiff", steps: STEPS, nearer: nearer.id, swing: swing.id, stiff: stiff.id } }),
     place: { plate: "bg/case/after_hours_at_lindauers", mirror: true, ways: [] },
     opening: null,
     people: [],

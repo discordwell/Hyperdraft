@@ -5,7 +5,7 @@ import { horn } from './heads.ts';
 import { darkGlass } from './gods.ts';
 import { both, cord, egg, group, loft, mesh, plate, rgb, rod, v, type Pt } from './materials.ts';
 import { P, random } from './palette.ts';
-import { blend, type Move } from './poses.ts';
+import { bent, blend, treads, type Move, type Steps } from './poses.ts';
 
 const up=new T.Vector3(0,1,0);
 function span(joint:T.Group,from:Pt,to:Pt) {
@@ -136,8 +136,8 @@ export function receiver(key:string) {
     rod(flakes,dark,[x,y,0],[x+6*r(),y+11*r(),1],.57+r()*2.6,.01,5);
   }
   const joints=[body,head,tails,...legs,blade,flakes,...arms.flatMap(({sleeve,fore,hand})=>[sleeve,fore,hand])];
-  function pose(move:Move,t:number,a=+(move==='attack'),h=+(move==='hit')){
-    const k=move==='recover'?.31:a, gone=move==='defeat', drift=.68*Math.sin(t*1.6);
+  function pose(move:Move,t:number,a=+(move==='attack'),h=+(move==='hit'),_trick:unknown=null,steps:Steps|null=null){
+    const k=move==='recover'?.31:bent(a), gone=move==='defeat', drift=.68*Math.sin(t*1.6);
     for(const j of joints) j.visible=!gone;
     flakes.visible=gone;
     flakes.rotation.z=-.085*Math.sin(t);
@@ -152,21 +152,24 @@ export function receiver(key:string) {
     // Shear from each fixed pool of ink to the moving hip. The
     // inside edges of both shins stay clear of one another.
     legs.forEach((leg,i)=>{
-      const side=both[i]!, foot=side*16-3, hip=body.position.x+side*6;
-      leg.matrix.set(1,(hip-foot)/55,0,foot, 0,body.position.y/55,0,0, 0,0,1,side-1, 0,0,0,1);
+      const side=both[i]!, ankle:Pt=[side*16-3,0,0];
+      if(steps) treads(steps,side,ankle);
+      const [foot,lift]=ankle, hip=body.position.x+side*6;
+      leg.matrix.set(1,(hip-foot)/55,0,foot, 0,(body.position.y-lift)/55,0,lift, 0,0,1,side-1, 0,0,0,1);
       leg.matrixWorldNeedsUpdate=true;
     });
-    const reach=(rest:Pt,strike:Pt,recoil:Pt)=>blend(blend(rest,strike,k),recoil,h);
-    blade.position.set(...reach([-32,53,11],[-70,72,13],[-4,64,17]));
-    blade.rotation.z=1.92-.41*k-.73*h;
+    const back=Math.max(0,-a), on=Math.max(0,k);
+    const reach=(rest:Pt,strike:Pt,recoil:Pt,drawn:Pt)=>blend(blend(back>0 ? blend(rest,drawn,back) : rest,strike,on),recoil,h);
+    blade.position.set(...reach([-32,53,11],[-70,72,13],[-4,64,17],[2,99,12]));
+    blade.rotation.z=1.92-.41*on-1.75*back-.73*h;
     for(const {side,sleeve,fore,hand} of arms) {
       const shoulder=v([side*10.7,29,0]).applyMatrix4(body.matrix).toArray();
-      const elbow=side<0?reach([-20,71,4],[-46,68,7],[12,66,5]):reach([20,64,0],[1,69,-5],[49,68,-4]);
-      const wrist:Pt=side<0?blade.position.toArray():reach([32,67,7],[22,78,-2],[66,83,1]);
+      const elbow=side<0?reach([-20,71,4],[-46,68,7],[12,66,5],[-2,84,4]):reach([20,64,0],[1,69,-5],[49,68,-4],[24,72,4]);
+      const wrist:Pt=side<0?blade.position.toArray():reach([32,67,7],[22,78,-2],[66,83,1],[4,72,14]);
       span(sleeve,shoulder,elbow);
       span(fore,elbow,wrist);
       hand.position.set(...wrist);
-      hand.rotation.z=side<0?blade.rotation.z:.49+.73*k+1.64*h;
+      hand.rotation.z=side<0?blade.rotation.z:.49+.73*on+1.64*h;
     }
   }
   const animate=(t:number,a:number,h:number)=>pose('idle',t,a,h);

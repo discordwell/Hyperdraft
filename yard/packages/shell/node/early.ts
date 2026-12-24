@@ -299,7 +299,7 @@ export async function clientForEarly(m: Manifest): Promise<{ readonly client: Cl
   const had = Object.getOwnPropertyDescriptor(world, "document");
   Object.defineProperty(world, "document", { value: page, configurable: true, writable: true });
   try {
-    const { client, other } = await loadClientWith<Draw, Client>(m, DRAW);
+    const { client, other } = await loadClientWith<Draw, Client>(m, DRAW, undefined, [], false);
     const sheets = ([["head", head], ["body", body]] as const).flatMap(([at, els]) => els.filter((el) => el.tag === "style" && el.textContent !== "").map((el): OwnSheet => ({ id: el.id, css: el.textContent, at })));
     return { client, other, sheets };
   } finally {

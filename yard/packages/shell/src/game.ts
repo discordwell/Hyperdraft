@@ -355,9 +355,8 @@ export type Slice<G extends GameShape> = {
   /**
    * Escape: the local state with what a view holds let go (a card picked up, a cursor), or null when nothing is held.
    * Only the game knows which part of its local state is a pick. On null Escape goes on to end a replay.
-   * A step taken back puts back the local state from before it, through here too: `from` is the one it had come to, for what the player has been told meanwhile.
    */
-  cancel?(local: LocalOf<G>, from?: LocalOf<G>): LocalOf<G> | null;
+  cancel?(local: LocalOf<G>): LocalOf<G> | null;
   /**
    * Undo: the local state with the newest thing taken back that a view holds and no step has sent yet (a card laid out
    * for a play that takes several), or null when there is none and the newest step is what an undo takes back.
@@ -762,8 +761,9 @@ export type WayOut = { readonly of: FigureId; readonly ahead: number; readonly u
  * A move of the figure's own by which it comes into the picture or goes out of it (cinema/scene.tsx `Cast.plays`), in place
  * of a walk to or from the edge: it runs for `ms` from its own place, aimed `at` another, and is drawn from its first
  * moment to its last. The replay goes on after `waits` of it (absent: all of it). With motion off it is there, or gone.
+ * `behind`: the turn it is in goes on after `waits` of it too, and the next one begins under it; only a cut waits for all of it.
  */
-export type OwnMove = { readonly pose: string; readonly ms: number; readonly at?: readonly FigureId[]; readonly waits?: number };
+export type OwnMove = { readonly pose: string; readonly ms: number; readonly at?: readonly FigureId[]; readonly waits?: number; readonly behind?: true };
 /** How a figure goes down (Beat "defeat"). */
 export type FallHow = "fall" | "flee" | "down";
 
@@ -778,8 +778,14 @@ export type Beat =
    * the attack takes that much longer; a stage that draws shots (cinema/scene.tsx `Shots`) shows it going. Absent: it lands as it leaves.
    * `own`: the game's scenery moves it and draws what it strikes with (stage/scenery.ts `Carry`); the shell shows its poses alone,
    * the attack's from when that leaves it (`flies`).
+   * `raises`: it draws back on its own spot this long before it sets out, ms at Normal, and the attack takes that much
+   * longer. `overlaps`: nothing after its last blow waits for it to be home, nor for the last of that blow: whoever comes next draws back while it goes.
+   * `holds`: after its last blow it stands where it struck, this long at the most (ms), for an attack of its own that is
+   * still to come; that one is `there`, and strikes from where it stands. `home`: it is in its place again this long after
+   * its last blow, however far it has to go, and what comes next waits for that where it does not `overlaps`, ms at Normal.
+   * `with`: what it strikes with, a word of the game's own for the figure that draws it (cinema/scene.tsx `Cast`, `Told.swing`).
    */
-  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; readonly past?: boolean; readonly flies?: number; readonly own?: true }
+  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; readonly past?: boolean; readonly flies?: number; readonly own?: true; readonly raises?: number; readonly overlaps?: true; readonly holds?: number; readonly there?: true; readonly home?: number; readonly with?: string }
   /**
    * A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. `force`: a
    * blow the game built up to, 0 to 1 for how much of one: the stage shakes, flashes and stops for it as far as that says.
@@ -924,9 +930,10 @@ export type CueTable<G extends GameShape> = {
    * `before` the step's first, where a step made the replay (null otherwise), so a figure the step felled can still be
    * named (ask T7-template-beats: a boss felled by the blow that ends its fight fell as a man). `level` is the motion
    * level the replay is laid at (absent: light): a game's own holds may be shorter at off, where the shell holds a
-   * number only as long as it takes to read (stage/timing.ts `readMs`; ask T7-off-pace).
+   * number only as long as it takes to read (stage/timing.ts `readMs`; ask T7-off-pace). `log`: all the step shows, for a
+   * cue that depends on what comes after it.
    */
-  beats(cue: Cue<EventOf<G>>, at: { readonly view: ViewOf<G>; readonly obs: ObsOf<G> | null; readonly before?: ObsOf<G> | null; readonly level?: MotionLevel }): readonly Beat[];
+  beats(cue: Cue<EventOf<G>>, at: { readonly view: ViewOf<G>; readonly obs: ObsOf<G> | null; readonly before?: ObsOf<G> | null; readonly level?: MotionLevel; readonly log?: Log<EventOf<G>> }): readonly Beat[];
   /** The panels a step plays before its events, by name. */
   panels(step: Committed<G>): readonly string[];
 };
@@ -1134,6 +1141,8 @@ export type StageTable = {
      */
     readonly goesAfter?: number;
     readonly enters?: EnterLook;
+    /** A blow its Block stops whole leaves it standing: no knock and no lean, and whoever struck it is thrown back. Absent: it braces. */
+    readonly blocks?: "stands";
     /** No shadow and no light of the shell's under it: a vehicle on a rail, whose ground the game draws. */
     readonly floor?: false;
     /**
@@ -1414,6 +1423,8 @@ export type IntentChip = {
   /** The engine's number for it (a hit's damage), or null for a chip with none. */
   readonly n: number | null;
   readonly times: number;
+  /** What it adds to something of its own: the number has a plus. */
+  readonly plus?: true;
   readonly tip: string;
   /** It comes a turn after this one: its chip is dashed, as all is that is not yet. */
   readonly later?: true;

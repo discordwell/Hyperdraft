@@ -185,6 +185,8 @@ export class Store<G extends GameShape> {
   private drawer: string | null = null;
   /** The introduction drawn over the page (ShellState.intro; null for none), and the screen of it drawn (ShellState.introAt). */
   intro: Intro | null = null;
+  /** The introduction that was opened last: the page it stands on may be drawn on after it is closed, until the next one can come (app/turn.ts). */
+  introduced: Intro | null = null;
   private introAt = 0;
   /** The lesson on the page (GameClient.boards), what its last try came to, and whether it goes back to a run; or null. */
   private board: OnBoards | null = null;
@@ -300,7 +302,7 @@ export class Store<G extends GameShape> {
       level: () => levelOf(this.settings.motion),
       ...(deps.letGo === undefined ? {} : { letGo: deps.letGo }),
       stands: (who) => figureAt(this.scene, who),
-      ...(handMoves === false ? {} : { plays: () => handMoves?.plays ?? HAND_MOVES.plays }),
+      ...(handMoves === false ? {} : { plays: () => handMoves?.plays ?? HAND_MOVES.plays, waits: handMoves?.waits ?? HAND_MOVES.waits }),
       ...(numbers === undefined ? {} : { numbers, page: () => this.pageNow() }),
       ...(stamps === undefined ? {} : { stamps }),
     });
@@ -952,7 +954,7 @@ export class Store<G extends GameShape> {
     this.undoLocals = this.undoLocals.slice(0, s.undoDepth());
     // What was held as the step was taken (the card it played) is not in the player's hand again. Regression (a player's
     // look, 2026-12-22): a card played by a click and taken back stood picked up, and the next click played it again.
-    if (before !== undefined) this.local = this.withDevice(this.game.slice.cancel?.(before, this.local) ?? before);
+    if (before !== undefined) this.local = this.withDevice(this.game.slice.cancel?.(before) ?? before);
     this.wentBack(s, name);
     return true;
   }
@@ -965,7 +967,7 @@ export class Store<G extends GameShape> {
     this.turnFrom = null;
     this.undoLocals = [];
     this.keptOn = from.keptOn;
-    this.local = this.withDevice(this.game.slice.cancel?.(from.local, this.local) ?? from.local);
+    this.local = this.withDevice(this.game.slice.cancel?.(from.local) ?? from.local);
     this.wentBack(s, "the whole turn", true);
     return true;
   }
@@ -1266,7 +1268,7 @@ export class Store<G extends GameShape> {
     if (first === undefined || this.screen === "title") return;
     const since = this.screen === "newRun" ? (this.game.storySince?.(this.modelNow()) ?? []) : [];
     const intro: Intro = first.screens === undefined || since.length === 0 ? first : { ...first, screens: [...first.screens, ...since] };
-    this.intro = intro;
+    this.intro = this.introduced = intro;
     this.introAt = Math.max(0, Math.min(introScreens(intro).length - 1, Math.floor(at)));
     this.emit();
   }

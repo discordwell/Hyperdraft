@@ -24,7 +24,7 @@ import { Burnt } from "../burnt.tsx";
 import { paceOf } from "../pace.ts";
 import { Played, clearOf, standsOf } from "../flight.tsx";
 import { Rises } from "../rises.tsx";
-import { HandFull, LostCard, OnOne, lostToDark } from "../lantern.tsx";
+import { HandFull, handFullAt, LostCard, OnOne, lostToDark } from "../lantern.tsx";
 import type { Outcome } from "../outcome.tsx";
 import { Loss, Mouths, outcomeOf, sameFor, wonBy } from "../outcome.tsx";
 import { HAND_WORDS, HERO, encounterOf, enemyId, enemyPlate, faceOf, foesOn, heroPlate, intentOf, marksOf, presentedHand, tellerOf } from "../table.tsx";
@@ -218,7 +218,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         <Played played={m.played} small stands={stands} lamp={lamp} clear={clear} pace={paceOf(m)} />
         <Rises played={m.played} replays={m.shown !== m.obs} stands={stands} clear={clear} pace={paceOf(m)} />
         <Burnt uids={m.burnt} o={o} x={l.boat.w + 4} y={l.bandTop - 46} small />
-        <HandFull hand={hand.hand.length} x={(pip.plate.x + pip.plate.w + (l.figures[1]?.plate.x ?? l.stage.w / 2)) / 2} y={l.hand.y - 3} small />
+        <HandFull hand={hand.hand.length} x={handFullAt(l)} y={l.hand.y - 3} small />
         <UndoButton style={at(l.undo)} />
         {choice === null ? (
           <>

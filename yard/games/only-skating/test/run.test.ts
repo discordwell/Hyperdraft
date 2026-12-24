@@ -55,7 +55,7 @@ function firstSelection(g: Game, n: number, profile?: Profile): { readonly state
 }
 
 describe("the run's first selection (LN545)", () => {
-  it("promise 33: the run's first selection is three parts drawn at random, of which she takes one, with the gods' first offer beside them", () => {
+  it("promise 33: the run's first selection is three parts drawn at random, of which she takes one, and nothing else is asked beside them", () => {
     const threes = new Set<string>();
     for (const n of DEV.slice(0, 12)) {
       const { state, shown } = firstSelection(game, n);
@@ -65,9 +65,9 @@ describe("the run's first selection (LN545)", () => {
       threes.add([...shown].sort().join(" "));
       const took = act(game, state, `takeRelic:${shown[1]!}`).state;
       expect(took.run.relics.filter((r) => shown.includes(r)), `seed ${n}`).toEqual([shown[1]]);
-      // Beside them, the gods' first offer: the debt's acts between fights stand on the board she comes back to.
+      // A run's first map asks one thing (2026-12-23): the gods offer once her second fight is won (hub.test.ts, promise 24).
       expect(took.screen.screen, `seed ${n}`).toBe("board");
-      expect(legalActions(game, took).some((l) => l.key.startsWith("mech:debt:")), `seed ${n}`).toBe(true);
+      expect(legalActions(game, took).some((l) => l.key.startsWith("mech:debt:")), `seed ${n}`).toBe(false);
     }
     // Drawn at random: the dev seeds show more than one three.
     expect(threes.size).toBeGreaterThan(1);

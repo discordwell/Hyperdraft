@@ -6,7 +6,7 @@ import { caseId, enemyId, leadId } from "@yard/core";
 import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
 import { action, cycle, inOrder, says, step, symbols, wave } from "../../dsl.ts";
-import { LAMPLIGHTER, USHER } from "../enemies.ts";
+import { HOLDS_THE_LAMP, LAMPLIGHTER, USHER } from "../enemies.ts";
 
 const CASE = caseId("the_midnight_reading");
 const MERRILL = enemyId("guy_merrill");
@@ -18,12 +18,12 @@ const people: readonly EnemyDef[] = [
 export const midnightReading: Fight = {
   kase: {
     id: CASE, name: "The Midnight Reading", act: 3, tier: "normal", street: false,
-    mech: says("He reads your dearest card out on the air: you can't play it this turn. You can still spend it.", "Spend what he reads", { rule: { id: "on_the_air", who: MERRILL, reads: 1, alone: 2 } }),
+    mech: says("He reads your dearest card out on the air: you can't play it this turn. You can still spend it.", "Spend what he reads", { pic: "at_the_microphone" }, { rule: { id: "on_the_air", who: MERRILL, reads: 1, alone: 2 } }),
     place: { plate: "bg/case/the_midnight_reading", mirror: false, ways: [] },
     opening: null,
     people: [],
     enemies: [slot(USHER), slot(MERRILL)],
-    waves: [wave([slot(LAMPLIGHTER)], 4)],
+    waves: [wave([{ ...slot(LAMPLIGHTER), hardAtIt: HOLDS_THE_LAMP.id }], 4)],
     scene: { name: "Station WHRW", pattern: null },
     beats: inOrder(
       step("read_them_something_else", "Read them something else", [symbols(5, "book", "lips")], { at: 0.2, pose: "book" }),

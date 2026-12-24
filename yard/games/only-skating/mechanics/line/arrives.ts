@@ -6,10 +6,10 @@
 
 import type { EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { enemyByUid } from "../../../../packages/core/src/index.ts";
-import type { Kind, LineCard, LineState, SpotArrival } from "../types.ts";
+import type { Kind, LineCard, LineState, SpotArrival, SpotMark } from "../types.ts";
 import { KINDS } from "../types.ts";
 import { mostOn } from "./bar.ts";
-import { cardName, hang, hush, lineEnemyOp, robs, rope } from "./foes.ts";
+import { cardName, goesOut, hang, hush, lineEnemyOp, robs, rope, throwsOut } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 
 const cardsWord = (n: number): string => (n === 1 ? "a card" : `${numberWord(n)} cards`);
@@ -41,6 +41,15 @@ export function hangsBest(es: EncSim, s: LineState): SpotArrival {
 /** Coin, from each of them. */
 export const takesCoin = (n: number): SpotArrival => ({ does: "fee", n, asks: `Each of them takes ${n} coin.`, says: `Each of those who step in takes ${n} coin.` });
 
+/** The last trick of the landing that let him in, out of her deck for good, or its Fix where it has one. `marks`: which of the two, as a picture. */
+export function throwsLast(es: EncSim, s: LineState): SpotArrival {
+  const last = s.cards.findLast((c) => !c.plain), what = last === undefined ? null : goesOut(es, last.uid);
+  const mark: SpotMark = { does: what === "fix" ? "unfixed" : "thrown", n: "\u22121" };
+  const asks = "He throws the last trick you landed out of your deck, for good. A Fixed one only loses its Fix.";
+  if (last === undefined || what === null) return { does: "throw", n: 0, paid: true, ...(last === undefined ? { mark } : { card: last.uid }), asks, says: "" };
+  return { does: "throw", n: 1, paid: true, mark, card: last.uid, asks, says: `${cardName(es, last.uid)} is the last trick: it ${what === "fix" ? "loses its Fix" : "goes out of your deck"} for good.` };
+}
+
 /** The first trick of her next turn, for nothing. */
 export const sawIt = (): SpotArrival => ({ does: "hush", n: 1, asks: "He has seen your next trick: the first of your next turn scores nothing.", says: "Who steps in has seen it coming: your next turn's first trick scores nothing." });
 
@@ -71,6 +80,8 @@ export function arrives(es: EncSim, s: LineState, uid: number, a: SpotArrival): 
       return a.card === undefined ? undefined : hang(es, s, a.card, by);
     case "fee":
       return robs(es, a.n, by);
+    case "throw":
+      return a.card === undefined ? undefined : throwsOut(es, s, a.card, by);
     case "hush":
       return hush(es, s, by);
     case "grab":
