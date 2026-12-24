@@ -148,12 +148,15 @@ export const HOUSE_MOVES = { nears: "Come Nearer", step: "Step", kicks: "Kick" }
 /**
  * The King in gold (mechanics/course/foes/kinggold.ts): his number as he comes in, what he hangs on after his first
  * move, how many times as much after each one since, and in how many `parts` his health bar is cut. Regular and Hard. So
- * with nothing taken off it his number on Hard is 8, 16, 40, 112, 328: his first blow, on turn two, is no harder than The
- * King's of the other fight, and nobody stands before the fifth turn's who takes nothing off. With twice as much each time
+ * with nothing taken off it his number on Hard is 8, 24, 72, 216, 648: his first blow, on turn two, is 24, and nobody
+ * stands before the third turn's who takes nothing off and has no Guard. As asked, 2026-12-24: "Yes, on Hard only. A first
+ * plate of 16. That a row without a small hit and without Guard loses on the third turn is right on Hard, as long as it
+ * stands on the page a turn before" (client/signs.tsx `gilds`). With a first plate of 8 (8, 16, 40, 112, 328) he took 5
+ * health a meeting, and none at all in 5 of 9. With twice as much each time
  * and his Two Blows on turn three, the strongest test player's packs lost no health to him in 16 fights of 18. On Regular
  * it is twice as much each time (6, 12, 24, 48, 96), since a pack that is not strong is not to meet two blows of 112 there.
  */
-export const GOLD: { readonly [k in "hp" | "starts" | "each" | "grows"]: readonly [number, number] } & { readonly parts: number } = { hp: [1200, 2000], starts: [6, 8], each: [6, 8], grows: [2, 3], parts: 8 };
+export const GOLD: { readonly [k in "hp" | "starts" | "each" | "grows"]: readonly [number, number] } & { readonly parts: number } = { hp: [1200, 2000], starts: [6, 8], each: [6, 16], grows: [2, 3], parts: 8 };
 
 const CALL_THE_ROWS = "Call the Rows";
 /** His one move of two unlike hits: the first of them reaches past her walls. */

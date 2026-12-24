@@ -702,6 +702,12 @@ describe("the King in gold on the page", () => {
     expect(seen(he("Two Blows", ["pick", "hail"]), box)).toEqual({ gold: [9], blows: [["hit", false], ["hit", false]] });
     expect(seen(he("The Great Blow", ["pick"]), box)).toEqual({ gold: [19], blows: [["reach", false]] });
   });
+  // 2026-12-24, as asked: "as long as it stands on the page a turn before". On turn two of Hard his Great Blow of turn three is over him, and falls with each small hit.
+  it.each(["desk", "phone"] as const)("has the number of his next turn on him, as the cards laid leave it (%s)", (box) => {
+    const second = (row: Row): DelveState => laid([{ key: "kinggold", move: "First Blow" }], row, { len: 6, hard: true, before: (es, c) => { Object.assign(Object.values(c.foes!)[0]!, { n: 24, whole: 24, own: { past: 0, hung: 1 } }); es.enc.turn = 2; } });
+    const next = (row: Row) => [...render(second(row), box).matchAll(/data-sign="gilds" data-sign-n="([^"]+)"/g)].map((m) => m[1]);
+    expect([next([]), next(["pick"])]).toEqual([["72"], ["67"]]);
+  });
   it("says on each card what it takes off the number, all its hits together, and nothing on one that gets in", () => {
     const marks = (row: Row) => [...render(he("Two Blows", row), "desk").matchAll(/data-sign="chips" data-sign-n="([^"]+)"/g)].map((m) => m[1]);
     expect(marks(["pick", "hail", { kind: "mattock", tier: 3 }])).toEqual(["−5", "−10"]);
