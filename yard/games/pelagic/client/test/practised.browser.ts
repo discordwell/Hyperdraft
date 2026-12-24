@@ -29,8 +29,8 @@ async function shows(at: string, want: string): Promise<void> {
   await page.waitForTimeout(1200);
   const r = (await page.locator(at).first().boundingBox())!;
   await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2, { steps: 3 });
-  const name = await page.locator("[data-wk-peek] [data-card-name]").first().textContent({ timeout: 4000 }).catch(() => null);
-  if (name?.trim() !== want) console.log("FAULT", want, "is shown as", name, `(${++faults})`);
+  const name = await page.locator("[data-wk-peek] [data-card-name]").first().evaluate((e) => `${e.textContent!.trim()}${e.closest("[data-upgraded]") === null ? "" : "+"}`, null, { timeout: 4000 }).catch(() => null);
+  if (name !== want) console.log("FAULT", want, "is shown as", name, `(${++faults})`);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(700);
 }
