@@ -13,7 +13,7 @@ import type { Page } from "@playwright/test";
 export async function liesOver(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     type Box = { readonly x: number; readonly y: number; readonly r: number; readonly b: number };
-    type Thing = { readonly el: Element; readonly box: Box; readonly says: string; readonly presses: boolean };
+    type Thing = { readonly el: Element; readonly box: Box; readonly says: string; /** Its own paint is what is pressed, and not a place on a picture. */ readonly presses: boolean; /** A press on it goes no further. */ readonly takes: boolean };
     const PRESS = "button, a[href], [role=button], input";
     /** A fan of cards lies one over the other, as a hand of cards does; so do the piles, and a figure's chips stand on its picture. */
     const FANNED = "[data-hand-uid], [data-ghost-uid], [data-raised], [data-pile-card], canvas, [data-region=toast], [role=tooltip], [data-explain]";
@@ -44,12 +44,11 @@ export async function liesOver(page: Page): Promise<string[]> {
     const add = (el: Element, r: DOMRect, says: string, presses: boolean): void => {
       if (el.closest(FANNED) !== null || el.closest("[inert]") !== null || faint(el)) return;
       const box = seen(el, boxOf(r));
-      if (some(box, 3)) things.push({ el, box, says, presses });
+      if (some(box, 3)) things.push({ el, box, says, presses, takes: getComputedStyle(el).pointerEvents !== "none" });
     };
     for (const el of root.querySelectorAll(PRESS)) {
-      // A place on a picture that takes a press and draws nothing is no thing to be read there.
-      const drawn = filled(el) || (el.textContent ?? "").trim() !== "" || el.querySelector("svg, img") !== null;
-      if (drawn && !el.matches(".pop-shade")) add(el, el.getBoundingClientRect(), (el.getAttribute("data-control") ?? el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40), true);
+      // A place on a picture that takes a press is no thing of its own there; its words and signs are asked by themselves.
+      if (filled(el) && !el.matches(".pop-shade")) add(el, el.getBoundingClientRect(), (el.getAttribute("data-control") ?? el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40), true);
     }
     const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n !== null; n = walk.nextNode()) {
@@ -63,7 +62,7 @@ export async function liesOver(page: Page): Promise<string[]> {
     }
     for (const el of root.querySelectorAll("svg, img")) {
       const r = el.getBoundingClientRect();
-      if (r.width < 90 && r.height < 90) add(el, r, `the sign ${el.getAttribute("data-sym") ?? el.getAttribute("alt") ?? el.parentElement?.getAttribute("data-tip") ?? el.tagName}`, false);
+      if (r.width < 90 && r.height < 90) add(el, r, `the sign ${el.getAttribute("data-sym") || el.getAttribute("alt") || el.closest("[data-tip]")?.getAttribute("data-tip") || el.closest("[class]")?.getAttribute("class") || el.tagName}`, false);
     }
     const all = document.head.appendChild(document.createElement("style"));
     all.textContent = "* { pointer-events: auto !important }";
@@ -72,6 +71,8 @@ export async function liesOver(page: Page): Promise<string[]> {
     for (const top of things)
       for (const low of things) {
         const both = meet(top.box, low.box);
+        // Words over the face they are written on take no press from it.
+        if (low.presses && !top.takes) continue;
         if (top === low || !some(both, 3) || top.el.contains(low.el) || low.el.contains(top.el) || owner(top.el) === owner(low.el)) continue;
         const stack = document.elementsFromPoint((both.x + both.r) / 2, (both.y + both.b) / 2);
         const [i, j] = [stack.indexOf(top.el), stack.indexOf(low.el)];

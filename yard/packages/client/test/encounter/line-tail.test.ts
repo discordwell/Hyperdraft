@@ -4,14 +4,15 @@
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
-import { bubblePlace, chipBox, clearPlace, faceBox, speakerHead, tailWedge } from "../../src/encounter/LineBubble.tsx";
+import { bubblePlace, chipBox, clearPlace, faceBox, linePlace, speakerHead, tailWedge } from "../../src/encounter/LineBubble.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { slipAt } from "../../src/encounter/Says.tsx";
-import { faceShows, nameAt } from "../../src/encounter/Standers.tsx";
+import { faceShows, nameAt, nameSize } from "../../src/encounter/Standers.tsx";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { PAYS, SLIP, slipTall } from "../../src/shared/layout/encounter.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { frameOf, triangleMeetsRect } from "../../src/shared/layout/screens.ts";
+import { sizesDown, textPx } from "../../src/shared/theme/text.ts";
 import { isProperName } from "../../src/shared/ui/NameUnder.tsx";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, frameAt } from "./helpers.ts";
@@ -54,6 +55,31 @@ describe("a line of speech, the case band and the odd rule's line", () => {
     }
     expect(met).toEqual([]);
   });
+});
+
+// Regression (2026-12-24, seen on a phone): with the largest words a boss's line stood half off the page. It is said as large as there is a place for it.
+it.each([[1728, 934], [1280, 720], [844, 390]] as const)("a line of speech in the largest words stands whole on the page at %i by %i, in any case", async (fw, fh) => {
+  await assets();
+  const off: string[] = [];
+  for (const id of Object.keys(noir.content.cases)) {
+    const t = testStore();
+    t.store.load(firstTurnSession(noir, id));
+    t.clock.advance(400);
+    const f = frameOf({ w: fw, h: fh });
+    if (!f.ok) throw new Error("no frame");
+    const m = encounterModel(t.store.getSnapshot(), f.frame, noir.content);
+    const line = m?.enc.stage.line;
+    if (m == null || line == null) continue;
+    const { u, backdrop, band } = m.layout;
+    // About as the page draws them: a letter not half as wide as it is tall, beside the speaker's face.
+    const shapes = sizesDown(18, textPx(18, "largest")).map((px) => {
+      const max = 330 * (px / 18) * u, all = line.says.length * 0.46 * px * u, room = max - 60 * u;
+      return { px, max, w: Math.min(max, all + 60 * u), h: (Math.ceil(all / room) * 1.25 * px + 14) * u };
+    });
+    const p = linePlace(m, line, shapes, m.enc.scene.intent !== null, { walls: [{ x: band.x, y: band.y, w: Math.min(band.w, 420 * u), h: band.h }], blocks: [] });
+    if (p.x < 0 || p.y < 0 || p.x + p.w > backdrop.w || p.y + p.h > m.layout.hand.y) off.push(`${id} at ${p.px}`);
+  }
+  expect(off).toEqual([]);
 });
 
 // Regression (2026-12-24, looked for on a phone): Captain Royce's line lay on his own health and on his man's, pushed down
@@ -210,15 +236,15 @@ it.each([[1728, 934], [1440, 900], [1024, 768], [844, 390], [750, 340]] as const
     const says = (m.enc.mech?.["case"] as { readonly says?: { readonly line: string } } | undefined)?.says;
     const file: Rect = { x: l.band.x, y: l.band.y, w: Math.min(l.band.w, ({ night_court: 205, box_forty_one: 690 }[id as string] ?? 400) * u), h: l.band.h };
     const size = phone ? SLIP.phone : SLIP.size * u;
-    const at = says === undefined ? null : slipAt(m, [], says.line.length, size, file, phone ? 1.6 * PAYS.bare * u : PAYS.tabs * u);
+    const at = says === undefined ? null : slipAt(m, [], says.line.length, [size], file, phone ? 1.6 * PAYS.bare * u : PAYS.tabs * u);
     const slip: Rect[] = at === null ? [] : [{ x: l.band.x + at.x, y: l.band.y + at.y, w: at.w, h: slipTall(says!.line.length, at.w, size, at.top) }];
     // The names of the people in the picture, as they stand there the first time he meets them.
     const names = m.extras.filter((e) => e.kind === "person" && isProperName(e.name) && faceShows(m, e)).map((e): Rect => {
-      const s = nameAt(m, e) as { readonly left: number; readonly top: number; readonly transform?: string };
+      const s = nameAt(m, e, nameSize(m)) as { readonly left: number; readonly top: number; readonly transform?: string };
       const [nw, nh] = [e.name.length * 6.5 * Math.max(1, u) + 12, 20];
       return { x: s.transform === undefined ? s.left : s.left - nw / 2, y: s.top, w: nw, h: nh };
     });
-    const p = clearPlace(m, [[330, 105], [460, 82], [520, 60]].map(([w, h]) => ({ max: w! * u, w: w! * u, h: h! * u })), [file, ...slip, ...names]);
+    const p = clearPlace(m, [[330, 105], [460, 82], [520, 60]].map(([w, h]) => ({ px: 18, max: w! * u, w: w! * u, h: h! * u })), [file, ...slip, ...names]);
     if (p === null) {
       on.push(`${id}: no place`);
       continue;
