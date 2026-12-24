@@ -123,7 +123,6 @@ describe("the blows on Hard", () => {
     expect(["beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_scp_3125", "beast_a3_spider"].map((k) => at("a3_gate", k))).toEqual([doorman, doorman, 0, 0]);
     expect(doorman).toBeGreaterThan(0);
   });
-});
 
   it("are the way's own for his second form where it has a number, and the room's for his first in all three", () => {
     for (const way of GATE_WAYS) {
@@ -134,3 +133,4 @@ describe("the blows on Hard", () => {
       expect([at("beast_a3_gate_one"), at(RISEN[way]), at("beast_a3_scp_2317")], way).toEqual([room, own, 0]);
     }
   });
+});

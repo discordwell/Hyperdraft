@@ -157,11 +157,11 @@ describe("what Hard adds in Acts 2 and 3", () => {
     const blows = (id: string) => caseParts(game, id).flatMap((p) => p.lines).filter((l) => l.startsWith("On Hard, each move"));
     expect(blows("beast_a2_desk")).toEqual([expect.stringContaining(`hits ${hardBlowOf(2, { key: "a2_desk", kind: "post" }).blow} harder from turn two on`)]);
     expect(blows("beast_a2_nets")).toEqual([]);
+    expect(blows("beast_a3_gate_chains")).toEqual([`On Hard, each move of the Doorman's that hits you here hits 3 harder from turn two on, shared out over its hits, and ${risenBlowOf("chains").blow} harder once he has come back.`]);
   });
 });
 
 // Regression (2026-12-23): the dare's page and the front page told two of the three bets, and what two of them pay.
-    expect(blows("beast_a3_gate_chains")).toEqual([`On Hard, each move of the Doorman's that hits you here hits 3 harder from turn two on, shared out over its hits, and ${risenBlowOf("chains").blow} harder once he has come back.`]);
 it("says of the dares every kind of bet the pack's cards make, and what each pays", () => {
   const bets = new Set(Object.values(game.content.cards).flatMap((c) => (c.type === "junk" ? [] : c.base.effect.flatMap((o) => ("id" in o && o.id === "dare" && "ev" in o ? [String(o.ev)] : [])))));
   const page = terms.terms.find((t) => t.id === T.dare)!.page.join(" ");
