@@ -1,5 +1,6 @@
 // explains.js: the one place that opens the box of a sign (icons.js), on every page: for the pointer, for the keyboard and for a finger that is held on it.
 import { box } from './icons.js'
+import { sheet } from './letters.js'
 import CSS from './icons.css?inline'
 
 const read = (e) => { const { icon: id, n = null, says = '', more = '', name = '', cap = '', turns = null } = e.dataset; return { id, n, says, more, name, cap, turns: turns === null ? null : Number(turns), his: e.classList.contains('his'), harm: e.classList.contains('harm') } }
@@ -7,7 +8,7 @@ const read = (e) => { const { icon: id, n = null, says = '', more = '', name = '
 /** Opens the box of whatever sign the pointer is on, the keyboard has come to or a finger is held on, for everything that ever stands under `root`. A finger that was held presses nothing when it is let go, and the box stays until the next touch. */
 const HOLD = 330 /* milliseconds a finger rests */, ROOM = 24 /* so near it has hit a sign */
 export function explains(root) {
-  const e = document.createElement('div'); e.className = 'ic-box'; e.hidden = true; root.append(e); document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }))
+  const e = document.createElement('div'); e.className = 'ic-box'; e.hidden = true; root.append(e); sheet(CSS)
   let at = null, finger = null, rests = 0, kept = false, eats = false /* the click that may come of a finger that was held */, last = null /* where the pointer is */
   const seen = (q) => q.isConnected && q.checkVisibility({ opacityProperty: true, visibilityProperty: true }), far = (q, x, y) => { const r = q.getBoundingClientRect(); return r.width ? Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)) : 1e9 }
   /** A card in the row is raised when it is pointed at, and grows to both sides: its signs move from under the pointer, and the one that was pointed at is still meant. */

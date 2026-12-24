@@ -11,6 +11,7 @@
 
 import { actText, howText, isRefused, parseAct, parseHow } from "../mechanics/how.ts";
 import { hunterRef } from "../mechanics/fall/block.ts";
+import type { FallPayload, StrikeRef } from "../mechanics/types.ts";
 import { FALL, parsePayload, payloadText } from "../mechanics/types.ts";
 
 const PLAY = /^(play:\d+(?::e\d+)?)(?:>(.+))?$/;
@@ -31,4 +32,14 @@ export function asEarlier(key: string): string | null {
 export function endAsEarlier(payload: string, lit: number): string | null {
   const p = parsePayload(payload);
   return lit === 0 || "refused" in p || p.light !== undefined ? null : payloadText({ ...p, light: Array.from({ length: lit }, (_, i) => hunterRef(i)) });
+}
+
+/**
+ * Whether this is the end of a turn with the orders and cards of `draft`, wherever it says that the Dazzles lie: on strikes they may (`may`) or do (`lit`)
+ * lie on, or nowhere. Until the evening of 2026-12-24 one that she had not moved went to another strike as she gave an order, so such an end says another than this build's.
+ */
+export function endsWithLight(payload: string, draft: FallPayload, { lit, may }: { readonly lit: readonly StrikeRef[]; readonly may: readonly StrikeRef[] }): boolean {
+  const p = parsePayload(payload);
+  if (lit.length === 0 || "refused" in p || payloadText({ ...p, light: [] }) !== payloadText({ ...draft, light: [] })) return false;
+  return p.light === undefined || (p.light.length === lit.length && p.light.every((x) => lit.includes(x) || may.includes(x)));
 }

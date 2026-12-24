@@ -1,0 +1,222 @@
+{
+ "how": "Paint the picture that is sent once more, the same in every stroke, and change only the one thing that is said here. Everything else stays where it is and as it is: people, faces, hands, clothes, light, colours, the way it is painted, the edge of the frame. The new thing is painted by the same hand as the rest, in the same light, with the same large plain strokes. A second picture, where there is one, shows what the thing looks like. No text, letters or numbers.",
+ "who_sends": "For whoever sends the jobs, never for the hand. A job is `how`, then the row's `what` and `where`, with the picture `hand` first (art-runs/yard-noir/final/B-frozen-pool, <key>.webp, as it stands there today) and `same_person_as`, where there is one, second: the NEW painting of that key. `for` and `note` are for whoever sends or judges. The order is the order of the rows: 1 to 11.",
+ "why": "No kettle and no teapot in any game of ours, nor anything that is taken for one at a glance: a round lidded pot with a spout, or with a handle over it. What stands there instead belongs to this very place, and somebody there uses it.",
+ "who_judges": "For whoever judges a picture, never for the hand. Lay it over the one that was sent: outside the place in `where` nothing may have moved. Then look at it as small as the game shows it and say what the thing is: if anybody says kettle, teapot or coffee pot, it goes back.",
+ "done_by_hand": "Not asked for, since the change is made in the standing picture: close.study (the cufflink is a flat round brass one with a small flame cut into its face), dayoff.cobbler (an open tin, no spout), bg.case.day_twenty (a plain gold ball on the dome). Nor person.old_sandhog, whom the game shows nowhere: person.old_miner stands in his place.",
+ "subjects": [
+  {
+   "key": "dayoff.desk",
+   "no": 1,
+   "name": "The desk at two in the morning",
+   "what": "Under the green lamp, just to the left of the white cup, lies the heel of a sandwich on its opened wax paper: a thick crust end with one bite out of it, the paper crumpled and a little see-through with grease. The white cup stays as it is.",
+   "where": "From 27% to 37% of the width and 66% to 80% of the height, on the desk top, lit by the lamp like the cup beside it.",
+   "cut_out": false,
+   "hand": "dayoff.desk",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "He has sat over his papers on a day off. Seen after every day off that is spent so.",
+   "note": "The place is empty in the picture that is sent: a coffee pot stood there and was painted out."
+  },
+  {
+   "key": "close.coffee",
+   "no": 2,
+   "name": "Coffee with Old Tuesday",
+   "what": "Old Tuesday, the white-haired man with the eye patch, pours black coffee out of an opened gallon tin can: a plain straight can, its paper label half burnt off and its foot black with soot, the top cut out, with no lid, no spout and no handle. He holds it by the rim with a rag round his fingers and tips it, and the coffee runs over the rim into the tin cup the other man holds out.",
+   "where": "The can takes the place of what is in his hand now, from 28% to 44% of the width and 38% to 64% of the height. His arm, his face, the cup and the other man's hand stay where they are.",
+   "cut_out": false,
+   "hand": "close.coffee",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "The end of the fight for a cup of coffee in the rail yard (Act 1)."
+  },
+  {
+   "key": "person.coffee_wagon",
+   "no": 3,
+   "name": "The strikers' coffee on the wagon",
+   "what": "On the wagon, in place of the vessel with the tap, stands a tall dented steel milk can, as dairies use them: straight below, narrow at the neck, wide again at the mouth, open, with no lid and no tap. A long-handled ladle hangs by its hook on the rim, the bowl of it outside. The four chipped white enamel tin cups stand and lie on the boards round its foot. The wagon, its two wheels and the coil of rope stay as they are.",
+   "where": "The can stands where the vessel stands, from 30% to 62% of the width, its mouth as high as the top of the vessel now. Nothing is higher than that.",
+   "cut_out": true,
+   "hand": "person.coffee_wagon",
+   "same_person_as": null,
+   "size": [
+    1024,
+    1024
+   ],
+   "drawn_height": 718,
+   "for": "Coffee on the Picket Line (Act 2): it stands in the fight among the strikebreakers.",
+   "note": "The game makes a body in three dimensions of this picture: the ladle and the cups lie or hang against something, none of them in the air. The body is made anew when it comes (packages/client/tools/relief/person.sh)."
+  },
+  {
+   "key": "close.picket",
+   "no": 4,
+   "name": "The first cup on the picket line",
+   "what": "The old miner with the white moustache ladles the first cup: the vessel with the tap at the right is the tall dented steel milk can of the second picture, narrow at the neck, open, no lid, no tap. In the hand that is at the tap now he holds the long handle of a ladle, its bowl tipped over the white mug in his other hand, and the coffee runs out of it into the mug. The mug, the other two mugs, the cloth and the wagon stay.",
+   "where": "The can from 77% to 100% of the width and 27% to 80% of the height; the ladle's bowl at 72% of the width and 64% of the height.",
+   "cut_out": false,
+   "hand": "close.picket",
+   "same_person_as": "person.coffee_wagon",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "The end of Coffee on the Picket Line (Act 2).",
+   "note": "Painted after no. 3, and sent with the new picture of it: it is the same can."
+  },
+  {
+   "key": "dayoff.lit_window",
+   "no": 5,
+   "name": "The lit window",
+   "what": "On the table behind the lit window, to the left of the man who sits there, lies a cut loaf of bread with the knife still in it.",
+   "where": "In the lit window, from 39% to 44% of the width and 41% to 47% of the height: small, one plain warm shape with the blade a light stroke.",
+   "cut_out": false,
+   "hand": "dayoff.lit_window",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "A day off (Act 3), The Lit Window: the other Sloane sits behind it.",
+   "note": "The place is empty in the picture that is sent."
+  },
+  {
+   "key": "bg.case.ma_mulcahys_table",
+   "no": 6,
+   "name": "Ma Mulcahy's Table",
+   "what": "On the plate rail, in the middle among the blue-and-white platters, a wide flat copper roasting pan leans against the wall, its inside to us, as wide as two platters, lit on its left. It is the focal point of the room.",
+   "where": "From 44% to 62% of the width and 8% to 32% of the height.",
+   "cut_out": false,
+   "hand": "bg.case.ma_mulcahys_table",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Ma Mulcahy's Table (Act 1).",
+   "note": "The place is empty in the picture that is sent: a round copper pot hung there and was painted out."
+  },
+  {
+   "key": "char.sawyer_2.idle",
+   "no": 7,
+   "name": "The second sawyer",
+   "what": "In the hand at the left side of the picture he holds, in place of what is in it now, a long flat steel file with a short wooden handle: his fist round the handle, the blade straight out toward the left edge and a little upward, as long as his forearm and hand together, at the height of his eye. He shuts one eye and looks along it. Everything else of him stays: the cotton wool in his ears, the mallet and the two wedges in his belt, the clothes and their colours, how he stands.",
+   "where": "The file from 8% to 40% of the width, at 22% to 28% of the height, clear of his face and of his sleeve.",
+   "cut_out": true,
+   "hand": "char.sawyer_2.idle",
+   "same_person_as": null,
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 686,
+   "for": "Day Twenty (Act 1): two men are hired to saw down a flagpole.",
+   "note": "The game makes a body in three dimensions of this picture, so the blade must be seen from its side, flat and wide, with ground all round it. The body is made anew when it comes. char.sawyer_2.attack and char.sawyer_2.hit, not painted so far, stand in 2026-12-22.json with the same file in his hand, and are painted after this one."
+  },
+  {
+   "key": "bust.sawyer_2",
+   "no": 8,
+   "name": "The second sawyer, his face",
+   "what": "In the hand at the left side of the picture he holds, in place of what is in it now, the long flat steel file of the second picture, upright and a little slanted, its wooden handle in his fist, and looks along it with one eye shut. Everything else of him stays.",
+   "where": "The file from 0% to 22% of the width; it may run out at the upper left.",
+   "cut_out": true,
+   "hand": "bust.sawyer_2",
+   "same_person_as": "char.sawyer_2.idle",
+   "size": [
+    1024,
+    1024
+   ],
+   "drawn": [
+    640,
+    640
+   ],
+   "for": "His face beside his name, Day Twenty (Act 1).",
+   "note": "Painted after no. 7, and sent with the new picture of it."
+  },
+  {
+   "key": "dayoff.library",
+   "no": 9,
+   "name": "The library in the basement",
+   "what": "On the iron radiator at the right, under the pipes, lie three returned library books on top of each other, tied together with a brown leather strap.",
+   "where": "From 88% to 98% of the width and 46% to 57% of the height, on the radiator's top.",
+   "cut_out": false,
+   "hand": "dayoff.library",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "A day off among the city's ledgers (Act 1).",
+   "note": "The place is empty in the picture that is sent."
+  },
+  {
+   "key": "bg.case.the_wire_chief",
+   "no": 10,
+   "name": "The Wire Chief",
+   "what": "On the small shelf at the right, beside the armchair, stands a lineman's test telephone, handset on its hook: a small dark box with a coil of wire beside it, unlit, in the band's own shade.",
+   "where": "From 79% to 86% of the width and 49% to 59% of the height; dark and low, never brighter than the wall round it.",
+   "cut_out": false,
+   "hand": "bg.case.the_wire_chief",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "The Wire Chief (Act 2).",
+   "note": "The place is empty in the picture that is sent."
+  },
+  {
+   "key": "bg.case.sorkin_writes_everything_down",
+   "no": 11,
+   "name": "Sorkin's shelf of pledges",
+   "what": "On the long high shelf at the right, among the other silver, stand two things more, each with its white pawn ticket on a string: an open prize cup with two handles and no lid, the winner's name on it scratched out; and at the far right end a silver hand mirror, lying on its face. The tickets that hang there stay.",
+   "where": "The cup from 70% to 80% of the width and 12% to 25% of the height; the mirror from 93% to 100% of the width at 22% to 25% of the height. Cool grey silver like the rest of the shelf.",
+   "cut_out": false,
+   "hand": "bg.case.sorkin_writes_everything_down",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    1400,
+    788
+   ],
+   "for": "Sorkin Writes Everything Down (Act 1).",
+   "note": "Both places are empty in the picture that is sent."
+  }
+ ]
+}

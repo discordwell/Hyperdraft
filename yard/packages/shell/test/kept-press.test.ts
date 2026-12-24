@@ -8,17 +8,19 @@ import { byHand, isKept, keepPresses } from "../src/ui/kept-press.ts";
 /** A thing on a page: a control by its name, an action by its key, or bare ground. */
 class Thing extends EventTarget {
   private readonly attrs: Readonly<Record<string, string>>;
-  constructor(attrs: Readonly<Record<string, string>>) {
+  private readonly at: number;
+  constructor(attrs: Readonly<Record<string, string>>, at = 400) {
     super();
     this.attrs = attrs;
+    this.at = at;
   }
   getAttribute(name: string): string | null { return this.attrs[name] ?? null; }
-  /** Every thing here stands at 380 to 420 each way. */
-  getBoundingClientRect() { return { left: 380, top: 380, right: 420, bottom: 420 }; }
+  /** Every thing here stands at 380 to 420 each way, or where it is told. */
+  getBoundingClientRect() { return { left: this.at - 20, top: 380, right: this.at + 20, bottom: 420 }; }
   contains(other: unknown): boolean { return other === this; }
-  closest(sel: string): Thing | null { return Object.keys(this.attrs).some((a) => sel.includes(`[${a}]`) || (a === "data-control" && sel.includes("button"))) ? this : null; }
+  closest(sel: string): Thing | null { return Object.entries(this.attrs).some(([a, is]) => sel.includes(`[${a}]`) || sel.includes(`[${a}="${is}"]`) || (a === "data-control" && sel.includes("button"))) ? this : null; }
 }
-const control = (name: string) => new Thing({ "data-control": name });
+const control = (name: string, at?: number) => new Thing({ "data-control": name }, at);
 const action = (key: string) => new Thing({ "data-action-key": key });
 const ground = () => new Thing({});
 
@@ -36,12 +38,12 @@ afterEach(() => void vi.unstubAllGlobals());
  */
 function turning(goes: Thing, comes: Thing, more: Partial<{ -readonly [K in keyof Pages]: Pages[K] }> = {}, over: Thing | null = null, undo?: { readonly goes: Thing; readonly comes: Thing }) {
   const win = new EventTarget(), after: (() => void)[] = [], clicks: string[] = [];
-  let seen = () => {}, now = 1000, early = false;
+  let seen = () => {}, now = 1000, early = false, stands = comes;
   const nowhere = ground();
-  const store = { turning: "goes" as Pages["turning"], turnedBy: { x: 100, y: 100, at: 900 }, waits: false, interceptsInput: () => false, undoesNow: () => true, page: { follow: (fn: () => void) => ((seen = fn), () => {}) }, ...more };
+  const store = { turning: "goes" as Pages["turning"], turnedBy: { x: 100, y: 100, at: 900 }, waits: false, interceptsInput: () => false, undoesNow: () => true, endsOpening: () => false, page: { follow: (fn: () => void) => ((seen = fn), () => {}) }, ...more };
   (over ?? comes).addEventListener("click", (e) => clicks.push(isKept(e) ? "kept" : "other"));
   undo?.comes.addEventListener("click", (e) => clicks.push(isKept(e) ? "undone" : "other"));
-  keepPresses(store, win as unknown as Window, { under: () => (store.turning === "comes" ? nowhere : comes) as unknown as Element, sign: () => (store.turning === "goes" ? null : over) as unknown as Element | null, undo: () => ((store.turning === "goes" ? undo?.goes : undo?.comes) ?? null) as unknown as Element | null, next: (then) => void after.push(then), fell: (on) => on === nowhere });
+  keepPresses(store, win as unknown as Window, { under: () => (store.turning === "comes" ? nowhere : stands) as unknown as Element, sign: () => (store.turning === "goes" ? null : over) as unknown as Element | null, undo: () => ((store.turning === "goes" ? undo?.goes : undo?.comes) ?? null) as unknown as Element | null, next: (then) => void after.push(then), fell: (on) => on === nowhere });
   const tell = (type: string, x: number, y: number, id = 1) => {
     const e = Object.assign(new Event(type), { clientX: x, clientY: y, pointerId: id, button: 0, isPrimary: true });
     Object.defineProperty(e, "timeStamp", { value: (now += 40) });
@@ -57,6 +59,8 @@ function turning(goes: Thing, comes: Thing, more: Partial<{ -readonly [K in keyo
     beneath: () => beneath,
     down: (x = 400, y = 400) => tell("pointerdown", x, y),
     up: (x = 400, y = 400) => tell("pointerup", x, y),
+    /** He waits so long before the next, ms. */
+    rests: (ms: number) => void (now += ms),
     /** The page that comes is drawn and not on the glass; `takes`: the browser gives it its presses already. */
     drawn: (takes = false) => {
       store.turning = "comes";
@@ -65,7 +69,12 @@ function turning(goes: Thing, comes: Thing, more: Partial<{ -readonly [K in keyo
     comes: () => {
       store.turning = "came";
       seen();
+      while (after.length > 0) after.shift()!();
     },
+    /** What was pressed turns the page again. */
+    goes: () => void (store.turning = "goes"),
+    /** Another thing stands under the pointer. */
+    now: (thing: Thing) => void (stands = thing),
   };
 }
 
@@ -112,7 +121,7 @@ describe("a press made while the page turns", () => {
     expect(pressed(ground(), control("start"), {}, [110, 104]), "the second of the two that turned the page").toEqual([]);
     expect(pressed(ground(), control("start"), { turnedBy: null }), "the page turned by itself").toEqual([]);
     expect(pressed(ground(), control("start"), { waits: true }), "the page says that it waits").toEqual([]);
-    expect(pressed(ground(), action("play:1"), { interceptsInput: () => true }), "it would hurry a replay on").toEqual([]);
+    expect(pressed(ground(), action("play:1"), { interceptsInput: () => true }), "a fight's opening").toEqual([]);
     expect(pressed(ground(), control("start"), {}, [400, 400, 440]), "a drag").toEqual([]);
     expect(pressed(ground(), ground()), "nothing there takes a press").toEqual([]);
     expect(pressed(control("settings"), control("start")), "he pressed what he saw").toEqual([]);
@@ -161,6 +170,47 @@ it("UNDO pressed while the page turns takes back, whatever turned it and whateve
   expect(pressed(control("undo")), "the page that goes is no picture yet, and its UNDO has taken it").toEqual([]);
 });
 
+// Regression (two who took this in, 2026-12-24): of six quick presses on UNDO over one change of page five took a step back.
+it("UNDO pressed over and over while the page turns takes a step back for each, on the page the one before led to", () => {
+  const undo = control("undo"), page = turning(ground(), ground(), {}, null, { goes: undo, comes: undo });
+  const press = (times: number) => {
+    for (let i = 0; i < times; i++) (page.down(), page.up());
+  };
+  press(3);
+  expect(page.clicks).toEqual([]);
+  page.comes();
+  expect(page.clicks, "steps within one page").toHaveLength(3);
+  // Each step leads to another page from here on.
+  undo.addEventListener("click", page.goes);
+  page.goes();
+  press(2);
+  page.comes();
+  expect(page.clicks).toHaveLength(4);
+  press(1);
+  for (let pages = 0; pages < 3; pages++) page.comes();
+  expect(new Set(page.clicks)).toEqual(new Set(["undone"]));
+  expect(page.clicks, "one of the two is left as he presses once more").toHaveLength(6);
+});
+
+// Regression (2026-12-24, in a browser): a reward has its UNDO on one side and the fight it leads back to on the other. Of six
+// quick presses one took a step back, and the others fell on what the fight has there.
+it("UNDO pressed quickly again where it stood is UNDO's, wherever the page it led to has its own", () => {
+  const undo = control("undo"), page = turning(undo, action("play:1"), {}, null, { goes: undo, comes: control("undo", 800) });
+  const press = () => (page.down(), page.up());
+  press();
+  expect([page.clicks, page.beneath()], "the page's own UNDO has taken the first").toEqual([[], 1]);
+  page.drawn();
+  press();
+  page.comes();
+  expect(page.clicks, "made on the picture of the page that goes").toEqual(["undone"]);
+  press();
+  press();
+  expect([page.clicks, page.beneath()], "made on the page that came").toEqual([["undone", "undone", "undone"], 1]);
+  page.rests(400);
+  press();
+  expect([page.clicks.length, page.beneath()], "later it is a press on what stands there").toEqual([3, 2]);
+});
+
 // Regression (2026-12-24, in a browser): the page that comes is drawn for a while before it stands on the glass, and a press
 // made or let go then fell on neither page.
 it("a press made or let go before the page that is drawn stands on the glass is that page's, once", () => {
@@ -201,6 +251,22 @@ it("a press made while the next page is made whole is that page's just after the
   expect(pressed({ x: 100, y: 100, at: 900 })).toEqual(["kept"]);
   expect(pressed({ x: 100, y: 100, at: -900 })).toEqual([]);
   expect(pressed(null), "the page turned by itself").toEqual([]);
+});
+
+// Regression (2026-12-24, a map's Shop pressed as the page of a fight's pay turned into that map): the map began with what it
+// was paid, and the press was dropped, where one made a moment later ended that and went to the Shop.
+it("a press kept for a page that begins with something that plays ends it, and is on what stands there then", () => {
+  const pressed = (comes: Thing, then: Thing = comes) => {
+    let plays = true;
+    const page = turning(ground(), comes, { interceptsInput: () => plays, endsOpening: () => { page.now(then); return !(plays = false); } });
+    page.down();
+    page.up();
+    page.comes();
+    return { clicks: page.clicks, plays };
+  };
+  expect(pressed(action("travel:shop"))).toEqual({ clicks: ["kept"], plays: false });
+  expect(pressed(ground()), "on nothing it ends nothing").toEqual({ clicks: [], plays: true });
+  expect(pressed(action("travel:shop"), action("travel:rest")), "another thing stands there then").toEqual({ clicks: [], plays: false });
 });
 
 // Regression (2026-12-24, in a browser): it stood in the corner through the whole turn, and a press on it was one on the

@@ -27,7 +27,7 @@ export const DUNNE = personId("dunne");
 export const STRIKERS = personId("strikers");
 /** Story v2 C3 (act2.pictures.md, Section Four): the company guard with a rifle at the gate, beside Strand. */
 export const COMPANY_GUARD = personId("company_guard");
-/** Story v2 C6 (act2.pictures.md, the picket line): the strikers' coffee urn up on the scabs' wagon, a thing staged as a bystander. */
+/** Story v2 C6 (act2.pictures.md, the picket line): the strikers' can of coffee up on the scabs' wagon, a thing staged as a bystander. */
 export const COFFEE_WAGON = personId("coffee_wagon");
 /** Story v2 C8: Ashworth at the Ball's lectern, a bystander on his own figure (`person.ashworth_lectern`); behind the glass he is the boss. */
 export const ASHWORTH_PERSON = personId("ashworth");

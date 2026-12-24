@@ -18,7 +18,8 @@ import { oneThing } from "./queue.ts";
 import { stonesIn } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
 import { SHUT } from "./verbs/ground.ts";
-import { NEXT_GROW, RUN_GROW } from "./verbs/index.ts";
+import { homeOf } from "./verbs/card.ts";
+import { RUN_GROW } from "./verbs/index.ts";
 import { join } from "./verbs/join.ts";
 
 export function initFall(es: EncSim, run: FallRun | null): FallState {
@@ -72,22 +73,26 @@ export function comeIn(es: EncSim, s: FallState): boolean {
   return true;
 }
 
-type Growth = Pick<FallRun, "grown" | "next">;
-/** A fight is won: what those on her floor and her keepsakes do then. Gives what her cards have grown, as the run keeps it. */
-export function wonGrowth(es: EncSim, s: FallState, r: Growth): Growth {
-  for (const f of allMine(s)) for (const line of wordsNow(es, f).on.won ?? []) {
+/** A fight is won: what those on her floor, her cards wherever they lie and her keepsakes do then. Gives what her cards have grown, as the run keeps it. */
+export function wonGrowth(es: EncSim, s: FallState, before: FallRun["grown"]): FallRun["grown"] {
+  const there = allMine(s);
+  for (const f of there) for (const line of wordsNow(es, f).on.won ?? []) {
     const c = new Ctx(es, s, { by: "follower", key: f.key, id: f.id });
     c.me = f;
     line.run!(c);
   }
-  for (const w of keepsakeWords(es.game, es.run)) for (const line of w.on.won ?? []) line.run!(new Ctx(es, s, { by: "keepsake", key: w.key }));
-  const grown = { ...r.grown };
-  const next = { ...r.next };
-  for (const at of Object.keys(s.ledger.timesjoined)) delete next[at];
-  for (const [flag, n] of Object.entries(s.flags)) {
-    if (n <= 0) continue;
-    if (flag.startsWith(RUN_GROW)) grown[flag.slice(RUN_GROW.length)] = (grown[flag.slice(RUN_GROW.length)] ?? 0) + n;
-    if (flag.startsWith(NEXT_GROW)) next[flag.slice(NEXT_GROW.length)] = n;
+  // Nobody stays in a won fight to find the card that grows as it is won (the owner, 2026-12-24): it does so in her hand and her deck too.
+  const home = homeOf(es, s);
+  for (const { uid, card, tier } of Object.values(es.run.deck)) {
+    if (there.some((f) => f.card === uid) || home.includes(uid)) continue;
+    for (const line of wordsOf(es.game, card, tier).on.won ?? []) if (line.where === "anywhere") {
+      const c = new Ctx(es, s, { by: "card", key: card, id: uid });
+      c.me = { uid };
+      line.run!(c);
+    }
   }
-  return { ...(Object.keys(grown).length === 0 ? {} : { grown }), ...(Object.keys(next).length === 0 ? {} : { next }) };
+  for (const w of keepsakeWords(es.game, es.run)) for (const line of w.on.won ?? []) line.run!(new Ctx(es, s, { by: "keepsake", key: w.key }));
+  const grown = { ...before };
+  for (const [flag, n] of Object.entries(s.flags)) if (n > 0 && flag.startsWith(RUN_GROW)) grown[flag.slice(RUN_GROW.length)] = (grown[flag.slice(RUN_GROW.length)] ?? 0) + n;
+  return Object.keys(grown).length === 0 ? undefined : grown;
 }

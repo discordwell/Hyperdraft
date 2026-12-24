@@ -1,6 +1,8 @@
 // The bosses, each opened directly (trying.ts): on Hard, with a deck, fittings, carriages and health as runs bring them to
 // the end of that act. It is one of the engine's `starts` (packages/shell/src/engine.ts), so nothing of it is saved, counted
-// or recorded, and his own run waits as he left it. A new boss is here by itself, from content/fights.
+// or recorded, and his own run waits as he left it. A new boss is here by itself, from content/fights. New cards are opened
+// the same way, by the fight content/starts.ts has for them, and where a card of it keeps carriages for the next fight, by
+// that one too.
 
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
@@ -13,10 +15,12 @@ import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { game } from "../content/index.ts";
 import type { CardKey, FightKey, FittingKey, FoeKey } from "../content/keys.ts";
 import { FIGHTS, card, fight, foe } from "../content/keys.ts";
+import type { StartId } from "../content/starts.ts";
+import { STARTS, startState } from "../content/starts.ts";
 import type { TrainRun } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { pageObs } from "./shape.tsx";
-import type { LtState, Shape } from "./shape.tsx";
+import type { LtObs, LtState, Shape } from "./shape.tsx";
 import { triedNow } from "./trying.ts";
 
 // ---- what he comes with ------------------------------------------------------------------------------------------------
@@ -92,11 +96,28 @@ export function doorOf(boss: Boss, from: number): GameState {
 /** The key that goes from there into the fight. */
 export const wayIn = (stops: readonly { readonly id: string; readonly kind: string }[]): ActionKey => actionKey({ t: "travel", stop: stops.find((s) => s.kind === LAST_STOP)!.id }) as string as ActionKey;
 
-/** What `store.openStart` opens them by: each boss's name. */
-export const BOSS_STARTS: Readonly<Record<string, (seed: number) => LtState>> = Object.fromEntries(NAMES.map(([name, b]) => [name, (n: number): LtState => ({ inner: doorOf(b, n), seam: [] })]));
+/** The fights that show new cards, each by its start's name, and the card its button is called by. */
+export const CARD_STARTS: Partial<Readonly<Record<StartId, CardKey>>> = { milk: "milk_it", cook: "twice_cooked", hired: "youre_hired", ringers: "dead_ringers" };
+const cardStarts = Object.entries(CARD_STARTS) as readonly (readonly [StartId, CardKey])[];
+const cardStart = (name: string): StartId | null => cardStarts.find(([id]) => id === name)?.[0] ?? null;
 
-/** Opens a boss by any name it goes by, and goes in; false for a name no boss has. */
+/** What `store.openStart` opens them by: each boss's name, and each new card's start on its first turn. */
+export const TRIAL_STARTS: Readonly<Record<string, (seed: number) => LtState>> = Object.fromEntries([
+  ...NAMES.map(([name, b]) => [name, (n: number): LtState => ({ inner: doorOf(b, n), seam: [] })] as const),
+  ...cardStarts.map(([id]) => [id, (n: number): LtState => ({ inner: startState(game, id, n), seam: [] })] as const),
+]);
+
+/**
+ * Whether what was opened goes on after a fight won, as any run does: new cards' start, while something of its train starts
+ * the next fight coupled (Carry On), so that is seen too. Regression (a stranger's look, 2026-12-24): the start ended with
+ * the fight, and all Carry On did in it was to hang a label on two carriages.
+ */
+export const goesUp = (o: LtObs): boolean => cardStart(triedNow()?.toLowerCase() ?? "") !== null && o.labelled !== undefined;
+
+/** Opens a boss by any name it goes by, and goes in, or a start of new cards; false for a name neither has. */
 function opens(store: Store<Shape>, name: string): boolean {
+  const cards = cardStart(name.toLowerCase());
+  if (cards !== null) return store.openStart(cards);
   const own = bossOf(name.toLowerCase())?.[0];
   if (own === undefined || !store.openStart(own)) return false;
   store.send({ kind: "act", key: wayIn(store.getSnapshot().obs!.inner.run.map!.stops) });
@@ -110,9 +131,18 @@ const useOpens = (): ((name: string) => boolean) => {
 
 // ---- the pages -----------------------------------------------------------------------------------------------------------
 
+const cardName = (key: CardKey): string => game.content.cards[card(key)]!.name;
 const PRESS: CSSProperties = { fontSize: 18, minHeight: 44, padding: "0 14px" };
 
-/** Every boss by its name, an act a line. */
+/** What a name's last fight is called on the page after it: `at` is that fight, where the page saw it end. */
+function calledBy(name: string, at: LtObs | undefined): string | null {
+  const cards = cardStart(name.toLowerCase());
+  if (cards === null) return bossOf(name)?.[1].called ?? null;
+  const last = at?.inner.screen;
+  return last?.view === "encounter" ? last.case.name : game.content.cases[fight(STARTS[cards].fight)]!.name;
+}
+
+/** Every boss by its name, an act a line, and under them the new cards. */
 function Names(props: { readonly onPick: (name: string) => void; readonly but?: string | null }) {
   return (
     <div data-region="bosses" style={{ display: "grid", gridTemplateColumns: "auto auto", gap: "8px 14px", alignItems: "center", justifyContent: "start" }}>
@@ -128,6 +158,14 @@ function Names(props: { readonly onPick: (name: string) => void; readonly but?: 
           </div>
         </div>
       ))}
+      <span style={{ fontSize: 18, textAlign: "right" }}>New cards</span>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        {cardStarts.map(([id, key]) => (
+          <TipButton key={id} words={{ title: cardName(key), line: `One fight on Regular with these cards${STARTS[id].hand.includes("carry_on") ? ", and the next one if Carry On keeps a carriage for it" : ""}. Your saved run waits.` }} data-control={`start:${id}`} aria-pressed={id === props.but} onClick={() => props.onPick(id)} style={PRESS}>
+            {cardName(key)}
+          </TipButton>
+        ))}
+      </div>
     </div>
   );
 }
@@ -152,7 +190,7 @@ export function AfterTrial(props: ViewProps<Shape>) {
   const open = useOpens();
   const o = pageObs(props.model)!.inner;
   const name = triedNow();
-  const called = name === null ? "The boss" : (bossOf(name)?.[1].called ?? "The boss");
+  const called = (name === null ? null : calledBy(name, props.model.land?.obs)) ?? "The boss";
   const phone = props.box.form === "phone";
   const lost = o.screen.view === "over" && o.screen.result === "lost";
   return (
@@ -164,7 +202,7 @@ export function AfterTrial(props: ViewProps<Shape>) {
             TITLE
           </TipButton>
           {name !== null && (
-            <TipButton words={{ title: "Again", line: "The same boss, from its first turn." }} data-control="start-again" onClick={() => void open(name)} style={PRESS}>
+            <TipButton words={{ title: "Again", line: "The same fight, from its first turn." }} data-control="start-again" onClick={() => void open(name)} style={PRESS}>
               AGAIN
             </TipButton>
           )}

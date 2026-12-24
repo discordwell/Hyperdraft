@@ -31,8 +31,9 @@ import { useNextRun } from "./first.ts";
 import type { Owned } from "./her-board.tsx";
 import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
+import { useLargest } from "./largest.ts";
 import { DARKENS, lightOf, paintDark } from "./last.tsx";
-import { marginOf, underCorner } from "./margins.ts";
+import { cornerSizes, marginOf, underCorner } from "./margins.ts";
 import { pictureStands } from "./over.tsx";
 import { paceOf, usePaceVars } from "./pace.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
@@ -144,10 +145,11 @@ function Dark(props: { readonly at: Laid; readonly box: DesignBox; readonly now:
 // ---- its words ---------------------------------------------------------------------------------------------------------------
 
 function Words(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox; readonly children: ReactNode }) {
-  const { w, h } = props.box.size, phone = props.box.form === "phone", { from, to } = WORDS[props.as], deals = props.as === "deals";
+  const { w, h } = props.box.size, phone = props.box.form === "phone", { from, to } = WORDS[props.as], deals = props.as === "deals", box = useRef<HTMLDivElement>(null);
+  useLargest(box);
   const top = deals ? (phone ? 4 : 40) : underCorner(w, phone), foot = kerbH(props.box) + (phone ? 6 : 22);
   return (
-    <div className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: props.as === "beside" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? (deals ? 6 : 12) : deals ? 14 : 20, fontSize: asText(phone ? 17 : 28), lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)" }}>
+    <div ref={box} className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: props.as === "beside" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? (deals ? 6 : 12) : deals ? 14 : 20, fontSize: asText(phone ? 17 : 28), lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)" }}>
       {props.children}
     </div>
   );
@@ -261,7 +263,7 @@ export function offeredLay(box: DesignBox, boards: number, named: boolean) {
 
 /** A run won on Hard: Wheels with three boards for the next one. Her words are the page's own; the boards are `boards.tsx`'s. */
 function Offered(props: { readonly o: SkateObs; readonly best: Best | null; readonly send: Send<Shape>; readonly box: DesignBox }) {
-  const { o, best, send } = props, { shell } = useSnap(), store = useStore(), phone = props.box.form === "phone";
+  const { o, best, send } = props, { shell } = useSnap(), store = useStore(), phone = props.box.form === "phone", { w } = props.box.size;
   const board = store.deal(), tally = o.tally ?? null, cards = o.run.deck.length;
   // What she says is of the run as it ended: it stands while the page does.
   const [says] = useState(() => wheelsSays({ board: board?.id ?? null, wall: store.dealsNow()?.wall ?? [], tally, best, cards, hp: o.run.hp, maxHp: o.run.maxHp }));
@@ -277,7 +279,8 @@ function Offered(props: { readonly o: SkateObs; readonly best: Best | null; read
   return (
     <>
       {!store.clock.frozen() && levelOf(shell.settings.motion) !== "off" && <style>{COMES(board?.id ?? null)}</style>}
-      <div className="row" style={{ alignItems: "baseline", gap: phone ? "4px 14px" : "16px 34px", flexWrap: "wrap", fontSize: asText(phone ? 14 : 24) }}>
+      {/* On a phone it stands beside the signs at the top, and ends before them. */}
+      <div className="row" style={{ alignItems: "baseline", gap: phone ? "2px 10px" : "16px 34px", flexWrap: "wrap", fontSize: asText(phone ? 14 : 24), ...(phone ? { marginRight: Math.round(w * WORDS.deals.to - cornerSizes(w, true).x + 4) } : {}) }}>
         <Title as="deals" px={title}>{board === null ? "You won" : `You won on ${board.name}`}</Title>
         <Landing best={best} px={phone ? 24 : 60} />
       </div>

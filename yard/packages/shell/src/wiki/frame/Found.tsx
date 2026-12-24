@@ -148,7 +148,7 @@ export function Found(props: { readonly found: Results | null; readonly chosen: 
 /** "34 cards with Key". */
 const listName = (w: Wiki, word: string): string => ((n) => `${n} ${n === 1 ? "card" : "cards"} with ${cap(entry(w, "t", word)?.name ?? word)}`)(cardsWith(w.e, word).length);
 
-/** So many of the cards that have a word its row names: with all 68 of Harrow's keys it was half the page high. */
+/** So many of the cards that have a word its row names: with all 68 of one game's keys it was half the page high. */
 const NAMED = 4;
 /** The row that leads to the list of the cards that have a word. */
 function ListRow(props: { readonly word: string; readonly n: number; readonly on: boolean }) {

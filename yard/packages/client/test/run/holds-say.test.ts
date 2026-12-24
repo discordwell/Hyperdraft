@@ -6,6 +6,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Observation } from "@yard/core";
+import { WALK_IN } from "@yard/content-noir";
+import { RUN_CSS } from "../../src/run/style.ts";
 import { Screen } from "../../src/shared/app/App.tsx";
 import { BETWEEN } from "../../src/shared/app/parts.ts";
 import type { Hub, Store } from "../../src/shared/app/store.ts";
@@ -45,6 +47,26 @@ describe("a finger held on a press", () => {
     const follows = tags(at(morning, { at: "file" })).filter((t) => t.includes('data-move-on="follow"'));
     expect(follows.length).toBeGreaterThan(0);
     expect(follows.filter(saysNothing)).toEqual([]);
+  });
+
+  it("is told what every kind of lead does by its stamp on the card, and what hangs on the door", () => {
+    const kinds = new Map<string, string>();
+    for (const [nth, f] of [...frameSessions((o) => o.screen.view === "board" && o.screen.leads.some((l) => l.job !== undefined && l.job.id !== WALK_IN))].entries()) {
+      if (nth > 40) break;
+      const { store } = testStore();
+      store.load(f.session);
+      store.timeline.finish();
+      store.goHub({ at: "file" });
+      for (const t of tags(page(store))) if (t.includes("job-stamp")) kinds.set(/data-job="(\w+)"/.exec(t)![1]!, t);
+    }
+    expect(kinds.size).toBeGreaterThan(3);
+    expect([...kinds.values()].filter(saysNothing)).toEqual([]);
+    // Words on a thing no pointer reaches are told to nobody (a stranger's thumb on A LESSON, 2026-12-24).
+    expect(RUN_CSS).toContain(".job-stamp {");
+    expect(RUN_CSS).not.toMatch(/\.job-stamp \{[^}]*pointer-events: none/);
+    const nine = tags(at((o) => morning(o) && o.run.act === 1 && o.run.day >= 9, { at: "office" })).filter((t) => t.includes("data-on-door"));
+    expect(nine).toHaveLength(1);
+    expect(nine.filter(saysNothing)).toEqual([]);
   });
 
   it("is told what each answer to a caller costs and brings", () => {

@@ -102,6 +102,7 @@ body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline:
 [data-form="phone"] ${TITLE} [data-region="streak"] { max-width: 176px !important; text-align: right !important; line-height: 15px !important; }
 /* A phone has the line of the story over HARD's edge: there they stand on its plate, beside the word. */
 [data-form="phone"] ${WAIT} { inset: 7px 4px 0 auto; width: 36px; height: auto; }
+[data-form="phone"] ${WAYS} button:has([data-region="boards-wait"]) { padding-right: 28px; }
 [data-form="phone"] ${WAIT} > span { zoom: 0.3; }
 [data-form="phone"] ${WAYS}:has([data-control="continue"]) [data-region="boards-wait"] { right: 2px; width: 30px; }
 [data-form="phone"] ${WAYS}:has([data-control="continue"]) [data-region="boards-wait"] > span { zoom: 0.26; }
@@ -216,6 +217,9 @@ button[data-selected="true"]:focus-visible { outline: 3px solid var(--focus); }
 const leaves = `
 @keyframes skate-plate-goes { to { opacity: 0; } }
 `;
+
+/** Where a card is on its way to in her hand nothing of it is seen yet, and it takes no press there: the card seen there does. */
+const comes = `[data-hand-place]:has([data-flying]) { pointer-events: none; }`;
 
 /** The signs at the page's corner (corner.tsx): each lies on whatever the page has there, and the one whose page is open is lit. */
 const CORNER = '[data-region="corner"]';
@@ -387,4 +391,4 @@ const refused = `
 `;
 
 /** Every size of it said in px is the player's (TEXT in Settings). */
-export const SHEET = sheetAsText([letters, STICKERS, leaves, SLIP, refused, buttons, corner, kerb, drawers, title, newRun, ending, picture, story, TURNS].join("\n"));
+export const SHEET = sheetAsText([letters, STICKERS, leaves, comes, SLIP, refused, buttons, corner, kerb, drawers, title, newRun, ending, picture, story, TURNS].join("\n"));
