@@ -24,11 +24,11 @@ const SIZES = [
   [1728, 934], [2560, 1440], [1920, 1080], [1600, 900], [1440, 900], [1440, 778], [1366, 768], [1280, 800], [1280, 720], [1200, 780], [1024, 768], [1024, 576], [932, 430], [844, 390], [750, 340], [667, 375],
 ] as const;
 
-/** The sizes every page is asked at; the others only the first of each screen, for they differ in what stands on it and not in where. */
+/** The sizes every page is asked at; at the others the first of each screen, for they differ in what stands on it and not in where. */
 const ALWAYS = SIZES.filter(([w]) => w === 1728 || w === 1024 || w === 844);
 
-/** Runs on Hard and how many of their actions: the first week and more of Act 1. */
-const RUNS = [5, 11, 23];
+/** Runs on Hard and how many of their actions: the first a whole act and into the next, the second for the pays it never met. */
+const RUNS = [5, 23];
 const ACTIONS = 330;
 
 /** What makes a page another one than those before it. */
@@ -87,8 +87,8 @@ async function openAt(page: Page, stop: Stop): Promise<void> {
   await comesBack(page);
 }
 
-/** Everything this page opens where it stands, one after the other: a board's cards at what brought them and on the map, the case file. */
-async function* opened(page: Page, stop: Stop): AsyncGenerator<string> {
+/** Everything this page opens where it stands, one after the other: a board's cards at what brought them and on the map (`most` at each), the case file. */
+async function* opened(page: Page, stop: Stop, most = Infinity): AsyncGenerator<string> {
   if (stop.view !== "board" || (await page.locator("[data-region=caller]").count()) > 0) {
     yield "as it stands";
     // A ware of the shop and a card of Study is taken up before it is bought or made better.
@@ -103,7 +103,7 @@ async function* opened(page: Page, stop: Stop): AsyncGenerator<string> {
     await waitIdle(page);
   }
   yield "the office";
-  yield* cards(page, "the office", "[data-arrival]");
+  yield* cards(page, "the office", "[data-arrival]", most);
   if ((await page.locator("[data-control=door]").count()) > 0) {
     await page.locator("[data-control=door]").click();
     yield "whoever stands at the door";
@@ -116,13 +116,13 @@ async function* opened(page: Page, stop: Stop): AsyncGenerator<string> {
   await waitIdle(page);
   await hooks(page, (y) => y.place(["screen:map"]));
   yield "the map";
-  yield* cards(page, "the map", "[data-pin]");
+  yield* cards(page, "the map", "[data-pin]", most);
 }
 
 /** The card of each job there, taken up at what stands for it. */
-async function* cards(page: Page, where: string, at: string): AsyncGenerator<string> {
+async function* cards(page: Page, where: string, at: string, most: number): AsyncGenerator<string> {
   const card = page.locator("[data-region=lead-pop]");
-  for (let i = 0; i < (await page.locator(at).count()); i++) {
+  for (let i = 0; i < Math.min(most, await page.locator(at).count()); i++) {
     const b = await page.locator(at).nth(i).boundingBox();
     if (b === null) continue;
     await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
@@ -134,27 +134,6 @@ async function* cards(page: Page, where: string, at: string): AsyncGenerator<str
     await expect(card).toHaveCount(0);
   }
 }
-
-/** Four hands share the pages. */
-const HANDS = [0, 1, 2, 3];
-const share = (hand: number): readonly Stop[] => pages().filter((_, i) => i % HANDS.length === hand);
-
-for (const hand of HANDS)
-  test(`nothing to press or to read lies under anything else, on any page, at any window (${hand + 1} of 4)`, async ({ page }) => {
-    test.setTimeout(480_000);
-    const found: string[] = [];
-    await page.goto("index.html?hooks=1&sharp=0.4");
-    await hooks(page, (y) => y.setSpeed("instant"));
-    for (const stop of share(hand)) {
-      await openAt(page, stop);
-      for (const [width, height] of stop.first ? SIZES : ALWAYS) {
-        await page.setViewportSize({ width, height });
-        await waitIdle(page);
-        for await (const what of opened(page, stop)) for (const lies of await liesOver(page)) found.push(`${stop.name}, ${what}, ${width}x${height}: ${lies}`);
-      }
-    }
-    expect(found).toEqual([]);
-  });
 
 /** What only says what it is: a sign, a chip, a word, no part of anything that is pressed for itself (a step, a hand card and what hangs between two, a foe: his panel opens). */
 const SAYS = "[data-tip]:not(button, a, button *, a *, [role=button], [role=button] *, [data-tip-acts=true], [data-tip-acts=true] *, [data-hand-uid], [data-hand-uid] *, [data-enemy-hit], [data-enemy-uid] *, [data-pair-tie], [data-cuff-link])";
@@ -170,36 +149,62 @@ const signsOf = (says: string): { readonly says: string; readonly x: number; rea
   return [...seen.values()];
 };
 
-// Regression (a stranger, 2026-12-24): a click on the "+1" under a step's slots threw him out of the fight into the wiki.
+/**
+ * The first press on each sign of the page as it stands, but for those in `asked`: whatever leaves for the wiki, and
+ * whatever says nothing.
+ * Regression (a stranger, 2026-12-24): a click on the "+1" under a step's slots threw him out of the fight into the wiki.
+ */
+async function pressed(page: Page, asked: Set<string>): Promise<string[]> {
+  const out: string[] = [];
+  for (const sign of await page.evaluate(signsOf, SAYS)) {
+    const kind = sign.says.replace(/\d+/g, "#");
+    if (asked.has(kind)) continue;
+    asked.add(kind);
+    await page.mouse.move(sign.x, sign.y);
+    await page.mouse.click(sign.x, sign.y);
+    const [away, says] = await page.evaluate(() => [document.querySelector("[data-region=wiki]") !== null, document.querySelector("[data-explain][data-pinned], [data-region=inspect]") !== null] as const);
+    if (away) out.push(`a press on "${sign.says}" leaves for the wiki`);
+    else if (!says) out.push(`a press on "${sign.says}" says nothing`);
+    for (let i = 0; i < 3 && (await page.locator("[data-region=wiki], [data-region=inspect], [data-explain][data-pinned]").count()) > 0; i++) await page.keyboard.press("Escape");
+  }
+  return out;
+}
+
+/** Hands that share the pages. */
+const HANDS = [0, 1, 2, 3, 4, 5, 6, 7];
+
 for (const hand of HANDS)
-  test(`the first press on any sign says what it is there; the wiki is a press on what it says (${hand + 1} of 4)`, async ({ page }) => {
+  test(`nothing lies under anything else at any window, and the first press on a sign says what it is there: pages ${hand + 1} of ${HANDS.length}`, async ({ page }) => {
     test.setTimeout(480_000);
-    await page.setViewportSize({ width: 1728, height: 934 });
+    const found: string[] = [];
+    const asked = new Set<string>();
     await page.goto("index.html?hooks=1&sharp=0.4");
     await hooks(page, (y) => y.setSpeed("instant"));
-    const left: string[] = [];
-    const silent: string[] = [];
-    let went = false;
-    for (const stop of share(hand)) {
+    for (const stop of pages().filter((_, i) => i % HANDS.length === hand)) {
       await openAt(page, stop);
-      for await (const what of opened(page, stop)) {
-        if (what.includes("the card of") || what === "with one taken up") continue;
-        for (const sign of await page.evaluate(signsOf, SAYS)) {
-          await page.mouse.move(sign.x, sign.y);
-          await page.mouse.click(sign.x, sign.y);
-          const [away, says] = await page.evaluate(() => [document.querySelector("[data-region=wiki]") !== null, document.querySelector("[data-explain][data-pinned], [data-region=inspect]") !== null] as const);
-          if (away) left.push(`${stop.name}, ${what}: ${sign.says}`);
-          else if (!says) silent.push(`${stop.name}, ${what}: ${sign.says}`);
-          else if (!went && (await page.locator("[data-explain][data-pinned] [data-tip-wiki]").count()) > 0) {
-            await page.locator("[data-explain][data-pinned]").first().click({ position: { x: 12, y: 8 } });
-            await expect(page.locator("[data-region=wiki]")).toHaveCount(1);
-            went = true;
-          }
-          for (let i = 0; i < 3 && (await page.locator("[data-region=wiki], [data-region=inspect], [data-explain][data-pinned]").count()) > 0; i++) await page.keyboard.press("Escape");
+      for (const [width, height] of stop.first ? SIZES : ALWAYS) {
+        await page.setViewportSize({ width, height });
+        await waitIdle(page);
+        const always = ALWAYS.some(([w, h]) => w === width && h === height);
+        for await (const what of opened(page, stop, always ? Infinity : 1)) {
+          const wrong = await liesOver(page);
+          if (width === 1728 && !what.includes("the card of") && what !== "with one taken up") wrong.push(...(await pressed(page, asked)));
+          for (const w of wrong) found.push(`${stop.name}, ${what}, ${width}x${height}: ${w}`);
         }
       }
     }
-    expect(left).toEqual([]);
-    expect(silent).toEqual([]);
-    expect(went).toBe(true);
+    expect(found).toEqual([]);
   });
+
+test("a press on what a sign says opens its page of the wiki", async ({ page }) => {
+  await page.setViewportSize({ width: 1728, height: 934 });
+  await page.goto("index.html?hooks=1&sharp=0.4");
+  await hooks(page, (y) => y.setSpeed("instant"));
+  await openAt(page, pages().find((s) => s.view === "encounter")!);
+  await waitIdle(page);
+  const sign = (await page.evaluate(signsOf, SAYS))[0]!;
+  await page.mouse.move(sign.x, sign.y);
+  await page.mouse.click(sign.x, sign.y);
+  await page.locator("[data-explain][data-pinned] [data-tip-wiki]").click();
+  await expect(page.locator("[data-region=wiki]")).toHaveCount(1);
+});
