@@ -59,7 +59,7 @@ export const STONE_OPS: Family<"cairnfall" | "heap" | "cap"> = {
       if (up > 0) keep(x, thing.uid, x.b, up);
       x.w.caps.push(thing);
     },
-    words: (op, s) => `lay it on a Cairn. That goes beside the blocks${s.n(op.up) === 0 ? "" : `, ${levels(s.n(op.up))} higher`}`,
+    words: (op, s) => `lay it on a Cairn, which goes beside the blocks${s.n(op.up) === 0 ? "" : `, ${levels(s.n(op.up))} higher`}`,
     worth: () => 0,
     scales: () => [],
   },

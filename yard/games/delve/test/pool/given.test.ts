@@ -142,12 +142,12 @@ describe("Capstone", () => {
     const g = nextTurn(x.f, next, ["pick", "pick"]);
     expect(preview(game, g.s, g.payload)!.fires.filter((y) => y.at >= 0).map((y) => y.tier)).toEqual([2, 2]);
     asShown(g);
-    expect(text("capstone", 1)).toBe("Lay it on a Cairn. That goes beside the blocks. Once a fight.");
+    expect(text("capstone", 1)).toBe("Lay it on a Cairn, which goes beside the blocks. Once a fight.");
   });
 
   it("raised, makes it a level higher for the fight, from level 2 on", () => {
     expect(TIERS.map((tier) => ((x) => courseIn(turn(x).next, game).kept?.[String(x.things[0])] ?? 0)(lay([{ stands: "cairn" }], { kind: "capstone", tier }, 0)))).toEqual([0, 0, 1, 2, 3]);
-    expect(text("capstone", 2)).toBe("Lay it on a Cairn. That goes beside the blocks, a level higher. Once a fight.");
+    expect(text("capstone", 2)).toBe("Lay it on a Cairn, which goes beside the blocks, a level higher. Once a fight.");
   });
 
   it("lies on a Cairn and nothing else, and says why", () => {
