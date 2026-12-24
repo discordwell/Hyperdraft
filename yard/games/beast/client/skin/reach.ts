@@ -9,6 +9,23 @@
  */
 export const CAST_AIR: Readonly<Record<string, number>> = { "enemy/beast_shoes": 0.52 };
 
+/**
+ * How much room each of these is given to either side of its feet: as wide as its painting or its first drawing was, not as
+ * its figure is. The pages are laid out by these, so they stay as those pictures have gone (2026-12-24).
+ */
+export const FIRST_REACH: Readonly<Record<string, number>> = {
+  hero: 0.692,
+  "enemy/beast_a3_scp_2317": 0.524,
+  "enemy/beast_chair": 0.4,
+  "enemy/beast_director": 0.219,
+  "enemy/beast_eyes": 0.346,
+  "enemy/beast_guard": 0.522,
+  "enemy/beast_hands": 0.46,
+  "enemy/beast_monitor": 0.227,
+  "enemy/beast_moth": 0.777,
+  "enemy/beast_rats": 1.212,
+};
+
 export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_a2_clerk": 0.319,
   "enemy/beast_a2_copy": 0.702,
