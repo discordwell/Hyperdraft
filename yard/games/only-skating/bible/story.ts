@@ -324,7 +324,7 @@ const act2: Scene[] = [
     opening: say("boss-2", "Nibs! Bring her here and you can eat first.", { when: "on the old highway in front of his camp, which sits across the only road to the dome; two of his brutes have brought Nibs in and stand him beside the Cook, who has him by the arm" }),
     lines: [say("tagalong", "No.")],
   }),
-  { key: "a2-boss", act: 2, day: 12, slot: "boss", title: "Suet the Cook", fight: true, names: { people: ["boss-2"] } },
+  { key: "a2-boss", act: 2, day: 12, slot: "boss", title: "Suet the Cook", fight: true, meets: meet(["boss-2", "boss-2"]) },
   // He fights whoever comes along the road, for the purse the Levy's front line puts up. He has nothing to say.
   { key: "a2-ring", act: 2, day: 12, slot: "boss", title: "The Prizefighter", fight: true },
   // 8.3: the closing. The camp wanders off hungry, and the dome is on the horizon.

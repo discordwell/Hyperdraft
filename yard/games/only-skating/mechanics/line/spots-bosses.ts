@@ -251,8 +251,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     thing: "fists",
     sign: (h, at) => {
       const he = at === null ? null : fighterOf(at);
-      const more = at === null || he === null ? null : punch(at, he) - PUNCH.whole[+h]!;
-      return more === null ? figure(PUNCH.whole[+h]!, [{ does: "harder" }]) : more === 0 ? figure(null, [{ does: "harder" }]) : figure(`+${more}`);
+      return figure(at === null || he === null ? PUNCH.whole[+h]! : punch(at, he), [{ does: "harder" }]);
     },
     pays: [],
     place: true,

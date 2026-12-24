@@ -599,7 +599,7 @@ const PRIVATEER: Person = {
 };
 
 /** The Prizefighter, plain: twice as wide as anybody, with his fists in white tape. */
-const FIGHTER: Person = { h: 250, wide: 0.23, hem: 0.15, hemAt: 0.3, coat: P.key, shade: K, legs: P.key, feet: K, skin: P.key, hands: P.paper };
+const FIGHTER: Person = { h: 218, wide: 0.23, hem: 0.15, hemAt: 0.3, coat: P.key, shade: K, legs: P.key, feet: K, skin: P.key, hands: P.paper };
 const HUNTSMAN: Person = {
   h: 215,
   wide: 0.14,
