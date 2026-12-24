@@ -14,6 +14,7 @@ import { makeBot, seedsOf } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { examples, game } from "../../content/index.ts";
 import { EXAMPLE, card, fight } from "../../content/keys.ts";
+import { flungAt } from "../../mechanics/train/fling.ts";
 import { layPayload, liftPayload } from "../../mechanics/train/lays.ts";
 import { parsePayload, payloadOf } from "../../mechanics/train/payload.ts";
 import type { TrainRun } from "../../mechanics/types.ts";
@@ -74,8 +75,8 @@ function checkTurn(s: LtState, o: LtObs): void {
       expect(offered.has(layKey(lay)), `${layKey(lay)} offered: ${offered.has(layKey(lay))}, core takes: ${takes}`).toBe(takes);
     }
   }
-  // The order the page draws them in: plays, the lever's notches, the sight's moves, lays, lifts.
-  const order = o.legal.map((l) => (l.action.t === "inner" ? (l.action.action.t === "endTurn" ? 1 : l.action.action.t === "mech" ? 2 : 0) : l.action.t === "lay" ? 3 : 4));
+  // The order the page draws them in: plays, a Cinder thrown out of the pan one of them, the lever's notches, the sight's moves, lays, lifts.
+  const order = o.legal.map((l) => (l.action.t === "inner" ? (l.action.action.t === "endTurn" ? 1 : l.action.action.t === "mech" && flungAt(l.action.action.payload) === null ? 2 : 0) : l.action.t === "lay" ? 3 : 4));
   expect(order).toEqual([...order].sort((a, b) => a - b));
   expect(o.fight!.energy).toBe(inner.screen.enc.player.energy);
 }

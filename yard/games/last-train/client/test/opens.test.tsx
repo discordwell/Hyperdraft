@@ -335,10 +335,10 @@ describe("a foe's blow on a carriage", () => {
   // Regression (two players' looks, 2026-12-21): the carriage was gone before any number stood, and one number over Daisy
   // was all that was said of a blow her Block and the carriage had both met.
   it("is told as it is taken: her Block spent, what the carriage takes, the carriage knocked loose, and the rest on her", () => {
-    let s = start("a1_heelers", ["brace", "cowcatcher", "headbutt", "headbutt", "headbutt"]);
+    let s = start("a1_heelers", ["graze", "cowcatcher", "headbutt", "headbutt", "headbutt"]);
     const kind = (u: number) => String(s.inner.run.deck[u as never]!["card" as never]);
     const lay = handOf(s).find((u) => kind(u) === (card("headbutt") as string))!;
-    // From turn 3 on one heeler bites her and the other goes for the carriage: a Cowcatcher and a Brace last past the first and not the second.
+    // From turn 3 on one heeler bites her and the other goes for the carriage: a Cowcatcher and a Graze last past the first and not the second.
     for (let turn = 1; turn < 3; turn++) s = told(s, "endTurn:").state;
     for (const u of handOf(s).filter((x) => kind(x) !== (card("headbutt") as string))) s = told(s, `play:${u}`).state;
     s = told(s, layKey({ card: lay, flatcar: 1 }) as string).state;
