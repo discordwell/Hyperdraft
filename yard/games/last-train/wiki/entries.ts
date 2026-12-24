@@ -512,7 +512,7 @@ const WHAT = { relic: ["fitting", "fittings"], upgraded: "Upgraded", money: "mon
 
 /** The thing whose picture says best what a word means. */
 const SHOWS: OwnEntries["shows"] = {
-  alight: "c:powder_car", cinder: "c:cinder", carriage: "c:coal_shovel", lay: "c:rivet_gun", drag: "e:yard_bull", highball: "c:open_her_up", heat: "c:coal_shovel", repeat: "c:trip_hammer", block:
+  alight: "c:powder_car", cinder: "c:cinder", carriage: "c:coal_shovel", drag: "e:yard_bull", highball: "c:open_her_up", heat: "c:coal_shovel", repeat: "c:trip_hammer", block:
   "c:brace", "knocked-loose": "c:dead_mans_switch", intent: "e:heeler", activate: "c:stokers_pride", "wide-open": "c:runaway_boiler", "cows-aboard": "c:cowhand", aboard: "e:rustler", aim:
   "c:semaphore", hook: "e:hook_car", exposed: "c:cattle_prod", pass: "c:bellows", "sit-out": "c:emergency_brake", "next-turn": "c:handful_of_coal", uncouple: "c:cut_loose", "in-the-way":
   "e:rodeo_clown", grit: "c:raise_the_steaks", "dead-carriage": "c:cinder", energy: "c:well_done", couple: "c:headbutt", boss: "e:hangman", shaken: "c:steam_whistle", swap: "c:coupling_rod", loaded:
