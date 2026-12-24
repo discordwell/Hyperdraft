@@ -793,11 +793,11 @@ export const terms: GameTerms = {
     }),
     row({
       id: T.spooked,
-      name: "Spooked",
+      name: "Jumpy",
       kind: "term",
-      forms: ["Spooked"],
+      forms: ["Jumpy"],
       short: "Every Loud lands on it one more time, until a door shuts on it.",
-      page: ["Each time it is made Spooked adds one more, in the cage or out."],
+      page: ["Each time it is made Jumpy adds one more, in the cage or out."],
       rules: [],
     }),
     row({
@@ -998,7 +998,7 @@ export const terms: GameTerms = {
       short: "The act's plan: every room and every way between them, seen from the start.",
       page: [
         // The signs as the client draws them (client/glyphs.tsx); the last act's boss has a sign of its own.
-        `The signs on the map: a cross is a fight, and a cross in a red ring is a Hard fight. A question mark is an Unknown room. A crossed box is Stores, where you pick one trophy of ${storesOffer}. A bed is Rest, and a hatch with an arrow is the Shop. Stairs lead to the boss of the first ${bossesBefore} acts.`,
+        `The signs on the map: a cross is a fight, and a cross in a red ring is a Hard fight. A question mark is an Unknown room. Three narrow doors are Lockers, where you pick one trophy of ${storesOffer}. A bed is Rest, and a hatch with an arrow is the Shop. Stairs lead to the boss of the first ${bossesBefore} acts.`,
         "Most Unknown rooms are one hand long, with a prize for what you shut in. The rest are fights, and never two in a row. You see which it is when you go in.",
       ],
       rules: ["cage.one-hand"],

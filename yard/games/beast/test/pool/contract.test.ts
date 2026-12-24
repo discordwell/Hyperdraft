@@ -100,7 +100,7 @@ describe("the registry: every pool word has one family, the one its part builds"
     for (const f of families()) expect([f.id, PART_NAMES.includes(f.part)]).toEqual([f.id, true]);
   });
 
-  it("a hush holds against every lift: a card Quiet on Set! hushes lands quiet with Up to Eleven down (P-volume's report, item 5)", () => {
+  it("a hush holds against every lift: a card Quiet on Set! hushes lands quiet with Turn It Up down (P-volume's report, item 5)", () => {
     const r = fakeRoom([{ nerve: 90, push: 3 }]);
     const play = (uid: number, kind: string, words: readonly (readonly [CageCardEv, number])[], loud: number): void => {
       r.playing.card = { uid, kind, usedUp: false, aimed: false };
@@ -118,7 +118,7 @@ describe("the registry: every pool word has one family, the one its part builds"
   it("the families name each status and mark they put on a thing once, apart from the cage's own four (TT-0.4)", () => {
     const names = poolMarkNames();
     expect(names.length).toBe(new Set(names).size);
-    expect(names.filter((n) => ["harder hits", "Spooked", "Starstruck", "a prize"].includes(n))).toEqual([]);
+    expect(names.filter((n) => ["harder hits", "Jumpy", "Starstruck", "a prize"].includes(n))).toEqual([]);
   });
 });
 

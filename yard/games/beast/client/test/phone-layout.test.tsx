@@ -470,7 +470,7 @@ describe("the pages between fights on a phone", () => {
     }
   });
 
-  // One of the Stores, a Hard fight's two (economy `eliteRelicOffer`), a boss's three, the opening's three.
+  // One of the Lockers, a Hard fight's two (economy `eliteRelicOffer`), a boss's three, the opening's three.
   it("lays each trophy offered in its locker, its name and its words whole on its tag and its picture over them", () => {
     for (const s of SIZES)
       for (const [n, of] of [[1, TROPHIES], [2, TROPHIES], [3, BOSSES], [LOCKER_DRAWS, LOCKED]] as const) {

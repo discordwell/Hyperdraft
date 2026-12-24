@@ -28,7 +28,7 @@
 // - `creepByFright n`: every loose thing gains n percent of its Fright as Creeped Out (Ghost Story).
 // - `blockByCreep n`: Block of n percent of the Creeped Out on every loose thing, added up; the stacks stay (Under the
 //   Covers).
-// - `copyCreep n` (aimed): every other loose thing gains n percent of its Creeped Out (Across the Hall).
+// - `copyCreep n` (aimed): every other loose thing gains n percent of its Creeped Out (Pass It On).
 // - `contagion n` (power): a thing that runs in gives every loose thing n percent of its Creeped Out (Contagious).
 // - `creepGrows n` (power): once a turn's Creeped Out has landed, each thing still loose gains n percent of its own
 //   (Nightmare Fuel). `creepGrowsNow n`: every loose thing does as the card is played too.
@@ -88,7 +88,7 @@ const cardNow = (port: CagePort): number | null => port.card()?.uid ?? null;
 
 const total = (st: Stacks | undefined): number => (st === undefined ? 0 : Object.values(st).reduce((a, b) => a + b, 0));
 
-/** A thing's Creeped Out now: every stack on it, added. What another family reads of it (Never Seen This Before, the view). */
+/** A thing's Creeped Out now: every stack on it, added. What another family reads of it (One More Thing, the view). */
 export function creepOf(s: CageState, uid: number): number {
   return total(peek(s)?.creep[key(uid)]);
 }
@@ -134,7 +134,7 @@ function forgetGone(d: DreadState, port: CagePort): number {
 
 /**
  * The Dread's trophies' numbers (synthesis 6, draft numbers set high to tune down from): Creepy Doll's Creeped Out on
- * every thing as a fight starts, Incident Report's more on each give, and Found Footage's price, the push more of a
+ * every thing as a fight starts, Broken Heater's more on each give, and Found Footage's price, the push more of a
  * Creeped Out thing in the cage. Each rule, its words and its worth read them here.
  */
 export const DREAD_TROPHY = { doll: 2, bedtime: 1, footagePush: 2 } as const;
@@ -143,7 +143,7 @@ export const DREAD_TROPHY = { doll: 2, bedtime: 1, footagePush: 2 } as const;
 
 type Giver = { readonly s: CageState; readonly port: CagePort; readonly ctx: RuleCtx };
 
-/** Give a thing n Creeped Out from `src` (Incident Report's more where he holds it), told with its new total. */
+/** Give a thing n Creeped Out from `src` (Broken Heater's more where he holds it), told with its new total. */
 function give(g: Giver, uid: number, n: number, src: string, by: "creeped" | "doll" | "glow" = "creeped"): void {
   if (n <= 0) return;
   const more = g.ctx.r.bedtime ? DREAD_TROPHY.bedtime : 0;
@@ -166,7 +166,7 @@ function heard(p: PointCtx, th: ThingView, n: number, over: number, creeped?: tr
 
 /**
  * Creeped Out lands n on a thing as Fright, credited to the card that gave it (LN115): its nerve first; what goes past
- * it is panic, as the cage's Fright is, and it stops where the cage's stops (`takes`: Cut to Black, a card that takes nothing past its nerve). A thing's own rule may
+ * it is panic, as the cage's Fright is, and it stops where the cage's stops (`takes`: Cliffhanger, a card that takes nothing past its nerve). A thing's own rule may
  * send on what would be panic on it, as the same Creeped Out's (`by`: who has sent it on already).
  */
 function land(p: PointCtx, uid: number, fright: number, src: string, creeped?: true, by: readonly number[] = []): void {
@@ -463,11 +463,11 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "dread:creeped":
       return `${thing} has ${chillsSaid(n)}.`;
     case "dread:bedtime":
-      return `Incident Report: ${it ?? "a thing"} has ${chillsSaid(n)}.`;
+      return `Broken Heater: ${it ?? "a thing"} has ${chillsSaid(n)}.`;
     case "dread:doll":
       return `Creepy Doll: ${it ?? "a thing"} has ${chillsSaid(n)}.`;
     case "dread:glow":
-      return `Glow Stick: ${it ?? "a thing"} has ${chillsSaid(n)}.`;
+      return `Ice Pack: ${it ?? "a thing"} has ${chillsSaid(n)}.`;
     case "dread:ticked":
       return `Chills frighten ${it ?? "a thing"}: ${n} Fright.`;
     case "dread:cashed":
@@ -738,6 +738,6 @@ export const dread: Family = {
     const down: readonly (readonly [PoolCardEv, readonly DreadPower[]])[] = [["haunt", d.haunt], ["contagion", d.contagion], ["creepGrows", d.grows ?? []], ["doubleTick", d.doubleTick]];
     return { fight: down.flatMap(([ev, ps]) => (ps.length > 0 ? [say(ev, ev === "doubleTick" ? ps.length : sum(ps))] : [])), turn: [] };
   },
-  // Creeped Out, for Never Seen This Before's and Prop Box's list (TT-0.4).
+  // Creeped Out, for One More Thing's and Prop Box's list (TT-0.4).
   marks: { names: ["Chills"], on: (s, th) => (creepOf(s, th.uid) > 0 ? ["Chills"] : []) },
 };

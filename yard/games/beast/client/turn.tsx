@@ -26,7 +26,7 @@ export function waits(state: GameState): boolean {
   return s.screen === "encounter" && s.enc.outcome === null && s.enc.pending === null && s.enc.phase === "player";
 }
 
-/** How many of each stacking mark a thing holds, by the mark's id: Spooked and the cards' own marks. */
+/** How many of each stacking mark a thing holds, by the mark's id: Jumpy and the cards' own marks. */
 export const stacksOn = (x: CageThing): Readonly<Record<string, number>> => Object.fromEntries([...x.marks.flatMap((m) => (m.id === "spooked" ? [[m.id, m.n ?? 1] as const] : [])), ...x.family.map((m) => [m.id, m.n] as const)]);
 
 const NO_DARE: DareView = { open: [], due: [], mat: null };
