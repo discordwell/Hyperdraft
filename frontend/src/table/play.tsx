@@ -394,9 +394,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
     return got?.kind === 'move' ? [got.move, null] : lie ? [lie[0], lie[lie.length - 1]] : [null, null];
   }, [rested, laying, ways, aim, moves, hold, nowhere, sole, unseen, lone, again, asked]);
   const fires = useMemo(() => {
-    const got = replies && hold && by === 'tap' && !sent && !ways && aim !== null ? answer(moves, hold, aim, nowhere) : null;
-    return lone ?? (got?.kind === 'move' ? got.move : null);
-  }, [lone, replies, hold, by, sent, ways, aim, moves, nowhere]);
+    const got = (replies || game.fires) && hold && by === 'tap' && !sent && !ways && aim !== null ? answer(moves, hold, aim, nowhere) : null;
+    return lone ?? (got?.kind === 'move' && (replies || game.fires!(got.move, board)) ? got.move : null);
+  }, [lone, replies, game, board, hold, by, sent, ways, aim, moves, nowhere]);
 
   /** Where the things that can be aimed at stood before anything was foreseen for this hold: what is shown may push one of them
    * out from under the hand. An attacker that a block lifted by 44 px was let go of on nothing (2026-12-24). */
