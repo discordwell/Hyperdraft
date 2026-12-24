@@ -382,7 +382,7 @@ function Asks({ id, asks, size }: { readonly id: string; readonly asks: NonNulla
 }
 /** What the next fight begins with, each once, and how often it is there: the second of the same waits for the fight after it. */
 const beginsOf = (all: Observation["begins"]): readonly { readonly is: Begin; readonly n: number }[] => [...new Set(all)].map((is) => ({ is, n: all.filter((b) => b === is).length }));
-const Begins = ({ of: { is, n } }: { readonly of: { readonly is: Begin; readonly n: number } }) => <>{beginWords[is]}.{n > 1 && <Times n={n} />}</>;
+const Begins = ({ of: { is, n } }: { readonly of: { readonly is: Begin; readonly n: number } }) => <>{beginWords[is]}{n > 1 && <Times n={n} />}.</>;
 const Times = ({ n }: { readonly n: number }) => <b {...useTip({ title: CHART.times.title(n), line: CHART.times.line(n) })} className="pl-times">&times;{n}</b>;
 /** What stands at the stop that is pointed at, and what going there costs. */
 export function Told({ box, stop, obs, phone, goes, left, send }: { readonly box: DesignBox; readonly stop: SeenStop | null; readonly obs: Observation; readonly phone: boolean; /** Its card has the press that goes there, for a finger. */ readonly goes: boolean; readonly left: boolean; readonly send: Props["send"] }) {
