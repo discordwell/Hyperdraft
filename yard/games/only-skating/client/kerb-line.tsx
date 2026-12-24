@@ -279,6 +279,17 @@ function totalOf(n: N, bar: Readonly<Record<Kind, N>>, ground: Ground) {
 /** The star before the total: how large, of its figures, and the gap after it. */
 const STAR = { of: 0.46, gap: 7 } as const;
 
+/** How wide the sum over the total is, where the ground has one, in px of the page as drawn: its figures, and the gaps between its parts. */
+function sumWide(s: Sum, empty: boolean, ground: Ground): number {
+  if (!GROUND[ground].sum || oneNumber(s) || (empty && s.times === 1)) return 0;
+  const tricks = [...(empty ? [] : [said(s.points)]), ...(s.times === 1 ? [] : [said(s.times, "×")])].join(" ");
+  const more = s.more === UNSURE ? [] : s.more.flatMap((x) => (x === UNSURE ? [] : [`${x.sign}${figure(x.n)}`]));
+  const parts = [...(s.points === 0 && s.times === 1 ? [] : [tricks]), ...(s.plain === 0 ? [] : [said(s.plain, "+")]), ...more];
+  return parts.reduce((w, x) => w + x.length * 0.44 * SUM.px, (parts.length - 1) * SUM.gap);
+}
+/** The sum's figures, and what is between two parts of it. */
+const SUM = { px: 23, gap: 7 } as const;
+
 /** The line's sum in words: what the tricks come to, times what, and what comes after. */
 export function sumSaid(v: Pick<LineView, "times" | "points">, t: Tally): string {
   const { points, times, plain } = sumOf(v);
@@ -311,7 +322,7 @@ function Comes(props: { readonly line: LineView; readonly tally: Tally; readonly
   return (
     <span className="display" style={{ position: "absolute", right: 0, bottom: 0, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: u(9), whiteSpace: "nowrap", color: "var(--game-bone)", textShadow: `0 ${u(2)} ${u(2)} rgba(9,11,16,.9)`, letterSpacing: 0 }}>
       {g.sum && !alone && !(empty && s.times === 1) && (
-        <span data-line-sum="" style={{ display: "flex", gap: u(7), fontSize: u(23), lineHeight: 0.86, letterSpacing: "0.02em" }}>
+        <span data-line-sum="" style={{ display: "flex", gap: u(SUM.gap), fontSize: u(SUM.px), lineHeight: 0.86, letterSpacing: "0.02em" }}>
           {(s.points !== 0 || s.times !== 1) && (
             <Told off={phone} words={{ title: `×${figure(v.times.n)}`, line: `${partsSaid(v.times.parts)}. Your tricks' points are multiplied by it when you land.` }} attrs={{ role: "img", "aria-label": `times ${figure(v.times.n)}: ${partsSaid(v.times.parts)}` }} style={{ color: "var(--game-spin)" }}>
               {!empty && <Taking key={`points:${key}`} now={said(s.points)} takes={RUNS_UP} attrs={at(s.points, VALUE.line)} />}
@@ -371,7 +382,9 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
   const ends = landings(turn), tally = tallyOf(v, props.on ?? null), bar = then?.bar ?? v.bar;
   const loose = looseOn(KINDS.some((x) => bar[x] === UNSURE) ? v.bar : (bar as Bar), cards), held = Object.keys(loose).length > 0 ? 1 : 0;
   // A card on its way there has its place at the end, where nothing of it is seen yet.
-  const waits = gets !== null && gets.open && !cards.some((c) => c.uid === gets.uid), takes = totalOf(then?.total ?? tally.total, bar, ground).wide + 12;
+  const waits = gets !== null && gets.open && !cards.some((c) => c.uid === gets.uid), bare = then === null && v.cards.length === 0;
+  // The cards end before the total and before the sum that stands over it.
+  const takes = Math.max(totalOf(then?.total ?? tally.total, bar, ground).wide, sumWide(then ?? { ...sumOf(v), ...tally }, bare, ground)) + 12;
   const { pile, rest } = piled(cards, long, ground, takes), piles = pile.length > 0 ? 1 : 0, n = held + piles + rest.length;
   const { step, seen } = lieIn(n + (waits ? 1 : 0), long, ground, takes), next = lieIn(n + 1, long, ground, takes);
   const terms = useTerms(), words = lineWords(v, cards, tally, ends.size > 0, phone);

@@ -67,6 +67,8 @@ type Read = {
   known: readonly BillPart[];
   /** One of them is acting, so a hit is a blow of his. */
   acts: boolean;
+  /** A blow of theirs reached her or her Block: once Bail Money has paid, nothing else that turn does. */
+  meets: boolean;
   /** Their turn is over: Block that comes after it stops nothing of this end. */
   over: boolean;
 };
@@ -119,6 +121,7 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
     case "hit":
       if (e.target.unit !== "player") return;
       r.blocked += e.absorbed;
+      r.meets ||= r.acts && (e.taken ?? 0) < e.amount;
       // What Kick Out lets down on her in the middle of his blow is counted in that blow (core's plan has all of his act in one).
       r.bill.hit(r.acts ? "theirs" : r.comes === "closes" || r.comes === "hangs" ? r.comes : "strikes", e.amount - (e.taken ?? 0), e.absorbed);
       if (e.absorbed >= e.amount) r.comes = null;
@@ -155,7 +158,7 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
 
 /** Reads a step's log in order, to its end or the fight's. */
 function readStep(log: readonly LogEntry[], askerOf: (by: EffectSource) => Asker): Read {
-  const r: Read = { foes: new Map(), hers: 0, coin: 0, blocked: 0, down: false, bail: 0, own: 0, price: 0, theirs: false, won: false, ultimates: new Set(), grip: 0, wipeOut: false, held: 0, comes: null, stops: new Set(), bill: new Counted(), known: [], acts: false, over: false };
+  const r: Read = { foes: new Map(), hers: 0, coin: 0, blocked: 0, down: false, bail: 0, own: 0, price: 0, theirs: false, won: false, ultimates: new Set(), grip: 0, wipeOut: false, held: 0, comes: null, stops: new Set(), bill: new Counted(), known: [], acts: false, meets: false, over: false };
   let done = false;
   const visit = (x: LogEntry): void => {
     if (done) return;
@@ -241,7 +244,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   const block = state.screen.screen === "encounter" ? state.screen.enc.player.block : 0;
   // The skate's words are the pack's own name for it (the bible's `fight/redeem`): the line's view holds its payload alone.
   const words = end.t === "ride" ? (line?.ride.words ?? name) : end.t === "skate" ? name : ((land ?? thing)?.words.replace(costs === null ? "" : ` ${costs}`, "") ?? name);
-  const bill: Bill = hidden ? { blows: blowsOf(plan!.actors), parts: r.known } : r.bill.bill(plan === null ? [] : blowsOf(plan.actors), block);
+  const bill: Bill = hidden ? { blows: blowsOf(plan!.actors), parts: r.known } : r.bill.bill(plan === null || !r.meets ? [] : blowsOf(plan.actors), block);
   const fell = withFall(withGrip(bill, end.t === "ride" && !r.wipeOut ? r.grip : 0), end.t === "ride" && r.wipeOut && !hidden && !r.won && (line?.ride.less ?? 0) > 0);
   return {
     key: l.key as string as ActionKey,

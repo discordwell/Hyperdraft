@@ -419,11 +419,14 @@ describe("Suet the Cook", () => {
     }
   });
   it("leaves him nothing to cook: from then on he swings his cleaver every turn, twice, and harder each time, as his sign has it", () => {
-    let s = endTurn(game, having(start("a2-boss"), 200, 1020), "thing").state;
+    let s = endTurn(game, having(start("a2-boss"), 200, 1020), "thing").state, says = 0;
     const hits: number[] = [];
     for (let i = 0; i < 3; i++) {
       const [blow] = blowsShown(s);
       expect([blow!.name, blow!.hits]).toEqual(["Cleaver", 2]);
+      // Regression (2026-12-24): the sign for what it will be the next time went as the last pot did, since the place has him swing out of his own order.
+      if (i > 0) expect(says).toBe(blow!.perHit);
+      says = viewOf(s).grows.find((g) => g.uid === cook(s).uid)!.to;
       const next = ride(having(s, 0));
       expect(s.run.hp - next.run.hp).toBe(2 * blow!.perHit);
       hits.push(blow!.perHit);
