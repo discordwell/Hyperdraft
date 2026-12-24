@@ -42,6 +42,9 @@ export type { BottleKey };
 export { BOTTLES, BOTTLE_KEYS };
 export const bottle = (key: BottleKey): CardId => cardId(key);
 
+/** The card a foe becomes that joins her train (mechanics/train/hire.ts): made in a fight and gone with it. */
+export const HIRED = "hired_hand" satisfies CardKey;
+
 /** The starter deck, in order. */
 export const STARTER: readonly CardKey[] = ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "brace", "brace", "brace", "brace", "brace"];
 

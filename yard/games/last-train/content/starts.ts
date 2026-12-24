@@ -30,7 +30,7 @@ export type Start = {
   readonly rest: readonly CardKey[];
 };
 
-export type StartId = "slag" | "milk" | "cook" | "tutorial";
+export type StartId = "slag" | "milk" | "cook" | "hired" | "tutorial";
 
 /**
  * The Slag Run's train and deck, chosen so the first turns show what is new.
@@ -52,6 +52,9 @@ export type StartId = "slag" | "milk" | "cook" | "tutorial";
  * hardest, and Twice Cooked stands last, so both are back a turn later, upgraded and for nothing. Dead Man's Switch in front
  * goes first when All Change! takes the train off, and sends the rest once more. Carry On, coupled, keeps what stands ahead
  * of it: the run goes on up the line from here, and the next fight starts with it.
+ * You're Hired's stands its foe ready: the train leaves the Bailiff 12 health on Regular, about to hit for 11, so the card
+ * fells him and he rides along. The Déjà Moo coupled does it again as the next turn starts, or whatever was played last, and
+ * the other in the hand holds the Repossessor to a move. Three empty carriages: one for the man hired, one for each card more.
  * The tutorial is the fight a player's first run opens on, with the deck and the four empty carriages he has there and one
  * of Buck's cards: a hammer that hits by itself every turn once it is laid, so the first thing taught is seen to work. It
  * is in the first hand, with cards to play at a foe and one to keep him whole.
@@ -77,6 +80,13 @@ export const STARTS: Readonly<Record<StartId, Start>> = {
     coupled: ["dead_mans_switch", "buckshot", "twice_cooked", "headbutt"],
     hand: ["all_change", "carry_on", "twice_cooked", "trip_hammer", "headbutt"],
     rest: ["all_change", "carry_on", "cowhand", "cowcatcher", "kerosene", "mail_car", "coal_shovel", "headbutt", "brace", "brace", "brace"],
+  },
+  hired: {
+    fight: "a2_repo",
+    flatcars: 7,
+    coupled: ["deja_moo", "buffalo_gun", "buffalo_gun", "slag_shot"],
+    hand: ["youre_hired", "deja_moo", "look_no_hooves", "headbutt", "brace"],
+    rest: ["youre_hired", "look_no_hooves", "cowhand", "slag_shot", "mail_car", "cowcatcher", "headbutt", "headbutt", "brace", "brace"],
   },
   tutorial: {
     fight: "a1_heelers",
@@ -116,7 +126,7 @@ function standing(game: Game, start: Start): Game {
 }
 
 /** Each start as the text game opens it (`--start <id>`): its state on a seed and a difficulty. */
-export const starts: Readonly<Record<StartId, (game: Game, runSeed: number, difficulty: Difficulty) => GameState>> = { slag: (game, runSeed, difficulty) => startState(game, "slag", runSeed, difficulty), milk: (game, runSeed, difficulty) => startState(game, "milk", runSeed, difficulty), cook: (game, runSeed, difficulty) => startState(game, "cook", runSeed, difficulty), tutorial: (game, runSeed, difficulty) => startState(game, "tutorial", runSeed, difficulty) };
+export const starts: Readonly<Record<StartId, (game: Game, runSeed: number, difficulty: Difficulty) => GameState>> = { slag: (game, runSeed, difficulty) => startState(game, "slag", runSeed, difficulty), milk: (game, runSeed, difficulty) => startState(game, "milk", runSeed, difficulty), cook: (game, runSeed, difficulty) => startState(game, "cook", runSeed, difficulty), hired: (game, runSeed, difficulty) => startState(game, "hired", runSeed, difficulty), tutorial: (game, runSeed, difficulty) => startState(game, "tutorial", runSeed, difficulty) };
 
 /** The start's run as it comes to its fight, on a seed and a difficulty: its deck, its train and its act's map, with nothing met yet. */
 export function startRun(game: Game, id: StartId, runSeed: number, difficulty: Difficulty = "regular"): GameState {

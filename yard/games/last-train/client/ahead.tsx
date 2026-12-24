@@ -10,7 +10,7 @@
 
 import { Fragment, useLayoutEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import type { EnemyId } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, EnemyId } from "../../../packages/core/src/index.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, IntentChip, PlateModel, Point, Rect, Settings } from "../../../packages/shell/src/game.ts";
@@ -19,21 +19,23 @@ import { useBesideArrow } from "../../../packages/shell/src/ui/AimLayer.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { chipNumber } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { game } from "../content/index.ts";
 import { aimAmong } from "../mechanics/train/aim.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
 import type { CarWork, FoeHit } from "../mechanics/train/forecast.ts";
+import type { movesAgain } from "../mechanics/train/forecast.ts";
 import { givenBy } from "../mechanics/train/forecast.ts";
 import type { LineNow } from "../mechanics/train/lines-now.ts";
-import type { Marks } from "../mechanics/train/marks.ts";
+import type { Marks, NextTurn as Starts } from "../mechanics/train/marks.ts";
 import { NO_MARKS } from "../mechanics/train/marks.ts";
 import type { Does } from "../mechanics/train/plays-now.ts";
 import type { Lever } from "../mechanics/types.ts";
 import { EDGE, clearPlace, groundTaken } from "./layout.tsx";
 import { sounds } from "./heard-now.ts";
-import type { FightObs, Lay, LtObs, Model, Pull, PullPrice, TrainLayout, TurnAhead } from "./shape.tsx";
+import type { FightObs, GlyphName, Lay, LtObs, Model, Pull, PullPrice, TrainLayout, TurnAhead } from "./shape.tsx";
 import type { Badge, BarMark } from "./table.tsx";
 import { pageObs } from "./shape.tsx";
 import { lineGives } from "./gives.ts";
@@ -53,15 +55,17 @@ export type LeverThen = { readonly end: TurnAhead | null; readonly pulls: Readon
 
 /** What the cards of the hand would do played now, by their uid: those alone whose words turn on how things stand. */
 export type PlaysIn = ReadonlyMap<number, readonly Does[]>;
+/** Each foe's moves of the turns to come, by its uid, the next one's first; null for one nobody can read. */
+export type MovesAgain = ReturnType<typeof movesAgain>;
 /** A card held where it would be coupled (`on`, a carriage), or anywhere else, where it would be played: on a foe, or on none yet. */
 export type HeldAt = { readonly card: number; readonly on: number | null; readonly foe: number | null };
 /** What the page may ask of the engine beside the fight as it stands: what the hand's cards would do played now, another end of the turn, the lever as a card held would leave it, the notches there is no longer the energy for once a card is played or laid, what a card held is about (marks.ts), why it would do nothing played now (idle.ts), and the Play lines the carriages do before the next turn, as it stands or with a card or a carriage let go where it is held (lines-now.ts). */
-type Readers = { readonly plays: () => PlaysIn; readonly read: (e: End) => TurnAhead | null; readonly lever: (held: Held) => LeverThen | null; readonly shuts: (key: ActionKey) => readonly Pull[]; readonly marks: (at: HeldAt) => Marks; readonly idle: (card: number) => string | null; readonly lines: (held: Held | null) => readonly LineNow[] };
-const READERS = new WeakMap<FightObs, Readers & { readonly had: Map<string, TurnAhead | null>; readonly levers: Map<string, LeverThen | null>; readonly shut: Map<ActionKey, readonly Pull[]>; readonly marked: Map<string, Marks>; readonly idles: Map<number, string | null>; readonly lined: Map<string, readonly LineNow[]>; now?: PlaysIn }>();
+type Readers = { readonly plays: () => PlaysIn; readonly read: (e: End) => TurnAhead | null; readonly lever: (held: Held) => LeverThen | null; readonly shuts: (key: ActionKey) => readonly Pull[]; readonly marks: (at: HeldAt) => Marks; readonly idle: (card: number) => string | null; readonly again: (act: ActionKey | null) => MovesAgain; readonly lines: (held: Held | null) => readonly LineNow[] };
+const READERS = new WeakMap<FightObs, Readers & { readonly had: Map<string, TurnAhead | null>; readonly levers: Map<string, LeverThen | null>; readonly shut: Map<ActionKey, readonly Pull[]>; readonly marked: Map<string, Marks>; readonly idles: Map<number, string | null>; readonly agained: Map<ActionKey | null, MovesAgain>; readonly lined: Map<string, readonly LineNow[]>; now?: PlaysIn }>();
 
 /** Keeps the engine's readers beside the fight they read (engine.tsx `fightOf`): the page holds no state of the engine's. */
 export function keepAhead(fight: FightObs, readers: Readers): void {
-  READERS.set(fight, { ...readers, had: new Map(), levers: new Map(), shut: new Map(), marked: new Map(), idles: new Map(), lined: new Map() });
+  READERS.set(fight, { ...readers, had: new Map(), levers: new Map(), shut: new Map(), marked: new Map(), idles: new Map(), agained: new Map(), lined: new Map() });
 }
 
 const NO_PLAYS: PlaysIn = new Map();
@@ -116,6 +120,13 @@ export function marksWith(fight: FightObs | null, at: HeldAt): Marks {
 export function idleOf(fight: FightObs | null, card: number): string | null {
   const r = fight === null ? undefined : READERS.get(fight);
   return r === undefined ? null : once(r.idles, card, () => r.idle(card));
+}
+
+const NO_MOVES: MovesAgain = {};
+/** The next turns' moves of each foe that does again what it does: as the turn stands, or once a card is played by its key. */
+export function movesWith(fight: FightObs | null, play: ActionKey | null): MovesAgain {
+  const r = fight === null ? undefined : READERS.get(fight);
+  return r === undefined ? NO_MOVES : once(r.agained, play, () => r.again(play));
 }
 
 const NO_LINES: readonly LineNow[] = [];
@@ -627,7 +638,7 @@ export function StaysMark(props: { readonly stands: boolean }) {
 }
 
 /** When a carriage does its Play line, in the words of its mark. */
-const LINE_WHEN: Readonly<Record<LineNow["when"], string>> = { now: "It does its Play line", laid: "As it couples it does its Play line too", lost: "If it is destroyed it does its Play line" };
+const LINE_WHEN: Readonly<Record<LineNow["when"], string>> = { now: "It does its Play line", laid: "As it couples it does its Play line too", lost: "If it is destroyed it does its Play line", turn: "Each turn it does this Play line" };
 /** What the mark says: when, how often, and the line itself, as its card says it. */
 const lineSaid = (line: LineNow, words: string): string => `${LINE_WHEN[line.when]}${line.times > 1 ? ` ${often(line.times)}` : ""}: ${cardSides(words)?.[0]?.text.trim() ?? words}`;
 
@@ -635,16 +646,19 @@ const lineSaid = (line: LineNow, words: string): string => `${LINE_WHEN[line.whe
  * A carriage's Play line that nobody will ask about (mechanics/train/lines-now.ts): at the foot of its card, right of its number, the upper half
  * of a ticket and what the line comes to, in the signs PLAY has in the hand; what it takes of hers with a minus. Its frame is
  * whole where the line will be done, and dashed where it waits for a foe to destroy the carriage.
+ * One that does each turn what another card's says has that card's picture first.
  * `under`: a fire's mark stands at the card's foot already, so this one goes under it. `most`: how wide it may be, past which its signs stand on two lines.
  */
-export function LineMark(props: { readonly line: LineNow; readonly words: string; readonly chip: Rect; readonly most: number; readonly under: number }) {
+export function LineMark(props: { readonly line: LineNow; readonly face: Pick<CardFaceView, "card" | "name" | "text"> | undefined; readonly chip: Rect; readonly most: number; readonly under: number }) {
   const { line, chip } = props;
   const look = MARK[useForm()];
-  const said = lineSaid(line, props.words);
-  const tip = useTip({ title: "Play line", line: said }, { focusable: false, page: "t:play" });
-  const signs = lineGives(props.words, line);
+  const words = props.face?.text ?? "";
+  const said = lineSaid(line, words);
+  const tip = useTip({ title: line.by === undefined ? "Play line" : (props.face?.name ?? "Play line"), line: said }, { focusable: false, page: "t:play" });
+  const signs = lineGives(words, line);
   return (
     <span {...tip} data-line={line.when} data-line-of={line.card} role="img" aria-label={said} className="display" style={{ position: "absolute", left: 16, top: chip.h - 11 + props.under * (look.h + 2), display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 5, width: "max-content", maxWidth: props.most, minHeight: look.h, boxSizing: "border-box", padding: "0 4px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", border: `1.5px ${line.when === "lost" ? "dashed" : "solid"} var(--game-ring)`, fontSize: look.px, lineHeight: 1.1, whiteSpace: "nowrap", zIndex: 1 }}>
+      {line.by !== undefined && props.face !== undefined && <span data-line-card={props.face.card} style={{ flex: "none", width: look.h * 1.8, height: look.h + 3, marginLeft: -4, borderRadius: "3px 0 0 3px", overflow: "hidden" }}><Art artKey={`card/${props.face.card}`} w={look.h * 1.8} h={look.h + 3} fit="cover" alt="" /></span>}
       <Glyph name="play-line" size={look.px} />
       {signs.map((s, i) => (
         <span key={i} data-line-sign={s.glyph} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
@@ -767,6 +781,41 @@ export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: nu
       {all !== null ? all : n > 0 && `+${n}`}
       {back > 0 && <Glyph name="hand" size={props.corner === true ? 10 : 13} />}
       {back > 0 && `+${back}`}
+    </span>
+  );
+}
+
+/** A small plate of what comes next turn, `h` px tall with letters of `px`. */
+const STARTS = { desk: { h: 30, px: 19 }, phone: { h: 20, px: 13 } } as const;
+const PASSES_LINE = (n: number): string => `As your next turn starts, your train makes ${n} passes.`;
+const NO_HAND_LINE = "You draw no hand next turn. Cards your train draws still come.";
+/**
+ * How your next turn starts where it does not start as others do: over the train how many passes it makes, over the hand
+ * that no hand is drawn. Each by the hourglass, in the open nearest there.
+ */
+export function StartsWith(props: { readonly starts: Starts; readonly l: TrainLayout }) {
+  const { starts, l } = props;
+  const look = STARTS[useForm()];
+  const taken = [...groundTaken(l), ...l.foes.map((f) => ({ ...f.plate, h: f.plate.h + SIGHT }))];
+  const [first, last] = [l.cars[0], l.cars.at(-1)];
+  const signs: readonly { readonly glyph: GlyphName; readonly n?: number; readonly line: string; readonly x: number; readonly y: number }[] = [
+    ...(starts.passes > 1 && first !== undefined && last !== undefined ? [{ glyph: "passes", n: starts.passes, line: PASSES_LINE(starts.passes), x: (first.box.x + last.box.x + last.box.w) / 2, y: Math.min(...l.cars.map((c) => c.chip.y)) - 2 * look.h } as const] : []),
+    ...(starts.hand ? [] : [{ glyph: "no-hand", line: NO_HAND_LINE, x: l.hand.x + l.hand.w / 2, y: l.bandTop - look.h } as const]),
+  ];
+  return signs.map((s) => {
+    const w = look.h * (s.n === undefined ? 2.1 : 2.6);
+    const near = { x: s.x - w / 2, y: s.y };
+    return <StartSign key={s.glyph} {...s} look={look} rect={clearPlace(l, taken, { w, h: look.h }, near, 4) ?? { ...near, w, h: look.h }} />;
+  });
+}
+function StartSign(props: { readonly glyph: GlyphName; readonly n?: number; readonly line: string; readonly look: (typeof STARTS)[keyof typeof STARTS]; readonly rect: Rect }) {
+  const { look } = props;
+  const tip = useTip({ title: "Next turn", line: props.line }, { focusable: false, page: "t:next-turn" });
+  return (
+    <span {...tip} data-starts={props.glyph} data-n={props.n} role="img" aria-label={props.line} className="display" style={{ ...at(props.rect), display: "flex", alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1.5px solid var(--game-ring)", boxSizing: "border-box", fontSize: look.px, lineHeight: 1, whiteSpace: "nowrap", zIndex: "calc(var(--z-live) + 1)" }}>
+      <Glyph name="later" size={look.px - 3} />
+      <Glyph name={props.glyph} size={look.px + 3} />
+      {props.n}
     </span>
   );
 }

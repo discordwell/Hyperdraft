@@ -62,6 +62,10 @@ const RULES: readonly (MarkRule & Pick<Sign, "of">)[] = [
   { find: /couple the (?:last|top) (\d+) cards/i, glyph: "couple" },
   { find: /(?:last (\d+) destroyed carriages couple|couples) again/, glyph: "couple", text: (m) => m[1] ?? "" },
   { find: /(?:(?:next|first) (?:(two|three) cards|card) you couple [\w ]*)?\bdo(?:es)? (?:its|their) Play lines?(?: (twice|three times))?/, glyph: "play-line", text: (m) => (m[2] !== undefined ? (m[2] === "twice" ? "×2" : "×3") : /you couple/.test(m[0]) ? String(COUNTED[m[1] ?? ""] ?? 1) : "") },
+  { find: /does the Play lines? of/, glyph: "play-line", text: () => "" },
+  { find: /draw no hand/i, glyph: "no-hand", text: () => "" },
+  { find: /(?:your train makes|each turn starts with) (\w+) passes/i, glyph: "passes", text: (m) => String(COUNTED[m[1]!] ?? m[1]) },
+  { find: /joins your train/i, glyph: "hire", text: () => "" },
   { find: /you can move your carriages/i, glyph: "move", text: () => "" },
   { find: /(?:next|first) (?:(two|three) cards|card) you couple(?![\w ]* Play line)/, glyph: "flatcar", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
   { find: /works? as if upgraded/, glyph: "upgrade", text: () => "" },
@@ -86,9 +90,9 @@ const SAID = /\b(?:deal|gain|draw|generate|and|if you do|cards?|cow|s|a)\b|[\s.,
 const says = (words: string): boolean => words.replace(SAID, "") !== "";
 /** What a number waits for, up to its comma: nothing in it is given. */
 const FIRST = /\b(?:if|when|whenever|each time)\b[^,.;]*,/gi;
-/** A number waits where its own sentence says one of these before it, or "for each" (or, of cows, "every") after it. */
+/** A number waits where its own sentence says one of these before it, or "for each" (or, of cows, "every") or ", if" after it. */
 const BEFORE = /\b(?:if|when|whenever|each time|every (?:second|third|fourth)|the first|next card|a foe that)\b|(?<!equal )\bto (?:\w+ )?$|\beach (?!turn|carriage|of )\w/i;
-const AFTER = /^(?: every\b|[^.;,]* for (?:each|every)\b)/;
+const AFTER = /^(?:, if\b| every\b|[^.;,]* for (?:each|every)\b)/;
 
 /** A half with these of its signs. `more`: its words say more than they do; not told where one of them stands in dashes, which say so. */
 const told = (signs: readonly Sign[], more: boolean): Gives => ({ signs, more: more && !signs.some((s) => s.waits) });

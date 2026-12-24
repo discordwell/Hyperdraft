@@ -4,12 +4,14 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EnemyUid, GameState, LogEntry } from "../../../packages/core/src/index.ts";
-import { legalAction, legalActions, step } from "../../../packages/core/src/index.ts";
+import { legalAction, legalActions, observe, step } from "../../../packages/core/src/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
-import type { Marks } from "../mechanics/train/marks.ts";
+import { turnAhead } from "../mechanics/train/forecast.ts";
+import type { Marks, NextTurn } from "../mechanics/train/marks.ts";
 import { marksAt } from "../mechanics/train/marks.ts";
-import type { Act } from "../mechanics/types.ts";
+import type { TrainView } from "../mechanics/train/view.ts";
+import type { Act, Hires } from "../mechanics/types.ts";
 import { flatActs } from "../mechanics/types.ts";
 import type { Fight, Named, Ride } from "./helpers/card-fights.ts";
 import { ride } from "./helpers/card-fights.ts";
@@ -45,6 +47,7 @@ function didBy(f: Fight, key: string): Marks {
   const [cards, foes, places]: number[][] = [[], [], []];
   const goes = new Map<number, number>();
   const better: number[] = [];
+  const [hires, again]: [Hires[], { foe: number; turns: number }[]] = [[], []];
   let lost = false;
   const walk = (events: readonly Ev[]): void => {
     for (const e of events) {
@@ -55,6 +58,8 @@ function didBy(f: Fight, key: string): Marks {
       const flatcar = (e.about?.block ?? -1) + 1;
       if (e.ev === "swap") cards!.push(...[...stood].filter(([, n]) => n === flatcar || n === e.n).map(([uid]) => uid));
       if (e.ev === "off") foes!.push(e.about!.foe!);
+      if (e.ev === "again") again.push({ foe: e.about!.foe!, turns: e.n! });
+      if (e.ev === "hire") hires.push({ foe: e.about!.foe!, blow: e.n!, flatcar: flatcar > 0 ? flatcar : null });
       const uid = e.about?.card;
       if (uid === undefined || uid === card) continue;
       if (e.ev === "loose" || e.ev === "uncouple") lost = true;
@@ -68,8 +73,11 @@ function didBy(f: Fight, key: string): Marks {
   };
   walk((r.events[0] as unknown as Ev).children!);
   if (key.startsWith("play:") && r.state.screen.screen === "encounter") cards!.push(...trainIn(r.state, f.game).resting.filter((uid) => !was.resting.includes(uid)));
-  return { carriages: inOrder(cards!.flatMap((uid) => stood.get(uid) ?? [])), foes: inOrder(foes!), places: inOrder(places!), goes: [...goes].sort((a, b) => a[0] - b[0]).map(([flatcar, card]) => ({ card, flatcar })), better: inOrder(better.flatMap((uid) => stood.get(uid) ?? [])) };
+  const view = observe(f.game, r.state).screen;
+  const starts = key.startsWith("play:") ? (view.view === "encounter" ? (view.mech!["train"] as unknown as TrainView).starts : AS_EVER) : turnAhead(f.game, f.s, key.slice("endTurn:".length))!.starts;
+  return { carriages: inOrder(cards!.flatMap((uid) => stood.get(uid) ?? [])), foes: inOrder(foes!), places: inOrder(places!), goes: [...goes].sort((a, b) => a[0] - b[0]).map(([flatcar, card]) => ({ card, flatcar })), better: inOrder(better.flatMap((uid) => stood.get(uid) ?? [])), hires, again, next: starts.hand && starts.passes === 1 ? null : starts };
 }
+const AS_EVER: NextTurn = { hand: true, passes: 1 };
 
 /** Whether a side names carriages it leaves as they are: it copies one, or holds of some. No event tells of those: their own tests are below. */
 const onlyNames = (side: readonly Act[]): boolean => flatActs(side).some((a) => a.do === "copy" || a.do === "carry" || a.do === "sitOut" || (a.do === "while" && ("who" in a || a.what === "mirror")));

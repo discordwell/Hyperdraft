@@ -23,7 +23,7 @@ export type CardRows = Readonly<Record<string, CardRow>>;
 export type Kind = CardRow & { readonly attack: boolean; readonly aimed: ByTier<boolean> };
 
 /** An act that needs the foe the player picks on a Play side: what it does to one foe that is not a hit, for a hit with none lands where the train aims. */
-export const needsTarget = (a: Act): boolean => (a.do === "flag" || a.do === "rattle" || a.do === "strength" || a.do === "throwOff") && a.to === undefined;
+export const needsTarget = (a: Act): boolean => ((a.do === "flag" || a.do === "rattle" || a.do === "strength" || a.do === "throwOff") && a.to === undefined) || a.do === "again";
 /** An act a Play side does to its target. */
 export const aimsAtTarget = (a: Act): boolean => needsTarget(a) || (a.do === "hit" && a.to === undefined);
 

@@ -389,13 +389,19 @@ const PLAYED: Readonly<Record<keyof typeof hints.pairs, () => void>> = {
     expect([s.end().hand.length, s.end().end().hand.length]).toEqual([8, 10]);
     expect(taken(s, 2)[1]).toBeGreaterThan(taken(s, 1)[0]!);
   },
-  gravy_train: () => {
-    const played = (hand: readonly Held[], first: boolean): readonly number[] => {
-      const s = first ? scene({ cars: ["gravy_train"], hand, energy: 3 }).play("brace") : scene({ cars: ["gravy_train"], hand, energy: 3 });
-      const next = s.play("round_trip");
-      return [next.energy - s.energy, next.hand.length - (s.hand.length - 1)];
-    };
-    expect([played(["brace", "round_trip"], true), played(["round_trip"], false)]).toEqual([[1, 4], [-1, 4]]);
+  deja_moo: () => {
+    const s = scene({ cars: ["deja_moo"], hand: ["cowlossus"] }).play("cowlossus");
+    const hit = 200 - s.foes[0]!;
+    expect([hit > 30, 200 - s.end().foes[0]!, s.end().energy]).toEqual([true, 2 * hit, 3]);
+  },
+  youre_hired: () => {
+    const s = scene({ hand: ["youre_hired", "double_shift"], foes: [hits(9, 10), idle()] }).play("youre_hired").lay("double_shift", 2).end();
+    // As he joins, as the Double Shift couples behind him, and twice in the pass.
+    expect(s.foes[1]).toBe(200 - 4 * 9);
+  },
+  look_no_hooves: () => {
+    const drawn = (cars: readonly Held[]): number => scene({ cars }).end().hand.length;
+    expect([drawn(["look_no_hooves", "headbutt"]), drawn(["look_no_hooves", "headbutt", "perpetual_mootion"])]).toEqual([0, 6]);
   },
   return_ticket: () => {
     const once = scene({ hand: ["return_ticket", "steam_hammer"], heat: 10, energy: 3 }).play("return_ticket").play("steam_hammer");

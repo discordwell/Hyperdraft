@@ -215,8 +215,12 @@ const LATER = { draw: "later", energy: "laterEnergy", block: "laterBlock" } as c
 
 function promises(ctx: TrainCtx, a: ActOf<"next">, d: Doing): void {
   const { next, turn } = ctx.s;
-  if (a.what === "noPass") {
-    next.noPass = true;
+  if (a.what === "noPass" || a.what === "noHand") {
+    next[a.what] = true;
+    return;
+  }
+  if (a.what === "passes") {
+    next.passes = Math.max(next.passes ?? 1, amount(ctx, d, a));
     return;
   }
   const n = amount(ctx, d, a, a.what === "block" ? cowsOf(ctx, d) : 0);
@@ -242,12 +246,14 @@ function coupleSays(a: ActOf<"couple">): Part {
 /** The cards a `couple` finds room for in a typical fight, and those still in the hand as one is played. */
 const ROOM = 2;
 const HELD = 3;
+/** What a turn's hand is worth to a train that has something else to do with the turn: the five cards drawn, less what the energy would buy of them all the same. */
+const HAND_WORTH = 4 * PRICE.draw;
 
 export const HAND: Family<
   "draw" | "energy" | "loseHealth" | "heal" | "scrip" | "discard" | "drawTo" | "shuffle" | "couple" | "change" | "return" | "next",
   "drawn" | "drawnPast" | "hand" | "energy" | "scrip" | "health",
   "drawn" | "drawnPast" | "cinderDrawn" | "shuffled" | "fight" | "won",
-  "moreDraw" | "keepHand" | "handBack" | "moreEnergy"
+  "moreDraw" | "keepHand" | "handBack" | "moreEnergy" | "noHand"
 > = {
   acts: {
     draw: {
@@ -332,12 +338,14 @@ export const HAND: Family<
       does: promises,
       says: (a, w) => {
         if (a.what === "noPass") return alone("your train doesn't activate as your next turn starts");
+        if (a.what === "noHand") return alone("next turn you draw no hand");
+        if (a.what === "passes") return alone(`next turn your train makes ${numberWord(a.n)} passes`);
         const { what } = a;
         const said = counted(what === "block" ? withCows(a, w) : a, w, (n) => (what === "draw" ? `draw ${n} more ${n === 1 ? "card" : "cards"} next turn` : `gain ${n} more ${what === "block" ? "Block" : "energy"} next turn`));
         return said.alone ? said : alone(said.clause);
       },
       // Tomorrow's is worth a little less than today's. A pass missed is one activation of each carriage.
-      worth: (a, v) => (a.what === "noPass" ? -3 * ONE_MORE : 0.9 * v.count(a) * PRICE[a.what]),
+      worth: (a, v) => (a.what === "noPass" ? -3 * ONE_MORE : a.what === "noHand" ? -HAND_WORTH : a.what === "passes" ? 3 * ONE_MORE * (v.count(a) - 1) : 0.9 * v.count(a) * PRICE[a.what]),
     },
   },
   tallies: {
@@ -413,6 +421,7 @@ export const HAND: Family<
       says: (a) => alone(`draw ${Math.abs(a.n)} ${a.n > 0 ? "more" : "fewer"} ${Math.abs(a.n) === 1 ? "card" : "cards"} each turn${a.from === undefined ? "" : ` from turn ${a.from} on`}`),
       worth: (a) => (a.n * PRICE.draw * (TURNS + 1 - (a.from ?? 1))) / TURNS,
     },
+    noHand: { stack: "any", says: () => alone("you draw no hand"), worth: () => -HAND_WORTH },
     keepHand: { stack: "any", says: (a) => alone(`you keep your hand at the end of ${a.till === "turnEnd" ? "this turn" : "each turn"}`), worth: () => PRICE.draw },
     handBack: {
       stack: "add",

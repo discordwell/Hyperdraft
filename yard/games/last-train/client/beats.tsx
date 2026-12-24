@@ -775,6 +775,9 @@ function paidOf(e: LtEvent & Extract<GameEvent, { e: "hp" }>, parent: Block<LtEv
   return [{ beat: "hit", who, amount: -e.delta, blocked: false, by: null, ...weightOf(-e.delta, falls) }, heard("by.iron", { gain: 1, dip: 8 }), heard("wood.1", { after: 60 }), ...(falls ? [] : [heard("scrip.in", { after: 450, gain: -2 })]), { beat: "hold", ms: falls ? BURST_MS.fells : PAYS_MS.seen }];
 }
 
+/** How long a foe that joins the train is seen there before the carriage does anything, and how long after a moo it is heard again. */
+const HIRED_MS = 420;
+const MOOS_AGAIN_MS = 900;
 /** A train event's own beats (contract.md section 5). `hook`: the foe whose act it is told in, or null. `soaked`: the blow that knocks it loose has just landed on it, and has told its leaving. `inTurn`: told inside the player's turn, where a card laid over a loaded carriage couples from the hand. */
 function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean, soaked: boolean, hook: number | null, at: At): readonly Beat[] {
   const n = flatcarOf(e);
@@ -787,8 +790,11 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     case "couple": {
       if (n === null || card === undefined) return [];
       // The train sets off once the last of them has clanked.
-      const last = !beside(e, parent).after.some((x) => isTrain(x) && x.ev === "couple");
-      return [{ beat: "card", uid: card, from: inTurn ? ZONE.hand : ZONE.lay(n), to: ZONE.car(n) }, { beat: "scenery", cue: "couple", who: FIG.car(n) }, heard("train.couple", { after: COUPLES_MS }), ...(last ? [waits(COUPLED_MS)] : [])];
+      const { before, after } = beside(e, parent);
+      const last = !after.some((x) => isTrain(x) && x.ev === "couple");
+      // A foe that joins the train comes from no hand: it stands there itself.
+      const joins = before.some((x) => isTrain(x) && x.ev === "hire" && x.about?.card === card);
+      return [...(joins ? [] : [{ beat: "card", uid: card, from: inTurn ? ZONE.hand : ZONE.lay(n), to: ZONE.car(n) } as Beat]), { beat: "scenery", cue: "couple", who: FIG.car(n) }, heard("train.couple", { after: COUPLES_MS }), ...(last ? [waits(COUPLED_MS)] : [])];
     }
     case "loose":
     case "saved":
@@ -815,6 +821,19 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     case "board":
       // His blow lands as he goes; with none, his boots do.
       return beside(e, parent).after.some(ofBlow) ? [{ beat: "hold", ms: 0 }] : [boarding(BOARDS.leaps, at), BOOTS(BOARDS.leaps, at)];
+    // Its boots come down on its carriage, or, with every carriage full, it is a card in the hand; the bell takes it on.
+    case "hire":
+      return [...(n === null ? [] : [BOOTS(0, at)]), heard("cow.bell", { after: 120 }), waits(HIRED_MS)];
+    // What a foe will do again, over its head, and a moo that is heard twice.
+    case "again": {
+      const foe = e.about?.foe as number | undefined;
+      if (foe === undefined) return [];
+      const told = beside(e, parent).before.some((x) => isTrain(x) && x.ev === "again");
+      return [{ beat: "status", who: FIG.foe(foe), glyph: "later", delta: e.n, ms: told ? 0 : COUNTS_MS }, ...(told ? [] : [heard("cow.moo"), heard("cow.moo", { after: MOOS_AGAIN_MS })])];
+    }
+    // Her turn starts with no hand: the train whistles for itself.
+    case "noHand":
+      return [heard("whistle.short", { gain: -4 })];
     // The two trains slide a place against each other.
     case "beside":
       return [{ beat: "hold", ms: at.level === "off" ? 0 : SLIDES_MS }, heard("train.chuff", { rate: 0.8, gain: -2 })];

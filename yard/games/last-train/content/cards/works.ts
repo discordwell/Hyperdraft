@@ -111,6 +111,23 @@ export const WORKS_CARDS = {
       [{ do: "activate", who: "allAhead" }],
     ],
   },
+  // A train that no longer needs her: the passes come, and the cards don't.
+  look_no_hooves: {
+    name: "Look, No Hooves", rarity: "rare", cost: [2, 2], paint: "bone",
+    played: [
+      [{ do: "next", what: "noHand" }, { do: "next", what: "passes", n: 4 }],
+      [{ do: "next", what: "noHand" }, { do: "next", what: "passes", n: 6 }],
+    ],
+    coupled: [
+      [{ do: "while", what: "noHand" }, { do: "while", what: "startPasses", n: 3 }],
+      [{ do: "while", what: "noHand" }, { do: "while", what: "startPasses", n: 4 }],
+    ],
+    // 24 December 2026: the words of the order for the card.
+    own: {
+      played: "Next turn you draw no hand, and your train makes {next#2|word} passes.",
+      coupled: "You draw no hand. Each turn starts with {startPasses|word} passes.",
+    },
+  },
   perpetual_mootion: {
     name: "Perpetual Mootion", rarity: "rare", cost: [1, 0], paint: "jade",
     played: [

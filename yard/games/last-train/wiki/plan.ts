@@ -9,7 +9,7 @@ import type { Draw, Pool } from "../../../packages/wiki/src/plan/plan.ts";
 import type { StepOf } from "../content/events/rows.ts";
 import { WRECK } from "../content/events/wreck.ts";
 import { game } from "../content/index.ts";
-import { BOTTLE_KEYS, bottle } from "../content/keys.ts";
+import { BOTTLE_KEYS, HIRED, bottle, card } from "../content/keys.ts";
 import { LEAN } from "../content/lean.ts";
 import { fittingsOf } from "../mechanics/road/steps.ts";
 import { trainRunOf } from "../mechanics/road/state.ts";
@@ -86,12 +86,13 @@ const SIGNS: NonNullable<OwnPlan["signs"]> = {
 
 /** The cards that have left the offers: a run saved before then plays on with them. */
 const bottles: ReadonlySet<string> = new Set(BOTTLE_KEYS.map(bottle));
-const gone = Object.values(game.content.cards).filter((d) => d.type !== "junk" && d.rarity === "special" && !bottles.has(d.id));
+const gone = Object.values(game.content.cards).filter((d) => d.type !== "junk" && d.rarity === "special" && !bottles.has(d.id) && String(d.id) !== HIRED);
 
 export const own: OwnPlan = {
   signs: SIGNS,
   from: {
     ...Object.fromEntries(gone.map((d) => [d.id, "No stop has it any more. A run that already had it keeps it."])),
+    [HIRED]: `A foe that ${game.content.cards[card("youre_hired")]!.name} puts on your train, for that fight.`,
     ...Object.fromEntries(BOTTLE_KEYS.map((k) => [bottle(k), "No stop has it. Doctor Sulfur puts it in your hand, and it is gone at the end of the turn."])),
   },
   page: () => ({ note: `Once you've found ${numberWord(LEAN.from)} cards, those of the ${numberWord(LEAN.builds)} builds you hold most come up ${times} times as often as others of their rarity.` }),

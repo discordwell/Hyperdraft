@@ -61,7 +61,7 @@ import { burstIn } from "../mechanics/train/foe-words/bursts.ts";
 import { asNow } from "../mechanics/train/foe-words/table.ts";
 import { decoyAt, foesCar } from "../mechanics/train/foe-words/cars.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
-import { actAhead, aimAhead, layAhead, liftAhead, playAhead, movesAfter, turnAhead } from "../mechanics/train/forecast.ts";
+import { actAhead, aimAhead, layAhead, liftAhead, playAhead, movesAfter, movesAgain, turnAhead } from "../mechanics/train/forecast.ts";
 import { holding, holdsNow } from "../mechanics/train/holds.ts";
 import { idleNow } from "../mechanics/train/idle.ts";
 import { layPayload, layProblem, liftPayload, liftProblem, movePayload } from "../mechanics/train/lays.ts";
@@ -351,6 +351,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     shuts: (key) => shutAfter(g, s.inner, key),
     marks: ({ card, on, foe }) => (on === null && !inHand(card) ? NO_MARKS : marksAt(g, s.inner, card as CardUid, on, foe as EnemyUid | null)),
     idle: (card) => (inHand(card) ? idleNow(g, s.inner, card as CardUid) : null),
+    again: (act) => movesAgain(g, s.inner, act),
     lines: (held) => linesAfter(g, s.inner, held),
   });
   return fight;

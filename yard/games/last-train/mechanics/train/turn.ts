@@ -12,8 +12,8 @@
 // 1. What was promised comes: energy and Block, then the cards that couple again. On the fight's first turn the Berth's
 //    card couples before them. A card that couples now does not activate: the pass is about to come to it.
 // 2. Each card drawn is heard, then the turn's start is.
-// 3. The train makes its pass, unless that was promised away, and the foes are settled. Then what the Town threw comes
-//    down, and the bottles a foe hands out come to the hand.
+// 3. The train makes its pass, or as many as hold or were promised, unless that was promised away, and the foes are settled.
+//    Then what the Town threw comes down, and the bottles a foe hands out come to the hand.
 
 import type { Drew, HandCard, Lay, Promised, TrainCtx, TrainState } from "../types.ts";
 import { at } from "../types.ts";
@@ -24,7 +24,7 @@ import { handsOut, isBottle } from "./foe-words/bottles.ts";
 import { comesDown, settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { blockToHeat } from "./hits.ts";
-import { holding } from "./holds.ts";
+import { holding, holdsNow } from "./holds.ts";
 import { isBack } from "./lays.ts";
 import { closeUp, emptyPlaces } from "./places.ts";
 import { flatcarOf, freshRun, freshTurn, giveBlock, newChain, runTrain, startChain } from "./run.ts";
@@ -102,6 +102,7 @@ export function copyTrain(s: TrainState): TrainState {
       ...(turn.returned === undefined ? {} : { returned: [...turn.returned] }),
       ...(turn.free === undefined ? {} : { free: { ...turn.free } }),
       ...(turn.copied === undefined ? {} : { copied: { ...turn.copied } }),
+      ...(turn.moves === undefined ? {} : { moves: Object.fromEntries(Object.entries(turn.moves).map(([foe, ms]) => [foe, [...ms]])) }),
     },
     fight: {
       ...fight,
@@ -120,13 +121,29 @@ export function copyTrain(s: TrainState): TrainState {
     lastRun: { ...s.lastRun },
     ...(s.thrown === undefined ? {} : { thrown: { ...s.thrown } }),
     ...(s.lined === undefined ? {} : { lined: [...s.lined] }),
+    ...(s.plays === undefined ? {} : { plays: [...s.plays] }),
+    ...(s.again === undefined ? {} : { again: { ...s.again } }),
+    ...(s.hired === undefined ? {} : { hired: { ...s.hired } }),
     ...(s.lastBlock === undefined ? {} : { lastBlock: { ...s.lastBlock } }),
     ...(s.blind === undefined ? {} : { blind: [...s.blind] }),
+    ...(s.unseen === undefined ? {} : { unseen: [...s.unseen] }),
   };
 }
 
-/** The cards the coming turn draws, from the chassis's number: what holds of it, and what was promised. */
-export const drawNow = (ctx: TrainCtx, chassis: number): number => Math.max(0, chassis + holding(ctx, "moreDraw", 0)) + ctx.s.next.draw;
+/** The passes a turn starts with: the most of what holds and what was `promised`, and one with neither. */
+const passesNow = (ctx: TrainCtx, promised = 1): number => Math.max(1, holding(ctx, "startPasses", 1), promised);
+
+/** Whether the coming turn has no hand: that holds, or was promised. */
+export const noHandNext = (ctx: TrainCtx): boolean => ctx.s.next.noHand === true || holdsNow(ctx, "noHand");
+
+/** How many passes the train makes as the coming turn starts: none where that was promised away, else the most that holds or was promised. */
+export const passesNext = (ctx: TrainCtx): number => (ctx.s.next.noPass ? 0 : passesNow(ctx, ctx.s.next.passes));
+
+/** The cards a turn's hand is, where one is drawn, from the chassis's number: with what holds of it. */
+export const handSize = (ctx: TrainCtx, chassis: number): number => Math.max(0, chassis + holding(ctx, "moreDraw", 0));
+
+/** The cards the coming turn draws: its hand, where it has one, and what was promised. */
+export const drawNow = (ctx: TrainCtx, chassis: number): number => (noHandNext(ctx) ? 0 : handSize(ctx, chassis)) + ctx.s.next.draw;
 
 export function turnStarts(ctx: TrainCtx): void {
   const { s, port } = ctx;
@@ -169,8 +186,12 @@ const drawnNow = (ctx: TrainCtx): readonly HandCard[] => ctx.port.hand().filter(
 /** `berths`: the card the Berth puts on its carriage, drawn beside the first hand and no part of it. `drew`: what the draw took, off the hand unless given (value.ts, whose copy draws no cards). */
 export function handDrawn(ctx: TrainCtx, berths: readonly Lay[], drew?: Drew): void {
   const { s, port } = ctx;
-  const { energy, block, back, noPass } = s.next;
+  const { energy, block, back } = s.next;
+  const bare = noHandNext(ctx);
+  // What was promised is spent here, and what holds is asked again once the train has done what it does as the turn starts.
+  const { noPass, passes } = s.next;
   s.next = nothingNext();
+  if (bare) port.emit("noHand", 0);
   const more = energy + holding(ctx, "moreEnergy", 0);
   if (more > 0) port.gainEnergy(more);
   else port.spendEnergy(-more);
@@ -188,7 +209,7 @@ export function handDrawn(ctx: TrainCtx, berths: readonly Lay[], drew?: Drew): v
   hearFirstHand(ctx, drew ?? { n: drawn.length, cinders: drawn.filter((c) => c.cinder).length });
   happens(ctx, "turnStart", {}, startChain());
   if (noPass) port.emit("still", 0);
-  else runTrain(ctx, "run");
+  for (let left = noPass ? 0 : passesNow(ctx, passes); left > 0 && !port.over(); left--) runTrain(ctx, "run");
   settleFoes(ctx);
   comesDown(ctx);
   handsOut(ctx);

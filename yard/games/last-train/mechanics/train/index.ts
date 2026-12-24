@@ -6,6 +6,7 @@
 // - Between fights the train is the road's: `hub`, `run.settle`, `sees`, `economy`, `earned` (mechanics/road/index.ts).
 // - `hooks.turnStart` and `hooks.afterDraw`: `turn.ts`. The draw (`draw`) is asked by every reader of the coming one, so it
 //   writes nothing: what was promised for it (`next`) is spent after the draw.
+// - `hooks.foesDone`: the foes held to what they did have it before them again (foes.ts `movesHeld`).
 // - `hooks.turnEnd`: `whistle.ts`. `cardOp`: `acts.ts` `playCard`. A foe's hit and what you keep of your Block: `hits.ts`.
 // - `acts`: `lay:<card>@<flatcar>` and `lift:<card>`, a card laid and taken back, `move:<card>@<flatcar>`, a carriage moved
 //   (all `lays.ts`), and `aim:<foe>`, the sight (`aim.ts`). The menu lists the sight's moves, a carriage's and the lays a card of the hand counts; a page asks `problem` of any other.
@@ -42,9 +43,10 @@ import { encoreAttack } from "./foe-words/bottles.ts";
 import { burst } from "./foe-words/bursts.ts";
 import { keepsAll } from "./foe-words/moon.ts";
 import { foesCar } from "./foe-words/cars.ts";
-import { endsTheFight, enemyOpApply, enemyOpHit, enemyOpNow, enemyOpText, movesAgain, roomEmpties, settleFoes, smoked, throwsAtHalf } from "./foes.ts";
+import { beginsMove, endsTheFight, enemyOpApply, enemyOpHit, enemyOpNow, enemyOpText, movesAgain, movesHeld, roomEmpties, settleFoes, smoked, throwsAtHalf } from "./foes.ts";
 import { carHit, hitLanded, hitWords, keptBlock } from "./hits.ts";
 import { hearWon } from "./hear.ts";
+import { blowOf } from "./hire.ts";
 import { holdsNow } from "./holds.ts";
 import { trainValue } from "./value.ts";
 import { deckWorth } from "./deck-worth.ts";
@@ -111,7 +113,7 @@ const AIM_TYPED = /^(?:set the sight on|aim(?: at)?) (.+)$/i;
 /** The cards coupled, laid and hooked, by uid, with their names, kinds and tiers: what the view names. */
 function cardsOf(es: EncSim, s: TrainState): Record<string, ObservedCard> {
   const out: Record<string, ObservedCard> = {};
-  for (const uid of [...Object.values(s.cars), ...s.laid.map((l) => l.card), ...s.hook]) {
+  for (const uid of [...Object.values(s.cars), ...s.laid.map((l) => l.card), ...s.hook, ...(s.plays ?? [])]) {
     const c = es.run.deck[uid as CardUid];
     if (c === undefined) continue;
     const def = defOf(es.game, es.run, uid as CardUid);
@@ -200,6 +202,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
   hooks: {
     turnStart: (es, s) => turnStarts(ctxOf(es, s)),
     afterDraw: (es, s) => handDrawn(ctxOf(es, s), berthsIn(es, s)),
+    foesDone: (es, s) => movesHeld(ctxOf(es, s)),
     turnEnd: (es, s, end) => whistle(ctxOf(es, s), parsePayload(end.payload) ?? { lays: [], lever: "end" }),
   },
   junkFace: (es, s, card) => (portOf(es).card(card).cinder && cinderHit(ctxOf(es, s)) !== null ? CINDER_FACE : null),
@@ -224,7 +227,10 @@ const typed: Mechanic<TrainState, TrainRun> = {
   },
   foes: {
     again: (es, s, foe) => movesAgain(ctxOf(es, s), foe),
-    acts: (es, s, foe) => burst(ctxOf(es, s), foe),
+    acts: (es, s, foe) => {
+      beginsMove(ctxOf(es, s), foe);
+      return burst(ctxOf(es, s), foe);
+    },
     attack: (es, s, foe, as) => encoreAttack(ctxOf(es, s), foe, as),
   },
   hitWords: (_game, flag, at) => {
@@ -317,7 +323,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
     if (es === null || s === null) return cardWords(game, card, tier, held);
     const ctx = ctxOf(es, s);
     const uid = now!.inHand as unknown as number;
-    return cardWords(game, card, tier, held, { deals: cinderHit(ctx), cinders: cinderCount(ctx), costs: playCost(ctx, uid), lays: layCost(ctx, uid) });
+    return cardWords(game, card, tier, held, { deals: cinderHit(ctx), cinders: cinderCount(ctx), costs: playCost(ctx, uid), lays: layCost(ctx, uid), ...blowOf(s, uid) });
   },
   relicInDeck: fittingWorth,
   relicText: (game, relic, run) => relicWords(game, relic, run),

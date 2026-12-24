@@ -405,6 +405,20 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "c:ash_blanket": [
     { id: "blanket-held", q: `Does ${card("ash_blanket")} give Block for the Cinders that burn me?`, a: `Yes. Coupled, it gives ${PER_CINDER} Block for each Cinder that burns, whatever burns it. The ones in your hand burn before the foes act, so that Block meets their hits.`, also: ["is it good to hold Cinders with Ash Blanket", "does Ash Blanket work at the end of the turn"] },
   ],
+  "c:deja_moo": [
+    { id: "moo-which", q: `Which card does a coupled ${card("deja_moo")} do again?`, a: `The last card you played, this turn or an earlier one. Once each turn, as you couple it or in the pass, it does that card's Play line at the foe your sight is on. A Highball doesn't have it do so. Its carriage shows the card.`, also: ["what does Déjà Moo repeat", "which card does Deja Moo play", "why does Déjà Moo do nothing", "does Déjà Moo work in a highball"] },
+    { id: "moo-played", q: `Does ${card("deja_moo")} count as playing a card?`, a: `No. Nothing that waits for you to play a card hears it, and the card itself stays where it is. A ${card("holy_cow")} it does uses up that card's once a fight.`, also: ["does Déjà Moo set off Trip Hammer", "does Déjà Moo cost energy"] },
+    { id: "moo-foe", q: `What does a foe do once ${card("deja_moo")} is over?`, a: "It goes on with the move that would have come next.", also: ["does Déjà Moo skip the foe's next move", "does a foe lose its turn to Déjà Moo"] },
+  ],
+  "c:youre_hired": [
+    { id: "hired-who", q: `Which foes join my train with ${card("youre_hired")}?`, a: "One that falls while the number over it is damage it is about to do. A foe about to do anything else just falls, and so does one that has had its turn.", also: ["why did the foe not join my train", "can I hire a boss", "does You're Hired work on every foe"] },
+    { id: "hired-number", q: "How much does a hired foe deal?", a: "The damage he was about to do you, all his hits added up, each time his carriage activates. That number stays the same for the fight, and he leaves your train after it.", also: ["does a hired foe stay in my deck", "do I keep a hired foe", "what does a Hired Hand do"] },
+    { id: "hired-full", q: "What if I hire a foe and every carriage is full?", a: "He goes to your hand as a card, and you can play it or couple it for its cost.", also: ["where does a hired foe go", "why is there a Hired Hand in my hand"] },
+  ],
+  "c:look_no_hooves": [
+    { id: "hooves-cards", q: `Do I get any cards with ${card("look_no_hooves")} coupled?`, a: "Only those your train draws or brings back to your hand. What it draws in the passes at the start of your turn is there to play that turn.", also: ["why do I have no cards", "why did I draw no hand", "why is my hand empty"] },
+    { id: "hooves-stop", q: `How do I draw a hand again after I couple ${card("look_no_hooves")}?`, a: "Take its carriage off your train, or let a foe destroy it. From your next turn you draw a hand and make one pass, as before.", also: ["how do I get rid of Look, No Hooves", "can I stop Look, No Hooves"] },
+  ],
   // ---- the run --------------------------------------------------------------------------------------------------------
   "t:berth": [
     { id: "berth-first", q: "Does a Berth's carriage work on the first turn?", a: "Yes. It starts the fight coupled, before the first pass, and takes no card from your first hand.", also: ["is a Berth free", "when does the Berth card couple"] },
