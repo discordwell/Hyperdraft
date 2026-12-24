@@ -50,7 +50,7 @@ import { fitsOf } from "./fit.tsx";
 import { QuitsHead, quitterOf } from "./quits.tsx";
 import type { Raised } from "./raise.tsx";
 import { Raise, TakeIt, useRaised } from "./raise.tsx";
-import { DropIn, RestPlace, restThings } from "./rest.tsx";
+import { DropIn, RestPlace, restThings, useKept } from "./rest.tsx";
 import { BOLTED, Bolted } from "./bolted.tsx";
 import { PERSON_CANVAS, FirstParts } from "./sellers.tsx";
 import { fixedFrom } from "./signs.tsx";
@@ -188,12 +188,12 @@ function MapDrawer(props: Props) {
 function RestStop(props: Props) {
   const m = props.model;
   const o = pageObs(m);
+  const band = o === null ? undefined : bandOf(o, props.box), under = useKept(band === undefined ? 0 : band + PAD);
   if (o === null) return null;
-  const band = bandOf(o, props.box);
   const { w, h } = props.box.size;
   return (
     <>
-      <RestPlace things={restThings(o, m.legal)} pump={atPump(o)} room={{ w, h }} foot={kerbH(props.box)} health={{ hp: o.run.hp, max: o.run.maxHp }} {...(band === undefined ? {} : { band: band + PAD })}>
+      <RestPlace things={restThings(o, m.legal)} pump={atPump(o)} room={{ w, h }} foot={kerbH(props.box)} health={{ hp: o.run.hp, max: o.run.maxHp }} band={under} sells={band !== undefined}>
         <TurnedUp o={o} w={w} h={h - kerbH(props.box)} side="left" foot={band ?? 0} />
         <div style={{ position: "absolute", left: marginOf(w, false), top: 12 }}>
           <PartNote part="all_nighter" relics={o.run.relics} />

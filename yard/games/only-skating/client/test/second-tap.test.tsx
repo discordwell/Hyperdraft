@@ -8,7 +8,7 @@ import type { ComponentType } from "react";
 import { expect, it, vi } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
-import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { StoreContext, useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -64,6 +64,13 @@ function presses(): void {
   };
 }
 
+/** The page she is on, drawn anew as it changes. */
+function Shown(props: { readonly form: Form; readonly box: ViewProps<Shape>["box"] }) {
+  const store = useStore(), { model } = useSnap(), to = route(model as never), name = (to.view === "service" ? to.service : to.view) as keyof typeof PHONE_PAGES;
+  return createElement((props.form === "phone" ? PHONE_PAGES : DESK_PAGES)[name] as ComponentType<ViewProps<Shape>>, { box: props.box, model: model as never, send: (msg) => store.send(msg as never) });
+}
+
+/** The page of this save with a finger on it. */
 async function open(save: GameState, form: Form) {
   for (const listens of ["addEventListener", "removeEventListener"]) vi.stubGlobal(listens, () => undefined);
   const at = boxFor(FORMS[form], form);
@@ -72,23 +79,21 @@ async function open(save: GameState, form: Form) {
   store.setSettings({ speed: "instant" });
   store.loadFixture(save as Shape["state"]);
   store.settleNow();
-  const { model } = store.getSnapshot(), to = route(model), name = (to.view === "service" ? to.service : to.view) as keyof typeof PHONE_PAGES;
-  const Page = (form === "phone" ? PHONE_PAGES : DESK_PAGES)[name] as ComponentType<ViewProps<Shape>>;
-  const on = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: at.box }, createElement(Page, { box: at.box, model, send: (msg) => store.send(msg) }))));
+  const on = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: at.box }, createElement(Shown, { form, box: at.box }))));
   presses();
-  return { store, on };
+  const has = (name: string) => [...on.of("button"), ...on.of("div")].some((x) => x["data-control"] === name);
+  const tap = async (name: string) => { await on.point("data-control", name); await on.click(); };
+  return { store, on, has, tap };
 }
 
 it.each(CHOSEN.flatMap(([page, state, acts]) => (Object.keys(FORMS) as Form[]).map((form) => [page, form, state, acts] as const)))("%s (%s): the first tap raises, the second takes", async (_, form, state, acts) => {
   const save = state();
-  /** The page with a finger on it, its things to raise by the act that takes each. */
+  /** The page, and its things to raise by the act that takes each. */
   const stands = async () => {
     const at = await open(save, form);
-    const has = (name: string) => [...at.on.of("button"), ...at.on.of("div")].some((x) => x["data-control"] === name);
-    const tap = async (name: string) => { await at.on.point("data-control", name); await at.on.click(); };
-    if (has(TAKE_OUT.open)) await tap(TAKE_OUT.open);
+    if (at.has(TAKE_OUT.open)) await at.tap(TAKE_OUT.open);
     const keys = at.store.getSnapshot().model.legal.map((l) => l.key as string).filter((k) => k.startsWith(acts));
-    return { ...at, has, tap, things: keys.filter((k) => has(CLOSER.at(k))) };
+    return { ...at, things: keys.filter((k) => at.has(CLOSER.at(k))) };
   };
   const { things } = await stands();
   expect(things.length).toBeGreaterThan(0);
@@ -102,4 +107,15 @@ it.each(CHOSEN.flatMap(([page, state, acts]) => (Object.keys(FORMS) as Form[]).m
     else await on.click();
     expect(is(), `${key}: two taps`).not.toBe(before);
   }
+});
+
+// Regression (played by thumb, 2026-12-24): the hammock and the tools moved as the gods' gift was taken, and a tap on FIX raised REST.
+it.each(["phone", "desk"] as const)("what hangs at a Rest stays where it was once the gods' gift is taken (%s)", async (form) => {
+  const { store, on } = await open(frame("rest-offer"), form), lies = () => on.styles("data-placed").map(({ left, top, width, height }) => ({ left, top, width, height }));
+  const before = lies();
+  expect(before.length).toBe(2);
+  const gift = () => store.getSnapshot().model.legal.find((l) => (l.key as string).startsWith("mech:debt:take:"));
+  for (let g = gift(); g !== undefined; g = gift()) await on.after(() => { store.send({ kind: "act", key: g!.key }); store.settleNow(); });
+  expect(on.of("button").some((x) => x["data-control"]?.startsWith("closer:mech:debt:take:"))).toBe(false);
+  expect(lies()).toEqual(before);
 });

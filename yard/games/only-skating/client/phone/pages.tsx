@@ -48,7 +48,7 @@ import { BOLTED, Bolted } from "../bolted.tsx";
 import { FirstParts } from "../sellers.tsx";
 import { ThingPicture } from "../placed.tsx";
 import type { RestThing } from "../rest.tsx";
-import { DropIn, RestPlace, restClose, restThings } from "../rest.tsx";
+import { DropIn, RestPlace, restClose, restThings, useKept } from "../rest.tsx";
 import { StashPlace } from "../stash.tsx";
 import { TurnedUp } from "../trace.tsx";
 import type { Owned } from "../her-board.tsx";
@@ -419,7 +419,7 @@ const FLOOR_H = 56;
 /** A Rest (rest.tsx), beside the gods' offer where it stands; at the pump room, whose picture has people in it, its things stand along the floor. */
 function PhoneRest(props: Props) {
   const m = props.model;
-  const o = pageObs(m);
+  const o = pageObs(m), offered = offerStands(o), beside = useKept(offered ? offerW(props) : 0);
   if (o === null) return null;
   const { w, h } = props.box.size;
   const things = restThings(o, m.legal);
@@ -431,7 +431,7 @@ function PhoneRest(props: Props) {
         zone="rest"
         find={(key) => restClose(things, key, 130)}
         page={(look) => (
-          <Page {...props} region="rest" align="flex-end" behind={<PlaceBehind o={o} w={w} h={h - kerbH(props.box)} region="rest" />} way={<DropIn door={lastDoor(m)} offered={offerStands(o)} />}>
+          <Page {...props} region="rest" align="flex-end" behind={<PlaceBehind o={o} w={w} h={h - kerbH(props.box)} region="rest" />} way={<DropIn door={lastDoor(m)} offered={offered} />}>
             {note}
             <div className="row" style={{ gap: PHONE.gap * 2, justifyContent: "center", flexWrap: "nowrap", flexShrink: 0 }}>
               {things.map((t) => (
@@ -442,14 +442,13 @@ function PhoneRest(props: Props) {
         )}
       />
     );
-  const side = offerStands(o) ? offerW(props) : 0;
   return (
     <>
-      <RestPlace things={things} pump={false} room={props.box.size} foot={kerbH(props.box)} health={{ hp: o.run.hp, max: o.run.maxHp }} column={{ x: 0, w: w - side }}>
+      <RestPlace things={things} pump={false} room={props.box.size} foot={kerbH(props.box)} health={{ hp: o.run.hp, max: o.run.maxHp }} column={{ x: 0, w: w - beside }}>
         <TurnedUp o={o} w={w} h={h - kerbH(props.box)} side="left" foot={0} />
         <div style={{ position: "absolute", left: PHONE.edge, top: 4 }}>{note}</div>
       </RestPlace>
-      {side > 0 && <OfferColumn {...props} o={o} w={side} />}
+      {offered && <OfferColumn {...props} o={o} w={beside} />}
     </>
   );
 }

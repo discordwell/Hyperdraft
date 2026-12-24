@@ -61,6 +61,16 @@ it("the lesson's words on a phone take no press while a card is up, and SKIP doe
   expect(says(`[data-region="lesson"][data-good] [data-is="skip"]`)).toContain("display: none");
 });
 
+// Regression (played by thumb, 2026-12-24): NEXT and SKIP shared a corner, and the tap after NEXT was SKIP: the whole lesson gone.
+it("the lesson's SKIP has a corner of the page to itself in every step, where NEXT never stands", () => {
+  const rules = SHEET.split("\n").filter((x) => x.startsWith(`[data-region="lesson"]`)), says = (selector: string) => rules.find((x) => x.startsWith(`${selector} {`)) ?? "";
+  expect(says(`[data-region="lesson"] [data-is="skip"]`)).toMatch(/position: fixed; top: \d+px; right: \d+px;/);
+  expect(says(`[data-region="lesson"][data-form="phone"] [data-is="skip"]`)).toMatch(/top: \d+px; right: \d+px;/);
+  // The corner is the page's, and not the box's, only while the box is moved by no transform.
+  for (const box of [`[data-form="desk"]`, `[data-form="phone"]:not([data-low][data-waits])`, `[data-form="phone"][data-low][data-waits]`]) expect(says(`[data-region="lesson"]${box}`), box).toContain("transform: none");
+  expect(rules.filter((x) => x.includes(`[data-is="on"]`) && x.includes("position:"))).toEqual([]);
+});
+
 // Regression (2026-12-24): what is chosen at a stop can be taken back, and so a finger held on one to ask took it as it lifted.
 it.each(["reward", "study", "fence", "board"])("a slow press at a stop (%s) asks and takes nothing, though UNDO could take it back", async (screen) => {
   const { store } = await page(saved((s) => s.screen.screen === screen), (() => null) as unknown as ComponentType<ViewProps<Shape>>);
