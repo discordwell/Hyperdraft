@@ -31,6 +31,7 @@ import { DAYS_PER_ACT } from "../../shared/ui/RunBar.tsx";
 import { DeckSlip, HisThings, Kept, LeafSays, Owed, TellerPhoto, useHis } from "../../shared/ui/His.tsx";
 import { behindPictures } from "../../shared/app/store.ts";
 import { useTip } from "../../shared/ui/Tip.tsx";
+import { undoPlace } from "../../shared/ui/Undo.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { PieceMark } from "../../shared/ui/Piece.tsx";
 import { Calendar, OFF_DUTY_PAGE } from "../Calendar.tsx";
@@ -385,13 +386,16 @@ function WallMap(props: { readonly pins: readonly { readonly spot: readonly [num
  */
 export const sceneLabel = (c: Pick<Cutscene, "id" | "act">): string => `Watch again: the ${c.id.endsWith("closing") ? "end" : "start"} of act ${c.act}`;
 
-/** The cutscenes the run has seen (rule 186), each played again on a press: the case file's Scenes list. */
-function Scenes(props: { readonly left: number; readonly bottom: number }) {
+/**
+ * The cutscenes the run has seen (rule 186), each played again on a press: the case file's Scenes list. They end before
+ * UNDO (`to`): on a phone with no room for them all they are drawn narrower, and then scroll.
+ */
+function Scenes(props: { readonly left: number; readonly to: number; readonly bottom: number }) {
   const store = useStore();
   const seen = store.currentSession()?.scenes() ?? [];
   if (seen.length === 0) return null;
   return (
-    <div data-region="scenes" className="row" style={{ position: "absolute", left: props.left, bottom: props.bottom, gap: 10, alignItems: "center" }}>
+    <div data-region="scenes" className="row" style={{ position: "absolute", left: props.left, maxWidth: props.to - props.left, bottom: props.bottom, gap: 10, alignItems: "center" }}>
       <Fact sym="again" tone="paper" size={20} tip={{ page: "t:act", title: "Scenes", line: "Watch the scenes between the acts again." }} />
       {seen.map((c) => (
         <button key={c.id} type="button" className="scene-thumb" data-scene={c.id} aria-label={sceneLabel(c)} onClick={() => store.replayCutscene(c.id)}>
@@ -464,7 +468,7 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
           <span data-file-way-on={way.to}>{wayLabel(way)}</span>
         </WayPress>
       )}
-      <Scenes left={his.column + 176} bottom={20} />
+      <Scenes left={his.column + 176} to={undoPlace(props.frame).x - 12} bottom={20} />
     </div>
   );
 }

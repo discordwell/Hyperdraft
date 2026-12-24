@@ -184,6 +184,21 @@ export function pinSpots(points: readonly { readonly x: number; readonly y: numb
 }
 
 /**
+ * Which of the districts' names a pin or its tag lies on, however they were parted. Regression (2026-12-24): on a phone's
+ * first map two names of the four were half read under a pin's tag.
+ */
+export function coveredNames(names: readonly Box[], pins: readonly { readonly x: number; readonly y: number }[], tags: readonly Tag[]): readonly boolean[] {
+  return names.map((n) =>
+    pins.some((p, i) => {
+      const t = tags[i] === undefined ? null : tagBox(tags[i]);
+      const half = Math.max(PIN_BOX.top, (t === null ? PIN_BOX.w : t.w) / 2);
+      const foot = t === null ? PIN_BOX.h - PIN_BOX.top : TAG_DROP + t.h;
+      return p.x + half > n.x && p.x - half < n.x + n.w && p.y + foot > n.y && p.y - PIN_BOX.top < n.y + n.h;
+    }),
+  );
+}
+
+/**
  * A picture of aspect `w` by `h` fitted whole inside a box (`contain`), in its middle.
  */
 export function containIn(box: { readonly w: number; readonly h: number }, w: number, h: number): Rect {

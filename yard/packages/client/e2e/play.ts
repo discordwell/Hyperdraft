@@ -61,6 +61,27 @@ export async function soundOn(page: Page): Promise<void> {
   await page.waitForFunction(() => (window as unknown as { __yardAudio: AudioHooks }).__yardAudio.state().context === "running");
 }
 
+/**
+ * What can be pressed and lies under UNDO, by its name: UNDO has a place of its own on every page. Not what scrolls out from
+ * under it, nor a whole room that takes a press.
+ */
+const underUndo = (page: Page): Promise<readonly string[]> =>
+  page.evaluate(() => {
+    const undo = document.querySelector("[data-control=undo]");
+    if (undo === null) return [];
+    const u = undo.getBoundingClientRect();
+    const scrolls = (e: Element): boolean => {
+      for (let p = e.parentElement; p !== null; p = p.parentElement) if ((p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1) && /auto|scroll/.test(getComputedStyle(p).overflow)) return true;
+      return false;
+    };
+    return [...document.querySelectorAll("button, a[href], [role=button], [data-action-key]")].flatMap((e) => {
+      const b = e.getBoundingClientRect();
+      const [left, right, top, bottom] = [Math.max(b.left, u.left), Math.min(b.right, u.right), Math.max(b.top, u.top), Math.min(b.bottom, u.bottom)];
+      if (undo.contains(e) || right - left <= 10 || bottom - top <= 10 || b.width * b.height > (innerWidth * innerHeight) / 4 || e.closest("[inert]") !== null || !e.checkVisibility() || scrolls(e)) return [];
+      return undo.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2)) ? [`${e.getAttribute("aria-label") ?? e.textContent?.trim().slice(0, 40) ?? e.tagName}, ${Math.round(right - left)} by ${Math.round(bottom - top)}`] : [];
+    });
+  });
+
 /** Every check of one settled moment. `told`: how many of the page's own errors were read before and are not asked about again. */
 export async function check(page: Page, copy: Copy, errors: string[], at: string, room9: boolean, told = 0): Promise<void> {
   const obs = copy.obs();
@@ -69,6 +90,7 @@ export async function check(page: Page, copy: Copy, errors: string[], at: string
   expect(await hooks(page, (y) => (y.foldOk() ? null : (y.errors().findLast((e) => e.startsWith("fold mismatch")) ?? "the fold is not what the rules came to"))), `fold ${at}`).toBeNull();
   // A page that is just leaving still stands beside the one that comes, so what differs is read again for a moment.
   await expect(async () => expect(await shown(page, obs), `what the page shows ${at}`).toEqual(expected(obs, room9))).toPass({ timeout: SHOWS_MS, intervals: [100] });
+  expect(await underUndo(page), `under UNDO ${at}`).toEqual([]);
   expect(errors, `console ${at}`).toEqual([]);
   expect((await hooks(page, (y) => y.errors())).slice(told), `hook errors ${at}`).toEqual([]);
   await drainSounds(page);

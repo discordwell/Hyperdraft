@@ -51,18 +51,18 @@ const dropOn = (store: Store, uid: CardUid, key: string) => {
   return drop(store, model(store), { uid, from: "hand", x: 0, y: 0, ...(spot?.goes ?? { ...NOWHERE, no: key }) });
 };
 
-/** What the end of the turn laid down before the others moved. */
-function laid(events: readonly EventBlock[]): Record<string, number> {
-  const out: Record<string, number> = {};
-  const walk = (entries: readonly LogEntry[]): void => {
+/** What the end of the turn laid down before the others moved, and with what they lay down how many lie there after. */
+function laid(events: readonly EventBlock[]): { readonly his: Record<string, number>; readonly theirs: Record<string, number> } {
+  const [his, theirs]: Record<string, number>[] = [{}, {}] as [Record<string, number>, Record<string, number>];
+  const walk = (entries: readonly LogEntry[], turn: boolean): void => {
     for (const x of entries) {
-      if ("block" in x) {
-        if (x.block !== "enemyTurn") walk(x.children);
-      } else if (x.e === "placed") out[x.step] = (out[x.step] ?? 0) + x.n;
+      if ("block" in x) walk(x.children, turn || x.block === "enemyTurn");
+      else if (x.e === "placed" && turn) theirs![x.step] = x.after;
+      else if (x.e === "placed") his![x.step] = (his![x.step] ?? 0) + x.n;
     }
   };
-  walk(events);
-  return out;
+  walk(events, false);
+  return { his: his!, theirs: theirs! };
 }
 
 describe("a card let go on a step", () => {
@@ -199,7 +199,8 @@ describe("over every case", () => {
             const ended = step(noir, at, legalAction(noir, at, store.endTurnKey()!)!.action);
             if (!ended.ok) throw new Error(of);
             if (certain(store)) {
-              expect(laid(ended.events), of).toEqual(said);
+              const { theirs = [] } = store.currentSession()!.plan([uid, ...(other === uid ? [] : [other])].filter((u) => store.getSnapshot().staging.spend.includes(u)), false, store.getSnapshot().staging.sent)!.landing;
+              expect(laid(ended.events), of).toEqual({ his: said, theirs: Object.fromEntries(theirs.map((x) => [x.step, x.after])) });
               ends++;
             }
             store.unstage(uid);
@@ -210,4 +211,43 @@ describe("over every case", () => {
     });
     expect([ends > 1000, drops > 1000]).toEqual([true, true]);
   }, 120_000);
+});
+
+describe("what a relic fills as the case starts", () => {
+  it("waits, penciled in, where more than one step could take it, and goes on the one he marks with the first card he plays", () => {
+    const at = () => open(fight("the_dolan_brothers", ["jab", "jab", "duck", "snoop", "sweet_talk"], {}, ["press_card"]));
+    const on = (store: Store) => all(store).map((x) => x.placed);
+    for (const mark of [null, "tell_ray", "tell_roy"] as const) {
+      const store = at();
+      if (mark !== null) store.markFirst(mark as StepKey);
+      const key = mark ?? "tell_ray";
+      expect([on(store), lands(store)]).toEqual([[0, 0], { [key]: 1 }]);
+      const played = at();
+      if (mark !== null) played.markFirst(mark as StepKey);
+      played.press(`play:${uidOf(played, "duck")}`);
+      played.timeline.finish();
+      expect(on(played)).toEqual(key === "tell_ray" ? [1, 0] : [0, 1]);
+      expect(lands(played)).toEqual({});
+      store.press(store.endTurnKey()!);
+      store.timeline.finish();
+      expect(on(store)).toEqual(key === "tell_ray" ? [1, 0] : [0, 1]);
+    }
+  });
+
+  it("lies there from the start where one step alone could take it", () => {
+    const one = Object.values(noir.content.cases).find((c) => c.optional === null && c.beats[0]!.steps.length === 1 && c.beats[0]!.steps[0]!.goals.every((g) => g.goal === "symbols" && g.count > 1) && c.enemies.length > 0)!;
+    const store = open(firstTurnState(noir, one.id, { relics: ["press_card"] }));
+    expect([enc(store).given, all(store)[0]!.placed > 0]).toEqual([undefined, true]);
+  });
+});
+
+it("Judge Birdsall opens the step he marks to every symbol, and with none marked the one that asks the most", () => {
+  const sworn = (mark: string | null) => {
+    const store = open(firstTurnState(noir, "the_dolan_brothers", { favors: ["judge_birdsall"] }));
+    if (mark !== null) store.markFirst(mark as StepKey);
+    store.press(`play:${enc(store).rack![0]!.card.uid}`);
+    store.timeline.finish();
+    return all(store).filter((x) => x.goals.some((g) => g.goal === "symbols" && g.accepts.length === 5)).map((x) => x.key);
+  };
+  expect([sworn(null), sworn("tell_ray"), sworn("tell_roy")]).toEqual([["tell_ray"], ["tell_ray"], ["tell_roy"]]);
 });
