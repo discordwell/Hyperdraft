@@ -53,6 +53,8 @@ if (typeof window !== "undefined") {
 export type How = Pick<SoundAsk, "after" | "gain" | "dip" | "rate"> & { readonly step?: number; /** So many dB under what it would be otherwise. */ readonly less?: number };
 /** And whose ship it is that she feels (client/peoples.ts); the Melk when it is not said. */
 export type Whose = How & { readonly whose?: People };
+/** With so many hauls the Capstan is where it stays (`tight`, client/fight/entry.ts). */
+const HAULS = 5;
 /** How much higher each of several is that climb: most of a semitone. */
 const STEP = 1.05;
 /** Says it, never twice alike in a row (varied.ts). The music, which the shell plays, gives way by `dip`. */
@@ -326,6 +328,10 @@ export const sound = {
   great: (id: Its, how: How = {}): void => say(id, { dip: 9, ...how }),
   /** The hook of the Capstan goes into her, before anybody has seen whose it is. */
   hooked: (how: How = {}): void => say("capstan.hooked", { dip: 6, ...how }),
+  /** As it comes it winds itself in: the `i`th of its five hauls, each lower and heavier; with the last it stands. */
+  tugs: (i: number): void => (i < HAULS ? say("capstan.tugs", { rate: 1.26 * 0.86 ** (i - 1), gain: 1.4 * (i - 1) - 2.5, dip: 3 }) : say("capstan.drawn", { dip: 8 })),
+  /** And shuts its press once, on nothing. */
+  clacks: (how: How = {}): void => say("capstan.clacks", { dip: 6, ...how }),
   /** The Capstan winds one length in, and so many are left then, of five: each lower and louder. */
   hauls: (left: number): void => say("capstan.hauls", { rate: mix(0.86, 1.06, left / 5), gain: mix(1.5, -2, left / 5), dip: 5 }),
   /** Her hands hold the chain: nothing moves. */

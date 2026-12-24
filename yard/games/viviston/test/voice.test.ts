@@ -109,6 +109,21 @@ test("the ships that come back are heard with what each of them struck her with,
   expect(names({ t: "hurt", id: "f1", n: 1, by: "appeal" })).toEqual([]);
   expect(names({ t: "break", id: "f1", why: "boss" })).toEqual(["great", "chord", "chord"]);
 });
+test("as the Capstan comes each of its five hauls is heard in the picture in which it is in, and then its press, at whatever pace it comes; cut short, it is heard once", async () => {
+  const { Entry, OUTSIDE } = await import("../client/fight/entry.ts");
+  for (const pace of [1, 0.5]) {
+    const v = voice(), entry = new Entry("f1", "capstan", pace), all: { readonly name: unknown; readonly what: unknown; readonly out: number }[] = [];
+    v.knows(fight([foe("f1", "capstan"), foe("f2", "chain")]));
+    for (let now = 0; !entry.over(now); now += 0.016) { heard.length = 0; entry.tells(now).forEach(v.say); for (const [name, what] of heard) all.push({ name, what, out: entry.hauled(now)! }); }
+    const hauls = all.filter((q) => q.name === "tugs");
+    expect(hauls.map((q) => q.what), `at ${pace}`).toEqual([1, 2, 3, 4, 5]);
+    hauls.forEach((q, i) => expect(OUTSIDE - q.out, `haul ${i + 1} at ${pace}`).toBeCloseTo(2.4 + i, 5));
+    expect(all.map((q) => q.name).filter((name) => name === "hooked" || name === "great" || name === "clacks"), `at ${pace}`).toEqual(["hooked", "great", "clacks"]);
+    expect(all.at(-1)!.name).toBe("clacks");
+  }
+  const v = voice(), entry = new Entry("f1", "capstan", 1); v.knows(fight([foe("f1", "capstan"), foe("f2", "chain")])); entry.tells(0); heard.length = 0; entry.tells(0.1, true).forEach(v.say);
+  expect(heard.filter(([name]) => name === "great")).toEqual([["great", "capstan.comes"]]);
+});
 test("the chain winds with one sound a turn, holds with another, and with its last length the music stands back until the press has shut, which is heard alone", () => {
   const holds = { on: false }, v = voice({ brief: () => false, caught: () => holds.on }), chain = (hull: number): Fight => fight([foe("f1", "capstan"), { ...foe("f2", "chain"), hull, max: 5 }]);
   const names = (f: Fight, ...es: readonly Ev[]): unknown[] => { heard.length = 0; v.knows(f); es.forEach(v.say); return heard.filter(([name]) => name !== "creeps").map(([name, what]) => (name === "waits" || name === "hauls" ? [name, what] : name)); };
