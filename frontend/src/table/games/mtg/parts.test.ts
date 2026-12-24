@@ -2,9 +2,11 @@
 import { expect, it } from 'vitest';
 import type { MagicBoard } from '../../magic';
 import { spent } from '../../magic';
+import type { Card } from '../../magic';
 import { tell } from '../../magic/rules';
 import { loadGame } from '../../module';
 import { PACE_MS, tellingOf } from '../../pace';
+import { manaOf } from './cut';
 import type { Step } from '../../types';
 
 const side = (more: object = {}) => ({ life: 20, hand: [], creatures: [], lands: [], others: [], graveyard: [], exile: [], ...more });
@@ -34,4 +36,13 @@ it('a creature of yours that a move would tap is marked, and none that is sent t
   expect(spent(now, then, 'elf')).toBe(true);
   expect(spent(now, { ...then, combat: { lanes: [{ attacker: 'elf', blockers: [] }] } } as unknown as MagicBoard, 'elf')).toBe(false);
   expect([spent(now, now, 'elf'), spent(now, undefined, 'elf'), spent(then, then, 'elf')]).toEqual([false, false, false]);
+});
+
+// The critic, 2026-12-24: Escape Tunnel wore the diamond of colourless mana, was laid to pay with, and gives none.
+it('a land wears the mana it gives, and one that gives none wears none', () => {
+  const land = (name: string, text: string, line = 'Land') => manaOf({ name, text, line } as Card);
+  expect(land('Escape Tunnel', '{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.')).toEqual([]);
+  expect(land('Promising Vein', '{T}: Add {C}.\n{1}, {T}, Sacrifice this land: Search your library for a basic land card.')).toEqual(['C']);
+  expect(land('Undercity Sewers', '({T}: Add {U} or {B}.)', 'Land — Island Swamp')).toEqual(['U', 'B']);
+  expect(land('Multiversal Passage', 'As this land enters, choose a basic land type.', 'Land — Swamp')).toEqual(['B']);
 });

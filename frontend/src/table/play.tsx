@@ -1056,6 +1056,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const pulled = was.slid && was.hand && out && !early && !s.hold && was.id !== null && (s.asked.spots.has(thing(was.id)) || laysOn(was.id)) ? el(thing(was.id)) : null;
       if (pulled) return tap(pulled, was.x, was.y, was.touch, was.at);
       if (was.slid && (out || (early && !was.touch))) return;
+      // Nor is a sweep across the open board an answer, whatever it ends on.
+      if (was.pulled && was.id === null && !was.onward && !s.hold && s.table.yours && Math.hypot(e.clientX - was.x, e.clientY - was.y) > NEAR[was.touch ? 'finger' : 'mouse']) return;
       tap(target, e.clientX, e.clientY, was.touch, was.at);
     };
 
