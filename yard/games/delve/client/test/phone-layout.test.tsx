@@ -240,7 +240,7 @@ describe("a raised card on a phone", () => {
 // ---- the hand --------------------------------------------------------------------------------------------------------
 
 /** Every card as its face says it, at the levels a forge gives it. */
-const SAID = CARDS.flatMap((c) => ((data) => (data === null ? [] : [1, 2, 3].map((tier) => (({ first, rest }) => ({ title: c.name, first, text: rest.join("\n") }))(faceWords(data, tier, courseTuning(played))))))(cardData(played, c.id)));
+const SAID = CARDS.flatMap((c) => ((data) => (data === null ? [] : [1, 2, 3].map((tier) => (({ first, rest }) => ({ title: c.name, first, text: rest.join("\n") }))(faceWords(c.name, data, tier, courseTuning(played))))))(cardData(played, c.id)));
 
 // As asked, 2026-12-23: a card picked up shows its name and all its words, small, in one fixed place over her side of the
 // stage, never over a foe, a next move, a plate or a block; it grows upward, never the letters smaller.

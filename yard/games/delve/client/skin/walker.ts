@@ -6,7 +6,7 @@
 //
 // Its own corner is on the ground under the left end of its floor. All of it is in cells of the stage, as it stands on a desk.
 
-import { INK as I, tone } from "../skin.tsx";
+import { INK as I } from "../skin.tsx";
 import { kingsFace } from "./kings-head.ts";
 import { ROSE } from "./places/rose.ts";
 import { Model, type V3 } from "./voxels.ts";
@@ -24,8 +24,13 @@ export type Walk = {
 };
 export const STANDS: Walk = { floor: 21, x: 0, tip: 0, ax: -10, ay: 0, ap: 0, bx: 45, by: 0, bp: 0, out: 0, nod: 0 };
 
-/** The light behind the round window. It lights nothing else, or his face in it is lost. */
-const PANE = tone(I.lamp, -1);
+/** How it stands in a picture that does not move: a foot up, that foot down on her course, thrown back by a blow, and on its way up from that. */
+export const HOUSE_POSES: Readonly<Record<string, Walk>> = {
+  attack: { ...STANDS, floor: 23, tip: 4, ax: -20, ay: 17, ap: 16 },
+  contact: { ...STANDS, floor: 18, x: -3, tip: -5, ax: -26 },
+  hit: { ...STANDS, floor: 22, x: 3, tip: 8, nod: 12 },
+  recover: { ...STANDS, floor: 18, tip: -3 },
+};
 
 /** What falls off it, in this order, one at each notch of his health. */
 export const PIECES = ["porch", "chimney", "narrow"] as const;
@@ -158,7 +163,7 @@ function roseHouse(m: Model, him: Pick<Walk, "tip" | "out" | "nod"> | null) {
   m.add(I.stone, x-1,-3,-1, w+2,3,HOUSE.d+2, "rock", -3);
   gabled(m, [x,0,0], HOUSE, ROSE.wall, ROSE.roof);
   rows.forEach((n, i) => m.add(ROSE.frame, x+a+(wide-n)/2,b+i,-1.4, n,1,2, "bed"));
-  rows.slice(2, -2).forEach((n, i) => m.add(PANE, x+a+(wide-n)/2+1.6,b+2+i,-1.8, n-3.2,1,1, "glass"));
+  rows.slice(2, -2).forEach((n, i) => m.add(ROSE.pane, x+a+(wide-n)/2+1.6,b+2+i,-1.8, n-3.2,1,1, "glass"));
   // Its own green door, and nothing under that now.
   m.add(ROSE.frame, x+w-10,0,-1, 7,9,1.4, "bed");
   m.add(ROSE.door, x+w-9,0,-1.5, 5,8,1, "grain");

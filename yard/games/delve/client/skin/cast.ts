@@ -9,7 +9,7 @@ import { gilded } from "./gilded.ts";
 import { ROSE } from "./places/rose.ts";
 import { tool, type Tool } from "./tools.ts";
 import { asleep, badger } from "./badger.ts";
-import { ruin, walker } from "./walker.ts";
+import { HOUSE_POSES, ruin, walker } from "./walker.ts";
 import { HANGS, NAPE, braid, face } from "./wren.ts";
 
 type Family = "person" | "stone" | "beast" | "bear" | "thaw" | "serpent" | "shell" | "crawler" | "house" | "toad";
@@ -71,7 +71,7 @@ export function inksOf(key: string): readonly string[] {
 
 const poses = ["idle", "attack", "contact", "hit", "recover", "defeat"] as const;
 const unarmed = poses.filter(p => p !== "contact");
-export const posesOf = (key: string) => look(key).family === "person" || ["tor", "badger", "toad", "serpent", "thaw", "shell", "hungry"].includes(nameOf(key)) ? poses : unarmed;
+export const posesOf = (key: string) => ["person", "house"].includes(look(key).family) || ["tor", "badger", "toad", "serpent", "thaw", "shell", "hungry"].includes(nameOf(key)) ? poses : unarmed;
 
 const FAMILY_BLOWS: Readonly<Record<Family, readonly [BlowName, BlowName]>> = {
   person: ["chop", "stand"], stone: ["slam", "stand"], beast: ["bite", "howl"], bear: ["maul", "roar"], thaw: ["gore", "roar"],
@@ -832,8 +832,8 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   if (lies) return m.joint(-19,1,0, () => about(m, 13,0, 86, () => miner(m, id, p as Person, { ...s, reach: 0, rise: 0, arm: -34 }, true)));
   if (s.doing === "under") return heap(m, id === "delver2");
   if (s.doing === SLEEPS) return asleep(m, about);
-  // On the stage it walks by itself (king-house.ts); this is its picture anywhere else.
-  if (p.family === "house") return pose === "defeat" ? ruin(m) : walker(m);
+  // On the stage it walks by itself (king-house.ts); these are its pictures anywhere else, where there is no WebGL too.
+  if (p.family === "house") return pose === "defeat" ? ruin(m) : walker(m, HOUSE_POSES[pose]);
   if (id === "kinggold") {
     // With all his gold on him, or as many pieces of it as the stage says (king-gold.ts).
     const [, on, bare] = /^gold(\d)(bare)?$/.exec(s.doing) ?? [];
