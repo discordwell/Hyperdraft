@@ -367,7 +367,7 @@ export function termsFor(g: Game): GameTerms {
       name: "Decay",
       kind: "term",
       forms: ["decay", "decays"],
-      short: "After a turn you ride, the bar loses one symbol of each kind it holds. Flips save symbols from it, and points never decay.",
+      short: "After a turn you ride, the bar loses one symbol of each kind but flips. Each flip saves one of them and is spent for it. Points never decay.",
       rules: only("line.decay", "line.four-under", "line.spot-flip"),
       glyph: "decay",
     },

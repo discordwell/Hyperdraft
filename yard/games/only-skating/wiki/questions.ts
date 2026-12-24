@@ -344,7 +344,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hits-after-landing",
       q: "Do they still hit me after I land?",
-      a: "Yes. Everybody you leave standing does what he shows. But they don't close in on a turn you land, and you can't wipe out.",
+      a: `Yes. Everybody you leave standing does what he shows. But on a turn you land you can't wipe out, and before turn ${t.closing.enough} they don't close in.`,
       also: ["Why did I lose health after landing?", "Do I need Block on the turn I land?", "Do they get a turn after I land?", "Do I take damage when I land?", "Should I block before I land?"],
     },
     {
@@ -406,7 +406,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "cannot-land",
       q: "Why can't I land?",
-      a: "There's nothing in your line. Play a card first, or ride on to end your turn. If somebody has grabbed you, he is the only one you can land on.",
+      a: "There's nothing in your line. Put a card in it first, or ride on to end your turn. If somebody has grabbed you, he is the only one you can land on.",
       also: [
         "Why can't I land on him?", "Why can't I land on the other one?", "Why can't I land on anyone else?", "Why is land greyed out?", "Why can't I hit the other foe?", "Why can't I pick another foe?", "Can I land with nothing in the line?",
         "It won't let me land", "I can't land", "Why won't it let me land?",
@@ -865,7 +865,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "stomp-then-ride",
       q: `If I ${card("stomp")} and then ride on, do they still close in?`,
-      a: "No. You've landed this turn, so the closing-in hit doesn't come. The foes still make their own moves.",
+      a: `No. You've landed this turn, so the closing-in hit doesn't come. The foes still make their own moves. From turn ${t.closing.enough} of a fight they close in every turn, landed or not.`,
       also: ["Do they close in after a landing in the middle of my turn?", "Do I have to land again at the end of the turn after Stomp?", "Do they close in after Cannonball?"],
     },
     {
@@ -1027,7 +1027,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "land-what-stayed",
       q: "Can I land a card that stayed in the line without playing another?",
       a: "No. With only what stayed in the line, riding on is the one way to end your turn. Put another card in the line, and it all lands together.",
-      also: ["Why does it say Play a card first?", "Hung Up is still in my line, why can't I land?", "Can I land every turn with only Broken Record?", "Can I land what Run It Back kept?"],
+      also: ["Why does it say Put a card in the line first?", "Hung Up is still in my line, why can't I land?", "Can I land every turn with only Broken Record?", "Can I land what Run It Back kept?"],
     },
   ],
   "c:kick_out": [
@@ -1036,6 +1036,20 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: `If ${card("kick_out")} lands my line in their turn, can I still wipe out?`,
       a: "No. The line has landed and there is nothing left to fall off, even if the closing-in hit got through before it. It costs you no Grip either.",
       also: ["If Kick Out goes off, do I need a Grip?", "What happens to my line when Kick Out goes off?", "Does Kick Out land once for every hit?"],
+    },
+    {
+      id: "kick-out-pays",
+      q: `Can ${card("kick_out")} pay a debt?`,
+      a: "Yes. A landing in their turn pays like any other. If what the god asks is on the bar as you're hit, the debt is paid there and then, and his Bailiff leaves.",
+      also: ["Does a landing in their turn pay a debt?", "Do the gods see what Kick Out lands?", "Does Kick Out count for a feat?"],
+    },
+  ],
+  "c:duck": [
+    {
+      id: "what-is-coming",
+      q: `What does ${card("duck")} count as coming at me?`,
+      a: `Every hit you'd take if you rode on now: the foes' own and the closing-in hit. Play ${card("duck")} last, ride on, and it stops them all. From turn ${t.closing.enough} the closing-in hit isn't in it, because no Block stops that one.`,
+      also: ["What is coming at me this turn?", "Is Duck! enough to ride on?", "Does Duck! block the closing-in hit?", "What does Come At Me count?", "Does Come At Me count the closing-in hit?"],
     },
   ],
   "c:lunch_money": [
@@ -1180,7 +1194,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "penance-counts",
       q: `Do ${card("ollie")}s make the ${foeName("sister").split(" ")[0]!}'s ${moveOf("sister", 0)} hit harder?`,
-      a: `No. It hits you ${penance} more for each trick you played that turn, and an ${card("ollie")} is no trick. Nor is a ${card("brace")}.`,
+      a: `No. It hits you ${penance} more for each trick that turn, and an ${card("ollie")} is no trick. Nor is a ${card("brace")}.`,
       also: ["Why does her hit go up when I play cards?", `Does ${card("brace")} count for ${moveOf("sister", 0)}?`, "Why did the nun hit me for more than it said?", `What counts for ${moveOf("sister", 0)}?`, `How does ${moveOf("sister", 0)} work?`],
     },
   ],
@@ -1457,8 +1471,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "halo-three-spins",
       q: `With ${PARTS.grip_tape_halo.name}, are ${numberWord(t.seven20 - t.parts.halo)} spins a ${GOD_TRICK_NAME.seven20}?`,
-      a: `Yes. A landing counts each kind you have up as one more, so ${numberWord(t.seven20 - t.parts.halo)} spins hit at ${times(lands(t.seven20))} and pay a debt, as ${numberWord(t.seven20)} do.`,
-      also: ["Does Grip Tape Halo help me pay a debt?", "Does Grip Tape Halo count for an Ultimate?"],
+      a: `Yes. Each kind you have up counts as one more, in a landing, on a ride and for a card that counts the bar. So ${numberWord(t.seven20 - t.parts.halo)} spins hit at ${times(lands(t.seven20))} and pay a debt, as ${numberWord(t.seven20)} do.`,
+      also: ["Does Grip Tape Halo help me pay a debt?", "Does Grip Tape Halo count for an Ultimate?", "Does Grip Tape Halo work on a ride?", "Does Grip Tape Halo count for Carve?"],
     },
   ],
   "r:twin_tail": [

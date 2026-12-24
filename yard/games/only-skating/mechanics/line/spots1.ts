@@ -465,7 +465,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   },
   "a1-under-hush": {
     says: "Your third trick each turn scores nothing. The last card in hand is eaten.",
-    rule: "The third trick you play in a turn scores no points. Each turn Lost Property eats the last card left in your hand, up to four, and coughs them up when it falls.",
+    rule: "The third trick of a turn scores no points. Each turn Lost Property eats the last card left in your hand, up to four, and coughs them up when it falls.",
     more: "Its symbols still count. Lost Property eats the last card left in your hand, four at most, and coughs them up when it falls.",
     name: "Shh",
     thing: "lamp",

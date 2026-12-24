@@ -318,6 +318,24 @@ describe("a landing", () => {
     }
   });
 
+  // Regression (2026-12-24): a landing in the foes' turn (Kick Out) paid nothing. It is paid as any other, and seen so.
+  it("in the foes' own turn pays the debt under the same line, and his Bailiff walks off before anybody else moves", () => {
+    const owes = fightOf(game, fight("a1-first-boots"), [...STARTER, "kick_out", "hang_on"], { seed: SEED, debt: (r) => owing(r, [blessingOfGod("hands")]) });
+    const s = edit(game, plays(owes, ["kick_out", "hang_on"], ["kick_out", "hang_on"]).state, (es) => {
+      for (const e of es.enc.enemies) e.hp = 90;
+    });
+    const { laid } = take(s, "endTurn:ride");
+    const letGo = only(laid.filter((c) => isMech(c, DEBT, DEBT_EV.letGo)), "debts let go");
+    expect(letGo.beats).toEqual([{ beat: "hold", ms: PAID.after }]);
+    const kicked = only(laid.filter((c) => isMech(c, LINE, LINE_EV.landed)), "landings");
+    expect(kicked.at).toBeLessThan(letGo.at);
+    const goes = only(laid.filter((c) => beatsOf([c], "defeat").some((b) => b.by?.pose === LEAVES)), "Bailiffs walking off");
+    expect(goes.at - letGo.at).toBeGreaterThanOrEqual(0);
+    expect(goes.at - letGo.at, "he walks off under it").toBeLessThan(LET_OFF_MS / 2);
+    const next = laid.find((c) => c.at > letGo.at && c.beats.some((b) => b.beat === "attack"));
+    if (next !== undefined) expect(next.at).toBeGreaterThanOrEqual(goes.at);
+  });
+
   it("that ends the fight on the feat itself keeps the page until the gods' line is read", () => {
     const s = edit(game, spins(owingTheCarver(), 4), (es) => {
       for (const e of es.enc.enemies) e.hp = 1;

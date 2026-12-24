@@ -9,6 +9,7 @@ import type { Kind, Landing, LineState, SpotPay } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { takesHold } from "./arrives.ts";
 import { cardLineOf, symbolsAt } from "./data.ts";
+import { barCounted } from "./bar.ts";
 import { lastTrick } from "./effects.ts";
 import { comesTo } from "./grows.ts";
 import { lineEnemyOp } from "./foes.ts";
@@ -145,10 +146,15 @@ const POTS = { name: "the pots", share: 1 / 2 } as const;
 /** A Greedygut at his dinner. */
 const BIB_UP = actionId("brute_2");
 
+/** How many her two longest kinds have, as they are counted. */
+const longest = (es: EncSim, s: LineState): readonly [number, number] => {
+  const bar = barCounted(es, s.bar);
+  return KINDS.map((k) => bar[k]).sort((x, y) => y - x) as unknown as [number, number];
+};
 /** Whether her two longest kinds are level, two or more each. */
 const LEVEL = 2;
-function level(s: LineState): boolean {
-  const [a, b] = KINDS.map((k) => s.bar[k]).sort((x, y) => y - x) as [number, number];
+function level(es: EncSim, s: LineState): boolean {
+  const [a, b] = longest(es, s);
   return a === b && a >= LEVEL;
 }
 
@@ -384,7 +390,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     name: "Down the middle",
     thing: "poles",
     sign: (_, at) => {
-      const [a, b] = at === null ? [0, 0] : (KINDS.map((k) => at.s.bar[k]).sort((x, y) => y - x) as [number, number]);
+      const [a, b] = at === null ? [0, 0] : longest(at.es, at.s);
       return figure(a < LEVEL ? `=${LEVEL}` : a === b ? null : a - b, [SPARES]);
     },
     pays: [{ pays: "coin", n: 25 }],
@@ -392,7 +398,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     again: true,
     does: (at, end) => {
       const left = kindOf(at.es, "privateer").filter((uid) => end.t === "ride" || !end.landing.fells.includes(uid));
-      if (!level(at.s) || left.length === 0) return null;
+      if (!level(at.es, at.s) || left.length === 0) return null;
       return { n: at.now.n + 1, says: "Level: no Privateer touches you.", ...(at.now.n === 0 ? {} : { pays: [] }) };
     },
     did: ({ es, now }, _, did) => {

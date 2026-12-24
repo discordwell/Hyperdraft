@@ -10,7 +10,7 @@ import { debtOf, debtsOwed } from "../state.ts";
 import type { Kind, Landing, LineCard, LineState, SpotPay } from "../types.ts";
 import { KINDS } from "../types.ts";
 import { alikes, cuts, hangsBest, ropesOff, sawIt, seenBefore, takesBlock, takesCoin, throwsLast } from "./arrives.ts";
-import { rideTrickOf } from "./bar.ts";
+import { barCounted, rideTrickOf } from "./bar.ts";
 import { FOE_EV, foeName, polish } from "./foes.ts";
 import { wouldHit } from "./grows.ts";
 import { landsNow } from "./landing.ts";
@@ -138,7 +138,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     did: (at, _, did) => {
       const { es, s } = at;
       // Four Under keeps the line whole, as it does from a polish.
-      const whole = rideTrickOf(s.bar) === "fourUnder";
+      const whole = rideTrickOf(barCounted(es, s.bar)) === "fourUnder";
       for (const uid of active(at).slice(0, did.n)) {
         waits(es, uid);
         if (!whole) polish(es, s, 1, uid as EnemyUid);
@@ -225,7 +225,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   },
   "a3-masks": {
     says: (h) => `A turn's third trick costs ${third(h)} health. Play a fourth and it counts double.`,
-    rule: (h) => `The place does this by itself, all fight. The third trick you play in a turn costs you ${third(h)} health and scores no points, though its symbols count. Play a fourth trick in the same turn, and the third's points count twice. Plain cards don't count. A Mask who steps in has seen your next trick: the first of your next turn scores nothing.`,
+    rule: (h) => `The place does this by itself, all fight. The third trick of a turn costs you ${third(h)} health and scores no points, though its symbols count. Play a fourth trick in the same turn, and the third's points count twice. Plain cards don't count. A Mask who steps in has seen your next trick: the first of your next turn scores nothing.`,
     more: "It's the third's points that count double, and without a fourth it scores none. When a Mask steps in, the first trick of your next turn scores nothing.",
     name: "Past the third",
     thing: "shadow",
