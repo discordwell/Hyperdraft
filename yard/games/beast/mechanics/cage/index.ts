@@ -786,11 +786,11 @@ export const cage: Mechanic = {
   counts: cageCounts(),
   // A3 r1 (TT-0.3): a trophy's words from the data its rule reads: the probe's thirteen of the cage's here (words.ts
   // `cageTrophyText`), each new one by the family that builds it.
-  relicText: (game, relic) => {
+  relicText: (game, relic, run) => {
     const k = TROPHY_KEYS.find((x) => trophyId(x) === relic.id);
     if (k === undefined) return null;
     const own = CAGE_TROPHY_KEYS.find((x) => x === k);
-    return own === undefined ? poolRelicText(game, k) : cageTrophyText(game, own);
+    return own === undefined ? poolRelicText(game, k, run) : cageTrophyText(game, own);
   },
   cardText: cageCardText,
   // What a thing has made of a card of his for this fight (made.ts), wherever its face is read.

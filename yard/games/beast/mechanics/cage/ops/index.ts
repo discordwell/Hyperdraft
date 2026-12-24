@@ -4,7 +4,7 @@
 // family reaches each reader). test/pool/contract.test.ts holds the registry whole: every pool word has one family, and
 // it is the family `POOL_WORDS` names.
 
-import type { CountDef, EncSim, Game } from "../../../../../packages/core/src/index.ts";
+import type { CountDef, EncSim, Game, RunState } from "../../../../../packages/core/src/index.ts";
 import type { CagePort, CageState, FamStates, PoolCardEv, RuleCtx, ScalesCount, ThingView, Trophies, TrophyKey } from "../../types.ts";
 import { POOL_CARD_EVS } from "../../types.ts";
 import { dares } from "../../dare/cage-side.ts";
@@ -168,7 +168,7 @@ export function trophyRule(k: TrophyKey): (TrophyRule & { readonly by: Family })
 }
 
 /** A trophy's words from a family's data, or null where no family words it. */
-export const poolRelicText = (game: Game, k: TrophyKey): string | null => trophyRule(k)?.text(game) ?? null;
+export const poolRelicText = (game: Game, k: TrophyKey, run?: RunState): string | null => trophyRule(k)?.text(game, run) ?? null;
 
 /** Why a card carrying pool word `ev` cannot be played now (its family's `refuse`), or null where it can. */
 export function poolRefusal(ev: string, p: { readonly s: CageState; readonly port: CagePort; readonly ctx: RuleCtx; readonly n: number }): string | null {

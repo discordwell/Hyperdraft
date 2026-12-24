@@ -300,8 +300,8 @@ export type WordNow = { readonly run: RunState; readonly cells: readonly Cell[];
 
 // ---- a family -------------------------------------------------------------------------------------------------------
 
-/** A trophy a family builds: its words from data (core `Mechanic.relicText`; TT-0.3) and its worth to a run a fight, in health. */
-export type TrophyRule = { readonly text: (game: Game) => string; readonly worth: (game: Game) => number };
+/** A trophy a family builds: its words from data (core `Mechanic.relicText`; TT-0.3), with what it comes to in `run` where it says that, and its worth to a run a fight, in health. */
+export type TrophyRule = { readonly text: (game: Game, run?: RunState) => string; readonly worth: (game: Game) => number };
 
 export type Family = {
   readonly id: FamilyName;
