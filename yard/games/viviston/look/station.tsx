@@ -6,8 +6,10 @@ import type { CardOffer } from '../rules/types.ts';
 import { painted, partPicture } from '../client/art.ts';
 import { HANDS, handPicture, takenBy } from '../client/hold-hand.ts';
 import { url } from './art.ts';
-import { dotOf, sizeOf } from './dock-lay.ts';
-import { partIn, pieceIn } from './parts.ts';
+import type { At } from './dock-lay.ts';
+import { dotOf, drawnOf } from './dock-lay.ts';
+import { ITSELF } from './beside.ts';
+import { partIn, partOf, pieceIn } from './parts.ts';
 import { shotOf } from './people.ts';
 import type { Stands } from './somebody.tsx';
 import { OldBust, Painting, hangs } from './somebody.tsx';
@@ -46,13 +48,19 @@ function Holds({ high, skin, id, src, round = false }: Of & { readonly id: strin
   const [im, setIm] = useState<HTMLImageElement | null>(null), at = pinched(high), wide = im === null ? 1 : im.naturalWidth / Math.max(1, im.naturalHeight), h = Math.min(0.62 * high, (0.72 * high) / wide), w = h * wide, [edge, ty] = im === null ? [0.2, 0.64] : takenBy(id, im, false), /* it lies before the fingers, and only the thumb before it */ tx = Math.max(0.52, edge);
   return <Held pinch={at}><Fingers high={high} skin={skin} front={false} /><Thing lies={{ x: at[0] - tx * w, y: at[1] - ty * h, w, h, ox: w / 2, oy: 0 }} look={{ opacity: im === null ? 0 : 1 }}><img src={src} data-round={round} alt="" draggable={false} onLoad={(e) => setIm(e.currentTarget)} /></Thing><Fingers high={high} skin={skin} front /></Held>;
 }
-/** A part that is held out: painted hand and all, or its own picture in a hand. `less`: so much smaller than its hand is high, for the room it has. */
-export function PartHeld({ card, high, skin, less }: Of & { readonly card: CardOffer; readonly less: number }) {
+/** What of a forearm is drawn longer, in dots of its picture; and over how far a thing goes out into the dark, for the height of the row, where the next one begins (asked for so, 2026-12-24). */
+const LONGER = 36, INTO = 0.14;
+/** A part that is held out: painted hand and all, or its own picture in a hand. `place`: how much smaller it is there, and how far its thing is seen. */
+export function PartHeld({ card, high, skin, place: { less, ends } }: Of & { readonly card: CardOffer; readonly place: At }) {
   const own = partIn(card.id); if (own === null) { const by = pictureOf(card); return by === null ? <Held pinch={pinched(high)}><Fingers high={high} skin={skin} front={false} /></Held> : <Holds high={high} skin={skin} id={card.id} {...by} />; }
-  const { hand, src } = own, s = less * sizeOf(hand, high), reach = 176 * s;
+  const { hand, src } = own, { dot, foot, longer } = drawnOf(hand, ITSELF[partOf(card.id)!] ?? [hand.wrist.x, hand.w - hand.wrist.x, hand.wrist.y], high), s = less * dot, more = less * longer, reach = 176 * s, up = -foot * s - more;
+  const into = INTO * high;
+  // Where the thing is cut: into the dark, and not at all where it ends before that. Over the row is the bar.
+  const [from, to] = [hand.wrist.x * s - ends.left, hand.wrist.x * s + ends.right], roof = -up - high - 4, dark = [...(from > 1 ? [`transparent ${from}px, #000 ${from + into}px`] : ['#000 0']), ...(to < hand.w * s - 1 ? [`#000 ${to - into}px, transparent ${to}px`] : [])].join(', '), masks = [...(dark === '#000 0' ? [] : [`linear-gradient(90deg, ${dark})`]), ...(roof > 1 ? [`linear-gradient(180deg, transparent ${roof}px, #000 ${roof + into}px)`] : [])], mask: CSSProperties = masks.length === 0 ? {} : { maskImage: masks.join(', '), maskComposite: 'intersect' };
+  const cut = (top: number, bottom: number): string => `inset(${top}px 0 ${hand.h * s - bottom}px 0)`, end = foot * s + 3, arm = more < 1 ? null : { from: (foot - LONGER) * s, by: (end - (foot - LONGER) * s + more) / (end - (foot - LONGER) * s) };
   return (
     <Held pinch={pinched(high)}>
-      <Thing lies={{ x: -hand.wrist.x * s, y: -hand.wrist.y * s, w: hand.w * s, h: hand.h * s, ox: hand.pinch.x * s, oy: Math.max(0, (hand.pinch.y - 130) * s) }} look={{ '--round': `radial-gradient(circle at ${hand.pinch.x * s}px ${hand.pinch.y * s}px, #000 ${reach * 0.9}px, transparent ${reach}px)` } as CSSProperties}><InSkin src={src} skin={skin} style={{ clipPath: `inset(0 0 ${(hand.h - hand.wrist.y) * s - 3}px 0)` }} /></Thing>
+      <Thing lies={{ x: -hand.wrist.x * s, y: up, w: hand.w * s, h: hand.h * s, ox: hand.pinch.x * s, oy: Math.max(0, (hand.pinch.y - 130) * s) }} look={{ '--round': `radial-gradient(circle at ${hand.pinch.x * s}px ${hand.pinch.y * s}px, #000 ${reach * 0.9}px, transparent ${reach}px)` } as CSSProperties}><InSkin src={src} skin={skin} style={{ clipPath: cut(0, arm === null ? end : arm.from + 1), ...mask }} />{arm !== null && <InSkin src={src} skin={skin} style={{ clipPath: cut(arm.from, end), transformOrigin: `0 ${arm.from}px`, transform: `scaleY(${arm.by})`, ...mask }} />}</Thing>
       <span className="lk-empty"><Fingers high={high} skin={skin} front={false} /></span>
     </Held>
   );
