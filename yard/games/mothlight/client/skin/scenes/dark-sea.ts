@@ -101,7 +101,7 @@ export function ocean({ near, light, maps, act, onFrame }: Making, eye: V3, stan
       void main() { vec3 n; float breaks; heaves(q, n, breaks); vec3 to = cameraPosition - p; float away = length(to); vec3 v = to / away;
         vec3 a = texture2D(ripples, q * vec2(.21, .33) + vec2(clock * .022, clock * .035)).rgb, b = texture2D(ripples, q * vec2(.52, .8) + vec2(-clock * .034, clock * .05)).rgb, s = texture2D(ripples, q * vec2(1.5, 2.2) + vec2(clock * .06, clock * .07)).rgb;
         float close = exp(-away * .10); vec2 lean = (a.rg - .5) * .75 + (b.rg - .5) * .55 + (s.rg - .5) * .55 * close; float rung = 0.;
-        for (int i = 0; i < 4; i++) if (ring[i].w > 0.) { vec2 o = p.xz - ring[i].xy; float d = length(o), k = exp(-pow((d - ring[i].z) * 5., 2.)) * ring[i].w; lean += o / max(d, .01) * k * .8 * sin((d - ring[i].z) * 16.); rung += k; }
+        for (int i = 0; i < 4; i++) if (ring[i].w > 0.) { vec2 o = p.xz - ring[i].xy; float d = length(o), k = exp(-pow((d - ring[i].z) * 9., 2.)) * ring[i].w; lean += o / max(d, .01) * k * 1.1 * sin((d - ring[i].z) * 24.); rung += k; }
         n = normalize(normalize(n) + vec3(lean.x, 0., lean.y));
         vec3 r = reflect(-v, n); r.y = abs(r.y); float graze = pow(1. - max(0., dot(n, v)), 4.6);
         vec3 sky = mix(haze * .95, upper, smoothstep(0., .34, r.y)); sky = mix(sky, upper * .35, smoothstep(.3, .9, r.y));
@@ -114,7 +114,7 @@ export function ocean({ near, light, maps, act, onFrame }: Making, eye: V3, stan
         // White: on what breaks, drawn out behind it, and round what the sea runs against.
         float lace = 1. - abs(2. * b.b - 1.), fine = 1. - abs(2. * s.b - 1.), crest = smoothstep(.40, .74, breaks / rough + .55 * (a.b - .5) + .10 * (fine - .5)), foam = crest * smoothstep(.48, .86, fine * .55 + lace * .45 + .30 * crest) + .26 * smoothstep(.16, .44, breaks / rough) * smoothstep(.86, .98, lace * .6 + fine * .4);
         for (int i = 0; i < 8; i++) if (stand[i].z > 0.) { vec2 o = (p.xz - stand[i].xy) / stand[i].z; o.y *= o.y > 0. ? .55 : 1.; float d = length(o) + .5 * (b.b - .5); foam = max(foam, smoothstep(2.1 + .5 * sin(clock * 1.1 + float(i)), 1.0, d) * smoothstep(.48, .86, fine * .6 + lace * .4 + .42 * smoothstep(1.5, .9, d))); }
-        foam = clamp(foam + rung * .5, 0., 1.);
+        foam = clamp(foam + rung * smoothstep(.42, .80, fine * .6 + lace * .4), 0., 1.);
         vec3 white = haze * .40 + vec3(.13, .21, .28) + moon * (.08 + .30 * max(0., dot(n, moonWay))) + warmth * power * (.10 + .8 * pow(max(0., dot(n, normalize(lampAt - p))), 2.)) * smoothstep(.55, .95, glint);
         c = mix(c, white, foam * .85 * exp(-away * .018));
         c = mix(c, haze * .95, smoothstep(7., 58., away) * .92 + .08 * smoothstep(40., 62., away));

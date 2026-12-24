@@ -42,11 +42,11 @@ function timber(i: number) {
       const c = cos(a), s = sin(a), k = 1 / (abs(c) ** 7 + abs(s) ** 7) ** (1 / 7), w = thick * mix(1.12, 0.8, t) * (1 + 0.05 * sin(t * 19 + i * 3) + 0.03 * sin(t * 47 + a * 2)), end = ramp(v, 0.075, 0) * (0.09 * abs(sin(a * 2.5 + i)) + 0.10 * abs(sin(a * 4.5 + i * 2.3))) * long * 0.32 * (i === 0 ? 0.5 : 1);
       return [p.x + side.x * c * k * w + way.x * end, p.y + side.y * c * k * w + way.y * end, p.z + s * k * w * 1.25];
     };
-    heap.sheet(wood, round, rows, at, (_x, _y, _z, u, v) => [v * long * 1.3 + i * 7, u * thick * 9 + i, 0.4], true, (u, v, _x, y) => tone.set("#80808a").lerp(new THREE.Color("#8d6f55"), 0.75 * ramp(v, 0.045, 0)).lerp(new THREE.Color("#28382f"), 0.7 * ramp(y + 0.1 * sin(u * 12 + i), 0.75, 0.1)).multiplyScalar(0.85 + 0.25 * sin(v * 9 + i * 2) ** 2).clone());
+    heap.sheet(wood, round, rows, at, (_x, _y, _z, u, v) => [v * long * 1.5 + i * 7, u * thick * 6 + i * 1.7, 0.4], true, (u, v, _x, y) => tone.set("#80808a").lerp(new THREE.Color("#8d6f55"), 0.75 * ramp(v, 0.045, 0)).lerp(new THREE.Color("#28382f"), 0.7 * ramp(y + 0.1 * sin(u * 12 + i), 0.75, 0.1)).multiplyScalar(0.85 + 0.25 * sin(v * 9 + i * 2) ** 2).clone());
     heap.sheet({ color: "#8d6f55", under: "#4b3527", of: "wood", rough: 0.9 }, round, 1, (u, v) => { const p = curve.getPointAt(1), [x, y, zz] = at(u, 0); return [mix(p.x, x, v), mix(p.y - 0.05, y - 0.01, v), mix(p.z, zz, v)]; });
     // What her planks were held on by.
     if (i < 5) times(i < 3 ? 9 : 5, (n) => { const [x, y, zz] = at(0.19 + 0.06 * (n % 2 === 0 ? 1 : -0.6), 0.1 + 0.075 * n + 0.02 * roll()); heap.within([x, y, zz], [PI / 2, 0, 0]).turned({ color: "#232532", rough: 0.7 }, [[0, 0.004], [0.017, 0.004], [0.02, -0.01]], 0, 0, 0, 8).turned({ ...THINGS.iron, color: "#6b5a52" }, [[0, 0.02], [0.009, 0.016], [0.011, 0]], 0, 0, 0, 7).within([0, 0, 0]); });
-    far.add(heap.mesh(stuff({ bounce: 0, rim: 0.55 }), false));
+    far.add(heap.mesh(stuff({ bounce: 0, rim: 0.3 }), false));
     const low: (readonly [V3, V3])[] = [], grown = new Heap(), hung = new Heap();
     times(60, () => { const u = 0.02 + 0.42 * roll(), v = 0.45 + 0.5 * roll(), p = at(u, v), q = at(u, v - 0.01), c = curve.getPointAt(1 - v); if (p[1] > 0.04 && p[1] < 0.9) low.push([p, [p[0] - c.x + (q[0] - p[0]) * 0, 0.12, max(0.05, p[2] - z)]]); });
     shells(grown, low, i < 3 ? 60 : 22, roll, 0.62);
@@ -82,7 +82,7 @@ function crag({ far, stuff }: Making): void {
   // Stones along its edge have the most of the fire.
   times(17, (i) => { const a = PI * (0.42 + 1.2 * ((i * 0.618) % 1)) + PI, r = R(a - PI, 1) * (0.86 + 0.1 * ((i * 0.37) % 1)), k = 0.09 + 0.1 * ((i * 0.754) % 1); heap.stone({ color: "#77716c", under: "#3a3a42", of: "stone", rough: 0.95 }, [ROCK.x - r * sin(a), ROCK.high + 0.02, ROCK.z - 0.8 * r * cos(a)], k * 1.3, k * 0.8, k, i + 2, 2); });
   heap.sheet({ color: "#6a6764", under: "#33343d", of: "stone", rough: 1 }, 44, 9, (u, v): V3 => { const a = u * TAU + PI, r = R(a, 1) * (1 - v); return [ROCK.x + r * sin(a), ROCK.high + 0.07 * sin(r * 7 + a * 3) * sin(v * PI) + 0.03 * v, ROCK.z + 0.8 * r * cos(a)]; }, (x, _y, z) => [x, z, 0], true);
-  far.add(heap.mesh(stuff({ bounce: 0.3, rim: 0.7 }), false));
+  far.add(heap.mesh(stuff({ bounce: 0.3, rim: 0.2 }), false));
 }
 
 /** The basket of iron the fire burns in, on its pole; and the camp of whoever lit it. */
@@ -134,7 +134,7 @@ function camp({ far, near, light, stuff, roll, onFrame }: Making): void {
 /** The warm edge the ribs have of it, from so far off; and steam from his wings. */
 function reaches({ near, onFrame, light }: Making): void {
   const l = new THREE.DirectionalLight("#ff9a4e", 0);
-  l.position.set(7, 5.5, -3.2);
+  l.position.set(7, 2.4, -2.6);
   near.add(l, l.target);
   const steam = { value: 0 }, off = smoke(light, [0.95, ROCK.high + 1.0, -8.6], steam, "#b9b3ad", 1.8, 0.7);
   near.add(off);
