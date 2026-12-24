@@ -75,7 +75,7 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
     if (c !== null && b.hunter.body !== null) {
       const turns = stagesAt(m);
       const wide = plateWide(letter(m, 20, 13), b.hunter.body.plate, b.hunter.body.then);
-      out.set(`plate:${b.hunter.fig}`, m.phone ? { x: Math.min(turns.r - 52, m.W * m.k - 5 - wide / 2) / m.k, y: (turns.t - 12) / m.k, fade: c.fade } : { x: c.x + c.w * 0.44, y: c.y + c.h * 0.36, fade: c.fade });
+      out.set(`plate:${b.hunter.fig}`, m.phone ? { x: Math.min(turns.r - 52, m.W * m.k - 5 - wide / 2) / m.k, y: (turns.t - 12) / m.k, fade: c.fade } : { x: Math.min(c.x + c.w * 0.44, m.W - (wide / 2 + 8) / m.k), y: c.y + c.h * 0.36, fade: c.fade });
     }
     // On the lower wall of its belly, and over what is written of its life however full that hangs.
     if (c !== null && b.hunter.own?.count?.what === "toughness") {
