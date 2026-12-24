@@ -22,6 +22,7 @@ import type { KeyValueStore } from "./save.ts";
 import { readSlot, setAside, writeSlot } from "./save.ts";
 import type { Delta } from "./delta.ts";
 import { deltaOf, patched } from "./delta.ts";
+import { seenIn } from "./seen.ts";
 import type { Begins, Taken, Way } from "./way.ts";
 import { didBy } from "./did.ts";
 import { beginsAt, floorOf, holding, isAgain, keysOf, settles, stepped, wayFrom } from "./way.ts";
@@ -146,7 +147,7 @@ export class Session<G extends GameShape> {
     this.place = init.place ?? (() => null);
     const run = init.run ?? null;
     this.difficulty = run?.difficulty ?? difficultyIn(game.engine, state) ?? "hard";
-    this.way = wayFrom({ state, obs: this.engine.observe(state), profile: init.profile, won: init.won === true, run, fights: init.fights ?? null }, init.begins);
+    this.way = wayFrom({ state, obs: seenIn(this.engine, state), profile: init.profile, won: init.won === true, run, fights: init.fights ?? null }, init.begins);
     this.box = init.mode === "run" ? (init.runlog ?? null) : null;
     // A saved record goes on only while recording is on: one switched off since (on another page) stops here.
     if (this.box?.enabled === true && init.rec !== undefined && init.rec !== null) this.recorder = RunRecord.resume<G>(init.rec, this.box.now);
@@ -240,7 +241,7 @@ export class Session<G extends GameShape> {
     const { engine } = this;
     const r = engine.step(was.state, key);
     if (!r.ok) return null;
-    const obs = engine.observe(r.state);
+    const obs = seenIn(engine, r.state);
     const ended = engine.ended(r.log);
     const marks = engine.marks?.(r.log, was.obs, obs) ?? [];
     const place = this.place(obs);
@@ -291,11 +292,11 @@ export class Session<G extends GameShape> {
     return this.legal().flatMap((l) => {
       const r = this.engine.step(this.now.state, l.key);
       if (!r.ok) return [];
-      const after = this.engine.observe(r.state);
+      const after = seenIn(this.engine, r.state);
       const legal = this.engine.legal(after);
       const back = legal.some((m) => {
         const b = this.engine.step(r.state, m.key);
-        return b.ok && stateHash(this.engine.observe(b.state)) === here;
+        return b.ok && stateHash(seenIn(this.engine, b.state)) === here;
       });
       return [{ key: l.key, after, view: this.engine.present(r.state), legal, commits: !back }];
     });
@@ -531,7 +532,7 @@ export class Session<G extends GameShape> {
         moments.splice(from + 1);
         steps.splice(from);
         const { fights } = moments[0]!;
-        moments.push({ ...moments[0]!, state: to.state, obs: this.engine.observe(to.state), fights: fights === null ? null : keptAt(this.engine, to.state, to.before) });
+        moments.push({ ...moments[0]!, state: to.state, obs: seenIn(this.engine, to.state), fights: fights === null ? null : keptAt(this.engine, to.state, to.before) });
         steps.push(leap(over));
       }
       Object.assign(behind, { at: to.at, past: behind.past + 1, from: steps.length });
@@ -605,7 +606,7 @@ export class Session<G extends GameShape> {
       if (carried === undefined) return state;
       try {
         const moved = engine.migrateSave?.(state, carried.by, hash) ?? null;
-        if (moved !== null) engine.observe(moved);
+        if (moved !== null) seenIn(engine, moved);
         return moved;
       } catch {
         return null;
@@ -627,7 +628,7 @@ export class Session<G extends GameShape> {
   private wayOf(undo: UndoHistory<G>, begins: Begins): void {
     const { now } = this;
     const keys = undo.keys as readonly ActionKey[];
-    const moment = (state: StateOf<G>, fights: FightsKept<G> | null): Moment<G> => ({ state, obs: this.engine.observe(state), profile: undo.profile === undefined ? now.profile : this.engine.profiles.parse(undo.profile), won: false, run: going(now.run), fights });
+    const moment = (state: StateOf<G>, fights: FightsKept<G> | null): Moment<G> => ({ state, obs: seenIn(this.engine, state), profile: undo.profile === undefined ? now.profile : this.engine.profiles.parse(undo.profile), won: false, run: going(now.run), fights });
     const started = (): FightsKept<G> | null => {
       if (now.fights === null || undo.fights === undefined) return now.fights === null ? null : keptBack(now.fights, keys.length);
       const { before, now: fight } = undo.fights;
@@ -857,7 +858,7 @@ export function expectOf<G extends GameShape>(game: SessionGame<G>, by?: string)
           migrateSave: (saved, previous, current) => {
             try {
               const state = engine.migrateSave!(saved, previous, current);
-              if (state !== null) engine.legal(engine.observe(state));
+              if (state !== null) engine.legal(seenIn(engine, state));
               return state;
             } catch {
               return null;

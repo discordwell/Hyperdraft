@@ -26,7 +26,7 @@ import { pickOf } from "../table.tsx";
 
 const cageOf = (s: BeastState): CageState => (s.screen.screen === "encounter" ? s.screen.enc.mech?.[CAGE] : null) as unknown as CageState;
 
-/** The room of three Hall Moths with these cards in the hand, each at a face, its things in the cage at these panics, and `bars` up. */
+/** The room of three D-Class with these cards in the hand, each at a face, its things in the cage at these panics, and `bars` up. */
 function room(cards: readonly (readonly [KindKey, boolean])[], panic: readonly number[], bars = 0): BeastState {
   const deck = [...cards, ...Array.from({ length: 8 }, () => ["duck", false] as const)].map(([k, upgraded]) => ({ card: kindId(k), upgraded }));
   const s = cloneState(encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 1));

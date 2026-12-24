@@ -65,7 +65,7 @@ export function evenOf(act: 1 | 2 | 3): Readonly<Record<Difficulty, number>> | n
  * others' do: the Giant hits every turn, harder the longer he stands, and two of twelve fell to him; the Pay Wagon fires every turn, at somebody with next to no Block who is there for the first time. The
  * Prizefighter with the whole of it would be larger than the Receiver is there (LN601).
  */
-const GENTLER: Readonly<Record<string, Partial<Pick<ActLevel, "hp" | "hit">>>> = { giant: { hp: 0.62 }, pay_wagon: { hp: 0.916, hit: 0.4 }, prizefighter: { hp: 0.9 } };
+const GENTLER: Readonly<Record<string, Partial<Pick<ActLevel, "hp" | "hit">>>> = { giant: { hp: 0.62 }, pay_wagon: { hp: 0.916 }, prizefighter: { hp: 0.9 } };
 
 const times = (n: number, k: number): number => (n <= 0 ? n : Math.max(1, Math.round(n * k)));
 

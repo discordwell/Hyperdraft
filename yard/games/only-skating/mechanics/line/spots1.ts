@@ -11,13 +11,13 @@ import { cardName } from "./card-name.ts";
 import { FOE_EV, foeName } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { OVER, SPARES, bad, costs, figure, gateOf, goes, isDoing, isHard, kindOf, mark, moved, placeHits, placeHitsHer, strikes, theirs, tricksOf, wordsOnly, waits, wakes, walkOff } from "./spot-verbs.ts";
+import { OVER, SPARES, bad, costs, figure, gateOf, goes, isDoing, isHard, kindOf, leavesDown, mark, moved, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, wakes, walkOff, wordsOnly } from "./spot-verbs.ts";
 import { GOLDER } from "./effects.ts";
 
 /** A landing's number of tricks, or null for a ride. */
 const landed = (s: LineState, end: SpotEnd): number | null => (end.t === "ride" ? null : tricksOf(s).length);
 /** Whom an end of the turn leaves standing, of one kind, left to right. */
-const leftOf = (es: EncSim, k: FoeKey, end: SpotEnd): number[] => kindOf(es, k).filter((uid) => end.t === "ride" || !end.landing.fells.includes(uid));
+const leftOf = (es: EncSim, k: FoeKey, end: SpotEnd): number[] => kindOf(es, k).filter((uid) => !leavesDown(end, uid));
 const NTH = ["", "first", "second", "third"] as const;
 const NONE: Bar = { spin: 0, grind: 0, hands: 0, flip: 0 };
 
@@ -123,6 +123,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     sign: (_, at) => (at !== null && second(at) ? figure(null, [SPARES], { awake: true }) : figure(1, [SPARES])),
     pays: [],
     place: true,
+    stills: ["sister"],
     turnStarts: (at) => {
       if (!second(at)) return;
       moved(at.es, 1, 1, () => "The bell rings, and the Sisters kneel.", undefined, "bell");
@@ -278,6 +279,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       const k = mostOf(lineRunOf(es.run)?.tally?.did ?? NONE) ?? "spin";
       now.on = [KINDS.indexOf(k)];
     },
+    stills: ["provost"],
     turnStarts: ({ es }) => kindOf(es, "provost").forEach((uid) => waits(es, uid)),
     played: ({ es, s, now }) => {
       if ((s.cards.at(-1)?.put[KINDS[now.on[0]!]!] ?? 0) === 0) return;

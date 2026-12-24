@@ -23,8 +23,8 @@ export const STARTER_CARDS: Cards = {
       rule: ["trick: pump(me,1,0)"],
     },
     practised: {
-      text: "Each trick gives him +1 power this turn, and he can strike and still guard.",
-      rule: ["trick: pump(me,1,0); wake(me)"],
+      text: "He can strike and still guard. Each trick gives him +1 power this turn.",
+      rule: ["static still_guards: 1", "trick: pump(me,1,0)"],
     },
   }),
 

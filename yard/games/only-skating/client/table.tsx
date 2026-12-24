@@ -20,6 +20,8 @@ import type { CardFaceView, EncounterView, EnemyView, FoeTrait, IntentView, Obse
 import { andList, cardLabel, opsIn } from "../../../packages/core/src/index.ts";
 import type { Manners } from "../../../packages/shell/src/cinema/figure/index.ts";
 import type { CardFace, CardMark, DesignBox, Ground, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
+import { plaquesOf } from "../../../packages/shell/src/ui/InPlay.tsx";
+import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { hitsYou, meantOf } from "../../../packages/wiki/src/meant.ts";
 import type { Meant } from "../../../packages/wiki/src/registry.ts";
 import { castName } from "../content/act2.ts";
@@ -525,6 +527,13 @@ export const layoutOf: LayoutOf = (box, foes, place = "holy-ground", kept = 0) =
 export const overFrom = (l: FightLayout, f: FightLayout["foes"][number], place: FightPlace): number => (f.intent.y - ROW.high * l.u < SIGN.foot * l.u ? signTo(place) * l.u : 0);
 
 /**
+ * How far to the right, for a row whose top is at `top`: up to the signs at the page's corner, where it stands as high as they
+ * do. Regression (2026-12-24, somebody's whole evening): `overFrom` had no other side, and five signs over the Receiver's head
+ * ran on under the deck's picture.
+ */
+export const overTo = (top: number, box: DesignBox): number => { const { x, foot } = cornerSizes(box.size.w, false); return top < foot ? x - GAP : box.size.w - GAP; };
+
+/**
  * A layout whose foes keep their intents out from under the signs at the page's corner: laid again with whoever stands
  * `under` them asked lower, until nobody new is.
  */
@@ -631,8 +640,23 @@ export function inPlayRect(l: Pick<FightLayout, "stage" | "foes" | "hero" | "ker
   return { ...said, y: Math.max(said.y, under + GAP), h: IN_PLAY_H };
 }
 export const IN_PLAY_H = 30;
-/** Where a line is said with `n` Styles in play: in their row's place (`r`), or under it. */
-export const saidUnder = (r: Rect, n: number, h: number): Rect => ({ ...r, y: n === 0 ? r.y : r.y + IN_PLAY_H + GAP, h });
+/** How wide a Style comes out on a desk: what is round its name, and a letter of it at most; and what is between two (ui/InPlay.tsx). */
+const STYLE = { round: 48, letter: 8.1, gap: 6 } as const;
+/**
+ * How far down a desk's Styles in play reach, in as many rows as `r` has room for: what stands under them begins there.
+ * Regression (2026-12-24, somebody's whole evening): a second row was reckoned nowhere, and her parts' names came up behind it.
+ */
+export function stylesFoot(r: Rect, faces: readonly CardFace[]): number {
+  let rows = 0, left = 0;
+  for (const { face, uids } of plaquesOf(faces)) {
+    const wide = STYLE.round + STYLE.letter * (titleOf(face).length + (uids.length > 1 ? 3 : 0));
+    if (rows === 0 || wide > left) [rows, left] = [rows + 1, r.w];
+    left -= wide + STYLE.gap;
+  }
+  return rows === 0 ? 0 : r.y + rows * (IN_PLAY_H + STYLE.gap) - STYLE.gap;
+}
+/** Where a line is said: in the place (`r`) of the Styles in play, or under them where they reach down to `foot`. */
+export const saidUnder = (r: Rect, foot: number, h: number): Rect => ({ ...r, y: Math.max(r.y, foot === 0 ? 0 : foot + GAP), h });
 
 /** How the desk's hand lies in the layout's `hand` (hand-row.ts); one looked at stands from under the landing signs to the page's end (`HAND_HEAD`). */
 export const HAND_ROW: HandRules = { most: SLOT_MOST.w, whole: 106, sight: 40, gap: 14, lap: 24, grows: 1.15, large: 198 };
@@ -745,10 +769,12 @@ export const placeOf = (l: FightLayout, uid: number): FightLayout["foes"][number
 
 /** How high over his feet the words over a foe that fell stand, as shares of his height: over his middle, and at his knees where he gets up on legs of his own, for his face comes up through all that is higher while they stand. */
 const WORDS_UP = { over: 0.6, knees: 0.28 } as const;
-/** Where those words stand; he keeps his place, standing or not, until others have the ground (`laidFoes`): null from then on. */
-export const overFallen = (l: FightLayout, fallen: Fallen | null): { readonly x: number; readonly y: number } | null => {
+/** Where the middle of those words stands; he keeps his place, standing or not, until others have the ground (`laidFoes`): null from then on. `over`: on a phone, how high over his plate the words' own foot has to stay, for his signs stand there. */
+export const overFallen = (l: FightLayout, fallen: Fallen | null, over?: { readonly signs: number; readonly size: number }): { readonly x: number; readonly y: number } | null => {
   const f = l.foes.find((x) => x.uid === fallen?.uid);
-  return f === undefined ? null : { x: f.feet.x, y: f.feet.y - (fallen?.ms === undefined ? WORDS_UP.over : WORDS_UP.knees) * f.height };
+  if (f === undefined) return null;
+  const y = f.feet.y - (fallen?.ms === undefined ? WORDS_UP.over : WORDS_UP.knees) * f.height;
+  return { x: f.feet.x, y: over === undefined ? y : Math.min(y, f.plate.y - over.signs - over.size) };
 };
 
 /** As the last blow lands the picture stands so long at least, ms of the stage's own time, then goes along with her and comes down so far `under` the kerb's edge, where that comes to stand (last.tsx). */
@@ -955,6 +981,12 @@ export function faceKind(c: Pick<CardFaceView, "type" | "card">): string {
 }
 
 /**
+ * A name whose lines end between its words and nowhere else: held together at a hyphen. Regression (2026-12-24, somebody's
+ * whole evening): a raised Pop Shove-It read "POP SHOVE-" and under that "IT+".
+ */
+const whole = (name: string): string => name.replace(/-/g, "\u2060-\u2060");
+
+/**
  * A card's face as the shell's frame draws it; an offered card (no uid) takes the one given. Its tier reads as core's
  * `tierMark` says: by the game's word in the title, or by its "+" marks, the last of them the frame's own mark. Its
  * picture is the art run's where one is painted (look's `cardArt`), else its kind's glyph.
@@ -969,7 +1001,7 @@ export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?:
     uid,
     id: c.card as string,
     tier: c.tier,
-    title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,
+    title: whole(word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`),
     // Its own points are the number on its name's strip (signs.tsx), and its rule is the rest of its words.
     text: own?.rest ?? c.text,
     // Under the pointer it is all there: the number is explained with the rest.
@@ -1310,7 +1342,7 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
   if (sign !== undefined) return { chips: [...standsChips(e, enc), ...i.parts.flatMap((p) => (p.part === "hit" ? [blow(chipOf(p, i, e, over, spare))] : [])), { glyph: sign.is.does, n: null, times: 1, tip: sign.is.says, ...(sign.pale ? { later: true as const } : {}) }], unread: false };
   // Nobody is hurt yet, and with a line up somebody may be before he gets to it: what he then takes back of it is said with the rest of the move.
   const heals = i.parts.some((p) => (p.part === "mend" || p.part === "heal") && givesNothing(p)) && ((enc.mech as Partial<FightMech> | undefined)?.line?.cards.length ?? 0) > 0 ? mendsBy(e, i.name)?.say.replace(/\.$/, ", if hurt by then.") : undefined;
-  const stands = standsChips(e, enc), chips = [...stands, ...(i.hesitate ? [LOST_CHIP] : []), ...does.flatMap((p, k) => {
+  const stands = standsChips(e, enc), chips = [...stands, ...(i.hesitate ? [stilledBy(e, enc) ?? LOST_CHIP] : []), ...does.flatMap((p, k) => {
     const his = callsNobody(p) ? [] : [blow(chipOf(p, i, e, over, spare))].map((c) => (heals === undefined || k !== 0 ? c : { ...c, tip: `${c.tip} ${heals}` })), next = grows === undefined || p.part !== "hit" || k !== first ? null : growsChip(grows, p.hits, i.name);
     return next === null ? his : grows!.soon ? [...his, next] : his.map((c) => ({ ...c, tip: `${c.tip} ${next.tip}` }));
   })];
@@ -1346,7 +1378,7 @@ export function meantBy(o: Observation, foe: number): readonly Meant[] | null {
   const name = e.intent?.name ?? "", rules = ` ${traitWords(e)}`;
   const stands = (tip: string): boolean => (e.traits ?? []).some((t) => tip.startsWith(`${t.name}. `));
   return meantOf(intentOf(e, o.screen)?.chips ?? [], name, ({ glyph, n, times, tip }) => {
-    if (glyph === "spares") return tip === LOST_CHIP.tip ? { n: null, say: "Does nothing this turn." } : { n: null };
+    if (glyph === "spares") return e.intent?.hesitate === true ? { n: null, say: "Does nothing this turn." } : { n: null };
     if (stands(tip)) return null;
     if (glyph === "mend") return { tone: "quiet", ...mendsBy(e, name) };
     if (!(glyph === "hit" || glyph === "hit_coin" || glyph === "cue")) return glyph === "armour" ? { tone: "quiet" } : {};
@@ -1414,6 +1446,12 @@ export const JUST_IN = "Just in: it waits out their next turn. Then:";
 
 /** A foe who has lost its turn already, before hers is over, or would by the end of hers that is pointed at. */
 export const LOST_CHIP: IntentChip = { glyph: "spares", n: 1, times: 1, tip: "It has lost its turn." };
+
+/** One who does nothing this turn by the place's own rule has lost none: the same sign, with the sentence of the place. */
+function stilledBy(e: Pick<EnemyView, "enemy">, enc: Pick<EncounterView, "mech">): IntentChip | null {
+  const trick = (enc.mech as Partial<FightMech> | undefined)?.line?.spot.trick, whom: readonly string[] = trick?.state === "open" ? (rowOf(trick.key)?.stills ?? []) : [];
+  return trick == null || !whom.includes(e.enemy as string) ? null : { ...LOST_CHIP, tip: trick.says };
+}
 
 /** The mark a just-in foe's intent opens with: it waits this turn. */
 export const WAITS_CHIP: IntentChip = { glyph: "spares", n: 1, times: 1, tip: "Just in: it waits out their next turn. The move beside this mark is the one after." };

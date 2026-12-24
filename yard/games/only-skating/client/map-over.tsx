@@ -36,7 +36,7 @@ export function MapOver(props: ViewProps<Shape> & { readonly children: (map: Dra
         {lay !== null && <MapOffers faces={faces} lay={lay} high={room.h} />}
         <div style={{ position: "absolute", left, top: 0 }}>
           {/* At a Rest she chooses first: the ways on from there are lit all the same, since that is what she chooses by. */}
-          {props.children({ map: map.after === undefined ? map : { ...map, next: map.after }, open: {}, looked: true, act: o.run.act, reads: readsOf(o.run, m.came), room: { w: room.w - left, h: room.h } })}
+          {props.children({ map: map.after === undefined ? map : { ...map, next: map.after }, open: {}, looked: true, act: o.run.act, reads: readsOf(o, m.came), room: { w: room.w - left, h: room.h } })}
         </div>
       </div>
       {o.screen.view === "encounter" && (
