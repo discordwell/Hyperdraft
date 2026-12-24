@@ -334,9 +334,10 @@ const jetMore = (who: "it" | "he"): string => `Tricks, Vents and Sting count as 
 /** A mark on a hunter's health as it is on Regular. */
 const onRegularHealth = (hard: number): number => Math.round((hard * EASIER.health) / 100);
 /** Its own rule; of a boss also how that turns the hunt, and the body one rises in. */
+const healthAt = (at: At) => (at === "hard" ? (hard: number): number => hard : onRegularHealth);
 function ruleLines(key: FightKey, at: At): string[] {
   const { own, second, turns } = huntOf(key);
-  const health = at === "hard" ? (hard: number): number => hard : onRegularHealth;
+  const health = healthAt(at);
   const later = laterSaid(own!, health);
   return [
     own!.says,
@@ -425,6 +426,12 @@ export const ruleSaid = (id: string): string | null => {
   const f = FIGHTS.find((x) => idOf(hunterOf(x.key)) === id);
   return f === undefined ? null : (huntOf(f.key).own?.says ?? null);
 };
+
+/** What a boss's own rule turns its fight into, at one difficulty; null for a foe whose rule never does. */
+export function laterOf(id: string, hard: boolean): string | null {
+  const own = FIGHTS.flatMap((f) => (idOf(hunterOf(f.key)) === id ? [huntOf(f.key).own] : []))[0];
+  return own === undefined ? null : laterSaid(own, healthAt(hard ? "hard" : "regular"));
+}
 
 /** How hard each strike is that a hunter's own rule adds to its turns; null for a rule that adds none. */
 export function owedBy(id: string, hard: boolean): number | null {

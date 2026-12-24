@@ -17,7 +17,7 @@ import { TERM } from "../../content/term-ids.ts";
 import { idOf } from "../../mechanics/fall/data.ts";
 import { numberWord } from "../../mechanics/fall/words.ts";
 import type { Blow, HuntPart, HuntTurn, KinTurn } from "../../wiki/foes.ts";
-import { enemyParts, foe, huntOfFoe, kinRound, ruleSaid } from "../../wiki/foes.ts";
+import { enemyParts, foe, huntOfFoe, kinRound, laterOf, ruleSaid } from "../../wiki/foes.ts";
 import { PLATE } from "../board/skin-paint.ts";
 import { depthSaid } from "../run-said.ts";
 import type { GlyphName } from "../shape.tsx";
@@ -139,15 +139,16 @@ export function FoePage(props: { readonly id: string; readonly hard: boolean }) 
   const hunt = huntOfFoe(id, hard);
   const kin = kinRound(id);
   const says = ruleSaid(id);
+  const later = laterOf(id, hard);
   const fight = FIGHTS.find((f) => idOf(hunterOf(f.key)) === id);
   /** How many could stand where a boss does. */
   const bosses = fight?.tier === "boss" ? MET.filter((f) => f.tier === "boss" && f.act === fight.act).length : 0;
   const place = fight?.tier !== "boss" ? "" : fight.act === LAST_ACT ? ". Every run ends here." : bosses > 1 ? `, one of ${numberWord(bosses)} ${depthSaid(fight.act)}. Each run meets one of them.` : "";
   const sign = hunt === null ? null : ruleSign(id, hunt, hard);
   const parts = enemyParts(id, hard ? "hard" : "regular")
-    // Its turns stand there as signs; who it is and its rule's first line are beside its picture.
+    // Its turns stand there as signs; who it is, its rule and what that turns the fight into are beside its picture.
     .filter((p) => hunt === null || p.place !== "moves")
-    .map((p) => ({ ...p, lines: p.lines.filter((l) => l !== says && l !== foe(id)?.line) }))
+    .map((p) => ({ ...p, lines: p.lines.filter((l) => l !== says && l !== later && l !== foe(id)?.line) }))
     .filter((p) => p.lines.length > 0);
   return (
     <div data-lore-page="">
@@ -155,7 +156,7 @@ export function FoePage(props: { readonly id: string; readonly hard: boolean }) 
         <span data-lore-does="" className="display">{kin === null ? <><Glyph name="life" size={20} style={{ color: COLOUR.hunt }} />{hard ? (def.hardBaseHp ?? def.hp) : def.hp}</> : `${kin.power}/${kin.toughness}`}</span>
         <span>{foe(id)?.role}{place}</span>
       </p>
-      {says !== null && <p data-lore-rule="">{sign !== null && <SignRow sign={sign} size={20} />}<Words text={says} way="link" /></p>}
+      {says !== null && <p data-lore-rule="">{sign !== null && <SignRow sign={sign} size={20} />}<Words text={later === null ? says : `${says} ${later}`} way="link" /></p>}
       <p>{foe(id)?.line}</p>
       <div data-lore-under="">
         {hunt !== null && <Hunt id={id} parts={hunt} />}
