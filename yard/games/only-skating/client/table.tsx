@@ -1239,7 +1239,7 @@ const growsChip = (g: FightMech["line"]["grows"][number], times: number): Intent
   glyph: "grows",
   n: g.to,
   times: g.times ?? times,
-  tip: g.times === undefined ? `Harder every ${g.every ? "turn" : "time"}: ${g.to} next.` : `Ride on now, and its next turn hits you ${g.times === 1 ? "" : `${g.times} times `}for ${g.to}.`,
+  tip: g.times === undefined ? `Harder every ${g.every ? "turn" : "time"}: ${times > 1 ? `next time ${g.to} damage, ${times === 2 ? "twice" : `${times} times`}` : `${g.to} next`}.` : `Ride on now, and its next turn hits you ${g.times === 1 ? "" : `${g.times} times `}for ${g.to}.`,
 });
 
 /** One of Old No's signs makes no move of its own: what stands over it is what a trick of its kind costs her. Undefined for anybody else. */
