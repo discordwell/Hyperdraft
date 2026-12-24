@@ -77,7 +77,7 @@ function Threat({ who, side }: { who: Who; side: Side }) {
   const own = !hold && standing(side.hero) !== 'spot'; // else what is touched here is the hero
   const { name, text } = dealing(then, who, board.active === who, kills, (id) => card(id)?.name ?? 'a card', board[who === 'you' ? 'foe' : 'you'].power);
   return (
-    <span ref={bind(`threat:${who}`)} className="hs-threat" aria-label={name} data-say={own ? text : undefined} data-own-touch={own ? '' : undefined} data-kills={kills ? '' : undefined}
+    <span ref={bind(`threat:${who}`)} className="hs-threat" aria-label={name} data-say={own ? `${name}. ${text}` : undefined} data-own-touch={own ? '' : undefined} data-kills={kills ? '' : undefined}
       data-change={all(then) === all(side) ? undefined : (all(then) < all(side)) === (who === 'you') ? 'good' : 'bad'}>
       {kills && <Mark sign="skull" />}
       {(then.threat > 0 || !fire(then)) && <Numeral text={then.threat ? `-${then.threat}` : '0'} />}

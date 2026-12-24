@@ -13,10 +13,11 @@ import { isPart, type Card, type Clankers } from './types';
 const LEAN = [-3, 2.4, -1.8, 1.4, -2.6, 2];
 
 export function Item({ id, card, i, box }: { id: string; card: Card | undefined; i: number; box: { w: number; h: number } }) {
-  const { table, preview } = usePlay<Clankers>(), stands = useStands(id);
+  const { table, preview, board } = usePlay<Clankers>(), stands = useStands(id);
   if (!card) return null;
   const cut = cutOf(card), can = !table.yours || stands !== 'no';
   const cost = card.cost ?? card.printed_cost;
+  const poor = !can && cost > board.you.compute; // red; grey is what does not go now for another reason
   const most = isPart(card) ? [0.96 * Math.min(1, hangOf(card).size ?? 1), 0.86] : [0.98, 0.94];
   const k = cut ? Math.min((box.w * most[0]) / cut.w, (box.h * most[1]) / cut.h) : 0;
   const shape: CSSProperties = cut ? { width: cut.w * k, height: cut.h * k } : {};
@@ -28,7 +29,7 @@ export function Item({ id, card, i, box }: { id: string; card: Card | undefined;
           <Cutout card={card} turn={isPart(card) ? LEAN[i % 6] : 0} />
         </span>
       ) : <span className="clk-lies clk-print-box" style={{ transform: `rotate(${LEAN[i % 6]}deg)` }}><Photo card={card} /></span>}
-      <Price n={cost} then={preview && preview.move.kind !== 'end' ? preview.board.cards[id]?.cost : undefined} off={!can} />
+      <Price n={cost} then={preview && preview.move.kind !== 'end' ? preview.board.cards[id]?.cost : undefined} off={!can && !poor} poor={poor} />
       <span className="clk-duo"><Duo card={card} /></span>
     </span>
   );

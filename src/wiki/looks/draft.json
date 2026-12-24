@@ -58,5 +58,6 @@
  "called": {
   "t:tap": ["tapped", "what does tapped mean", "my card lies on its side", "why is my card turned sideways", "untap"],
   "t:graveyard": ["the pile of dead cards", "the discard pile"]
- }
+ },
+ "same": {"hp": "life", "health": "life", "monster": "creature", "minion": "creature", "energy": "mana", "sideways": "tapped", "turned": "tapped", "summon": "cast", "discarded": "graveyard", "exhausted": "tapped"}
 }

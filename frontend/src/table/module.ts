@@ -215,8 +215,8 @@ export interface GameModule<B extends Board = Board> {
   /** Whose turn it is, for the light along the table's edge (kit/Turns.tsx). Default: the board's `active`; a board that does
    * not say it is lit for whoever has to act. */
   whose?: (board: B) => Who | null;
-  /** What the strip says while it is your move, where that is not always your turn. Default: "Your turn". */
-  yourMove?: (board: B) => string;
+  /** What the strip says while it is your move, where there is more to say than that. Default: "Your choice" over a question, whoever's turn it is, else "Your turn". */
+  yourMove?: (board: B) => string | undefined;
   /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". */
   banner?: (board: B) => string | null;
 
@@ -235,6 +235,12 @@ export interface GameModule<B extends Board = Board> {
   /** Whether a card let go on its place, with one way left to go on (the only monster there is to be given up for it), takes that by itself:
    * Undo takes it back. Default: it is asked for, as with several. */
   sole?: (move: Move, board: B) => boolean;
+  /** What a card that has been put where it goes, or has had its first answer, asks for next ("Find which?"). It stands where the big button
+   * is, and the place of Undo takes the card back. Default: nothing, and the big button puts it back. */
+  wants?: (held: string, board: B) => string | undefined;
+  /** The word on the button that says yes ("Both"), where a question has one answer on the board beside letting it be ("Neither"). Undefined: no such
+   * button, the thing itself is touched. Default: none; the game that says a word has a place for the button beside Undo and the big one. */
+  yesWord?: (move: Move, board: B) => string | undefined;
   /** What it says while a card that may be aimed at one thing more is held: the move is made without that. Default: "Done". */
   stopWord?: (move: Move, board: B) => string;
   /** A kind of move that takes one card of several ("back under", before the first turn): a click marks its card, a second
