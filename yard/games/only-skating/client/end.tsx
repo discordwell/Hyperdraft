@@ -11,6 +11,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Send, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { DesignBox } from "../../../packages/shell/src/layout/screens.ts";
+import { WIDE } from "../../../packages/shell/src/layout/screens.ts";
 import { DIFFICULTY_NAME } from "../../../packages/shell/src/session/past.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { ease } from "../../../packages/shell/src/stage/motion.ts";
@@ -235,6 +236,20 @@ ${[0, 1, 2].map((i) => `[data-region="won-page"] [data-region="deals"] > :nth-ch
 ${won === null ? "" : `[data-region="won-page"] [data-deal-mark="${won}"] [data-scraped] path { stroke-dasharray: 125; animation: scraped 520ms ease-in 1200ms backwards; }`}
 `;
 
+/** How wide the wall of `n` boards is on a desk (packages/shell/src/ui/Deals.tsx `DealWall`): its name, and each board with the gap before it. The fewest px her words take beside it. */
+const wallWide = (n: number): number => 114 + 54 * n, SAYS = 300;
+/**
+ * How a win on Hard is laid out: how tall her cart stands, the room beside it, whether her words and the wall of `boards`
+ * share a line of that, and how much smaller both are drawn where it holds less than the wall. The title is smaller where it
+ * names the board won on. Regression (a run won on Hard at 1024 by 768, 2026-12-24): with seven boards the wall ran off
+ * the page, and her words stood one to a line, over the gold number and under the wall.
+ */
+export function offeredLay(box: DesignBox, boards: number, named: boolean) {
+  const { w } = box.size, phone = box.form === "phone", { from, to, title } = WORDS.deals, tall = phone ? 70 : 168, gap = phone ? 12 : 24;
+  const cart = Math.round(tall * 1.28), room = Math.round(w * (to - from)) - cart - gap, wall = wallWide(boards);
+  return { tall, cart, gap, room, wall, beside: !phone && room - gap - wall >= SAYS, small: phone ? 1 : Math.min(1, room / wall), title: !named ? title[phone ? 1 : 0] : phone ? 25 : Math.round(title[0] * Math.min(1, w / WIDE.w)) };
+}
+
 /** A run won on Hard: Wheels with three boards for the next one. Her words are the page's own; the boards are `boards.tsx`'s. */
 function Offered(props: { readonly o: SkateObs; readonly best: Best | null; readonly send: Send<Shape>; readonly box: DesignBox }) {
   const { o, best, send } = props, { shell } = useSnap(), store = useStore(), phone = props.box.form === "phone";
@@ -242,7 +257,7 @@ function Offered(props: { readonly o: SkateObs; readonly best: Best | null; read
   // What she says is of the run as it ended: it stands while the page does.
   const [says] = useState(() => wheelsSays({ board: board?.id ?? null, wall: store.dealsNow()?.wall ?? [], tally, best, cards, hp: o.run.hp, maxHp: o.run.maxHp }));
   useState(() => board !== null && keep(board.id, { deals: best?.deals ?? 0, on: best?.on ?? "", cards, kind: mostly(tally)?.kind ?? null }));
-  const tall = phone ? 70 : 168, her = Math.round(tall * 0.93);
+  const { tall, cart, gap, beside, small, title } = offeredLay(props.box, store.dealsNow()?.wall.length ?? 0, board !== null), her = Math.round(tall * 0.93);
   // She is glad of it once she has rolled in.
   const [mood, glad] = useWheelsMood();
   useEffect(() => {
@@ -253,17 +268,17 @@ function Offered(props: { readonly o: SkateObs; readonly best: Best | null; read
     <>
       {!store.clock.frozen() && levelOf(shell.settings.motion) !== "off" && <style>{COMES(board?.id ?? null)}</style>}
       <div className="row" style={{ alignItems: "baseline", gap: phone ? "4px 14px" : "16px 34px", flexWrap: "wrap", fontSize: phone ? 14 : 24 }}>
-        <Title as="deals" {...(phone && board !== null ? { px: 25 } : {})}>{board === null ? "You won" : `You won on ${board.name}`}</Title>
+        <Title as="deals" px={title}>{board === null ? "You won" : `You won on ${board.name}`}</Title>
         <Landing best={best} px={phone ? 24 : 60} />
       </div>
-      <div className="row" data-region="wheels" style={{ gap: phone ? 12 : 24, flexWrap: "nowrap", alignItems: "center", flex: "none", height: tall }}>
-        <div className="wheels-cart" style={{ position: "relative", flex: "none", height: tall, width: Math.round(tall * 1.28) }}>
+      <div className="row" data-region="wheels" style={{ gap, flexWrap: "nowrap", alignItems: "center", flex: "none", height: tall }}>
+        <div className="wheels-cart" style={{ position: "relative", flex: "none", height: tall, width: cart }}>
           <WheelsStands page="won" tall={her} mood={mood} style={{ position: "absolute", left: 0, bottom: Math.round(tall * 0.04) }} />
         </div>
-        {/* A phone has the wall of boards under her words, not beside them. */}
-        <div style={{ flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: phone ? "column" : "row", alignItems: phone ? "flex-start" : "center", gap: phone ? 2 : 24 }}>
-          <p data-region="wheels-says" style={{ ...P, flex: phone ? "none" : "1 1 0", minWidth: 0, fontSize: phone ? 16 : 30, lineHeight: phone ? 1.05 : undefined }}>{says.line !== null && `\u201c${says.line}\u201d`}</p>
-          <span style={{ flex: "none" }}><DealWall met={says.meant} /></span>
+        {/* Where they don't both have room beside her cart, the wall of boards hangs under her words. */}
+        <div style={{ flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: beside ? "row" : "column", alignItems: beside ? "center" : "flex-start", gap: phone ? 2 : beside ? gap : 8 }}>
+          <p data-region="wheels-says" style={{ ...P, flex: beside ? "1 1 0" : "none", minWidth: 0, fontSize: phone ? 16 : Math.round(30 * small), lineHeight: phone ? 1.05 : undefined }}>{says.line !== null && `\u201c${says.line}\u201d`}</p>
+          <span style={{ flex: "none", ...(small < 1 ? { width: "max-content", transform: `scale(${small})`, transformOrigin: "0 50%" } : {}) }}><DealWall met={says.meant} /></span>
         </div>
       </div>
       <Meant.Provider value={says.meant}>

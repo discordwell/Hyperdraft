@@ -18,9 +18,9 @@ import { part } from "../../content/keys.ts";
 import { godOf, standsBy } from "../debt/bailiff.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { blessingWorks } from "../state.ts";
-import type { LineState } from "../types.ts";
+import type { Decayed, LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
-import { applyDecay, barCounted, blessingSize, decayOf, mostOn, rideTrickOf } from "./bar.ts";
+import { applyDecay, barCounted, blessingSize, cameOff, decayOf, mostOn, rideTrickOf } from "./bar.ts";
 import { rideGrows } from "./boards.ts";
 import { addPoints, fire, fireLine, hurtable, loseHealth, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
 import { companyOpens, waitsNow } from "./company.ts";
@@ -214,6 +214,9 @@ export function lapEnds(es: EncSim, s: LineState): void {
   pitPays(es, hit);
 }
 
+/** The points each health of a closing-in hit is on her line under Hangtime, and 0 with none of it in play. */
+export const hangs = (es: EncSim, s: LineState): number => standing(es, s, "hang");
+
 /**
  * They close in with `hit`, said as `ev`: on her line under Hangtime, held over her under Dead Hang, else on her. Neither
  * bears more than she has health: past that they have come close enough to pull her down, and it lands. A line that could
@@ -221,9 +224,9 @@ export function lapEnds(es: EncSim, s: LineState): void {
  * fresh player: seven rides past two last troopers, 248 hanging, nothing lost).
  */
 function closeIn(es: EncSim, s: LineState, trick: LineState["riding"], hit: number, ev: typeof LINE_EV.rode | typeof LINE_EV.closedIn): void {
-  const hung = hit > 0 ? standing(es, s, "hang") : 0;
-  if (hung > 0 && hit < healthOf(es)) {
-    addPoints(s, null, hit * hung);
+  const each = hit > 0 ? hangs(es, s) : 0;
+  if (each > 0 && hit < healthOf(es)) {
+    addPoints(s, null, hit * each);
     stood(es, s, "hang");
     emitMech(es, LINE, ev, 0);
     return;
@@ -359,7 +362,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
       } else wipeOut(es, s, "turnStart");
     }
     if (es.enc.outcome !== null) return;
-    const size = barSize(s.bar);
+    const was = { ...s.bar }, size = barSize(was);
     const decay = decayOf(es, s);
     applyDecay(s, decay);
     if (size > 0 && standing(es, s, "holdBar") > 0) stood(es, s, "holdBar");
@@ -368,7 +371,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
       partDid(es, "folded_deck", 1);
     }
     const lost = Math.max(0, size - barSize(s.bar));
-    if (lost > 0) emitMech(es, LINE, LINE_EV.decayed, lost);
+    if (lost > 0) emitMech(es, LINE, LINE_EV.decayed, lost, undefined, { own: { off: cameOff(was, s.bar) } satisfies Decayed });
     for (let i = 0; i < lost; i++) fire(es, s, "shed");
     if (es.enc.outcome !== null) return;
   }
@@ -445,7 +448,7 @@ export function lineAfterHit(es: EncSim, s: LineState, hit: IncomingHit): void {
   if (hit.flags.includes(dueFlag("flip"))) s.noSaves = true;
   if (hit.flags.includes(dueFlag("hands")) && s.grip > 0) {
     s.grip = Math.max(0, s.grip - debtTuning(es.game).manners.grip);
-    emitMech(es, LINE, LINE_EV.grip, s.grip);
+    emitMech(es, LINE, LINE_EV.grip, s.grip, () => `${hit.source.src === "enemy" ? foeName(es, hit.source.enemy) : "The hit"} takes 1 Grip.`);
   }
 }
 

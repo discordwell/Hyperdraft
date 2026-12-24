@@ -6,8 +6,8 @@ import { addEnemy, arrivalOrigin, caseDef, dealHit, defeatEnemies, emitMech, ene
 import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
-import { bailiffsStanding, debtsOwed } from "../state.ts";
-import type { ActMark, HitCards, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotFigure, SpotMark, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
+import { bailiffsOf, bailiffsStanding, debtsOwed } from "../state.ts";
+import type { ActMark, BarRead, HitCards, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotFigure, SpotMark, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { loseHealth } from "./effects.ts";
 import { numberWord } from "./say.ts";
@@ -25,7 +25,7 @@ export type Says = string | ((hard: boolean) => string);
 export type SpotAt = { readonly es: EncSim; readonly s: LineState; readonly now: SpotNow };
 
 /** A line's event on the copy that prices a ride: what it was and in whose words, whom it was done to, the thing of the place that moved, and where in the turn it came (the turn's end, their turn, or her next turn's start). */
-export type SpotHeard = { readonly ev: string; readonly n: number; readonly told: string; readonly at: "end" | "foes" | "start"; readonly foe?: number; readonly thing?: string };
+export type SpotHeard = { readonly ev: string; readonly n: number; readonly told: string; readonly at: "end" | "foes" | "start"; readonly foe?: number; readonly thing?: string; /** Of a trick done: what it paid. */ readonly pays?: readonly SpotPay[]; /** Of Decay: what it took. */ readonly off?: BarRead; /** Of a part of hers: which. */ readonly part?: string };
 
 /**
  * One fight's trick. Its words: `says`, the sentence on the board, which is the rule itself: after it a stranger can say
@@ -204,11 +204,11 @@ type Paying = {
   readonly gives?: (es: EncSim, s: LineState) => void;
 };
 
-/** What somebody pays who came for what she owes: so many of her oldest debts go with him, and `coin` for each she hasn't got. */
-export function paysDebts(es: EncSim, n: number, coin: number): { readonly debts: number; readonly pays: readonly SpotPay[] } {
-  const debts = Math.min(n, debtsOwed(es).length);
+/** What somebody pays who came for what she owes: so many of her oldest debts go with him, each with its Bailiff (`goes`), and `coin` for each she hasn't got. */
+export function paysDebts(es: EncSim, n: number, coin: number): { readonly debts: number; readonly pays: readonly SpotPay[]; readonly goes: readonly number[] } {
+  const oldest = debtsOwed(es).slice(0, n).map((d) => d.id), debts = oldest.length, goes = bailiffsOf(es, oldest);
   const gone: readonly SpotPay[] = debts === 0 ? [] : [{ pays: "here", says: debts === 1 ? "your oldest debt let go" : `your ${numberWord(debts)} oldest debts let go` }];
-  return { debts, pays: n === debts ? gone : [...gone, { pays: "coin", n: (n - debts) * coin }] };
+  return { debts, pays: n === debts ? gone : [...gone, { pays: "coin", n: (n - debts) * coin }], goes };
 }
 
 /** What the act's next hard fight has more of for a tip: parts to pick from. */

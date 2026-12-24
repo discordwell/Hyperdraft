@@ -275,7 +275,7 @@ describe("a boss beaten", () => {
     expect((["a1-boss", "a2-boss", "a3-boss"] as const).map((k) => beaten(k)?.enemy)).toEqual(["pay_wagon", "cook", "lord"]);
   });
 
-  // Regression (seen on the page after The Deep Pool, 2026-12-24): he who fights in another way than his first had a blank slab lying beside his name.
+  // Regression (seen on the page after The Deep End, 2026-12-24): he who fights in another way than his first had a blank slab lying beside his name.
   it("lies beside his name in a picture of him, whichever way he fought", () => {
     const store = storeOf(fightOf(game, fight("a3-boss"), STARTER, { act: 3 }));
     const lies = (enemy: string, phone: boolean): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(FightWon, { coin: 0, boss: { enemy, name: "he" }, phone })));

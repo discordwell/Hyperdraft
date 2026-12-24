@@ -339,8 +339,8 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
       if (end.t !== "ride" && end.landing.fells.includes(him)) return null;
       const n = now.n + 1;
       if (n < LETTERS) return { n, step: true, foe: him, says: `Same as his: he does nothing, and that's ${numberWord(n)} of three.` };
-      const { debts, pays } = paysDebts(es, 1, HE_LEAVES);
-      return { n, foe: him, name: "He's out", says: debts > 0 ? "That's three: he's out, and your oldest debt goes with him." : "That's three: he's out.", pays };
+      const paid = paysDebts(es, 1, HE_LEAVES);
+      return { n, foe: him, goes: [him, ...paid.goes], name: "He's out", says: paid.debts > 0 ? "That's three: he's out, and your oldest debt goes with him." : "That's three: he's out.", pays: paid.pays };
     },
     did: ({ es, now }, _, did) => {
       now.n = did.n;
