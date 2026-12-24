@@ -513,7 +513,7 @@ const LOOKS: OwnEntries["looks"] = {
   "r:bigger_whistle": "whistle pipes organ",
   "r:ash_pan": "grill brazier tray",
   "r:calf_bell": "small bell pink bow rattle",
-  "r:steam_dome": "kettle coffee pot dome",
+  "r:steam_dome": "lid bell dish cover dome steam valve",
   "r:time_clock": "cuckoo clock cow",
   "r:clinkers_cap": "jester hat cap striped",
   "r:shock_absorber": "spring stool cushion",
