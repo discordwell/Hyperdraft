@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { Entries } from "../src/entries.ts";
 import { allEntries, bare, entryFaults, isOpen, linksOf, noEntries, pathOf, placeOf, readEntries, runs } from "../src/entries.ts";
-import { markerOf } from "../src/made/mark.ts";
+import { foeGoal, markerOf, nameGoal, wordGoal } from "../src/made/mark.ts";
 import { stillSaid, straysOf } from "../src/made/strays.ts";
 import { toldBy } from "../src/made/told.ts";
 
@@ -54,6 +54,21 @@ describe("a line on what goes well together", () => {
     expect(at("It counts them all.").get("c:lamp")).toEqual([{ head: "Goes well with it", with: ["c:dive"] }]);
     expect(at("Play it first: dive counts them all.").get("c:lamp")).toEqual([{ head: "Play it first: dive counts them all.", with: ["c:dive"] }]);
     expect(at("Play lamp first: dive counts it.").get("c:lamp")).toEqual([{ head: "Goes well with it", with: ["c:dive"] }]);
+  });
+});
+
+describe("a text's links", () => {
+  const [card, foe, book] = [{ to: "c:owed" as const, name: "Big Sal", act: 1 }, { to: "e:sal" as const, name: "Big Sal", act: 1 }, "t:book" as const];
+  const m = markerOf([wordGoal(book, ["book"], "Tiny"), nameGoal(card.to, card.name, "Tiny"), foeGoal(foe.to, foe.name, "Tiny", new Set(["Big Sal"]), 1)], new Map([[foe.name, foe], ...[card, foe].map((x) => [x.to, x] as const)]));
+  // Harrow, 2026-12-24: in Big Sal's own fight, and on his own page, his name led to the card that shares it.
+  it("lead by a name a card and a foe share to the foe, in his own fight, and nowhere on his own page", () => {
+    expect(m.mark("Beat Big Sal.")).toBe("Beat [[c:owed|Big Sal]].");
+    expect(m.mark("Beat Big Sal.", undefined, 1, ["e:sal"])).toBe("Beat [[e:sal|Big Sal]].");
+    expect(m.mark("Big Sal hits.", "e:sal")).toBe("Big Sal hits.");
+  });
+  it("are none for a word inside the name of a move or a step", () => {
+    expect(m.mark("Fill “The book on his wrist” with a book, or “book”.")).toBe("Fill “The book on his wrist” with a [[t:book|book]], or “[[t:book|book]]”.");
+    expect(m.mark("“Beat Big Sal” is a step.", undefined, 1, ["e:sal"])).toBe("“Beat [[e:sal|Big Sal]]” is a step.");
   });
 });
 
@@ -112,6 +127,8 @@ describe("what is wrong with a file", () => {
     const told = { ...tiny, fights: tiny.fights.map((f) => ({ ...f, event: "no_such" })) };
     expect(entryFaults(told)).toEqual(["fight beach: nothing stands at v:no_such"]);
     expect(straysOf({ own: { toldIn: { beach: "well", no_such: "well" } } }, tiny)).toEqual(["toldIn speaks of the fight no_such, which is not there"]);
+    const signs = [{ sign: "hit", name: "Hit", line: "It hits you." }];
+    expect(straysOf({ own: { signLooks: { hit: "a fist", hits: "a fist" } } }, { ...tiny, signs })).toEqual(["signLooks speaks of the sign hits, which is not there"]);
   });
 
   it("is said of a picture nobody draws, and of none the game's dress draws itself", () => {

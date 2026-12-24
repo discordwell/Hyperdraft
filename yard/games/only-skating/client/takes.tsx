@@ -19,7 +19,7 @@ import type { Lifts } from "./hand-on.ts";
 import { outOf } from "./line.tsx";
 import { UNSURE } from "./num.tsx";
 import type { End } from "./shape.tsx";
-import { ZONE } from "./shape.tsx";
+import { DROP, ZONE } from "./shape.tsx";
 import { Shield } from "./cost.tsx";
 import { figure } from "./sum.tsx";
 import type { Numbers, Would } from "./would.ts";
@@ -41,6 +41,12 @@ export const takesAttrs = (place: string, t: Takes) => ({ "data-takes": place, .
 export function takesEdge(t: Takes, phone = false): CSSProperties {
   const ink = t.strong ? "var(--game-spin)" : "var(--hot)", thick = (phone ? 2 : 3) + (t.strong ? 1 : 0);
   return { border: `${thick}px ${t.over ? "solid" : "dashed"} ${ink}`, ...(t.over ? { boxShadow: `0 0 ${phone ? 8 : 16}px 2px ${ink}, inset 0 0 ${phone ? 6 : 12}px 0 ${ink}` } : {}) };
+}
+
+/** The same round the plate of one it can go on, whose ring at his feet may lie under what is held. */
+export function takesPlate(t: Takes): CSSProperties {
+  const ink = t.strong ? "var(--game-spin)" : "var(--hot)";
+  return { outline: `3px ${t.over ? "solid" : "dashed"} ${ink}`, outlineOffset: 2, ...(t.over ? { boxShadow: `0 0 12px 4px ${ink}` } : {}) };
 }
 
 /** A foe's or a thing's: a ring on the ground at its feet, `wide` px. */
@@ -71,12 +77,15 @@ export function cardMatters(would: Would | null): boolean {
   });
 }
 
+/** Whether a place matters more for the card held: by what the card does there. The Wood Chipper does nothing of it, and gives the same for any card. */
+export const placeMatters = (place: string, onEach: ReadonlyMap<string, Would>, onHer: Would | null): boolean => place !== DROP.chipper && cardMatters(onEach.get(place) ?? onHer);
+
 /** Whether a landing matters more than another: it puts somebody down, or does the place's trick. */
 export const landingMatters = (end: End): boolean => end.wins || end.trick !== undefined || end.took.some(outOf);
 
-/** How large a card for one of them is over him, of its own size: whole, it lay over all of him and over the mark at his feet. */
+/** How large a card for one of them is over him, of its own size, and one for the Wood Chipper over that: whole, it lay over all of him, or of the machine, and over the mark at the feet. */
 const OVER_HIM = 0.56;
-export const sizeOver = (onEach: ReadonlyMap<string, Would>) => (held: DragState): HeldSize | null => (held.over !== null && held.from === ZONE.hand && onEach.has(held.over) ? { w: held.w * OVER_HIM, h: held.h * OVER_HIM } : null);
+export const sizeOver = (onEach: ReadonlyMap<string, Would>, feeds: boolean) => (held: DragState): HeldSize | null => (held.over !== null && held.from === ZONE.hand && (onEach.has(held.over) || (feeds && held.over === DROP.chipper)) ? { w: held.w * OVER_HIM, h: held.h * OVER_HIM } : null);
 
 /** What a card carried comes to where it is let go, on the card itself: a sign and its number for each that changes; of one that lands her line itself, what that takes of them. `large`: how much larger to write it, on a card drawn small. */
 export function CarriedSays(props: { readonly now: Numbers; readonly then: Numbers; readonly strong: boolean; readonly phone: boolean; readonly large?: number }): ReactNode {

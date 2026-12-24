@@ -18,6 +18,8 @@ test.beforeAll(async () => {
 const card = (id: string): CardEntry => ({ id, name: `Card ${id}`, group: "all", kind: "Blow", rarity: "common", words: [], tiers: [{ text: [{ text: "Deal 6 damage." }] }, { text: [{ text: "Deal 9 damage." }] }] });
 const foe = (id: string, name: string): FoeEntry => ({ id, name, act: 1, role: "plain", health: { regular: "20" }, rule: "It hits you every turn, and harder each time it does.", fights: ["gang"] });
 const row = (id: string): FightRow => ({ foe: id, regular: { turns: Array.from({ length: 6 }, (_, i) => ({ name: "Bite", signs: [{ sign: "hit", n: `${6 + i}`, say: `Hits you for ${6 + i}.` }], takes: 6 + i })) } });
+/** More ways through an event than an answer has room for. */
+const WAYS = Array.from({ length: 14 }, (_, i) => ({ name: `Stall ${i + 1}`, asks: `Lose ${i + 1} health.`, gives: "You choose 1 of 3 cards for it, and the next fight you come to starts with 2 more of them in your hand." }));
 const ENTRIES: Entries = {
   ...noEntries({ id: "tiny", title: "Tiny" }),
   sections: { cards: {}, foes: {}, words: {}, how: {}, events: {}, relics: {} },
@@ -27,7 +29,10 @@ const ENTRIES: Entries = {
   foes: [foe("wolf", "Wolf"), foe("crow", "Crow"), foe("bear", "Bear")],
   fights: [{ id: "gang", name: "The Gang", act: 1, kind: "plain", rows: ["wolf", "crow", "bear"].map(row) }],
   relics: [{ id: "horn", name: "Horn", rarity: "common", text: "Draw 1 more card.", words: [] }],
-  events: [{ id: "well", name: "The Well", act: 1, ways: [] }],
+  events: [
+    { id: "well", name: "The Well", act: 1, text: "It leads to [[v:fair|the fair]].", ways: [] },
+    { id: "fair", name: "The Fair", act: 1, pic: "panel/fair", ways: WAYS },
+  ],
   words: [{ id: "burn", name: "Burn", short: "It takes 3 health each turn.", plain: "It takes 3 health each turn.", sign: "burn" }],
 } as unknown as Entries;
 
@@ -43,6 +48,13 @@ async function open(page: Page, at: string | null = null, form = "tall"): Promis
   await expect(page.locator(`.wk-root[data-form="${form}"]`)).toBeVisible();
 }
 const box = async (page: Page, of: string) => (await page.locator(of).first().boundingBox())!;
+/** The ways an answer gives: how many stand, how many more it says there are, and whether all of it ends in its box. */
+const ways = (page: Page, of: string) =>
+  page.locator(of).evaluate((answer) => {
+    const lines = [...answer.querySelectorAll<HTMLElement>(".wk-waylines > li")], more = lines.pop()!, stand = lines.filter((l) => l.getClientRects().length > 0);
+    const foot = Math.min(...[answer, answer.closest(".wk-found") ?? answer].map((box) => box.getBoundingClientRect().bottom));
+    return { stand: stand.length, first: stand.every((l, i) => l === lines[i]), more: more.textContent, whole: [...stand, more].every((l) => l.getBoundingClientRect().bottom <= foot), slides: answer.scrollHeight > answer.clientHeight + 1 };
+  });
 const place = (page: Page) => page.evaluate(() => (window as unknown as Win).Tall.at());
 
 for (const [w, h] of [[390, 844], [430, 932], [360, 740]] as const)
@@ -159,6 +171,35 @@ test.describe("a phone on its side", () => {
     const pic = await box(page, ".wk-shows"), shown = await box(page, ".wk-shown"), hits = await box(page, ".wk-hits"), found = await box(page, ".wk-found");
     expect([pic.y + pic.height <= shown.y + shown.height, hits.y >= shown.y + shown.height - 1, hits.width > 0.9 * found.width]).toEqual([true, true, true]);
   });
+
+  test("the answer about an event ends at a whole way and says how many more there are, and a press on that opens its page", async ({ page }) => {
+    await open(page, null, "phone");
+    await page.locator(".wk-q").tap();
+    await page.keyboard.type("fair");
+    const got = await ways(page, ".wk-shown");
+    expect(got.stand).toBeGreaterThan(0);
+    expect(got).toEqual({ stand: got.stand, first: true, more: `and ${WAYS.length - got.stand} more`, whole: true, slides: false });
+    await page.locator(".wk-shown .wk-more-to").tap();
+    expect(await place(page)).toBe("v:fair");
+    await expect(page.locator(".wk-way")).toHaveCount(WAYS.length);
+  });
+});
+
+test.describe("a mouse in a low window", () => {
+  test.use({ viewport: { width: 1000, height: 490 } });
+
+  // Regression (2026-12-24, one game's "heat" at 1440 by 900): the lists stood higher than the box round them, which cut
+  // their last lines off, and no sliding brought those in sight.
+  test("what was found slides to its last line", async ({ page }) => {
+    await open(page, null, "desk");
+    await page.locator(".wk-q").click();
+    await page.keyboard.type("card");
+    const last = page.locator(".wk-hits .wk-row").last();
+    expect(await page.locator(".wk-hits").evaluate((l) => l.scrollHeight > l.clientHeight)).toBe(true);
+    await page.locator(".wk-hits").evaluate((l) => l.scrollTo(0, l.scrollHeight));
+    const row = (await last.boundingBox())!, found = await box(page, ".wk-found");
+    expect(row.y + row.height).toBeLessThanOrEqual(found.y + found.height);
+  });
 });
 
 test.describe("a mouse", () => {
@@ -184,5 +225,21 @@ test.describe("a mouse", () => {
     // Upwards, for the wolf ends close under the button.
     await page.mouse.move(at.x + 6, at.y - 6, { steps: 2 });
     await expect(page.locator(".wk-peek")).toContainText("Wolf");
+  });
+
+  test("an event's ways end whole in the answer and beside a word that names it", async ({ page }) => {
+    await open(page, "v:well", "desk");
+    await page.locator(".wk-leaf .wk-k", { hasText: "the fair" }).hover();
+    await expect(page.locator(".wk-peek")).toContainText("The Fair");
+    const beside = await ways(page, ".wk-peek");
+    // The box may lie over the line, and goes as the mouse leaves the word.
+    await page.mouse.move(1190, 1090);
+    await expect(page.locator(".wk-peek")).toHaveCount(0);
+    await page.locator(".wk-q").click();
+    await page.keyboard.type("fair");
+    for (const got of [beside, await ways(page, ".wk-shown")]) {
+      expect(got.stand).toBeGreaterThan(0);
+      expect(got).toEqual({ stand: got.stand, first: true, more: `and ${WAYS.length - got.stand} more`, whole: true, slides: false });
+    }
   });
 });

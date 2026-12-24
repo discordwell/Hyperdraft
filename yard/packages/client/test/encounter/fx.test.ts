@@ -266,6 +266,31 @@ describe("the effects layer", () => {
     }
   });
 
+  // Regression (2026-12-24): on a phone the number of a blow stood on the struck man's own intent, and neither could be read.
+  it("keeps the numbers of a play under what the man they are struck from is about to do, on a phone too", async () => {
+    await assets();
+    const { store, clock } = testStore();
+    store.setSettings({ speed: "normal" });
+    store.load(firstTurnSession(store.game, "the_jungle_under_the_viaduct", { hard: true, seed: 5, cards: ["flurry", "flurry", "flurry", "flurry", "flurry"] }));
+    clock.advance(1000);
+    store.timeline.finish();
+    // As the page has them at 844 x 390: he crouches, and his chips are close over his head.
+    const says = { x: 476, y: 131, w: 100, h: 28 };
+    const at: Record<string, Rect> = { '[data-enemy-uid="1"]': { x: 470, y: 350, w: 100, h: 14 }, '[data-intent-of="1"]': says };
+    const fx = new EncounterFx(store, (q) => at[q] ?? null);
+    fx.setScene(enc(store), () => null, { x: 260, y: 250 }, { w: 152, h: 212 }, { w: 844, h: 390 });
+    store.press(store.getSnapshot().obs!.legal.find((l) => l.action.t === "play" && l.key.endsWith(":e1"))!.key);
+    let most = 0;
+    for (let t = 0; t < 3000; t += 20) {
+      clock.advance(20);
+      const boxes = fx.active().flatMap((it) => (it.kind === "loss" && it.who === 1 ? [lossBox(it)] : []));
+      most = Math.max(most, boxes.length);
+      for (const b of boxes) expect(b.x >= says.x + says.w || b.x + b.w <= says.x || b.y >= says.y + says.h || b.y + b.h <= says.y, JSON.stringify(b)).toBe(true);
+      boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => expect(a.x >= b.x + b.w || b.x >= a.x + a.w || a.y >= b.y + b.h || b.y >= a.y + a.h, JSON.stringify([a, b])).toBe(true)));
+    }
+    expect(most).toBeGreaterThanOrEqual(3);
+  });
+
   // Regression (2026-12-22): core named every card in play and relic that did its thing, and the screen lit none of them.
   it("lights a card in play as it does its thing, on the plaque the rail draws for it", async () => {
     await assets();

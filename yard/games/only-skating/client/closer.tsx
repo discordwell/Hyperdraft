@@ -19,6 +19,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CLOSER } from "./closer-names.ts";
 import { useEscape } from "./escape.ts";
+import { useGoneOn } from "./gone-on.ts";
 import { kerbH } from "./kerb.tsx";
 import { useLiesOver } from "./over-page.ts";
 import { PAGE_CARD } from "./page-card.ts";
@@ -404,11 +405,7 @@ export function WithCloser(props: { readonly room: Pick<Rect, "w" | "h">; readon
     const t = setTimeout(() => setAt(null), goes);
     return () => clearTimeout(t);
   }, [goes, leaving]);
-  // Its page has gone on, so it is down for good: an undo that brings the page back does not bring it up again.
-  const past = at !== null && at.shown !== shown;
-  useEffect(() => {
-    if (past) setAt(null);
-  }, [past]);
+  const past = useGoneOn(at === null ? null : at.shown, useCallback(() => setAt(null), []));
   const up = at === null || past ? null : props.find(at.key), lies = up !== null && !leaving;
   useLiesOver(lies);
   return (

@@ -172,6 +172,24 @@ describe("a finger's pinned tooltip and the next tap", () => {
     expect(next.defaultPrevented).toBe(false);
   });
 
+  // Regression (2026-12-24, Only Skating by finger): LAND held to read it, its words closed by a tap beside them, and the page
+  // went on showing what that landing would do.
+  it("takes the focus off the control whose words a tap elsewhere closes, as any press beside it does, and off no other", () => {
+    for (const its of [true, false]) {
+      const { doc, tips } = page(), land = anchor(tips, "Land", true), blur = vi.fn(), focused = { blur };
+      Object.assign(land.el, { closest: () => ({ contains: (x: unknown) => its && x === focused }) });
+      Object.assign(doc, { activeElement: focused });
+      tips.touchDown(land.press, at());
+      vi.advanceTimersByTime(TIP_PRESS_MS + 1);
+      tips.touchUp(at());
+      expect(open(tips)).toBe("Land");
+      expect(blur).not.toHaveBeenCalled();
+      tap(doc, () => null);
+      expect(open(tips)).toBeNull();
+      expect(blur).toHaveBeenCalledTimes(its ? 1 : 0);
+    }
+  });
+
   it("keeps open for a tap on itself: its close mark and its way on are its own", () => {
     const { doc, tips } = page();
     const chip = anchor(tips, "Weak", false);
