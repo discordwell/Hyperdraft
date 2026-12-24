@@ -9,7 +9,7 @@
 
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { CORNER, CORNER_CONTROL } from "../../../../packages/shell/src/app/corner.ts";
-import { BELT, LIP, NARROW, PAST, PILES, STONE, cornerFoot, phoneRoom, rockFrom } from "../frame/room.ts";
+import { BELT, LIP, NARROW, PAST, PILES, STONE, cornerFoot, phoneRoom } from "../frame/room.ts";
 import { FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import type { Page, Part } from "./rect.tsx";
 import type { PairBox } from "../pair.tsx";
@@ -22,15 +22,15 @@ import type { PhoneFightLayout } from "./fight.tsx";
 
 // ---- her frame --------------------------------------------------------------------------------------------------------
 
-/** What of her frame (../frame/frame.tsx) lies over a page `size` large: the belt and the pack on it, the corner's stones, and the rock under them, pressed down to `depthTo` where that leaves a finger room. In a fight UNDO is not among them. */
+/** What of her frame (../frame/frame.tsx) lies over a page `size` large: the belt and the pack on it, the corner's stones, and the rock under them, pressed down to `depthTo` where that leaves a finger room. Between fights UNDO's stone may lie on that rock (corner.tsx). */
 function frameParts({ w, h }: Size, depthTo = Infinity, fight = false): readonly Part[] {
-  const { w: sw, h: sh } = STONE.phone, belt = BELT.phone + LIP.phone, x = w - sw, deep = Math.min(h - belt, depthTo) - rockFrom("phone", fight);
+  const { w: sw, h: sh } = STONE.phone, belt = BELT.phone + LIP.phone, x = w - sw, from = cornerFoot("phone") + (fight ? 0 : sh), deep = Math.min(h - belt, depthTo) - from;
   return [
     part("belt", "area", { x: 0, y: h - belt, w, h: belt }),
     part("pack", "control", { x: w - PILES.phone.right, y: h - belt, w: PILES.phone.right, h: belt }, { in: "belt", px: 19 }),
     ...CORNER.map((name, i) => part(CORNER_CONTROL[name], "control", { x, y: 1 + i * sh, w: sw, h: sh })),
     ...(fight ? [] : [part("undo", "control", { x, y: cornerFoot("phone"), w: sw, h: sh })]),
-    ...(deep < sh ? [] : [part("depth", "control", { x, y: rockFrom("phone", fight), w: sw, h: deep })]),
+    ...(deep < sh ? [] : [part("depth", "control", { x, y: from, w: sw, h: deep })]),
   ];
 }
 

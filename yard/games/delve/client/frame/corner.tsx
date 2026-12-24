@@ -58,11 +58,15 @@ function OnStone(props: { readonly i: number; readonly lit?: boolean; readonly c
   );
 }
 
-/** Between fights UNDO is one more stone under those four, bare while there is nothing to take back, so that nothing moves as it comes (as asked, 2026-12-24). It stands out of the corner's own box, whose size the drawers go by. */
+/** Between fights UNDO is one more stone under those four, only while there is something to take back; the rock goes on there without it, so that nothing else moves as it comes (as asked, 2026-12-24). It stands out of the corner's own box, whose size the drawers go by. */
 function StopUndo() {
   const { model, shell } = useSnap(), { shown, obs } = model as unknown as Model;
-  if ((shown ?? obs)?.inner.screen.view === "encounter") return null;
-  return <OnStone i={CORNER.length}>{shell.undoDepth > 0 && shell.drawer === null && <UndoButton named style={{ ...LOOK, letterSpacing: 0 }} />}</OnStone>;
+  if (shell.undoDepth === 0 || shell.drawer !== null || (shown ?? obs)?.inner.screen.view === "encounter") return null;
+  return (
+    <OnStone i={CORNER.length}>
+      <UndoButton named style={{ ...LOOK, letterSpacing: 0 }} />
+    </OnStone>
+  );
 }
 
 /** The four stones; the map's only where there is a map to open, and the others where they always are. `shuts`: they stand on her open workbench (bench.tsx), and what shuts it. */

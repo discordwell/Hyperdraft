@@ -24,8 +24,6 @@ export const pilesEnd = (form: Form): number => PILES[form].right + 3 * PILES[fo
 
 /** How far down the page the corner's stones reach (corner.tsx). */
 export const cornerFoot = (form: Form): number => (form === "phone" ? 1 : 6) + CORNER.length * STONE[form].h;
-/** Where the rock under them begins. Between fights UNDO has the place of one more stone over it (as asked, 2026-12-24); in a fight it stands by her hand. */
-export const rockFrom = (form: Form, fight: boolean): number => cornerFoot(form) + (fight ? 0 : STONE[form].h);
 /** How wide she and her plate are on a phone's page with things across it: the crusher's own width at the stall (../phone/pages.tsx `TAKE_OUT_W`). */
 export const NARROW = 90;
 

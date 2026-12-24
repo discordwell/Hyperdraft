@@ -145,7 +145,7 @@ describe("UNDO at a stop", () => {
     expect(on.undoDepth()).toBe(0);
   });
 
-  it("has its stone under the settings between fights, with UNDO on it only while there is something to take back, and none in a fight", () => {
+  it("is a stone under the settings between fights while there is something to take back, and none is there in a fight", () => {
     for (const [w, h, form] of [[1728, 934, "desk"], [844, 390, "phone"], [667, 331, "phone"]] as const) {
       const sized = boxFor({ w, h }, form, true);
       if (!sized.ok) throw new Error(sized.reason);
@@ -163,16 +163,16 @@ describe("UNDO at a stop", () => {
       expect(stands(), `a fight, ${w}`).toMatchObject({ stones: 4, undo: false });
       store.loadFixture(won(state));
       store.settleNow();
-      const { stones } = stands(), take = store.getSnapshot().model.legal.find((l) => l.key.startsWith("takeCard"))!.key;
-      expect(stands(), `${w}`).toEqual({ stones, undo: false, back: false });
+      const take = store.getSnapshot().model.legal.find((l) => l.key.startsWith("takeCard"))!.key;
+      expect(stands(), `${w}`).toEqual({ stones: 4, undo: false, back: false });
       act(take);
-      expect(stands(), `${w}`).toEqual({ stones, undo: true, back: false });
+      expect(stands(), `${w}`).toEqual({ stones: 5, undo: true, back: false });
       store.openDrawer(DRAWER.deck);
-      expect(stands().undo, `over her deck, ${w}`).toBe(false);
+      expect(stands(), `over her deck, ${w}`).toMatchObject({ stones: 4, undo: false });
       store.openDrawer(null);
       store.send({ kind: "undo" });
       store.settleNow();
-      expect(stands(), `${w}`).toEqual({ stones, undo: false, back: true });
+      expect(stands(), `${w}`).toEqual({ stones: 4, undo: false, back: true });
       act(take);
       expect(stands().back, `${w}`).toBe(false);
     }
