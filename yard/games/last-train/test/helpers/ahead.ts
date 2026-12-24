@@ -31,6 +31,8 @@ function burnsOf(before: GameState, events: readonly LogEntry[]) {
   const gone: { card: number; flatcar: number; fells: number[] }[] = [];
   for (const x of told.slice(0, held > 0 ? cinders[0] : undefined)) {
     if (x.e === "mech" && mech(x, "burnUp")) gone.push({ card: x.about!.card as number, flatcar: x.about!.block! + 1, fells: [] });
+    // A carriage that burns up can take the Company Town to half its health, and its house comes.
+    if (x.e === "arrived") hp.set(x.enemy as number, x.hp);
     if (x.e === "hp" && x.unit.unit === "enemy") hp.set(x.unit.uid as number, Math.max(0, x.after));
     if (x.e === "defeated") {
       hp.set(x.enemy as number, 0);
