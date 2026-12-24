@@ -13,7 +13,7 @@ export const BIG_SAL: Witness = {
     name: "Big Sal",
     face: `There's no energy. A card costs money, $${GOLD} for each point, and you play as many as you can pay for.`,
     sets: {},
-    leaves: ["rainy_day_fund", "spare_no_expense", "switcheroo", "old_partner", "thermos", "gin_mill", "smoked_glasses", "retainer", "late_hours", "violin_case", "old_badge", "iron_liver"],
+    leaves: ["rainy_day_fund", "switcheroo", "old_partner", "thermos", "gin_mill", "smoked_glasses", "retainer", "late_hours", "violin_case", "old_badge", "iron_liver"],
     rules: { goldForEnergy: GOLD },
   },
 };

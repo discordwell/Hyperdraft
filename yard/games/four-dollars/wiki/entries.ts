@@ -6,7 +6,7 @@ import type { CaseFacts } from "../../../packages/wiki/src/cases.ts";
 import { caseFacts } from "../../../packages/wiki/src/cases.ts";
 import { bridgeCards, bruiserCards, fixerCards, grifterCards, legworkCards, neutralCards, noir, scholarCards } from "../../../packages/content-noir/src/index.ts";
 import type { CaseDef } from "../../../packages/core/src/index.ts";
-import { cardTextAt } from "../../../packages/core/src/index.ts";
+import { cardTextAt, enemiesOfCase } from "../../../packages/core/src/index.ts";
 import type { SignEntry, StopEntry } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
 import { noirOwn } from "../../../packages/wiki/src/noir/own.ts";
@@ -464,6 +464,15 @@ const ROOMS: Readonly<Record<string, readonly string[]>> = {
   the_old_mans_last_box: ["The Merchants' Vault: from turn 3 on somebody sees the light, and 2 Precinct Dicks come in every turn."],
 };
 
+/** Why a foe's health is told from the least to the most: a fight gets ready while its lead lies on the desk. */
+function growsLine({ def }: CaseFacts): readonly string[] {
+  if (def.grows === undefined || def.grows.healthBps[0] === def.grows.healthBps[1]) return [];
+  const [first, last] = def.grows.days;
+  const grow = def.tier === "normal" || def.grows.everybody === true ? [] : [...enemiesOfCase(noir.content, def)].map((e) => noir.content.enemies[e]!).filter((d) => d.role === "elite" || d.role === "boss").map((d) => d.name);
+  const who = grow.length === 0 ? "Everybody here has" : `${listed([...new Set(grow)])} ${grow.length === 1 ? "has" : "have"}`;
+  return [last - first === 1 ? `${who} more health from day ${last} on.` : `${who} more health each day you wait, until day ${last}.`];
+}
+
 const fightLines: OwnEntries["fightLines"] = (id) => {
   const f = facts.get(id)!, house = id.startsWith("the_ashworth_house");
   const odd = (noirOwn.caseParts?.(id, noir) ?? []).filter((p) => p.title === "The odd rule").flatMap((p) => p.lines);
@@ -473,6 +482,7 @@ const fightLines: OwnEntries["fightLines"] = (id) => {
     ...(house ? ["Every other turn a Faceless Guest steps out of the mirror."] : (ROOMS[id] ?? sceneLines(f))),
     ...(f.optional === null ? [] : [`You can leave this one: “${f.optional.name}” (${f.optional.text}). ${cap(plainly(f.optional.reward))}${/[.!?]$/.test(plainly(f.optional.reward)) ? "" : "."}`]),
     ...(f.rival === null || house || plainly(f.rival.result) === "" ? [] : [`${cap(f.rival.advancedBy)} fills the red track, ${f.rival.meter} boxes. When it is full: ${plainly(f.rival.result)}.`]),
+    ...growsLine(f),
   ].map(comes);
 };
 
@@ -521,7 +531,7 @@ const SHOWS: OwnEntries["shows"] = {
   wild: "c:see_through_him", drunk: "c:rotgut", miss: "c:ricochet", spend: "c:jimmy", rival: "c:beat_him_to_it", bleeding: "c:cheap_shot", block: "c:duck", both: "c:inside_job", paired:
   "c:pick_the_lock", step: "c:by_the_book", flee: "c:talk_him_down", "off-duty": "r:late_hours", grit: "c:knuckle_up", exposed: "c:rough_up", drink: "c:shot_of_rye", exhaust: "c:burn_the_letter",
   pocket: "c:ace_in_the_hole", draw: "c:snoop", energy: "c:coffee_royale", hesitate: "c:everybody_freeze", "dead-symbols": "r:hair_of_the_dog", shaken: "c:sweet_talk", scry: "c:canvass", hunch:
-  "c:deduce", "spend-limit": "c:fast_talk", "once-a-turn": "c:peephole", window: "c:stakeout", fill: "c:method", spent: "c:shoe_leather", lens: "r:monocle", boot: "r:steel_toes", key:
+  "c:deduce", "spend-limit": "c:fast_talk", "once-a-turn": "c:peephole", window: "c:follow_the_trail", fill: "c:method", spent: "c:shoe_leather", lens: "r:monocle", boot: "r:steel_toes", key:
   "r:dots_way_with_a_lock", book: "r:little_black_book", lips: "r:party_line", wave: "e:nightbird", junk: "e:ragpicker", advance: "e:runner", upgrade: "s:study", case: "s:case", elite: "s:hard",
   fence: "s:shop", rest: "s:rest", study: "s:study", boss: "s:boss",
 };

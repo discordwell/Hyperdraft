@@ -1,4 +1,4 @@
-// The 100 reward cards of bible part 4 sections 1 to 7, by group.
+// The reward cards of bible part 4 sections 1 to 7, by group.
 // 2026-12-24, the owner's rule on names: one changes only when it points the wrong way, or when hardly anybody knows the word
 // and the picture does not show it either; the street's own words of 1931 stay. The id stays, so a name may differ from it.
 
