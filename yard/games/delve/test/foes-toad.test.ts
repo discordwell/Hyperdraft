@@ -47,11 +47,11 @@ describe("The Gas Toad", () => {
 
   it("strikes in a turn that starts with gas over one block or none, and breathes out past her walls in one that starts with more, for each block it lies over", () => {
     const blow = (n: number, row: Row = []) => {
-      const f = fight(n, row, { key: "toad", full: FULL, move: "Belly Flop" }), t = asShown(f), went = kinds(t).some((k) => k === "sparks" || k === "blows");
-      return [/^[A-Z]\w+ [A-Z]\w+/.exec(headOf(f)!.text)![0], t.lost - (went ? HER[n]! : 0)];
+      const f = fight(n, row, { key: "toad", full: FULL }), t = asShown(f), went = kinds(t).some((k) => k === "sparks" || k === "blows");
+      return [headOf(f)!.name, t.lost - (went ? HER[n]! : 0)];
     };
     const [name, hard] = blow(1);
-    expect(name).toBe("Belly Flop");
+    expect(name).toBe("Lick");
     expect(hard).toBeGreaterThan(0);
     expect(blow(0)).toEqual([name, hard]);
     for (const n of [2, 3, 4]) expect(blow(n)).toEqual(["Breathe Out", BREATH[1] * n]);
@@ -72,7 +72,7 @@ describe("The Gas Toad", () => {
   });
 
   it("goes off by itself in the turn after it has every block, before its move, and starts again at the last one", () => {
-    const f = fight(5, [], { key: "toad", full: FULL, move: "Tongue Lash" });
+    const f = fight(5, [], { key: "toad", full: FULL });
     const t = asShown(f);
     expect(kinds(t)).toEqual(["blows", "spreads"]);
     expect([t.lost, blasts(f, t)]).toEqual([HER[5], [2 * HER[5]]]);
@@ -148,7 +148,7 @@ describe("The Gas Toad", () => {
   });
 
   it("goes off a turn after a light took the last block it could spread over, and not in that one", () => {
-    const f = foeFight([{ key: "toad", full: FULL, move: "Tongue Lash" }], ["waymark"], { ...HARD, before: gas(4) });
+    const f = foeFight([{ key: "toad", full: FULL }], ["waymark"], { ...HARD, before: gas(4) });
     const t = asShown(f);
     expect([kinds(t), t.lost, lies(f, t).due]).toEqual([["looms"], BREATH[1] * 4, 1]);
     expect(kinds(asShown(nextTurn(f, edit(t.next, (es) => void (es.run.hp = 70), game), [])))).toEqual(["blows", "spreads"]);
