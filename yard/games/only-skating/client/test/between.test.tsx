@@ -14,11 +14,13 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import client from "../index.tsx";
+import { NEW_DIARY } from "../diary.ts";
 import { route } from "../laid.tsx";
 import { SceneOver } from "../over.tsx";
 import { PHONE_PAGES } from "../phone/pages.tsx";
 import type { Shape } from "../shape.tsx";
 import { DESK_PAGES } from "../views.tsx";
+import { tailW } from "../way-on.tsx";
 
 type Form = "desk" | "phone";
 const boxOf = (form: Form, w: number, h: number) => {
@@ -29,11 +31,11 @@ const boxOf = (form: Form, w: number, h: number) => {
 const BOX = { desk: boxOf("desk", 1728, 934), phone: boxOf("phone", 844, 390) } as const;
 const frame = (id: string): GameState => client.frames.scripted().find((f) => f.id === id)!.save as GameState;
 
-/** The page a saved state stands on, as an element, and the store behind it; `over`, what stands over that page. */
-function stands(id: string, form: Form, over?: ComponentType<ViewProps<Shape>>) {
+/** The page a saved state stands on, as an element, and the store behind it; `over`, what stands over that page; `as`, that state with something else in it. */
+function stands(id: string, form: Form, over?: ComponentType<ViewProps<Shape>>, as: (s: GameState) => GameState = (s) => s) {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
-  store.loadFixture(frame(id) as Shape["state"]);
+  store.loadFixture(as(frame(id)) as Shape["state"]);
   store.settleNow();
   const model = store.getSnapshot().model, to = route(model), view = (to.view === "service" ? to.service : to.view) as keyof typeof DESK_PAGES, box = BOX[form];
   const Page = over ?? ((form === "phone" ? PHONE_PAGES : DESK_PAGES)[view] as ComponentType<ViewProps<Shape>>);
@@ -93,6 +95,27 @@ describe("what is given for nothing", () => {
         expect(hers().length).toBe(had.length + 1);
         expect(last).toContain(hers().find((c) => !had.includes(c)) ?? "a new one");
       });
+});
+
+describe("a boss's cards on a phone", () => {
+  it("hang clear of the tail, where there is no room for her board under them", () => {
+    // Regression (2026-12-24, 844 by 390): the tail lay over the last card's words.
+    const beaten = (s: GameState): GameState => ({ ...s, diary: { ...NEW_DIARY, won: 60, beaten: { enemy: "prizefighter", name: "the Prizefighter" } } }) as GameState;
+    const html = renderToStaticMarkup(stands("reward", "phone", undefined, beaten).node), at = /data-region="reward"[^>]* style="([^"]*)"/.exec(html)![1]!;
+    expect(html).toContain("Prizefighter is down");
+    const [, right] = /padding:\S+ (\S+?)px/.exec(at)!, cards = [...html.matchAll(/data-raises="[^"]*"[^>]* style="[^"]*?width:(\d+)px/g)].map((m) => Number(m[1]));
+    expect(Number(right)).toBeGreaterThanOrEqual(Math.floor(tailW(BOX.phone)));
+    expect(cards.reduce((n, w) => n + w, 0)).toBeLessThan(844 - Number(right));
+  });
+});
+
+describe("the pump room before the last fight", () => {
+  for (const form of ["desk", "phone"] as const)
+    it(`has the way in on the page's tail (${form})`, () => {
+      const html = renderToStaticMarkup(stands("run-act-4", form).node);
+      expect(html.slice(html.indexOf('data-region="tail"'))).toContain('data-control="rest-boss"');
+      expect(html.match(/data-control="rest-boss"/g)).toHaveLength(1);
+    });
 });
 
 describe("a picture of the story", () => {

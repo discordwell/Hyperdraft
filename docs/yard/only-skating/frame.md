@@ -347,6 +347,10 @@ A tap does what was meant or nothing, and no tap spends a card.
   only once the finger has been off (`client/hand-on.ts` `KEPT_MS`, `SETS_OUT_MS`).
 - **The map on a phone** stands whole where its stops keep room for a thumb, and scrolls to where she is where they don't, dark with an arrow at
   each edge it goes on past (`client/grid.tsx` `ON_PHONE`, `client/phone/pages.tsx` `zineSize`).
+- **A finger held long enough to ask takes nothing as it lifts**, whether the thing has words or none. Only a play of the fight that UNDO takes back
+  goes on (the shell's `ui/Tip.tsx` `released`, `slowPress`).
+- **The lesson's words hang between her and the first foe**, at a desk as on a phone, and are away while she lands: the sum climbs there. The step
+  that asks for the place's sentence has the sentence open and the words on the tray (`client/sheet.ts`, `asksToRead` in the shell's `lesson/lead.ts`).
 - **What a card in the shop costs lies on the card**, and her parts from the third on are a list, each with its picture.
 
 ### Between fights (2026-12-24, after the sheet of the owner's designer)
@@ -368,6 +372,9 @@ Four materials, each with one meaning: stone is hers and the page's, grip is the
 - **A drawer is one sheet of paper from the right** (`drawers` in `client/sheet.ts`, over the shell's own markup): its name on a band of ink with the corner's
   signs on it, ink letters, strips of paper for what can be pressed, a strip of ink for what is set. The deck and the piles are as wide as their cards ask.
 - **What is said of a thing looked at closer** lies on a strip of paper under it (`client/closer.tsx`).
+- **DROP IN is the pump room's tail** (`DropIn` in `client/rest.tsx`): the last fight is that page's way on, and no hatch hangs over her head for it.
+- **A boss's cards hang lower than other cards**, under his name, and her board is smaller under them. A phone has no room for the board then, so the cards end
+  before the tail.
 - **The reward stands 12 px lower than drawn**, since the four signs stand at the page's top right now.
 
 ### Where the stickers stand (steps 3 to 5)
