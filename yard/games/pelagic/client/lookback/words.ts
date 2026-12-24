@@ -9,15 +9,12 @@ import { strikesOn } from "../../mechanics/fall/block.ts";
 import { followerName } from "../../mechanics/fall/payload.ts";
 import { fallOf } from "../../mechanics/state.ts";
 import type { StrikeRef } from "../../mechanics/types.ts";
-import { actDid, lightDid, orderDid } from "../did.ts";
+import { NO_NAME, actDid, inWords, lightDid, orderDid } from "../did.ts";
 import type { OrderChoice } from "../shape.tsx";
 import { KEY, readKey } from "../shape.tsx";
 import { quiet } from "../turn.tsx";
 import type { Looked } from "./turns.ts";
 import { thenOf, turns } from "./turns.ts";
-
-/** Those with no card, whose name on the page is what they are, and several of them. */
-const NO_NAME: ReadonlyMap<string, string> = new Map([["Fry", "fry"], ["Pup", "pups"], ["Ghost", "ghosts"], ["Kin", "kin"]]);
 
 /** A follower as she reads it: by its name, "one Krill" where more of them stand there, "a fry" where it has none. */
 function whoIs(on: Looked, id: number): string {
@@ -26,7 +23,7 @@ function whoIs(on: Looked, id: number): string {
   const f = all.find((x) => x.id === id);
   if (f === undefined) return "a follower";
   const name = named(f);
-  return NO_NAME.has(name) ? `a ${name.toLowerCase()}` : all.filter((x) => named(x) === name).length > 1 ? `one ${name}` : name;
+  return !NO_NAME.has(name) && all.filter((x) => named(x) === name).length > 1 ? `one ${name}` : inWords(name);
 }
 
 /** The part of the hunter's a strike is sent at, by its name. */

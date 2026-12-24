@@ -33,7 +33,7 @@ import { fallOf, fallRunOf } from "../mechanics/state.ts";
 import { isRefused, parseAct, parseHow } from "../mechanics/how.ts";
 import type { FallPayload, Order, StrikeRef, Thing } from "../mechanics/types.ts";
 import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
-import { actDid, lightDid, orderDid } from "./did.ts";
+import { actDid, inWords, lightDid, orderDid } from "./did.ts";
 import { asEarlier } from "./earlier.ts";
 import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape, TurnView } from "./shape.tsx";
 import { KEY, draftOf, mechOf, moveKey, readKey } from "./shape.tsx";
@@ -315,9 +315,9 @@ function nameOf(o: PgObs, key: ActionKey): string {
 /** What she did by it, where its name does not turn into that by itself. */
 function didOf(o: PgObs, key: ActionKey): Did | null {
   const k = readKey(key);
-  if (k?.t === "order") return orderDid(k.order.kind, followerName(o, k.follower), k.order.guards === undefined ? null : strikeSaid(o, k.order.guards), k.order.at === undefined ? null : foeName(o, k.order.at));
+  if (k?.t === "order") return orderDid(k.order.kind, inWords(followerName(o, k.follower)), k.order.guards === undefined ? null : strikeSaid(o, k.order.guards), k.order.at === undefined ? null : foeName(o, k.order.at));
   if (k?.t === "light") return lightDid(nameOf(o, key).replace(/^Halve /, ""));
-  return actDid(key, nameOf(o, key), (id) => followerName(o, id));
+  return actDid(key, nameOf(o, key), (id) => inWords(followerName(o, id)));
 }
 
 /** The lines a client step says: a change of the draft, never the spend step opened or left. */

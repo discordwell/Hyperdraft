@@ -50,6 +50,7 @@ import { turn } from "./turns.ts";
 import { viewsOf } from "./views.tsx";
 import { GAME_WORDS } from "./words.ts";
 import { terms } from "../wiki/terms.ts";
+import { stoodAt } from "../../../packages/shell/src/session/stood.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of; a test outside a build reads the manifest's. */
@@ -74,6 +75,11 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   art,
   glyphs,
   stopGlyphs: () => mapGlyphs(),
+  // The map's "Rest" is no place in a sentence: "The rest: before you chose" is what is left over.
+  stood: (obs) => {
+    const s = stoodAt({ sort: "own", stopGlyphs: mapGlyphs }, obs);
+    return s !== null && "stop" in s && s.stop === "the rest" ? { ...s, stop: "the den" } : s;
+  },
   slice,
   cues,
   stage,
