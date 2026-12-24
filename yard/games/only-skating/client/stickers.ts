@@ -13,6 +13,7 @@ import type { CSSProperties } from "react";
 import type { Kind } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { STICKER } from "./skin/inks.ts";
+import { WENT_THERE } from "./pointed.ts";
 
 /** A point of an outline's top: `x` along it from 0 to 1, `y` down from it in shares of the sticker's width. */
 type Point = readonly [x: number, y: number];
@@ -59,6 +60,14 @@ export function cutPath(kinds: readonly Kind[], unit = "cqw"): string {
 export function cutLine(kinds: readonly Kind[], w: number, h: number): string {
   const r = ROUND * w, top = topOf(kinds).map(([x, y]) => `${num(x * w)} ${num(Math.max(0, y) * w)}`);
   return `M${top.join(" L")} L${num(w)} ${num(h - r)} Q${num(w)} ${num(h)} ${num(w - r)} ${num(h)} L${num(r)} ${num(h)} Q0 ${num(h)} 0 ${num(h - r)} Z`;
+}
+
+/** How far down a cut's edge lies `x` along it (0 to 1), in shares of the sticker's width. */
+export function cutAt(kinds: readonly Kind[], x: number): number {
+  const top = topOf(kinds), i = top.findIndex((p) => p[0] >= x);
+  if (i <= 0) return Math.max(0, top.at(i)![1]);
+  const [a, b] = [top[i - 1]!, top[i]!];
+  return Math.max(0, a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0] || 1));
 }
 
 /** How far down a cut's right corner lies, in shares of the sticker's width: what stands in that corner stands under it. */
@@ -157,6 +166,9 @@ ${LINED} > div > .card-text:has(> div:empty) { height: auto !important; }
 ${OWN} > div > .card-text { height: auto !important; max-height: calc(var(--words) - var(--in)); }
 ${OWN} > div > .card-text:not(:has(> div:empty)) { min-height: calc(var(--own, 0px) - var(--in)) !important; }
 ${LINED} > [data-card-points] { font-size: min(calc(var(--strip) * 0.76), 20cqw) !important; }
+/* Where a card is as narrow as a phone's beside the map (map-offers.tsx), its name has the strip to itself, and the number stands on that over the cost. */
+[data-name-alone] > ${CARD} .card-bar { padding-right: 3cqw !important; }
+[data-name-alone] > ${CARD} > [data-card-points] { left: 13cqw; right: auto; translate: 0 calc(-50% - var(--strip) / 2); padding: 1px 4px 0; background: var(--game-ink); border-radius: 4px 4px 0 0; }
 ${CARD} .card-text { order: 2; padding: 1.5cqw 4.5cqw 2cqw !important; margin: 0 !important; }
 /* One that is fixed has its face further in, and its words the same room as the plain one's: read side by side in a list, they break alike and are as large. */
 ${LINED}[data-upgraded] .card-text:not(:has(> div:empty)) { padding: 0.3cqw 2.1cqw 0.8cqw !important; }
@@ -196,8 +208,8 @@ ${CARD} [data-card-marks] [data-glyph="health"] path { fill: var(--game-verdigri
 ${KINDS.map((k, i) => `${CARD} [data-card-marks] [data-glyph="otherkind"] path:nth-of-type(${i + 1}) { stroke: ${STICKER.ink[k]}; }`).join("\n")}
 /* No card is read at under 16 px (lead, 2026-12-23): one whose words had to go lower grows under the pointer. */
 @media (hover: hover) {
-  [data-hand]:not([data-dragged]) [data-hand-card]:has([data-small-words]):not([data-up]):hover { z-index: 4; }
-  [data-hand]:not([data-dragged]) [data-hand-card]:has([data-small-words]):not([data-up]):hover > button { scale: 1.2; transform-origin: 50% 100%; transition: scale var(--grab) ease-out, translate var(--grab) ease-out; }
+  ${WENT_THERE} [data-hand]:not([data-dragged]) [data-hand-card]:has([data-small-words]):not([data-up]):hover { z-index: 4; }
+  ${WENT_THERE} [data-hand]:not([data-dragged]) [data-hand-card]:has([data-small-words]):not([data-up]):hover > button { scale: 1.2; transform-origin: 50% 100%; transition: scale var(--grab) ease-out, translate var(--grab) ease-out; }
 }
 /* Held, or looked at in a fan, it straightens. */
 [data-fan]:is(:hover, :focus-visible) .card, .card[data-selected="true"], [data-peek] .card { rotate: 0deg; }

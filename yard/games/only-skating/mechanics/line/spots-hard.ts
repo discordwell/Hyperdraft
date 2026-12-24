@@ -18,7 +18,7 @@ import { paysFor } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import { landsNow } from "./landing.ts";
 import type { SpotAt, SpotRow } from "./spot-verbs.ts";
-import { PLACE, bad, costs, empties, figure, isHard, kindOf, lotsLeft, moved, placeCostsHer, placeHitsHer, stepped, stepsIn, theirs } from "./spot-verbs.ts";
+import { PLACE, bad, costs, empties, figure, isHard, kindOf, lotsLeft, moved, placeCostsHer, placeHitsHer, stepped, stepsIn, theirs, wordsOnly } from "./spot-verbs.ts";
 
 /** The stone hand has five fingers. */
 const FINGERS = 5;
@@ -117,7 +117,7 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
     more: "Each turn he puts up one more, against the kind you did most. Do a trick with a sign against it and it hits you; a landing on a sign goes on through it.",
     name: "One more sign",
     thing: "signs",
-    sign: (_, at) => figure(at === null ? 1 : banned(at).length, [{ does: "up" }]),
+    sign: (_, at) => figure(at === null ? 1 : null, [wordsOnly({ does: "up" })]),
     pays: [],
     place: true,
     allFight: true,

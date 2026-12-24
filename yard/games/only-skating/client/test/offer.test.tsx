@@ -167,7 +167,9 @@ describe("the gods' offer", () => {
   // LN577 (the owner, 2026-12-19: "It needs to be a bit more sinister"; packet-vigil.md section 7): each blessing is held
   // out of the dark under its god's mark and name. A blessing is usually a trap, and its price is written on it: the feat
   // its god asks now, in the kinds' symbols, and the Bailiff who comes until it is landed.
-  it("holds each blessing out of the dark under its god's name, with the feat it asks now and its Bailiff on it, and in its explanation", () => {
+  // A stranger (2026-12-24) read the slip as a price, "20, 3, four signs, a small box and 3": what she gets comes first, one
+  // word stands before what is wanted for it, and its Bailiff's numbers and her deck's are on the large page alone.
+  it("holds each blessing out of the dark under its god's name, then the feat it asks now with no number beside it, and all of the price in its explanation", () => {
     const o = observe(game, first);
     const owed = (client.engine.observe(first) as SkateObs).gods.owed.map((d) => d.god);
     const html = renderState(client, first, [1440, 900]);
@@ -185,9 +187,10 @@ describe("the gods' offer", () => {
       const line = inner.slice(inner.indexOf(`data-price-act="${act}"`)).split("data-price-act")[1]!;
       const way = waysToPay(def.god, act, [])[0]!;
       const drawn = line.slice(line.indexOf(`data-way="${way.feat}"`)).split("data-way")[1]!;
-      for (const k of KINDS) expect(drawn.split("data-have")[0]!.split("data-price-bailiff")[0]!.split(`data-glyph="${k}"`).length - 1, `${r.id} ${k}`).toBe(way.needs[k]);
-      const him = bailiffFor(game, def.god, act, 0);
-      expect(line.replace(/<[^>]*>/g, " ")).toMatch(new RegExp(`${him.hp}\\s+${him.hit}`));
+      for (const k of KINDS) expect(drawn.split(`data-glyph="${k}"`).length - 1, `${r.id} ${k}`).toBe(way.needs[k]);
+      const says = line.slice(line.indexOf(">") + 1).replace(/<[^>]*>/g, " ").trim().split(/\s+/);
+      expect(says.filter((x) => x !== "or"), r.id).toEqual(["Land"]);
+      expect(inner.indexOf("data-words=\"rules\""), r.id).toBeLessThan(inner.indexOf("data-price"));
       expect(unescape(tag), r.id).toContain(askWords(def.god, act));
       expect(unescape(tag), r.id).toContain(priceWords(debtPrice(game, def.god, act, 0, [])));
     }

@@ -428,7 +428,7 @@ describe("the golden hand", () => {
   const cueOf = (land: ReturnType<typeof landed>) => only(land.laid.filter((c) => isMech(c, LINE, LINE_EV.hand)), "hands");
 
   it("comes once the blow has landed: a high five for five tricks and a fist bump for six, held until its coin is paid, and a click ends it", () => {
-    for (const [n, pose] of [[5, "high_five"], [6, "fist_bump"]] as const) {
+    for (const [n, pose] of [[5, "golden_five"], [6, "fist_bump"]] as const) {
       const land = landed(n), cue = cueOf(land);
       expect(cue.at).toBeGreaterThan(land.laid.findLast((c) => c.beats.some((b) => b.beat === "hit" && b.who !== FIG.hero))!.at);
       expect(cue.beats).toMatchObject([{ beat: "pose", who: FIG.hero, pose }, { beat: "hold", press: "ends" }]);
@@ -438,7 +438,7 @@ describe("the golden hand", () => {
   });
 
   it("with motion off, holds the two hands together long enough to be seen", () => {
-    expect(cueOf(landed(5, "off")).beats).toMatchObject([{ beat: "pose", pose: "high_five", ms: HOLD.handStill }, { beat: "hold", ms: HOLD.handStill }]);
+    expect(cueOf(landed(5, "off")).beats).toMatchObject([{ beat: "pose", pose: "golden_five", ms: HOLD.handStill }, { beat: "hold", ms: HOLD.handStill }]);
   });
 });
 

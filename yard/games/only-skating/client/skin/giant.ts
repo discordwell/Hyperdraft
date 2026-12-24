@@ -22,7 +22,7 @@ import { bent, blend, mix, type Move } from './poses.ts';
 const TALL = 176;
 /** How long the parts of an arm and of a leg are. */
 const ARM = 40, LEG = 36;
-const DYE = { stone: 0x6d675f, pale: 0x857c6f, dark: 0x4d4843, core: 0x191716, moss: 0x4a5138, wood: 0x5d432c, iron: P.iron, eye: 0xffb347 } as const;
+const DYE = { stone: 0x6d675f, pale: 0x857c6f, dark: 0x4d4843, core: 0x191716, moss: 0x4a5138, soot: 0x3a3531, wood: 0x5d432c, iron: P.iron, eye: 0xffb347 } as const;
 
 /** One way he sits: his hips, how far he is bent to the front, over to his left and round, his head, his two fists, the left one on the page first, and how the hammer in each lies: 0 upright, and over to the left. */
 type Stand = { readonly hips: Pt; readonly bow: number; readonly lean: number; readonly turn: number; readonly head: number; readonly fists: readonly [Pt, Pt]; readonly shafts: readonly [number, number] };
@@ -54,14 +54,26 @@ function bend(from: Pt, to: Pt, long: number, out: Pt): Pt {
   return v(from).addScaledVector(way, .5).addScaledVector(side, Math.sqrt(Math.max(0, long*long-d*d/4))).toArray();
 }
 
+/** What years at the gate have left on the front of a stone, `w` by `h` about its middle: a crack through it, the soot of the lamps under its upper edge, or moss on its lower one. Most have nothing. */
+function aged(p: T.Object3D, r: () => number, x: number, y: number, z: number, w: number, h: number): void {
+  const what = r();
+  if (what < .3) {
+    const side = r() < .5 ? -1 : 1, at = x+(r()-.5)*w*.5, lie = side*(.35+r()*.4), long = h*.52;
+    box(p, DYE.core, at, y+h*.25, z, .9, long, .7, 0, lie); box(p, DYE.core, at+side*long*.42, y-h*.2, z, .75, long*.8, .7, 0, -lie*.7);
+  } else if (what < .52) box(p, DYE.soot, x+(r()-.5)*w*.2, y+h*.28, z-.5, w*(.5+r()*.4), h*.4, .8, 0, (r()-.5)*.08);
+  else if (what < .68) { box(p, DYE.moss, x-w*.12, y-h*.42, z-.2, w*(.4+r()*.3), h*.2, 1.6, .5); box(p, DYE.moss, x+w*.16, y-h*.36, z, w*.2, h*.28, 1.4, .5); }
+}
+
 /** A course of the wall: so many stones side by side, no two of one size or quite straight, over the dark they are laid on. */
 function course(p: T.Object3D, r: () => number, y: number, h: number, w: number, d: number, n: number, x = 0, z = 0): void {
   box(p, DYE.core, x, y+h/2, z, w-5, h+1.5, d-5);
   const cuts = Array.from({ length: n }, () => .8+r()*.5), all = cuts.reduce((a, b) => a+b, 0);
+  const worn = random(Math.round(w*13+y*7+h*3+n));
   let at = x-w/2;
   for (const c of cuts) {
     const wide = w*c/all, dye = [DYE.stone, DYE.stone, DYE.pale, DYE.dark][Math.floor(r()*4)]!;
     box(p, dye, at+wide/2, y+h/2+(r()-.5)*1.2, z+(r()-.5)*2, wide-1.7, h-1.5, d+(r()-.5)*3, 2.2, (r()-.5)*.03);
+    aged(p, worn, at+wide/2, y+h/2, z+d/2+1.1, wide-3, h-3);
     at += wide;
   }
 }

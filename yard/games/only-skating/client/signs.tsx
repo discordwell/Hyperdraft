@@ -43,20 +43,21 @@ export function plateOf(all: readonly Kind[]): readonly { readonly kinds: readon
  */
 export const plateScale = (wide: number, picture: number): number => (wide <= 0 ? 1 : Math.min(1, Math.max(0, picture - 4 * INSIDE) / wide));
 
-/** A card's own points: how many, and whether they go on after the multiplier. `now`: a fix makes them so. `up`: the fight has raised them past what the card is worth by itself, and by what. */
-type Points = Pick<Said, "n" | "plain"> & { readonly now?: boolean; readonly up?: string };
+/** A card's own points: how many, and whether they go on after the multiplier. `now`: a fix makes them so. `up`: the fight has raised them past what the card is worth by itself, and by what. `down`: it counts for less than the whole of itself, and why. */
+type Points = Pick<Said, "n" | "plain"> & { readonly now?: boolean; readonly up?: string; readonly down?: string };
 
 /** What `CardFace.pinned` says for a card that lays these on the line, adds these points and takes these from her; nothing for one that names no kind at all, adds none and takes nothing. */
 export const signsPinned = (symbols: readonly Kind[], text: string, points: Points | null, takes: readonly Take[] = []): string | undefined =>
   symbols.length > 0 || points !== null || takes.length > 0
-    ? [...symbols, ...(points === null ? [] : [`${points.plain ? PLAIN : LINE}${points.n}${points.now === true ? NOW : ""}${points.up === undefined ? "" : `${RAISED}${encodeURIComponent(points.up)}`}`]), ...takes.map((t) => `${TAKES}${t.of}:${t.n ?? ""}`)].join(" ")
+    ? [...symbols, ...(points === null ? [] : [`${points.plain ? PLAIN : LINE}${points.n}${points.now === true ? NOW : ""}${points.up === undefined ? "" : `${RAISED}${encodeURIComponent(points.up)}`}${points.down === undefined ? "" : `${LOWERED}${encodeURIComponent(points.down)}`}`]), ...takes.map((t) => `${TAKES}${t.of}:${t.n ?? ""}`)].join(" ")
     : KIND_SAID.test(text) ? "" : undefined;
-const PLAIN = "plain:", LINE = "line:", NOW = ":now", RAISED = ":up=", TAKES = "takes:";
+const PLAIN = "plain:", LINE = "line:", NOW = ":now", RAISED = ":up=", LOWERED = ":down=", TAKES = "takes:";
 /** `signsPinned` read back. */
 export function pinnedOf(pinned: string): { readonly symbols: readonly Kind[]; readonly points: Points | null; readonly takes: readonly Take[] } {
-  const all = pinned.split(" ").filter((x) => x !== ""), own = all.find((x) => x.startsWith(PLAIN) || x.startsWith(LINE)), up = own?.split(RAISED)[1];
+  const all = pinned.split(" ").filter((x) => x !== ""), own = all.find((x) => x.startsWith(PLAIN) || x.startsWith(LINE));
+  const [rest, down] = own?.split(LOWERED) ?? [], [said, up] = rest?.split(RAISED) ?? [];
   const takes = all.filter((x) => x.startsWith(TAKES)).map((x): Take => { const [, of, n] = x.split(":"); return { of: of as TakeOf, n: n === "" ? null : Number(n) }; });
-  return { symbols: all.filter((x) => x !== own && !x.startsWith(TAKES)) as Kind[], points: own === undefined ? null : { n: Number(own.split(":")[1]), plain: own.startsWith(PLAIN), ...(own.split(RAISED)[0]!.endsWith(NOW) ? { now: true } : {}), ...(up === undefined ? {} : { up: decodeURIComponent(up) }) }, takes };
+  return { symbols: all.filter((x) => x !== own && !x.startsWith(TAKES)) as Kind[], points: own === undefined ? null : { n: Number(own.split(":")[1]), plain: own.startsWith(PLAIN), ...(said!.endsWith(NOW) ? { now: true } : {}), ...(up === undefined ? {} : { up: decodeURIComponent(up) }), ...(down === undefined ? {} : { down: decodeURIComponent(down) }) }, takes };
 }
 /** A face as a fix of the card it was: its new words are marked by the frame, and its number here where that is new. */
 export function fixedFrom(was: CardFace, face: CardFace): CardFace {
@@ -74,8 +75,14 @@ export function scoringNothing(face: CardFace): CardFace {
   const marks = face.marks?.map((row) => row.map((m) => (m.text?.startsWith("+") === true ? { ...m, text: "+0" } : m)));
   return { ...face, ...(marks === undefined ? {} : { marks }), ...(points === null ? {} : { pinned: signsPinned(symbols, "", { n: 0, plain: points.plain }, takes) ?? "" }) };
 }
-/** A number the fight has raised, in the frame's own ink for one that is more than what is printed (the shell's `.card-now`). */
+/** The face of a card that counts for less than the whole of itself (`why`: line/stale.ts `againLine`): its points paler where they stand. */
+export function countingLess(face: CardFace, why: string): CardFace {
+  const { symbols, points, takes } = pinnedOf(face.pinned ?? "");
+  return points === null ? face : { ...face, pinned: signsPinned(symbols, "", { ...points, down: why }, takes) ?? "" };
+}
+/** A number the fight has raised, and one it has lowered, each in the frame's own ink for one that is more or less than what is printed (the shell's `.card-now`). */
 const MORE_INK = "var(--now-more, var(--focus))";
+const LESS_INK = (own: string): string => `var(--now-less, color-mix(in srgb, ${own} 55%, transparent))`;
 const KIND_SAID = /\b(spin|grind|hand trick|flip)s?\b/i;
 
 /** The sign before a kind's word, drawn by the word itself, so the two are never on two lines and the rule's text stays the text. */
@@ -84,6 +91,8 @@ const beforeWords = (): string =>
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -14 28 28"><path fill-rule="evenodd" d="${icons[k]}" fill="${STICKER.ink[k]}"/></svg>`;
     return `.card-text [data-term="${TERM.kind[k]}"]::before { background-image: url("data:image/svg+xml,${encodeURIComponent(svg)}"); }`;
   }).join("\n") +
+  // A raised number is as green on the card's paper as on its strip, and as dark as paper needs.
+  "\n.card-text, [data-card-marks] { --now-more: color-mix(in srgb, var(--focus) 38%, #0c2119); }" +
   `\n${KINDS.map((k) => `.card-text [data-term="${TERM.kind[k]}"]`).join(", ")} { white-space: nowrap; }` +
   `\n${KINDS.map((k) => `.card-text [data-term="${TERM.kind[k]}"]::before`).join(", ")} { content: ""; display: inline-block; width: 1.25em; height: 1.25em; margin-right: 0.16em; vertical-align: -0.28em; background-size: contain; background-repeat: no-repeat; }`;
 
@@ -159,12 +168,12 @@ export function CardSigns(props: { readonly pinned: string; readonly h: number; 
     if (card !== null) placeSigns(card);
   });
   // On a narrow card and on a phone they stand among what the card gives (the frame's marks), raised there as here.
-  const raised = points?.up !== undefined;
+  const raised = points?.up !== undefined, lowered = points?.down !== undefined;
   useLayoutEffect(() => {
-    for (const el of cut.current?.closest(".card")?.querySelectorAll<HTMLElement>("[data-card-marks] *") ?? []) if (el.childElementCount === 0 && el.textContent?.startsWith("+") === true) el.style.color = raised ? MORE_INK : "";
+    for (const el of cut.current?.closest(".card")?.querySelectorAll<HTMLElement>("[data-card-marks] *") ?? []) if (el.childElementCount === 0 && el.textContent?.startsWith("+") === true) el.style.color = lowered ? LESS_INK("currentColor") : raised ? MORE_INK : "";
   });
   const px = Math.max(14, Math.min(28, Math.round(props.h * 0.11)));
-  const tip = useCardPart(points === null ? { title: "", line: "" } : { title: `+${points.n} ${points.plain ? "damage" : "to the line"}`, line: `${points.up === undefined ? "" : `${points.up} `}${points.plain ? "The multiplier doesn't touch it." : "It is multiplied when you land."}` });
+  const tip = useCardPart(points === null ? { title: "", line: "" } : { title: `+${points.n} ${points.plain ? "damage" : "to the line"}`, line: `${[points.down, points.up].filter((x) => x !== undefined).map((x) => `${x} `).join("")}${points.plain ? "The multiplier doesn't touch it." : "It is multiplied when you land."}` });
   return (
     <>
       <style href="skate-kind-signs" precedence="default">
@@ -172,7 +181,7 @@ export function CardSigns(props: { readonly pinned: string; readonly h: number; 
       </style>
       <span ref={cut} hidden data-cut={cutName(all)} />
       {points !== null && props.cutOnly !== true && (
-        <span {...tip} ref={(el) => { number.current = el; tip.ref(el); }} role="img" aria-label={`+${points.n} ${points.plain ? "damage" : "to the line"}`} data-card-points={points.plain ? "plain" : "line"} {...(raised ? { "data-raised": "" } : {})} className="display" style={{ position: "absolute", top: 0, lineHeight: 1, fontSize: Math.max(18, Math.min(30, Math.round(props.h * 0.14))), color: raised ? MORE_INK : points.plain ? "var(--game-bone)" : "var(--game-spin)", ...(points.now === true ? { borderBottom: "2px solid var(--focus)" } : {}) }}>
+        <span {...tip} ref={(el) => { number.current = el; tip.ref(el); }} role="img" aria-label={`+${points.n} ${points.plain ? "damage" : "to the line"}`} data-card-points={points.plain ? "plain" : "line"} {...(lowered ? { "data-lowered": "" } : raised ? { "data-raised": "" } : {})} className="display" style={{ position: "absolute", top: 0, lineHeight: 1, fontSize: Math.max(18, Math.min(30, Math.round(props.h * 0.14))), color: ((own) => (lowered ? LESS_INK(own) : raised ? MORE_INK : own))(points.plain ? "var(--game-bone)" : "var(--game-spin)"), ...(points.now === true ? { borderBottom: "2px solid var(--focus)" } : {}) }}>
           +{points.n}
         </span>
       )}

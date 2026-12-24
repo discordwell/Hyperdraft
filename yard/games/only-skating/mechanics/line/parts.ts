@@ -267,7 +267,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   strongbox: {
     now: { of: (h, p) => p.strongbox * Math.max(0, Math.floor((h.coin - p.strongboxOver) / p.strongboxPer)), mark: "land", says: (n) => `With the coin you'd have left, every landing deals ${n} more.` },
     least: 25,
-    says: (p) => `The landing that wins a fight pays ${p.strongboxPays} coin. Every landing deals ${p.strongbox} more for each ${p.strongboxPer} coin you hold over ${p.strongboxOver}.`,
+    says: (p) => `The landing that wins a fight pays you ${p.strongboxPays} coin. Every landing deals ${p.strongbox} more for each ${p.strongboxPer} coin you hold over ${p.strongboxOver}.`,
     did: plus,
     // Forty past what does nothing, on the mean of a run that shops, and the coin at what the player's policy gives for it.
     worth: (w, p) => w.landings * p.strongbox * Math.floor(40 / p.strongboxPer) * w.foe + 0.1 * p.strongboxPays,
@@ -341,7 +341,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   dumpster_key: {
     tidies: true,
-    says: (p) => `When you skip a card, you can throw one of yours away for ${p.keyCoin} coin.`,
+    says: (p) => `When you skip a card, you can pay ${p.keyCoin} coin to throw one of yours away.`,
     did: () => "Thrown away",
     // Half of what it was for nothing: she throws only what is worth the coin to her.
     worth: (w) => w.card,
@@ -380,7 +380,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   training_wheels: {
     suits: (c) => rides(c.card),
-    says: (p) => `You can't wipe out, and each ride on this line adds ${p.wheelsRide} to your multiplier. It stops at ${p.timesMost}, plus ${p.timesRide} for each ride.`,
+    says: (p) => `You can't wipe out, and each ride on this line adds ${p.wheelsRide} to your multiplier. Your multiplier stops at ${p.timesMost}, plus ${p.timesRide} for each ride.`,
     did: (n) => (n > 1 ? `Stops at \u00d7${n}` : "Still up"),
     worth: (w, p) => 0.7 * w.rides + w.landings * w.ridden * p.wheelsRide * w.line * w.foe,
     reads: ["wipe-out"],
@@ -541,8 +541,8 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["land", "trick"],
   },
   hat_on_the_ground: {
-    now: { of: (h, p) => (h.over === null ? null : hatPays(h.over, p)), mark: "gold", says: (n) => `Your last fight would have paid ${n} coin.` },
-    says: (p) => `Fights pay no coin. The landing that wins one pays ${p.hatWin}, and ${p.hatPer} more for each time it could have won the whole fight.`,
+    now: { of: (h, p) => (h.over === null ? null : hatPays(h.over, p)), mark: "gold", says: (n) => `Your last fight would have paid you ${n} coin.` },
+    says: (p) => `Fights pay no coin. The landing that wins one pays you ${p.hatWin}, and ${p.hatPer} more for each time it could have won the whole fight.`,
     did: (n) => `+${n} coin`,
     worth: () => 0.5,
     reads: ["coin", "land"],

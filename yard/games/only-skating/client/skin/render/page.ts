@@ -46,8 +46,8 @@ for (const id of ['trooper','sergeant','front_trooper','deep_trooper','knight','
 for (const id of ['provost','marshal','sister','wright','shrine_walker','crawler','swarm_mother','bought','privateer','huntsman','mummer','critic','seer']) {
   if (heights[id] !== undefined) portraits(id, ['idle','attack','hit']);
 }
-// Those who lie on the page after their fight as they fell, each in a window of his own.
-const FELLED: Readonly<Record<string, string>> = { 'felled.pay_wagon': 'pay_wagon' };
+// Those who lie on the page after their fight as they fell, each cut out in a window of his own; the picture there has him so before his own place.
+const FELLED: Readonly<Record<string, string>> = { 'felled.pay_wagon': 'pay_wagon', 'felled.giant': 'giant' };
 for (const [id, key] of Object.entries(FELLED)) { const { width, height } = portraitWindow(key, ['defeat'], id); add(id, 'figure', width, height); }
 // The undercity's.
 for (const id of BELOW_IDS) portraits(id, ['idle','attack','hit']);
