@@ -26,7 +26,7 @@ import { projectView } from "../view.ts";
 import type { MechanicId } from "../mechanic.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { hash32, rollShuffle, shuffled } from "../rng.ts";
+import { hash32, shuffled } from "../rng.ts";
 import { answerOf } from "./answer.ts";
 import { cloneState } from "./clone.ts";
 import { blowsToCome } from "./enemy-turn.ts";
@@ -281,36 +281,29 @@ export function waysUnseen(s: GameState, kind: UnseenKind = byCard): number {
   return Math.max(3, unseen.length, spent.length);
 }
 
+/** The `way`th of these kinds first, then one of each kind after it in turn. With one kind alone the cards themselves take turns on top. */
+function laid(kinds: readonly (readonly CardUid[])[], way: number): CardUid[] {
+  const n = kinds.reduce((sum, k) => sum + k.length, 0);
+  const out: CardUid[] = [];
+  for (let k = 0; out.length < n; k++) for (let i = 0; i < kinds.length; i++) out.push(...kinds[(way + i) % kinds.length]!.slice(k, k + 1));
+  return kinds.length > 1 || n === 0 ? out : [...out.slice(way % n), ...out.slice(0, way % n)];
+}
+
 /**
  * `redrawPiles`, with the unseen cards as unlike the other ways as they can lie: the `way`th kind of them on top, then one
- * of each kind after it in turn; and where the pile is near its end, a seed that deals the `way`th kind of the spent cards
- * first. What comes the same in every way does not hang on a card nobody has seen, so it may be told; what a seeded shuffle
- * or two have in common may only be likely.
+ * of each kind after it in turn; and the spent ones so too, where they may be dealt again before the turn is over. What comes
+ * the same in every way does not hang on a card nobody has seen, so it may be told; what a seeded shuffle or two have in
+ * common may only be likely. Regression (2026-12-24): with two cards spent and none to draw, three seeds dealt the same one
+ * first, and the page said what The Other Mr. Sloane would do with it; and the Croupier's bill hangs on the card after it.
  */
 export function redrawOtherwise(s: GameState, way: number, kind: UnseenKind = byCard): void {
-  const { unseen: kinds, spent } = kindsUnseen(s, kind);
+  const { unseen, spent } = kindsUnseen(s, kind);
   redrawPiles(s, seed(way + 1));
   if (s.screen.screen !== "encounter") return;
   const { enc } = s.screen;
-  if (spent.length > 1) {
-    const first = spent[way % spent.length]!;
-    // Regression (2026-12-24): with two cards in the spent pile and none to draw, three seeds dealt the same one first, and the page
-    // said what The Other Mr. Sloane would do with it.
-    for (let k = 0; k < SEEDS_TRIED; k++) {
-      const at = seed(hash32(seed(way + 1), rngKeys.sampleUnseen(), k));
-      if (!first.includes(rollShuffle({ ...s.run, seed: at }, rngKeys.shuffle(enc.key, enc.shuffles + 1), enc.piles.discard)[0]!)) continue;
-      s.run = { ...s.run, seed: at };
-      break;
-    }
-  }
-  const n = enc.piles.unseen.length;
-  if (n === 0) return;
-  const out: CardUid[] = [];
-  for (let k = 0; out.length < n; k++) for (let i = 0; i < kinds.length; i++) out.push(...kinds[(way + i) % kinds.length]!.slice(k, k + 1));
-  // With one kind alone the cards themselves take turns on top.
-  enc.piles.unseen = kinds.length > 1 ? out : [...out.slice(way % n), ...out.slice(0, way % n)];
+  enc.piles.unseen = laid(unseen, way);
+  if (spent.length > 0) s.run = { ...s.run, forced: { [rngKeys.shuffle(enc.key, enc.shuffles + 1)]: { forced: "first", uids: laid(spent, way) } } };
 }
-const SEEDS_TRIED = 200;
 
 /** What several ways it could go have in common, in order: what is sure of them all. */
 export function inCommon(ways: readonly (readonly string[])[]): readonly string[] {

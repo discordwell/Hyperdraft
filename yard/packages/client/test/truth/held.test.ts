@@ -14,7 +14,7 @@ import { checkHeld, checkUndo, sessionAt } from "./held.ts";
 const FOUND: Readonly<Record<number, number>> = {
   90000044: 3, 93000183: 1, 93000922: 11,
   // A hidden move, a room that holds a blow back, a pair drawn, and a draw pile that is empty.
-  93001246: 15, 93001590: 3, 93001911: 5, 94000822: 3, 96000450: 5,
+  93001246: 15, 93001590: 3, 93001911: 5, 94000822: 3, 95000259: 14, 96000450: 5,
 };
 
 describe("a card held over the room", () => {
@@ -52,7 +52,7 @@ describe("a card held over the room", () => {
   ] as const)("in %s, %s with %j", (kase, card, relics) => {
     for (const tier of [0, 1]) {
       const first = firstTurnState(noir, kase, { cards: Array.from({ length: 30 }, () => card), relics });
-      for (const c of Object.values(first.run.deck)) if (c.card === card) Object.assign(c, { tier });
+      for (const c of Object.values(first.run.deck)) if (c.card === card) (c as { tier: number }).tier = tier;
       const game = gameForRun(noir, first.run);
       const second = step(game, first, spendAction([]));
       if (!second.ok) throw new Error("the first turn does not end");
