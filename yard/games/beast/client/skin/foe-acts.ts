@@ -119,8 +119,9 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   // ---- Act 3
   // SCP-2662 rolls in front of the one he aims at, stands there for the card, and goes back.
   stepsIn: { ms: 1150, aim: "on", at: (t, to) => ({ across: (to === null ? -0.6 : to.across - 0.35) * trip(t, 0, L - 40, 760, 1150), up: leap(t, 0, L - 40, 0.12) + leap(t, 760, 1100, 0.08), attack: 0.4 * trip(t, 120, L, 700, 1000) }) },
-  // The Hammer Down strides up to the cage, stands wide before it with his baton out, and goes back.
-  noBars: { ms: 900, aim: "none", at: (t) => ({ across: -0.5 * trip(t, 0, L - 40, 600, 900), up: leap(t, 0, L - 40, 0.1), wide: 1 + 0.22 * trip(t, 120, L, 560, 760), attack: 0.6 * trip(t, 120, L, 560, 800) }) },
+  // SCP-1175 screams, crosses the yard at a run, beats the new bar flat as it goes up, and walks back to its place (scps/goat.ts; it was the Hammer
+  // Down's until 2026-12-24, who strode up to the cage and stood wide before it).
+  noBars: { ms: 1300, aim: "none", at: (t) => ({ across: -0.62 * trip(t, 20, L - 20, 640, 1290), attack: 0.6 * trip(t, 120, L, 560, 800), own: t / 1300 }) },
   // SCP-079 has one card too many: it jumps on its trolley, shakes from side to side with its cables out, and settles.
   // SCP-106 sinks out of sight and comes up again as he goes from card to card; caught, he is jerked up out of his stain and shakes.
   comesUp: { ms: 460, aim: "none", at: (t) => ({ tall: 1 - 0.3 * trip(t, 0, 150, 200, 440), wide: 1 + 0.12 * trip(t, 0, 150, 200, 440) }) },
@@ -601,8 +602,8 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   penguin: "braced",
   suit: { "Hands Up": "braced", Claws: "braced_2" },
   // Fourteen more numbers (2026-12-24; scps/), stand-ins yet: a posture for all of a kind's blows.
-  squonk: { "Sob at You": "braced", "Slip in the Puddle": "braced_2", "Burst into Tears": "braced_3" }, robot: { "Pinch Your Shin": "braced", "Fall on Your Foot": "braced_2" }, brass: "tilts", ink: "tilts", grub: "tilts", hawk: "cocks", hider: "cocks", snake: "tilts",
-  squid: "tilts", corgi: "crouches", goat: "cocks", gator: "crouches", truck: "tilts", crab: "tilts",
+  squonk: { "Sob at You": "braced", "Slip in the Puddle": "braced_2", "Burst into Tears": "braced_3" }, robot: { "Pinch Your Shin": "braced", "Fall on Your Foot": "braced_2" }, brass: "tilts", ink: { Drip: "braced", "Bleed Through": "braced_2" }, grub: "tilts", hawk: "cocks", hider: "cocks", snake: "tilts",
+  squid: "tilts", corgi: "crouches", goat: { "Horns Down": "braced", "Sickle and Staff": "braced_2" }, gator: "crouches", truck: "tilts", crab: "tilts",
   director: { "Hold Him": "orders", "Stand Aside": "orders", "Shutters Down": "switches" },
 };
 /** The posture a thing has before a move of its own that will hit him; null for one that has none: the Hard rooms' and the bosses', but O-5's (the Doorman has `DOORMAN_READY`). */
