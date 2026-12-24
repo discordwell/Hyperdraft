@@ -36,7 +36,7 @@ const VOWEL = /[aeiouy]/i;
 const OPENS = /^([bcdfgkpt][lr]|s[chklmnptw]|[cpstw]h|tw)$/i, CLOSES = /^(ng|ck|gh)$/i;
 
 /** Words made of two that the rule under this would break elsewhere. */
-const MADE_OF: Readonly<Record<string, number>> = { Groundswell: 6, Breakwater: 5, Tinderbox: 6, Lightkeeper: 5, Floodgates: 5, Fireflies: 4, Sandbags: 4 };
+const MADE_OF: Readonly<Record<string, number>> = { Groundswell: 6, Shellback: 5, Breakers: 5, Breakwater: 5, Tinderbox: 6, Lightkeeper: 5, Soundings: 5, Mooring: 4 };
 
 /** A word broken once, as near its middle as it is said in two: Search-light, Tinder-box. */
 export function halved(word: string): string {
