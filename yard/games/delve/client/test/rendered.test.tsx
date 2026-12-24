@@ -1752,14 +1752,13 @@ describe("a foe just in", () => {
     const page = render(s);
     const head = page.slice(page.indexOf(`data-head-of="${foeFigure(uid)}"`)).split("</div></div>")[0]!;
     expect(head).toContain('data-chip-glyph="waits"');
-    // 2026-12-23, as asked: "above a head only what the foe is about to do". What it does after that is listed with its
-    // other signs, by the number under its feet.
+    // 2026-12-23, as asked: "above a head only what the foe is about to do". What it does after that is in its figure's
+    // words and its row of moves, and under its feet nothing counts it a second time (2026-12-24).
     expect(head).not.toContain('data-chip-glyph="hit"');
     expect(head).toContain(html(JUST_IN_LINE.slice(0, -1)));
     const line = page.split(`data-marks-of="${foeFigure(uid)}"`)[1]!.split("</div>")[0]!;
-    const bite = just.intent!.parts.find((p) => p.part === "hit") as { readonly perHit: number };
-    expect(line).toContain(html(`After that it uses ${just.intent!.name}.`));
-    expect(line).toMatch(new RegExp(`for ${bite.perHit}\\b`));
+    expect(line).not.toContain(html(just.intent!.name));
+    expect(tagsWith(page, { "data-figure-tip": foeFigure(uid) })[0]).toContain(html(`${JUST_IN_LINE.slice(0, -1)}, then uses ${just.intent!.name}.`));
     expect(head).not.toContain("Next turn, ");
     // A foe not just in still shows its move.
     const other = enc.enemies.find((e) => (e.uid as unknown as number) !== uid)!;
