@@ -273,8 +273,8 @@ button.enc-block { --tick: 1.05; }
 .enc-optional[data-control] .enc-pay { border-radius: calc(5 * var(--u)); padding-right: calc(5 * var(--u)); }
 .enc-optional[data-fills="true"] .enc-pay { background: var(--step-done); }
 .enc-optional[data-fills="true"] .enc-reward { color: var(--on-step-done); --cut: var(--step-done); }
-/* On the step pressed to go first, at its corner: a name begins 11 of its units in, so the sign ends there. */
-.enc-first { position: absolute; left: calc(-11 * var(--u)); top: calc(-9 * var(--u)); padding: calc(1 * var(--u)) calc(2 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--spot); color: var(--on-spot); font-size: calc(${asTextOf(15)} * var(--u)); line-height: 1.1; pointer-events: none; z-index: 1; }
+/* On the step pressed to go first, at its corner: a name begins 11 units from the tile's edge, so the sign ends there (3px: the tile's border). */
+.enc-first { position: absolute; left: calc(-11 * var(--u) - 3px); top: calc(-9 * var(--u)); padding: calc(1 * var(--u)) calc(2 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--spot); color: var(--on-spot); font-size: calc(${asTextOf(15)} * var(--u)); line-height: 1.1; pointer-events: none; z-index: 1; }
 .enc-put { position: absolute; left: calc(-3 * var(--u)); top: calc(100% - 1 * var(--u)); display: flex; gap: calc(2 * var(--u)); pointer-events: none; z-index: 1; }
 .enc-put > span { width: calc(26 * var(--u)); height: calc(20 * var(--u)); overflow: hidden; border: calc(1.5 * var(--u)) solid var(--ink); border-radius: calc(3 * var(--u)); box-shadow: 0 0 0 calc(1.5 * var(--u)) var(--spot); }
 .enc-pay { display: inline-flex; align-items: center; gap: calc(3 * var(--u)); }
