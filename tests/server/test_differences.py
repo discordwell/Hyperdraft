@@ -139,6 +139,21 @@ def test_a_hash_that_names_no_difference_gets_the_whole_script(shelf, asked):
     assert (status, headers["content-encoding"], zlib.decompress(body)) == (200, "br", THREE)
 
 
+def test_a_browser_that_unpacked_a_difference_is_not_sent_the_script_again(shelf):
+    """An open game brings a new build's scripts and starts again on them; the browser then asks for each once more, and
+    by then it holds the new one, from which there is no difference: Chrome 158 was sent all 337 KB again (2026-12-24)."""
+    browser = Browser(shelf)
+    tag = browser.ask(NEW, available_dictionary=named(TWO))[1]["etag"]
+    for holds in ({"available_dictionary": named(THREE)}, {"available_dictionary": named(TWO)}, {}):
+        status, headers, body = browser.ask(NEW, if_none_match=tag, **holds)
+        assert (status, headers["etag"], body) == (304, tag, b""), holds
+    assert browser.ask(NEW, if_none_match=browser.ask(NEW)[1]["etag"], available_dictionary=named(TWO))[0] == 304
+    # The tag of another script, or one that only looks like it.
+    other = browser.ask("assets/index-BBBB-_b2.js", available_dictionary=named(ONE))[1]["etag"]
+    for wrong in (other, tag.replace("-dcz-", "-dcb-"), tag.strip('"'), f'{tag[:-1]}0"', '"*"'):
+        assert browser.ask(NEW, if_none_match=wrong, available_dictionary=named(TWO))[0] == 200, wrong
+
+
 def test_a_part_is_a_part_of_the_whole_script(shelf):
     status, headers, body = Browser(shelf).ask(NEW, available_dictionary=named(TWO), range="bytes=0-9")
     assert (status, headers["content-encoding"], body) == (206, "br", zlib.compress(THREE, 9)[:10])

@@ -65,16 +65,26 @@ def _held(request: Request) -> bytes | None:
 
 
 def with_difference(whole: Response, name: str, version: Version, request: Request) -> Response:
-    """``whole``, the answer that sends the script ``name`` of ``version``, or the one that sends its difference."""
+    """``whole``, the answer that sends the script ``name`` of ``version``, or the one that sends its difference.
+
+    A difference's tag is the whole script's with what it is a difference from after it. A browser that asks whether the
+    script it unpacked from one is still the script is told so (304), whatever it holds by then: a game open while a
+    new build comes brings its scripts, starts again on them, and is asked for each a second time.
+    """
     match = _match(version, name) if switched_on() else None
     if match is None:
         return whole
     whole.headers["Use-As-Dictionary"] = f'match="/roguelike/{version.id}/{match}"'
     whole.headers["Vary"] = "Accept-Encoding, Available-Dictionary"
+    tag = whole.headers["ETag"].strip('"')
+    unpacked = re.search(rf'"{re.escape(tag)}(?:-{CODING}-[0-9a-f]{{16}})?"', request.headers.get("if-none-match", ""))
+    if unpacked:
+        whole.headers["ETag"] = unpacked.group()
+        return whole
     held = _held(request)
     # The file's name is made of the hash's 32 bytes, never of the letters in the request.
     body = _read(version, f"{name}.{held.hex()}.dcz") if held else None
     if body is None or not body.startswith(MAGIC + held):
         return whole
     headers = {k: v for k, v in whole.headers.items() if k not in ("content-length", "accept-ranges")}
-    return Response(body, headers={**headers, "content-encoding": CODING, "etag": f'"{held.hex()[:32]}-{CODING}"'})
+    return Response(body, headers={**headers, "content-encoding": CODING, "etag": f'"{tag}-{CODING}-{held.hex()[:16]}"'})
