@@ -22,6 +22,7 @@ import { pace } from "../client/move/pace.ts";
 import { Named, Picked } from "../client/picked.tsx";
 import type { Will } from "../client/point.ts";
 import { point } from "../client/point.ts";
+import { Signed } from "../client/signed.tsx";
 import { sound } from "../client/sound/mouth.ts";
 import { shut } from "../client/steps/open.ts";
 import { PICKS, WRECKS } from "../client/words.ts";
@@ -135,7 +136,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
         {waiting.map((t) => <button key={t.id} type="button" className="hf-waits" data-end={t.end} data-control={`wreck-${t.wreck}`} {...(looked === null ? {} : { "data-off": "" })} style={{ ...placed(t.all), "--wide": `${t.thing.w}px` } as CSSProperties} onClick={(e) => { e.stopPropagation(); if (now !== null) back(); choose(t.wreck); }}><Find t={t} held={false} />{worth(t.foe, true)}</button>)}
         {stowed.map((i) => <Stowed key={`in${i}`} at={inHer[i]!} foe={page.wrecks[i]!.foe} n={i} says={{ title: nameOf(page.wrecks[i]!.foe), line: WRECKS.worth(page.eat, page.feasts || page.strip.open ? page.strip.n : null, page.feasts) }} box={box} off={now !== null} back={last.current.before === i} onPress={() => { if (now !== null) back(); choose(i); }} />)}
         <Goals looked={looked} lifted={now !== null} goal={goal} can={can} box={box} obs={obs} into={page.wrecks[shown]?.at ?? null} says={{
-          ribs: <>{looked?.card != null && faceOf(looked.card).name}{page.graft.overboard && <small><Exchange obs={obs} room={page.graft} /></small>}</>,
+          ribs: <>{looked?.card != null && <Signed>{faceOf(looked.card).name}</Signed>}{page.graft.overboard && <small><Exchange obs={obs} room={page.graft} /></small>}</>,
           mouth: <><Mark name="blood" size={phone ? 13 : 19} />{obs.blood} → <u>{obs.blood + page.eat}</u>{page.feasts && page.strip.n > 0 && <><Icon id="box" size={phone ? 14 : 21} />{obs.containers} → <u>{obs.containers + page.strip.n}</u></>}</>,
           racks: page.strip.open ? <><Icon id="box" size={phone ? 14 : 21} />{obs.containers} → <u>{obs.containers + page.strip.n}</u></> : <>No free cubicle</>,
         }} full={!page.strip.open && !page.feasts} eats={() => took.current?.key.startsWith("eat:") === true && performance.now() - took.current.at < 300}>
@@ -179,7 +180,7 @@ function roomFor(lay: (more: number) => Laid, phone: boolean): Laid { let more =
 /** What a part is called, how strong it holds and what it does, over the hand that has it. */
 function Told({ card, size, wide }: { readonly card: CardOffer; readonly size: number; readonly wide: number }) {
   const face = faceOf(card);
-  return <span className="hf-hold-told" style={{ fontSize: size, left: `calc(50% - ${wide / 2}px)`, right: `calc(50% - ${wide / 2}px)` }}><b><Named {...PICKS.take(face.name)}>{face.name}</Named></b>{face.way !== null && <i>{face.way}</i>}<span><Does face={face} /></span></span>;
+  return <span className="hf-hold-told" style={{ fontSize: size, left: `calc(50% - ${wide / 2}px)`, right: `calc(50% - ${wide / 2}px)` }}><b><Named {...PICKS.take(face.name)}><Signed>{face.name}</Signed></Named></b>{face.way !== null && <i>{face.way}</i>}<span><Does face={face} /></span></span>;
 }
 /** The thing itself, as the page knows it: what is seen is drawn in her hand (`Hands`), and goes with it. */
 function Find({ t, held }: { readonly t: HandSpot; readonly held: boolean }) {
