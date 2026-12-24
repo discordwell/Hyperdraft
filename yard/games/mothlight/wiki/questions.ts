@@ -137,7 +137,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "jar-and-wick", q: `Does the wick still light if the ${relic("jar")} keeps my energy?`, a: `Yes. End your turn with exactly 1 energy and you gain the ${spark} Flame and keep the 1 too: your next turn starts with ${energy + 1} energy.`, also: [`with the ${relic("jar")} do I get the Flame and keep the 1 energy`, `do I keep the 1 energy if the wick lights with the ${relic("jar")}`] },
   ],
   "r:moth_dark": [
-    { id: "dark-and-wick", q: `Does the wick still light with the ${relic("dark")}?`, a: `Yes. End your turn with exactly 1 energy and you gain ${spark} Flame. Only your lantern never stays lit, so it no longer matters what energy you win with.`, also: [`do I still want 1 energy with the ${relic("dark")}`, `do I still get the ${spark} Flame with the ${relic("dark")}`] },
+    { id: "dark-and-wick", q: `Does the wick still light with the ${relic("dark")}?`, a: `Yes. End your turn with exactly 1 energy and you gain ${spark} Flame. But your lantern is never lit, whatever energy you win with.`, also: [`do I still want 1 energy with the ${relic("dark")}`, `do I still get the ${spark} Flame with the ${relic("dark")}`] },
   ],
   // ---- the lantern ------------------------------------------------------------------------------------------------------
   "t:lantern": [
