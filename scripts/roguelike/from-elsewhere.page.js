@@ -1,17 +1,19 @@
 // The page's own part in taking a game's files from a second, faster place (from-elsewhere.mjs writes it into the page, before
 // everything else in its head, and takes these lines out).
 //
-// there: the build's folder at the other place, "https://…/<version>/". moved: which of a build's files lie there, by their
-// names. probe: the file that is asked for first, one the page needs anyway. scripts: the page's own module scripts, which
-// begin once it is known where they come from.
+// there: the other place's address, "https://<project>/". moved: which of a build's files lie there, by their names. probe: the
+// file that is asked for first, one the page needs anyway. scripts: the page's own module scripts, which begin once it is known
+// where they come from.
 //
 // Every file is asked for there, and comes from the page's own server instead
 //   - all of them, where the other place does not answer: at once where it refuses, after `patience` where it says nothing (a
 //     filter in somebody's network), and then without asking for `silent` ms more;
 //   - one of them, where that one fails: a picture, a sound, a file that is fetched, a style sheet, a worker, or the page's
-//     script; the letters the page itself names have both addresses (from-elsewhere.mjs).
+//     script; the letters the page itself names have both addresses (from-elsewhere.mjs). After the third such file the place
+//     counts as gone.
 // The player is told nothing of it. Only a part of the script that is asked for later on, and what a style sheet names, have no
-// second way once the other place has answered.
+// second way once the other place has answered: the page goes on without that part as it does today, and takes everything from
+// its own server when it is next opened.
 //
 // What another address than the page's own would break is mended here, for every build, whatever it knows of this: a picture or
 // a sound without `crossorigin` cannot go into a texture, a canvas or the sound's context, a picture fetched ahead without it is
@@ -19,8 +21,6 @@
 (function (there, moved, probe, scripts, patience, silent) {
   "use strict";
   const here = new URL("./", document.baseURI).href;
-  // Any build's folder at that place: a page may ask for the files of the build after its own.
-  const place = new URL("../", there).href;
   const KEPT = "yard.elsewhere.silent";
   /** Whether the other place answers; null while it is not known. */
   let answers = null;
@@ -36,13 +36,16 @@
   };
   /** The file an address names, by its name in the build, or null for one that is none of them. */
   const nameIn = (url) => {
-    const at = whole(url);
-    if (at.startsWith(place)) return at.slice(place.length).replace(/^[^/]*\//, "");
-    return at.startsWith(here) && moved.test(at.slice(here.length)) ? at.slice(here.length) : null;
+    const at = whole(url), root = [there, here].find((r) => at.startsWith(r));
+    return root !== undefined && moved.test(at.slice(root.length)) ? at.slice(root.length) : null;
+  };
+  let lost = 0;
+  /** One file did not come from there. */
+  const missed = () => {
+    if (++lost === 3) answered(false);
   };
   const own = (name) => here + name;
-  /** Where a file is asked for: an address at the other place stays the one it is, for it may be another build's. */
-  const asked = (url, name) => (answers === false ? own(name) : whole(url).startsWith(place) ? whole(url) : there + name);
+  const asked = (name) => (answers === false ? own(name) : there + name);
 
   const src = (of, at = "src") => Object.getOwnPropertyDescriptor(of.prototype, at);
   /** Has `set` hear of every address an element of that kind is given, by whichever way. */
@@ -59,11 +62,12 @@
   const pending = new Set(), heard = new WeakSet(), href = src(HTMLLinkElement, "href");
   const plain = new Map([HTMLImageElement, HTMLMediaElement].map((of) => [of, src(of)]));
   const raw = (el, url) => plain.get(el instanceof HTMLImageElement ? HTMLImageElement : HTMLMediaElement).set.call(el, url);
-  const isTheirs = (el) => whole(el.src).startsWith(place);
+  const isTheirs = (el) => whole(el.src).startsWith(there);
   /** One that did not come from there is asked for here; whoever waits for it hears nothing of the first try. */
   const turn = (el) => {
     const plays = el instanceof HTMLMediaElement && !el.paused;
     raw(el, own(nameIn(el.src)));
+    missed();
     if (plays) el.play().catch(() => {});
   };
   const mend = (e) => {
@@ -80,24 +84,27 @@
       el.addEventListener("error", mend, true);
     }
     if (answers === null) pending.add(el);
-    set(asked(url, name));
+    set(asked(name));
   };
   given(HTMLImageElement, shown);
-  given(HTMLMediaElement, shown);
+  // Free static hosting sends a whole file where a part of it is asked for (Cloudflare's, December 2026). In Chromium a track goes
+  // round from such a place as from any other; Safari's engine played it once and was silent for good. So elsewhere than in
+  // Chromium a track comes from the page's own server, which sends parts. No page waits for one.
+  given(HTMLMediaElement, /^Google/.test(navigator.vendor) ? shown : (el, url, set) => set(nameIn(url) === null ? url : own(nameIn(url))));
   // What is fetched ahead for one of them is asked for as it will be.
   given(HTMLLinkElement, (el, url, set) => {
     const name = nameIn(url);
     if (name === null) return set(url);
     if (el.crossOrigin === null) el.crossOrigin = "anonymous";
-    set(asked(url, name));
+    set(asked(name));
   }, "href");
   const decode = HTMLImageElement.prototype.decode;
   HTMLImageElement.prototype.decode = function () {
     const first = this.src;
     return decode.call(this).catch((why) => {
       const name = nameIn(first);
-      if (name === null || !whole(first).startsWith(place)) throw why;
-      if (this.src === first) raw(this, own(name));
+      if (name === null || !whole(first).startsWith(there)) throw why;
+      if (this.src === first) turn(this);
       if (this.src !== own(name)) throw why;
       return decode.call(this);
     });
@@ -126,8 +133,9 @@
     if (name === null) return get.call(window, what, how);
     return new Promise((on) => once(on)).then(() => {
       if (answers === false) return get(own(name), how);
-      return intime(asked(what, name), how, 4 * patience).catch((why) => {
+      return intime(asked(name), how, 4 * patience).catch((why) => {
         if (how?.signal?.aborted) throw why;
+        missed();
         return get(own(name), how);
       });
     });
@@ -153,7 +161,7 @@ begin(${JSON.stringify(first)}).catch(() => begin(${JSON.stringify(second)})).th
       constructor(url, how) {
         const name = nameIn(url);
         if (name === null || answers !== true || how?.type !== "module") super(name === null ? url : own(name), how);
-        else super(URL.createObjectURL(new Blob([begins(asked(url, name), own(name))], { type: "text/javascript" })), how);
+        else super(URL.createObjectURL(new Blob([begins(asked(name), own(name))], { type: "text/javascript" })), how);
       }
     };
   }
@@ -164,7 +172,7 @@ begin(${JSON.stringify(first)}).catch(() => begin(${JSON.stringify(second)})).th
     const name = nameIn(url);
     if (name === null) return set(url);
     // Never two of them, one from each place: none is asked for before it is known which.
-    once(() => set(asked(url, name)));
+    once(() => set(asked(name)));
   });
   /** The page's script did not come from there, so nothing of it has run: all of it comes from here. */
   const anew = (lost) => {
@@ -178,14 +186,17 @@ begin(${JSON.stringify(first)}).catch(() => begin(${JSON.stringify(second)})).th
   addEventListener("error", (e) => {
     const el = e.target;
     if (el instanceof HTMLImageElement || el instanceof HTMLMediaElement) mend(e);
-    else if (el instanceof HTMLScriptElement && whole(el.src).startsWith(place)) {
+    else if (el instanceof HTMLScriptElement && whole(el.src).startsWith(there)) {
       e.stopImmediatePropagation();
       anew(el);
-    } else if (el instanceof HTMLLinkElement && el.rel === "stylesheet" && whole(el.href).startsWith(place)) {
+    } else if (el instanceof HTMLLinkElement && el.rel === "stylesheet" && whole(el.href).startsWith(there)) {
       e.stopImmediatePropagation();
       href.set.call(el, own(nameIn(el.href)));
+      missed();
     }
   }, true);
+  // What the bundler's own loader says where a later part of the script did not come.
+  addEventListener("vite:preloadError", () => answered(false));
   const ready = new Promise((on) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", on, { once: true }) : on()));
   for (const how of scripts)
     void ready.then(() => {
@@ -216,6 +227,10 @@ begin(${JSON.stringify(first)}).catch(() => begin(${JSON.stringify(second)})).th
     }
     if (!yes) {
       allBack();
+      // A letter still on its way from there keeps the page's set of them "loading" for good, though no word needs it any more:
+      // whoever waits for the set waits for those that are in it.
+      const letters = document.fonts;
+      Object.defineProperty(letters, "ready", { configurable: true, get: () => Promise.all([...letters].filter((f) => f.status === "loading").map((f) => f.loaded.catch(() => {}))).then(() => letters) });
       const later = new MutationObserver((seen) => {
         for (const { type, target, addedNodes } of seen) {
           if (type === "attributes") back(target);
@@ -224,8 +239,8 @@ begin(${JSON.stringify(first)}).catch(() => begin(${JSON.stringify(second)})).th
       });
       later.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["src", "href", "style"] });
       void ready.then(allBack);
-      // The page's own words name it; what its script draws names the place that script came from.
-      setTimeout(() => later.disconnect(), 60000);
+      // A script names the files of the place it came from: one that came from here names none of theirs.
+      if (first) setTimeout(() => later.disconnect(), 60000);
       for (const el of pending) if (isTheirs(el)) turn(el);
     }
     pending.clear();

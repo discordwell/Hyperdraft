@@ -9,7 +9,7 @@
 /** What `build.json` holds. */
 export type BuildFile = {
   readonly commit: string | null;
-  /** The page's first script by its address from the page, named by a hash of all it was built from; null in a file an earlier build wrote. */
+  /** The page's first script by its address from the page, or by its whole one where the files come from a second place (scripts/roguelike/from-elsewhere.mjs); named by a hash of all it was built from; null in a file an earlier build wrote. */
   readonly page: string | null;
 };
 
@@ -29,7 +29,7 @@ export async function readBuild(base: string, get: typeof fetch = fetch): Promis
     const { commit, page } = ((await r.json()) ?? {}) as Partial<Record<keyof BuildFile, unknown>>;
     return {
       commit: typeof commit === "string" && /^[0-9a-z][0-9a-z.-]{0,63}$/i.test(commit) ? commit : null,
-      page: typeof page === "string" && /^[\w./-]{1,200}$/.test(page) ? page : null,
+      page: typeof page === "string" && /^(?:https?:\/\/[\w.:-]+\/)?[\w./-]{1,200}$/.test(page) ? page : null,
     };
   } catch {
     return null;

@@ -72,6 +72,9 @@ describe("the build's id", () => {
     const answer = (status: number, body: unknown) => (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
     const read = (get: typeof fetch) => readBuild("http://x/play/", get);
     expect(await read(answer(200, { commit: "9aaf9a8a-dirty", page: "assets/index-Bf3x_-9Q.js" }))).toEqual({ commit: "9aaf9a8a-dirty", page: "assets/index-Bf3x_-9Q.js" });
+    // Its files come from a second place (scripts/roguelike/from-elsewhere.mjs): named whole.
+    expect(await read(answer(200, { commit: "9aaf9a8a", page: "https://files.example/assets/index-Bf3x_-9Q.js" }))).toEqual({ commit: "9aaf9a8a", page: "https://files.example/assets/index-Bf3x_-9Q.js" });
+    expect(await read(answer(200, { commit: "9aaf9a8a", page: "javascript:alert(1).js" }))).toEqual({ commit: "9aaf9a8a", page: null });
     // An earlier build's file names no script.
     expect(await read(answer(200, { commit: "9aaf9a8a" }))).toEqual({ commit: "9aaf9a8a", page: null });
     expect(await read(answer(404, null))).toBeNull();
