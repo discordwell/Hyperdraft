@@ -18,6 +18,7 @@ import type { GlyphName } from "../shape.tsx";
 import { ART, VALUE } from "../shape.tsx";
 import type { Board, Fish, Hunter, Kin } from "./board.ts";
 import type { Own } from "./own.ts";
+import { sleepsOn } from "./own.ts";
 
 export type Part = {
   /** A mark, or a figure's picture with how wide it is for its letters. */
@@ -212,6 +213,8 @@ export function signOf(b: Seen): Sign | null {
  * an arrow up with a number for the turn it grows in: "no idea", of both (a stranger, 2026-12-23).
  */
 export function grownSign(h: Hunter): Sign | null {
+  // Its own sign says it while it sleeps, and nothing strikes yet.
+  if (h.own !== null && sleepsOn(h.own)) return null;
   const { now, then } = h.grown;
   const more = then - now;
   const right = its("strike", { n: plus(now === 0 ? then : now), then: now > 0 && more > 0 ? plus(then) : undefined });
