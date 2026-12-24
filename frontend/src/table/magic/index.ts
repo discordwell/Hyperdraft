@@ -17,5 +17,5 @@ export { Loose, useLoose } from './loose';
 export { Cost, Pip, frameOf, ground, withSigns, landColour, NAMES } from './mana';
 export { Out } from './rip';
 export { CROSS, Undone, comesToNothing } from './countered';
-export { OUT, buriedIn, cardAt, COLOURS, drawn, has, type Card, type Colour, type Combat, type Item, type Lane, type MagicBoard, type Side } from './shape';
+export { OUT, buriedIn, cardAt, COLOURS, drawn, has, sure, type Card, type Colour, type Combat, type Item, type Lane, type MagicBoard, type Side } from './shape';
 import './magic.css';

@@ -26,16 +26,18 @@ export interface Timing {
   holds: number;
   ms: number;
 }
-const WOUND = [115, 135, 165, 200], DRIVE = [95, 100, 110, 120], HOLD = [45, 60, 80, 120], HOME = [230, 250, 270, 320];
+const WOUND = [115, 135, 165, 200], DRIVE = [95, 100, 110, 120], HOLD = [45, 60, 80], HOME = [230, 250, 270, 320];
 const EASY = 500; // ms a beat has at the usual pace: with less, every part of the blow is shorter and none is left out
 /** One that has breathed in while it waited has drawn back already. */
 const POISED = 0.45;
 /** To a banner it goes all the way across the street, stays in the cloth long enough to be seen there, and swings home on its string. */
 const FAR = { drive: 1.7, hold: 1.7, home: 2 };
+/** The blow that ends the match: whoever struck stays in the cloth for so long and nothing moves; then the banner falls, and he goes home (2026-12-24). In ms, at any pace. */
+export const BREATH = 480;
 
 export function timing(weight: Weight, beatMs: number, poised = false, far = false): Timing {
   const k = Math.max(0.5, Math.min(1.15, beatMs / EASY)), { drive, hold, home } = far ? FAR : { drive: 1, hold: 1, home: 1 };
-  const wound = WOUND[weight] * k * (poised ? POISED : 1), lands = wound + DRIVE[weight] * drive * k, holds = lands + HOLD[weight] * hold * k;
+  const wound = WOUND[weight] * k * (poised ? POISED : 1), lands = wound + DRIVE[weight] * drive * k, holds = lands + (weight === 3 ? BREATH : HOLD[weight] * hold * k);
   return { wound, lands, holds, ms: holds + HOME[weight] * home * k };
 }
 

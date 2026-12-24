@@ -215,8 +215,8 @@ export function Ahead(props: { readonly to: string; readonly why: "act" | "met";
   );
 }
 
-/** How high the scene at the head of a foe's page is, and how high the foe stands in it. */
-const SCENE = { desk: { high: 340, foe: 300, other: 190 }, phone: { high: 178, foe: 158, other: 104 } } as const;
+/** How high the scene at the head of a foe's page is, how high the foe stands in it, and how many others there are, and how high they stand: its name and what it looks at stand clear of all of them. */
+const SCENE = { desk: { high: 340, foe: 300, other: 190, others: 3 }, phone: { high: 178, foe: 150, other: 88, others: 1 } } as const;
 
 export function FoePage(props: { readonly id: string; readonly ask: string | null; readonly lit: LitPage }) {
   const { w, hard, form, lost } = useFrame();
@@ -234,7 +234,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
   const by = neighbours(w, f), at = SCENE[form];
   /** The event this fight is told as, whose choices lead into it. */
   const told = (fight?.event === undefined ? undefined : w.at.get(`v:${fight.event}`)) ?? null;
-  const beside = [...others, ...Array.from({ length: Math.max(0, twins - 1) }, () => f)].slice(0, form === "phone" ? 2 : 3);
+  const beside = [...others, ...Array.from({ length: Math.max(0, twins - 1) }, () => f)].slice(0, at.others);
   const step = (id: string, on: boolean) => (
     <To to={`e:${id}`} className={cls("wk-step", on ? "wk-step-on" : "wk-step-back")} title={entry(w, "e", id)?.name ?? ""}>
       <FrameSign name="on" size={form === "phone" ? 24 : 34} />
@@ -284,7 +284,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
           {fights.length > 1 && (
             <div className="wk-switch wk-switch-low" role="group" aria-label="Which fight">
               {fights.slice(0, 4).map((x) => (
-                <button key={x.id} type="button" aria-pressed={x === fight} onClick={() => (choose(x.id), setWay(0))}>
+                <button key={x.id} type="button" className="wk-sw" aria-pressed={x === fight} onClick={() => (choose(x.id), setWay(0))}>
                   {x.name}
                 </button>
               ))}
@@ -294,7 +294,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
             <div className="wk-switch wk-switch-low" role="group" aria-label="How it opens">
               <span className="wk-quiet">It opens in one of {ways.length} ways</span>
               {ways.map((_, i) => (
-                <button key={i} type="button" aria-pressed={i === Math.min(way, ways.length - 1)} onClick={() => setWay(i)}>
+                <button key={i} type="button" className="wk-sw" aria-pressed={i === Math.min(way, ways.length - 1)} onClick={() => setWay(i)}>
                   {i + 1}
                 </button>
               ))}

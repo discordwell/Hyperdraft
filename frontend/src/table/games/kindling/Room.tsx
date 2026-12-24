@@ -51,7 +51,7 @@ export function Candles({ who, board }: { who: Who; board: KinBoard }) {
     <div className="kin-candles" data-who={who} ref={bind(`kin:candles:${who}`)} role="img" aria-label={`${who === 'you' ? 'Your' : 'Their'} candles: ${now} of ${MOST_CANDLES} burn`}
       data-say={`${now} of ${whose} ${MOST_CANDLES} candles ${now === 1 ? 'burns' : 'burn'}. When a creature of ${whose}s falls, a small one puts out 1, a grown one 2, a vast one 3. At none ${they} have lost.`}>
       {half.candles.map((h, i) => {
-        // The one nearest the middle goes first.
+        // The one at the edge goes first, and the one nearest the middle last.
         const n = MOST_CANDLES - 1 - i;
         const state = n < Math.min(now, then) ? 'burns' : n < now ? 'goes' : n < then ? 'comes' : 'out';
         return (
@@ -66,6 +66,14 @@ export function Candles({ who, board }: { who: Who; board: KinBoard }) {
       })}
     </div>
   );
+}
+
+/** No candle of that side burns: its half of the room is dark, with all that stands there. While the last flame still stands (`lastFlames` in
+ * Fx.tsx) there is a hole in the dark round it, `--kin-lit` wide. */
+export function Night({ who }: { who: Who }) {
+  const plan = usePlan(), half = plan.half[who], last = MOST_CANDLES - 1;
+  const [x, y] = half.candle(last), { left, top } = at(plan, [x, y]);
+  return <i className="kin-night" data-who={who} aria-hidden style={{ '--x': left, '--y': `calc(${top} - ${u(half.candles[last] + plan.wax * 2.6)})` } as CSSProperties} />;
 }
 
 /** The place that both sides stand in: its picture hangs between the shadows. */

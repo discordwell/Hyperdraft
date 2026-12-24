@@ -42,13 +42,18 @@ const StepOf = (props: { readonly s: Step; readonly n: number | null }) => (
 );
 
 export function HowPage() {
-  const { w, form } = useFrame();
+  const { w, form, tutorial } = useFrame();
   const { how, pages, game } = w.e;
   const sign = form === "phone" ? 44 : 62;
   return (
     <div className="wk-how">
       <Head name={how === null ? game.title : headOf(w, "how")}>
         <p>{how === null ? (game.hook ?? "") : (how.line ?? "Two minutes, and you can start.")}</p>
+        {tutorial !== undefined && (
+          <button type="button" className="wk-btn wk-tutor" data-wk-tutorial="" title={tutorial.line} onClick={tutorial.open}>
+            {tutorial.title}
+          </button>
+        )}
       </Head>
       {how !== null && (
         <>
