@@ -157,6 +157,13 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   chainOff: { ms: 900, aim: "none", at: (t) => ({ tall: 1 + 0.1 * swell(t, 80, L + 60, 700), wide: 1 - 0.04 * swell(t, 80, L + 60, 700), tip: 0.03 * sin(t / 26) * trip(t, 60, L, 520, 900) }) },
   leans: { ms: 900, aim: "none", at: (t) => ({ tip: -0.12 * trip(t, 0, L, 560, 900), across: -0.12 * trip(t, 0, L, 560, 900), attack: 0.5 * trip(t, 60, L, 560, 860), wide: 1 + 0.05 * swell(t, L - 60, L + 40, 620) }) },
   breaksIn: { ms: 980, aim: "him", at: (t, to) => ({ across: 0.35 * short(to, 0.8, -1.4) * trip(t, 120, L, 520, 980), tip: 0.06 * swell(t, 0, 120, 220) - 0.3 * trip(t, 150, L, 520, 900), attack: trip(t, 100, L, 520, 900) }) },
+  // SCP-3092 stops dead, lets go of what it has and hangs its head (its `attack` below 0 says so to its body, which stays so till it is in the cage);
+  // SCP-7598 nods to a card aimed at it, twice, and once it has exploded it shakes itself; and the cat under SCP-4723 ducks as his card goes
+  // through the man, who is gone for that long (fodder/; 2026-12-24).
+  sorry: { ms: 900, aim: "none", at: (t) => ({ attack: -trip(t, 0, 160, 720, 900), tip: 0.1 * trip(t, 60, L, 620, 900), tall: 1 - 0.05 * trip(t, 60, L, 620, 900) }) },
+  politely: { ms: 640, aim: "none", at: (t) => ({ attack: -trip(t, 0, 110, 500, 640), tip: 0.13 * swell(t, 40, 190, 330) + 0.1 * swell(t, 260, 400, 600), tall: 1 - 0.03 * swell(t, 40, 190, 330) }) },
+  explodes: { ms: 700, aim: "none", at: (t) => ({ tip: 0.09 * sin(t / 26) * trip(t, 60, 160, 420, 680), tall: 1 + 0.07 * swell(t, 40, 240, 520) }) },
+  overIt: { ms: 640, aim: "none", at: (t) => ({ attack: -trip(t, 60, 130, 420, 640), tall: 1 - 0.07 * swell(t, 40, 200, 520) }) },
   // The Extra Dog sits down again.
   sits: { ms: 460, aim: "none", at: (t) => ({ tall: 1 + 0.1 * swell(t, 0, 130, 250) - 0.12 * swell(t, 200, L, 460) }) },
 };
@@ -556,6 +563,9 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   hut: { Kick: "braced", "Slam the Door": "braced_2", "Kick and Slam": "braced_3" },
   lizard: { Bite: "braced", "Snap, Snap": "braced_2", "Go for Your Pocket": "braced_3" },
   gull: { Peck: "braced", "Beat Its Wings": "braced_2" },
+  gorilla: { Slingshot: "braced", "Bucket on the Door": "braced_2", "Glitter Bomb": "braced_3" },
+  penguin: "braced",
+  suit: { "Hands Up": "braced", Claws: "braced_2" },
   director: { "Hold Him": "orders", "Stand Aside": "orders", "Shutters Down": "switches" },
 };
 /** The posture a thing has before a move of its own that will hit him; null for one that has none: the Hard rooms' and the bosses', but O-5's (the Doorman has `DOORMAN_READY`). */
