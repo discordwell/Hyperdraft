@@ -38,6 +38,8 @@ export const HOURS: Readonly<Record<string, Hour>> = {
   'sunless-evening': { sky: [.62, .5, .62], far: .5, rim: [1, .56, .3], haze: { her: [.3, .3, .38], them: [.24, .22, .3] }, falls: 'ash', flares: false },
   // Night, and what light there is comes up out of a hole.
   'searchlight-under': { sky: [.4, .46, .56], far: .42, rim: [.8, .95, .7], haze: { her: [.2, .3, .34], them: [.2, .28, .26] }, falls: 'nothing', flares: false },
+  // Night again, and one great lamp hung over the ring with everybody's smoke in it.
+  'ring-lamp': { sky: [.34, .4, .56], far: .4, rim: [1, .74, .36], haze: { her: [.2, .26, .36], them: [.56, .47, .3] }, falls: 'ash', flares: false },
   // The one blue day there has been.
   'still-blue': { sky: [.8, 1.24, 1.8], far: .7, rim: [.8, .9, 1], haze: { her: [.24, .38, .58], them: [.2, .3, .46] }, falls: 'nothing', flares: false },
   // The same day, after.
@@ -127,6 +129,8 @@ export const HOURS: Readonly<Record<string, Hour>> = {
   'thunder': { sky: [.44, .5, .76], far: .5, rim: [.72, .74, 1], haze: { her: [.25, .31, .47], them: [.19, .24, .4] }, falls: 'rain' },
   // The parade ground, before anybody is warm.
   'stiff-frost': { sky: [.94, 1.5, 1.46], far: 1.05, rim: [1, .8, .7], haze: { her: [.33, .42, .54], them: [.31, .39, .52] }, falls: 'ash' },
+  // The same gate as the light goes, so that what stands in it is black.
+  'clock-dusk': { sky: [.98, .5, .52], far: .5, rim: [1, .7, .42], haze: { her: [.28, .32, .5], them: [.44, .26, .34] }, falls: 'ash' },
   // The last gate, at night, by its own torches.
   'torches': { sky: [.44, .28, .4], far: .4, rim: [1, .5, .2], haze: { her: [.26, .27, .41], them: [.23, .2, .32] }, falls: 'embers' },
   // Under the street: the drain's own light; a night light; one green lamp; and the red of the last drop.

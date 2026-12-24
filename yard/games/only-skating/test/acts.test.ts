@@ -183,7 +183,8 @@ describe("the parties' acts in their fights (2.12)", () => {
   });
 
   it("makes every act of each boss take health or bring someone in", () => {
-    for (const k of BOSSES) expect([k, idleActs(PACK.enemies[foe(k)]!)]).toEqual([k, []]);
+    // What the Town Clock takes is its place's: it strikes the hour after its own act (bosses.test.ts).
+    for (const k of BOSSES) expect([k, idleActs(PACK.enemies[foe(k)]!)]).toEqual([k, k === "town_clock" ? ["Strikes the Hour"] : []]);
     // A boss that only armours on one of its acts is caught.
     const wagon = PACK.enemies[foe("pay_wagon")]!;
     const idle: EnemyDef = { ...wagon, pattern: { ...wagon.pattern, actions: [...wagon.pattern.actions, { id: wagon.pattern.actions[0]!.id, name: "Idle", effect: [{ op: "gainBlock", amount: 5, target: { sel: "self" } }] }] as unknown as EnemyDef["pattern"]["actions"] } };

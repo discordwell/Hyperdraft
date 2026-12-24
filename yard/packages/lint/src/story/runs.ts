@@ -73,7 +73,7 @@ export function dealRun(story: Story, seed: number): Run {
     const dealt = dealtOf(story, act);
     const boss = dealt.length > 1 ? pick(dealt) : dealt[0];
     const all = story.scenes.filter((s) => s.act === act && (hard || s.hard !== true));
-    const here = all.filter((s) => (s.boss === undefined && s.group === undefined) || plays(s, boss, s.group === undefined ? [] : all.filter((x) => x.group === s.group)));
+    const here = all.filter((s) => (s.key === boss || !dealt.includes(s.key)) && ((s.boss === undefined && s.group === undefined) || plays(s, boss, s.group === undefined ? [] : all.filter((x) => x.group === s.group))));
     const groups = new Map<string, Scene[]>();
     for (const s of here.filter((x) => isSpine(x.slot))) {
       if (s.group === undefined) show(s, when(s));
