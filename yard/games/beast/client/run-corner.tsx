@@ -15,7 +15,7 @@ import { UndoButton, undoStands } from "../../../packages/shell/src/ui/UndoButto
 import { deckSays } from "./bag.tsx";
 import { ROW, SIGNS_H, signsRow } from "./corners.ts";
 import { KEY } from "./finder.tsx";
-import { BAR_ITEM, rightCorner } from "./phone/bar.tsx";
+import { rightCorner } from "./phone/bar.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { pageObs } from "./table.tsx";
@@ -26,6 +26,8 @@ import { pageObs } from "./table.tsx";
  */
 const CSS = `[data-region="corner"] { pointer-events: none; } [data-region="corner"] button { pointer-events: auto; }
 [data-region="corner"] button:is([aria-expanded="true"], [aria-pressed="true"]) { border-color: var(--focus) !important; box-shadow: 0 0 0 2px var(--focus); }`;
+/** On the smallest phones UNDO's key has its sign alone, as the other three have (as asked, 2026-12-24). */
+const SIGN_ALONE = `[data-region="corner"] [data-control="undo"] > span { display: none; }`, SMALL = 740;
 const MAP_TIP = { title: "The map", line: "Every room on this floor, and the ways between them." };
 
 /** UNDO on a page between fights, hidden under what is open over it. It stands out of the corner's own box, so its coming moves nothing. */
@@ -44,8 +46,8 @@ export function RunCorner({ box, model }: ViewProps<Shape>) {
     const key: CSSProperties = { ...KEY, position: "absolute", top: (PHONE.bar - 38) / 2, width: PHONE.tap, height: 38, fontSize: 18 };
     return (
       <div className="display" style={{ position: "relative", width: box.size.w - from, height: PHONE.bar, color: PALETTE.paper }}>
-        <style>{CSS}</style>
-        <StopUndo model={model} style={{ ...key, left: right.undo.x - from, width: BAR_ITEM.undo, fontSize: 12 }} />
+        <style>{box.size.w < SMALL ? `${CSS}\n${SIGN_ALONE}` : CSS}</style>
+        <StopUndo model={model} style={{ ...key, left: right.undo.x - from, fontSize: 12 }} />
         {hasMap && (
           <MapButton tip={MAP_TIP} style={{ ...key, left: 0 }}>
             <Glyph name="map" size={22} />

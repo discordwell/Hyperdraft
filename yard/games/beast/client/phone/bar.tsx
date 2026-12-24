@@ -34,7 +34,7 @@ export const BAR_ITEM = {
   subscribed: 50,
   variant: TAP,
   unsaved: 104,
-  undo: 54,
+  undo: TAP,
   cells: 56,
   map: TAP,
   rules: TAP,

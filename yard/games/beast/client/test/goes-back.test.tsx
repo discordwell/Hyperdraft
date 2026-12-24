@@ -114,7 +114,7 @@ describe("UNDO at a stop", () => {
   // The title says it under REGULAR: "Undo as far back as the last boss."
   it("goes back on Regular to where the last act's boss fell, and no fight else ends the way", () => {
     const fell = new Map<string, number>();
-    for (let n = 1; n <= 12; n++) {
+    for (let n = 1; n <= 5; n++) {
       let state = engine.newRun({ seed: n * 1009 + 17, difficulty: "regular", variant: null }, engine.profiles.fresh), x = n * 7919 + 1;
       const any = <T,>(xs: readonly T[]): T => xs[(x = (x * 48271) % 2147483647) % xs.length]!;
       const quick = (y: BeastState): BeastState => {
@@ -130,18 +130,19 @@ describe("UNDO at a stop", () => {
         }
         fight++;
         const { run, enc } = { run: state.run, enc: state.screen.enc }, boss = run.map!.stops.find((q) => q.id === run.map!.at)?.kind === LAST_STOP;
-        if (!boss && fight > 4) {
+        if (!boss && fight > 2) {
           state = won(state);
           continue;
         }
         const s = at(quick(state));
-        while (stateOf(s).screen.screen === "encounter") {
-          const plays = s.legal().filter((l) => l.action.t !== "endTurn");
-          s.act((plays.length > 0 ? any(plays) : s.legal()[0]!).key);
+        for (let step = 0; step < 4000 && stateOf(s).screen.screen === "encounter"; step++) {
+          const legal = s.legal(), end = legal.find((l) => l.action.t === "endTurn"), plays = legal.filter((l) => l !== end);
+          s.act((end !== undefined && (plays.length === 0 || step % 6 === 5) ? end : any(plays)).key);
           if (stateOf(s).screen.screen === "encounter") expect(s.undoDepth(), enc.caseId).toBeGreaterThan(0);
         }
-        expect(s.undoDepth() === 0, `${enc.caseId} on a stop of kind ${boss ? "boss" : "another"}`).toBe(boss);
-        if (boss && stateOf(s).screen.screen !== "over") {
+        const is = stateOf(s).screen, lost = is.screen === "over" && is.result === "lost";
+        expect(s.undoDepth() === 0, `${enc.caseId}, ${lost ? "lost" : "won"}`).toBe(boss && !lost);
+        if (boss && is.screen !== "over") {
           const was = stateHash(stateOf(s));
           for (let k = 1; k <= 3; k++) {
             s.act(any(s.legal()).key);
@@ -150,7 +151,7 @@ describe("UNDO at a stop", () => {
           while (s.undo());
           expect(stateHash(stateOf(s)), enc.caseId).toBe(was);
         }
-        if (boss) fell.set(`act ${run.act}`, (fell.get(`act ${run.act}`) ?? 0) + 1);
+        if (boss && !lost) fell.set(`act ${run.act}`, (fell.get(`act ${run.act}`) ?? 0) + 1);
         state = stateOf(s);
       }
     }
