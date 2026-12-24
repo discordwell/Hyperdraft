@@ -80,7 +80,7 @@ export function seamFromContent(from: number): readonly SeamPicture[] | null {
   const ended = acts.find((a) => a.act === from);
   const next = acts.find((a) => a.act === from + 1);
   if (ended === undefined || next === undefined) return null;
-  return slotPictures([...(ended.closing ?? []), ...(next.opening ?? [])].filter((slot) => !slot[0].when.some((c) => c.cond === "boss" && !c.dealt)));
+  return slotPictures([...(ended.closing ?? []), ...(next.opening ?? [])].filter((slot) => !slot[0].when.some((c) => c.cond === "boss" && !c.is)));
 }
 
 /** The gods' moments said over the stage (fight.tsx `saidLines`), by the debt's own event (types.ts `DEBT_EV`). */
