@@ -139,13 +139,16 @@ export function OwesMark(props: { readonly line: LineView; readonly foe: number;
 }
 
 /** A choice of cards as the rules offer it. */
-type CardChoice = Extract<Extract<Observation["screen"], { view: "reward" }>["choice"], { choice: "card" }>;
+export type CardChoice = Extract<Extract<Observation["screen"], { view: "reward" }>["choice"], { choice: "card" }>;
+
+/** That the cards she is offered are her own, and what comes of it (deals/everything-must-go.ts); null where they are not. */
+export const ownSays = ({ own, options }: Pick<CardChoice, "own" | "options">): string | null => (own !== true ? null : options.length === 2 ? "Keep one. The other goes." : `Keep one. The other ${numberWord(options.length - 1)} go.`);
 
 /** How many words stand over the cards she is offered (`OfferNotes`): her parts', and that the cards are her own. */
 export const offerNotes = (run: Observation["run"], { all, own }: Pick<CardChoice, "all" | "own">): number =>
   Number(own === true) + run.relics.filter((r) => (all === true && r.relic === ("shopping_cart" satisfies PartKey as string)) || r.relic === ("dumpster_key" satisfies PartKey as string) || r.relic === ("no_skating_sign" satisfies PartKey as string)).length;
 
-/** What her parts change about the cards she is offered: all or none of them, one thrown away for a skip, one kind and no other; and, of cards of her own (deals/everything-must-go.ts), that one stays. */
+/** On a phone, what her parts change about the cards she is offered: all or none of them, one thrown away for a skip, one kind and no other; and, of cards of her own (deals/everything-must-go.ts), that one stays. */
 export function OfferNotes(props: { readonly run: Observation["run"]; readonly choice: CardChoice; readonly phone?: boolean }) {
   const { run, choice } = props;
   const all = choice.all === true;
@@ -155,8 +158,8 @@ export function OfferNotes(props: { readonly run: Observation["run"]; readonly c
   return (
     <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px 24px" }}>
       {choice.own === true && (
-        <span data-own-cards="" className="display" style={{ fontSize: props.phone === true ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1.2, color: "var(--game-brass, var(--hot))" }}>
-          {choice.options.length === 2 ? "Keep one. The other goes." : `Keep one. The other ${numberWord(choice.options.length - 1)} go.`}
+        <span data-own-cards="" className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.2, color: "var(--game-brass, var(--hot))" }}>
+          {ownSays(choice)}
         </span>
       )}
       {all && <PartNote part="shopping_cart" {...note} />}

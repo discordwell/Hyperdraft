@@ -8,7 +8,7 @@
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/phone.test.tsx
 
 import { createElement } from "react";
-import type { ComponentType } from "react";
+import type { ComponentProps, ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../../packages/core/src/index.ts";
@@ -22,13 +22,14 @@ import { FORMS, boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { LIMITS, PHONE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
-import { FIGHT_KEYS, FOES, STARTER } from "../../content/keys.ts";
+import { FIGHT_KEYS, FOES, STARTER, fight } from "../../content/keys.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { placeAt, placeLeast, placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { CLOSER } from "../closer-names.ts";
 import client from "../index.tsx";
-import { edit } from "../../test/helpers/fight.ts";
+import { edit, fightOf } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight } from "../../test/helpers/spots.ts";
+import { MARK_H } from "../marks.tsx";
 import { landOut, landWide } from "../land.tsx";
 import { thingAt } from "../spot-board.tsx";
 import { PhoneFight, overAt, phoneLayoutFor } from "../phone/fight.tsx";
@@ -150,6 +151,15 @@ describe("the fight's layout on a phone", () => {
           const xs = phoneLayoutOf(phoneBox(w, h), foes, "gate").foes.map((f) => [f.uid, f.feet.x] as const).sort((a, b) => a[1] - b[1]);
           expect(xs.map(([uid]) => uid), `${men} men, ${owed.length} owed, ${w}x${h}`).toEqual(foes.map((f) => f.uid));
         }
+  });
+
+  // Regression (2026-12-24): the lesson's captain, first in his row, stood last on a phone, so what was left of the landing on him ran on to a man at the other end.
+  it("stands whoever is after the lead in the row past him on the stage: the lesson's captain, at every size", () => {
+    const foes = ["knight_captain", "trooper", "trooper"].map((enemy, i) => ({ uid: i + 1, enemy }));
+    for (const [w, h] of SIZES) {
+      const xs = phoneLayoutOf(phoneBox(w, h), foes, "holy-ground").foes.map((f) => [f.uid, f.feet.x] as const).sort((a, b) => a[1] - b[1]);
+      expect(xs.map(([uid]) => uid), `${w}x${h}`).toEqual(foes.map((f) => f.uid));
+    }
   });
 
   // Regression (2026-12-24): the right one stood before the left one on a phone, and their plank was a splinter between them.
@@ -408,6 +418,41 @@ describe("every page of a run on a phone", () => {
     }
   });
 
+  /** A fight's page on a phone `t` ms into a moment of a replay, which `is` lays on the model. */
+  function midway(state: GameState, size: readonly [number, number], t: number, is: (foe: number) => Partial<Shape["model"]>): string {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: (...of) => ({ ...fakeReplayer(...of), progress: () => ({ replay: 1, t, factor: 1, total: 99_999 }) }) });
+    store.loadFixture(state as Shape["state"]);
+    store.settleNow();
+    const model = store.getSnapshot().model, box = phoneBox(size[0], size[1]);
+    const page = createElement(PhoneFight, { box, model: { ...model, ...is(model.view!.encounter!.enemies[0]!.uid as number) }, send: () => {} } as ComponentProps<typeof PhoneFight>);
+    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, page)));
+  }
+
+  // Regression (seen on film, 2026-12-24): the plaques of her Styles lay over the sum as it climbed, and over the whole of it.
+  it("puts her Styles in play away from her first trick until the blow, where the sum climbs", () => {
+    const state = lineFor(edit(game, spotFight("a3-deep", {}, [...STARTER, "muscle_memory"]), (es) => {
+      const p = es.enc.piles, style = [...p.hand.map((c) => c.uid), ...p.unseen].find((u) => es.run.deck[u]!.card === "muscle_memory")!;
+      p.habits = [style];
+      p.hand = p.hand.filter((c) => c.uid !== style);
+      p.unseen = p.unseen.filter((u) => u !== style);
+    }), 5);
+    const at = (t: number): { readonly sum: boolean; readonly styles: boolean } => {
+      const html = midway(state, [844, 390], t, (foe) => ({ landed: { foe, replay: 1, at: 0 } }));
+      expect(html).toContain('data-region="in-play"');
+      return { sum: html.includes("data-landing-count"), styles: !/<div data-makes-room[^>]*opacity:0[^>]*><div data-region="in-play"/.test(html) };
+    };
+    expect([1, 300, 99_000].map(at)).toEqual([{ sum: true, styles: false }, { sum: true, styles: false }, { sum: false, styles: true }]);
+  });
+
+  // Regression (seen on film, 2026-12-24): GETS BACK UP lay across the sign over his plate that says with how much.
+  it("has the words over him who gets back up clear of the signs over his plate", () => {
+    for (const size of [[712, 300], [750, 340], [844, 390], [932, 430]] as const) for (const k of ["a3-deep", "a2-boss"]) {
+      const state = spotFight(k), l = phoneLayoutFor(phoneMarkup(state, size, null).store.getSnapshot().model as never, phoneBox(size[0], size[1]))!;
+      const html = midway(state, size, 400, (foe) => ({ fallen: { uid: foe, up: 2000, ms: 900, replay: 1, at: 0 } })), [, top, high] = /data-fallen="up"[^>]*?[;"]top:([\d.]+)px;font-size:([\d.]+)px/.exec(html)!;
+      expect(Number(top) + (Number(high) * 1.2) / 2, `${k} at ${size.join("x")}`).toBeLessThan(l.foes[0]!.plate.y - l.kerb.iron - MARK_H.phone);
+    }
+  });
+
   it("draws every card of the line on a phone, and one thing to hold for all it says", () => {
     const f = frames.find((x) => x.id === "line-counter")!;
     const { html, store } = phoneMarkup(f.save as GameState, [844, 390], null);
@@ -651,6 +696,16 @@ describe("what LAND and RIDE ON say on a phone", () => {
     }
     expect(things).toBeGreaterThan(0);
   }, 120_000);
+});
+
+// Regression (2026-12-24, a player with Frenzy): her wheel had a piece for each of three, and the fourth she had lost to a fall was missing nowhere.
+it("has a piece of the wheel for all the energy her turns begin with, what a debt gives her too, and one she lost is missing", () => {
+  const pieces = (energy: number): readonly [number, number] => {
+    const s = edit(game, fightOf(game, fight("a1-example"), STARTER, { debt: (r) => ({ ...r, blessings: [{ id: "frenzy", god: "spin", act: 1, debt: 1 }], letGo: [1], nextId: 2 }) }), (es) => void (es.enc.player.energy = energy));
+    const wheel = /<span[^>]* data-energy="".*?<\/svg>/s.exec(phoneMarkup(s, [844, 390], null).html)![0];
+    return [wheel.split('data-tyre="has"').length - 1, wheel.split('stroke="#2a3038"').length - 1];
+  };
+  expect([pieces(4), pieces(3)]).toEqual([[4, 0], [3, 1]]);
 });
 
 describe("a hand card on a phone", () => {

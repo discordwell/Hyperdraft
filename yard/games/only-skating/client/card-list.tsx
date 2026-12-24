@@ -18,7 +18,7 @@ import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { CardBarred } from "./barred.tsx";
 import { faceTitle } from "./card-plus.tsx";
 import { CLOSER } from "./closer-names.ts";
-import { BARE, Cards } from "./closer.tsx";
+import { BARE, Cards, largeIn } from "./closer.tsx";
 import type { Size } from "./shop.tsx";
 import { askew, lineFor, oneLine, tallIn } from "./stickers.ts";
 
@@ -136,10 +136,17 @@ export function Large(props: { readonly card: Pick<Listed, "face" | "now">; read
   const { face, now } = props.card;
   return (
     <div data-region="card-large" style={{ pointerEvents: "none" }}>
-      <Cards cards={now === undefined ? [face] : [now, face]} room={props.room} zone={props.zone} arrow={props.room.w < 420 ? 18 : 28} />
+      <Cards cards={now === undefined ? [face] : [now, face]} room={props.room} zone={props.zone} arrow={ARROW(props.room)} />
     </div>
   );
 }
+
+/** The same place before any is pointed at: as large as the card that will stand in it, and empty. Regression (played by somebody new, 2026-12-24): the list's first card stood there, and was read as the one chosen. */
+function LargePlace(props: { readonly two: boolean; readonly room: Size }) {
+  const { w, h } = largeIn(props.room, props.two ? 2 : 1, ARROW(props.room));
+  return <span aria-hidden="true" data-region="card-large-place" style={{ boxSizing: "border-box", width: w, height: h, border: "var(--stroke) dashed var(--line)", borderRadius: 8, opacity: 0.6 }} />;
+}
+const ARROW = (room: Size): number => (room.w < 420 ? 18 : 28);
 
 /** How wide the place beside a list is on a desk's page: two cards at a fix, and one elsewhere. */
 const beside = (room: number, two: boolean): number => Math.round(two ? Math.min(600, room * 0.46) : Math.min(300, room * 0.3));
@@ -150,8 +157,8 @@ export function CardList(props: { readonly cards: readonly Listed[]; readonly ro
   const phone = useForm() === "phone", at = !phone ? LISTED.desk : room.h < PHONE_ROW ? LISTED.low : LISTED.phone;
   const [uid, setUid] = useState<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
-  const shown = cards.find((c) => c.uid === uid) ?? cards[0];
-  const w = beside(room.w, cards.some((c) => c.now !== undefined)), rows = <Rows piles={pilesOf(cards)} zone={props.zone} at={at} onShow={setUid} onLook={props.onLook} />;
+  const shown = cards.find((c) => c.uid === uid), two = cards.some((c) => c.now !== undefined);
+  const w = beside(room.w, two), rows = <Rows piles={pilesOf(cards)} zone={props.zone} at={at} onShow={setUid} onLook={props.onLook} />;
   if (phone) return rows;
   return (
     <div data-region="card-list" style={{ flex: "1 1 0", minHeight: 0, width: room.w, display: "flex", alignItems: "stretch", justifyContent: "center", gap: APART }}>
@@ -161,7 +168,7 @@ export function CardList(props: { readonly cards: readonly Listed[]; readonly ro
         </div>
         <ScrollMore list={list} name="card-list" bare />
       </div>
-      <div style={{ flex: `0 0 ${w}px`, display: "flex", alignItems: "center", justifyContent: "center" }}>{shown !== undefined && <Large card={shown} room={{ w, h: room.h }} zone={props.zone} />}</div>
+      <div style={{ flex: `0 0 ${w}px`, display: "flex", alignItems: "center", justifyContent: "center" }}>{shown === undefined ? <LargePlace two={two} room={{ w, h: room.h }} /> : <Large card={shown} room={{ w, h: room.h }} zone={props.zone} />}</div>
     </div>
   );
 }

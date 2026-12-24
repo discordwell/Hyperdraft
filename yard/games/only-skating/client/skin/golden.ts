@@ -148,7 +148,7 @@ function bracer(): T.BufferGeometry {
 
 let bodies: { readonly bent: T.BufferGeometry; readonly open: T.BufferGeometry; readonly fist: T.BufferGeometry; readonly arm: T.BufferGeometry; readonly cuff: T.BufferGeometry; readonly wheel: T.BufferGeometry; readonly coin: T.BufferGeometry } | null = null;
 /** Sculpted once a page, whatever number of fights it draws. */
-const made = () => bodies ??= { bent: openHand(WAYS.high_five.fore), open: openHand(WAYS.fist_bump.fore), fist: fistHand(), arm: forearm(), cuff: bracer(), wheel: solid(new T.TorusGeometry(.78, .34, 10, 26)), coin: solid(new T.CylinderGeometry(1, 1, .28, 22)) };
+const made = () => bodies ??= { bent: openHand(WAYS.golden_five.fore), open: openHand(WAYS.fist_bump.fore), fist: fistHand(), arm: forearm(), cuff: bracer(), wheel: solid(new T.TorusGeometry(.78, .34, 10, 26)), coin: solid(new T.CylinderGeometry(1, 1, .28, 22)) };
 function solid(g: T.BufferGeometry) {
   g.setAttribute('ao', new T.BufferAttribute(new Float32Array(g.getAttribute('position').count).fill(1), 1));
   return g;
@@ -278,7 +278,7 @@ function wayOf(fingers: Pt, palm: Pt, elbow: Pt, under: Pt, meets: Pt): Way {
 const WAYS: Readonly<Record<Five, Way>> = {
   // The arm held straight out to her from the light, the hand bent up a little at the wrist and open over her, its palm to
   // her and to the watcher: she slaps it from below, and all five fingers are seen.
-  high_five: wayOf([-.96, .27, .06], [-.12, -.55, .83], [.94, .34, -.12], [-.1, -.6, .8], [-.2, 6.3, 1.7]),
+  golden_five: wayOf([-.96, .27, .06], [-.12, -.55, .83], [.94, .34, -.12], [-.1, -.6, .8], [-.2, 6.3, 1.7]),
   // Straight at her along the arm, its back and its knuckles to the watcher.
   fist_bump: wayOf([-.9, -.36, .22], [.12, -.62, -.72], [.9, .38, -.18], [.12, -.62, -.72], [.2, 11, 2]),
 };
@@ -312,7 +312,7 @@ export function goldenHand(): GoldenHand {
     arm.add(skin);
     return { skin, bones };
   };
-  const hands = { high_five: jointed(b.bent), fist_bump: jointed(b.open) };
+  const hands = { golden_five: jointed(b.bent), fist_bump: jointed(b.open) };
   const fist = new T.Mesh(b.fist, hand);
   arm.add(fist);
   const fore = new T.Group(); arm.add(fore);
@@ -352,7 +352,7 @@ export function goldenHand(): GoldenHand {
     const w = WAYS[five], { MEET, PART } = FIVE_PARTS, [mx, my, mz] = FIVE_AT[five];
     // It comes in fast, winds back a little, strikes, stands a moment with her hand on it, and goes back the way it came.
     const come = past(at, -.06, MEET-.2), strike = Math.min(1, Math.max(0, (at-(MEET-.09))/.09))**2, go = past(at, PART+.05, .97)**1.5;
-    const away = 1.4*(1-come)+(five === 'high_five' ? .26 : .3)*come*(1-strike)+1.7*go-.035*held(at, MEET, MEET+.015, MEET+.03, PART);
+    const away = 1.4*(1-come)+(five === 'golden_five' ? .26 : .3)*come*(1-strike)+1.7*go-.035*held(at, MEET, MEET+.015, MEET+.03, PART);
     const kick = held(at, MEET-.005, MEET+.02, MEET+.05, PART+.1);
     const cm = five === 'fist_bump' ? CM*FIST : CM;
     arm.scale.setScalar(cm);
@@ -363,10 +363,10 @@ export function goldenHand(): GoldenHand {
     arm.position.set(mx-at3.x, my-at3.y, mz-at3.z-6).addScaledVector(back, FROM*away);
     const bursts = five === 'fist_bump' && at > PART, { bones } = hands[five];
     fist.visible = five === 'fist_bump' && !bursts;
-    hands.high_five.skin.visible = five === 'high_five'; hands.fist_bump.skin.visible = bursts;
+    hands.golden_five.skin.visible = five === 'golden_five'; hands.fist_bump.skin.visible = bursts;
     // Drawn back at the wrist, then flat to meet her, open wide; the fist, once bumped, goes off like a firework.
-    bones[BONE.hand]!.rotation.x = five === 'high_five' ? -.3*come*(1-strike)+.1*kick : 0;
-    if (five === 'high_five') bend(bones, .5*(1-come)+.1*come*(1-strike)-.14*kick+.85*past(at, PART+.12, .9), .55*come-.2*kick);
+    bones[BONE.hand]!.rotation.x = five === 'golden_five' ? -.3*come*(1-strike)+.1*kick : 0;
+    if (five === 'golden_five') bend(bones, .5*(1-come)+.1*come*(1-strike)-.14*kick+.85*past(at, PART+.12, .9), .55*come-.2*kick);
     else bend(bones, 1.25*(1-past(at, PART, PART+.09))+.18*Math.sin(at*95)*past(at, PART+.08, PART+.16), 1.1*past(at, PART, PART+.1));
     hand.uniforms['light']!.value = Math.max(1-past(at, .03, .17), .16*held(at, MEET-.01, MEET, MEET+.01, MEET+.05), bursts ? 1-past(at, PART, PART+.07) : 0, past(at, .84, .97));
     metal.uniforms['light']!.value = Math.max(1-past(at, .05, .2), past(at, .8, .95));
