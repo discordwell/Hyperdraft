@@ -80,7 +80,9 @@ function playedOut<G extends GameShape>(r: Rules<G>, turn: Turn<G>, change: Chan
     for (const key of next) {
       if (markOf(r, on).turn !== n) return;
       const s = r.engine.step(on, key);
-      if (s.ok) [on] = [s.state, keys.push(key)];
+      if (!s.ok) continue;
+      on = s.state;
+      keys.push(key);
     }
   };
   for (const p of turn.parts.slice(0, change.part)) take(p.taken.map((x) => x.key));
