@@ -257,11 +257,15 @@ export function Words(props: { readonly text: string; readonly not?: string | un
   if (hits.length === 0) return props.text;
   const out: ReactNode[] = [];
   let at = 0;
-  for (const h of hits) {
+  hits.forEach((h, i) => {
     if (h.start > at) out.push(props.text.slice(at, h.start));
-    out.push(<TermWord key={h.start} text={props.text.slice(h.start, h.end)} term={h.term} way={props.way} />);
-    at = h.end;
-  }
+    const word = <TermWord key={h.start} text={props.text.slice(h.start, h.end)} term={h.term} way={props.way} />;
+    // A button is a box of its own, and a line may break behind it: what is written on to the word stays on its line.
+    // Regression (a stranger's look, 2026-12-24): a page's first sentence ended in a full stop alone on a line.
+    const on = props.way === "link" ? (/^\S+/.exec(props.text.slice(h.end, hits[i + 1]?.start))?.[0] ?? "") : "";
+    out.push(on === "" ? word : <span key={h.start} style={{ whiteSpace: "nowrap" }}>{word}{on}</span>);
+    at = h.end + on.length;
+  });
   if (at < props.text.length) out.push(props.text.slice(at));
   return <>{out}</>;
 }

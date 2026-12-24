@@ -66,6 +66,13 @@ describe("a game's terms in its sentences", () => {
     expect(tagsWith(linked, { "data-wiki-link": "t:block" })[0]).toMatch(/^<button/);
   });
 
+  it("keep what is written on to them on their line in the wiki, and leave the sentence as it was", () => {
+    const text = "Block, then Grit's: (Block).";
+    const m = render(withTerms(), createElement(Words, { text, way: "link" }));
+    expect(m.replace(/<[^>]+>/g, "").replaceAll("&#x27;", "'")).toBe(text);
+    expect([...m.matchAll(/<span style="white-space:nowrap"><button[^>]*>([^<]*)<\/button>([^<]*)<\/span>/g)].map((x) => x.slice(1).join("|").replaceAll("&#x27;", "'"))).toEqual(["Block|,", "Grit|'s:", "Block|)."]);
+  });
+
   it("leave a game without terms with its sentence as plain text, and its card text as it always drew", () => {
     const { store } = testStore();
     expect(render(store, createElement(Words, { text: "Gain 5 Block." }))).toBe("Gain 5 Block.");
