@@ -82,7 +82,9 @@ export function fateOf(fall: FallView, out: Outcome | null, rule: OwnRule | null
     case "inks": {
       if (rule?.word !== "inks") return null;
       const lacks = new Map(out === null ? fall.covers.map((c) => [c.card, c.lacks] as const) : told.flatMap((t) => (t.ev === FALL_EV.covers && t.who !== undefined && "c" in t.who ? [[t.who.c, t.n ?? 0] as const] : [])));
-      return { word: "inks", lie: fall.covered.map((c) => ((n) => ({ ...c, lacks: n, under: Math.min(1, n / rule.each) }))(lacks.get(c.card) ?? 0)) };
+      // While she is asked something the turn has no plan (`ownAfter`): each is as far under as before she does anything.
+      const planned = out !== null || fall.ownAfter !== null;
+      return { word: "inks", lie: fall.covered.map((c, i) => ((n) => ({ ...c, lacks: n, under: Math.min(1, n / rule.each) }))(lacks.get(c.card) ?? (planned ? 0 : (i + 1) * rule.each))) };
     }
     default:
       return null;

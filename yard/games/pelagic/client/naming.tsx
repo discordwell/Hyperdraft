@@ -18,6 +18,7 @@ import type { Measure, Pt } from "./board/measure.ts";
 import { fishSize, ghostsAt } from "./board/stand.ts";
 import type { CardHeld } from "./hand.tsx";
 import { RING_COMES } from "./hand.tsx";
+import { called } from "./meant.ts";
 import { Said, comesMs, goesMs, landed, saidRoom } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
 import { namesOf } from "./play.ts";
@@ -44,7 +45,7 @@ export function useWaiter(card: CardHeld | null, name: string | null, stage: Rec
     from.current = { uid, at: live.scene?.enterFrom ?? { x: (slot.x + slot.w / 2 - stage.x) / k, y: stage.h / k + 60 } };
   }
   const { now, printed } = card.view.body!;
-  return { id: -1, name: card.view.name, art: figureOf("follower", name), plate: plateOf(printed, now, 0), goes: false, late: false, sleeps: false, from: { ...from.current.at, ms: comesMs(paceOf(settings)) } };
+  return { id: -1, name: called(card.view), art: figureOf("follower", name), plate: plateOf(printed, now, 0), goes: false, late: false, sleeps: false, from: { ...from.current.at, ms: comesMs(paceOf(settings)) } };
 }
 
 /** The board with the one that waits on it. Over one it may name, the board has it already, with what comes of that. */
@@ -84,7 +85,7 @@ export function Asked(props: { readonly card: CardHeld | null; readonly board: B
   return (
     <>
       <style>{`[data-where-it-goes]{visibility:hidden}[data-hand-card="${uid}"]${phone ? "" : ":not(:hover)"}{opacity:.5}`}</style>
-      <UiButton control="wait-back" label={`Take ${waiting.view.name} back`} onClick={props.onBack} style={{ position: "absolute", left: stage.x + (at.x - size.w / 2) * u.k, top: stage.y + (at.y - size.h / 2) * u.k, width: size.w * u.k, height: size.h * u.k, minWidth: 0, minHeight: 0, padding: 0, background: "transparent", border: "none", boxShadow: "none", zIndex: 1 }}>{null}</UiButton>
+      <UiButton control="wait-back" label={`Take ${called(waiting.view)} back`} onClick={props.onBack} style={{ position: "absolute", left: stage.x + (at.x - size.w / 2) * u.k, top: stage.y + (at.y - size.h / 2) * u.k, width: size.w * u.k, height: size.h * u.k, minWidth: 0, minHeight: 0, padding: 0, background: "transparent", border: "none", boxShadow: "none", zIndex: 1 }}>{null}</UiButton>
       {/* On a phone the card itself lies open beside it and says so, and there is no room over its head. */}
       {!phone && <Said x={Math.max(stage.x + half + 6, stage.x + at.x * u.k)} y={stage.y + (at.y - size.h / 2) * u.k - saidRoom(phone)} phone={phone} pace={pace}>{words}</Said>}
     </>

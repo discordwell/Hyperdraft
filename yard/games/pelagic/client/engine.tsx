@@ -28,6 +28,7 @@ import { strikeName } from "../mechanics/fall/payload.ts";
 import { unknownAt, waysHere } from "../mechanics/fall/gang.ts";
 import { advised, byHand, deckView } from "../mechanics/fall/home.ts";
 import { theHunter } from "../mechanics/fall/floor.ts";
+import { withPlus } from "../mechanics/fall/say.ts";
 import { fallOf, fallRunOf } from "../mechanics/state.ts";
 import { isRefused, parseAct, parseHow } from "../mechanics/how.ts";
 import type { FallPayload, Order, StrikeRef, Thing } from "../mechanics/types.ts";
@@ -237,7 +238,7 @@ function strikeSaid(o: Observation, ref: StrikeRef): string {
   return e === undefined ? "a small one's strike" : `${e.cast ?? e.name}'s strike`;
 }
 
-const handName = (o: Observation, uid: number): string => (o.screen.view === "encounter" ? o.screen.hand.find((h) => (h.uid as number) === uid)?.name : undefined) ?? "a card";
+const handName = (o: Observation, uid: number): string => (o.screen.view === "encounter" ? o.screen.hand.filter((h) => (h.uid as number) === uid).map((h) => withPlus(h.name, h.tier))[0] : undefined) ?? "a card";
 
 /** A client key's name, in the module's own verbs (mechanics/fall/payload.ts `name`), with no number of the workshop's. */
 function clientName(o: PgObs, k: ClientKey): string {
@@ -259,7 +260,7 @@ const foeName = (o: Observation, uid: number): string => {
   return e === undefined ? "a foe" : (e.cast ?? e.name);
 };
 /** A card she owns by its name: one in her hand, in a pile, or laid. */
-const cardName = (o: Observation, uid: number): string => o.run.deck.find((c) => (c.uid as number) === uid)?.name ?? "a card";
+const cardName = (o: Observation, uid: number): string => o.run.deck.filter((c) => (c.uid as number) === uid).map((c) => withPlus(c.name, c.tier))[0] ?? "a card";
 /** What a play or an Act names, by their names: " on Whisk and Bosun", " with Nip". */
 function thingsSaid(o: Observation, target: number | null, things: readonly Thing[]): string {
   const mine = things.filter((x) => x.t === "f").map((x) => followerName(o, x.id));
