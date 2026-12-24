@@ -54,7 +54,7 @@ export function bossFell(before: GameState, after: GameState, ended: "won" | "lo
   return ended === "won" || after.run.act !== before.run.act || (after.screen.screen === "reward" && after.screen.bossClosed);
 }
 
-const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "answer", "chooseCard", "doneChoosing"]);
+const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "answer", "chooseCard", "chooseStep", "doneChoosing"]);
 
 /** Whether an event shows something that was hidden before it (SPEC §6.4's cut, §6.9's list). */
 export function reveals(e: GameEvent): boolean {

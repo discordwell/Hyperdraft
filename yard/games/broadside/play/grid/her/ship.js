@@ -17,6 +17,7 @@ import { CAPTAINS } from './captains.js'
 import { steel } from './steel.js'
 import { makeSky } from './sky.js'
 import { calm, late } from './weight.js'
+import * as beside from './beside.js'
 import { burning, fitted } from './fit.js'
 import { FOLDS, hinge, lies as rests } from './tube.js'
 import { goes, hangs, HOLDS, ORDER, SLABS, SWINGS } from './bow.js'
@@ -54,7 +55,7 @@ export const pace = (rows, both = false) => {
 /** where a place of hers lies in the picture, from the left (-1) to the right: her sounds come from there */
 const aside = (p, x, z = 0) => { const a = -p.rotation.y; return clamp((x * Math.cos(a) - z * Math.sin(a)) * p.u / 420, -1, 1) }
 /** what it is that strikes her, by its kind or its card: voice.js knows these four, and 'ram' and 'crush', whose blow has been heard already. A torpedo says how heavy it is too, and `into` when it goes into a bay */
-const what = (by) => (/^(ram|crush)$/.test(by) ? by : by === 'rubble' ? 'ice' : /torpedo|mine/i.test(by) ? `torpedo${/slow/i.test(by) ? ' slow' : /small|spread/i.test(by) ? ' small' : ''}` : /fight|flight|drone|bomb/i.test(by) ? 'shots' : 'gun')
+const what = (by) => (/^(ram|crush)$/.test(by) ? by : by === 'side' ? 'crush' : by === 'rubble' ? 'ice' : /torpedo|mine/i.test(by) ? `torpedo${/slow/i.test(by) ? ' slow' : /small|spread/i.test(by) ? ' small' : ''}` : /fight|flight|drone|bomb/i.test(by) ? 'shots' : 'gun')
 /** A swing is ordered and comes in so many turns, or none is */
 export const swings = (p, turns) => { if (p?.kind === 'her') voice.loads(turns) }
 
@@ -286,7 +287,9 @@ const DO = {
   },
   /** Slow to begin, the whole length of her. The engines on her flanks burn before anything of her moves, and near the end the others burn against it: so much steel does not stop by itself, and it goes a little too far (weight.js) */
   turn(p, { turn = p.at0.turn + Math.PI / 2 } = {}) { const a = p.at0.turn, d = wrap(turn - a), T1 = 3.4, way = Math.sign(d); if (p.kind === 'her') voice.groan(T1, aside(p, 124, -48 * way), aside(p, -150, 59 * way)); return { len: T1, end: { turn: wrap(turn), thrust: 0 }, f: (t) => { const q = t / T1, e = slowly(q); p.at0.thrust = way * (smooth(0, 0.07, q) * (1 - smooth(0.50, 0.62, q)) - 0.75 * smooth(0.66, 0.74, q) * (1 - smooth(0.92, 1, q))); put(p, { turn: a + d * e }) } } },
-  move(p, { to = world(p, S, 0) } = {}) { const a = { ...p.at0 }, dx = to[0] - a.x, dz = to[1] - a.z, T1 = 1.3 + 0.8 * Math.hypot(dx, dz) / p.square; return { len: T1, end: { x: to[0], z: to[1] }, f: (t) => { const q = t / T1, e = slowly(q); p.went = [Math.sign(Math.round(dx)) * p.square, Math.sign(Math.round(dz)) * p.square, clock]; put(p, { x: a.x + dx * e, z: a.z + dz * e }) } } },
+  move(p, { to = world(p, S, 0), push = null } = {}) { const a = { ...p.at0 }, dx = to[0] - a.x, dz = to[1] - a.z, T1 = 1.3 + 0.8 * Math.hypot(dx, dz) / p.square; const [u, v] = push?.d ?? [0, 0]; return { len: T1, end: { x: to[0] + u, z: to[1] + v }, f: (t) => { const q = t / T1, e = slowly(q), k = push ? beside.taken(push.from, e) : 0; p.went = [Math.sign(Math.round(dx)) * p.square, Math.sign(Math.round(dz)) * p.square, clock]; put(p, { x: a.x + dx * e + u * k, z: a.z + dz * e + v * k }) } } },
+  /** to the side and not ahead, way: 1 to starboard, -1 to port (beside.js) */
+  aside(p, { to, way }) { const { len, end, f } = DO.move(p, { to }); if (p.kind === 'her') voice.groan(len, aside(p, 90, 50 * way), aside(p, -90, 50 * way)); return { len, end: { ...end, beside: 0 }, f(t) { const q = t / len; f(t); p.at0.beside = way * beside.burnt(q); if (!calm) p.sway.rotation.x += way * beside.leans(q) } } },
 }
 export function play(p, motion, o = {}) {
   if (motion === 'hit') return Promise.resolve(struck(p, o.at ?? o.from ?? [p.at0.x, p.at0.z], { harm: false })); if (!DO[motion]) return Promise.resolve()
@@ -370,6 +373,7 @@ function burns(p, dt) {
   // While she waits her engines breathe: a short flame in each, that comes and goes in five seconds, one a little after the other.
   p.uni.uRun.value = Math.max(run, rests * (0.30 + 0.12 * Math.sin(clock * 1.25))); if (rests > 0) [...p.build.engines, ...p.more.engines].forEach(([x, y, z, r], i) => { if (of(i) < 0.05) return; const k = rests * of(i) * (0.62 + 0.38 * Math.sin(clock * 1.25 - i * 0.8)); const deep = at(x + r * 0.9, y, z); light.streak(at(x - r * (0.3 + 1.6 * k), y, z), deep, r * 1.05, warm, 1, 0.08); light.streak(at(x + r * (0.2 - 0.8 * k), y, z), deep, r * 0.6, hot, 1, 0.08); light.glow(deep, Math.min(15.9, r * 1.6), hot, rests * of(i)) })
   const push = p.act ? p.at0.thrust ?? 0 : 0, turn = Math.abs(push), s = Math.sign(push); if (turn > 0.03) p.build.jets.forEach(([x, y, z], i) => { const side = (x > 0 ? -1 : 1) * s, k = turn * flick(i); for (const d of [-11, 0, 11]) flame(at(x + d, y, side * z), at(x + d, y - 2, side * (z + 14 + 62 * k)), 5.4, k) })
+  if (p.act && p.at0.beside) beside.engines(p.at0.beside, at, flame, flick)
   if (p.rolls) { const q = p.rolls.t / ROLLS, k = smooth(0, 0.05, q) * (1 - smooth(0.36, 0.46, q)) - smooth(0.58, 0.66, q) * (1 - smooth(0.92, 1, q)); if (Math.abs(k) > 0.03) p.build.jets.forEach(([x, , z], i) => { for (const side of [1, -1]) for (const d of [-11, 11]) { const up = -side * Math.sign(k), f = Math.abs(k) * flick(i + side + 1); flame(at(x + d, up * 8, side * (z - 6)), at(x + d, up * (22 + 66 * f), side * (z + 4)), 6, f) } }) } // the same engines, blowing up on the one side and down on the other, and then against it
   if (turn > 0.03) p.more.jets.forEach(([x, y, z, r], i) => { if (Math.sign(z) !== (x > 0 ? -1 : 1) * s) return; const k = turn * flick(i + 5); flame(at(x, y, z), at(x, y, z + Math.sign(z) * (14 + 70 * k)), r, k) })
 }

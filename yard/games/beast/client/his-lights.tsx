@@ -13,7 +13,7 @@ import { runInStep, useMoves } from "./door.tsx";
 import { type Model, thingFigure } from "./shape.tsx";
 import { ease } from "./skin/foe-pose.ts";
 import { LAYS, WIPES } from "./skin/room-acts.ts";
-import { type FightLayout, type HisLamps, hisLamps, hisStep, stood } from "./table.tsx";
+import { type FightLayout, type HisLamps, hisLamps, hisStep, overCage, stood } from "./table.tsx";
 
 /** How dark the room is: round him, and everywhere else. */
 type Dark = { readonly him: number; readonly room: number };
@@ -57,5 +57,5 @@ export function HisLights(props: { readonly m: Pick<Model, "obs" | "shown" | "vi
       return ms < ENDS[`${now}`];
     });
   }, [store, moves, now]);
-  return <div ref={shade} data-his-lights={now ?? ""} aria-hidden="true" style={{ position: "absolute", left: stage.x, top: stage.y, width: stage.w, height: stage.h, zIndex: 1, pointerEvents: "none" }} />;
+  return <div ref={shade} data-his-lights={now ?? ""} aria-hidden="true" style={{ position: "absolute", left: stage.x, top: stage.y, width: stage.w, height: stage.h, zIndex: overCage(now).dark, pointerEvents: "none" }} />;
 }

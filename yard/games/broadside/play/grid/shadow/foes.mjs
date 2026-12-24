@@ -1,6 +1,7 @@
 // Who comes at her: what each foe is, how it aims, fires and moves, what falls on her from afar, who is still to come and who breaks off. Rules only, like core.mjs, which plays the turn and calls what is exported here.
 // The two files import each other. So nothing here may use anything of core.mjs before a fight begins: only inside functions.
-import { B, CARDS, D, H, IN, PARTS, RULES, W, bayAt, bayHit, barred, blocked, cell, clone, count, course, free, gone, grid, her, hitHer, inMass, inRubble, longOf, loses, lying, none, pace, parries, parry, reach, rubbleIn, say, smallOf, struck, sunk, watches } from './core.mjs'
+import { B, CARDS, D, H, IN, PARTS, RULES, W, bayAt, bayHit, barred, beam, bears, blocked, cell, clone, count, course, free, gone, grid, her, hitHer, inMass, inRubble, longOf, loses, lying, none, pace, parries, parry, reach, rubbleIn, say, smallOf, struck, sunk, watches } from './core.mjs'
+import { them } from './duel.mjs'
 import { hooked, hurt, lure, stopper, trail } from './ships.mjs'
 const has = (s, part) => s.parts.includes(part)
 
@@ -148,7 +149,14 @@ function crossed(s, f, g, go, me, [x1, y1]) {
 }
 /** They go where they said when the turn began. Is the place taken by now, or the way to it shut, then as near to it as they get. */
 export function theyGo(s) {
-  each(s); for (const f of s.foes) hooked(f)
+  pins(s); them(s, () => pins(s)); each(s); for (const f of s.foes) hooked(f)
+}
+/** She comes down sideways: whoever small of theirs lies right beside her on that side has no time to leave any more, a flight neither. A Breaker is shoved aside as ever. */
+function pins(s) {
+  if (!s.slide || !pace(s) || (s.helm && s.helm.in === 0)) return
+  const [aft, fore] = longOf(s), at = new Set(); for (let t = aft; t <= fore; t++) at.add(String(cell(s, t, 2 * beam(s))))
+  for (const f of s.foes) if (!FOES[f.kind].tough && cellsOf(f).some((c) => at.has(String(c)))) f.held = Math.max(f.held, 1)
+  for (const p of s.him?.ships ?? []) if (at.has(`${p.x},${p.y}`)) p.held = Math.max(p.held ?? 0, 1)
 }
 function each(s) {
   let g = null
@@ -175,9 +183,9 @@ function mine(s, f, [x, y]) {
 let OUT = [null, null]
 /** Where she lies now, after this turn, after the next and after the one that follows, as her wheel stands: the outlines everybody sees. */
 export function outline(s) {
-  const k = `${s.x},${s.y},${s.face},${s.speed},${s.dash},${s.helm ? s.helm.by * 4 + s.helm.in : 9},${s.mass}`; if (OUT[0] === k) return OUT[1]
-  const out = [lying(s)]; let c = { x: s.x, y: s.y, face: s.face, speed: s.speed, dash: s.dash, helm: s.helm, mass: s.mass }
-  for (let i = 0; i < 3; i++) { const n = (c.dash || c.speed) + 4, [dx, dy] = D[c.face]; if (!IN(c.x + dx * n, c.y + dy * n)) { out.push(out.at(-1)); continue } /* a Throttle at four takes her out of the window within three turns: 23 December */ const to = course(c), h = c.helm; out.push(to); c = { x: to.x, y: to.y, face: to.face, speed: s.speed, dash: 0, helm: h && h.in > 1 ? { by: h.by, in: h.in - 1 } : null, mass: s.mass } }
+  const k = `${s.x},${s.y},${s.face},${s.speed},${s.dash},${s.slide},${s.helm ? s.helm.by * 4 + s.helm.in : 9},${s.mass}`; if (OUT[0] === k) return OUT[1]
+  const out = [lying(s)]; let c = { x: s.x, y: s.y, face: s.face, speed: s.speed, dash: s.dash, slide: s.slide, helm: s.helm, mass: s.mass }
+  for (let i = 0; i < 3; i++) { const n = (c.dash || c.speed) + 4, [dx, dy] = D[bears(c)]; if (!IN(c.x + dx * n, c.y + dy * n)) { out.push(out.at(-1)); continue } /* a Throttle at four takes her out of the window within three turns: 23 December */ const to = course(c), h = c.helm; out.push(to); c = { x: to.x, y: to.y, face: to.face, speed: s.speed, dash: 0, slide: 0, helm: h && h.in > 1 ? { by: h.by, in: h.in - 1 } : null, mass: s.mass } }
   OUT = [k, out]; return out
 }
 /** Everybody says now where they go at the end of this turn, one after the other. It holds whatever is laid afterwards. */

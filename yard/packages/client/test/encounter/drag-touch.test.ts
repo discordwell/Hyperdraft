@@ -1,5 +1,5 @@
 // A drag by touch (DESIGN 1.1 rule 3): a drag the browser or the page takes away (a turned phone, a hidden page, a
-// press of another finger) springs the card back and drops nothing, and a card lifted closes what a hold opened.
+// press of another finger, Escape, the mouse's other button) springs the card back and drops nothing, and a card lifted closes what a hold opened.
 // Regression (hermark-phone, 2026-12-19): a phone turned mid-drag left the card lifted and following no finger, and
 // the next touch anywhere dropped it where that finger lifted.
 
@@ -76,6 +76,22 @@ describe("a drag by touch", () => {
     win.dispatchEvent(pointer("pointerup", b.stage));
     b.store.timeline.finish();
     expect(enc(b.store).hand.length).toBe(b.hand);
+  });
+
+  // Regression (2026-12-24): a card carried by the mouse stayed in the air at Escape and at the other button, and was played as it was let go.
+  it.each([
+    ["Escape", () => Object.assign(new Event("keydown", { cancelable: true }), { key: "Escape" })],
+    ["the mouse's other button", (at: { x: number; y: number }) => Object.assign(pointer("pointermove", at), { pointerType: "mouse", buttons: 3 })],
+    ["the focus lost", () => new Event("blur")],
+  ] as const)("springs back at %s, and its release plays nothing", (_, happens) => {
+    const { store, drag, stage, hand } = lift();
+    win.dispatchEvent(happens(stage));
+    expect(drag.get()).toBeNull();
+    expect(drag.getBack()).not.toBeNull();
+    win.dispatchEvent(pointer("pointermove", stage));
+    win.dispatchEvent(pointer("pointerup", stage));
+    store.timeline.finish();
+    expect(enc(store).hand.length).toBe(hand);
   });
 
   it("still plays the card a finger lifts on the stage", () => {

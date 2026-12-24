@@ -46,7 +46,7 @@ export type FxRequest =
   | { readonly fx: "coins"; readonly gold: number }
   | { readonly fx: "stamp"; readonly target: string; readonly text: string; readonly size: "sm" | "lg"; readonly id?: string; readonly hold?: number }
   /** `hold`: it stays up this long, ms, where it is words to read. */
-  | { readonly fx: "pop"; readonly target: string; readonly text: string; readonly dir: "up" | "down"; readonly hold?: number }
+  | { readonly fx: "pop"; readonly target: string; /** Where the energy has just become what this was, and this what the energy was, the two numbers are seen to change places instead (Switcheroo). */ readonly trades?: number; readonly text: string; readonly dir: "up" | "down"; readonly hold?: number }
   /** A card came into the deck: a dead one is said, by its name. */
   | { readonly fx: "junk"; readonly card: CardId }
   /** A card in play or a relic does its thing: a ring of light on it, or on what it is folded into, the first of these on the page. */
@@ -85,7 +85,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   status: (e) => (e.delta > 0 ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta} ${e.status.toUpperCase()}`, dir: "up" } : null),
   energy: null,
   drunk: (e) => (e.delta > 0 ? { fx: "pop", target: "[data-region=drunk]", text: `DRUNK ${e.after}`, dir: "up" } : null),
-  spendLimit: (e) => ({ fx: "pop", target: "[data-region=clip]", text: `${e.delta > 0 ? "+" : ""}${e.delta} SPEND${Math.abs(e.delta) === 1 ? "" : "S"} ${e.lasts === "turn" ? "THIS TURN" : "THIS CASE"}`, dir: e.delta > 0 ? "up" : "down" }),
+  spendLimit: (e) => ({ fx: "pop", target: "[data-region=clip]", text: `${e.delta > 0 ? "+" : ""}${e.delta} SPEND${Math.abs(e.delta) === 1 ? "" : "S"} ${e.lasts === "turn" ? "THIS TURN" : "THIS CASE"}`, dir: e.delta > 0 ? "up" : "down", ...(e.lasts === "turn" ? { trades: e.delta } : {}) }),
   arrived: null,
   waveIn: null,
   beatOpened: null,

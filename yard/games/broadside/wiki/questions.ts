@@ -18,7 +18,7 @@ import * as table from "../play/run/table.mjs";
 // ---- the numbers, as the rules have them (play.d.ts says less of these tables than is in them) -----------------------------
 
 /** A card's numbers. One that a card has not is missing, and `num` throws at it. */
-type Card = Readonly<Partial<Record<"cost" | "go" | "hull" | "hits" | "fuel" | "run" | "brings" | "alone" | "adds" | "reach" | "mends" | "beside" | "boards" | "turns" | "fly", number>>>;
+type Card = Readonly<Partial<Record<"cost" | "go" | "hull" | "hits" | "fuel" | "run" | "brings" | "alone" | "adds" | "reach" | "mends" | "beside" | "pushes" | "boards" | "turns" | "fly", number>>>;
 export const CARDS = core.CARDS as unknown as Readonly<Record<string, Card>>;
 export const RULES = core.RULES as unknown as {
   readonly orders: number; readonly ahead: number; readonly reach: number; readonly full: number; readonly run: number; readonly ram: number; readonly ramCost: number; readonly twice: number;
@@ -91,7 +91,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "ship-lost", q: "If a small ship is destroyed, is its card gone for good?", a: "No. It is out for this fight only, and its card is in your deck again for the next one. So are flights that ran out of fuel.", also: ["do I get my corvette back next fight", "my fighters ran out of fuel, are they lost for the run", "do dead ships come back"] },
     { id: "dodge", q: "Can I get away from a shot by moving?", a: `No. Whoever has aimed at her fires before she goes or swings. Only a torpedo and the shot of a ${foe("monitor")} can miss her, for they are on their way for a turn or more.`, also: ["can I dodge", "if I go on, does he miss", "does a swing make them miss"] },
     { id: "swing-twice", q: "Can I swing two turns in a row?", a: `Only with ${card("over")} or ${part("bowTugs")}. A swing you order comes a turn later, and until it is done you cannot order the next, so turning right round takes her four turns.`, also: ["how long does it take to turn right round", "why can't I press Swing again", "how do I make a U-turn", "how do I turn faster"] },
-    { id: "swing-back", q: "Can I take back a swing I ordered last turn?", a: "No. Once that turn has ended no order takes it back, and she swings when this turn ends.", also: ["can I cancel a swing", "I ordered the wrong turn", "can I change my mind about the swing"] },
+    { id: "swing-back", q: "Can I take back a swing I ordered last turn?", a: `No. Once that turn has ended no order takes it back, and she swings when this turn ends. A ${card("side")} only makes it wait: she swings the turn after.`, also: ["can I cancel a swing", "I ordered the wrong turn", "can I change my mind about the swing"] },
     { id: "their-own-ships", q: "Can I get them to shoot each other?", a: "Yes. A shot or a torpedo of theirs hits the first thing in its way, one of their own ships too. Only a captain's guns wait while a ship of his is before them.", also: ["do enemies hit their own ships", `can a ${foe("monitor")} hit a ${foe("gunboat")}`, "is there friendly fire"] },
     { id: "twice-home-again", q: "Can I bring a ship home so that it doesn't have to rest?", a: `Only one that goes out at once, like ${card("fighters")}: bring them aboard, send them out again for ${orders(num("fighters", "cost"))}, and they work that same turn. Any other goes out when the turn ends, and that turn is gone anyway.`, also: ["can I skip the rest turn", "does a ship still rest after it comes aboard", "if a ship has worked twice, can I send it out again at once"] },
   ],
@@ -241,6 +241,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:seam": [
     { id: "seam-one-turn-off", q: "With No Time to Weld+, does it stay open if I miss a turn?", a: `No. ${card("seam2")} keeps open only what you hit again in every turn. After one turn without a hit a small ship is whole, and so is his armor on that side.`, also: ["how long does No Time to Weld+ last", "when does his armor come back after No Time to Weld", "do I have to hit the same ship every turn"] },
+  ],
+  "c:side": [
+    { id: "under-sidestep", q: "Can a foe slip out from under a Sidestep?", a: `No. A small one that lies right beside her on that side when you lay the card stays there and is crushed. One that lies farther off goes where it meant to go. A ${foe("breaker")} is too large, and she shoves it aside.`, also: ["does Sidestep always crush what is beside her", "can fighters dodge Sidestep", "what does Sidestep do to a Breaker"] },
+    { id: "sidestep-great", q: "What happens if the captain's ship lies where Sidestep would take her?", a: `She stops beside him, and it costs him nothing. With ${card("side2")} he is pushed along, ${word(num("side2", "pushes"))} hull a space and past any armor. That is no ram: she does not lie still after it.`, also: ["does Sidestep ram him", "can I push the captain with Sidestep", "does Sidestep hurt a great ship"] },
   ],
   "c:grapple": [
     { id: "grapple-off", q: "How do I get rid of the Grapple on my ship?", a: `Send a ship that hits to the ${card("grapple")}: one hit breaks it, and she goes ahead that same turn. Left alone, it lets go after ${word(num("grapple", "turns"))} turns.`, also: ["held by the Grapple, what now", "why can't my ship move", "what can break the hook on me", "if I break his Grapple, do I still move this turn"] },

@@ -29,7 +29,7 @@ import { termNamed, termPage, useTerms } from "../wiki/terms.ts";
 import { installCardCss } from "./card/style.ts";
 import { EXPLAIN_DEPTH, ExplainContext } from "./explain.ts";
 import type { Held, TipProps, TipWords } from "./Tip.tsx";
-import { ACTING, tips, useTip } from "./Tip.tsx";
+import { ACTING, RIGHT_CLICK, tips, useTip } from "./Tip.tsx";
 
 /** How a term in a sentence answers: a popout and a page (`tip`), a button to its page (`link`), or marked alone (`mark`). */
 export type TermWay = "tip" | "link" | "mark";
@@ -52,7 +52,9 @@ export function wordOnPage<T extends Pick<TipProps, "onPointerDown" | "onPointer
   return {
     ...tip,
     ref: (el: HTMLElement | null) => {
-      if (el !== null) el.setAttribute("data-tip-acts", String(inActing(el)));
+      if (el === null) return;
+      el.setAttribute("data-tip-acts", String(inActing(el)));
+      el.setAttribute(RIGHT_CLICK, inActing(el) ? "outer" : "own");
     },
     onPointerDown: (e: PointerEvent<HTMLElement>) => void (e.pointerType !== "mouse" && inActing(e.currentTarget) ? undefined : tip.onPointerDown(e)),
     onPointerUp: (e: PointerEvent<HTMLElement>) => void (e.pointerType !== "mouse" && inActing(e.currentTarget) ? undefined : tip.onPointerUp(e)),

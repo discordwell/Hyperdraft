@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { TessellateModifier } from 'three/examples/jsm/modifiers/TessellateModifier.js';
 import { both, egg, fineCloth, group, mesh, rgb, rod, type Pt, type XY } from './materials.ts';
+import { crackUniforms, CRACKED, limbCracks, STONE } from './cracks.ts';
 import { darkGlass } from './gods.ts';
 import { P } from './palette.ts';
 import type { TrickMark } from './ui.ts';
@@ -30,7 +31,7 @@ export function changes(base:T.Group, head:T.Group, sides:Side[], gifts:readonly
     const change=group(kind==='flip'?head:base);
     change.name='change:'+kind;
     const near=sides.find(a=>a.s<0)!, far=sides.find(a=>a.s>0)!;
-    if(kind==='spin') cut(group(mount(change,near.fore,true),0,8.8,3.48));
+    if(kind==='spin') crackedArm(mount(change,near.fist),mount(change,near.fore),mount(change,near.sleeve));
     if(kind==='grind'){
       plaster(group(mount(change,far.sleeve),0,18.1,1.02),false);
       plaster(group(mount(change,far.shin,true),0,.6,1.02),true);
@@ -66,40 +67,18 @@ export function changes(base:T.Group, head:T.Group, sides:Side[], gifts:readonly
   return { joints:base.children.filter(g=>g.name.startsWith('change:')).flatMap(g=>g.children), update:()=>follow.forEach(f=>f()) };
 }
 
-// Colour across the cut in one pass, so the light falling on the sleeve
-// never washes across the black slit. Both ends dwindle to a point.
-export function cut(p:T.Group) {
-  const light=new T.ShaderMaterial({
-    transparent:true,depthWrite:false,
-    uniforms:{ violet:{value:rgb(P.violet)}, ink:{value:rgb(P.fissure)}, closeUp:{value:fineCloth()} },
-    vertexShader:`
-      varying vec2 local;
-      void main(){
-        local=position.xy;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-      }`,
-    fragmentShader:`
-      uniform vec3 violet, ink;
-      uniform bool closeUp;
-      varying vec2 local;
-      void main(){
-        float y=local.y;
-        float centre=.48*y+.36*smoothstep(-.31,-.19,y)-.33*smoothstep(-.05,.12,y);
-        float x=abs(2.53*local.x-centre-.055*sin(17.*y));
-        float taper=1.-smoothstep(.27,.86,abs(y));
-        float slit=taper*((closeUp ? .40 : .52)+.07*sin(9.*y));
-        float lip=slit+(closeUp ? .26 : .52)*taper;
-        float edge=smoothstep(slit-.065,slit+.065,x);
-        float bloom=1.-smoothstep(lip,2.48,x);
-        float glow=(closeUp ? .39 : .94)*bloom*(1.-smoothstep(.47,.97,abs(y)));
-        float line=(1.-smoothstep(lip,lip+.15,x))*smoothstep(.0,.18,taper);
-        vec3 lit=mix(violet*vec3(.82,.65,1.),violet,line);
-        gl_FragColor=vec4(mix(ink*.47,lit,edge),max(line,glow)*(1.-smoothstep(.85,1.,length(local))));
-      }`
-  });
-  const patch=mesh(p,light,new T.SphereGeometry(1,20,14));
-  patch.scale.set(2.53,9.5,.68);
-  patch.rotation.z=-.11;
+// The cracks of the god of spins on the figure drawn in code, up from the back of the hand to the shoulder: a sleeve of
+// them round each piece of her arm.
+function crackedArm(fist:T.Group, fore:T.Group, sleeve:T.Group) {
+  const cracks=limbCracks(52);
+  function round(on:T.Group, from:number, foot:number, head:number, r:number, flat=1) {
+    const pipe=new T.CylinderGeometry(r,r,head-foot,20,6,true).translate(0,(foot+head)/2,0), at=pipe.getAttribute('position');
+    pipe.setAttribute('limb',new T.BufferAttribute(Float32Array.from({length:at.count*3},(_,i)=>i%3===0 ? from-at.getY(i/3) : i%3===1 ? at.getX((i-1)/3) : at.getZ((i-2)/3)),3));
+    mesh(on,cracks,pipe).scale.z=flat;
+  }
+  round(fist,8,-3.4,3.6,3.2,.84);
+  round(fore,32,0,20,3.8);
+  round(sleeve,52,0,20,4.1);
 }
 
 // The eye light faces the viewer as the head turns.
@@ -129,7 +108,7 @@ export function eyeLight(p:T.Group, radius:number) {
 
 // The broken perimeter is drawn flat, then wrapped around the limb. The
 // steep return at each chipped step gives the plaster a solid thickness.
-export function plaster(g:T.Group, knee:boolean) {
+function plaster(g:T.Group, knee:boolean) {
   const close=fineCloth();
   const shell=group(g);
   if(knee) shell.scale.set(-1.13,-1.02,1);
@@ -159,9 +138,10 @@ export function plaster(g:T.Group, knee:boolean) {
       +1.05*rise(-1.1,-6.7,7)+.83*rise(5.4,-3.6,6);
   }
   const pos=geo.getAttribute('position'), normals=geo.getAttribute('normal');
-  const face=new Float32Array(pos.count);
+  const face=new Float32Array(pos.count), laid=new Float32Array(pos.count*2);
   for(let i=0;i<pos.count;i++) {
     const x=pos.getX(i), y=pos.getY(i), depth=radius(x,y)+pos.getZ(i)-thickness;
+    laid.set([x,y],i*2);
     const s=Math.sin(x/bend), c=Math.cos(x/bend);
     pos.setXYZ(i,s*depth,y,c*depth);
     // Give the face a continuous normal but preserve the sharp bevel
@@ -174,37 +154,29 @@ export function plaster(g:T.Group, knee:boolean) {
     normals.setXYZ(i,c*tangent+s*z,normals.getY(i)-z*dy,c*z-s*tangent);
   }
   geo.setAttribute('face',new T.BufferAttribute(face,1));
+  geo.setAttribute('laid',new T.BufferAttribute(laid,2));
   geo.normalizeNormals();
   const surface=new T.ShaderMaterial({
-    uniforms:{
-      violet:{value:rgb(P.violet)}, ink:{value:rgb(P.fissure)},
-      width:{value:close ? .155 : .275}, shin:{value:knee}
-    },
+    uniforms:{ ...crackUniforms(true), knee:{value:knee} },
     vertexShader:`
       attribute float face;
+      attribute vec2 laid;
       varying float facing;
       varying vec3 n, site;
+      varying vec2 at;
       void main(){
         n=normalMatrix*normal;
         site=position;
+        at=laid;
         facing=face;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader:`
       varying vec3 n, site;
+      varying vec2 at;
       varying float facing;
-      uniform vec3 violet, ink;
-      uniform float width;
-      uniform bool shin;
-      float seam(vec2 p,vec2 a,vec2 b){
-        vec2 d=b-a;
-        return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.));
-      }
-      // Fraction of a pixel covered by a thin line, including when the
-      // dark centre and both violet edges land in the same pixel.
-      float coverage(float d,float radius,float halfPixel){
-        return max(0.,min(radius,d+halfPixel)-max(-radius,d-halfPixel))/(2.*halfPixel);
-      }
+      uniform bool knee;
+      ${CRACKED}
       void main(){
         float light=dot(normalize(n),vec3(-.23,.89,.39));
         float shade=.31+.225*light;
@@ -212,36 +184,13 @@ export function plaster(g:T.Group, knee:boolean) {
         if(facing<.1) shade=.143+.048*light;
         else if(facing<.95) shade=.228+.155*light;
         vec3 stone=vec3(.946,.97,1.)*shade;
-        // Project the fracture along the cast. Bend it with the knee.
-        vec2 p=site.xy;
-        if(shin) p=vec2(-p.x+.36*p.y+.3+.065*p.y*p.y,p.y-.32*p.x);
-        p.x+=.12*sin(3.4*p.y+1.8*p.x);
-        p.y+=.09*sin(4.5*p.x-1.6*p.y);
-        float d=seam(p,vec2(.6,3.4),vec2(-.7,1.4));
-        d=min(d,seam(p,vec2(-.7,1.4),vec2(.3,.4)));
-        d=min(d,seam(p,vec2(.3,.4),vec2(2.3,-1.7)));
-        d=min(d,seam(p,vec2(2.3,-1.7),vec2(.2,-2.7)));
-        d=min(d,seam(p,vec2(.2,-2.7),vec2(.6,-4.3)));
-        d=min(d,seam(p,vec2(.6,-4.3),vec2(-1.1,-6.7)));
-        d=min(d,seam(p,vec2(-1.1,-6.7),vec2(-.7,-8.6)));
-        d=min(d,1.4*seam(p,vec2(.3,.4),vec2(-2.,.68)));
-        d=min(d,1.4*seam(p,vec2(-2.,.68),vec2(-3.,-.4)));
-        d=min(d,1.4*seam(p,vec2(-3.,-.4),vec2(-4.8,.18)));
-        d=min(d,1.6*seam(p,vec2(2.3,-1.7),vec2(3.8,-1.1)));
-        d=min(d,1.6*seam(p,vec2(3.8,-1.1),vec2(4.8,-1.7)));
-        float fault=seam(p,vec2(-.7,-8.6),vec2(.2,-10.8));
-        fault=min(fault,seam(p,vec2(-.7,1.4),vec2(-2.8,1.95)));
-        fault=min(fault,seam(p,vec2(-2.8,1.95),vec2(-4.4,3.7)));
-        fault=min(fault,seam(p,vec2(2.3,-1.7),vec2(3.3,-3.9)));
-        fault=min(fault,seam(p,vec2(3.3,-3.9),vec2(2.1,-7.7)));
-        // The finer branches stay grey. The main break carries the light.
-        stone*=.41+.59*smoothstep(.05,.25,fault);
-        stone*=.37+.63*smoothstep(.225,.47,d);
-        stone*=.84+.16*smoothstep(.46,.86,d);
-        float halfPixel=clamp(.5*max(fwidth(site.x),fwidth(site.y)),.01,.42);
-        float outer=coverage(d,width,halfPixel);
-        float inner=coverage(d,width*.26,halfPixel);
-        gl_FragColor=vec4(stone*(1.-outer)+ink*inner+violet*(outer-inner),1.);
+        // Its islands are as large on her knee as at her elbow.
+        vec2 where=${STONE}*(knee ? at*vec2(1.6,1.3)+vec2(3.,22.) : at+vec2(12.,52.));
+        float point=.5*max(length(dFdx(where)),length(dFdy(where)));
+        // Out towards the broken rim they run dark.
+        float much=(.5+.5*sin(where.x*.62+where.y*.35))*(1.-smoothstep(4.,10.,length(at*vec2(1.3,.9)+vec2(0.,2.))));
+        vec4 c=cracked(where,point,.5+.5*much);
+        gl_FragColor=vec4(mix(stone,c.rgb,c.a*step(.1,facing)),1.);
       }`
   });
   mesh(shell,surface,geo);

@@ -1,7 +1,7 @@
 // The events of a turn as acts for the eye, one after another in the order they happened. Pure: it knows no picture and no second.
 // Cells gone one after another by one ship are one long movement, guns that fire one after another are one side, and what a hit does belongs to the shot that made it.
 //   Turned twice on one spot is one long turn.
-//   move  { id, to, n, way, with }     turn { id, to, by, pivot, with }     side { id, side, lines, guns, some: how strong, when only some guns fire }     shot { id, cells, at, falls }     strike { id, at, on }
+//   move  { id, to, n, way, with, aside: a great ship goes to the side and not ahead, 1 to starboard, -1 to port; pushed: { by, i, d }, whoever goes there takes this one along by d, from its ith space on }     turn { id, to, by, pivot, with }     side { id, side, lines, guns, some: how strong, when only some guns fire }     shot { id, cells, at, falls }     strike { id, at, on }
 //   work  { id, to, n, how, shuts }: a ship of hers does its work, and the hit it makes is in `does`; shuts: the bay it takes; same: what the one that is lost by it does in the same moment       home { id, bay }: it goes aboard
 //   ram   { id: who rams, to, by: 'both' when it is bow against bow, side, dmg, cost, with: whom it pushes }
 //   drift { way, with }: the rubble moves a space, and whoever hides in it goes along
@@ -16,12 +16,14 @@ export function acts(events, bodies) {
   let now = null
   const going = new Map() // who is on the way, for as long as nothing but going happens: her small ships go space by space with her, and each is one movement
   for (let i = 0; i < events.length; i++) {
-    const e = events[i], next = events[i + 1]; if (!['go', 'turn', 'shove', 'crash', 'gone', 'state'].includes(e.t)) going.clear()
+    const e = events[i], next = events[i + 1]; if (!['go', 'turn', 'shove', 'crash', 'gone', 'state'].includes(e.t) && e.by !== 'side') going.clear()
     if (e.t === 'go') {
       if (now?.do !== 'move' || now.id !== e.id) { const had = going.get(e.id); now = had ?? push({ do: 'move', id: e.id, from: at.get(e.id), n: 0 }); going.set(e.id, now) }
-      const was = at.get(e.id); now.to = e.at; now.n += Math.max(1, was ? Math.abs(e.at[0] - was[0]) + Math.abs(e.at[1] - was[1]) : 1); at.set(e.id, e.at)
+      const was = at.get(e.id); now.to = e.at; now.n += Math.max(1, was ? Math.abs(e.at[0] - was[0]) + Math.abs(e.at[1] - was[1]) : 1); at.set(e.id, e.at); if (e.aside) now.aside = e.aside
     } else if (e.t === 'turn') { if (now?.do === 'turn' && now.id === e.id) { now.by += e.by; now.face = e.face } else now = push({ do: 'turn', id: e.id, from: at.get(e.id), to: e.at, by: e.by, face: e.face, pivot: e.pivot }); at.set(e.id, e.at) }
     else if (e.t === 'shove' || e.t === 'crash') {
+      const she = [...going.values()].find((a) => a.aside), his = going.get(e.id); if (she) now = she
+      if (she && his && his !== she && e.t === 'shove') { const was = at.get(e.id), d = his.pushed?.d ?? [0, 0]; his.pushed = { i: she.n, ...his.pushed, by: she, d: [d[0] + e.at[0] - was[0], d[1] + e.at[1] - was[1]] }; his.to = e.at; at.set(e.id, e.at); continue } // he goes his own way and is taken along to the side in the same moment
       if (!['move', 'turn', 'push', 'ram', 'drift'].includes(now?.do)) now = push({ do: 'push' })
       const had = now.with.find((w) => w.id === e.id)
       if (e.t === 'crash') { if (had) had.crash = true; else now.with.push({ id: e.id, to: at.get(e.id), i: now.n ?? 0, crash: true }) }
