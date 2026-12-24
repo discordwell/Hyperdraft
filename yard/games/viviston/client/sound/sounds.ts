@@ -15,6 +15,7 @@ import { DEEDS } from "./deeds.ts";
 import type { Drawn } from "./flesh.ts";
 import { FLESH } from "./flesh.ts";
 import { Bench, away, body, seedOf } from "./kit.ts";
+import { OFTEN } from "./often.ts";
 import { PAGE } from "./page.ts";
 import { PLACES } from "./places.ts";
 import { press } from "./press.ts";
@@ -22,7 +23,7 @@ import { SIGNALS } from "./signals.ts";
 import { STRIKES, TAKING } from "./strikes.ts";
 import { THEM } from "./them.ts";
 
-const DRAWN = { ...PAGE, ...FLESH, ...STRIKES, ...TAKING, ...THEM, ...BITES, ...BOSSES, ...HOLD, ...PLACES, ...DEEDS, ...SIGNALS } as const satisfies Record<string, Drawn>;
+const DRAWN = { ...PAGE, ...FLESH, ...STRIKES, ...TAKING, ...THEM, ...BITES, ...BOSSES, ...HOLD, ...OFTEN, ...PLACES, ...DEEDS, ...SIGNALS } as const satisfies Record<string, Drawn>;
 export type Sound = keyof typeof DRAWN;
 
 /** How far on a run has to be: anywhere; past its first fight, or before a stop that is none; before a ship of the Court, or of the Bitaxi; before the last one; and what is not drawn before it is asked for. What comes later is drawn later. */
@@ -31,14 +32,14 @@ export type Near = (typeof NEAR)[keyof typeof NEAR];
 // A signal may be a ship of either of them, and is heard to be.
 const JOURNEY: ReadonlySet<Sound> = new Set<Sound>(["pull.skin", "palm", "sleeper", "pull.iron", "free.iron", "home", "aboard", "radio", "undocks", "comes.court", "comes.bitaxi", ...(Object.keys({ ...DEEDS, ...SIGNALS }) as (keyof typeof DEEDS | keyof typeof SIGNALS)[])]);
 /** What the new look has in place of: each look draws its own alone. */
-const REPLACED: ReadonlySet<Sound> = new Set<Sound>(["eat", "squeeze.melk", "letGo", "weight.melk", "drill.melk", "missile.melk", "hook", "noose", "net", "rack", "leaves"]);
+const REPLACED: ReadonlySet<Sound> = new Set<Sound>(["eat", "letGo", "weight.melk", "drill.melk", "missile.melk", "hook", "noose", "net", "rack", "leaves"]);
 const otherLook = (id: Sound): boolean => (NEW_LOOK ? REPLACED.has(id) : id in BITES || id in HOLD || id in PLACES || id in DEEDS);
 export const nearOf = (id: Sound): Near => (otherLook(id) || /* whose turn it is this time is known by `boss` */ isOwn(id) ? NEAR.asked : id === "absolute" ? NEAR.absolute : JOURNEY.has(id) ? NEAR.journey : id.endsWith(".bitaxi") ? NEAR.bitaxi : id.endsWith(".court") ? NEAR.court : NEAR.start);
 /** What is heard as a part joins her. */
 const JOINS: readonly Sound[] = ["piece.sits", "bay.melk", "bay.bitaxi", "bay.court", "bay.own"];
 /** What the title and a first fight ask for in its first two turns, in that order. */
 const FIRST: readonly Sound[] = [
-  /* the doors of her back are seen as they fall, and must not be missing: they are drawn while the title stands (asked for so, 2026-12-23) */ "doors.shut", "closes", "doors.open", "lay", "breath.out", "box.stands", "comes.melk", "day", "out", "take", "creeps", "through", "grip.look", "grip.melk", "brace", "lurker.look", "missile.melk", "raider.look", "wound", "batter", "pelts", "burn", "squeeze.look", "squeeze.melk", "letGo.look", "stows.box", "stows.wreck", "more", "heart",
+  /* the doors of her back are seen as they fall, and must not be missing: they are drawn while the title stands (asked for so, 2026-12-23) */ "doors.shut", "closes", "doors.open", "lay", "breath.out", "box.stands", "comes.melk", "day", "out", "take", "creeps", "grip.melk", "grasp.melk", "brace", "lurker.look", "missile.melk", "raider.look", "wound", "batter", "pelts", "burn", "bends1.melk", "bends2.melk", "bends3.melk", "bends0.melk", "hull.melk", "letGo.look", "stows.box", "stows.wreck", "more", "heart",
   "slick.look", "snatcher.look", "scavenger.look", "boarder.look", "fuse.look", "catcher.look",
   "guillotine.melk", "weight.melk", "ram.melk", "hammer.melk", "saw.melk", "press.melk", "drill.melk",
   // And what may join her after it.

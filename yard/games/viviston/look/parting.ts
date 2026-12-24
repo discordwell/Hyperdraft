@@ -1,15 +1,18 @@
 // A ship comes apart: the half of it that nobody keeps, the plates that were over the break, and for one that goes off the light of it and its tanks. Nothing falls out here and nothing slows down: all of it turns over and goes on until it is gone.
 import { clamp } from './art.ts';
 import { drifts, path, type P, slabs } from '../client/fight/stone.ts';
-import { amid, type Art, hollow, paintHalf, paintPlate, paintShip, QUIET, type Weights } from './hull.ts';
+import { folds } from './hauled.ts';
+import { amid, type Art, hollow, paintHalf, paintPlate, paintShip, QUIET, turnedBy, type Weights } from './hull.ts';
 import { forPage, isBeaten, type Pane, type Ship, type Torn } from './ships.ts';
 import { HOUSE, isOfHouse, LOOSE, ofHouse, type OfHouse, type Piece, piece as loose, SHEET, splinter } from './splinter.ts';
 
 /** `at`, `turn`, `k`: where its middle was, how it lay and how large it was; `t`: when; `hot`: it went off. */
-export type Parting = { readonly s: Ship; readonly hot: boolean; readonly at: { readonly x: number; readonly y: number }; readonly turn: number; readonly k: number; readonly t: number; readonly lasts: number; readonly seed: number; /** Its bow stays with her: only the other half goes. */ readonly kept?: boolean; /** Only its bow breaks off, and the ship is still there. */ readonly sheds?: true; /** Only this pane of it does. */ readonly pane?: Pane; /** Those that have flown from its perches, by now. */ readonly flown?: readonly string[]; /** It was the last of many small ones: its engine does not see at once that it is over (asked for so, 2026-12-24). */ readonly coughs?: true };
+export type Parting = { readonly s: Ship; readonly hot: boolean; readonly at: { readonly x: number; readonly y: number }; readonly turn: number; readonly k: number; readonly t: number; readonly lasts: number; readonly seed: number; /** Its bow stays with her: only the other half goes. */ readonly kept?: boolean; /** Only its bow breaks off, and the ship is still there. */ readonly sheds?: true; /** Only this pane of it does. */ readonly pane?: Pane; /** Those that have flown from its perches, by now. */ readonly flown?: readonly string[]; /** Seconds until it tears: so long its hull still hangs there, and bends from as far as it was bent before, with her hands on it or not (asked for so, 2026-12-24). */ readonly holds: number; readonly bent: number; readonly held: boolean; /** How far its bow stood open. */ readonly open: number; /** It was the last of many small ones: its engine does not see at once that it is over (asked for so, 2026-12-24). */ readonly coughs?: true };
 /** Seconds until one that coughs is out of sight, and how large its fire is until then, 0 to 1: it runs, stumbles and stops; tries once more; and gives up (as it is heard: `muster.last`, client/sound/muster.ts). */
 export const COUGHS = 3.2;
 const fireOf = (t: number): number => (t < 1.15 ? (0.95 - 0.5 * (t / 1.15)) * (Math.sin(t * (92 - 58 * (t / 1.15))) > -0.35 * (1 + t) + 0.7 * t ? 1 : 0.22) : t > 1.62 && t < 2.02 ? (0.6 - 0.75 * (t - 1.62)) * (Math.sin(t * 40) > -0.2 ? 1 : 0.3) : 0);
+/** What comes off in one moment. */
+export const AT_ONCE = { holds: 0, bent: 0, held: false, open: 0 } as const;
 /** Seconds until what is left of one that is built of spars and glass is out of sight. */
 export const BREAKS = 2.6;
 /** And of one that is of stone: it is heavy and goes slowly. */
@@ -40,7 +43,7 @@ const HOUSES: readonly Loosens[] = [
 /** `mid`: from where along it, and `all`: over how much of it, in shares of its length. */
 function loosens(g: G, art: Art, p: Parting, since: number, base: () => void, z: number, mid: number, all: number): void {
   const { s, k, seed } = p; let j = 0; for (const { what, n, long, fast, aside, spins, tips } of s.made.t === 'panes' ? HOUSES : s.tied === undefined ? LOOSENS : [...LOOSENS, ...WOOD]) for (let i = 0; i < n; i++, j++) {
-    const c = (q: number): number => chance(seed + j * 0.37, q), between = ([a, b]: readonly [number, number], q: number): number => a + (b - a) * c(q), way = i % 2 === 0 ? -1 : 1, t = since - holds(s), from = (mid + (((i + c(1)) / n) - 0.5) * all) * s.w * k, v = between(fast, 2), a = (c(3) - 0.5) * 2 * aside, size = between(long, 4) * z;
+    const c = (q: number): number => chance(seed + j * 0.37, q), between = ([a, b]: readonly [number, number], q: number): number => a + (b - a) * c(q), way = i % 2 === 0 ? -1 : 1, t = since - p.holds, from = (mid + (((i + c(1)) / n) - 0.5) * all) * s.w * k, v = between(fast, 2), a = (c(3) - 0.5) * 2 * aside, size = between(long, 4) * z;
     if (t < 0) continue; base(); g.rotate(p.turn); g.translate(from + way * goes(t, v) * z, (0.25 * (c(5) - 0.5) * s.thick * k) + goes(t, a) * z);
     // A spar flies off along its length, its point first like a dart.
     if (what === 'spar') { g.rotate((way < 0 ? 0 : Math.PI) + Math.atan2(a, v) * way + (c(6) - 0.5) * 0.35 * (1 + t)); splinter(g, art(SHEET), i + Math.floor(i / 2), size); continue; }
@@ -53,8 +56,10 @@ export function leaks(g: G, art: Art, now: number): void {
   const was = g.globalAlpha; for (let i = 0; i < 9; i++) { const LASTS = 7, all = now / LASTS + i / 9, u = all - Math.floor(all), c = (q: number): number => chance(3.1 + i + Math.floor(all) * 0.61, q), drop = i % 3 !== 0; g.save(); g.globalAlpha = was * clamp(u * 6) * clamp((1 - u) * 2.5); g.translate(360 + 330 * c(1) + (60 + 130 * c(2)) * u, 430 - 90 * c(1) + (70 + 110 * c(3)) * u); if (!drop) { g.rotate(c(4) * 6 + 2 * u); g.scale(1, 0.3 + 0.7 * Math.abs(Math.cos(5 * u + c(5) * 3))); } loose(g, art(LOOSE), drop ? 'drop' : 'leaf', drop ? 14 + 26 * c(6) ** 2 : 34); g.restore(); }
 }
 
-/** Seconds for which its empty frame still stands before that gives too. */
-export const holds = (s: Ship): number => (s.made.t === 'panes' ? 0.5 : 0);
+/** How far its bow and its stern hang down when it tears. */
+export const bends = (p: Parting): number => (p.s.made.t === 'panes' || p.holds === 0 ? 0 : folds(p.holds, p.bent, p.held));
+/** Where a place in that half of it is then, which bends down over the hand under its middle: -1 the bow, 1 the stern. */
+export const bentTo = (p: Parting, [a, b]: P, side: 1 | -1): P => { const { mid: [x, y], thick } = p.s, under = y + 0.55 * thick, [c, d] = turnedBy([a - x, b - under], side * bends(p)); return [x + c, under + d]; };
 /** Seconds until nothing is seen of one pane that has burst. */
 export const BURSTS = 1.3;
 /** One pane goes: it is in thick splinters from where its cracks began, the small ones fly far and the large ones turn away slowly, and a few leaves come after them (asked for so, 2026-12-24). */
@@ -114,13 +119,17 @@ export function parts(g: G, art: Art, p: Parting, t: number, d: number): void {
   if (hot) light(g, base, t, z);
   g.globalAlpha = faint;
   /** A piece of the hull about its own middle, off along the hull and across it, turning. */
-  const gives = Math.max(0, t - holds(s)), piece = (x: number, along: number, across: number, spin: number, draw: () => void): void => { base(); g.rotate(p.turn); g.translate(goes(gives, along) * z, goes(gives, across) * z); g.scale(k, k); g.translate(x - s.mid[0], 0); g.rotate(spin * gives); g.translate(-x, -s.mid[1]); draw(); };
+  const gives = Math.max(0, t - p.holds), piece = (x: number, along: number, across: number, spin: number, draw: () => void, /** Which half of a bent hull it is. */ side: 1 | -1 | 0 = 0): void => {
+    const [a, b] = side === 0 ? [x, s.mid[1]] : bentTo(p, [x, s.mid[1]], side); base(); g.rotate(p.turn); g.translate(goes(gives, along) * z, goes(gives, across) * z); g.scale(k, k); g.translate(a - s.mid[0], b - s.mid[1]); g.rotate(spin * gives + side * bends(p)); g.translate(-x, -s.mid[1]); draw();
+  };
+  // The hull has given and is in one piece yet: it bends over the hand that broke it, with all its plates burst there.
+  if (t < p.holds && s.made.t !== 'panes') { base(); g.rotate(p.turn); g.scale(k, k); g.translate(-s.mid[0], -s.mid[1]); paintShip(g, art, s, { ...QUIET, open: p.open, buckled: folds(t, p.bent, p.held), burst: 1, gone: p.flown?.length ?? 0 }); g.globalAlpha = 1; return; }
   if (s.glass !== undefined) {
     // Its empty frame still stands for a moment, and shakes.
-    if (t < holds(s)) { base(); g.rotate(p.turn); g.scale(k, k); g.translate(-s.mid[0] + 7 * Math.sin(t * 70) * (t / holds(s)), -s.mid[1]); paintShip(g, art, s, { ...QUIET, panes: EMPTY }); g.globalAlpha = 1; return; }
+    if (t < p.holds) { base(); g.rotate(p.turn); g.scale(k, k); g.translate(-s.mid[0] + 7 * Math.sin(t * 70) * (t / p.holds), -s.mid[1]); paintShip(g, art, s, { ...QUIET, panes: EMPTY }); g.globalAlpha = 1; return; }
     // Two halves drift apart and turn slowly, the engine comes off where it sat, and between them goes all that was held in there.
-    if (torn !== null && p.sheds !== true) piece((torn.x + s.w) / 2, 84, /* above the bow that she keeps, which drifts off to that side too */ p.kept === true && s.made.t === 'panes' ? -44 : 6, 0.2, () => half(g, art, p, torn, 'stern', d));
-    if (torn !== null && p.kept !== true) piece(torn.x / 2, p.sheds === true ? -190 : -96, p.sheds === true ? -24 : 12, -0.16, () => half(g, art, p, torn, 'bow', d));
+    if (torn !== null && p.sheds !== true) piece((torn.x + s.w) / 2, 84, /* above the bow that she keeps, which drifts off to that side too */ p.kept === true && s.made.t === 'panes' ? -44 : 6, 0.2, () => half(g, art, p, torn, 'stern', d), 1);
+    if (torn !== null && p.kept !== true) piece(torn.x / 2, p.sheds === true ? -190 : -96, p.sheds === true ? -24 : 12, -0.16, () => half(g, art, p, torn, 'bow', d), -1);
     const { joint } = s; if (joint !== undefined && p.sheds !== true) { const long = 3.3 * joint[1]; piece(joint[0], 150, 44, -0.7, () => { g.translate(joint[0] + 0.3 * long, amid(s)); loose(g, art(LOOSE), 'engine', long); }); }
     loosens(g, art, p, t, base, z, p.sheds === true ? -0.22 : ((torn?.x ?? s.mid[0]) - s.mid[0]) / s.w, p.sheds === true ? 0.4 : 0.6); g.globalAlpha = 1; return;
   }
@@ -129,8 +138,8 @@ export function parts(g: G, art: Art, p: Parting, t: number, d: number): void {
     const { hull, hullAt, bow, bowAt, size } = beaten; piece(s.mid[0], 74, -30, 0.09, () => g.drawImage(art(hull), ...hullAt)); if (p.kept !== true) piece(bowAt[0] + size[0] / 2, -110, -70, -0.5, () => g.drawImage(art(bow), ...bowAt));
   }
   if (torn !== null) {
-    piece((torn.x + s.w) / 2, hot ? 330 : 150, hot ? -150 : -46, hot ? 1.5 : 0.42, () => paintHalf(g, art, s, torn, 'stern', { ...QUIET, open: hot ? 1 : 0, white: hot ? clamp(1 - t * 3) : 0, gone: p.flown?.length ?? 0 }));
-    const runs = p.coughs === true ? fireOf(t) : 0; if (runs > 0.03) piece((torn.x + s.w) / 2, 150, -46, 0.42, () => { const im = art(s.flame ?? 'fire'); for (const [x, y, high] of s.fires) g.drawImage(im, x - high / 6, y - high / 2, (im.width * 0.95 * runs * high) / 60, high); });
+    piece((torn.x + s.w) / 2, hot ? 330 : 150, hot ? -150 : -46, hot ? 1.5 : 0.42, () => paintHalf(g, art, s, torn, 'stern', { ...QUIET, open: hot ? 1 : 0, white: hot ? clamp(1 - t * 3) : 0, gone: p.flown?.length ?? 0 }), 1);
+    const runs = p.coughs === true ? fireOf(t) : 0; if (runs > 0.03) piece((torn.x + s.w) / 2, 150, -46, 0.42, () => { const im = art(s.flame ?? 'fire'); for (const [x, y, high] of s.fires) g.drawImage(im, x - high / 6, y - high / 2, (im.width * 0.95 * runs * high) / 60, high); }, 1);
     if (hot) piece(torn.x / 2, -300, 120, -1.2, () => paintHalf(g, art, s, torn, 'bow', { ...QUIET, open: 1, white: clamp(1 - t * 3) }));
   }
   // The tanks, one after another out of their frames, still glowing where they burst.
@@ -139,8 +148,8 @@ export function parts(g: G, art: Art, p: Parting, t: number, d: number): void {
     g.beginPath(); g.ellipse(0, 0, 57, 50, 0, 0, 7); g.save(); g.clip(); g.drawImage(im, -x, -y); const white = clamp(1 - t * 4); if (white > 0) { g.fillStyle = `rgba(255,250,238,${white})`; g.fillRect(-60, -60, 120, 120); } g.restore();
   }
   const n = hot ? 9 : 4; for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + chance(seed, i + 30) * 0.9, fast = (hot ? 190 : 95) + (hot ? 260 : 120) * chance(seed, i + 40), from = ((torn?.x ?? s.mid[0]) - s.mid[0]) * k; base(); g.rotate(p.turn); g.translate(from + Math.cos(a) * goes(t, fast) * z, Math.sin(a) * goes(t, fast) * z);
-    g.rotate(chance(seed, i + 50) * 6.3 + (chance(seed, i + 60) - 0.5) * 6 * t); g.scale(1, 0.3 + 0.7 * Math.abs(Math.cos(chance(seed, i + 70) * 6 + t * (1.5 + 3 * chance(seed, i + 80))))); paintPlate(g, art, s, i, (hot ? 78 : 58) * z * (0.6 + 0.8 * chance(seed, i + 90)));
+    const a = (i / n) * Math.PI * 2 + chance(seed, i + 30) * 0.9, fast = (hot ? 190 : 95) + (hot ? 260 : 120) * chance(seed, i + 40), from = ((torn?.x ?? s.mid[0]) - s.mid[0]) * k; base(); g.rotate(p.turn); g.translate(from + Math.cos(a) * goes(gives, fast) * z, Math.sin(a) * goes(gives, fast) * z);
+    g.rotate(chance(seed, i + 50) * 6.3 + (chance(seed, i + 60) - 0.5) * 6 * gives); g.scale(1, 0.3 + 0.7 * Math.abs(Math.cos(chance(seed, i + 70) * 6 + t * (1.5 + 3 * chance(seed, i + 80))))); paintPlate(g, art, s, i, (hot ? 78 : 58) * z * (0.6 + 0.8 * chance(seed, i + 90)));
   }
   g.globalAlpha = 1;
 }
