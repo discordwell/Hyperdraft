@@ -188,7 +188,7 @@ SAYS: dict[str, Says] = {
         "Their cat is hidden, so answer with a cat you do not mind losing.": lambda o: o.all("answer") and o.board["trick"]["covered"],
         "The smaller number wins this time, so answer with {card}.": lambda o: o.all("answer") and all(o.wins(m) for m in o.lit),
         "They played first, so answer with {card}, who takes both cats home.": lambda o: o.all("answer") and o.both(),
-        "They played first, so answer with {card}, because the bigger number takes both cats home.": lambda o: o.all("answer") and o.both(),
+        "Answer their cat with {card}, because the bigger number takes both cats home.": lambda o: o.all("answer") and o.both(),
         "They played first, so answer with {card}, who has the bigger number.": lambda o: o.all("answer") and all(o.wins(m) for m in o.lit),
         "None of your cats can win this, so answer with one you do not mind losing.": lambda o: o.all("answer") and not any(o.wins(m) for m in o.open),
         "They played first, so answer with any cat you like.": lambda o: o.all("answer") and o.board["leader"] == "foe",
