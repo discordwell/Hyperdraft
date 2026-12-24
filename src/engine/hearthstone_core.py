@@ -99,6 +99,8 @@ class Option:
     play: Callable
     target: str = ""
     target_if: Optional[Callable] = None
+    gives: tuple[int, int, int] = (0, 0, 0)  # Attack, Health and keywords the minion that is played has more in this form
+    calls: str = ""  # the minion it brings
 
 
 CARDS: dict[str, Def] = {}
@@ -1320,4 +1322,8 @@ _NUMBER = re.compile(r"\{(\d+)\}")
 
 def words(d: Def, bonus: int = 0, across: bool = False) -> str:
     """The card's text with its spell damage as it is now: ``{3}`` reads 3 plus the bonus. ``across``: as the other side reads it."""
-    return _NUMBER.sub(lambda m: str(int(m.group(1)) + bonus), across and d.across or d.text)
+    return boosted(across and d.across or d.text, bonus)
+
+
+def boosted(text: str, bonus: int) -> str:
+    return _NUMBER.sub(lambda m: str(int(m.group(1)) + bonus), text)
