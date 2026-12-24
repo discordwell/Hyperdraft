@@ -581,9 +581,11 @@ describe("the fight on a phone, what the second touch player left open (delve-me
   it("stands a let-go card's words by the point it left, inside the page, a finger's room from it", () => {
     for (const s of SIZES) {
       const l = phoneFightLayout({ size: s }, [1, 2, 3], 0, 8, 0);
-      for (let y = 0; y < l.hand.y; y += 17)
+      // Down to the page's foot: a card that no block takes is pressed in the hand, and its words lie over none beside it (2026-12-24).
+      for (let y = 0; y < s.h; y += 17)
         for (let x = 0; x <= s.w; x += 53) {
           const r = phoneRefusal(l, 0, { x, y });
+          expect(r.y + r.h, `${at(s)} let go at ${x},${y}, over the hand`).toBeLessThanOrEqual(l.hand.y);
           expect(r.y, `${at(s)} let go at ${x},${y}`).toBeGreaterThanOrEqual(0);
           expect(r.y + r.h, `${at(s)} let go at ${x},${y}`).toBeLessThanOrEqual(s.h);
           // Before the corner's stones (2026-12-24): at the right "Lay it on a block." ran under them.
