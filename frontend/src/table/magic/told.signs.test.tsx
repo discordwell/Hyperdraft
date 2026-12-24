@@ -26,7 +26,7 @@ describe.each([['mtg', cloth], ['draft', car]] as const)('the signs of %s', (_, 
 
 it('a sentence has its signs in it, and mana stays mana', () => {
   const { container } = render(<>{onCloth('A {W} land, {coin:2}counters, {plate:3/1:hurt}hurt. {R/G}')}</>);
-  expect(container.textContent).toBe('A  land, 2counters, 3/1hurt. ');
+  expect(container.textContent!.replace(/\u2060/g, '')).toBe('A  land, 2counters, 3/1hurt. ');
   expect(container.querySelectorAll('.mx-pip').length).toBe(2);
   expect(container.querySelector('.ty-told-plate [data-way=hurt]')).not.toBeNull();
   expect(render(<>{inCar('{damage:3:foe}')}</>).container.querySelector('[data-to=foe]')?.textContent).toBe('3');

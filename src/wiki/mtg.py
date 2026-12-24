@@ -111,7 +111,7 @@ MANUAL = (
     # Drawn by `frontend/src/table/games/mtg/manual.tsx`, which has every sign of the table by its name.
     ("signs", "The signs", (
         "Each sign of the table and what it means. In a match, point at one or rest a finger on it, and it says what it means there.",
-        "Mana: {{W}} white, {{U}} blue, {{B}} black, {{R}} red, {{G}} green. {{{TWO}}} is two mana of any colour, {{X}} is as much as you choose to pay, {{R/G}} is either of the two, and {{T}} "
+        "Mana: {{W}}\u00a0white, {{U}}\u00a0blue, {{B}}\u00a0black, {{R}}\u00a0red, {{G}}\u00a0green. {{{TWO}}}\u00a0is two mana of any colour, {{X}}\u00a0is as much as you choose to pay, {{R/G}}\u00a0is either of the two, and {{T}}\u00a0"
         "means that the card is tapped for it.",
         "A land: {{open}}open, it has mana for you. {{closed}}Closed, it is tapped.",
         "On a card in your hand: {{cheaper:{ONE}}}what it costs with warp, {{either:{TWO}}}what its other half costs.",

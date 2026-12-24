@@ -130,8 +130,8 @@ MANUAL = (
     # Drawn by `frontend/src/table/games/draft/manual.tsx`, which has every sign of the match by its name.
     ("signs", "The signs of a match", (
         "Each sign and what it means. In a match, point at one or rest a finger on it, and it says what it means there.",
-        "Mana: {{W}} white, {{U}} blue, {{B}} black, {{R}} red, {{G}} green. {{{TWO}}} is two mana of any colour, {{X}} is as much as you choose to pay, {{R/W}} is either of the "
-        "two, and {{T}} means that the card is tapped for it.",
+        "Mana: {{W}}\u00a0white, {{U}}\u00a0blue, {{B}}\u00a0black, {{R}}\u00a0red, {{G}}\u00a0green. {{{TWO}}}\u00a0is two mana of any colour, {{X}}\u00a0is as much as you choose to pay, {{R/W}}\u00a0is either of the "
+        "two, and {{T}}\u00a0means that the card is tapped for it.",
         "A land: {{open}}its window is open, it has mana for you. {{shut}}With the blind down it is tapped.",
         "A player: {{die:{LIFE}}}your life, {{die:{LIFE}:foe}}theirs. After the arrow stands what an attack, or the card you hold, will leave of it: "
         "{{later:{TWO}:down}}less, {{later:{LIFE}:up}}more, {{ends}}nothing. {{lamp}}The lamp is lit when the match waits for you.",
