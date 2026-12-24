@@ -683,8 +683,11 @@ export type FoeSign = {
     | "topples"
     /** What is in it is hers as it falls, for this card of hers; or it is lost. */
     | "opens" | "crumbles"
-    /** This card of hers, or on him what is no hit (his Cracks), knocks a piece of gold off the King; or he hangs more on. `n`: the number he has then. */
-    | "chips" | "hangs";
+    /**
+     * This card of hers, or on him what is no hit (his Cracks), knocks a piece of gold off the King; his menders hang more
+     * on him at a notch of his health; or he does after his move. `n`: the number he has then.
+     */
+    | "chips" | "patched" | "hangs";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
   readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
   /** The number that will happen. */

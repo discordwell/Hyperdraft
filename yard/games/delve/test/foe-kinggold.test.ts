@@ -79,7 +79,7 @@ describe("the King in gold", () => {
     it("his menders hang more on him in the middle of her Work, and the next hit meets it", () => {
       const f = atNotch(false), turn = asShown(f);
       expect(he(f.s).hp - he(turn.next).hp).toBe(24);
-      expect(turn.signs.map((s) => [s.kind, s.n])).toEqual([["hangs", 20 + GOLD.patch[HARD]], ["chips", 19 + GOLD.patch[HARD]], ["hangs", 19 + GOLD.patch[HARD] + GOLD.each[HARD]]]);
+      expect(turn.signs.map((s) => [s.kind, s.n])).toEqual([["patched", 20 + GOLD.patch[HARD]], ["chips", 19 + GOLD.patch[HARD]], ["hangs", 19 + GOLD.patch[HARD] + GOLD.each[HARD]]]);
     });
     it("but not where she has their bucket", () => {
       const f = atNotch(true), turn = asShown(f);

@@ -25,10 +25,9 @@ function gold(x: FoeCtx, n: number, what: FoeSign["on"]): boolean {
   return false;
 }
 
-function hangs(x: FoeCtx, more: number): void {
-  if (more <= 0) return;
+function hangs(x: FoeCtx, more: number, as: "hangs" | "patched"): void {
   x.me.n = goldOn(x) + more;
-  x.sign("hangs", { foe: x.foe }, x.me.n);
+  x.sign(as, { foe: x.foe }, x.me.n);
 }
 
 /** How many notches of his bar his health is at or under. */
@@ -42,7 +41,7 @@ function patched(x: FoeCtx): void {
   const now = behind(x), was = Number(x.me.own?.["past"] ?? 0);
   if (now <= was) return;
   x.me.own = { ...x.me.own, past: now };
-  if (!x.es.run.flags.includes(KIT.dew)) hangs(x, GOLD.patch[on(x.hard)] * (now - was));
+  if (!x.es.run.flags.includes(KIT.dew)) hangs(x, GOLD.patch[on(x.hard)] * (now - was), "patched");
 }
 
 export const kinggold: Foe = {
@@ -67,7 +66,7 @@ export const kinggold: Foe = {
   after: (x) => {
     // What was no hit of hers, the Cracks above all, may have brought him past a notch.
     patched(x);
-    hangs(x, GOLD.each[on(x.hard)]);
+    hangs(x, GOLD.each[on(x.hard)], "hangs");
   },
   // What his moves strike for in the content is his number as he comes in.
   blows: (x) => goldOn(x) - GOLD.starts[on(x.hard)],
