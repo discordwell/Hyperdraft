@@ -180,7 +180,8 @@ it.each([[1728, 934], [844, 390], [667, 375]] as const)("nobody's line lies on t
     const [bw, bh] = w > 1000 ? [342, 85] : [230, 50];
     const p = bubblePlace(m, line, bw, bh, m.enc.scene.intent !== null, [], [m.layout.band]);
     const his = speakerHead(m, { who: { by: "augie" } })!;
-    if (overlaps({ x: p.x, y: p.y, w: bw, h: bh }, faceBox(his.x, his.top, m.layout.augie.height))) on.push(id);
+    const { feet, height } = m.layout.augie;
+    if ([feet.y - height, his.top].some((top) => overlaps({ x: p.x, y: p.y, w: bw, h: bh }, faceBox(his.x, top, height)))) on.push(id);
   }
   expect(on).toEqual([]);
   expect(lines).toBeGreaterThan(5);

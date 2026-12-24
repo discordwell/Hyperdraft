@@ -161,7 +161,7 @@ export const hints: Hints = {
     honest_abe_zucker: "Leave him alone, for he never hits you. Spend on the five voters early, while the dead have few votes.",
     repeater: "Beat him, and all his votes are gone. He votes once more every turn he stands.",
     miss_vera_toole: "You can't hit her. Pay her only on a turn when her next answer fills her last box and you can't close the case yet. Each payment costs $5 more than the last.",
-    lonnie_pike: "Shake him before you hit him, or your hits land on Agnes. A lips card stops the blows that show one.",
+    lonnie_pike: "Lead with your smallest hit. It lands on Agnes and shakes him, and the rest land on him. A lips card stops the blows that show one.",
     agnes_bloor: "Fill “Her way out”, and she runs. Until then play nothing that hits everybody: it hits her too.",
     mr_pope: "Take his Company Credit twice and then stop. With 3 owed he hits you for 24. “The big book” ends it for good.",
     axe_handle_clerk: "He swings every turn and never takes cover. Use the energy from Company Credit to beat him early.",
