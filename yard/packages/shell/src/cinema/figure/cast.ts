@@ -32,7 +32,7 @@ import { AMONG, copier } from "./copies.ts";
 import type { IdlesBy, Turns } from "./idles.ts";
 import { TURNS, idler } from "./idles.ts";
 import type { Clips, Figure } from "./read.ts";
-import { CLIPS, cornerOf, isWeapon, meshesOf, settle } from "./read.ts";
+import { CLIPS, cornerOf, holderOf, isWeapon, meshesOf, settle } from "./read.ts";
 import { showing } from "./shows.ts";
 import type { End, HurtBy } from "./strike.ts";
 import { feels, strikerOf } from "./strike.ts";
@@ -190,6 +190,21 @@ function mouthOf(model: THREE.Object3D, toward: 1 | -1): THREE.Object3D | null {
   return mouth;
 }
 
+/** For one who bears something in his other hand: the middle of that. What he strikes with shoots nothing, and what he sends comes from under this, a lid off a pot on the boil. */
+function underLid(model: THREE.Object3D, bears: string | null): THREE.Object3D | null {
+  const bone = bears === null ? undefined : model.getObjectByName(bears);
+  if (bone === undefined) return null;
+  settle(model);
+  const all = new THREE.Box3(), at = new THREE.Vector3();
+  for (const mesh of meshesOf(model)) if (mesh instanceof THREE.SkinnedMesh) for (let i = 0; i < mesh.geometry.getAttribute("position").count; i += 3) if (holderOf(mesh, i) === bone.name) all.expandByPoint(cornerOf(mesh, i, at));
+  if (all.isEmpty()) return null;
+  const mouth = new THREE.Object3D();
+  mouth.name = "muzzle";
+  mouth.position.copy(bone.worldToLocal(all.getCenter(at)));
+  bone.add(mouth);
+  return mouth;
+}
+
 const LYING_MS = 1e4;
 /** In what share of its way down what he bore is out of his hand. */
 const LETS_GO = 0.12;
@@ -300,7 +315,7 @@ export function stand(figure: Figure, as: Stands): Cast {
   const pictures = showing(model, root, figure, faces);
   const still = { at: 0, weight: 0 };
   show(0, { at: 0.9999, weight: 1 }, 0, still);
-  const muzzle = mouthOf(root, faces);
+  const muzzle = underLid(root, figure.bears) ?? mouthOf(root, faces);
   show(0, still, 0, still);
   bones.keep();
   const makes = figure.looks === null ? null : faceOf(model, figure.looks, as.turn, figure.tall), opens = fingersOf(model, figure.curls);
