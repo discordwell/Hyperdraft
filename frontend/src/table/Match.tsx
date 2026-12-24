@@ -259,7 +259,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   const mover = nameOf(page!, page!.watch ? page!.moving ?? 'you' : 'foe');
   const quiet = !!guest?.name && !guest.here && page!.moving === guest.side && table.thinking;
   const calls = quiet && callOf(page!) !== null;
-  const whose = table.over || guest?.name === null ? null : table.yours || table.busy ? game.yourMove?.(board!) ?? (table.yours && ASKED.has(page!.ask!) ? 'Your choice' : 'Your turn')
+  const whose = table.over || guest?.name === null ? null : table.yours || table.busy || table.answers ? game.yourMove?.(board!) ?? (table.yours && ASKED.has(page!.ask!) ? 'Your choice' : 'Your turn')
     : quiet ? quietWords(guest!.name!, calls) : table.thinking ? `${mover} is thinking` : mover;
   const turn = turnIn(game, board!);
   return (

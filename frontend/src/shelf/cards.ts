@@ -43,14 +43,14 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'The Tutorial begins with a plain round', at: '2026-12-24T12:50:37Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'The Tutorial: a match you can win', at: '2026-12-24T12:50:37Z' } },
+    news: { said: 'Drones fire one after another without a wait', at: '2026-12-24T13:40:09Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'The guards hide monsters and traps in their cells, and score by locking the monsters up. The thieves break in to steal them.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'Ask the wiki how to get past a door, or how to spot a lie', at: '2026-12-24T13:29:57Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'The Tutorial says when a robot can block', at: '2026-12-24T12:50:37Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'Ask the wiki about any Trader, or two together', at: '2026-12-24T12:52:50Z' } },
+    news: { said: 'An alarm clock wakes a Trader to attack again', at: '2026-12-24T13:41:17Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
